@@ -319,6 +319,34 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
   expect(posts).toBe(7);
 });
 
+test('fixture: without a model every fixed command sentence is offered', async ({
+  page,
+}) => {
+  const forms = [
+    'Quotation customer Example Ltd: 2× NM-1000',
+    'Order from quotation SQ-00000012',
+    'Order missing parts for order 42',
+    'Goods receipt PO-00000007',
+    'Ship order 42',
+  ];
+  const { prompt, panel } = await open(page);
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: {
+        kind: 'clarification',
+        reason: 'model_disabled',
+        examples: forms,
+      },
+    }),
+  );
+  await ask(prompt, 'Please prepare an offer for two machines?');
+  await expect(panel.getByText('You can ask or say instead:')).toBeVisible();
+  for (const form of forms)
+    await expect(panel.getByRole('button', { name: form })).toBeVisible();
+  await panel.getByRole('button', { name: 'Ship order 42' }).click();
+  await expect(prompt).toHaveValue('Ship order 42');
+});
+
 test('fixture: cancel keeps the question retryable and a company switch starts empty', async ({
   page,
 }) => {

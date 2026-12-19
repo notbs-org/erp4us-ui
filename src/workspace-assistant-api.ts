@@ -512,7 +512,7 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
             (example): example is string =>
               typeof example === 'string' && validAssistantQuestion(example),
           )
-          .slice(0, 3)
+          .slice(0, 8)
       : [];
     return message
       ? { kind: 'notice', message, ...(examples.length ? { examples } : {}) }

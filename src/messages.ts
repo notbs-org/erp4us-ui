@@ -1219,7 +1219,7 @@ const en = {
   assistantTableSingle: 'Result with one row',
   assistantTableShown: 'Showing {shown} of {total}.',
   assistantTableMore: 'Show {count} more',
-  assistantExamples: 'Questions you can ask instead:',
+  assistantExamples: 'You can ask or say instead:',
   assistantInputInvalid: 'Enter a question of at most 600 UTF-8 bytes.',
   assistantUnsupported:
     'This question could not be answered here. Try a question about an article or business partner.',
@@ -2791,7 +2791,7 @@ const de: typeof en = {
   assistantTableSingle: 'Ergebnis mit einer Zeile',
   assistantTableShown: '{shown} von {total} angezeigt.',
   assistantTableMore: '{count} weitere anzeigen',
-  assistantExamples: 'Diese Fragen kannst du stattdessen stellen:',
+  assistantExamples: 'Das kannst du stattdessen fragen oder sagen:',
   assistantInputInvalid: 'Gib eine Frage mit höchstens 600 UTF-8-Bytes ein.',
   assistantUnsupported:
     'Diese Frage konnte hier nicht beantwortet werden. Frage nach einem Artikel oder Geschäftspartner.',
