@@ -186,12 +186,12 @@ export const administrationEn = {
   adminUpdatesAgent: 'Host agent not running',
   svcUpdateAvailable: 'Update available',
   svcUpToDate: 'Up to date',
-  svcWithInstallation: 'Updated with the installation (erpctl update)',
+  svcWithInstallation: 'Updated with the installation (nabsctl update)',
   svcAvailableVersion: 'Available version',
   svcPreviousVersion: 'Previous version',
   svcNone: 'None',
   svcHostAgent:
-    'Updates and restarts from this page need the host agent on the server. Ask whoever runs the server to start it with erpctl agent.',
+    'Updates and restarts from this page need the host agent on the server. Ask whoever runs the server to start it with nabsctl agent.',
   svcOperationsGuide: 'Operations guide',
   svcReleasesUnavailable:
     'Versions could not be read right now. They are checked again automatically.',
@@ -217,7 +217,7 @@ export const administrationEn = {
   svcOutcomeRolledBack:
     'The new version did not start; the previous one runs again.',
   svcOutcomeRecovery:
-    'Check the installation: the service did not come back. Run erpctl status on the server.',
+    'Check the installation: the service did not come back. Run nabsctl status on the server.',
   svcOutcomeStateChanged: 'The service changed in the meantime. Check again.',
   svcOutcomePreviewGone: 'The confirmation expired. Check again.',
   svcOutcomeNoChange: 'Nothing to change: this version already runs.',
@@ -444,12 +444,13 @@ export const administrationDe: typeof administrationEn = {
   adminUpdatesAgent: 'Host-Agent läuft nicht',
   svcUpdateAvailable: 'Update verfügbar',
   svcUpToDate: 'Aktuell',
-  svcWithInstallation: 'Wird mit der Installation aktualisiert (erpctl update)',
+  svcWithInstallation:
+    'Wird mit der Installation aktualisiert (nabsctl update)',
   svcAvailableVersion: 'Verfügbare Version',
   svcPreviousVersion: 'Vorherige Version',
   svcNone: 'Keine',
   svcHostAgent:
-    'Updates und Neustarts von dieser Seite brauchen den Host-Agenten auf dem Server. Bitten Sie die Person, die den Server betreut, ihn mit erpctl agent zu starten.',
+    'Updates und Neustarts von dieser Seite brauchen den Host-Agenten auf dem Server. Bitten Sie die Person, die den Server betreut, ihn mit nabsctl agent zu starten.',
   svcOperationsGuide: 'Betriebsanleitung',
   svcReleasesUnavailable:
     'Die Versionen konnten gerade nicht gelesen werden. Sie werden automatisch erneut geprüft.',
@@ -476,7 +477,7 @@ export const administrationDe: typeof administrationEn = {
   svcOutcomeRolledBack:
     'Die neue Version ist nicht gestartet; die vorherige läuft wieder.',
   svcOutcomeRecovery:
-    'Installation prüfen: Der Dienst ist nicht zurückgekommen. Führen Sie erpctl status auf dem Server aus.',
+    'Installation prüfen: Der Dienst ist nicht zurückgekommen. Führen Sie nabsctl status auf dem Server aus.',
   svcOutcomeStateChanged:
     'Der Dienst hat sich inzwischen geändert. Bitte erneut prüfen.',
   svcOutcomePreviewGone: 'Die Bestätigung ist abgelaufen. Bitte erneut prüfen.',

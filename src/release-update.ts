@@ -99,8 +99,8 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
                             )
                           }}
                         </li>
-                        @if (plan.erpctlChanged) {
-                          <li>{{ t()('relErpctl') }}</li>
+                        @if (plan.nabsctlChanged) {
+                          <li>{{ t()('relNabsctl') }}</li>
                         }
                       </ul>
                       <div class="actions">

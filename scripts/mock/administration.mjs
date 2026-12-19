@@ -747,7 +747,7 @@ export async function simulateAdministration(
         to: body.release,
         images: ['sales', 'ui'],
         configuration_changed: false,
-        erpctl_changed: true,
+        nabsctl_changed: true,
       },
     });
   }

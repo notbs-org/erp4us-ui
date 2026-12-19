@@ -40,7 +40,7 @@ export type ReleasesState =
   | { kind: 'restricted' }
   | { kind: 'loading' }
   | { kind: 'denied' }
-  // The host agent (`erpctl agent`) does not answer on the server.
+  // The host agent (`nabsctl agent`) does not answer on the server.
   | { kind: 'host_unavailable' }
   | { kind: 'unavailable' }
   | {
@@ -85,7 +85,7 @@ export interface ReleasePreview {
   readonly from: ReleaseName | null;
   readonly images: readonly string[];
   readonly configurationChanged: boolean;
-  readonly erpctlChanged: boolean;
+  readonly nabsctlChanged: boolean;
   readonly expiresAt: number;
 }
 
@@ -416,7 +416,7 @@ export class ServiceReleases {
       !Array.isArray(images) ||
       !images.every((name) => typeof name === 'string') ||
       typeof plan?.['configuration_changed'] !== 'boolean' ||
-      typeof plan?.['erpctl_changed'] !== 'boolean' ||
+      typeof plan?.['nabsctl_changed'] !== 'boolean' ||
       typeof expires !== 'number'
     )
       return outcomeOf(response.status, response.body);
@@ -429,7 +429,7 @@ export class ServiceReleases {
         .slice(0, 32)
         .map((name) => name.slice(0, 63)),
       configurationChanged: plan['configuration_changed'] as boolean,
-      erpctlChanged: plan['erpctl_changed'] as boolean,
+      nabsctlChanged: plan['nabsctl_changed'] as boolean,
       expiresAt: expires,
     };
   }

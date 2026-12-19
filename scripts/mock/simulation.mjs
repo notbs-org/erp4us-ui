@@ -148,7 +148,7 @@ const modes = [
   // Article versions (core#753): a draft end plate ready for release.
   'article-versions',
   'host-agent-missing',
-  // A fresh erpctl install: one unnamed company, a newer release, no service updates.
+  // A fresh nabsctl install: one unnamed company, a newer release, no service updates.
   'fresh-install',
   // The unchanged standard sales role from the Registry access catalog
   // (ui#515): quotations for catalog articles, no planning read.

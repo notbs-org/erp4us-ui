@@ -1009,7 +1009,7 @@ const en = {
   versionNoChanges: 'No user-visible changes.',
   versionBuildsNotReported: 'Service builds are not reported right now.',
   versionBuildsHostAgent:
-    'Service builds are reported once the host agent (erpctl agent) answers.',
+    'Service builds are reported once the host agent (nabsctl agent) answers.',
   versionWorkspaceUi: 'Workspace UI',
   versionDiagnostics: 'Diagnostics',
   versionRegistry: 'Registry',
@@ -2456,7 +2456,7 @@ const de: typeof en = {
   versionBuildsNotReported:
     'Die Builds der Dienste werden gerade nicht gemeldet.',
   versionBuildsHostAgent:
-    'Die Builds der Dienste erscheinen, sobald der Host-Agent (erpctl agent) antwortet.',
+    'Die Builds der Dienste erscheinen, sobald der Host-Agent (nabsctl agent) antwortet.',
   versionWorkspaceUi: 'Workspace-UI',
   versionDiagnostics: 'Diagnostics',
   versionRegistry: 'Registry',

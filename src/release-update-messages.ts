@@ -26,7 +26,7 @@ export const releaseUpdateEn = {
   relConfiguration:
     'The installation settings (compose and infrastructure files) change.',
   relNoConfiguration: 'The installation settings stay as they are.',
-  relErpctl: 'The erpctl tool on the host is updated too.',
+  relNabsctl: 'The nabsctl tool on the host is updated too.',
   relConfirm: 'Confirm update',
   relCancel: 'Cancel',
   relRunning:
@@ -40,7 +40,7 @@ export const releaseUpdateEn = {
   relOutcomeSpace:
     'The host does not have enough free disk space for the update. Free space on the server, then check again.',
   relHostAgent:
-    'The host agent does not answer. To update from here, erpctl agent must run as a systemd service on the server.',
+    'The host agent does not answer. To update from here, nabsctl agent must run as a systemd service on the server.',
   relHistory: 'Release updates',
   relOpUpdate: 'Release update',
   bannerReleaseRunning:
@@ -76,7 +76,8 @@ export const releaseUpdateDe: Record<keyof typeof releaseUpdateEn, string> = {
   relConfiguration:
     'Die Installationseinstellungen (Compose- und Infrastrukturdateien) ändern sich.',
   relNoConfiguration: 'Die Installationseinstellungen bleiben unverändert.',
-  relErpctl: 'Das Werkzeug erpctl auf dem Server wird ebenfalls aktualisiert.',
+  relNabsctl:
+    'Das Werkzeug nabsctl auf dem Server wird ebenfalls aktualisiert.',
   relConfirm: 'Update bestätigen',
   relCancel: 'Abbrechen',
   relRunning:
@@ -90,7 +91,7 @@ export const releaseUpdateDe: Record<keyof typeof releaseUpdateEn, string> = {
   relOutcomeSpace:
     'Auf dem Server ist nicht genug freier Speicherplatz für das Update. Schaffen Sie Platz und prüfen Sie erneut.',
   relHostAgent:
-    'Der Host-Agent antwortet nicht. Für Updates von hier muss erpctl agent als systemd-Dienst auf dem Server laufen.',
+    'Der Host-Agent antwortet nicht. Für Updates von hier muss nabsctl agent als systemd-Dienst auf dem Server laufen.',
   relHistory: 'Release-Updates',
   relOpUpdate: 'Release-Update',
   bannerReleaseRunning:

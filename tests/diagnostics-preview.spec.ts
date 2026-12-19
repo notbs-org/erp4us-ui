@@ -644,7 +644,7 @@ test('a release update shows what changes, runs after confirmation and reports a
             to: '2026.12.16.1',
             images: ['sales', 'ui'],
             configuration_changed: true,
-            erpctl_changed: false,
+            nabsctl_changed: false,
           },
         },
       });
