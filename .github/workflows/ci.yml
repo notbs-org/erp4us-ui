@@ -104,9 +104,9 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: nabs-ui-ci
-      # The same Backend as the compatibility check: the UI sends exact
-      # quantities (Backend #648), which the earlier pin rejected with 400.
-      BACKEND_SHA: 67df1e078463d23f984828bdbb4d7b40490836af
+      # Backend after its NABS rename (#839): the UI sends X-Nabs-* scope
+      # headers and NABS_* settings, which earlier pins reject or ignore.
+      BACKEND_SHA: 219057a371c2756c1d6dd978f0fbe35036d5c780
       COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.sales.yaml:compose.sales-events.yaml:compose.inventory.yaml:compose.procurement.yaml:tests/integration/compose.order-admission.yaml
     steps:
       - name: Checkout pinned public backend source
@@ -401,7 +401,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: notbs-org/core
-          ref: be7646bf2b27754012d0ea10eeda7cff0ae8cc13
+          ref: 219057a371c2756c1d6dd978f0fbe35036d5c780
           path: backend
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -425,7 +425,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: notbs-org/core
-          ref: 5ccf7b9dd5d452053f2d5f6f2e94e1bd11783cf0
+          ref: 219057a371c2756c1d6dd978f0fbe35036d5c780
           path: backend
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -449,7 +449,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: notbs-org/core
-          ref: 8890831f0a4a3b1782ae67bc2c815f46d878780c
+          ref: 219057a371c2756c1d6dd978f0fbe35036d5c780
           path: backend
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -483,7 +483,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: notbs-org/core
-          ref: 6b364046920b13f52d7942573598829b6bd9b4dc
+          ref: 219057a371c2756c1d6dd978f0fbe35036d5c780
           path: backend
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -507,7 +507,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: notbs-org/core
-          ref: 96a72d3513296801d413fc08d0e83414b1d00db9
+          ref: 219057a371c2756c1d6dd978f0fbe35036d5c780
           path: backend
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

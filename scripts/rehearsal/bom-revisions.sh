@@ -4,7 +4,7 @@ set -euo pipefail
 
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 cd -- "${1:?Pass a fresh disposable checkout of Backend #562}"
-backend_sha=8890831f0a4a3b1782ae67bc2c815f46d878780c
+backend_sha=219057a371c2756c1d6dd978f0fbe35036d5c780
 test "$(git rev-parse HEAD)" = "$backend_sha"
 test -z "$(git status --porcelain --untracked-files=normal)"
 for path in .env .dev-auth; do
