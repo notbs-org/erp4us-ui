@@ -35,10 +35,11 @@ def mock_model():
                 decision = {
                     "action": "call_tool",
                     "tool": "article_search",
-                    "arguments": {"query": "DeskProof motor"},
+                    # Master Data's typed tool: a case-insensitive name filter.
+                    "arguments": {"name_contains": "DeskProof"},
                 }
             else:
-                match, = results[0]["data"]["matches"]
+                match, = results[0]["data"]["rows"]
                 assert match["sku"] == "UI-ASSIST-MOTOR"
                 assert match["name"] == "DeskProof motor"
                 assert not {"tenant_id", "organization_id", "created_by"} & match.keys()
@@ -94,12 +95,12 @@ def main():
                         "model": "workspace-browser-mock",
                         # Match the pinned Backend assistant fixture. Registry
                         # reserves input and output ceilings for each model call.
-                        "max_input_tokens": 1024,
+                        "max_input_tokens": 8192,
                     },
                     "json_mode": True,
                     "cost": "free",
                 }},
-                "assistant": {},
+                "assistant": {"limits": {"max_request_tokens": 36864}},
                 "budget": {"monthly_limit_micro_eur": 20_000_000, "public_demo": True},
             },
         }), encoding="utf-8")
