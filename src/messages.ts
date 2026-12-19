@@ -1226,6 +1226,7 @@ const en = {
   assistantLimit: 'The answer exceeded the assistant’s processing limits.',
   assistantBudget: 'The assistant reached a budget or usage limit.',
   assistantInvalid: 'The assistant did not return a usable answer.',
+  streamInterrupted: 'The answer was interrupted. Please ask again.',
   assistantWithheld:
     'No answer could be confirmed from the data. Check the sources below.',
   assistantEvidenceMissing: 'Master data returned nothing for this lookup.',
@@ -2798,6 +2799,7 @@ const de: typeof en = {
     'Die Antwort hat die Verarbeitungsgrenzen der Assistenz überschritten.',
   assistantBudget: 'Die Assistenz hat ein Budget- oder Nutzungslimit erreicht.',
   assistantInvalid: 'Die Assistenz hat keine verwendbare Antwort geliefert.',
+  streamInterrupted: 'Die Antwort wurde unterbrochen. Bitte frag noch einmal.',
   assistantWithheld:
     'Aus den Daten ließ sich keine Antwort bestätigen. Prüfe unten die Quellen.',
   assistantEvidenceMissing:

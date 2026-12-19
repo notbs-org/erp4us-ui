@@ -389,7 +389,7 @@ async function sendWorkspaceGoal(
       .toLowerCase();
     if (onStep && type === 'text/event-stream')
       return await readSteps(response, onStep, isCurrent).catch(() => ({
-        message: deadline.aborted ? 'pilotTimeout' : 'pilotInvalidEvidence',
+        message: deadline.aborted ? 'pilotTimeout' : 'streamInterrupted',
       }));
     if (type !== 'application/json') return { message: 'pilotInvalidEvidence' };
     try {
@@ -430,5 +430,6 @@ async function readSteps(
       outcome = { status };
     }
   });
-  return outcome ?? { message: 'pilotInvalidEvidence' };
+  // A stream that ends without a result was cut off on the way.
+  return outcome ?? { message: 'streamInterrupted' };
 }
