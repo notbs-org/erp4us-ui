@@ -26,7 +26,7 @@ Fixed UI rules:
 - One contextual primary action, outlined secondary actions and a three-dot disclosure for infrequent commands. Use the shared Lucide mapping in `src/action-icon.ts`. Keep translated labels; compact row actions may use just the symbol with a translated accessible name and tooltip.
 - Each message has one place by reach: record state inline (plus a warning mark on its vertical step), system-wide in one slim banner below the header, your own action as a toast, events elsewhere or later as notifications that link to the record.
 
-Run focused local checks from [DEVELOPMENT.md](DEVELOPMENT.md#standalone-local-checks); CI covers the rest.
+Run focused local checks from [DEVELOPMENT.md](DEVELOPMENT.md#checks-and-ci); CI covers the rest.
 Small, focused PRs. User-visible changes get one line `Changelog: <one plain sentence>` in the PR body; the platform's release notes collect these lines.
 
 ## Product principles

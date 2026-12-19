@@ -38,23 +38,22 @@ Use the [Workspace patterns](docs/design/README.md), including
 [shared Angular components](DEVELOPMENT.md#ui-patterns). Keep direct routes
 available without the assistant. The owning service verifies each action.
 
-## Standalone local checks
+## Checks
 
 ```sh
-npm run build
+npx prettier --check .
 npm run lint
 npm run typecheck:tests
-python3 scripts/quality/check-ui-format.py
+npm run build
 npx playwright install chromium
-npm run test:e2e -- --grep-invert 'real API:'
+npm run test:e2e
 ```
 
-The last command runs browser fixtures. Use [Platform](https://github.com/notbs-org/platform)
-for a working stack with the business services. See the
-[development reference](DEVELOPMENT.md#standalone-local-checks) for focused checks,
-[pinned backend compatibility](DEVELOPMENT.md#pinned-backend-integration-transition)
-and the distinction between fixture and live evidence.
+The browser tests use synthetic API fixtures and need no backend. CI runs the
+same; see [Checks and CI](DEVELOPMENT.md#checks-and-ci). Use
+[Platform](https://github.com/notbs-org/platform) for a working stack with the
+business services.
 
 See [Using Not Another Business System](https://notbs.org/docs/using-nabs/),
-[Workspace patterns](docs/design/README.md), [HTTPS configuration](docs/workspace-https-runtime.md)
+[Workspace patterns](docs/design/README.md)
 and [Contributing](CONTRIBUTING.md).

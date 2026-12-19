@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 
 // Supplier invoice verification (core#813) and inbound mail (core#812).
 // Check, approve or dispute, mark paid: nothing is posted. Synthetic data.

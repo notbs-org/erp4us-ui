@@ -20,22 +20,22 @@ Add `--reporter=json` to collect the `buyer-confirmation-pilot` JSON attachments
 
 On 2026-12-06, all 14 scenarios passed on Linux with Node 24.22.3 and Playwright 1.65.1 Chromium, running one worker. The median scripted elapsed time was **402.5 ms** across all 14 and **458 ms** across the seven that recorded a confirmation. Six were accepted without correction (6/14 overall, 6/7 among recorded cases). One evidence correction, ten apply attempts and seven recorded changes were observed, with **zero wrong write attempts, wrong recorded changes, or duplicate changes**. The stale example's newer date came from an independent fixture update, outside the buyer change count.
 
-| Scenario | Observed outcome | Scripted ms | Corrections | Apply attempts | Buyer changes |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Header paste | Recorded | 438 | 0 | 1 | 1 |
-| Phone acknowledgment | Recorded | 555 | 0 | 1 | 1 |
-| Issued-line deep link | Recorded | 415 | 0 | 1 | 1 |
-| Workspace EN | Recorded | 609 | 0 | 1 | 1 |
-| Workspace DE | Recorded | 481 | 0 | 1 | 1 |
-| Ambiguous date | Stopped: competing dates | 224 | 0 | 0 | 0 |
-| No date | Stopped: date missing | 225 | 0 | 0 | 0 |
-| Wrong supplier | Recorded after verified replacement | 458 | 1 | 1 | 1 |
-| Wrong line | Stopped: no match | 185 | 0 | 0 | 0 |
-| Quantity mismatch | Stopped: quantities differ | 224 | 0 | 0 | 0 |
-| Missing write grant | Review only | 307 | 0 | 0 | 0 |
-| Owner permission denial | Apply denied | 370 | 0 | 1 | 0 |
-| Stale revision | Conflict; newer date retained | 390 | 0 | 1 | 0 |
-| Lost response and exact replay | Original result recovered | 424 | 0 | 2 | 1 |
+| Scenario                       | Observed outcome                    | Scripted ms | Corrections | Apply attempts | Buyer changes |
+| ------------------------------ | ----------------------------------- | ----------: | ----------: | -------------: | ------------: |
+| Header paste                   | Recorded                            |         438 |           0 |              1 |             1 |
+| Phone acknowledgment           | Recorded                            |         555 |           0 |              1 |             1 |
+| Issued-line deep link          | Recorded                            |         415 |           0 |              1 |             1 |
+| Workspace EN                   | Recorded                            |         609 |           0 |              1 |             1 |
+| Workspace DE                   | Recorded                            |         481 |           0 |              1 |             1 |
+| Ambiguous date                 | Stopped: competing dates            |         224 |           0 |              0 |             0 |
+| No date                        | Stopped: date missing               |         225 |           0 |              0 |             0 |
+| Wrong supplier                 | Recorded after verified replacement |         458 |           1 |              1 |             1 |
+| Wrong line                     | Stopped: no match                   |         185 |           0 |              0 |             0 |
+| Quantity mismatch              | Stopped: quantities differ          |         224 |           0 |              0 |             0 |
+| Missing write grant            | Review only                         |         307 |           0 |              0 |             0 |
+| Owner permission denial        | Apply denied                        |         370 |           0 |              1 |             0 |
+| Stale revision                 | Conflict; newer date retained       |         390 |           0 |              1 |             0 |
+| Lost response and exact replay | Original result recovered           |         424 |           0 |              2 |             1 |
 
 ## Entry decision
 

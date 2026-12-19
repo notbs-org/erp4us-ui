@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 
 // Service lines sold in hours (core#684): never reserved or shipped,
 // marked done in Sales. Synthetic data only.

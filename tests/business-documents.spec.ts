@@ -5,7 +5,7 @@ import {
   motorDatasheet,
   openArticleDocuments,
 } from './support/article-datasheet';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 import { openPageFilters, workspaceGoal } from './support/workspace-search';
 

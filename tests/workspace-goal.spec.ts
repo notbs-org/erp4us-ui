@@ -9,7 +9,7 @@ import {
 import { recordNumberQuery } from '../src/record-number-search';
 import { connectStockReader } from './support/stock-threshold-signin';
 import { line, order, plan } from './support/supplier-confirmation-fixture';
-import { capture, test } from './support/ui-audit';
+import { test } from '@playwright/test';
 import {
   openWorkspaceAccess,
   personalSettings,
@@ -664,7 +664,6 @@ test('fixture: the mobile global input opens the scoped article read and clears 
   await input.fill('Find article NM-1000');
   await expect(page).toHaveURL(/\/$/);
   expect(methods).toEqual([]);
-  await capture(page, 'workspace-global-prompt');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/search$/);
   await expect(page.getByRole('main')).toBeFocused();
@@ -681,7 +680,6 @@ test('fixture: the mobile global input opens the scoped article read and clears 
       hasText: /^Company \(1\)$/,
     }),
   ).toBeVisible();
-  await capture(page, 'search-from-global-prompt');
   // From the phone's help button, traverse the breadcrumb bar to the result.
   const toggle = page.getByRole('button', { name: 'Hide settings and help' });
   await page.getByRole('button', { name: 'View help' }).focus();

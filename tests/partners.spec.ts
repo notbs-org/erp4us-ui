@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { capture, test } from './support/ui-audit';
+import { test } from '@playwright/test';
 import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
@@ -221,7 +221,6 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   await expect(terms.nth(4)).toHaveText('0 days');
   // Explanations live in the help panel, not between the record facts.
   await expect(main.getByText('The payment period recorded')).toHaveCount(0);
-  await capture(page, 'partner-profile');
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
   const guide = page.getByRole('complementary', {

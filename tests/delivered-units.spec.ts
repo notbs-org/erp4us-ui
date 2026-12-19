@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 
 // Delivered units (core#753): one shipped serial number with the version
 // that shipped, the parts recorded at delivery and one retrofit. Synthetic.

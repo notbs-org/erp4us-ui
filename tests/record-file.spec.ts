@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { recordTitle, recordVariant } from '../src/record-texts';
 import { setWorkspaceLanguage } from './support/workspace-preferences';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 
 // The generic board and record file with the customer order adapter
 // (core#821, ui#520), from the owner contracts record-stage-v1 and

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { capture, test } from './support/ui-audit';
+import { test } from '@playwright/test';
 import {
   holdWorkspaceAccessOnLoad,
   openWorkspaceSearch,
@@ -158,7 +158,6 @@ async function signIn(page: Page, purchase = false) {
       name: 'Sign in with Keycloak',
     });
     await expect(signInButton).toBeVisible();
-    await capture(page, 'oidc-sign-in-entry');
     await signInButton.click();
   } else {
     await page.getByLabel('Demo token').fill('synthetic-material-planner');
@@ -949,7 +948,6 @@ test('fixture: capture material shortage comparison with issued supply', async (
   await expect(history).toBeVisible();
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
   await expect(page.getByText('4 EA', { exact: true })).toBeVisible();
-  await capture(page, 'shortages-initial-path');
   const paths = history.getByRole('list', {
     name: 'Affected assembly paths (frozen plan)',
   });
@@ -963,5 +961,4 @@ test('fixture: capture material shortage comparison with issued supply', async (
     'scrollWidth',
     page.viewportSize()?.width,
   );
-  await capture(page, 'shortages-with-issued-supply');
 });

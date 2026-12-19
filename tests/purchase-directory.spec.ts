@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { captureDesignReference } from './support/design-reference';
 import {
   closeWorkspaceSearch,
   openWorkspaceSearch,
@@ -336,11 +335,6 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
       state: 'issued',
       limit: '10',
     });
-  await captureDesignReference(
-    page,
-    testInfo,
-    'purchase-directory-fixture-desktop',
-  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('link', { name: number }).press('Enter');
   await expect(page.getByRole('heading', { name: number })).toBeVisible();
@@ -409,11 +403,6 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   await expect(action).toBeInViewport();
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await captureDesignReference(
-    page,
-    testInfo,
-    'purchase-detail-fixture-mobile',
-  );
   expect(
     await lines.evaluate((node) => node.scrollWidth <= node.clientWidth),
   ).toBe(true);

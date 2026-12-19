@@ -25,7 +25,6 @@ interface Settings {
   purchaseSupplyEvidence: boolean;
   deliveryReliabilityFixture: boolean;
   purchaseReceiptTiming: boolean;
-  automationPurchaseReceiptStatus: boolean;
   quantityPriceFixture: boolean;
   supplierQuoteDrafts: boolean;
   supplierQuoteReviewedSave: boolean;
@@ -157,9 +156,6 @@ export class BrowserIdentity {
   readonly purchaseReceiptTiming = computed(
     () => this.configuration()?.purchaseReceiptTiming === true,
   );
-  readonly automationPurchaseReceiptStatus = computed(
-    () => this.configuration()?.automationPurchaseReceiptStatus === true,
-  );
 
   constructor() {
     // Expired access whose renewal the provider refused means the session
@@ -255,9 +251,6 @@ export class BrowserIdentity {
         purchaseReceiptTiming:
           'purchaseReceiptTiming' in config &&
           config.purchaseReceiptTiming === true,
-        automationPurchaseReceiptStatus:
-          'automationPurchaseReceiptStatus' in config &&
-          config.automationPurchaseReceiptStatus === true,
         quantityPriceFixture:
           'quantityPriceFixture' in config &&
           config.quantityPriceFixture === true,

@@ -1,7 +1,6 @@
 import { forgetWorkspaceSignIn } from './support/preview-browser';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { captureDesignReference } from './support/design-reference';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
   openWorkspaceAccess,
@@ -164,7 +163,6 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
     .getByRole('article', { name: 'Workspace assistant' })
     .getByRole('status');
   await expect(observation).toHaveText('The connection works.');
-  await captureDesignReference(page, testInfo, 'ai-models-fixture-desktop');
   expect(
     (await new AxeBuilder({ page }).include('#content').analyze()).violations,
   ).toEqual([]);
@@ -196,7 +194,6 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   await main
     .getByRole('heading', { name: 'Gemeinsames Monatsbudget' })
     .scrollIntoViewIfNeeded();
-  await captureDesignReference(page, testInfo, 'ai-models-fixture-mobile');
 });
 
 test('fixture: scope changes discard a pending read and distinguish denial and unavailable evidence', async ({
@@ -390,7 +387,6 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   expect(
     (await new AxeBuilder({ page }).include('#content').analyze()).violations,
   ).toEqual([]);
-  await captureDesignReference(page, testInfo, 'ai-model-routing-en');
 
   // A reload in a signed-in tab would first try a silent provider sign-in.
   await forgetWorkspaceSignIn(page);
@@ -495,7 +491,6 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   expect(
     (await new AxeBuilder({ page }).include('#content').analyze()).violations,
   ).toEqual([]);
-  await captureDesignReference(page, testInfo, 'ai-model-routing-de-review');
   await setWorkspaceLanguage(page, 'en');
 
   await standard.selectOption('local-assistant');

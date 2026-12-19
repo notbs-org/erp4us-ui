@@ -5,7 +5,7 @@ import {
   automationScope,
   openFixtureWorkspace,
   scope,
-} from './walkthrough/fixture';
+} from './support/fixture';
 
 const order = '10000000-0000-4000-8000-000000000001';
 const line = '10000000-0000-4000-8000-000000000002';

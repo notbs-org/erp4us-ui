@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 
 // Customer invoices and incoming payments (core#768). Synthetic data only.
 const money = (amount: string) => ({ amount, currency: 'EUR' });

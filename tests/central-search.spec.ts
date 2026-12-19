@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 import {
   closeWorkspaceSearch,
   openWorkspaceSearch,

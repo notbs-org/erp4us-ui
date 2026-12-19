@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { captureDesignReference } from './support/design-reference';
 import {
   applyPageFilters,
   closeWorkspaceSearch,
@@ -408,7 +407,6 @@ for (const viewport of [
     await page.screenshot({
       path: testInfo.outputPath('workspace-catalog.png'),
     });
-    await captureDesignReference(page, testInfo, `catalog-${viewport.name}`);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
     const trigger = workspaceSearchTrigger(page);

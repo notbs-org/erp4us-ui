@@ -2,12 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { createHash } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { motorImage } from './support/article-image';
-import { captureDesignReference } from './support/design-reference';
 import {
   automationScope,
   openFixtureWorkspace,
   scope,
-} from './walkthrough/fixture';
+} from './support/fixture';
 import { openProductsPage } from './support/workspace-preferences';
 
 const article = {
@@ -161,11 +160,6 @@ for (const viewport of [
     await (
       viewport.name === 'desktop' ? policyRegion : preview
     ).scrollIntoViewIfNeeded();
-    await captureDesignReference(
-      page,
-      testInfo,
-      `article-detail-${viewport.name}`,
-    );
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     const footer = page.getByRole('contentinfo');
     if (viewport.name === 'mobile') {

@@ -8,7 +8,6 @@ import {
   type Route,
 } from '@playwright/test';
 import { articleAnswer } from './fixtures/assistant-evidence.mjs';
-import { captureDesignReference } from './support/design-reference';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
   personalSettings,
@@ -200,11 +199,6 @@ test('fixture: a question in the central search opens scoped owner evidence by k
   await expect(panel.getByText(answer.answer, { exact: true })).toBeVisible();
   await expect(prompt).toHaveValue('');
   expect(methods).toEqual(['HEAD', 'POST']);
-  await captureDesignReference(
-    page,
-    testInfo,
-    'workspace-assistant-fixture-desktop',
-  );
   const violations = await new AxeBuilder({ page })
     .include('dialog.search-center')
     .analyze();
@@ -230,11 +224,6 @@ test('fixture: a question in the central search opens scoped owner evidence by k
   expect(
     await page.locator('body').evaluate((body) => body.scrollWidth),
   ).toBeLessThanOrEqual(360);
-  await captureDesignReference(
-    page,
-    testInfo,
-    'workspace-assistant-fixture-mobile',
-  );
   await workspaceSearchDialog(page)
     .getByRole('button', { name: 'Konversation leeren' })
     .press('Enter');
@@ -1354,7 +1343,6 @@ test('fixture: a prepared quotation is saved only after Confirm and links the ne
     (await new AxeBuilder({ page }).include('dialog.search-center').analyze())
       .violations,
   ).toEqual([]);
-  await captureDesignReference(page, testInfo, 'workspace-assistant-proposal');
 
   const confirm = proposal.getByRole('button', { name: 'Confirm' });
   await confirm.click();

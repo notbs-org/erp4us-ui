@@ -83,12 +83,12 @@ Common rules for every request:
 
 ## 11. Service metadata, runtime inventory and update candidates (core#617, Platform#243)
 
-**Decision:** "Which version of each service runs, is it healthy, how much does it use, and is a compatible update available?" The Services & containers table and detail view already show these columns and say *Not reported* until an owner provides them. `GET /v1/admin/services` supplies rows, readiness and an optional version today.
+**Decision:** "Which version of each service runs, is it healthy, how much does it use, and is a compatible update available?" The Services & containers table and detail view already show these columns and say _Not reported_ until an owner provides them. `GET /v1/admin/services` supplies rows, readiness and an optional version today.
 
 - **Service metadata (SDK helper, Backend):** extend each `GET /v1/admin/services` row, or add `GET /v1/admin/services/{id}`, with `build: { git_sha, built_at_unix_ms | null }`, `started_at_unix_ms`, `api_versions: { rest: ["v1"], nats: ["v1"] }` and `sdk: [{ crate, version, git_revision }]` resolved from `Cargo.lock`. Unknown values are `null`; never derived from the latest SDK.
 - **Runtime inventory (Platform observer):** per catalog `id`: `container: { state: running | exited | restarting | absent | unknown, started_at_unix_ms, restart_count, image: { reference, digest } }` and `resources: { cpu_percent, memory_bytes, memory_limit_bytes } | null`, with `observed_at_unix_ms`/`expires_at_unix_ms`. Use the same service `id` as the catalog so the UI can join rows without a list of its own.
-- **Update candidates (Platform manifests):** `update: { state: current | available | unknown, candidate_version, candidate_digest, source }` only from trusted build/manifest evidence. The UI's *Update available* filter matches only `available`.
-- **Product release:** expose the installed release (`GET /v1/admin/release` or a field in the catalog response) so *About this Workspace* can show it next to the UI version.
+- **Update candidates (Platform manifests):** `update: { state: current | available | unknown, candidate_version, candidate_digest, source }` only from trusted build/manifest evidence. The UI's _Update available_ filter matches only `available`.
+- **Product release:** expose the installed release (`GET /v1/admin/release` or a field in the catalog response) so _About this Workspace_ can show it next to the UI version.
 - Permissions: reuse `platform.services.read` for metadata and inventory; lifecycle actions (#154) need their own grants and stay out of these reads.
 
 ## 12. Article cost and stock summary for the catalog (Master Data, Inventory, Procurement)
@@ -96,5 +96,5 @@ Common rules for every request:
 **Decision:** "Which Articles are in stock, which are on order, and what do they cost?" The Products catalog already shows, per visible row and only with the matching grant: available stock from `GET /v1/inventory/stock` (`inventory.warehouse-stock.directory.read`, summed over warehouses), pieces in issued purchase orders and the latest issued unit price from `GET /v1/procurement/purchase-orders?sku=` (`procurement.purchase-order.read`).
 
 - **Cost (Master Data or a costing owner):** no contract defines a standard, average or calculated cost. Proposal: `GET /v1/articles/costs?sku=…` (up to 50 SKUs) with `{ sku, revision, cost: { amount, currency, basis: standard | moving_average | last_purchase, valid_from } | null }` behind a separate grant such as `master-data.article.cost.read`, so prices stay hidden from roles that may see stock.
-- **Open purchase quantity (Procurement):** issued lines carry ordered pieces; received pieces are only available per material plan. Proposal: an `open_pieces` field per directory line (ordered minus received) so *On order* can show what is still expected instead of what was ordered.
+- **Open purchase quantity (Procurement):** issued lines carry ordered pieces; received pieces are only available per material plan. Proposal: an `open_pieces` field per directory line (ordered minus received) so _On order_ can show what is still expected instead of what was ordered.
 - **Batch reads:** the catalog reads stock by SKU prefix and purchase orders per SKU (four at a time). A `sku=` list parameter (up to 50) on both reads would make one request per page.

@@ -1,9 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Route } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { parseArticleQuery } from '../src/article-query';
-import { capture, test } from './support/ui-audit';
+import { test } from '@playwright/test';
 import {
   enterWorkspaceGoal,
   openWorkspaceSearch,
@@ -94,14 +93,12 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
   await search();
   await expect(page.getByRole('status')).toContainText('No matching articles');
   await expect(result).toHaveCount(0);
-  await capture(page, 'search-empty');
   status = 403;
   await search();
   await expect(page.getByRole('status')).toContainText(
     'verified read permission',
   );
   expect(requests).toBe(2);
-  await capture(page, 'search-denied');
 });
 
 const candidates = Array.from({ length: 5 }, (_, index) => ({
@@ -478,73 +475,4 @@ test('Products search uses the exact name in the selected scope', async ({
   await expect(guide).toContainText('The purchasing unit');
   // The detail and its commercial section each read the article once.
   await expect.poll(() => detailReads).toBe(2);
-});
-
-test('real API: global and Products article search and exact-ID continuation', async ({
-  page,
-}) => {
-  const token = execFileSync(
-    'python3',
-    ['tests/integration/identity_fixture.py', 'token'],
-    { cwd: '..', encoding: 'utf8' },
-  ).trim();
-  const sku = 'SEARCH-' + randomUUID().slice(0, 8).toUpperCase();
-  const name = 'Search fixture ' + sku;
-  const otherSku = sku + '-2';
-  for (const candidate of [sku, otherSku]) {
-    const response = await page.request.post('/v1/articles:register', {
-      headers: {
-        Authorization: 'Bearer ' + token,
-        'X-Nabs-Tenant': tenant,
-        'X-Nabs-Organization': organization,
-      },
-      data: { sku: candidate, name },
-    });
-    expect(response.ok()).toBeTruthy();
-  }
-  await signIn(page, token);
-  const goal = await openWorkspaceSearch(page);
-  await goal.fill('Find article ' + sku);
-  await goal.press('Enter');
-  const result = page.getByRole('link', { name: sku + ' — ' + name });
-  await expect(result).toBeVisible();
-  await enterWorkspaceGoal(page, 'Find article named "' + name + '"');
-  await expect(result).toBeVisible();
-  const other = page.getByRole('link', { name: otherSku + ' — ' + name });
-  await expect(other).toBeVisible();
-  await page.getByRole('link', { name: 'Master data', exact: true }).click();
-  // The name search has no page link since list searches moved into the
-  // central search; its route stays directly reachable.
-  await page.evaluate(() => {
-    history.pushState(null, '', '/products/search-by-name');
-    dispatchEvent(new PopStateEvent('popstate'));
-  });
-  await enterWorkspaceGoal(page, name);
-  await expect(result).toBeVisible();
-  await expect(other).toBeVisible();
-  const recordUrl = new URL(
-    (await other.getAttribute('href')) ?? '',
-    page.url(),
-  );
-  expect(recordUrl.pathname).toMatch(/^\/products\/[\da-f-]{36}$/i);
-  expect(recordUrl.searchParams.get('tenant')).toBe(tenant);
-  expect(recordUrl.searchParams.get('organization')).toBe(organization);
-  const ownerPath = recordUrl.pathname.replace('/products/', '/v1/articles/');
-  const ownerRead = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === ownerPath &&
-      response.request().method() === 'GET',
-  );
-  await followUp(page, 'Only SKU ' + otherSku);
-  const response = await ownerRead;
-  expect(response.status()).toBe(200);
-  expect(response.request().headers()['x-nabs-tenant']).toBe(tenant);
-  expect(response.request().headers()['x-nabs-organization']).toBe(
-    organization,
-  );
-  await expect(page.getByRole('status')).toHaveText(confirmation);
-  await expect(other).toBeVisible();
-  await expect(result).toHaveCount(0);
-  await enterWorkspaceGoal(page, 'missing ' + sku);
-  await expect(page.getByRole('status')).toContainText('No matching articles');
 });

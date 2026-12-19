@@ -6,7 +6,6 @@ import {
   stockRunPermission,
   stockRunPermissions,
 } from '../scripts/mock/stock-runs.mjs';
-import { captureDesignReference } from './support/design-reference';
 import {
   recordStockRun,
   reviewStockPosting,
@@ -200,75 +199,4 @@ test('fixture: review whole pieces, replay original actuals, and recover a stock
     .selectOption({ label: 'NovaMotion / Service' });
   await expect(main.getByText('Im Lager gebucht')).toHaveCount(0);
   await expect(main.getByText('NovaMotion / Operations')).toBeVisible();
-});
-
-test('mock profile: capture the running two-stage stock run', async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    process.env.NABS_STOCK_RUN_MOCK_E2E !== '1',
-    'Run with npm run start:mock.',
-  );
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/__mock');
-  await page
-    .getByRole('combobox', { name: 'Scenario', exact: true })
-    .selectOption('stock-runs');
-  await page.getByRole('button', { name: 'Apply and reset' }).click();
-  await page
-    .getByRole('link', { name: 'Open stockable production runs' })
-    .click();
-  await page
-    .getByRole('main')
-    .getByRole('link', { name: 'Workspace access' })
-    .click();
-  // Workspace access forwards straight to the provider and back.
-  await expect(page).toHaveURL(
-    (url) => url.pathname === '/manufacturing/stock-runs',
-    { timeout: 20_000 },
-  );
-  const main = page.getByRole('main');
-  const capture = (name: string) =>
-    captureDesignReference(
-      page,
-      testInfo,
-      `stock-run-${name}`,
-      'Running mock build: NovaMotion stock-runs scenario',
-      process.env.GITHUB_SHA,
-    );
-  await main.getByRole('link', { name: 'BOM Explorer' }).click();
-  await expect(main.getByRole('link', { name: /CUT-BLANK/ })).toBeVisible();
-  await capture('released-boms');
-  await reviewStockRun(page, 'CUT-BLANK', ['RAW-BAR', 'Z-CAP']);
-  await capture('actuals-review');
-  await recordStockRun(page);
-  await reviewStockPosting(page);
-  await main.getByRole('button', { name: 'Post reviewed stock' }).click();
-  await expect(
-    main.getByRole('row', { name: /CUT-BLANK A 7 7 0/ }),
-  ).toBeVisible();
-  await expect(
-    main.getByRole('row', { name: /CUT-BLANK \/ A 7 [a-f0-9-]{36}/ }),
-  ).toBeVisible();
-  await main
-    .getByRole('heading', { name: 'Warehouse journal readback' })
-    .evaluate((heading) => heading.scrollIntoView({ block: 'center' }));
-  await capture('blank-posted');
-  await page
-    .getByRole('navigation', { name: 'Breadcrumbs' })
-    .getByRole('link', { name: 'Stockable production runs' })
-    .click();
-  await main.getByRole('link', { name: 'BOM Explorer' }).click();
-  await reviewStockRun(page, 'FINISHED-SHAFT', ['CUT-BLANK']);
-  await recordStockRun(page);
-  await reviewStockPosting(page);
-  await main.getByRole('button', { name: 'Post reviewed stock' }).click();
-  await expect(
-    main.getByRole('row', { name: /FINISHED-SHAFT B 7 7 0/ }),
-  ).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await main
-    .getByRole('heading', { name: 'Finished shaft', exact: true })
-    .evaluate((heading) => heading.scrollIntoView({ block: 'center' }));
-  await capture('shaft-posted-mobile');
 });

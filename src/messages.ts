@@ -690,26 +690,6 @@ const en = {
   purchaseIssuedTotal: 'Issued batch total',
   purchaseOrderTotal: 'Supplier order total',
   purchaseOrderedQuantity: 'Ordered quantity',
-  purchaseReceiptStatusTitle: 'Receipt status',
-  purchaseReceiptStatusRead: 'Check receipt status',
-  purchaseReceiptStatusReceived: 'Received quantity',
-  purchaseReceiptStatusOpen: 'Open quantity',
-  purchaseReceiptStatusSequence: 'Through receipt sequence',
-  purchaseReceiptStatusProjectedAt: 'Recorded by Procurement (UTC):',
-  purchaseReceiptStatusObserved: 'Procurement returned a receipt observation.',
-  purchaseReceiptStatusQuantities:
-    'Ordered quantity comes from the issued line. Received quantity counts posted receipts that Procurement has processed. Open quantity is what remained on the line at that point.',
-  purchaseReceiptStatusProjection:
-    'The time shows when Procurement recorded this view of the receipts. Newer receipts may not be included.',
-  purchaseReceiptStatusUnknown:
-    'Procurement reports the received and open quantities as unknown. Unknown does not mean zero.',
-  purchaseReceiptStatusMissing:
-    'Procurement did not return a receipt status for this issued line. The line may be missing or the read may be disabled at Procurement.',
-  purchaseReceiptStatusUnavailable:
-    'Procurement receipt status is unavailable.',
-  purchaseReceiptStatusStale: 'The receipt observation predates issuance.',
-  purchaseReceiptStatusDisabled:
-    'Receipt status is disabled in this workspace.',
   purchaseTermsVersion: 'Terms revision',
   purchasePolicyVersion: 'Policy ID / revision',
   purchaseReview: 'Review purchase issuance',
@@ -2123,28 +2103,6 @@ const de: typeof en = {
   purchaseIssuedTotal: 'Gesamtsumme des Bestellvorgangs',
   purchaseOrderTotal: 'Bestellsumme beim Lieferanten',
   purchaseOrderedQuantity: 'Bestellte Menge',
-  purchaseReceiptStatusTitle: 'Wareneingangsstatus',
-  purchaseReceiptStatusRead: 'Wareneingangsstatus prüfen',
-  purchaseReceiptStatusReceived: 'Erhaltene Menge',
-  purchaseReceiptStatusOpen: 'Offene Menge',
-  purchaseReceiptStatusSequence: 'Bis Wareneingangssequenz',
-  purchaseReceiptStatusProjectedAt: 'Vom Einkauf erfasst (UTC):',
-  purchaseReceiptStatusObserved:
-    'Der Einkauf hat einen Wareneingangsstand gemeldet.',
-  purchaseReceiptStatusQuantities:
-    'Die bestellte Menge stammt aus der ausgelösten Bestellposition. Die erhaltene Menge umfasst gebuchte Wareneingänge, die der Einkauf verarbeitet hat. Die offene Menge zeigt, was zu diesem Stand auf der Position noch ausstand.',
-  purchaseReceiptStatusProjection:
-    'Der Zeitpunkt zeigt, wann der Einkauf diesen Wareneingangsstand erfasst hat. Neuere Wareneingänge sind darin möglicherweise noch nicht enthalten.',
-  purchaseReceiptStatusUnknown:
-    'Laut Einkauf sind die erhaltene und die offene Menge unbekannt. Unbekannt bedeutet nicht null.',
-  purchaseReceiptStatusMissing:
-    'Der Einkauf hat für diese ausgelöste Position keinen Wareneingangsstatus geliefert. Die Position fehlt möglicherweise oder die Abfrage ist im Einkauf deaktiviert.',
-  purchaseReceiptStatusUnavailable:
-    'Der Wareneingangsstatus des Einkaufs ist nicht verfügbar.',
-  purchaseReceiptStatusStale:
-    'Die Wareneingangsbeobachtung liegt vor der Bestellauslösung.',
-  purchaseReceiptStatusDisabled:
-    'Der Wareneingangsstatus ist in diesem Arbeitsbereich deaktiviert.',
   purchaseTermsVersion: 'Konditionsrevision',
   purchasePolicyVersion: 'Richtlinien-ID / Revision',
   purchaseReview: 'Bestellauslösung prüfen',

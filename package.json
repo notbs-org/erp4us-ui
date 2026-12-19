@@ -10,7 +10,7 @@
     "prebuild": "node scripts/build-info.mjs",
     "build": "ng build",
     "test:e2e": "playwright test",
-    "lint": "eslint --max-warnings 0 --no-error-on-unmatched-pattern \"src/**/*.{ts,html}\" \"tests/**/*.ts\" \"identity-tests/**/*.ts\" \"playwright*.ts\"",
+    "lint": "eslint --max-warnings 0 --no-error-on-unmatched-pattern \"src/**/*.{ts,html}\" \"tests/**/*.ts\" \"playwright*.ts\"",
     "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json"
   },
   "engines": {

@@ -4,9 +4,8 @@ The Angular workspace of [Not Another Business System](https://notbs.org), inclu
 
 For current navigation, start with the [quick start](README.md) and
 [Workspace patterns](docs/design/README.md). This reference retains the
-integration profiles, compatibility constraints and historical rehearsals.
-Names and walkthroughs for older service pins describe those revisions.
-Use synthetic data and a disposable local environment.
+feature notes and opt-in profiles. Use synthetic data and a disposable local
+environment.
 
 ## Repository map
 
@@ -42,51 +41,30 @@ pieces available?`, **Purchase orders**, switching companies and opening and
 closing the assistant. The assistant fixture answers its example question
 about Articles containing `motor`; it makes no model calls. Rename an Article
 to exercise a reversible, in-memory write. Scenarios include an empty data set,
-800 ms latency on owner requests, denial, write conflict and unavailability.
-Unknown or unsupported operations return an explicit error. Quotation
+800 ms latency on owner requests, denial, write conflict and unavailability. Unknown or unsupported operations return an explicit error. Quotation
 `SQ-00000005` has several lines with line and document discounts and opens a
 synthetic PDF; edit a draft quotation line by line. Open
 **Notifications** to see a synthetic shortage alert, advance your personal
-state and open the exact frozen Inventory evidence.
-Enter `Find BOMs packaging` and open `NM-PACKER/A` to review the design
-hierarchy, gross totals and usage paths. The simulation includes a draft for
-layout review; perform draft writes in the isolated owner rehearsal below.
-Open **Administration → AI & Models** to try saving or disabling assistant
+state and open the exact frozen Inventory evidence. Enter `Find BOMs packaging` and open `NM-PACKER/A` to review the design
+hierarchy, gross totals and usage paths. Open **Administration → AI & Models** to try saving or disabling assistant
 routes in memory. The `model-review` scenario retains a retired saved profile
-with routing off, so you can review it and choose a compatible replacement.
-See the [desktop and mobile walkthrough](docs/ui-evidence/268/README.md).
-Order `SO-00000009` shipped in full: its **Supply** panel reads **Fulfilled**
+with routing off, so you can review it and choose a compatible replacement. Order `SO-00000009` shipped in full: its **Supply** panel reads **Fulfilled**
 with the ordered and shipped quantities. Send its order confirmation or its
 delivery note to the customer; the mail and the customer's order show as the
 conversation at the order. The `sales-role` scenario signs in with the
-standard sales role only, which quotes catalog articles by article number.
-In `article-versions`, open `NM-ENDPLATE` and switch between **Versions**
+standard sales role only, which quotes catalog articles by article number. In `article-versions`, open `NM-ENDPLATE` and switch between **Versions**
 and **History**. History shows the inspection hold and its resolution, not
 the draft design change. Hide **Drawing** in the version list to check that
-**Release** stays on the draft row.
-Open `NM-MOTOR-48` from **Articles** and select **Files**: it shows a
+**Release** stays on the draft row. Open `NM-MOTOR-48` from **Articles** and select **Files**: it shows a
 synthetic datasheet and a test log that is also linked to `NM-MOTOR-24`. Drop
 synthetic files to publish them, add a version, edit details or link a document
 to another Article. Enter `Find documents` or open **Documents** to filter all
 readable documents. Purchase order `PO-00000001` and its supplier show a
 synthetic order confirmation e-mail, offered only as a download; the simulated
 user may read but not attach there. Publishing, links and downloads use
-in-memory data in this simulator. The earlier [Article documents walkthrough](docs/ui-evidence/270/README.md)
-shows the previous single-PDF flow.
-Select **partial-fulfillment** in **NovaMotion simulation**, apply the reset,
-return to Workspace and sign in. Browse **Sales orders** for both order kinds
-or enter `SO-00000272` in the shared Workspace search to find the partial order
-([desktop and mobile lookup](docs/ui-evidence/276/README.md)). The
-[partial shipment walkthrough](docs/ui-evidence/272/README.md) starts with
-6 EA in the shipping warehouse for a 10 EA line and 3 EA for a second line.
-Select **kanban** to operate the managed ferrule replenishment point.
-Open its link in the scenario controls, sign in, and review an empty-container
-signal. Then select both current bin snapshots and post the reviewed refill.
-See the [Kanban walkthrough](docs/ui-evidence/278/README.md).
-Select **stock-runs** to rehearse standalone production from released BOMs.
-Open **Manufacturing → Stockable production runs**, then record and separately
-post the two batches in the [stock run walkthrough](docs/ui-evidence/280/README.md).
-In the same scenario, open the **WORKSHOP** warehouse and use **Stock counts**
+in-memory data in this simulator. Select **partial-fulfillment** in **NovaMotion simulation**, apply the reset,
+return to Workspace and sign in. Select **kanban** to operate the managed ferrule replenishment point. Open its link in the scenario controls, sign in, and review an empty-container
+signal. Then select both current bin snapshots and post the reviewed refill. Select **stock-runs** to rehearse standalone production from released BOMs. In the same scenario, open the **WORKSHOP** warehouse and use **Stock counts**
 to count `RAW-BAR` at `CELL-01`: the count records no stock, and a discrepancy
 is posted only as a separate, reviewed adjustment.
 
@@ -110,62 +88,34 @@ npm run test:e2e -- tests/shell.spec.ts tests/shell-health.spec.ts tests/workspa
 ```
 
 Stop `start:mock` first: these tests use their own Playwright scenarios on the
-standard application profile. For visual review use `start:mock` and the
-[running-app walkthrough](docs/ui-evidence/261/README.md).
+standard application profile.
 
-## Standalone local checks
+## Checks and CI
 
-Use Node from `.nvmrc` and Python 3. Select focused commands from this list for the affected behavior. Use existing CI for expensive suites it covers and run a focused local rehearsal when it fills an evidence gap. From this repository root:
+Use Node from `.nvmrc`. From this repository root:
 
 ```sh
 npm ci
-npm audit --audit-level=high
-python3 scripts/quality/check-ui-format.py
-python3 scripts/quality/test_verify_compatibility_attempt.py
-python3 scripts/quality/test_workspace_promotion.py
+npx prettier --check .
 npm run lint
 npm run typecheck:tests
 npm run build
 npx playwright install chromium
-npm run test:e2e -- --grep-invert 'real API:'
+npm run test:e2e
 ```
 
-The last command runs browser fixtures; opt-in Manufacturing, Sales, real OIDC and live receipt-timing tests remain skipped when their environment flags are absent. The real Article registration test is deliberately excluded from this **fixture-only** command, not deleted. The unfiltered `npm run test:e2e` continues to require a running backend. Use `npm start` for the local UI; the development proxy targets loopback only.
+The browser tests start `npm start` and answer every API call with synthetic
+fixtures; they need no backend.
 
-### CI scope during development
+[UI CI](.github/workflows/ci.yml) runs the same on pull requests and `main`:
+`checks` (format, lint, typecheck, build) and `e2e` (the browser tests in three
+shards). `quality-gate` passes when both pass. Integration with the published
+backend images is tested in [Platform](https://github.com/notbs-org/platform),
+which runs its stack test against the images pinned in its `images.lock`. For a
+working stack with the business services, use Platform and run `npm start`
+here; the development proxy targets loopback only.
 
-Pull requests run the fast gate: `quality-gate` (static checks, build and a
-browser smoke set) and `backend-compatibility-gate` (static runtime image,
-smoke fixtures on that image and a vulnerability scan). The complete fixture
-suite, the pinned-owner lanes (`pinned-*`), the backend image matrix with real
-OIDC and the runtime candidate for promotion run nightly and on demand through
-**Run workflow**. Nightly failures do not block merges; fix or retire them when
-the related screen changes.
-
-## Pinned backend integration (transition)
-
-For local development, follow the [backend synthetic quickstart](https://github.com/notbs-org/core#run-the-first-slice), then run `npm start` from this repository with the loopback proxy targeting the disposable backend. The legacy integration helpers expect backend fixtures next to the UI; use a separate disposable checkout of the matching pinned backend rather than modifying the original source tree.
-
-Two required CI checks cover different scopes:
-
-| Check                        | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `quality-gate`               | Standalone lint, formatter ratchet, typecheck, audit, build and fixture browser tests; real Article, partner and Inventory workspace proof, plus opt-in receipt timing, BOM revisions and supplier quotes against their exact backend pins.                                                                                                                                                                              |
-| `backend-compatibility-gate` | Verifies the seven published standard service images of the pin once per complete attempt and binds them by digest. Runs the Manufacturing/Sales/Procurement and real OIDC browser lanes with both the source server and the same-attempt static UI image. The real OIDC lanes separately verify and pull the pinned identity artifact. The exact static UI image also runs the two HTTPS profiles, routing smoke, browser fixtures and advisory scan. |
-
-The standard compatibility lanes pull the seven standard runtime images that Backend main published for `67df1e078463d23f984828bdbb4d7b40490836af` ([publication, attempt 2](https://github.com/notbs-org/core/actions/runs/49522120988/attempts/2)), bound by digest and verified against their build provenance from the Backend publish workflow. Alpha.3 remains bound to Backend `4112be9042d7c22f4c669965d150d5b07f636cfd` ([canonical main CI, attempt 1](https://github.com/notbs-org/core/actions/runs/48636991501/attempts/1), [GHCR publication receipt `16457760726`](https://github.com/notbs-org/core/actions/runs/48648688387/artifacts/16457760726)) through its reviewed promotion record. The Article browser lane builds a separate development pin for the classified catalog below. The receipt-timing lane qualifies a separate opt-in proof build. The catalog still contains seven standard images and lists Registry separately as optional. For Alpha.3 intake, see [Backend #471](https://github.com/notbs-org/core/issues/471) and [Platform #167](https://github.com/notbs-org/platform/issues/167). The earlier published selections below remain bound to their original evidence for `ca5dd67427c47979666f21918966fcad0c78661d` ([canonical main CI, attempt 1](https://github.com/notbs-org/core/actions/runs/47836778240/attempts/1)):
-
-| Runtime evidence                | Reviewed source and artifact                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Standard backend OCI bundle     | [Artifact `16068847094`](https://github.com/notbs-org/core/actions/runs/47836778240/artifacts/16068847094), backend main attempt 1. This is separate from the images built and reused within each UI CI attempt.                                                                                                                                                                                                                                                                                            |
-| Optional Registry OCI candidate | [Artifact `16066669325`](https://github.com/notbs-org/core/actions/runs/47836778240/artifacts/16066669325), same backend main attempt, Linux amd64 manifest `sha256:de3d22f4d7a9dc7d6e40b1c39c5f512d3399cad31f66410a768ab06cfe007094`.                                                                                                                                                                                                                                                                      |
-| Published backend images        | [Owner receipt `16081301031`](https://github.com/notbs-org/core/actions/runs/47866696370/artifacts/16081301031) records digest readback for the seven standard roles and optional Registry from `ca5dd674`.                                                                                                                                                                                                                                                                                                 |
-| Keycloak OCI image              | Unchanged source `014ce2eae7cfba52aae415027e45597f6591be14`, `ghcr.io/notbs-org/preview-keycloak@sha256:6516ee25d7eb95cc6eaf222eace815333314d8f52ddae74fcbcaf7d6d1cd9520`.                                                                                                                                                                                                                                                                                                                                    |
-| Published static Workspace UI   | [Publication receipt `16094225425`](https://github.com/notbs-org/ui/actions/runs/47893645198/artifacts/16094225425) binds [candidate `16087910818`](https://github.com/notbs-org/ui/actions/runs/47877205226/artifacts/16087910818) at UI main `06f97616fc6333ec05444855abc4345b6cb1e088` to the immutable image qualified with `ca5dd67427c47979666f21918966fcad0c78661d`. See the [restricted demo checklist](docs/ui-evidence/87/restricted-acceptance.md) for product smoke prerequisites. |
-
-See [UI CI](.github/workflows/ci.yml), [backend compatibility](.github/workflows/backend-compatibility.yml), and the [rehearsal script](scripts/rehearsal/backend-compatibility.sh). The earlier [UI CI](https://github.com/notbs-org/ui/actions/runs/47409312309) and [compatibility](https://github.com/notbs-org/ui/actions/runs/47409312329) runs passed on UI main `ca21e197a13809173344dc2e898d57275990e5b6` with the source pins in those runs, including the locked external SDK adoption. The separate [Platform live rehearsal](https://github.com/notbs-org/platform/actions/runs/47418376464) passed against this UI main revision and backend main `1c05ca999d63525412cbae7235f829e21c14c5ac`. The fixture-only job does not build backend services; the current live gates still build pinned backend source. Artifact-only integration against independently published business service images and the final distribution remain open under [#144](https://github.com/notbs-org/core/issues/144). This does not block development in the standalone UI.
-
-## Static UI runtime candidate (Linux amd64)
+## Runtime image (Linux amd64)
 
 The [Dockerfile](Dockerfile) builds Angular with the Node pin and `npm ci`; only browser build output and the nginx configuration are added to the non-root runtime. `/healthz` checks the UI listener; check each backend owner separately. The [Compose service](runtime/compose.yaml) publishes HTTP on `127.0.0.1:4200`, uses a read-only filesystem with temporary scratch space, and expects these owner DNS names and ports on its Compose network:
 
@@ -181,22 +131,9 @@ The [Dockerfile](Dockerfile) builds Angular with the Node pin and `npm ci`; only
 
 Methods, paths, query strings and bearer headers go to the owners. Other versioned API paths return 404. Deep links and `/auth/callback` load the Angular shell; missing assets and owner errors retain their HTTP status.
 
-For sign-in, add [the OIDC overlay](runtime/compose.oidc.yaml) and set `NABS_UI_PUBLIC_OIDC_FILE` to the absolute path of the administrator-owned public JSON file. The same image uses either [the HTTPS installation contract](docs/workspace-https-runtime.md) or one of the explicit loopback development profiles. The pinned preview identity helper still produces `{"issuer":"https://127.0.0.1:9443/realms/nabs-preview","clientId":"nabs-workspace"}` for `http://127.0.0.1:4200`. The mount is read-only and the response is non-cacheable. Leave the overlay out for a 404 and no OIDC sign-in. Never mount the identity configuration directory, private keys or credentials.
+For sign-in, add [the OIDC overlay](runtime/compose.oidc.yaml) and set `NABS_UI_PUBLIC_OIDC_FILE` to the absolute path of the administrator-owned public JSON file, for example `{"issuer":"https://127.0.0.1:9443/realms/nabs-preview","clientId":"nabs-workspace"}`. The mount is read-only and the response is non-cacheable. Leave the overlay out for a 404 and no OIDC sign-in. Never mount the identity configuration directory, private keys or credentials.
 
-For local smoke on a disposable daemon, install the browser tooling from the standalone checks, select the disposable `COMPOSE_PROJECT_NAME`, and run:
-
-```sh
-docker build --platform linux/amd64 --tag nabs-ui-runtime:local .
-NABS_UI_RUNTIME_IMAGE=nabs-ui-runtime:local bash scripts/rehearsal/static-runtime.sh
-```
-
-The script tests the image, deep links, API ownership, forwarding, denials, owner outages and the mounted public file, and runs the existing browser fixtures. It removes its Compose project and volumes on exit. The hosted live lanes separately prove the real Keycloak login/callback and pinned business flows. Use `npm start` for the source fallback; the development proxy still targets loopback.
-
-Hosted CI builds one OCI archive and uses it for the static browser lanes. The archive carries the Linux amd64 manifest digest, source commit, archive checksum, SPDX SBOM and BuildKit provenance; the scan report identifies the same image and gates on fixable HIGH and CRITICAL findings. The main-only candidate job packages the exact tested archive and evidence after the gate succeeds. See [Workspace development image promotion](docs/workspace-runtime-promotion.md) for verified GHCR transfer and the evidence handoff to Platform. BuildKit provenance is unsigned. For rollback, select the previous reviewed UI and compatible owner set or use the source path.
-
-**Every green `main` commit is published.** After **UI CI** succeeds for a push to `main`, [Publish workspace UI image](.github/workflows/publish-workspace-ui.yml) builds that exact commit, verifies the SBOM and provenance, scans it and pushes the public image `ghcr.io/notbs-org/workspace-ui:<commit SHA>` with an attestation. The job summary and the `workspace-ui-image-<SHA>` artifact (`images.lock`, `images.json`) record the digest, the passing CI run and the compatibility Backend pin. Pull requests and failed runs never publish. Platform pins the digest in its `images.lock` and runs its own stack test before merging; the UI does not change Platform. The reviewed release promotion below is unchanged.
-
-For **Pinned backend compatibility**, choose **Re-run all jobs** when retrying a failed attempt. Each attempt has its own immutable backend images, UI archive and scan artifact. The gate checks that all seven builders, the UI builder, runtime verification and all four browser jobs succeeded in that attempt; inherited successes do not qualify. The main-only candidate downloads the archive and scan by their producing artifact IDs. Record the final candidate's exact artifact ID and run attempt for [offline review](https://github.com/notbs-org/core/blob/f4ecac7caa21ebe7857557cb50ffda31a547660c/docs/development/runtime-promotion.md).
+**Every green `main` commit is published.** After **UI CI** succeeds for a push to `main`, [Publish workspace UI image](.github/workflows/publish-workspace-ui.yml) builds that exact commit, scans it for fixable HIGH and CRITICAL findings and pushes `ghcr.io/notbs-org/workspace-ui:<commit SHA>` with a build provenance attestation. The job summary and the `workspace-ui-image-<SHA>` artifact (`images.lock`, `images.json`) record the digest and the passing CI run. Pull requests and failed runs never publish. Platform pins the digest in its `images.lock` and runs its own stack test before merging.
 
 ## Article retrieval recovery
 
@@ -212,7 +149,7 @@ Open the exact Article and expand **Article management and image**. With the app
 
 The [owner OpenAPI](https://github.com/notbs-org/core/blob/08811e72c56f73c3037f2bd8bd8cb2f7cf596532/contracts/openapi/master-data-v1.yaml#L1015-L1460) defines independent lifecycle, policy, image and substitution grants and revisions. The gallery requires private S3-compatible storage configured at Master Data. The owner exposes upload and removal as separate operations; replacing bytes in place is unavailable. Replacement history has no cursor: Workspace shows the incoming truncation flag and indicates when outgoing history reaches the owner's 100-row response limit. PIM edits leave established documents and BOMs unchanged.
 
-The `pinned-article` source CI lane uses the development Backend pin in [UI CI](.github/workflows/ci.yml), disposable Garage and synthetic signed identities for PIM and Article documents. It collects browser screenshots in `article-catalog-browser-*`. The separate static compatibility lanes still use the frozen Backend pin. For a PIM-capable static installation, coordinate the matching Master Data artifact, private store and scoped identity grants with Platform; joined HTTPS/OIDC with these PIM grants needs its own evidence. To roll back the UI, retain the compatible owner and store for persisted records and media.
+It collects browser screenshots in `article-catalog-browser-*`. For a PIM-capable static installation, coordinate the matching Master Data artifact, private store and scoped identity grants with Platform; joined HTTPS/OIDC with these PIM grants needs its own evidence. To roll back the UI, retain the compatible owner and store for persisted records and media.
 
 ### Business documents
 
@@ -294,11 +231,7 @@ decision of every linked record, and activity `documents.audit.read`.
 Documents checks all current references with their owners; the UI hides
 actions without the grant but never treats hiding as authorization.
 
-For source rehearsal, set `NABS_DOCUMENTS_PORT` to the disposable loopback
-Documents port for `npm start`. The existing `pinned-article` CI job runs
-`tests/article-documents-live.spec.ts` with the real services and synthetic
-signed identities. The frozen static compatibility path is separate.
-For a joined installation, **Platform ingress** must route these same-origin
+The frozen static compatibility path is separate. For a joined installation, **Platform ingress** must route these same-origin
 paths to Documents ahead of the generic `/v1` Master Data upstream:
 
 | Method | Path                                                                                                                                                                                                |
@@ -344,12 +277,9 @@ After a version conflict or uncertain result, read the current revision before
 making another change. The classic Manufacturing planner and opt-in immutable
 revision form remain available on their existing paths.
 
-The [Manufacturing v1.1 contract](https://github.com/notbs-org/core/blob/8890831f0a4a3b1782ae67bc2c815f46d878780c/contracts/openapi/manufacturing-v1.yaml)
-is exercised in the existing `pinned-bom-revisions` job with disposable
-Manufacturing, Master Data and MongoDB. Its `bom-explorer-browser-*` artifact
+Its `bom-explorer-browser-*` artifact
 records the running UI revision, backend SHA, locale, viewport and route
-alongside the screenshots. The frozen compatibility lanes retain their own
-owner pin; BOM Explorer on an older owner reports the directory unavailable.
+alongside the screenshots.
 
 ### Standalone stockable production runs
 
@@ -384,9 +314,6 @@ and Manufacturing run read. Bin balances and journal readback use the existing
 Inventory warehouse-stock read and journal grants. Configure the trusted
 Manufacturing peer and preserve both owner histories with the stock ledger
 as described in the [pinned Backend #605 owner guide](https://github.com/notbs-org/core/blob/96a72d3513296801d413fc08d0e83414b1d00db9/docs/development/standalone-stock-runs.md).
-The `pinned-stock-runs` CI lane uses disposable owner services with synthetic
-signed identities. The frozen compatibility lanes retain their existing pin;
-joined HTTPS/OIDC qualification of the new grants and owner pair is separate.
 
 ### Sales order links
 
@@ -407,7 +334,7 @@ Sales orders hold 1–50 lines since [Backend #657](https://github.com/notbs-org
 
 The [combined Sales directory contract from Backend #597](https://github.com/notbs-org/core/blob/23f001dcd93d58f73486540f0842e2a88fd8648f/contracts/sales-order-directory-v1.md) supports one exact reference at a time: order number, captured customer code, customer ID, line SKU or technical order ID. Browse both order kinds and continue with the owner's cursor. With `master-data.partner.read`, use **Find customer** and choose a current catalog match by code and name. The resulting order search uses that customer's exact ID; the orders still show their saved customer and product snapshots. The same discovery works when choosing a customer for a draft. Enter the exact number `SO-00000001` or the explicit goal `Find sales orders SO-00000001` (`Kundenaufträge finden` in German) in Workspace to open that same search. If Sales reports an ambiguous number, no record is selected; refine by another known reference or browse and open the intended order. Browser Back from a result rereads the same criteria and page in the unchanged session and scope.
 
-Sales assigns the `SO-` number at confirmation. Both kinds share the same series within the issuing company and organization. A combined result link pins the order kind alongside the technical ID and scope, so a shared UUID cannot open the other kind. Drafts are awaiting a number; previously confirmed orders that the directory explicitly reports as unnumbered keep that status. When the combined route is unsupported, the existing single-line directory remains available and the UI reports its limited coverage. On owners without either directory, classic browsing and exact UUID bookmarks still work; exact directory search and order-number readback are unavailable. The development `pinned-article` CI job runs both Sales directories with real Sales, Master Data and MongoDB. Its `article-catalog-browser-*` artifact collects browser screenshots and metadata. The frozen compatibility lanes retain their separate pin.
+Sales assigns the `SO-` number at confirmation. Both kinds share the same series within the issuing company and organization. A combined result link pins the order kind alongside the technical ID and scope, so a shared UUID cannot open the other kind. Drafts are awaiting a number; previously confirmed orders that the directory explicitly reports as unnumbered keep that status. When the combined route is unsupported, the existing single-line directory remains available and the UI reports its limited coverage. On owners without either directory, classic browsing and exact UUID bookmarks still work; exact directory search and order-number readback are unavailable. Its `article-catalog-browser-*` artifact collects browser screenshots and metadata.
 
 #### Order flow and order file
 
@@ -445,14 +372,10 @@ they are visible: Inventory provides exact fulfillment entries by command ID,
 without an order-wide journal list. Journal bookmarks reread historical
 evidence; they do not replay writes.
 
-The existing `pinned-article` CI job exercises this flow at Backend
-`23f001dcd93d58f73486540f0842e2a88fd8648f`, with isolated Sales and Inventory,
-MongoDB and synthetic signed actors. Keep the legacy automatic reservation
+Keep the legacy automatic reservation
 worker off the reference scope so it cannot claim the same line. The frozen
 static compatibility and real HTTPS/OIDC lanes retain their existing profiles;
 this pilot still needs joined HTTPS/OIDC evidence before Alpha exposure.
-
-See the [cutover evidence](docs/ui-cutover.md) for the upstream reconciliation, pinned run history and rollback procedure.
 
 ### Managed Kanban replenishment
 
@@ -484,9 +407,7 @@ links to the full warehouse journal. A refill does not record consumption or
 make any claim about withdrawals.
 
 The [owner guide and rollout notes](https://github.com/notbs-org/core/blob/944cc33be3d5e45296bea782d0167e95354b8818/services/inventory/warehouses-v1.md#managed-kanban-from-warehouse-stock)
-describe provisioning (`provision-warehouse`), older owners and rollback.
-The existing development `pinned-article` lane exercises the UI against the
-real Inventory owner and MongoDB with synthetic signed identities. The frozen
+describe provisioning (`provision-warehouse`), older owners and rollback. The frozen
 compatibility pins are separate; Kanban through real HTTPS/OIDC requires a
 compatible Inventory runtime and the corresponding scoped roles.
 
@@ -496,7 +417,7 @@ With `procurement.purchase-order.read` in the selected company and organization,
 
 The [Procurement directory contract from Backend #543](https://github.com/notbs-org/core/blob/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/procurement-purchase-directory-v1.md) provides the issued supplier snapshot, lines and quantities. A receipt observation has a scope, sequence and projection time; unknown evidence leaves those facts unset. With the respective Master Data read grants, open the current supplier profile or resolve an Article by its exact SKU. The existing issued batch remains reachable from **Order provenance**. The directory is read-only and reports unavailable separately from an empty result, including on an older Procurement owner without the route.
 
-`npm run test:e2e -- tests/purchase-directory.spec.ts` uses browser fixtures. The existing `pinned-article` lane uses the development pin above for `tests/purchase-directory-live.spec.ts`, with disposable Procurement, Master Data and MongoDB. Its `article-catalog-browser-*` artifact collects the live directory and detail screenshots with source SHA and viewport. The frozen compatibility lanes retain their existing pin; the new directory is not qualified through real HTTPS/OIDC by this development run.
+`npm run test:e2e -- tests/purchase-directory.spec.ts` uses browser fixtures. Its `article-catalog-browser-*` artifact collects the live directory and detail screenshots with source SHA and viewport.
 
 ### Published Article classifications
 
@@ -508,7 +429,7 @@ From the classification workspace, choose **Create a reusable attribute** with v
 
 With the [bounded definition owner from Backend #492](https://github.com/notbs-org/core/blob/7269a058bfb1c5b594832034c6e101782b6b02d4/docs/development/article-classification.md), enter both inclusive endpoints or leave both blank for no range. For example, motor pole pairs can use integer `1`–`12`; timber moisture can use exact decimal `0`–`100` if `PCT` is registered in the scope. Decimal bounds accept a point or comma without grouping and are sent as canonical strings in the same unit, without rounding or conversion. Zero is a bound; a blank pair is not. Workspace opts in to `numeric-range` for bounded writes and definition discovery and reads. Master Data rejects inverted bounds and unregistered units at Apply and rejects out-of-range nominal values when applying an assignment. A blank optional nominal value remains unknown. The catalog still matches exact values only.
 
-After Apply, Workspace compares both exact localized reads against the proposal, including its bounds. This also handles a conflict or lost acknowledgement; a missing or denied read does not resolve an unknown outcome. **Check exact definition again** only reads. Bookmark **Open exact attribute definition** to reopen the immutable result; switch the Workspace language to see its other label and synonyms. Reviews stay in memory and are cleared on scope or session change. Readers can use the bookmark without the define grant. Withdraw define permission to stop writes while retaining reads. Run `npm run test:e2e -- tests/article-attribute.spec.ts` for fixtures. The existing pinned Article job runs `tests/article-attribute-live.spec.ts` with a disposable scoped identity. Joined HTTPS/OIDC acceptance for bounded authoring is separate.
+After Apply, Workspace compares both exact localized reads against the proposal, including its bounds. This also handles a conflict or lost acknowledgement; a missing or denied read does not resolve an unknown outcome. **Check exact definition again** only reads. Bookmark **Open exact attribute definition** to reopen the immutable result; switch the Workspace language to see its other label and synonyms. Reviews stay in memory and are cleared on scope or session change. Readers can use the bookmark without the define grant. Withdraw define permission to stop writes while retaining reads. Run `npm run test:e2e -- tests/article-attribute.spec.ts` for fixtures. Joined HTTPS/OIDC acceptance for bounded authoring is separate.
 
 Choose **Compose an Article class** from **Browse Article classes**, or enter the same goal in Workspace (**Artikelklasse zusammenstellen**). A steward needs both classification read and define grants in the verified company and organization. Search for reusable definitions by exact localized term, choose the saved definition by label and ID, and mark each slot required or optional. For a motor class, for example, use a bounded integer for pole pairs and an exact decimal with its registered unit for rated power. Enter a canonical class name and optional German and English labels and synonyms.
 
@@ -516,7 +437,7 @@ Choose **Compose an Article class** from **Browse Article classes**, or enter th
 
 The authoring links for a reusable attribute, a new class and a successor retain the verified tenant and organization through Workspace sign-in, reload and browser history. A successor link also pins its published source revision, which is read again. If another scope is selected, select the linked company and organization in the header; the linked scope must grant classification read and define access. Navigation never submits a write or restores a draft or review. Returning to an editor through a full-page browser history restore requires sign-in again, as on reload. Extra query fields and malformed selectors are rejected.
 
-`npm run test:e2e -- tests/article-class-composer.spec.ts tests/classification-authoring-links.spec.ts` exercises browser fixtures. The existing pinned Article lane runs `tests/article-class-composer-live.spec.ts` against Master Data with disposable signed identities, including role and scope denials and a historical assignment after slot replacement. The existing HTTPS lane also tests the attribute editor callback with a foreign-scope denial. A successful steward callback, successor read and explicit publication through real HTTPS/OIDC still require the compatible owner and scoped steward and reader grants in the [Platform source rehearsal](https://github.com/notbs-org/platform/issues/187). See [Backend #435](https://github.com/notbs-org/core/issues/435).
+`npm run test:e2e -- tests/article-class-composer.spec.ts tests/classification-authoring-links.spec.ts` exercises browser fixtures. See [Backend #435](https://github.com/notbs-org/core/issues/435).
 
 Enter **Find Articles by classification** (**Artikel nach Klassifikation finden**) in Workspace, or open a published class revision from Products. With both `master-data.classification.read` and `master-data.article.read`, find Articles whose current assignment uses that exact revision. Browse all assignments, or filter by up to four distinct attributes on the same assignment. Values can be text, enumeration, signed integer, exact decimal in the displayed definition unit, or Yes/No. **Find Articles** explicitly applies the filters and shows their scope. Case and spaces are preserved for text and enumeration. Decimal input accepts an ungrouped point or comma and is sent as a canonical string without rounding or unit conversion. Unknown optional values match no exact filter, including zero and No. Each page is a new Master Data read with the same applied filters. Editing a filter discards the page and its cursors. Article results link to the existing detail in the verified company and organization. The bookmarked class revision reopens the form; filters and cursors stay in memory.
 
@@ -524,13 +445,13 @@ The [owner guide at Backend #487](https://github.com/notbs-org/core/blob/1b8d92d
 
 On a published class revision, combine optional SKU/name text with exact typed filters or inclusive numeric ranges in the definition's unit. With text, sort by relevance, name or SKU across all pages; an eligible exact SKU always leads. Without text, the existing UUID-ordered class and facet list still works, including single-choice membership for multi-select attributes. That membership filter cannot be combined with text on this contract. The UI does not drop criteria when an older owner cannot serve the request.
 
-Run `npm run test:e2e -- tests/article-classification.spec.ts` for browser fixtures. The `pinned-article` CI lane uses the development pin described above, which includes [Backend #525](https://github.com/notbs-org/core/commit/8b5351a7900d542a41fc4c6503615ba8a8aa1f6e) and [Backend #523](https://github.com/notbs-org/core/commit/a1530dae840a4179a56f95d75068d1a50d22074a). Its `NABS_CLASSIFIED_CATALOG_E2E=1 npm run test:e2e -- --grep 'real API:'` exercises Article and partner catalogs, bounded definitions, nominal assignments, localized resolution and multi-select membership with synthetic signed identities. Once a scope has bounded definitions, retain a range-aware Master Data owner even when rolling back the UI. The frozen Alpha.3 compatibility pin is separate.
+Run `npm run test:e2e -- tests/article-classification.spec.ts` for browser fixtures. Once a scope has bounded definitions, retain a range-aware Master Data owner even when rolling back the UI. The frozen Alpha.3 compatibility pin is separate.
 
 On an existing Article’s details, **Nominal classification** shows its saved values with `master-data.article.read` and `master-data.classification.read` in the selected scope. Open **Assign Article classification** (**Artikelklassifikation zuordnen**) in Workspace to find the Article and reach the same details. With `master-data.classification.assign`, choose a published class revision and enter the full nominal specification. For a boolean slot, Yes and No are both recorded values; leave an optional selection at Unknown to omit the value.
 
 **Review assignment** shows the values and revision before **Apply assignment** appends the full set using the [existing Master Data PUT](https://github.com/notbs-org/core/blob/055232bd5b61233cbdbd6fb28663cc501fa0fc9f/contracts/openapi/master-data-v1.yaml#L248-L284). Corrections keep the class and use the same or a newer published class revision. The scoped exact assignment link reopens the saved values and their original schema. After a conflict or an unconfirmed save, Workspace reads and compares the attempted revision; checking again only reads. Withdrawing the assign grant leaves the reader available.
 
-`npm run test:e2e -- tests/article-assignment.spec.ts` checks the browser fixtures. The existing `pinned-article` lane also runs `tests/article-assignment-live.spec.ts` against the real owner with an explicitly scoped synthetic browser steward. The test creates its own class and comparison Articles for exact write, readback and combined-filter checks. Shared class seeds, the Alpha.3 compatibility pin and deployed identity profiles are unchanged. Joined HTTPS/OIDC evidence for numeric and boolean types follows Platform.
+`npm run test:e2e -- tests/article-assignment.spec.ts` checks the browser fixtures. The test creates its own class and comparison Articles for exact write, readback and combined-filter checks. Shared class seeds, the Alpha.3 compatibility pin and deployed identity profiles are unchanged. Joined HTTPS/OIDC evidence for numeric and boolean types follows Platform.
 
 #### Multi-select attributes
 
@@ -538,7 +459,7 @@ With the [multi-select owner from Backend #505](https://github.com/notbs-org/cor
 
 In the assignment editor, check **Record a known selection** and select zero or more IDs within the displayed limit. A checked box with no IDs records **Known none**, which satisfies a required slot. Leave an optional slot unchecked for **Unknown**. In the exact class catalog, choose the attribute and one **Exact choice ID**. This filter matches current assignments that contain the ID in that slot, including assignments with additional IDs. It does not match Unknown, Known none, another slot, or a different class revision. Use the membership filter by itself. The UI sends the independent `X-Nabs-Classification-Multi-Select: true` opt-in on definition discovery and reads, assignment reads, applicable writes, and membership queries. The header changes no grants.
 
-The browser fixtures cover the localized editor, explicit empty and omitted values, exact filter transport, owner denial and cancellation on scope change. `tests/article-multi-select-live.spec.ts` exercises the same development pin with real Master Data reads and writes, including a match with multiple IDs, comparison Articles and historical readback. The proof creates only disposable data. Joined multi-select acceptance through real HTTPS/OIDC remains separate. Once a scope uses the type, retain a multi-select-aware Master Data owner when rolling back the UI.
+The browser fixtures cover the localized editor, explicit empty and omitted values, exact filter transport, owner denial and cancellation on scope change. The proof creates only disposable data. Joined multi-select acceptance through real HTTPS/OIDC remains separate. Once a scope uses the type, retain a multi-select-aware Master Data owner when rolling back the UI.
 
 ### Article units — isolated opt-in
 
@@ -566,7 +487,7 @@ On phones, scroll past the page content to reach **Status details** and **Notifi
 
 Open **Notifications** to see retained Inventory shortage alerts in the selected company and organization. The footer reads Registry's personal unread count on scope changes, when opening or refreshing the inbox, and after a state action. A truncated count covers only the latest 1,000 retained alerts. The inbox follows Registry's cursor. Use **Mark as read** or **Acknowledge** to advance your own state; neither action resolves the shortage. **Open frozen shortage evidence** reads the exact saved Inventory plan in the verified scope, without changing your notification state. Close the drawer with Escape or **Close**. Unverified access, disabled configuration, denied access, unavailable owner data and an empty result are shown separately.
 
-The [Registry OpenAPI from Backend #560](https://github.com/notbs-org/core/blob/151c6af6b83309039ddabef34b4cb0245cc50cf9/contracts/openapi/registry-workspace-notifications-v1.yaml) requires both `inventory.material-plan.read` and `manufacturing.plan.read` in the receiver's configured company. For a disposable source rehearsal, set `workspaceNotifications: true` in the existing public `demo-oidc.json` and `NABS_WORKSPACE_REGISTRY_PORT` to the loopback Registry HTTP port before `npm start`.
+The [Registry OpenAPI from Backend #560](https://github.com/notbs-org/core/blob/151c6af6b83309039ddabef34b4cb0245cc50cf9/contracts/openapi/registry-workspace-notifications-v1.yaml) requires both `inventory.material-plan.read` and `manufacturing.plan.read` in the receiver's configured company.
 
 A joined installation needs the [reviewed Registry, Inventory and broker opt-ins](https://github.com/notbs-org/core/blob/151c6af6b83309039ddabef34b4cb0245cc50cf9/docs/development/workspace-shortage-inbox.md), verified actor bindings through OIDC, and exact same-origin ingress routes ahead of the generic UI/API upstream:
 
@@ -577,7 +498,7 @@ A joined installation needs the [reviewed Registry, Inventory and broker opt-ins
 | `PUT /v1/workspace/notifications/{notificationId}/state`                             | Registry                   |
 | `GET /v1/inventory/reservations/{orderId}/{lineId}/material-plan/{planId}/shortages` | Inventory (existing route) |
 
-Preserve bearer and scope headers and non-cacheable responses. The stock static UI runtime returns 404 for Registry notification paths until installation ingress opts in. Set `"workspaceNotifications": true` in the [administrator-owned HTTPS public configuration](docs/workspace-https-runtime.md) only after Platform has validated the joined grants and routes. The flag grants no access; removing it disables the inbox without changing owner data. Browser fixtures (`npm run test:e2e -- tests/workspace-notifications.spec.ts`) cover UI behavior. [Backend CI at the contract pin](https://github.com/notbs-org/core/actions/runs/49040605241/job/150845834287) exercises live Registry, Inventory, MongoDB and JetStream with synthetic signed actors; the existing UI compatibility profile does not qualify this opt-in through real HTTPS/OIDC.
+Preserve bearer and scope headers and non-cacheable responses. The stock static UI runtime returns 404 for Registry notification paths until installation ingress opts in. The flag grants no access; removing it disables the inbox without changing owner data. Browser fixtures (`npm run test:e2e -- tests/workspace-notifications.spec.ts`) cover UI behavior. [Backend CI at the contract pin](https://github.com/notbs-org/core/actions/runs/49040605241/job/150845834287) exercises live Registry, Inventory, MongoDB and JetStream with synthetic signed actors; the existing UI compatibility profile does not qualify this opt-in through real HTTPS/OIDC.
 
 ## Read-only service administration
 
@@ -589,8 +510,6 @@ In **Services & containers**, compare probe readiness with the optional observer
 
 With `platform.health.read`, **Check model status** in **AI & Models** shows Registry's optional chat (fast route) and embedding capabilities separately. The [reviewed Registry response at `c6b990b2`](https://github.com/notbs-org/core/blob/c6b990b2f03584eb44768d5e02ba85544cda3a9c/docs/development/workspace-intent-pilot.md#draft-internal-http-interface) gives local configuration and callability, without probing a provider. Legacy responses do not establish either capability's status. Classic business search stays available without AI. A compatible deployment needs an exact same-origin `GET /v1/admin/workspace-model-health` route to the trusted Registry owner ahead of the generic diagnostics route. The published alpha and standard compatibility profile do not wire this optional Registry route; [`tests/model-capability-status.spec.ts`](tests/model-capability-status.spec.ts) supplies browser fixture evidence.
 
-See the [demonstrator role walkthrough](docs/ui-evidence/87/README.md) for the seeded demo accounts, sign-in and scope checks, and separate Administration fixture evidence.
-
 ## Global workspace input
 
 With a verified organization grant, use **What do you want to do?** in the shared header to search or open a supported goal from any Workspace page. Examples appear while you interact with the search. Open **Workspace conversation** to see available assistance, workflow shortcuts, and recent requests for the selected scope. The module navigation remains available.
@@ -599,19 +518,17 @@ Enter a classic catalog term such as `motor`. In profiles with the Article previ
 
 Compact keywords and SKU-shaped references, active filters, sort and object type can be reopened in that verified scope after sign-in. Choose the linked company and organization if a different one is selected. Longer or free-form searches stay in the current view and must be entered again if reopened. For those phrases, partner search needs a selected Customer or Supplier role and uses the existing bounded POST lookup; an older owner may also require a role and code order. Owner cursors stay in memory and reopened links start at the first page.
 
-See the [running desktop and mobile walkthrough](docs/ui-evidence/265/README.md) for the `motor` search, the filtered Article results and the company switch.
-
-| Goal                      | Example and next step                                                                                                                                                                                                                                                                          |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Article lookup            | `motor` searches the Article catalog by SKU or name. `Find article NM-1000`, `Finde Artikel NM-1000`, and `Find article named "Input socket"` open exact lookup. Results link to scoped Article records.                                                                                       |
-| Business partners         | `Browse customers`, `Browse suppliers`, `Kunden durchsuchen` or `Lieferanten durchsuchen` opens the same catalog as **Master data → Business partners**, with the requested role selected.                                                                                                     |
-| Manual purchase draft     | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported.                                                                                                              |
-| Supplier confirmation     | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form. If the references are already known, append the plan, purchase order and line IDs in that order to prefill the direct form. Enter the remaining evidence and preview explicitly.      |
-| Supplier prices           | `Preview supplier prices` or `Lieferantenpreise prüfen` opens the scoped supplier and CSV form when the preview is enabled.                                                                                                                                                                    |
-| Frozen material shortages | `Explain material shortages` or `Materialengpässe erklären` opens the exact-plan form. Append the order, line and plan IDs in that order to read the plan directly.                                                                                                                            |
-| Saved supplier offers     | `Show saved supplier quotes for this planned purchase line` or `Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition` opens the existing reservation workflow when planned quote selection is enabled.                                                                   |
-| BOM revision              | `Define a BOM revision` or `Stücklistenrevision anlegen` opens the authoring and exact-read form. Current alpha runtimes report it unavailable.                                                                                                                                                |
-| Stock below a threshold   | `Which items have fewer than 10 pieces available?` or `Welche Artikel haben weniger als 10 Stück auf Lager?` prefills an exclusive threshold for an explicit warehouse selection.                                                                                                              |
+| Goal                      | Example and next step                                                                                                                                                                                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Article lookup            | `motor` searches the Article catalog by SKU or name. `Find article NM-1000`, `Finde Artikel NM-1000`, and `Find article named "Input socket"` open exact lookup. Results link to scoped Article records.                                                                                  |
+| Business partners         | `Browse customers`, `Browse suppliers`, `Kunden durchsuchen` or `Lieferanten durchsuchen` opens the same catalog as **Master data → Business partners**, with the requested role selected.                                                                                                |
+| Manual purchase draft     | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported.                                                                                                         |
+| Supplier confirmation     | `Record supplier confirmation` or `Lieferantenbestätigung erfassen` opens the issued-line evidence form. If the references are already known, append the plan, purchase order and line IDs in that order to prefill the direct form. Enter the remaining evidence and preview explicitly. |
+| Supplier prices           | `Preview supplier prices` or `Lieferantenpreise prüfen` opens the scoped supplier and CSV form when the preview is enabled.                                                                                                                                                               |
+| Frozen material shortages | `Explain material shortages` or `Materialengpässe erklären` opens the exact-plan form. Append the order, line and plan IDs in that order to read the plan directly.                                                                                                                       |
+| Saved supplier offers     | `Show saved supplier quotes for this planned purchase line` or `Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition` opens the existing reservation workflow when planned quote selection is enabled.                                                              |
+| BOM revision              | `Define a BOM revision` or `Stücklistenrevision anlegen` opens the authoring and exact-read form. Current alpha runtimes report it unavailable.                                                                                                                                           |
+| Stock below a threshold   | `Which items have fewer than 10 pieces available?` or `Welche Artikel haben weniger als 10 Stück auf Lager?` prefills an exclusive threshold for an explicit warehouse selection.                                                                                                         |
 
 Focus the search field to see examples for the selected grant and enabled modules. Choosing an example fills and focuses the field. Submit it separately with **Continue**. An incomplete Article request keeps your text and asks for the missing SKU or name below the field. An incomplete stock request can also link to the authorized warehouse form; opening it does not select a warehouse or run a search. Escape closes the conversation and returns focus to its toggle. Closing the conversation cancels pending assistance; changing scope also clears the question and its session history. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms.
 
@@ -623,7 +540,7 @@ Scoped catalog links keep the selected role. Browser history and the profile bre
 
 The [Master Data partner contract at Backend #525](https://github.com/notbs-org/core/blob/8b5351a7900d542a41fc4c6503615ba8a8aa1f6e/services/master-data/partner-catalog.md) defines the list and cursor. When an older owner rejects the new query, the catalog can use its bounded lookup in **Partner code** order with a single selected role. The UI labels legacy results and uses the order supplied by that lookup. **Back to browsing** clears the text and keeps the selected role. No Registry or model is required.
 
-With `master-data.partner.register`, register a code, name and at least one role, then open the saved record. With `master-data.partner.details.write`, edit the name and, if already present, the profile's contact, currency, language and payment term. The owner checks the last read revision. After a successful write, a conflict or an uncertain response, Workspace reads the current record before another edit. Address and role changes are separate owner operations. The development `pinned-article` lane exercises the new partner workflow against the exact owner; the frozen HTTPS/OIDC lanes still exercise the legacy catalog and role denial.
+With `master-data.partner.register`, register a code, name and at least one role, then open the saved record. With `master-data.partner.details.write`, edit the name and, if already present, the profile's contact, currency, language and payment term. The owner checks the last read revision. After a successful write, a conflict or an uncertain response, Workspace reads the current record before another edit. Address and role changes are separate owner operations.
 
 ### Warehouse, stock and movements
 
@@ -639,7 +556,7 @@ With `inventory.warehouse-stock.reservation.read`, **Open scoped commitment** bo
 
 With the relevant Inventory grants, review and explicitly post a putaway, return or same-warehouse transfer. To correct a transfer, choose **Prepare full reversal** on that journal posting and supply a reason. The preview shows the verified scope, layout revision, endpoints, observed free stock and immutable movement ID. An uncertain posting retains the exact request for a separate replay during the current review. On conflict, inspect refreshed Inventory state before preparing a new movement. A confirmed posting refreshes stock and the journal where granted.
 
-The [owner OpenAPI](https://github.com/notbs-org/core/blob/a3a42bb3d672fad46011e527a50b197c449217df/contracts/openapi/inventory-v1.yaml) and [warehouse guide](https://github.com/notbs-org/core/blob/a3a42bb3d672fad46011e527a50b197c449217df/services/inventory/warehouses-v1.md#reserve-release-and-consume-stock-at-an-explicit-location) include Inventory #531. The existing `pinned-article` development job runs the browser journey against the pinned Inventory source and a disposable MongoDB replica set with `NABS_WAREHOUSE_E2E=1`. When the journey passes, its `article-catalog-browser-*` artifact includes actual desktop stock and allocation, mobile journal and mobile commitment screenshots. `npm run test:e2e -- tests/warehouse.spec.ts` uses browser fixtures. The frozen compatibility workflow remains separate; real HTTPS/OIDC with the new Inventory grants is outside the development lane. Follow the owner's rollback procedure for open commitments and located stock before rolling back Inventory.
+The [owner OpenAPI](https://github.com/notbs-org/core/blob/a3a42bb3d672fad46011e527a50b197c449217df/contracts/openapi/inventory-v1.yaml) and [warehouse guide](https://github.com/notbs-org/core/blob/a3a42bb3d672fad46011e527a50b197c449217df/services/inventory/warehouses-v1.md#reserve-release-and-consume-stock-at-an-explicit-location) include Inventory #531. When the journey passes, its `article-catalog-browser-*` artifact includes actual desktop stock and allocation, mobile journal and mobile commitment screenshots. `npm run test:e2e -- tests/warehouse.spec.ts` uses browser fixtures. Follow the owner's rollback procedure for open commitments and located stock before rolling back Inventory.
 
 ### Allocate a confirmed Sales line
 
@@ -651,7 +568,7 @@ On the same scoped bookmark, **Settle the warehouse commitment** reads the open 
 
 If either write is uncertain, read again or explicitly replay the exact reviewed request in the same scope and session. The bookmarked view only reads after reload. A missing lifecycle read on an older owner leaves the current hold status unknown and settlement unavailable. If a legacy reservation already owns the line, follow the scoped link to its original workflow. Keep the compatible Inventory owner for terminal readback and follow its rollback guidance before rolling back owner state.
 
-`npm run test:e2e -- tests/order-admission.spec.ts` uses browser fixtures. The `pinned-article` development lane enables `NABS_ORDER_ADMISSION_E2E=1` against Sales, Inventory and disposable MongoDB on the development pin, which includes Inventory #535. Its `article-catalog-browser-*` artifact collects desktop review and mobile terminal readback screenshots from the live journey. The frozen compatibility workflow remains separate; joined HTTPS/OIDC with the new grants and owner operation is not covered by this development lane. See [#126](https://github.com/notbs-org/ui/issues/126) for scoped deep links.
+`npm run test:e2e -- tests/order-admission.spec.ts` uses browser fixtures. Its `article-catalog-browser-*` artifact collects desktop review and mobile terminal readback screenshots from the live journey. See [#126](https://github.com/notbs-org/ui/issues/126) for scoped deep links.
 
 ### Master Data contextual help
 
@@ -665,10 +582,6 @@ Open **View help** on the supplier quote, manual purchase draft, Sales reservati
 
 On the Sales reservation's issued result, choose **Open issued purchase review** to bookmark the exact plan and batch. On return, sign in through Workspace access and select the company and organization named by the link if needed. The review requires `procurement.purchase-order.read` in that verified scope and uses the [existing Procurement GET by plan](https://github.com/notbs-org/core/blob/3209652cbfbbbcc7ec560da83f0fae2a3aee682e/contracts/openapi/procurement-v1.yaml). It displays the matching immutable batch without issuing or sending orders to suppliers.
 
-For the scoped NovaMotion Automation proof, **Check receipt status** in the issued result or saved review reads the [Procurement v1 receipt-status contract from Backend #456](https://github.com/notbs-org/core/blob/d70033723395aaa11552145084db14ff435b21ec/contracts/openapi/procurement-v1.yaml#L901-L931). It uses the exact saved plan, purchase order and line IDs and the same scoped `procurement.purchase-order.read` grant. The ordered, received and open quantities are as of the displayed receipt sequence and Procurement projection time. Additional receipts may still be awaiting processing. Unknown, denied, unavailable and disabled are separate from an observed zero open. A 404 cannot distinguish a missing line from a disabled owner route. This read does not change the order or establish stock or readiness.
-
-Only the isolated Automation owner profile may opt in with `automationPurchaseReceiptStatus: true` in its existing loopback `demo-oidc.json` at `http://127.0.0.1:4200`. It requires the compatible Procurement owner with `NABS_PROCUREMENT_AUTOMATION_RECEIPTS=1` and the scoped Inventory receipt flow from Backend #456. Remove the flag to disable the read. No shipped profile or compatibility pin changes. `npm run test:e2e -- tests/purchase-receipt-status.spec.ts` uses browser fixtures for unknown, partial and complete observations and failure handling. [Backend #456 CI](https://github.com/notbs-org/core/actions/runs/48518145517) exercises the owner flow separately with synthetic identities. [Platform #159](https://github.com/notbs-org/platform/issues/159) tracks real OIDC integration for Automation receiving; joined browser proof of this read and activation in a reviewed HTTPS profile remain open.
-
 ### Article catalog and Workspace search
 
 Open **Products** to browse the selected company's Articles without entering an ID. With `master-data.article.read`, browse by global SKU or name order and combine the SKU prefix and exact, case-sensitive name filters. Text search such as `motor` uses [Master Data `POST /v1/articles:search-page`](https://github.com/notbs-org/core/blob/a1530dae840a4179a56f95d75068d1a50d22074a/docs/development/article-classification.md#page-through-article-text-and-facets). Navigate both directions through the owner-ordered pages; exact SKU leads in any sort. Pages are live and do not report a total. A failed page can be retried at the same cursor. An older owner can still serve SKU browsing and a labeled bounded text lookup. To combine text and typed facets, open a published class revision under **Browse Article classes**.
@@ -677,7 +590,7 @@ The header accepts those same terms and routes them into the catalog. Explicit g
 
 Open a SKU link for the scoped detail URL. An actor with `master-data.article.register` can create an Article. With `master-data.article.rename`, edit its name explicitly; Master Data checks the current revision, then Workspace reads the record back. A conflict or unverifiable change requires retrieving the current record before editing again. The header uses the verified session display name when supplied. For scope labels it accepts optional `tenant_name` and `organization_name` on the matching verified grant; the current owner pins omit these fields and use the existing NovaMotion label or abbreviated scope IDs.
 
-`npm run test:e2e -- tests/article-catalog.spec.ts tests/workspace-goal.spec.ts tests/partners.spec.ts` uses browser fixtures. In the pinned development lane, `tests/article-catalog-live.spec.ts`, `tests/article-assignment-live.spec.ts` and `tests/partners-live.spec.ts` exercise real Master Data reads and writes with disposable signed identities and save desktop/mobile screenshots in `article-catalog-browser`. The separate HTTPS/OIDC lane uses the frozen compatibility pin.
+`npm run test:e2e -- tests/article-catalog.spec.ts tests/workspace-goal.spec.ts tests/partners.spec.ts` uses browser fixtures. The separate HTTPS/OIDC lane uses the frozen compatibility pin.
 
 ### Supplier quote values — exact arithmetic
 
@@ -697,11 +610,11 @@ Find the Article by SKU or exact name with `master-data.article.read`, and the s
 
 **Preview with Procurement** shows the scoped pack-rule revision, converted stock quantity and exact and rounded amounts from the owner. **Save non-binding draft** separately submits the reviewed terms and rule revision. Editing terms or changing scope invalidates the review; a conflict requires a new owner preview. If save acknowledgement is uncertain, retry the same draft ID and command in the original verified session, or check the exact ID with read permission. A missing read does not resolve an uncertain save. The pending command is in memory; keep the displayed ID for readback after a reload or sign-in. Saved readback shows the original pack evidence even after the current rule changes. Model-assisted interpretation, when available, supplies terms for the same explicit preview and save; this profile has no provider or model tool for quotes. The joined real HTTPS/OIDC browser proof is tracked in [Platform #118](https://github.com/notbs-org/platform/issues/118).
 
-By default **Preview with policy revision 2** is read-only. For the isolated writer rehearsal, also set `supplierQuoteReviewedSave: true` and [configure the compatible Procurement writer](https://github.com/notbs-org/core/blob/5ccf7b9dd5d452053f2d5f6f2e94e1bd11783cf0/docs/development/supplier-quote-policies.md). Choose **Review with rounding revision 2**: Procurement returns the half-up result (exact EUR 1.005 → EUR 1.01) and binds it to the displayed draft ID. Choose **Save non-binding draft with revision 2** to send the same terms with the opaque review token. Editing the terms, switching scope or losing authentication discards the review. A conflict requires another review and explicit confirmation. An uncertain save can be retried with the same ID and body while the original scope and verified session remain selected. After scope change, reload or sign-in, keep the displayed ID for readback in the original scope; a missing read does not resolve an uncertain save.
+By default **Preview with policy revision 2** is read-only. Choose **Review with rounding revision 2**: Procurement returns the half-up result (exact EUR 1.005 → EUR 1.01) and binds it to the displayed draft ID. Choose **Save non-binding draft with revision 2** to send the same terms with the opaque review token. Editing the terms, switching scope or losing authentication discards the review. A conflict requires another review and explicit confirmation. An uncertain save can be retried with the same ID and body while the original scope and verified session remain selected. After scope change, reload or sign-in, keep the displayed ID for readback in the original scope; a missing read does not resolve an uncertain save.
 
 **Read with recorded policy** reopens the exact draft with its original revision 1 / half-even or revision 2 / half-up evidence. Revision 1 still shows EUR 1.00 for the same midpoint after a pack-rule change. Removing `supplierQuoteReviewedSave` restores the read-only revision 2 preview and retains the recorded-policy reader. To disable first revision 2 saves at the owner, remove its review-key configuration and keep the compatible owner and reader for historical readback and authorized replay. Alpha.2 and the standard revision 1 preview/save keep their existing defaults.
 
-The browser fixture suite (`npm run test:e2e -- tests/supplier-quote-draft.spec.ts`) uses the legacy, recorded-policy and [reviewed-save](https://github.com/notbs-org/core/blob/5ccf7b9dd5d452053f2d5f6f2e94e1bd11783cf0/contracts/examples/procurement/supplier-quote-reviewed-save.json) owner wire examples. The `pinned-supplier-quotes` CI job builds both owners at the exact #373 pin and exercises scoped lookup, the midpoint under both policies, stale review after a real pack-rule revision, concurrent save and replay, frozen readback and owner denials. It uses synthetic identity with actual owner HTTP responses. The joined real HTTPS/OIDC revision 2 proof is tracked in [Platform #120](https://github.com/notbs-org/platform/issues/120); [Backend #368](https://github.com/notbs-org/core/issues/368) can hand off proposed terms to the same explicit buyer review. With standalone prerequisites and an assigned disposable `COMPOSE_PROJECT_NAME`, run `bash scripts/rehearsal/supplier-quotes.sh "$BACKEND_CHECKOUT"` against a clean checkout of the pin. The script generates a disposable review key and removes it and the Compose project and volumes on exit.
+The browser fixture suite (`npm run test:e2e -- tests/supplier-quote-draft.spec.ts`) uses the legacy, recorded-policy and [reviewed-save](https://github.com/notbs-org/core/blob/5ccf7b9dd5d452053f2d5f6f2e94e1bd11783cf0/contracts/examples/procurement/supplier-quote-reviewed-save.json) owner wire examples. It uses synthetic identity with actual owner HTTP responses. The joined real HTTPS/OIDC revision 2 proof is tracked in [Platform #120](https://github.com/notbs-org/platform/issues/120); [Backend #368](https://github.com/notbs-org/core/issues/368) can hand off proposed terms to the same explicit buyer review. The script generates a disposable review key and removes it and the Compose project and volumes on exit.
 
 With the same read grant, choose **Open saved supplier quote** from a saved revision 1 or 2 result. The link carries the draft, company and organization IDs and reads the frozen draft from Procurement. After a reload, sign in through **Local demo access** and select the scope named on the page if needed. Opening the link does not preview, save or issue a purchase. Configured-unit drafts continue to use their separate reader below.
 
@@ -735,7 +648,7 @@ After purchase terms are saved, use **Review offer** or read a known draft ID di
 
 Procurement creates a new terms revision with frozen evidence and determines whether it can follow the existing approval and issuance path. A review-only selection cannot be approved or issued on that revision. Saving ordinary terms clears selections on the new revision. Use **Read frozen quote history** with the exact terms revision to see earlier evidence, including after issuance. A `409` can indicate stale terms, stale Article evidence, a line mismatch or an issued plan; reload and review again. A `404` does not reveal whether the record exists in another scope. For an uncertain result, retry the same selection in the original session and scope, or keep the plan and next terms revision for historical readback after leaving. Missing historical evidence does not establish that the write failed.
 
-`npm run test:e2e -- tests/purchase-issuance.spec.ts` exercises comparison, supplier filtering, errors, scope and line changes, and explicit selection through browser fixtures. The `pinned-planned-quote-discovery` UI CI job runs the classic goal and discovery against the live owners at the #384 pin with synthetic identity. Reproduce it with `bash scripts/rehearsal/planned-quote-discovery.sh "$BACKEND_CHECKOUT"` on a fresh checkout of that pin using the assigned disposable `COMPOSE_PROJECT_NAME`. [Backend CI at the earlier selection merge revision](https://github.com/notbs-org/core/actions/runs/48213173142) separately exercised selection, approval, issuance, historical evidence and replay. Joined browser evidence for this opt-in through real HTTPS/OIDC remains open.
+`npm run test:e2e -- tests/purchase-issuance.spec.ts` exercises comparison, supplier filtering, errors, scope and line changes, and explicit selection through browser fixtures. [Backend CI at the earlier selection merge revision](https://github.com/notbs-org/core/actions/runs/48213173142) separately exercised selection, approval, issuance, historical evidence and replay. Joined browser evidence for this opt-in through real HTTPS/OIDC remains open.
 
 ### BOM revisions and gross material requirements — isolated opt-in
 
@@ -745,7 +658,7 @@ Look up an existing Article by exact SKU and explicitly use it as the output or 
 
 The [owner OpenAPI](https://github.com/notbs-org/core/blob/8a0b421a786b5fbae61402ad72ebb86bb2874b57/contracts/openapi/manufacturing-v1.yaml) from [Backend #349](https://github.com/notbs-org/core/pull/349) is newer than the alpha compatibility pin. Only a disposable loopback profile with that owner and its Master Data peer may set `bomRevisionAuthoring: true` in its existing public `demo-oidc.json` at `http://127.0.0.1:4200`. The flag changes no grants. Removing it disables the workflow. No public ingress, shipped profile or published pin changes.
 
-The `pinned-bom-revisions` CI job builds both owners from the exact #349 merge and runs the upstream Manufacturing integration suite and the live browser test. The browser test opts in through public metadata and uses the real session, Article lookup, create, exact read and preview responses. It verifies a tray nested in a repair kit and cross-scope absence. With the standalone prerequisites installed and the assigned disposable `COMPOSE_PROJECT_NAME`, reproduce it from the UI root with `bash scripts/rehearsal/bom-revisions.sh "$BACKEND_CHECKOUT"` against a fresh checkout of that SHA. The script removes its Compose project and volumes on exit. `npm run test:e2e -- tests/bom-revision.spec.ts` separately exercises the browser with synthetic failure and recovery responses.
+The browser test opts in through public metadata and uses the real session, Article lookup, create, exact read and preview responses. It verifies a tray nested in a repair kit and cross-scope absence. The script removes its Compose project and volumes on exit. `npm run test:e2e -- tests/bom-revision.spec.ts` separately exercises the browser with synthetic failure and recovery responses.
 
 ### Supplier price-list preview — off by default
 
@@ -773,9 +686,9 @@ Select a verified company and organization and enter `motor` in the compact Work
 
 The last ten turns stay in memory while the same identity and scope are selected, including when the panel is collapsed. Closing cancels pending browser work; Back or Escape leaves the conversation, then closes the dialog and returns focus to the search trigger. **Cancel question** keeps the question available for an explicit retry. **Clear conversation**, credential changes and company/organization switches discard prior turns as applicable. Registry accepts one question per call. The browser sends no transcript or model session ID and uses the gateway's default scoped budget bucket; clearing the panel does not reset the backend budget. A budget or provider failure is shown from the current request, apart from permission denial or a missing route.
 
-The **off-by-default** `workspaceAssistant: true` flag selects chat in the existing panel. It is supported in the approved loopback profile and in [administrator-served same-origin HTTPS/OIDC metadata](docs/workspace-https-runtime.md#assistant-and-ai--models-ingress). The [Registry #545 contract and loopback profile](https://github.com/notbs-org/core/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516) and its implemented [request/result types and router](https://github.com/notbs-org/core/blob/c0bc426ca01952733c1ad91529abfbee16a58698/services/registry/src/workspace.rs) define the wire behavior. A trusted same-origin ingress must route exact `POST /v1/workspace/goals` to private Registry and serve `HEAD` on that path with `204` and `X-Nabs-Workspace-Assistant-Contract: assistant-v1` only when the matching Registry route is enabled. The older `read-v1` pilot and all fixture opt-ins remain loopback-only. The Angular loopback development proxy enables the assistant route only with `NABS_WORKSPACE_REGISTRY_PORT` set to the compatible local Registry port. Remove the flag and route wiring to roll back.
+The **off-by-default** `workspaceAssistant: true` flag selects chat in the existing panel. The [Registry #545 contract and loopback profile](https://github.com/notbs-org/core/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516) and its implemented [request/result types and router](https://github.com/notbs-org/core/blob/c0bc426ca01952733c1ad91529abfbee16a58698/services/registry/src/workspace.rs) define the wire behavior. A trusted same-origin ingress must route exact `POST /v1/workspace/goals` to private Registry and serve `HEAD` on that path with `204` and `X-Nabs-Workspace-Assistant-Contract: assistant-v1` only when the matching Registry route is enabled. The older `read-v1` pilot and all fixture opt-ins remain loopback-only. The Angular loopback development proxy enables the assistant route only with `NABS_WORKSPACE_REGISTRY_PORT` set to the compatible local Registry port. Remove the flag and route wiring to roll back.
 
-The `pinned-article` lane uses the real pinned Registry and Master Data with disposable MongoDB, synthetic signed identities and a free `loopback_no_upstream` mock provider. The static compatibility workflow's [isolated HTTPS south profile](docs/workspace-https-runtime.md#qualification-and-promotion) joins real Keycloak and Master Data with the Registry #586 development source and a credential-free loopback mock; north has assistance off. The mock derives its answer from the returned record. `npm run test:e2e -- tests/workspace-assistant.spec.ts tests/workspace-models.spec.ts` uses browser fixtures. Screenshot JSON identifies each setup and records the UI SHA and viewport.
+The mock derives its answer from the returned record. `npm run test:e2e -- tests/workspace-assistant.spec.ts tests/workspace-models.spec.ts` uses browser fixtures. Screenshot JSON identifies each setup and records the UI SHA and viewport.
 
 ### Administration → AI & Models
 
@@ -792,13 +705,8 @@ configuration changes or a saved choice is no longer eligible.
 
 See the [Registry v1.1 contract](https://github.com/notbs-org/core/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/contracts/openapi/registry-workspace-models-v1.yaml),
 [reviewed request and readback](https://github.com/notbs-org/core/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/contracts/examples/registry/workspace-model-policy-v1.json)
-and [host opt-in](https://github.com/notbs-org/core/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/docs/development/workspace-intent-pilot.md#editable-assistant-routing).
-This mode leaves fast and embedding unrouted. Endpoints, credentials, prices
+and [host opt-in](https://github.com/notbs-org/core/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/docs/development/workspace-intent-pilot.md#editable-assistant-routing). This mode leaves fast and embedding unrouted. Endpoints, credentials, prices
 and budget stay host-managed. Classic Workspace search works with routing off.
-For local source rehearsal use `NABS_WORKSPACE_REGISTRY_PORT` with a disposable
-loopback Registry. The existing [HTTPS lane](docs/workspace-https-runtime.md#assistant-and-ai--models-ingress)
-checks the exact Registry and joined OIDC scope; there is no policy route on the
-stock static ingress without an operator overlay.
 
 With `registry.workspace-model.admin` in the selected company and organization, open **Administration → AI & Models** (`/administration/ai-models`). The scoped Registry [#556 status API](https://github.com/notbs-org/core/blob/1bbfa3b51f650940fdb31ddf307943171c64f6a9/contracts/openapi/registry-workspace-models-v1.yaml) supplies the four effective role selections, local usability, whether the host file changed, and the shared EUR ledger. **Consumed**, **Reserved** and **Remaining** are exact Registry amounts. When accounting is unknown, the page displays the owner's reason and leaves balances unset. The warning comes from Registry's threshold over consumed and reserved amounts.
 
@@ -818,7 +726,7 @@ The global question and **Check stock below a threshold** (`/stock-threshold`) u
 
 The feature is off by default. In a disposable, reviewed opt-in runtime only, configure the [Inventory owner at the reviewed backend main revision](https://github.com/notbs-org/core/tree/df0bfa1d991e2208ded5bb0c14be016b715d23e5/services/inventory#proposed-stock-threshold-answer), provision its stock-threshold index, and assign `inventory.stock-threshold.read` in the verified scope. The existing loopback `demo-oidc.json` may then supply `stockThresholdWarehouse` with the exact canonical `tenant_id`, `organization_id`, and `warehouse_id` from that owner configuration. The browser only offers the warehouse if the selected verified grant matches both scope IDs. The existing same-origin Inventory proxy serves the read. Remove the configuration field or revoke the grant to disable it. `tests/stock-threshold.spec.ts` uses browser fixtures; the pinned backend's `tests/integration/inventory.py` contains real MongoDB/HTTP authorization and negative tests.
 
-The opt-in browser check runs both entry paths and a wrong-warehouse denial against the real owners. In the isolated stack at that same backend revision, seed `NM-1000/A` with zero available and physical pieces, `NM-EXACT` with ten pieces in scope, and `NM-FOREIGN` with zero pieces in another organization. Use an otherwise unused `127.0.0.1:4200`, point `NABS_PORT` and `NABS_INVENTORY_PORT` at the local owners, and supply a valid synthetic bearer and scope IDs via `NABS_STOCK_THRESHOLD_TEST_TOKEN`, `NABS_STOCK_THRESHOLD_TEST_TENANT`, `NABS_STOCK_THRESHOLD_TEST_ORGANIZATION`, and `NABS_STOCK_THRESHOLD_TEST_WAREHOUSE`. Run `NABS_STOCK_THRESHOLD_E2E=1 npm run test:e2e -- tests/stock-threshold-live.spec.ts`. The test supplies opt-in metadata and a synthetic sign-in provider. The session and stock responses come from the backend.
+In the isolated stack at that same backend revision, seed `NM-1000/A` with zero available and physical pieces, `NM-EXACT` with ten pieces in scope, and `NM-FOREIGN` with zero pieces in another organization. Use an otherwise unused `127.0.0.1:4200`, point `NABS_PORT` and `NABS_INVENTORY_PORT` at the local owners, and supply a valid synthetic bearer and scope IDs via `NABS_STOCK_THRESHOLD_TEST_TOKEN`, `NABS_STOCK_THRESHOLD_TEST_TENANT`, `NABS_STOCK_THRESHOLD_TEST_ORGANIZATION`, and `NABS_STOCK_THRESHOLD_TEST_WAREHOUSE`. The test supplies opt-in metadata and a synthetic sign-in provider. The session and stock responses come from the backend.
 
 ## Frozen material shortages
 
@@ -848,7 +756,7 @@ Buyers with `procurement.manual-draft.write` can open **Prepare a purchase draft
 
 Review the line and unresolved supplier and price before choosing **Save draft**. The preview creates no record, and saving creates a non-binding draft. **Open saved draft** links to the draft ID and the verified company and organization. Reopen or refresh the URL, or return via browser history, to read the same draft from Procurement. Sign in through Workspace access to return to the link. If you have `procurement.manual-draft.read` in the linked scope but another scope is selected, select the linked company and organization in the header. A scope without permission is denied. Older links without scope use the current verified selection; switching scope requires an explicit retry. Opening the link never previews, saves or issues a purchase.
 
-The Manufacturing/Sales/Procurement compatibility lane runs `tests/manual-purchase-live.spec.ts` against the pinned owners with synthetic identity. `tests/manual-purchase.spec.ts` uses browser fixtures, including the sign-in callback with a synthetic provider.
+`tests/manual-purchase.spec.ts` uses browser fixtures, including the sign-in callback with a synthetic provider.
 
 ## Requested delivery dates in planned purchases
 
@@ -886,7 +794,7 @@ After matching the issued line in the supplier confirmation review, **Check comm
 
 [Backend #338 at `6b364046`](https://github.com/notbs-org/core/blob/6b364046920b13f52d7942573598829b6bd9b4dc/contracts/openapi/procurement-v2.yaml) keeps the v2.1 read and adds an exact same-origin `GET …/delivery-reliability/receipt-timing` with no query parameters. The client sends the original bearer and selected tenant and organization; Procurement forwards them to Inventory. The action requires all three existing grants in that scope: `procurement.purchase-order.read`, `inventory.purchase-receipt.read`, and `procurement.purchase-order.receipt-source.read`. Owners still enforce scope and issuance separation. [SDK #92](https://github.com/notbs-org/sdk/pull/92) checks the original bodies against both owner schemas independently.
 
-The `pinned-receipt-timing` CI lane runs the Backend #338 owner proof and then opens the same seeded lines in a browser using a disposable signed reader. Session, review and joined responses come from the pinned owners; the test only supplies the public opt-in. Run the same proof with `bash scripts/rehearsal/receipt-timing.sh "$BACKEND_CHECKOUT"` after the standalone setup. Use a fresh checkout of that exact SHA under `$TMPDIR`, unused loopback ports (including UI port 4200), and a disposable Docker project. The script tears down its Compose project and volumes.
+Session, review and joined responses come from the pinned owners; the test only supplies the public opt-in. Use a fresh checkout of that exact SHA under `$TMPDIR`, unused loopback ports (including UI port 4200), and a disposable Docker project. The script tears down its Compose project and volumes.
 
 Only a reviewed, isolated preview runtime with both owners qualified may set `purchaseReceiptTiming: true` in its existing loopback `demo-oidc.json`. The Procurement owner must set `NABS_PROCUREMENT_RECEIPT_TIMING_PROOF=1`; Inventory needs the `preview-receiving-proof` build, `NABS_INVENTORY_RECEIVING_PROOF=1` and the trusted receipt-source connection. No shipped profile opts in. Remove the public flag to disable the UI action; the classic workflow and v2.1 fixture remain available.
 
@@ -894,15 +802,15 @@ Only a reviewed, isolated preview runtime with both owners qualified may set `pu
 
 Follow [Spartan first](docs/design/README.md#spartan-first) for new and changed UI. Check the [component catalog](https://spartan.ng/components/) and `libs/ui` before creating controls. Replace equivalent custom implementations incrementally as their workflows change.
 
-| Pattern                        | Example                            | Usage                                                                                                                                                                                                                                                                      |
-| ------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Page frame                     | `/products`                        | Use `erp-page-heading` with translated title, summary and typed breadcrumb keys (shown in the breadcrumb bar). Project toolbar links and buttons.                                                                                                                                                        |
+| Pattern                        | Example                            | Usage                                                                                                                                                                                                                                               |
+| ------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page frame                     | `/products`                        | Use `erp-page-heading` with translated title, summary and typed breadcrumb keys (shown in the breadcrumb bar). Project toolbar links and buttons.                                                                                                   |
 | Buttons, controls and fields   | `/sales/quotations`                | Use `hlmBtn` on native buttons and action links, default for the primary action and `variant="outline"` for secondary actions. Use Helm fields with labels, required state and error descriptions. Hide decorative icons from assistive technology. |
-| Forms and sections             | `/products/new`                    | Use typed Reactive Forms, explicit fieldsets and legends. `erp-feedback` provides a text status; return focus to the invalid field and preserve form data on service errors.                                                                                               |
-| Lookup, empty and error states | `/products` and `/products/:id`    | Use `erp-section` and `erp-feedback`. Treat unsupported lists differently from real empty results. `ListQuery` and `ListPage` are extension contracts, not an implemented data grid.                                                                                       |
-| Dense tables                   | `/sales/orders`                    | Use `erp-record-list` with Helm Table, named column headers, sorting and responsive rows. For special table structures use Helm Table in `erp-table-scroll` with an accessible name and row and column headers. |
-| Entity details                 | `/products/:id`                    | Use the page frame and an `erp-section` with a definition list for read-only properties. Keep revision separate from the business identifier. Do not invent lifecycle or tabs when no service data supports them.                                                          |
-| Contextual panel               | **View help** in the Products area | Register an ID, localized title and approved component; choose it through route metadata. Add permission requirements when the service/session interface exists. The panel stacks instead of overlaying small screens.                                                     |
+| Forms and sections             | `/products/new`                    | Use typed Reactive Forms, explicit fieldsets and legends. `erp-feedback` provides a text status; return focus to the invalid field and preserve form data on service errors.                                                                        |
+| Lookup, empty and error states | `/products` and `/products/:id`    | Use `erp-section` and `erp-feedback`. Treat unsupported lists differently from real empty results. `ListQuery` and `ListPage` are extension contracts, not an implemented data grid.                                                                |
+| Dense tables                   | `/sales/orders`                    | Use `erp-record-list` with Helm Table, named column headers, sorting and responsive rows. For special table structures use Helm Table in `erp-table-scroll` with an accessible name and row and column headers.                                     |
+| Entity details                 | `/products/:id`                    | Use the page frame and an `erp-section` with a definition list for read-only properties. Keep revision separate from the business identifier. Do not invent lifecycle or tabs when no service data supports them.                                   |
+| Contextual panel               | **View help** in the Products area | Register an ID, localized title and approved component; choose it through route metadata. Add permission requirements when the service/session interface exists. The panel stacks instead of overlaying small screens.                              |
 
 ## Design and locale
 
@@ -915,42 +823,6 @@ Storybook can help validate interactive component variants independently once a 
 ## Accessibility and layout tests
 
 `tests/shell.spec.ts` checks the light workspace, scoped preferences, dark desktop and light mobile Article pages, and the mobile notification drawer with axe, keyboard focus, reflow and access to the footer after the content. These are synthetic browser fixtures without pixel baselines; review visual changes with running screenshots in the PR. Automated rules do not certify WCAG conformance.
-
-## Website walkthrough recordings
-
-From a clean checkout of the revision to record, use Node from `.nvmrc`. On Linux, install the Playwright browser and system dependencies, then run:
-
-```sh
-npm ci
-npx playwright install --with-deps chromium
-npx playwright test --config playwright.walkthrough.config.ts
-```
-
-The recorder starts the actual Angular app on `127.0.0.1:4200` and refuses to reuse an existing server. It uses a fresh English, light-mode Chromium context at 1280×800 and fixed synthetic browser fixtures. Session setup runs off-camera; no backend, identity provider, account or customer data is needed. Use the same Node, Playwright and OS for comparable rendering; timing, generated draft IDs and encoding can still vary.
-
-To select the [#204](https://github.com/notbs-org/ui/issues/204) recordings, run:
-
-```sh
-npx playwright test --config playwright.walkthrough.config.ts \
-  'workspace-search|novamotion-purchasing' --output dist/walkthrough/workspace
-```
-
-The NovaMotion scene reads a frozen shortage, follows the issued purchase link and checks two fixture receipt snapshots. The order and frozen plan already exist when recording starts. Approval, issuance and receipt posting are outside this recording path. The fixtures are modeled on [Platform #164](https://github.com/notbs-org/platform/pull/164) and [#166](https://github.com/notbs-org/platform/pull/166); the [successful hosted rehearsal](https://github.com/notbs-org/platform/actions/runs/48592217937/job/149314965061) is separate live owner evidence and supplies no media.
-
-Each successful capture under `dist/walkthrough/` contains:
-
-- `walkthrough.webm`: silent WebM with on-screen English captions; no conversion needed.
-- `poster.png`: a representative frame of the result or review.
-- `transcript.md`: the caption text in viewing order.
-- `provenance.json`: scenario version, Git commit, UTC recording date, browser, viewport and locale.
-
-Each recording run replaces the previous output under `dist/walkthrough/`. The committed captures and media metadata are in [`docs/demo-recordings/`](docs/demo-recordings/):
-
-- [`workspace-search-v2`](docs/demo-recordings/workspace-search-v2) shows typo-tolerant Article search and reopens its scoped direct link. It replaces [`global-article-search-v1`](docs/demo-recordings/global-article-search-v1) for the website; the older exact-SKU capture is retained as historical evidence.
-- [`novamotion-purchasing-v1`](docs/demo-recordings/novamotion-purchasing-v1) shows the frozen shortage, issued purchase review, and partial and complete receipt observations.
-- [`manual-purchase-draft-v1`](docs/demo-recordings/manual-purchase-draft-v1) shows the natural-language workflow from [UI #16](https://github.com/notbs-org/ui/issues/16): preview, explicitly save a non-binding draft, and reopen it. The fixture accepts only the expected preview, save and reopen requests; no purchase is issued.
-
-The [Platform scenario inventory (#19, delivered by #20)](https://github.com/notbs-org/platform/pull/20) tracks separate live owner evidence. These captures demonstrate Angular behavior against browser fixtures. Recording does not publish artifacts; website integration is tracked in [Pages #20](https://github.com/notbs-org/notbs-org.github.io/issues/20) and [draft PR #21](https://github.com/notbs-org/notbs-org.github.io/pull/21).
 
 ## Contributing and license
 

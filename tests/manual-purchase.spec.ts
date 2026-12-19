@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { capture, test } from './support/ui-audit';
+import { test } from '@playwright/test';
 import {
   openWorkspaceAccess,
   openWorkspaceSearch,
@@ -155,7 +155,6 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   await expect(
     page.getByRole('button', { name: 'Preview request' }),
   ).not.toHaveClass('primary');
-  await capture(page, 'procurement-draft-review');
   const scan = await new AxeBuilder({ page })
     .include('main')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -187,7 +186,6 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   );
   await expect(page.getByRole('status')).toHaveText('Draft opened.');
   await expect(page.getByText('input sockets', { exact: true })).toBeVisible();
-  await capture(page, 'procurement-saved-draft');
 });
 
 test('fixture: a saved draft link restores scope after sign-in and history, without purchasing writes', async ({

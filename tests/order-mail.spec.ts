@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 
 // A fully shipped single-line order (ui#515): the supply panel names
 // what was ordered and what is still needed, the order confirmation and the

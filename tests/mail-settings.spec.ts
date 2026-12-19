@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createMailScenario, mailPermission } from '../scripts/mock/mail.mjs';
-import { openFixtureWorkspace } from './walkthrough/fixture';
+import { openFixtureWorkspace } from './support/fixture';
 
 // Administration → Mail (core#820): the company's mailboxes with their
 // purposes, the connection test and the mailbox dialog. Synthetic data only.

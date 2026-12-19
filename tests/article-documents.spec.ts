@@ -11,7 +11,7 @@ import {
   automationScope,
   openFixtureWorkspace,
   scope,
-} from './walkthrough/fixture';
+} from './support/fixture';
 import { selectCompanyScope } from './support/workspace-preferences';
 
 const article = {

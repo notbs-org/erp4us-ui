@@ -1,5 +1,8 @@
 export const stockRunPermissions: string[];
-export function stockRunPermission(method: string, path: string): string[] | null;
+export function stockRunPermission(
+  method: string,
+  path: string,
+): string[] | null;
 export function createStockRunScenario(
   actor: string,
 ): (

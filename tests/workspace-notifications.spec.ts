@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { forgetWorkspaceSignIn } from './support/preview-browser';
-import { captureDesignReference } from './support/design-reference';
 import {
   connectStockReader,
   stubWorkspaceSignIn,
@@ -175,7 +174,6 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
     name: 'Open frozen shortage evidence',
   });
   await expect(evidence).toHaveAttribute('href', evidenceLink);
-  await captureDesignReference(page, testInfo, 'shortage-inbox-desktop');
   await page.keyboard.press('Escape');
   await expect(toggle(page)).toBeFocused();
   await expect(badge(page)).toHaveText('1 unread');
@@ -186,7 +184,6 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
   await expect(page.getByText('FIX-PLATE', { exact: true })).toBeVisible();
   expect(writes).toEqual([]);
   await expect(badge(page)).toHaveText('1 unread');
-  await captureDesignReference(page, testInfo, 'shortage-frozen-evidence');
 
   await toggle(page).press('Enter');
   await drawer(page)
@@ -290,7 +287,6 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
       .getByRole('contentinfo')
       .evaluate((footer) => footer.getBoundingClientRect().height),
   ).toBeLessThanOrEqual(64);
-  await captureDesignReference(page, testInfo, 'shortage-footer-mobile-de');
   await toggle(page).press('Enter');
   await expect(
     drawer(page).getByText(
@@ -313,7 +309,6 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
     await drawer(page).evaluate((panel) => panel.scrollWidth),
   ).toBeLessThanOrEqual(360);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await captureDesignReference(page, testInfo, 'shortage-inbox-mobile-de');
   await page.keyboard.press('Escape');
   await expect(toggle(page)).toBeFocused();
 });

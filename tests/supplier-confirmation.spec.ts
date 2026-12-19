@@ -27,7 +27,7 @@ import {
   tenant,
   write,
 } from './support/supplier-confirmation-fixture';
-import { capture, test } from './support/ui-audit';
+import { test } from '@playwright/test';
 
 async function enterEvidence(page: Page, text = source) {
   await page.getByLabel('How to enter the confirmation').selectOption('paste');
@@ -119,7 +119,6 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   await expect(review.locator('pre')).toHaveJSProperty('textContent', source);
   expect(attempts).toBe(0);
   await page.keyboard.press('Enter');
-  await capture(page, 'supplier-confirmation-review');
   const scan = await new AxeBuilder({ page })
     .include('main')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -158,7 +157,6 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
     page.getByRole('textbox', { name: 'Source excerpt' }),
   ).toHaveValue('');
   expect(attempts).toBe(2);
-  await capture(page, 'supplier-confirmation-recorded');
 });
 
 test.describe('fixture: calendar-day comparison across boundaries', () => {

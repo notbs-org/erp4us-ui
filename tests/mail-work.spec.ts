@@ -10,7 +10,7 @@ import {
   supplierInvoicePermission,
   supplierInvoicePermissions,
 } from '../scripts/mock/supplier-invoices.mjs';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 
 // Mail as work in the process steps (core#820): the "new by mail" block
 // of a list, the conversation at a record, Today and the inbox filter.

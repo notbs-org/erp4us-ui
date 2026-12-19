@@ -1,79 +1,46 @@
 name: UI CI
 
-# Pull requests run the fast gate: static checks, build and a browser smoke
-# set. The full fixture suite and the pinned-owner lanes run nightly and on
-# demand (workflow_dispatch); they do not block development.
+# Static checks, build and the browser tests against synthetic API fixtures.
+# Integration with the published backend images is tested in notbs-org/platform.
 on:
   push:
     branches: [main]
   pull_request:
   merge_group:
   workflow_dispatch:
-  schedule:
-    - cron: '17 2 * * *'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ui-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ui-ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  standalone:
+  checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - name: Preserve the formatter ratchet
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if ! git cat-file -e "$BASE_SHA:format-baseline.json" 2>/dev/null; then
-            BASE_SHA=b48498c97c77a3530f93e5e3d2178927b8d9e73f
-          fi
-          python3 scripts/quality/check-ui-format.py --base "$BASE_SHA"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-      - run: npm audit --audit-level=high
-      - run: python3 scripts/quality/check-ui-format.py
-      - run: python3 scripts/quality/test_workspace_promotion.py
+      - run: npx prettier --check .
       - run: npm run lint
       - run: npm run typecheck:tests
       - run: npm run build
-      - uses: ./.github/actions/install-ci-chromium
-      - name: Browser smoke fixtures (not real backend integration)
-        run: >-
-          npm run test:e2e -- --grep-invert 'real API:'
-          tests/shell-health.spec.ts
-          tests/business-documents.spec.ts
-          tests/article-documents.spec.ts
-          tests/administration-workspace.spec.ts
-          tests/manufacturing.spec.ts
-          tests/sales-confirmation.spec.ts
-          tests/order-admission.spec.ts
-      - name: Upload Article catalog fixtures and design references
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: article-catalog-fixtures-${{ github.run_attempt }}
-          path: |
-            test-results/**/workspace-catalog.png
-            test-results/**/design-reference-*
-          if-no-files-found: warn
-          retention-days: 7
 
-  fixtures-full:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+  e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/3, 2/3, 3/3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,450 +51,19 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - uses: ./.github/actions/install-ci-chromium
-      - name: All browser fixtures (not real backend integration)
-        run: npm run test:e2e -- --grep-invert 'real API:'
-      - name: Upload Article catalog fixtures and visual comparisons
-        if: ${{ !cancelled() }}
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}
+      - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fixtures-full-${{ github.run_attempt }}
-          path: |
-            test-results/**/workspace-catalog.png
-            test-results/shell-*/**/*-actual.png
-            test-results/**/design-reference-*
-          if-no-files-found: warn
+          name: test-results-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: test-results/
           retention-days: 7
 
-  pinned-article:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      COMPOSE_PROJECT_NAME: nabs-ui-ci
-      # Backend after its NABS rename (#839): the UI sends X-Nabs-* scope
-      # headers and NABS_* settings, which earlier pins reject or ignore.
-      BACKEND_SHA: 219057a371c2756c1d6dd978f0fbe35036d5c780
-      COMPOSE_FILE: compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.sales.yaml:compose.sales-events.yaml:compose.inventory.yaml:compose.procurement.yaml:tests/integration/compose.order-admission.yaml
-    steps:
-      - name: Checkout pinned public backend source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: notbs-org/core
-          ref: ${{ env.BACKEND_SHA }}
-          path: backend
-          persist-credentials: false
-      - name: Checkout candidate UI beside backend test fixtures
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: backend/ui-candidate
-          persist-credentials: false
-      - name: Verify source pin and initialize disposable synthetic identity
-        working-directory: backend
-        run: |
-          test "$(git rev-parse HEAD)" = "$BACKEND_SHA"
-          sh scripts/init-dev.sh
-          python3 tests/integration/identity_fixture.py
-          # This disposable browser steward can read and assign, but cannot define classes.
-          python3 - <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-
-          sys.path.insert(0, "tests/integration")
-          from identity_fixture import (
-              CLASSIFICATION_ASSIGN, CLASSIFICATION_DEFINE, CLASSIFICATION_READ, ORGANIZATION,
-              OTHER_ORGANIZATION, OTHER_TENANT, TENANT,
-          )
-
-          path = Path(".dev-auth/identity-policy.json")
-          policy = json.loads(path.read_text(encoding="utf-8"))
-          policy["principals"]["synthetic-ui-classification-steward"] = {
-              "actor_id": "50a82b10-3d5d-4c33-9dad-0aa1da30f215",
-              "grants": [{
-                  "tenant_id": TENANT,
-                  "organization_id": ORGANIZATION,
-                  "permissions": ["master-data.article.read", CLASSIFICATION_READ, CLASSIFICATION_ASSIGN],
-              }],
-          }
-          policy["principals"]["synthetic-ui-attribute-definer"] = {
-              "actor_id": "b2620b1c-b908-40e9-ae5e-e7d080b04eb7",
-              "grants": [{
-                  "tenant_id": TENANT,
-                  "organization_id": ORGANIZATION,
-                  "permissions": [CLASSIFICATION_READ, CLASSIFICATION_DEFINE],
-              }],
-          }
-          pim_reads = [
-              "master-data.article.read", "master-data.article-image.read",
-              "master-data.article-substitution.read",
-          ]
-          policy["principals"]["synthetic-ui-pim-steward"] = {
-              "actor_id": "c976b224-b85f-48fa-b446-183fc5fd25bf",
-              "grants": [{
-                  "tenant_id": TENANT,
-                  "organization_id": ORGANIZATION,
-                  "permissions": pim_reads + [
-                      "master-data.article.register", "master-data.article-lifecycle.write",
-                      "master-data.article-policy.write", "master-data.article-substitution.write",
-                      "master-data.article-image.write",
-                  ],
-              }],
-          }
-          policy["principals"]["synthetic-ui-pim-reader"] = {
-              "actor_id": "023441e2-0ae9-4c63-b21e-832737210aeb",
-              "grants": [{
-                  "tenant_id": TENANT, "organization_id": ORGANIZATION, "permissions": pim_reads,
-              }, {
-                  "tenant_id": TENANT, "organization_id": OTHER_ORGANIZATION, "permissions": pim_reads,
-              }, {
-                  "tenant_id": OTHER_TENANT, "organization_id": ORGANIZATION, "permissions": pim_reads,
-              }],
-          }
-          readers = [
-              "inventory.warehouse.read", "inventory.warehouse-stock.read",
-              "inventory.warehouse-stock.journal.read",
-          ]
-          policy["principals"]["synthetic-ui-warehouse-steward"] = {
-              "actor_id": "bd0bf80d-d628-4e16-9e90-d5a7c3a8028f",
-              "grants": [{
-                  "tenant_id": TENANT,
-                  "organization_id": ORGANIZATION,
-                  "permissions": readers + [
-                      "inventory.warehouse.write", "inventory.warehouse-stock.place",
-                      "inventory.warehouse-stock.transfer", "inventory.warehouse-stock.reverse",
-                      "master-data.article.read", "inventory.warehouse-stock.reserve",
-                      "inventory.warehouse-stock.reservation.read", "inventory.warehouse-stock.settle",
-                      "inventory.kanban.read", "inventory.kanban.setup",
-                      "inventory.kanban.signal", "inventory.kanban.fulfill",
-                      # The warehouse page lists its stock rows.
-                      "inventory.warehouse-stock.directory.read",
-                  ],
-              }, {
-                  "tenant_id": TENANT,
-                  "organization_id": OTHER_ORGANIZATION,
-                  "permissions": readers + ["inventory.warehouse-stock.reservation.read", "inventory.kanban.read"],
-              }],
-          }
-          policy["principals"]["synthetic-ui-warehouse-reader"] = {
-              "actor_id": "05156a05-815a-4048-ada0-c77f71462e12",
-              "grants": [{
-                  "tenant_id": TENANT, "organization_id": ORGANIZATION,
-                  "permissions": readers + ["inventory.kanban.read"],
-              }],
-          }
-          path.write_text(json.dumps(policy) + "\n", encoding="utf-8")
-          PY
-          while IFS='=' read -r _name value; do
-            printf '::add-mask::%s\n' "$value"
-          done < .env
-      - name: Build pinned catalog, Sales and Inventory owners; provision disposable MongoDB
-        working-directory: backend
-        run: |
-          docker compose config --quiet
-          docker compose build master-data manufacturing sales
-          # The proof build lets the existing seed role record physical opening stock.
-          docker compose build --build-arg NABS_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
-          # Sales confirms into its durable outbox. The admission proof assigns
-          # before any legacy reservation worker can claim the line.
-          docker compose up --no-build --wait --wait-timeout 90 master-data manufacturing sales inventory
-          docker compose run --rm --no-deps -T master-data-seed
-          docker compose run --rm --no-deps -T manufacturing-seed
-          docker compose run --rm --no-deps -T inventory provision-warehouse
-          docker compose run --rm --no-deps -T inventory-seed
-          for ((attempt = 0; attempt < 60; attempt++)); do
-            if curl --fail --silent --max-time 3 http://127.0.0.1:8080/health/ready >/dev/null &&
-               curl --fail --silent --max-time 3 http://127.0.0.1:8093/health/ready >/dev/null &&
-               curl --fail --silent --max-time 3 http://127.0.0.1:8092/health/ready >/dev/null &&
-               curl --fail --silent --max-time 3 http://127.0.0.1:8090/health/ready >/dev/null; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "Pinned catalog, Sales or Inventory owner did not become ready" >&2
-          exit 1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: backend/ui-candidate/.nvmrc
-          package-manager-cache: false
-      - run: npm ci
-        working-directory: backend/ui-candidate
-      - uses: ./backend/ui-candidate/.github/actions/install-ci-chromium
-      - name: Run real Article PIM, partner, warehouse and Sales browser tests
-        working-directory: backend
-        env:
-          NABS_CLASSIFIED_CATALOG_E2E: '1'
-          NABS_WAREHOUSE_E2E: '1'
-          NABS_ORDER_ADMISSION_E2E: '1'
-          NABS_PARTIAL_FULFILLMENT_E2E: '1'
-          NABS_SALES_DIRECTORY_E2E: '1'
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import subprocess
-          import sys
-          from pathlib import Path
-          from tempfile import TemporaryDirectory
-
-          sys.path.insert(0, "tests/integration")
-          from fixture_s3 import REGION, fixture_s3
-
-          # Reuse the exact owner's disposable Garage fixture. Keep storage
-          # configuration out of the frozen Compose profiles and runtime pins.
-          with fixture_s3() as store, TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as temporary:
-              print(f"::add-mask::{store.access_key}", flush=True)
-              print(f"::add-mask::{store.secret_key}", flush=True)
-              project = os.environ["COMPOSE_PROJECT_NAME"]
-              subprocess.run(
-                  ["docker", "network", "connect", "--alias", "article-test-store",
-                   f"{project}_default", store.container],
-                  check=True,
-              )
-              secret = Path(temporary) / "article-store-key"
-              secret.write_text(store.secret_key, encoding="utf-8")
-              secret.chmod(0o444)  # Readable by the non-root owner inside its container.
-              override = Path(temporary) / "article-storage.json"
-              override.write_text(json.dumps({"services": {"master-data": {
-                  "environment": {
-                      "MASTER_DATA_IMAGE_STORAGE_ENDPOINT": "http://article-test-store:3900",
-                      "MASTER_DATA_IMAGE_STORAGE_REGION": REGION,
-                      "MASTER_DATA_IMAGE_STORAGE_BUCKET": store.bucket,
-                      "MASTER_DATA_IMAGE_STORAGE_ACCESS_KEY_ID": store.access_key,
-                      "MASTER_DATA_IMAGE_STORAGE_SECRET_ACCESS_KEY_FILE": "/run/article-store-key",
-                  },
-                  "volumes": [f"{secret}:/run/article-store-key:ro"],
-              }}}), encoding="utf-8")
-              subprocess.run(
-                  ["docker", "compose", "up", "--no-build", "--no-deps", "--force-recreate",
-                   "--wait", "--wait-timeout", "90", "master-data"],
-                  env={**os.environ, "COMPOSE_FILE": f"{os.environ['COMPOSE_FILE']}:{override}"},
-                  check=True,
-              )
-              subprocess.run(
-                  ["npm", "run", "test:e2e", "--", "--grep", "real API:"],
-                  cwd="ui-candidate", check=True,
-              )
-          PY
-      - name: Run the purchase order directory with pinned Procurement and Master Data
-        working-directory: backend
-        env:
-          NABS_PURCHASE_DIRECTORY_E2E: '1'
-        run: |
-          docker compose build procurement
-          docker compose up --no-build --wait --wait-timeout 90 procurement
-          for ((attempt = 0; attempt < 30; attempt++)); do
-            if curl --fail --silent --max-time 3 http://127.0.0.1:8094/health/ready >/dev/null; then
-              cd ui-candidate
-              npm run test:e2e -- tests/purchase-directory-live.spec.ts
-              exit
-            fi
-            sleep 2
-          done
-          echo "Pinned Procurement owner did not become ready" >&2
-          exit 1
-      - name: Run the Workspace assistant and Article Documents with their pinned owners
-        working-directory: backend
-        env:
-          CARGO_INCREMENTAL: '0'
-          CARGO_PROFILE_DEV_DEBUG: '0'
-        run: |
-          cargo build --locked -p registry -p master-data -p documents
-          python3 -m venv "$RUNNER_TEMP/workspace-assistant-venv"
-          "$RUNNER_TEMP/workspace-assistant-venv/bin/python" -m pip install --require-hashes -r tests/integration/requirements-observer.txt
-          "$RUNNER_TEMP/workspace-assistant-venv/bin/python" ui-candidate/tests/support/run-workspace-assistant.py
-          python3 ui-candidate/tests/support/run-article-documents.py
-      - name: Upload Article PIM and business browser screenshots
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: article-catalog-browser-${{ github.run_attempt }}
-          path: |
-            backend/ui-candidate/test-results/**/catalog-*.png
-            backend/ui-candidate/test-results/**/design-reference-combined-sales-*
-            backend/ui-candidate/test-results/**/design-reference-purchase-*-live-*
-            backend/ui-candidate/test-results/**/design-reference-workspace-assistant-live-*
-            backend/ui-candidate/test-results/**/design-reference-article-documents-live-*
-          if-no-files-found: warn
-          retention-days: 7
-      - name: Tear down disposable stack
-        if: always()
-        working-directory: backend
-        run: |
-          if [ -f .env ]; then
-            docker compose down --volumes
-          fi
-
+  # The ruleset on main requires this check name.
   quality-gate:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: ${{ always() }}
-    needs:
-      [
-        standalone,
-        fixtures-full,
-        pinned-article,
-        pinned-receipt-timing,
-        pinned-bom-revisions,
-        pinned-supplier-quotes,
-        pinned-planned-quote-discovery,
-        pinned-stock-runs,
-      ]
+    needs: [checks, e2e]
     steps:
-      - name: Require the fast lane, and every lane on nightly or manual runs
-        env:
-          FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-          RESULTS: ${{ toJSON(needs) }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          results = {name: job["result"] for name, job in json.loads(os.environ["RESULTS"]).items()}
-          required = results if os.environ["FULL"] == "true" else {"standalone": results["standalone"]}
-          failed = {name: result for name, result in required.items() if result != "success"}
-          print(json.dumps(results, indent=2))
-          if failed:
-              raise SystemExit(f"Required lanes did not succeed: {failed}")
-          PY
-
-  pinned-planned-quote-discovery:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 55
-    env:
-      COMPOSE_PROJECT_NAME: nabs-ui-planned-quotes-ci
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - name: Checkout the exact planned quote discovery owners
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: notbs-org/core
-          ref: 219057a371c2756c1d6dd978f0fbe35036d5c780
-          path: backend
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: npm ci
-      - uses: ./.github/actions/install-ci-chromium
-      - run: bash scripts/rehearsal/planned-quote-discovery.sh backend
-
-  pinned-supplier-quotes:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    env:
-      COMPOSE_PROJECT_NAME: nabs-ui-quotes-ci
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - name: Checkout the exact supplier quote owners
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: notbs-org/core
-          ref: 219057a371c2756c1d6dd978f0fbe35036d5c780
-          path: backend
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: npm ci
-      - uses: ./.github/actions/install-ci-chromium
-      - run: bash scripts/rehearsal/supplier-quotes.sh backend
-
-  pinned-bom-revisions:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    env:
-      COMPOSE_PROJECT_NAME: nabs-ui-bom-ci
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - name: Checkout the exact BOM authoring owners
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: notbs-org/core
-          ref: 219057a371c2756c1d6dd978f0fbe35036d5c780
-          path: backend
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: npm ci
-      - uses: ./.github/actions/install-ci-chromium
-      - run: bash scripts/rehearsal/bom-revisions.sh backend
-      - name: Save scoped BOM browser evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: bom-explorer-browser-${{ github.run_attempt }}-${{ github.sha }}
-          path: |
-            test-results/bom-explorer-*/bom-*
-            test-results/*/error-context.md
-            test-results/*/trace.zip
-          if-no-files-found: warn
-
-  pinned-receipt-timing:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 55
-    env:
-      COMPOSE_PROJECT_NAME: nabs-ui-receipt-timing-ci
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - name: Checkout the pinned receipt timing owners
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: notbs-org/core
-          ref: 219057a371c2756c1d6dd978f0fbe35036d5c780
-          path: backend
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: npm ci
-      - uses: ./.github/actions/install-ci-chromium
-      - run: bash scripts/rehearsal/receipt-timing.sh backend
-
-  pinned-stock-runs:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      COMPOSE_PROJECT_NAME: nabs-ui-stock-runs-ci
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - name: Checkout the exact standalone stock run owners
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: notbs-org/core
-          ref: 219057a371c2756c1d6dd978f0fbe35036d5c780
-          path: backend
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: npm ci
-      - uses: ./.github/actions/install-ci-chromium
-      - name: Capture the running mock workspace
-        env:
-          NABS_STOCK_RUN_MOCK_E2E: '1'
-        run: npm run test:e2e -- tests/stock-run.spec.ts --grep 'mock profile:' --workers=1 --output=test-results/stock-run-mock
-      - run: bash scripts/rehearsal/stock-runs.sh backend
-        if: ${{ !cancelled() }}
-      - name: Save mock and real owner browser evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: stock-run-browser-${{ github.run_attempt }}-${{ github.sha }}
-          path: |
-            test-results/stock-run-live/**/design-reference-stock-run-live-*
-            test-results/stock-run-mock/**/design-reference-stock-run-*
-          if-no-files-found: warn
+      - run: test "${{ needs.checks.result }}" = success && test "${{ needs.e2e.result }}" = success

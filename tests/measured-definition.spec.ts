@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 import { searchPage } from './support/workspace-search';
 
 const actor = '00000000-0000-4000-8000-000000000501';

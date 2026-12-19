@@ -1,8 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { capture, test } from './support/ui-audit';
+import { test } from '@playwright/test';
 import {
   openProductsPage,
   setWorkspaceLanguage,
@@ -70,13 +69,11 @@ test('retry a temporary failure by keyboard without re-entering the article ID',
   try {
     await openArticle(page);
     await expect(status(page)).toHaveText(/Request failed/);
-    await capture(page, 'article-error');
     const retry = page.getByRole('button', { name: 'Retry article retrieval' });
     await retry.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#article-status')).toBeFocused();
     await expect(status(page)).toHaveText('Request in progress …');
-    await capture(page, 'article-loading');
     await expect(page.getByRole('definition')).toHaveCount(0);
     await expect.poll(() => requests.length).toBe(2);
     expect(requests.map((url) => new URL(url).pathname)).toEqual([
@@ -90,7 +87,6 @@ test('retry a temporary failure by keyboard without re-entering the article ID',
       page.getByRole('definition').filter({ hasText: article.sku }),
     ).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/products/${articleId}$`));
-    await capture(page, 'article-detail');
     await expect(
       page.getByRole('button', { name: 'Retry article retrieval' }),
     ).toHaveCount(0);
@@ -228,59 +224,6 @@ test('a late retry cannot replace a different article', async ({ page }) => {
   await expect(
     page.getByRole('definition').filter({ hasText: article.sku }),
   ).toHaveCount(0);
-});
-
-test('real API: a failed read can be retried for the registered article', async ({
-  page,
-}) => {
-  const token = execFileSync(
-    'python3',
-    ['tests/integration/identity_fixture.py', 'token'],
-    {
-      cwd: '..',
-      encoding: 'utf8',
-    },
-  ).trim();
-  const sku = `RETRY-${randomUUID().slice(0, 8).toUpperCase()}`;
-  await page.goto('/local-access');
-  await page.getByLabel('Demo token').fill(token);
-  await page
-    .getByRole('button', { name: 'Use for this session' })
-    .press('Enter');
-  await openProductsPage(page);
-  await page.getByRole('link', { name: 'Register article' }).press('Enter');
-  await page.getByLabel('Article no.', { exact: true }).fill(sku);
-  await page.getByLabel('Name', { exact: true }).fill('Retry proof bracket');
-  await page.getByRole('button', { name: 'Save article' }).press('Enter');
-  await expect(status(page)).toHaveText('Article registered.');
-  const id = new URL(page.url()).pathname.split('/').pop();
-  if (!id) throw new Error('Registration did not navigate to the article.');
-
-  let attempts = 0;
-  await page.route(`**/v1/articles/${id}`, (route) => {
-    attempts += 1;
-    return attempts === 1 ? route.fulfill({ status: 503 }) : route.continue();
-  });
-  // The demo token lives in memory only, so reopen the record in the app.
-  const detail = new URL(page.url());
-  await openProductsPage(page);
-  await page.evaluate((path) => {
-    history.pushState(null, '', path);
-    dispatchEvent(new PopStateEvent('popstate'));
-  }, detail.pathname + detail.search);
-  await expect(status(page)).toHaveText(/Request failed/);
-  const failedReads = attempts;
-  await page
-    .getByRole('button', { name: 'Retry article retrieval' })
-    .press('Enter');
-  await expect(status(page)).toHaveText('');
-  await expect(
-    page.getByRole('definition').filter({ hasText: sku }),
-  ).toBeVisible();
-  await expect(page).toHaveURL((url) => url.pathname === `/products/${id}`);
-  // One failed read, then the retry reads the record again.
-  expect(failedReads).toBeGreaterThanOrEqual(1);
-  expect(attempts).toBeGreaterThan(failedReads);
 });
 
 test('German retry stays available after another failure and is accessible on a narrow screen', async ({

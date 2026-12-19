@@ -5,7 +5,7 @@ import {
   navigateInApp,
   openAdministrationArea,
 } from './support/administration';
-import { capture, test } from './support/ui-audit';
+import { test } from '@playwright/test';
 import {
   openWorkspaceAccess,
   personalSettings,
@@ -119,7 +119,6 @@ test('administration lists its areas in the module navigation and shows the syst
     ).toContainText('No current observation');
     await expect(messaging).toContainText('Reported recently');
     await expect(page.getByRole('main')).not.toContainText(/#\d{2,}/);
-    await capture(page, 'administration-messaging');
   });
 
   await test.step('the health summary on top summarizes each observation separately', async () => {
@@ -140,7 +139,6 @@ test('administration lists its areas in the module navigation and shows the syst
           .getByRole('table', { name: 'Application health' })
           .getByRole('rowheader', { name, exact: true }),
       ).toBeVisible();
-    await capture(page, 'administration-overview');
   });
 
   await test.step('companies follow the header scope without moving focus', async () => {
@@ -227,7 +225,6 @@ test('administration lists its areas in the module navigation and shows the syst
       ).toBe(360);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     }
-    await capture(page, 'administration-narrow-dark-de');
   });
 
   expect([...requested].sort()).toEqual([

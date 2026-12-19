@@ -5,21 +5,21 @@ For the installed defaults see [Platform](https://github.com/notbs-org/platform/
 
 ## Files
 
-| Path under `keycloak-theme/nabs/login/` | Origin | Purpose |
-| --- | --- | --- |
-| `theme.properties` | new | Parent, styles, locales, branding defaults. |
-| `template.ftl` | Keycloak 26.8.2 `keycloak.v2/login/template.ftl` (sha256 `6221a317…5b37`) | Brand frame instead of `realm.displayNameHtml`, `data-erp-accent`, sign-in description, SVG favicon, `role` on page feedback, label for the attempted username. Changes are marked `NABS`. |
-| `field.ftl` | `keycloak.v2/login/field.ftl` (`0d6afe09…e1de`) | `aria-describedby` from an invalid input to its error. |
-| `user-profile-commons.ftl` | `keycloak.v2/login/user-profile-commons.ftl` (`d6ec4de6…6500`) | The same association for profile fields; error state on the wrapper. |
-| `login-config-totp.ftl` | `keycloak.v2/login/login-config-totp.ftl` (`182a0e44…be1d`) | Labels point to `totp` and `userLabel` instead of `form-vertical-name`; error association. |
-| `login-page-expired.ftl` | `base/login/login-page-expired.ftl` (`df4e9795…078c`) | The same restart and continue URLs as two labelled actions. |
-| `footer.ftl` | replaces the empty `keycloak.v2` footer hook | Help hint on the first sign-in step; documentation link on every page. |
-| `nabs-brand.ftl` | new | Branding settings, allowlists, brand panel and process illustration. |
-| `messages/messages_{en,de}.properties` | new | Product wording; all other keys stay Keycloak's. |
-| `resources/css/nabs.css` | new | Workspace light/dark tokens, layout and component styles. There is deliberately no accent setting: the sign-in uses the Workspace teal in light and dark. |
-| `resources/img/nabs-symbol.svg`, `favicon.svg` | copies of `public/brand/symbol.svg` and `favicon.svg` (the logo); Platform's `nabs-v1` shows the lockup `nabs-lockup*.svg` instead | Logo and favicon. |
-| `resources/img/process-flow.svg`, `process-flow-still.svg` | identical to Platform's `nabs-v1/…/process-flow*.svg` | Process illustration (animated, and the still frame for `prefers-reduced-motion`). |
-| `resources/fonts/*.woff2`, `LICENSE-*.txt` | `@fontsource/inter` 5.3.0 (latin 400/600/700) and `@fontsource/jetbrains-mono` 5.3.0 (latin 400), the Workspace's own subsets; SIL OFL 1.1 | Self-hosted fonts. |
+| Path under `keycloak-theme/nabs/login/`                    | Origin                                                                                                                                     | Purpose                                                                                                                                                                                    |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `theme.properties`                                         | new                                                                                                                                        | Parent, styles, locales, branding defaults.                                                                                                                                                |
+| `template.ftl`                                             | Keycloak 26.8.2 `keycloak.v2/login/template.ftl` (sha256 `6221a317…5b37`)                                                                  | Brand frame instead of `realm.displayNameHtml`, `data-erp-accent`, sign-in description, SVG favicon, `role` on page feedback, label for the attempted username. Changes are marked `NABS`. |
+| `field.ftl`                                                | `keycloak.v2/login/field.ftl` (`0d6afe09…e1de`)                                                                                            | `aria-describedby` from an invalid input to its error.                                                                                                                                     |
+| `user-profile-commons.ftl`                                 | `keycloak.v2/login/user-profile-commons.ftl` (`d6ec4de6…6500`)                                                                             | The same association for profile fields; error state on the wrapper.                                                                                                                       |
+| `login-config-totp.ftl`                                    | `keycloak.v2/login/login-config-totp.ftl` (`182a0e44…be1d`)                                                                                | Labels point to `totp` and `userLabel` instead of `form-vertical-name`; error association.                                                                                                 |
+| `login-page-expired.ftl`                                   | `base/login/login-page-expired.ftl` (`df4e9795…078c`)                                                                                      | The same restart and continue URLs as two labelled actions.                                                                                                                                |
+| `footer.ftl`                                               | replaces the empty `keycloak.v2` footer hook                                                                                               | Help hint on the first sign-in step; documentation link on every page.                                                                                                                     |
+| `nabs-brand.ftl`                                           | new                                                                                                                                        | Branding settings, allowlists, brand panel and process illustration.                                                                                                                       |
+| `messages/messages_{en,de}.properties`                     | new                                                                                                                                        | Product wording; all other keys stay Keycloak's.                                                                                                                                           |
+| `resources/css/nabs.css`                                   | new                                                                                                                                        | Workspace light/dark tokens, layout and component styles. There is deliberately no accent setting: the sign-in uses the Workspace teal in light and dark.                                  |
+| `resources/img/nabs-symbol.svg`, `favicon.svg`             | copies of `public/brand/symbol.svg` and `favicon.svg` (the logo); Platform's `nabs-v1` shows the lockup `nabs-lockup*.svg` instead         | Logo and favicon.                                                                                                                                                                          |
+| `resources/img/process-flow.svg`, `process-flow-still.svg` | identical to Platform's `nabs-v1/…/process-flow*.svg`                                                                                      | Process illustration (animated, and the still frame for `prefers-reduced-motion`).                                                                                                         |
+| `resources/fonts/*.woff2`, `LICENSE-*.txt`                 | `@fontsource/inter` 5.3.0 (latin 400/600/700) and `@fontsource/jetbrains-mono` 5.3.0 (latin 400), the Workspace's own subsets; SIL OFL 1.1 | Self-hosted fonts.                                                                                                                                                                         |
 
 The illustration shows quotation, order, purchase, goods receipt, shipment
 and invoice as Lucide icons (ISC) without labels; SMIL moves the steps and
@@ -36,10 +36,10 @@ Precedence: **realm attribute → child theme property → environment variable
 back to the default. Text is HTML-escaped; there is no CSS, HTML, URL or
 script input.
 
-| Key (realm attribute and theme property) | Environment variable | Default | Allowed values |
-| --- | --- | --- | --- |
-| `nabsInstallationName` | `NABS_LOGIN_INSTALLATION_NAME` | empty (no line shown) | Plain text, whitespace collapsed, cut at 64 characters. |
-| `nabsLogo` | `NABS_LOGIN_LOGO` | `nabs` | `nabs`, `installation-logo.svg`, `installation-logo.png`, `installation-logo.webp` from the active theme's `img/`. |
+| Key (realm attribute and theme property) | Environment variable           | Default               | Allowed values                                                                                                     |
+| ---------------------------------------- | ------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `nabsInstallationName`                   | `NABS_LOGIN_INSTALLATION_NAME` | empty (no line shown) | Plain text, whitespace collapsed, cut at 64 characters.                                                            |
+| `nabsLogo`                               | `NABS_LOGIN_LOGO`              | `nabs`                | `nabs`, `installation-logo.svg`, `installation-logo.png`, `installation-logo.webp` from the active theme's `img/`. |
 
 - **Installation-wide:** set the variables on the Keycloak container.
 - **Per realm:** set realm attributes, e.g.
@@ -71,14 +71,14 @@ folder themes. `start` caches themes; restart Keycloak after replacing files
 
 ## Realm settings
 
-| Setting | Value |
-| --- | --- |
-| `loginTheme` | `nabs` (or the installation's child theme) |
-| `internationalizationEnabled` | `true` |
-| `supportedLocales` | `["en", "de"]`; the theme declares `locales=en,de` |
-| `defaultLocale` | owner decision (`en` or `de`) |
-| Realm attribute `darkMode` | leave enabled; when disabled the light palette is used |
-| SMTP | needed for real recovery and verification mail |
+| Setting                       | Value                                                  |
+| ----------------------------- | ------------------------------------------------------ |
+| `loginTheme`                  | `nabs` (or the installation's child theme)             |
+| `internationalizationEnabled` | `true`                                                 |
+| `supportedLocales`            | `["en", "de"]`; the theme declares `locales=en,de`     |
+| `defaultLocale`               | owner decision (`en` or `de`)                          |
+| Realm attribute `darkMode`    | leave enabled; when disabled the light palette is used |
+| SMTP                          | needed for real recovery and verification mail         |
 
 The theme changes no clients, redirect URIs, flows, required actions,
 password or OTP policies, session lifetimes, brute-force settings or
@@ -135,9 +135,7 @@ assertions: the header text is `nabs` plus the optional installation name;
 `--accent` is `#216f76` light and `#62b5ba` dark (instead of `--erp-primary`);
 the illustration is `.erp-brand__art`, shown from 60rem and hidden
 on phones; the loaded assets are `nabs-symbol.svg`, `process-flow.svg` and
-the fonts. The UI
-rehearsal behind the [evidence](../ui-evidence/keycloak-theme/README.md)
-covered every item except the Workspace callback.
+the fonts.
 
 ## Rollback
 

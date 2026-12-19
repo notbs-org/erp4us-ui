@@ -6,7 +6,7 @@ import {
   partialPermission,
 } from '../scripts/mock/partial-fulfillment.mjs';
 import { recordReturnTarget } from '../src/record-links';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 import { openWorkspaceSearch } from './support/workspace-search';
 import {
   allocateInitial,

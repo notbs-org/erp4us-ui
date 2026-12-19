@@ -1,24 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
-const requestedPort = process.env.NABS_PLAYWRIGHT_FIXTURE_PORT;
-const fixturePort =
-  process.env.NABS_REAL_OIDC_E2E !== '1' &&
-  requestedPort &&
-  /^[1-9]\d{3,4}$/.test(requestedPort) &&
-  Number(requestedPort) <= 65535
-    ? requestedPort
-    : undefined;
-const port = fixturePort;
-const url = `http://127.0.0.1:${port || '4200'}`;
-const stockRunMock = process.env.NABS_STOCK_RUN_MOCK_E2E === '1';
+const url = 'http://127.0.0.1:4200';
 
 export default defineConfig({
   testDir: './tests',
-  // CI prints each failure as it happens, so a timed-out job still reports it.
   reporter: process.env.CI ? 'line' : 'list',
   use: {
     baseURL: url,
-    // Keep a trace of CI failures for diagnosis; locally tracing stays off.
     trace: process.env.CI ? 'retain-on-failure' : 'off',
     locale: 'en-US',
     storageState: {
@@ -33,16 +21,9 @@ export default defineConfig({
       ],
     },
   },
-  webServer:
-    process.env.NABS_E2E_STATIC_RUNTIME === '1'
-      ? undefined
-      : {
-          command: stockRunMock
-            ? `NABS_MOCK_UI_PORT=${port || '4200'} npm run start:mock`
-            : port
-              ? `npm start -- --port ${port}`
-              : 'npm start',
-          url,
-          reuseExistingServer: !process.env.CI,
-        },
+  webServer: {
+    command: 'npm start',
+    url,
+    reuseExistingServer: !process.env.CI,
+  },
 });

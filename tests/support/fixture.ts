@@ -1,5 +1,5 @@
 import { expect, type Page, type Route } from '@playwright/test';
-import { holdWorkspaceAccessOnLoad } from '../support/workspace-preferences';
+import { holdWorkspaceAccessOnLoad } from './workspace-preferences';
 
 const fixtureMarker = 'synthetic-walkthrough';
 export const scope = {
@@ -17,7 +17,6 @@ interface FixtureProfile {
   settings: {
     workspaceArticleSearch?: true;
     workspaceAssistant?: true;
-    automationPurchaseReceiptStatus?: true;
     purchaseSupplyEvidence?: true;
     workspacePreferences?: true;
   };

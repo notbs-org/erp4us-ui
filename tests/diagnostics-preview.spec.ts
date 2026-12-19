@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Route } from '@playwright/test';
-import { capture, test } from './support/ui-audit';
+import { test } from '@playwright/test';
 import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
@@ -215,7 +215,6 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
       await expect(admin).toHaveCount(0);
       await expect(services.or(diagnosticLogs)).toHaveCount(0);
     }
-    await capture(page, 'diagnostics-business-denied');
     await tick();
     expect(requests).toEqual([]);
 
@@ -227,7 +226,6 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
         .getByRole('table', { name: 'Application health' })
         .getByRole('cell', { name: 'Not responding' }),
     ).toBeVisible();
-    await capture(page, 'diagnostics-health');
     const messaging = page.getByRole('region', { name: 'JetStream counters' });
     await expect(messaging).toContainText('Reports switched off');
     await expect(messaging).toContainText('No current observation');

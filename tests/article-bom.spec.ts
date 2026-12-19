@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openCatalogArticle } from './support/article-navigation';
-import { openFixtureWorkspace, scope } from './walkthrough/fixture';
+import { openFixtureWorkspace, scope } from './support/fixture';
 
 // The article page shows an assembly's bill of materials as a tree, where a
 // part is used, and the article's files with kind, version and uploader.

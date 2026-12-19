@@ -1,24 +1,15 @@
 import { ActionIcon } from './action-icon';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { RouterLink } from '@angular/router';
-import { ArticleApi } from './article-api';
 import { Preferences } from './preferences';
 import type { PurchaseBatch } from './purchase-batch-api';
-import { PurchaseReceiptStatus } from './purchase-receipt-status';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { RecordList, RecordCell } from './record-list';
 
 @Component({
   selector: 'erp-purchase-batch-evidence',
-  imports: [
-    ActionIcon,
-    HlmButtonImports,
-    PurchaseReceiptStatus,
-    RouterLink,
-    RecordList,
-    RecordCell,
-  ],
+  imports: [ActionIcon, HlmButtonImports, RouterLink, RecordList, RecordCell],
   template: `
     @let issued = batch();
     <p>
@@ -120,18 +111,6 @@ import { RecordList, RecordCell } from './record-list';
           {{ issued.currency }} {{ line.line_total }}
         </ng-template>
       </erp-record-list>
-      @if (automationScope()) {
-        @for (line of order.lines; track line.purchase_line_id) {
-          @if (line.sku === automationArticle) {
-            <erp-purchase-receipt-status
-              [plan]="issued.plan_id"
-              [order]="order.purchase_order_id"
-              [line]="line"
-              [issuedAt]="issued.issued_at"
-            />
-          }
-        }
-      }
     }
   `,
   styles: `
@@ -146,18 +125,8 @@ import { RecordList, RecordCell } from './record-list';
   `,
 })
 export class PurchaseBatchEvidence {
-  private readonly api = inject(ArticleApi);
   readonly batch = input.required<PurchaseBatch>();
   readonly confirmationLinks = input(false);
   protected readonly confirmationRoute = supplierConfirmationRoute;
   protected readonly t = inject(Preferences).t;
-  // Only surface the panel for the isolated owner proof's fixture article and scope.
-  protected readonly automationArticle = 'NM2-AUT-00001';
-  protected readonly automationScope = computed(() => {
-    const grant = this.api.grant();
-    return (
-      grant?.tenant_id === 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5' &&
-      grant.organization_id === 'feb9ba8d-4caa-458d-9f07-fa3aa38e2ea1'
-    );
-  });
 }
