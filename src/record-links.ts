@@ -35,6 +35,7 @@ import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 import { warehousePrefixParam, warehouseRoute } from './warehouse-api';
 import { kanbanRoute } from './kanban-api';
 import { stockRunsRoute } from './stock-run-api';
+import { assemblyOrdersRoute } from './assembly-order-api';
 import {
   extendedSearchRoute,
   parseSearchOptions,
@@ -46,6 +47,7 @@ import {
 const ownerRecordPages: readonly (readonly [string, string])[] = [
   ['/v1/sales/invoices/', salesInvoicesRoute],
   ['/v1/procurement/supplier-invoices/', supplierInvoicesRoute],
+  ['/v1/manufacturing/assembly-orders/', assemblyOrdersRoute],
 ];
 
 /** The page of an owner record named by its API path, as route segments. */
@@ -200,6 +202,7 @@ export function recordReturnTarget(value: unknown): string | null {
       workspaceModelsRoute,
       bomExplorerRoute,
       stockRunsRoute,
+      assemblyOrdersRoute,
     ].includes(value)
   )
     return value;
@@ -281,6 +284,10 @@ export function recordReturnTarget(value: unknown): string | null {
         segments[3] === 'new' &&
         validSku(segments[4]) &&
         validRevision(segments[5])));
+  const assemblyOrder =
+    segments.length === 4 &&
+    path.startsWith(`${assemblyOrdersRoute}/`) &&
+    isArticleId(segments[3]);
   const warehouseCatalog = path === warehouseRoute;
   const kanbanCatalog = path === kanbanRoute;
   const kanbanScoped =
@@ -364,6 +371,7 @@ export function recordReturnTarget(value: unknown): string | null {
     !bomDetail &&
     path !== stockRunsRoute &&
     !stockRun &&
+    !assemblyOrder &&
     !warehouseRecord &&
     !warehouseCatalog &&
     !kanbanCatalog &&
@@ -393,6 +401,7 @@ export function recordReturnTarget(value: unknown): string | null {
       classSuccessor ||
       bomDetail ||
       stockRun ||
+      assemblyOrder ||
       kanbanScoped ||
       warehouseReservation
       ? null

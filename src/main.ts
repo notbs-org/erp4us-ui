@@ -83,6 +83,7 @@ import {
 } from './products';
 import { SHELL_REGISTRATION, type ShellRegistration } from './navigation';
 import { Manufacturing } from './manufacturing';
+import { assemblyGrants, assemblyOrdersRoute } from './assembly-order-api';
 import { SignInCallback } from './sign-in-callback';
 import { Partners } from './partners';
 import { partnersRoute, partnerRead } from './partner-api';
@@ -286,6 +287,12 @@ const registration: ShellRegistration = {
               permissions: ['manufacturing.plan.read'],
             },
             {
+              id: 'assembly-orders',
+              label: 'assemblyOrders',
+              route: assemblyOrdersRoute,
+              permissions: [assemblyGrants.read],
+            },
+            {
               id: 'stock-runs',
               label: 'stockRuns',
               route: stockRunsRoute,
@@ -296,6 +303,7 @@ const registration: ShellRegistration = {
       ],
       anyPermission: [
         'manufacturing.plan.read',
+        assemblyGrants.read,
         stockRunGrants.read,
         stockRunGrants.posting,
       ],
@@ -989,6 +997,20 @@ const routes: Routes = [
     path: `${partnersRoute.slice(1)}/:id`,
     component: PartnerDetail,
     data: { module: 'master-data', panel: 'partner-guide' },
+  },
+  {
+    path: assemblyOrdersRoute.slice(1),
+    loadComponent: () =>
+      import('./assembly-orders').then((page) => page.AssemblyOrders),
+    data: { module: 'manufacturing' },
+  },
+  {
+    path: `${assemblyOrdersRoute.slice(1)}/:id`,
+    loadComponent: () =>
+      import('./assembly-order-detail').then(
+        (page) => page.AssemblyOrderDetail,
+      ),
+    data: { module: 'manufacturing' },
   },
   {
     path: stockRunsRoute.slice(1),

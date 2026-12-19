@@ -138,6 +138,10 @@ export const statuses = {
     received: { label: 'orderPurchasingReceived', tone: 'success' },
     cancelled: { label: 'orderPurchasingCancelledState', tone: 'warning' },
   },
+  assembly: {
+    open: { label: 'assemblyStateOpen', tone: 'neutral' },
+    completed: { label: 'assemblyStateCompleted', tone: 'success' },
+  },
   shipping: {
     not_shipped: { label: 'orderShippingNotShipped', tone: 'neutral' },
     partly_shipped: { label: 'orderShippingPartlyShipped', tone: 'neutral' },

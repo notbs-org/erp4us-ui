@@ -3,6 +3,7 @@ import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import { importRoute, stockImportRoute } from './master-data-import-api';
 import { isPurchaseOrderNumber } from './purchase-directory-api';
+import { assemblyOrdersRoute } from './assembly-order-api';
 import { stockCorrectionRoute, stockSku } from './stock-correction-api';
 import {
   calendarDate,
@@ -25,7 +26,9 @@ export type ProposalCommand =
   | 'stock_correction'
   | 'stock_import'
   | 'order_remainder_cancellation'
-  | 'order_delivery_date';
+  | 'order_delivery_date'
+  | 'assembly_order'
+  | 'assembly_completion';
 export type ProposalStatus =
   'pending' | 'expired' | 'confirming' | 'confirmed' | 'rejected' | 'cancelled';
 export type ProposalFact =
@@ -113,6 +116,8 @@ const commands: readonly ProposalCommand[] = [
   'stock_import',
   'order_remainder_cancellation',
   'order_delivery_date',
+  'assembly_order',
+  'assembly_completion',
 ];
 const statuses: readonly ProposalStatus[] = [
   'pending',
@@ -228,7 +233,7 @@ function line(value: unknown): ProposalLine | null {
   const add = (fact: ProposalFact, shown: string | null) => {
     if (shown) facts.push({ fact, value: shown });
   };
-  add('sku', text(value['sku'], 64));
+  add('sku', text(value['sku'], 64) ?? text(value['article'], 100));
   add('name', text(value['name']));
   add('quantity', quantity(value['quantity'] ?? value['ordered']));
   // A cancelled rest: each line keeps what shipped (core#710).
@@ -259,6 +264,7 @@ function reference(details: Record<string, unknown>): string | null {
     ['quotation', 'quotation_number'],
     ['sales_order', 'order_number'],
     ['purchase_order', 'purchase_order_number'],
+    ['assembly_order', 'assembly_order_number'],
   ] as const) {
     const holder = details[key];
     if (record(holder)) {
@@ -324,7 +330,18 @@ export function decodeProposal(value: unknown): Proposal | null {
         {
           party: null,
           lines:
-            command === 'supplier_confirmation' ? [] : lines(details['lines']),
+            command === 'supplier_confirmation'
+              ? []
+              : command === 'assembly_order'
+                ? lines([details['line']])
+                : command === 'assembly_completion'
+                  ? lines([
+                      {
+                        article: details['article'],
+                        quantity: details['quantity'],
+                      },
+                    ])
+                  : lines(details['lines']),
           total: null,
           // The order date a delivery date proposal sets.
           expected:
@@ -403,6 +420,12 @@ function outcome(command: ProposalCommand, body: unknown): ProposalOutcome {
       };
     case 'master_data_import':
       return { text: null, link: page(importRoute, value['id']) };
+    case 'assembly_order':
+    case 'assembly_completion':
+      return {
+        text: text(value['assembly_order_number'], 64),
+        link: page(assemblyOrdersRoute, value['id']),
+      };
     case 'stock_import':
       return { text: null, link: page(stockImportRoute, value['id']) };
     case 'stock_correction': {

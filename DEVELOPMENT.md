@@ -64,7 +64,7 @@ synthetic order confirmation e-mail, offered only as a download; the simulated
 user may read but not attach there. Publishing, links and downloads use
 in-memory data in this simulator. Select **partial-fulfillment** in **NovaMotion simulation**, apply the reset,
 return to Workspace and sign in. Select **kanban** to operate the managed ferrule replenishment point. Open its link in the scenario controls, sign in, and review an empty-container
-signal. Then select both current bin snapshots and post the reviewed refill. Select **stock-runs** to rehearse standalone production from released BOMs. In the same scenario, open the **WORKSHOP** warehouse and use **Stock counts**
+signal. Then select both current bin snapshots and post the reviewed refill. Select **assembly** to rehearse own assembly to order: open `SO-00000012` from the scenario controls, create its assembly order, report what the reserved components allow (one spring is missing for the second machine) and ship it with the proposed serial numbers. Select **stock-runs** to rehearse standalone production from released BOMs. In the same scenario, open the **WORKSHOP** warehouse and use **Stock counts**
 to count `RAW-BAR` at `CELL-01`: the count records no stock, and a discrepancy
 is posted only as a separate, reviewed adjustment.
 

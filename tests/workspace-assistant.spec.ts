@@ -1880,3 +1880,112 @@ test('fixture: a proposed order delivery date shows its lines and is decided wit
   await expect(proposal.getByRole('status')).toBeVisible();
   expect(calls).toEqual([`DELETE /v1/workspace/proposals/${proposalId}`]);
 });
+
+test('fixture: prepared assembly commands render, confirm and open the assembly order', async ({
+  page,
+}) => {
+  const salesOrderId = '5c4b3a29-1807-4f6e-9d5c-4b3a29180765';
+  const assemblyId = '0b6f3c4e-8f57-4a43-9d6c-53c4d3a1c001';
+  const pieces = (value: string) => ({ value, unit: 'EA' });
+  const create = {
+    ...quotationProposal(),
+    command: 'assembly_order',
+    summary:
+      'Assemble 2 × NM-FILLER / A for order SO-00000042. Inventory reserves the components; what is missing shows in the order’s purchase proposal.',
+    details: {
+      sales_order: { id: salesOrderId, order_number: 'SO-00000042' },
+      line: {
+        line_id: '0b6f3c4e-8f57-4a43-9d6c-53c4d3a1c003',
+        article: 'NM-FILLER / A',
+        quantity: pieces('2'),
+      },
+    },
+    permission: 'manufacturing.assembly-order.create',
+  };
+  const complete = (status = 'pending') => ({
+    ...quotationProposal(status),
+    command: 'assembly_completion',
+    summary:
+      'Report 1 of 2 × NM-FILLER / A of assembly order AO-00000007 as finished. The rest waits for components: 1 SPR-2005.',
+    details: {
+      assembly_order: {
+        id: assemblyId,
+        assembly_order_number: 'AO-00000007',
+      },
+      article: 'NM-FILLER / A',
+      quantity: pieces('1'),
+      components: [],
+    },
+    permission: 'manufacturing.assembly-order.complete',
+  });
+  const replies = [
+    proposalAnswer({ answer: create.summary, proposal: create }),
+    proposalAnswer({
+      answer: complete().summary,
+      proposal: complete(),
+      sources: [
+        {
+          service: 'manufacturing',
+          resource: 'assembly_order',
+          id: assemblyId,
+          label: 'AO-00000007',
+          api: `/v1/manufacturing/assembly-orders/${assemblyId}`,
+        },
+      ],
+    }),
+  ];
+  await intercept(page, (route) => route.fulfill({ json: replies.shift() }));
+  const calls = await routeProposal(page, (route) =>
+    route.fulfill({
+      status: 201,
+      json: {
+        proposal: complete('confirmed'),
+        replayed: false,
+        result: {
+          service: 'manufacturing',
+          status: 201,
+          body: { id: assemblyId, assembly_order_number: 'AO-00000007' },
+        },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page, [
+    'manufacturing.assembly-order.read',
+  ]);
+  const scoped = `tenant=${tenant}&organization=${organization}`;
+
+  await ask(prompt, 'Create assembly for order 42');
+  const created = panel.getByRole('region', {
+    name: 'Prepared: assembly order',
+  });
+  await expect(created).toContainText('SO-00000042');
+  await expect(created).toContainText('NM-FILLER / A');
+  await expect(created).toContainText('Quantity: 2 EA');
+  await expect(
+    created.getByRole('button', { name: 'Create assembly' }),
+  ).toBeVisible();
+
+  await ask(prompt, 'Complete assembly 7');
+  const finished = panel.getByRole('region', {
+    name: 'Prepared: report assembly finished',
+  });
+  await expect(finished).toContainText('AO-00000007');
+  await expect(finished).toContainText('Quantity: 1 EA');
+  await expect(
+    panel.getByRole('link', { name: 'AO-00000007' }),
+  ).toHaveAttribute(
+    'href',
+    `/manufacturing/assembly-orders/${assemblyId}?${scoped}`,
+  );
+  await finished.getByRole('button', { name: 'Report finished' }).click();
+  await expect(finished.getByRole('status')).toContainText(
+    'Confirmed and saved. AO-00000007',
+  );
+  await expect(
+    finished.getByRole('link', { name: 'Open the assembly order' }),
+  ).toHaveAttribute(
+    'href',
+    `/manufacturing/assembly-orders/${assemblyId}?${scoped}`,
+  );
+  expect(calls).toEqual([`POST ${confirmation}`]);
+});

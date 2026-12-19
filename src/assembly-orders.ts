@@ -1,0 +1,384 @@
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { ActionIcon } from './action-icon';
+import { ArticleApi, salesOrderRead } from './article-api';
+import {
+  assemblyGrants,
+  assemblyNumberQuery,
+  assemblyOrdersRoute,
+  assemblyStates,
+  listAssemblyOrders,
+  type AssemblyOrder,
+  type AssemblyPage,
+  type AssemblyState,
+} from './assembly-order-api';
+import { FilterBar, type ActiveFilter } from './filter-bar';
+import type { Message } from './messages';
+import type { OwnerRead } from './owner-client';
+import { PageSearch, type PageSearchContext } from './page-search';
+import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { readSalesOrderDetail, salesOrdersRoute } from './sales-api';
+import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
+import { status } from './values';
+
+type Loaded = OwnerRead<AssemblyPage> | { kind: 'loading' };
+const stateLabels = {
+  open: 'assemblyStateOpen',
+  completed: 'assemblyStateCompleted',
+} as const satisfies Record<AssemblyState, Message>;
+
+// Assembly orders under Manufacturing (core#854), oldest first as
+// Manufacturing lists them. A number in the central search opens the order.
+@Component({
+  imports: [
+    ActionIcon,
+    Feedback,
+    FilterBar,
+    HlmButtonImports,
+    ListPanel,
+    PageHeading,
+    RecordCell,
+    RecordList,
+    RouterLink,
+    StatusLabel,
+  ],
+  template: `
+    <erp-page-heading [title]="t()('assemblyOrders')" />
+    @if (!canRead()) {
+      <erp-feedback
+        [message]="
+          t()(api.freshCredential() ? 'assemblyReadDenied' : 'assemblySignIn')
+        "
+      />
+      <a routerLink="/local-access">{{ t()('access') }}</a>
+    } @else {
+      <section
+        erpListPanel
+        headingId="assembly-order-results"
+        [showTitle]="false"
+        [title]="t()('assemblyOrders')"
+      >
+        <erp-filter-bar
+          [chipsOnly]="true"
+          [facets]="facets()"
+          [active]="activeFilters()"
+          (chosen)="show($event.value)"
+          (cleared)="clear()"
+          (removed)="remove($event)"
+        />
+        @switch (loaded().kind) {
+          @case ('loading') {
+            <erp-feedback [message]="t()('busy')" />
+          }
+          @case ('denied') {
+            <erp-feedback tone="error" [message]="t()('assemblyReadDenied')" />
+          }
+          @case ('ok') {}
+          @default {
+            <erp-feedback tone="error" [message]="t()('assemblyUnavailable')" />
+            <button hlmBtn variant="outline" type="button" (click)="reload()">
+              <erp-action-icon action="retry" />
+              {{ t()('assemblyRetry') }}
+            </button>
+          }
+        }
+        @if (rows(); as items) {
+          @if (items.length) {
+            <erp-record-list
+              listId="manufacturing.assembly-orders"
+              [caption]="t()('assemblyOrders')"
+              [hideCaption]="true"
+              [columns]="columns()"
+              [rows]="items"
+              [key]="key"
+            >
+              <ng-template [erpCellOf]="items" erpCell="state" let-item>
+                <erp-status-label
+                  [tone]="item.state === 'completed' ? 'success' : 'neutral'"
+                  >{{ t()(stateLabels[item.state]) }}</erp-status-label
+                >
+              </ng-template>
+            </erp-record-list>
+          } @else {
+            <erp-feedback
+              [message]="
+                t()(filtered() ? 'assemblyNoMatches' : 'assemblyEmpty')
+              "
+            />
+          }
+          @if (next() !== null) {
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              [disabled]="loadingMore()"
+              (click)="more()"
+            >
+              <erp-action-icon action="expand" />
+              {{ t()('assemblyLoadMore') }}
+            </button>
+          }
+        }
+      </section>
+    }
+  `,
+})
+export class AssemblyOrders {
+  protected readonly api = inject(ArticleApi);
+  private readonly router = inject(Router);
+  protected readonly t = inject(Preferences).t;
+  protected readonly stateLabels = stateLabels;
+  protected readonly canRead = computed(
+    () =>
+      this.api.freshCredential() &&
+      (this.api.grant()?.permissions.includes(assemblyGrants.read) ?? false),
+  );
+  private readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
+  private readonly link = toSignal(inject(ActivatedRoute).queryParamMap, {
+    requireSync: true,
+  });
+  // `state=open|completed`; absent lists every assembly order.
+  protected readonly state = computed(() => {
+    const value = this.link().get('state');
+    return assemblyStates.find((state) => state === value) ?? null;
+  });
+  private readonly query = signal('');
+  private readonly reloads = signal(0);
+  protected readonly loaded = signal<Loaded>({ kind: 'loading' });
+  protected readonly loadingMore = signal(false);
+  // Business numbers of the Sales orders on the page.
+  private readonly orderNumbers = signal(new Map<string, string>());
+  protected readonly next = computed(() => {
+    const loaded = this.loaded();
+    return loaded.kind === 'ok' ? loaded.value.next : null;
+  });
+  protected readonly filtered = computed(
+    () => !!this.state() || !!this.query(),
+  );
+  protected readonly rows = computed(() => {
+    const loaded = this.loaded();
+    if (loaded.kind !== 'ok') return null;
+    const term = this.query().toLocaleLowerCase();
+    return loaded.value.items.filter(
+      (item) =>
+        !term ||
+        [item.number, item.sku, this.orderNumbers().get(item.salesOrderId)]
+          .filter((value): value is string => !!value)
+          .some((value) => value.toLocaleLowerCase().includes(term)),
+    );
+  });
+  protected readonly key = (item: AssemblyOrder) => item.id;
+  protected readonly facets = computed(() => [
+    {
+      key: 'state',
+      label: this.t()('assemblyShow'),
+      options: [
+        { value: 'all', label: this.t()('assemblyViewAll') },
+        ...assemblyStates.map((value) => ({
+          value,
+          label: this.t()(stateLabels[value]),
+        })),
+      ],
+    },
+  ]);
+  protected readonly activeFilters = computed<ActiveFilter[]>(() => {
+    const state = this.state();
+    return [
+      ...(state
+        ? [
+            {
+              key: 'state',
+              label: `${this.t()('assemblyShow')}: ${this.t()(stateLabels[state])}`,
+            },
+          ]
+        : []),
+      ...(this.query() ? [{ key: 'search', label: `“${this.query()}”` }] : []),
+    ];
+  });
+  protected readonly columns = computed((): RecordColumn<AssemblyOrder>[] => {
+    const t = this.t();
+    const scope = this.scopeQuery();
+    const numbers = this.orderNumbers();
+    return [
+      {
+        key: 'number',
+        summary: 'reference',
+        label: t('assemblyOrder'),
+        header: true,
+        value: (item) => item.number,
+        sort: (item) => item.number,
+        link: (item) => ({
+          route: [assemblyOrdersRoute, item.id],
+          queryParams: scope,
+        }),
+      },
+      {
+        key: 'article',
+        summary: 'title',
+        label: t('assemblyArticle'),
+        value: (item) => item.sku,
+        sort: (item) => item.sku,
+      },
+      {
+        key: 'order',
+        label: t('assemblySalesOrder'),
+        value: (item) => numbers.get(item.salesOrderId) ?? '',
+        sort: (item) => numbers.get(item.salesOrderId) ?? '',
+        link: (item) =>
+          numbers.has(item.salesOrderId)
+            ? {
+                route: [salesOrdersRoute, item.salesOrderId],
+                queryParams: scope,
+              }
+            : null,
+      },
+      {
+        key: 'progress',
+        summary: 'figure',
+        label: t('assemblyDone'),
+        numeric: true,
+        value: (item) =>
+          t('assemblyProgress')
+            .replace('{done}', String(item.completed))
+            .replace('{total}', String(item.quantity)),
+        sort: (item) => item.completed / item.quantity,
+      },
+      {
+        key: 'state',
+        summary: 'status',
+        label: t('assemblyState'),
+        sort: (item) => t(status('assembly', item.state).label),
+      },
+    ];
+  });
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'assemblyOrders',
+    placeholder: 'searchPlaceholderAssembly',
+    url: 'memory',
+    available: this.canRead,
+    query: this.query.asReadonly(),
+    search: (text) => void this.search(text),
+    clear: () => this.clear(),
+  };
+  private controller?: AbortController;
+
+  constructor() {
+    inject(PageSearch).register(this.pageSearchContext);
+    effect((onCleanup) => {
+      this.api.scopedContext();
+      this.reloads();
+      const state = this.state() ?? undefined;
+      if (!this.canRead() || !this.api.credentialStillCurrent()) return;
+      const controller = new AbortController();
+      this.controller = controller;
+      onCleanup(() => controller.abort());
+      this.loaded.set({ kind: 'loading' });
+      void listAssemblyOrders(this.api.requestHeaders(), controller.signal, {
+        state,
+      }).then((page) => {
+        if (controller.signal.aborted) return;
+        this.loaded.set(page);
+        if (page.kind === 'ok') void this.name(page.value.items, controller);
+      });
+    });
+  }
+
+  // Sales names each order by its number; read once per order.
+  private async name(items: AssemblyOrder[], controller: AbortController) {
+    if (
+      !this.api.grant()?.permissions.includes(salesOrderRead) ||
+      controller.signal.aborted
+    )
+      return;
+    const ids = [...new Set(items.map((item) => item.salesOrderId))]
+      .filter((id) => !this.orderNumbers().has(id))
+      .slice(0, 25);
+    for (const id of ids) {
+      const read = await readSalesOrderDetail(
+        id,
+        this.api.requestHeaders(),
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (read.kind === 'found' && read.order.orderNumber) {
+        const number = read.order.orderNumber;
+        this.orderNumbers.update((known) => new Map(known).set(id, number));
+      }
+    }
+  }
+
+  protected reload() {
+    this.reloads.update((value) => value + 1);
+  }
+
+  protected async more() {
+    const loaded = this.loaded();
+    const controller = this.controller;
+    if (loaded.kind !== 'ok' || loaded.value.next === null || !controller)
+      return;
+    this.loadingMore.set(true);
+    const page = await listAssemblyOrders(
+      this.api.requestHeaders(),
+      controller.signal,
+      { state: this.state() ?? undefined },
+      loaded.value.next,
+    );
+    if (controller.signal.aborted) return;
+    this.loadingMore.set(false);
+    if (page.kind !== 'ok') return this.loaded.set(page);
+    this.loaded.set({
+      kind: 'ok',
+      value: {
+        items: [...loaded.value.items, ...page.value.items],
+        next: page.value.next,
+      },
+    });
+    void this.name(page.value.items, controller);
+  }
+
+  private async search(text: string) {
+    const term = text.trim().slice(0, 100);
+    // A number opens the assembly order; Manufacturing finds it.
+    if (assemblyNumberQuery.test(term)) {
+      const found = await listAssemblyOrders(
+        this.api.requestHeaders(),
+        new AbortController().signal,
+        { number: term.toUpperCase() },
+      );
+      const [order] = found.kind === 'ok' ? found.value.items : [];
+      if (order) {
+        this.query.set('');
+        void this.router.navigate([assemblyOrdersRoute, order.id], {
+          queryParams: this.scopeQuery(),
+        });
+        return;
+      }
+    }
+    this.query.set(term);
+  }
+
+  protected show(value: string) {
+    const state = assemblyStates.find((item) => item === value) ?? null;
+    void this.router.navigate([], {
+      queryParams: { state },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected remove(key: string) {
+    if (key === 'state') this.show('all');
+    if (key === 'search') this.query.set('');
+  }
+
+  protected clear() {
+    this.query.set('');
+    this.show('all');
+  }
+}

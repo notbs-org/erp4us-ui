@@ -690,6 +690,14 @@ export class OrderPurchasing {
         figure('reserved', 'orderPurchasingReserved', (p) =>
           quantity(p.reserved),
         ),
+        // Shown only where the order has open assembly orders (core#854).
+        ...(this.availability()?.parts.some((p) => p.inAssembly !== '0')
+          ? [
+              figure('inAssembly', 'assemblyStateOpen', (p) =>
+                quantity(p.inAssembly),
+              ),
+            ]
+          : []),
         figure('drafted', 'orderPurchasingDrafted', (p) => quantity(p.drafted)),
         figure('ordered', 'orderPurchasingOrdered', (p) => quantity(p.ordered)),
         figure('missing', 'orderPurchasingMissing', (p) => quantity(p.missing)),

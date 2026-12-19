@@ -23,6 +23,7 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { importRoute, stockImportRoute } from './master-data-import-api';
 import { stockCorrectionRoute } from './stock-correction-api';
+import { assemblyOrdersRoute } from './assembly-order-api';
 import { Preferences } from './preferences';
 import { Values } from './values';
 import { recordScopeQuery } from './record-links';
@@ -68,6 +69,8 @@ const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
   stock_import: 'assistantProposalStockImport',
   order_remainder_cancellation: 'assistantProposalRemainder',
   order_delivery_date: 'assistantProposalDeliveryDate',
+  assembly_order: 'assistantProposalAssembly',
+  assembly_completion: 'assistantProposalAssemblyCompletion',
 };
 // Commands whose decision reads better in business words than Confirm/Cancel.
 const decisionLabels: Partial<
@@ -81,6 +84,14 @@ const decisionLabels: Partial<
     confirm: 'assistantDeliverySet',
     cancel: 'remainderKeep',
   },
+  assembly_order: {
+    confirm: 'assemblyCreate',
+    cancel: 'assistantProposalCancel',
+  },
+  assembly_completion: {
+    confirm: 'assemblyFinish',
+    cancel: 'assistantProposalCancel',
+  },
 };
 const outcomeLinks: Readonly<Record<string, Message>> = {
   '/sales/quotations': 'assistantProposalOpenQuotation',
@@ -88,6 +99,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
   [importRoute]: 'assistantProposalOpenImport',
   [stockImportRoute]: 'assistantProposalOpenImport',
   [stockCorrectionRoute]: 'assistantProposalOpenStock',
+  [assemblyOrdersRoute]: 'assistantProposalOpenAssembly',
 };
 /** One prepared command: what it does, its facts and the person's decision.
  * Nothing is written until Confirm; the owner then checks its own grants. */
@@ -374,10 +386,14 @@ export class WorkspaceProposal {
       label: t('salesNavigation'),
       parent: undefined,
       current: step,
-      stages: salesProcess(t, {
-        [step]: { state: current.kind === 'confirmed' ? 'done' : 'current' },
-        ...(step === 'order' ? {} : { order: { link: order } }),
-      }),
+      stages: salesProcess(
+        t,
+        {
+          [step]: { state: current.kind === 'confirmed' ? 'done' : 'current' },
+          ...(step === 'order' ? {} : { order: { link: order } }),
+        },
+        step === 'assembly' ? 'assembly' : 'trading',
+      ),
     });
     const purchase = (step: PurchaseStep) => ({
       label: t('purchaseFlow'),
@@ -396,6 +412,9 @@ export class WorkspaceProposal {
         return sales('order');
       case 'shipment':
         return sales('shipment');
+      case 'assembly_order':
+      case 'assembly_completion':
+        return sales('assembly');
       case 'purchase_order_drafts':
         return purchase('purchase-order');
       case 'supplier_confirmation':

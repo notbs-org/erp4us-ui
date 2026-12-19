@@ -94,6 +94,11 @@ import {
   isRemainderCancellation,
 } from './order-remainder.mjs';
 import {
+  assemblyPermission,
+  assemblyPermissions,
+  createAssemblyScenario,
+} from './assembly.mjs';
+import {
   createSerialShippingScenario,
   serialShippingPermission,
 } from './serial-shipping.mjs';
@@ -131,6 +136,7 @@ import {
   createArticleVersionScenario,
 } from './article-versions.mjs';
 
+const assemblyOrderLink = '00000000-0000-4000-8000-000000028501';
 const issuer = '/__mock/identity';
 const clientId = 'nabs-workspace';
 const modes = [
@@ -144,6 +150,8 @@ const modes = [
   'partial-fulfillment',
   'kanban',
   'stock-runs',
+  // Own assembly to order (core#854): SO-00000012 builds a filling machine.
+  'assembly',
   'order-purchasing',
   // Article versions (core#753): a draft end plate ready for release.
   'article-versions',
@@ -363,11 +371,13 @@ function controls(response, mode) {
           ? `<p><a href="/warehouses/kanban/points/${kanbanPoint}?tenant=${tenant}&amp;organization=${organization}">Open the ferrule replenishment point</a></p>`
           : mode === 'stock-runs'
             ? '<p><a href="/manufacturing/stock-runs">Open stockable production runs</a></p>'
-            : mode === 'order-purchasing'
-              ? `<p><a href="/sales/orders/${multiLineOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000002 and order the missing parts</a></p>`
-              : mode === 'article-versions'
-                ? `<p><a href="/products/${articles[0].id}?tenant=${tenant}&amp;organization=${organization}#versions">Open the end plate versions</a></p>`
-                : ''
+            : mode === 'assembly'
+              ? `<p><a href="/sales/orders/${assemblyOrderLink}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000012 and create its assembly</a></p>`
+              : mode === 'order-purchasing'
+                ? `<p><a href="/sales/orders/${multiLineOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000002 and order the missing parts</a></p>`
+                : mode === 'article-versions'
+                  ? `<p><a href="/products/${articles[0].id}?tenant=${tenant}&amp;organization=${organization}#versions">Open the end plate versions</a></p>`
+                  : ''
     }</html>`);
 }
 
@@ -461,17 +471,19 @@ function initialScenario(mode) {
     // Order purchasing writes only in its own scenario; reads everywhere.
     session: rehearsal
       ? withPermissions(stockRunPermissions)
-      : mode === 'order-purchasing'
-        ? withPermissions(orderPurchasingPermissions)
-        : mode === 'article-versions'
-          ? withPermissions([articleVersionWrite])
-          : mode === 'fresh-install'
-            ? unnamedCompany()
-            : mode === 'sales-role'
-              ? onlyPermissions(salesRolePermissions)
-              : mode === 'normal' || mode === 'shared-area'
-                ? withPermissions([classificationRead])
-                : session,
+      : mode === 'assembly'
+        ? withPermissions(assemblyPermissions)
+        : mode === 'order-purchasing'
+          ? withPermissions(orderPurchasingPermissions)
+          : mode === 'article-versions'
+            ? withPermissions([articleVersionWrite])
+            : mode === 'fresh-install'
+              ? unnamedCompany()
+              : mode === 'sales-role'
+                ? onlyPermissions(salesRolePermissions)
+                : mode === 'normal' || mode === 'shared-area'
+                  ? withPermissions([classificationRead])
+                  : session,
     mail: createMailScenario(
       new Date().toISOString().slice(0, 10),
       (documentId, version) =>
@@ -516,6 +528,10 @@ function initialScenario(mode) {
     ),
     remainder: createRemainderScenario(session.actor_id, session.display_name),
     serialShipping,
+    assembly:
+      mode === 'assembly'
+        ? createAssemblyScenario(session.actor_id, session.display_name)
+        : null,
     fulfilledOrder: createFulfilledOrderScenario(session.actor_id),
     deliveredUnits: createDeliveredUnitScenario(
       serialShipping.shipments,
@@ -729,6 +745,27 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         return reject(503, 'simulation_unavailable');
       return action();
     };
+    const assemblyAccess =
+      activeScenario.assembly && grant.tenant_id === tenant
+        ? assemblyPermission(method, path, query)
+        : null;
+    if (assemblyAccess)
+      return scoped(assemblyAccess, async () => {
+        const body = get ? undefined : await json(request);
+        const result = activeScenario.assembly.handle(
+          method,
+          path,
+          query,
+          body,
+        );
+        if (!result) return send(response, 404, { code: 'not_found' });
+        return send(
+          response,
+          result.status,
+          result.json,
+          result.problem ? { 'Content-Type': 'application/problem+json' } : {},
+        );
+      });
     const attention = () =>
       activeMode === 'empty' || grant.tenant_id !== tenant
         ? { overdue: 0, unconfirmed: 0 }
@@ -1194,6 +1231,9 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                     ...extraOrders.map(({ order }) => order.id),
                     activeScenario.invoices.entry.order.id,
                     activeScenario.serialShipping.entry.order.id,
+                    ...(activeScenario.assembly
+                      ? [activeScenario.assembly.entry.order.id]
+                      : []),
                     activeScenario.fulfilledOrder.entry.order.id,
                     ...activeScenario.orderBoard.entries.map(
                       ({ order }) => order.id,
@@ -1642,6 +1682,9 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   activeScenario.services.entry,
                   activeScenario.remainder.entry,
                   activeScenario.serialShipping.entry,
+                  ...(activeScenario.assembly
+                    ? [activeScenario.assembly.entry]
+                    : []),
                   activeScenario.invoices.entry,
                   activeScenario.fulfilledOrder.entry,
                   ...activeScenario.orderBoard.entries,
@@ -1706,6 +1749,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           activeScenario.services.entry,
           activeScenario.remainder.entry,
           activeScenario.serialShipping.entry,
+          ...(activeScenario.assembly ? [activeScenario.assembly.entry] : []),
           activeScenario.invoices.entry,
           activeScenario.fulfilledOrder.entry,
         ].find(({ order }) => order.id === orderDelivery[1]);
@@ -1864,6 +1908,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           activeScenario.services.entry,
           activeScenario.remainder.entry,
           activeScenario.serialShipping.entry,
+          ...(activeScenario.assembly ? [activeScenario.assembly.entry] : []),
           activeScenario.invoices.entry,
           activeScenario.fulfilledOrder.entry,
         ].find(({ order }) => order.id === orderChange[1]);

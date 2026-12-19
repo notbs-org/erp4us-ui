@@ -106,6 +106,9 @@ function decodePart(value: unknown) {
   const inStock = value['in_stock'] === null ? null : count(value['in_stock']);
   const available = count(value['available']);
   const reserved = count(value['reserved']);
+  // Built by this order's open assembly orders instead of bought (1.25.0).
+  const inAssembly =
+    value['in_assembly'] === undefined ? '0' : count(value['in_assembly']);
   const drafted = count(value['drafted']);
   const ordered = count(value['ordered']);
   const missing = count(value['missing']);
@@ -118,6 +121,7 @@ function decodePart(value: unknown) {
     (value['in_stock'] !== null && inStock === null) ||
     available === null ||
     reserved === null ||
+    inAssembly === null ||
     drafted === null ||
     ordered === null ||
     missing === null
@@ -130,6 +134,7 @@ function decodePart(value: unknown) {
     inStock,
     available,
     reserved,
+    inAssembly,
     drafted,
     ordered,
     missing,

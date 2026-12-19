@@ -1,0 +1,723 @@
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { ActionGroup } from './action-group';
+import { ActionIcon } from './action-icon';
+import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
+import {
+  assemblyGrants,
+  assemblyOrdersRoute,
+  buildable,
+  completeAssemblyOrder,
+  readAssemblyOrder,
+  readAssemblyStock,
+  shortfall,
+  type AssemblyOrder,
+  type AssemblyStock,
+} from './assembly-order-api';
+import { DocumentTitle } from './document-title';
+import type { Message } from './messages';
+import type { OwnerRead } from './owner-client';
+import { partnerRead, partnersRoute } from './partner-api';
+import { Preferences } from './preferences';
+import { salesProcess } from './process-stages';
+import { ProcessStrip } from './process-strip';
+import {
+  recordLinkScope,
+  recordScopeQuery,
+  recordScopeStatus,
+} from './record-links';
+import { RecordList, type RecordColumn } from './record-list';
+import { readSalesOrderDetail, salesOrdersRoute } from './sales-api';
+import {
+  Feedback,
+  PageHeading,
+  parentCrumbs,
+  Section,
+  StatusLabel,
+} from './ui';
+import { status, Values } from './values';
+
+type ComponentRow = {
+  sku: string;
+  revision: string | null;
+  name: string;
+  perUnit: number;
+  needed: number | null;
+  reserved: number | null;
+  outstanding: number | null;
+  consumed: number | null;
+};
+type SalesOrder = Extract<
+  Awaited<ReturnType<typeof readSalesOrderDetail>>,
+  { kind: 'found' }
+>['order'];
+type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
+
+// One assembly order (core#854): which order and article it builds, its
+// components with what is reserved, outstanding and consumed, and "Report
+// finished". Manufacturing and Inventory decide on the confirmed command.
+@Component({
+  imports: [
+    ActionGroup,
+    ActionIcon,
+    Feedback,
+    HlmButtonImports,
+    HlmDialogImports,
+    HlmInputImports,
+    HlmLabelImports,
+    PageHeading,
+    ProcessStrip,
+    ReactiveFormsModule,
+    RecordList,
+    RouterLink,
+    Section,
+    StatusLabel,
+  ],
+  template: `
+    <erp-page-heading
+      [title]="order()?.number ?? t()('assemblyOrder')"
+      [subtitle]="articleName()"
+      [crumbs]="crumbs()"
+    >
+      @if (order(); as saved) {
+        <erp-status-label
+          headingStatus
+          [tone]="saved.state === 'completed' ? 'success' : 'neutral'"
+          >{{ t()(stateLabel(saved)) }}</erp-status-label
+        >
+      }
+    </erp-page-heading>
+    <erp-process-strip
+      [label]="t()('salesNavigation')"
+      [stages]="stages()"
+      current="assembly"
+    />
+    @if (message(); as text) {
+      <erp-feedback
+        [tone]="text === 'busy' ? 'neutral' : 'error'"
+        [message]="t()(text)"
+      />
+      @if (text === 'assemblyUnavailable') {
+        <button hlmBtn variant="outline" type="button" (click)="reload()">
+          <erp-action-icon action="retry" />
+          {{ t()('assemblyRetry') }}
+        </button>
+      }
+    }
+    @if (order(); as saved) {
+      <div class="grid min-w-0 gap-(--section-gap)">
+        <section
+          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+          aria-labelledby="assembly-order-facts"
+        >
+          <h2
+            class="mt-0 mb-3 text-base font-semibold"
+            id="assembly-order-facts"
+          >
+            {{ t()('assemblyOrder') }}
+          </h2>
+          <dl
+            class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+          >
+            @if (salesOrder(); as sales) {
+              <dt>{{ t()('assemblySalesOrder') }}</dt>
+              <dd>
+                <a
+                  [routerLink]="[salesOrdersRoute, saved.salesOrderId]"
+                  [queryParams]="scopeQuery()"
+                  >{{ sales.orderNumber }}</a
+                >
+              </dd>
+              <dt>{{ t()('assemblyCustomer') }}</dt>
+              <dd>
+                @if (sales.customer.id && canReadPartner()) {
+                  <a
+                    [routerLink]="[partnersRoute, sales.customer.id]"
+                    [queryParams]="scopeQuery()"
+                    >{{ sales.customer.name }}</a
+                  >
+                } @else {
+                  {{ sales.customer.name }}
+                }
+              </dd>
+            }
+            <dt>{{ t()('assemblyArticle') }}</dt>
+            <dd>
+              {{ articleName() }}
+              <bdi class="font-mono text-xs text-muted-foreground">{{
+                saved.sku
+              }}</bdi>
+            </dd>
+            <dt>{{ t()('assemblyBomRevision') }}</dt>
+            <dd>{{ saved.bomRevision }}</dd>
+            <dt>{{ t()('assemblyQuantity') }}</dt>
+            <dd>{{ format().quantity(saved.quantity.toString(), 'EA') }}</dd>
+            <dt>{{ t()('assemblyDone') }}</dt>
+            <dd>{{ progress(saved) }}</dd>
+          </dl>
+          @if (saved.state === 'completed') {
+            <p class="mt-3 mb-0">{{ t()('assemblyNothingOpen') }}</p>
+          }
+          <erp-action-group class="mt-3 empty:hidden">
+            @if (canFinish()) {
+              <button
+                hlmBtn
+                type="button"
+                aria-haspopup="dialog"
+                (click)="openFinish()"
+              >
+                <erp-action-icon action="finish" />
+                {{ t()('assemblyFinish') }}
+              </button>
+            }
+            @if (missingLink()) {
+              <ng-template #secondary>
+                <a
+                  hlmBtn
+                  variant="outline"
+                  class="no-underline"
+                  [routerLink]="[salesOrdersRoute, saved.salesOrderId]"
+                  [queryParams]="scopeQuery()"
+                  fragment="order-purchasing"
+                >
+                  <erp-action-icon action="reorder" />
+                  {{ t()('assemblyBuyMissing') }}
+                </a>
+              </ng-template>
+            }
+          </erp-action-group>
+          <erp-feedback
+            [tone]="notice()?.tone ?? 'neutral'"
+            [message]="notice()?.text ?? ''"
+          />
+        </section>
+        <section
+          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+          aria-labelledby="assembly-order-components"
+        >
+          <h2
+            class="mt-0 mb-3 text-base font-semibold"
+            id="assembly-order-components"
+          >
+            {{ t()('assemblyComponents') }}
+          </h2>
+          @if (outstandingText(); as text) {
+            <p class="mt-0">{{ text }}</p>
+          }
+          <erp-record-list
+            [caption]="t()('assemblyComponents')"
+            [hideCaption]="true"
+            [columns]="componentColumns()"
+            [rows]="components()"
+            [key]="componentKey"
+          />
+          @if (stockMessage(); as text) {
+            <erp-feedback tone="error" [message]="t()(text)" />
+          }
+        </section>
+        @if (saved.completions.length) {
+          <erp-section [title]="t()('assemblyCompletions')">
+            <ul class="m-0 grid list-none gap-2 p-0">
+              @for (done of saved.completions; track done.commandId) {
+                <li>
+                  {{ format().instant(done.completedAt) }}:
+                  {{ format().quantity(done.quantity.toString(), 'EA') }}
+                  @if (done.serialNumbers.length) {
+                    ·
+                    <bdi class="font-mono">{{
+                      done.serialNumbers.join(', ')
+                    }}</bdi>
+                  }
+                </li>
+              }
+            </ul>
+          </erp-section>
+        }
+      </div>
+      <hlm-dialog #finishDialog (closed)="closed()">
+        <hlm-dialog-content
+          *hlmDialogPortal="let ctx"
+          class="sm:max-w-md"
+          [closeLabel]="t()('shellClose')"
+        >
+          <hlm-dialog-header>
+            <h2 hlmDialogTitle>
+              {{ t()('assemblyFinishTitle').replace('{number}', saved.number) }}
+            </h2>
+            <p hlmDialogDescription>{{ t()('assemblyFinishHelp') }}</p>
+          </hlm-dialog-header>
+          <form
+            id="assembly-order-finish"
+            class="grid gap-3"
+            (submit)="$event.preventDefault(); finish()"
+          >
+            <div class="grid gap-1.5 sm:max-w-48">
+              <label hlmLabel for="assembly-finish-quantity">{{
+                t()('assemblyFinishQuantity')
+              }}</label>
+              <input
+                hlmInput
+                id="assembly-finish-quantity"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-describedby="assembly-finish-allowed"
+                [formControl]="quantity"
+              />
+              <p
+                id="assembly-finish-allowed"
+                class="m-0 text-xs text-muted-foreground"
+              >
+                {{ allowedText() }}
+              </p>
+            </div>
+            <div class="grid gap-1.5">
+              <label hlmLabel for="assembly-finish-serials">{{
+                t()('assemblySerials')
+              }}</label>
+              <input
+                hlmInput
+                id="assembly-finish-serials"
+                autocomplete="off"
+                aria-describedby="assembly-finish-serials-help"
+                [formControl]="serials"
+              />
+              <p
+                id="assembly-finish-serials-help"
+                class="m-0 text-xs text-muted-foreground"
+              >
+                {{ t()('assemblySerialsHelp') }}
+              </p>
+            </div>
+            <erp-feedback
+              [tone]="dialogNotice() ? 'error' : 'neutral'"
+              [message]="dialogNotice() ?? (busy() ? t()('busy') : '')"
+            />
+          </form>
+          <hlm-dialog-footer>
+            <button
+              hlmBtn
+              type="button"
+              variant="outline"
+              [disabled]="busy()"
+              (click)="ctx.close()"
+            >
+              <erp-action-icon action="cancel" />
+              {{ t()('cancel') }}
+            </button>
+            <button
+              hlmBtn
+              type="submit"
+              form="assembly-order-finish"
+              [disabled]="busy()"
+            >
+              <erp-action-icon action="finish" />
+              {{ t()('assemblyFinish') }}
+            </button>
+          </hlm-dialog-footer>
+        </hlm-dialog-content>
+      </hlm-dialog>
+    }
+  `,
+})
+export class AssemblyOrderDetail {
+  private readonly api = inject(ArticleApi);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly t = inject(Preferences).t;
+  protected readonly format = inject(Values).format;
+  protected readonly salesOrdersRoute = salesOrdersRoute;
+  protected readonly partnersRoute = partnersRoute;
+  private readonly params = toSignal(this.route.paramMap, {
+    requireSync: true,
+  });
+  private readonly query = toSignal(this.route.queryParamMap, {
+    requireSync: true,
+  });
+  private readonly scope = computed(() => recordLinkScope(this.query()));
+  private readonly access = computed(() => {
+    const id = this.params().get('id');
+    const scope = this.scope();
+    if (!id || !isArticleId(id) || scope === 'invalid')
+      return { error: 'recordScopeDenied' as Message };
+    if (!this.api.freshCredential())
+      return { error: 'assemblySignIn' as Message };
+    const error =
+      recordScopeStatus(
+        scope,
+        this.api.grant(),
+        this.api.grants(),
+        assemblyGrants.read,
+      ) ??
+      (this.api.grant()?.permissions.includes(assemblyGrants.read)
+        ? null
+        : 'assemblyReadDenied');
+    if (error) return { error };
+    return { id: id.toLowerCase(), context: this.api.scopedContext() };
+  });
+  private readonly reloads = signal(0);
+  private readonly read = linkedSignal({
+    source: this.access,
+    computation: (): OwnerRead<AssemblyOrder> | null => null,
+  });
+  protected readonly order = computed(() => {
+    const read = this.read();
+    return read?.kind === 'ok' ? read.value : null;
+  });
+  private readonly stock = linkedSignal({
+    source: this.access,
+    computation: (): OwnerRead<AssemblyStock> | null => null,
+  });
+  protected readonly salesOrder = linkedSignal({
+    source: this.access,
+    computation: (): SalesOrder | null => null,
+  });
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
+  protected readonly canReadPartner = computed(
+    () => this.api.grant()?.permissions.includes(partnerRead) ?? false,
+  );
+  protected readonly message = computed<Message | null>(() => {
+    const access = this.access();
+    if (access.error) return access.error;
+    const read = this.read();
+    if (!read) return 'busy';
+    return read.kind === 'ok'
+      ? null
+      : read.kind === 'denied'
+        ? 'assemblyReadDenied'
+        : read.kind === 'missing'
+          ? 'assemblyMissing'
+          : 'assemblyUnavailable';
+  });
+  protected readonly stockMessage = computed<Message | null>(() => {
+    const stock = this.stock();
+    return !stock || stock.kind === 'ok'
+      ? null
+      : stock.kind === 'denied'
+        ? 'assemblyStockDenied'
+        : 'assemblyStockUnavailable';
+  });
+  protected readonly articleName = computed(() => {
+    const order = this.order();
+    const line = this.salesOrder()?.lines.find(
+      (entry) => entry.id?.toLowerCase() === order?.lineId,
+    );
+    return line?.name ?? order?.sku ?? '';
+  });
+  protected readonly crumbs = computed(() =>
+    parentCrumbs({
+      label: this.t()('assemblyOrders'),
+      route: [assemblyOrdersRoute],
+    }),
+  );
+  protected readonly stages = computed(() => {
+    const order = this.order();
+    const sales = this.salesOrder();
+    const scope = this.scopeQuery();
+    return salesProcess(
+      this.t(),
+      {
+        order: {
+          state: 'done',
+          link:
+            order && sales && scope
+              ? {
+                  route: [salesOrdersRoute, order.salesOrderId],
+                  queryParams: scope,
+                }
+              : null,
+        },
+        assembly: {
+          state: order?.state === 'completed' ? 'done' : 'current',
+        },
+      },
+      'assembly',
+    );
+  });
+  private readonly stockOf = computed(() => {
+    const stock = this.stock();
+    return stock?.kind === 'ok' ? stock.value : null;
+  });
+  protected readonly components = computed((): ComponentRow[] | null => {
+    const order = this.order();
+    if (!order) return null;
+    const stock = this.stockOf();
+    return order.components.map((component) => {
+      const held =
+        stock?.components.find(
+          (entry) =>
+            entry.sku === component.sku &&
+            (entry.revision ?? null) === (component.revision ?? null),
+        ) ?? stock?.components.find((entry) => entry.sku === component.sku);
+      return {
+        sku: component.sku,
+        revision: component.revision,
+        name: component.name,
+        perUnit: component.perUnit,
+        needed: held?.needed ?? null,
+        reserved: held?.reserved ?? null,
+        outstanding: held?.outstanding ?? null,
+        consumed: held?.consumed ?? null,
+      };
+    });
+  });
+  protected readonly componentKey = (row: ComponentRow) =>
+    `${row.sku}/${row.revision ?? ''}`;
+  protected readonly componentColumns = computed(
+    (): RecordColumn<ComponentRow>[] => {
+      const t = this.t();
+      const figure = (
+        key: 'perUnit' | 'needed' | 'reserved' | 'outstanding' | 'consumed',
+        label: Message,
+      ): RecordColumn<ComponentRow> => ({
+        key,
+        label: t(label),
+        numeric: true,
+        value: (row) => (row[key] === null ? '–' : String(row[key])),
+        sort: (row) => row[key],
+      });
+      return [
+        {
+          key: 'component',
+          label: t('assemblyComponent'),
+          header: true,
+          value: (row) =>
+            `${row.name} (${row.revision ? `${row.sku} / ${row.revision}` : row.sku})`,
+          sort: (row) => row.sku,
+        },
+        figure('perUnit', 'assemblyPerUnit'),
+        figure('needed', 'assemblyNeeded'),
+        figure('reserved', 'assemblyReserved'),
+        figure('outstanding', 'assemblyOutstanding'),
+        figure('consumed', 'assemblyConsumed'),
+      ];
+    },
+  );
+  /** "Not in stock yet: 1 × SPR-2005." */
+  protected readonly outstandingText = computed(() => {
+    const stock = this.stockOf();
+    if (!stock) return '';
+    const list = stock.components
+      .filter((component) => component.outstanding > 0)
+      .map((component) => `${component.outstanding} × ${component.sku}`);
+    return list.length
+      ? this.t()('assemblyOutstandingHint').replace('{list}', list.join(', '))
+      : '';
+  });
+  // "What is missing" on the order buys the outstanding components.
+  protected readonly missingLink = computed(
+    () =>
+      !!this.salesOrder() &&
+      (this.stockOf()?.components.some((c) => c.outstanding > 0) ?? false),
+  );
+  protected readonly canFinish = computed(() => {
+    const permissions = this.api.grant()?.permissions ?? [];
+    return (
+      (this.order()?.open ?? 0) > 0 &&
+      permissions.includes(assemblyGrants.complete) &&
+      permissions.includes(assemblyGrants.stock)
+    );
+  });
+  protected stateLabel(order: AssemblyOrder) {
+    return status('assembly', order.state).label;
+  }
+  protected progress(order: AssemblyOrder) {
+    return this.t()('assemblyProgress')
+      .replace('{done}', String(order.completed))
+      .replace('{total}', String(order.quantity));
+  }
+
+  // Report finished.
+  private readonly dialog = viewChild<HlmDialog>('finishDialog');
+  protected readonly quantity = new FormControl('', { nonNullable: true });
+  protected readonly serials = new FormControl('', { nonNullable: true });
+  protected readonly busy = signal(false);
+  protected readonly dialogNotice = signal<string | null>(null);
+  protected readonly notice = signal<Notice | null>(null);
+  private command: { key: string; id: string } | null = null;
+  private readonly abort = new AbortController();
+  protected readonly allowedText = computed(() => {
+    const order = this.order();
+    const stock = this.stockOf();
+    return order && stock
+      ? this.t()('assemblyFinishAllowed')
+          .replace('{count}', String(buildable(stock, order.open)))
+          .replace('{open}', String(order.open))
+      : '';
+  });
+
+  constructor() {
+    const destroy = inject(DestroyRef);
+    destroy.onDestroy(() => this.abort.abort());
+    inject(DocumentTitle).record(() => this.order()?.number);
+    effect((onCleanup) => {
+      const access = this.access();
+      this.reloads();
+      if (!access.id || !this.api.credentialStillCurrent()) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      void this.load(access.id, controller.signal);
+    });
+  }
+
+  private async load(id: string, signal: AbortSignal) {
+    const headers = this.api.requestHeaders();
+    const permissions = this.api.grant()?.permissions ?? [];
+    const read = await readAssemblyOrder(id, headers, signal);
+    if (signal.aborted) return;
+    this.read.set(read);
+    if (read.kind !== 'ok') return;
+    const [stock, sales] = await Promise.all([
+      permissions.includes(assemblyGrants.stock)
+        ? readAssemblyStock(id, headers, signal)
+        : Promise.resolve(null),
+      permissions.includes(salesOrderRead)
+        ? readSalesOrderDetail(read.value.salesOrderId, headers, signal)
+        : Promise.resolve(null),
+    ]);
+    if (signal.aborted) return;
+    this.stock.set(stock);
+    this.salesOrder.set(sales?.kind === 'found' ? sales.order : null);
+  }
+
+  protected reload() {
+    this.reloads.update((value) => value + 1);
+  }
+
+  protected openFinish() {
+    const order = this.order();
+    if (!order) return;
+    const stock = this.stockOf();
+    const allowed = stock ? buildable(stock, order.open) : order.open;
+    this.quantity.setValue(String(allowed || order.open));
+    this.serials.setValue(this.t()('assemblySerialsAutomatic'));
+    this.dialogNotice.set(null);
+    this.notice.set(null);
+    this.dialog()?.open();
+  }
+
+  protected closed() {
+    if (!this.busy()) this.dialogNotice.set(null);
+  }
+
+  /** The typed serial numbers, none for "automatic", or null if they do
+   * not fit the pieces. */
+  private serialNumbers(count: number): string[] | null {
+    const value = this.serials.value.trim();
+    if (
+      !value ||
+      ['automatisch', 'automatic'].includes(value.toLocaleLowerCase())
+    )
+      return [];
+    const numbers = value
+      .split(',')
+      .map((serial) => serial.trim())
+      .filter(Boolean);
+    return numbers.length === count &&
+      new Set(numbers).size === count &&
+      numbers.every((serial) => serial.length <= 64)
+      ? numbers
+      : null;
+  }
+
+  protected async finish() {
+    const order = this.order();
+    if (!order || this.busy()) return;
+    const value = this.quantity.value.trim();
+    const count = /^[1-9][0-9]{0,6}$/.test(value) ? Number(value) : 0;
+    if (!count || count > order.open) {
+      this.dialogNotice.set(
+        this.t()('assemblyFinishInvalid').replace('{open}', String(order.open)),
+      );
+      return;
+    }
+    const serialNumbers = this.serialNumbers(count);
+    if (!serialNumbers) {
+      this.dialogNotice.set(this.t()('assemblySerialsCount'));
+      return;
+    }
+    const key = JSON.stringify([order.id, count, serialNumbers]);
+    if (this.command?.key !== key)
+      this.command = { key, id: crypto.randomUUID() };
+    this.busy.set(true);
+    this.dialogNotice.set(null);
+    const headers = this.api.requestHeaders();
+    const result = await completeAssemblyOrder(
+      order.id,
+      { commandId: this.command.id, quantity: count, serialNumbers },
+      headers,
+      this.abort.signal,
+    );
+    if (this.abort.signal.aborted) return;
+    if (result.kind === 'ok') {
+      this.busy.set(false);
+      this.command = null;
+      this.read.set({ kind: 'ok', value: result.value });
+      this.dialog()?.close();
+      this.notice.set({
+        text: this.t()('assemblyFinished').replace('{count}', String(count)),
+        tone: 'success',
+      });
+      this.stock.set(
+        await readAssemblyStock(order.id, headers, this.abort.signal),
+      );
+      return;
+    }
+    if (result.kind !== 'unknown') this.command = null;
+    // Inventory books nothing when components are missing; say which.
+    if (result.kind === 'conflict' && result.problem !== 'completion_exists') {
+      const stock = await readAssemblyStock(
+        order.id,
+        headers,
+        this.abort.signal,
+      );
+      if (this.abort.signal.aborted) return;
+      this.busy.set(false);
+      if (stock.kind === 'ok') this.stock.set(stock);
+      if (result.problem === 'over_completion') {
+        this.dialogNotice.set(this.t()('assemblyOverCompletion'));
+        this.reload();
+        return;
+      }
+      const short = stock.kind === 'ok' ? shortfall(stock.value, count) : [];
+      this.dialogNotice.set(
+        short.length
+          ? this.t()('assemblyShort').replace(
+              '{list}',
+              short.map((item) => `${item.missing} × ${item.sku}`).join(', '),
+            )
+          : this.t()('assemblyRefused').replace(
+              '{detail}',
+              result.problem ?? '',
+            ),
+      );
+      return;
+    }
+    this.busy.set(false);
+    this.dialogNotice.set(
+      result.kind === 'denied'
+        ? this.t()('assemblyWriteDenied')
+        : result.kind === 'unknown'
+          ? this.t()('assemblyWriteUnknown')
+          : this.t()('assemblyRefused').replace(
+              '{detail}',
+              result.problem ?? '',
+            ),
+    );
+  }
+}

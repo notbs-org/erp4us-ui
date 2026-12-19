@@ -32,6 +32,14 @@ import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { admissionRead } from './order-admission-api';
 import { OrderSupply } from './order-supply';
+import {
+  assemblySummary,
+  OrderAssembly,
+  readOrderAssembly,
+  type AssemblyNotice,
+  type OrderAssemblyInfo,
+} from './order-assembly';
+import { assemblyOrdersRoute } from './assembly-order-api';
 import { PartialFulfillment } from './partial-fulfillment';
 import { readPartialOrder, type PartialOrder } from './partial-order-api';
 import { Preferences } from './preferences';
@@ -111,6 +119,7 @@ type ReadResult =
     RecordLayout,
     TaskNavigator,
     OrderSupply,
+    OrderAssembly,
     PartialFulfillment,
     OrderRemainder,
     DeliveryDateProposal,
@@ -262,6 +271,7 @@ type ReadResult =
           @let editing = !!editor?.mode() || deliveryOpen();
           @let commands =
             [
+              assemble() ? assembleCommand : null,
               invoiceable() ? invoice : null,
               reserve ? reservation : null,
               propose ? date : null,
@@ -270,6 +280,18 @@ type ReadResult =
               mailer?.canSend() ? mail : null,
             ].filter((command) => command !== null);
           @let primary = commands.at(0) ?? null;
+          <ng-template #assembleCommand>
+            <button
+              hlmBtn
+              [variant]="editing ? 'outline' : 'default'"
+              type="button"
+              aria-haspopup="dialog"
+              (click)="assembly()?.create()"
+            >
+              <erp-action-icon action="assemble" />
+              {{ t()('assemblyCreate') }}
+            </button>
+          </ng-template>
           <ng-template #invoice>
             <button
               hlmBtn
@@ -499,6 +521,15 @@ type ReadResult =
                 <dt>{{ t()('quotationLineDiscount') }}</dt>
                 <dd>{{ format().percent(discount) }}</dd>
               }
+              @if (assemblyOf(line.id); as built) {
+                <dt>{{ t()('assemblySection') }}</dt>
+                <dd>
+                  <ng-container
+                    [ngTemplateOutlet]="assemblyCell"
+                    [ngTemplateOutletContext]="{ $implicit: built }"
+                  />
+                </dd>
+              }
             </dl>
           </section>
         }
@@ -545,6 +576,18 @@ type ReadResult =
                   [manual]="line.manual_price"
                 />
               </ng-template>
+              <ng-template
+                [erpCellOf]="saved.lines"
+                erpCell="assembly"
+                let-line
+              >
+                @if (assemblyOf(line.id); as built) {
+                  <ng-container
+                    [ngTemplateOutlet]="assemblyCell"
+                    [ngTemplateOutletContext]="{ $implicit: built }"
+                  />
+                }
+              </ng-template>
               <ng-template [erpCellOf]="saved.lines" erpCell="links" let-line>
                 @if (line.id && line.unit === 'EA' && lineLinks(); as links) {
                   @if (links.reservation) {
@@ -564,6 +607,32 @@ type ReadResult =
               </ng-template>
             </erp-record-list>
           </section>
+        }
+        <ng-template #assemblyCell let-built>
+          @for (order of built.assemblies; track order.id) {
+            <a
+              class="block"
+              [routerLink]="[assemblyRoute, order.id]"
+              [queryParams]="scopeQuery()"
+              >{{ summary(order) }}</a
+            >
+          }
+          @if (built.toBuild > 0) {
+            <span class="block text-muted-foreground">{{
+              t()('assemblyToBuild').replace('{count}', built.toBuild)
+            }}</span>
+          }
+        </ng-template>
+        @if (saved.status === 'confirmed' && assemblyInfo(); as assemblyState) {
+          <erp-order-assembly
+            id="sales-order-assembly"
+            [info]="assemblyState"
+            [orderId]="saved.id"
+            [orderNumber]="saved.orderNumber ?? null"
+            [primary]="nextTask() === 'assembly' && !assemble()"
+            [notice]="assemblyNotice()"
+            (changed)="assemblyNotice.set($event); retryRead()"
+          />
         }
         @if (
           saved.status !== 'draft' &&
@@ -709,6 +778,9 @@ export class SalesOrderDetail {
         numeric: true,
         value: (line) => (line.net ? format.money(line.net, currency) : '–'),
       },
+      ...(this.assemblyLines().length
+        ? [{ key: 'assembly', label: t('assemblySection') }]
+        : []),
       ...(this.lineLinks()
         ? [{ key: 'links', label: t('salesOrderLineFollowUp') }]
         : []),
@@ -936,6 +1008,78 @@ export class SalesOrderDetail {
       : null;
     return reservation ? { reservation } : null;
   });
+  // Own assembly (core#854): the lines whose article has a released BOM,
+  // with their assembly orders. Kept while the order is read again.
+  protected readonly assemblyRoute = assemblyOrdersRoute;
+  protected readonly assembly = viewChild(OrderAssembly);
+  protected readonly assemblyInfo = linkedSignal({
+    source: this.access,
+    computation: (): OrderAssemblyInfo | null => null,
+  });
+  protected readonly assemblyNotice = linkedSignal({
+    source: this.access,
+    computation: (): AssemblyNotice | null => null,
+  });
+  protected readonly assemblyLines = computed(() => {
+    const info = this.assemblyInfo();
+    return info?.kind === 'ok' ? info.lines : [];
+  });
+  protected assemblyOf(lineId: string | undefined) {
+    const id = lineId?.toLowerCase();
+    return this.assemblyLines().find((line) => line.lineId === id) ?? null;
+  }
+  protected summary(order: Parameters<typeof assemblySummary>[1]) {
+    return assemblySummary(this.t(), order);
+  }
+  /** "Create assembly" is offered while a line has pieces to assemble. */
+  protected readonly assemble = computed(
+    () =>
+      this.order()?.status === 'confirmed' &&
+      this.assemblyLines().some((line) => line.canCreate && line.toBuild > 0),
+  );
+  /** Every assembled line is built and nothing is left to assemble. */
+  private readonly assembled = computed(() => {
+    const lines = this.assemblyLines();
+    return (
+      lines.length > 0 &&
+      lines.every(
+        (line) =>
+          line.toBuild === 0 &&
+          line.assemblies.every((order) => order.state === 'completed'),
+      )
+    );
+  });
+  private readonly readAssembly = effect((onCleanup) => {
+    const order = this.order();
+    const permissions = this.api.grant()?.permissions ?? [];
+    if (!order) return;
+    if (order.status !== 'confirmed' || !this.hasGoods()) {
+      this.assemblyInfo.set(null);
+      return;
+    }
+    const controller = new AbortController();
+    onCleanup(() => controller.abort());
+    void readOrderAssembly(
+      order.id,
+      order.lines,
+      permissions,
+      this.api.requestHeaders(),
+      controller.signal,
+    ).then((info) => {
+      if (!controller.signal.aborted && this.api.credentialStillCurrent())
+        this.assemblyInfo.set(info);
+    });
+  });
+  // A link to a section of the order, e.g. "What is missing" from an
+  // assembly order: the router does not scroll to fragments.
+  private readonly fragment = toSignal(this.route.fragment);
+  private readonly scrollToFragment = effect(() => {
+    const fragment = this.fragment();
+    if (!fragment || !this.order()) return;
+    setTimeout(() =>
+      document.getElementById(fragment)?.scrollIntoView({ block: 'start' }),
+    );
+  });
   protected readonly orderEditor = viewChild(SalesOrderActions);
   protected readonly invoicing = viewChild(OrderInvoicing);
   protected readonly orderMail = viewChild(RecordMail);
@@ -1069,6 +1213,7 @@ export class SalesOrderDetail {
             : undefined,
         state: status === 'cancelled' ? 'unavailable' : undefined,
       },
+      ...this.assemblyTask(status),
       {
         id: 'shipment',
         phase: t('stageShipment'),
@@ -1087,6 +1232,27 @@ export class SalesOrderDetail {
       },
       ...this.remainderTask(shipped),
       ...this.invoiceTask(),
+    ];
+  }
+  private assemblyTask(
+    status: 'draft' | 'confirmed' | 'cancelled',
+  ): WorkTask[] {
+    if (!this.assemblyLines().length) return [];
+    return [
+      {
+        id: 'assembly',
+        phase: this.t()('stageAssembly'),
+        label: this.t()('taskAssembly'),
+        icon: salesDefinitions.assembly.icon,
+        fragment: 'sales-order-assembly',
+        state: this.assembled()
+          ? 'done'
+          : status === 'confirmed'
+            ? 'open'
+            : status === 'cancelled'
+              ? 'unavailable'
+              : undefined,
+      },
     ];
   }
   // Billing starts with the first delivery note. Sales does not report on
@@ -1239,6 +1405,14 @@ export class SalesOrderDetail {
   // reservation.
   protected readonly nextTask = computed(() => {
     const order = this.order();
+    // Own assembly: build what is still to assemble before shipping.
+    if (
+      order?.status === 'confirmed' &&
+      this.assemblyLines().length &&
+      !this.assembled() &&
+      (order.deliveryDate || !this.canPropose())
+    )
+      return 'assembly';
     // Goods come first: open services run alongside the reservation.
     if (
       order?.status === 'confirmed' &&
@@ -1285,31 +1459,40 @@ export class SalesOrderDetail {
     const line = order?.status === 'confirmed' ? order.line?.id : undefined;
     // An order of services only is never reserved or shipped.
     const goods = this.hasGoods();
-    const stages = salesProcess(t, {
-      order: {
-        state: status === 'confirmed' ? 'done' : status ? 'current' : undefined,
-        // Completed with the rest cancelled: nothing is open any more.
-        note:
-          order?.reductions.length && order.fulfillment?.status === 'shipped'
-            ? t('remainderReduced')
-            : order?.deliveryDate
-              ? `${t('deliveryShort')} ${this.format().date(order.deliveryDate)}`
-              : undefined,
+    const stages = salesProcess(
+      t,
+      {
+        order: {
+          state:
+            status === 'confirmed' ? 'done' : status ? 'current' : undefined,
+          // Completed with the rest cancelled: nothing is open any more.
+          note:
+            order?.reductions.length && order.fulfillment?.status === 'shipped'
+              ? t('remainderReduced')
+              : order?.deliveryDate
+                ? `${t('deliveryShort')} ${this.format().date(order.deliveryDate)}`
+                : undefined,
+        },
+        // The line status holds reservation, plan, purchasing and receipts.
+        reservation: {
+          link:
+            order && line && scope
+              ? {
+                  route: [salesOrdersRoute, order.id, 'reservations', line],
+                  queryParams: scope,
+                }
+              : null,
+        },
+        assembly: {
+          state: this.assembled() ? 'done' : undefined,
+          link: this.assemblyStageLink(),
+        },
+        shipment: {
+          state: order?.fulfillment?.status === 'shipped' ? 'done' : undefined,
+        },
       },
-      // The line status holds reservation, plan, purchasing and receipts.
-      reservation: {
-        link:
-          order && line && scope
-            ? {
-                route: [salesOrdersRoute, order.id, 'reservations', line],
-                queryParams: scope,
-              }
-            : null,
-      },
-      shipment: {
-        state: order?.fulfillment?.status === 'shipped' ? 'done' : undefined,
-      },
-    });
+      this.assemblyLines().length ? 'assembly' : 'trading',
+    );
     return goods
       ? stages
       : stages.filter(
@@ -1317,6 +1500,14 @@ export class SalesOrderDetail {
             id !== 'reservation' && id !== 'shipment' && id !== 'invoice',
         );
   });
+  // The assembly order of the line, when there is exactly one.
+  private assemblyStageLink() {
+    const orders = this.assemblyLines().flatMap((line) => line.assemblies);
+    const scope = this.scopeQuery();
+    return orders.length === 1 && scope
+      ? { route: [assemblyOrdersRoute, orders[0].id], queryParams: scope }
+      : null;
+  }
   protected readonly orderReference = computed(() => {
     const result = this.result();
     if (result?.kind === 'partial')

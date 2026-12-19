@@ -174,6 +174,10 @@ const goalPrefix =
 // A sentence about one Sales order ("The customer no longer wants the rest of
 // order SO-00000043") is for the assistant, not a catalog search.
 const orderSentence = /^(?=.*\bSO-\d{8}\b)(?:\S+\s+){3,}\S+$/iu;
+// The assistant's assembly commands name a bare order or assembly number
+// ("Montage für Auftrag 42 anlegen", "Complete assembly 7", core#854).
+const assemblySentence =
+  /^(?=.*\b(?:montage\w*|assembl\w*)\b)(?=.*\d)(?:\S+\s+){2,}\S+$/iu;
 const accountChange =
   /^(?:add .+ as |grant .+ to |(?:set|change) roles for .+ to |füge .+ als |gib .+ die rolle |ändere die rollen von .+ auf )/iu;
 
@@ -2259,6 +2263,7 @@ export class WorkspaceGoalInput {
         !missingWorkspaceField(trimmed) &&
         !goalPrefix.test(trimmed) &&
         !accountChange.test(trimmed) &&
+        !assemblySentence.test(trimmed) &&
         !trimmed.endsWith('?') &&
         trimmed.split(/\s+/u).length <= 4)
     );
@@ -2276,6 +2281,7 @@ export class WorkspaceGoalInput {
     return (
       !goalPrefix.test(text.trim()) &&
       !orderSentence.test(text.trim()) &&
+      !assemblySentence.test(text.trim()) &&
       !accountChange.test(text.trim()) &&
       !text.trimEnd().endsWith('?') &&
       !pilotQuote(text) &&

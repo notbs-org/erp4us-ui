@@ -1,5 +1,6 @@
 import type { Params } from '@angular/router';
 import {
+  LucideHammer,
   LucideClipboardCheck,
   LucideClipboardList,
   LucideFileText,
@@ -35,7 +36,16 @@ export const salesSteps = [
   'shipment',
   'invoice',
 ] as const;
-export type SalesStep = (typeof salesSteps)[number];
+// Own assembly: the order's machine is built from its BOM before it ships.
+export const assemblySalesSteps = [
+  'quotation',
+  'order',
+  'reservation',
+  'assembly',
+  'shipment',
+  'invoice',
+] as const;
+export type SalesStep = (typeof assemblySalesSteps)[number];
 export const purchaseSteps = [
   'need',
   'purchase-order',
@@ -62,6 +72,7 @@ export const salesDefinitions: Record<SalesStep, Definition> = {
   quotation: { label: 'stageQuotation', icon: LucideFileText },
   order: { label: 'stageOrder', icon: LucideClipboardList },
   reservation: { label: 'stageReservation', icon: LucidePackageCheck },
+  assembly: { label: 'stageAssembly', icon: LucideHammer },
   shipment: { label: 'stageShipment', icon: LucideTruck },
   invoice: { label: 'stageInvoice', icon: LucideReceiptText },
 };
@@ -100,12 +111,19 @@ function build<Step extends string>(
   });
 }
 
-/** Quotation → Order → Reservation → Shipment → Invoice. */
+/** Quotation → Order → Reservation → Shipment → Invoice; for trading
+ * goods. An order of own assembly has Assembly before Shipment. */
 export function salesProcess(
   t: Translate,
   facts: Partial<Record<SalesStep, StageFacts>> = {},
+  variant: 'trading' | 'assembly' = 'trading',
 ): ProcessStage[] {
-  return build(t, salesSteps, salesDefinitions, facts);
+  return build(
+    t,
+    variant === 'assembly' ? assemblySalesSteps : salesSteps,
+    salesDefinitions,
+    facts,
+  );
 }
 
 /** Need → Purchase order → Confirmation → Goods receipt. */

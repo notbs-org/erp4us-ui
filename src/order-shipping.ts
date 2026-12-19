@@ -698,7 +698,11 @@ export class OrderShipping {
           : 0;
       while (fields.length > units) fields.removeAt(fields.length - 1);
       while (fields.length < units)
-        fields.push(new FormControl('', { nonNullable: true }));
+        fields.push(
+          new FormControl(line.proposedSerials[fields.length] ?? '', {
+            nonNullable: true,
+          }),
+        );
     }
   }
 

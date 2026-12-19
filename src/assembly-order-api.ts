@@ -1,0 +1,424 @@
+import { isArticleId } from './article-api';
+import { bomsPath } from './bom-explorer-api';
+import {
+  ownerRead,
+  ownerWrite,
+  type OwnerRead,
+  type OwnerWrite,
+} from './owner-client';
+
+// Assembly to order (manufacturing-v1 1.7.0, inventory-v1 1.22.0, core#854):
+// Manufacturing builds pieces of a Sales order line from the released BOM of
+// its article; Inventory reserves the components and books a completion.
+// The browser shows both and sends only the person's confirmed command.
+export const assemblyOrdersRoute = '/manufacturing/assembly-orders';
+const ordersPath = '/v1/manufacturing/assembly-orders';
+export const assemblyGrants = {
+  read: 'manufacturing.assembly-order.read',
+  create: 'manufacturing.assembly-order.create',
+  complete: 'manufacturing.assembly-order.complete',
+  // Inventory checks this again for creating and completing.
+  stock: 'inventory.reservation.read',
+  // Which articles have a released BOM.
+  boms: 'manufacturing.plan.read',
+} as const;
+
+export type AssemblyState = 'open' | 'completed';
+export const assemblyStates: readonly AssemblyState[] = ['open', 'completed'];
+const numberPattern = /^AO-[0-9]{8,}$/;
+const skuPattern = /^[A-Z0-9-]{1,32}$/;
+const revisionPattern = /^[A-Za-z0-9._-]{1,32}$/;
+/** "AO-00000007", "7" or "#7", as Manufacturing finds an order by number. */
+export const assemblyNumberQuery = /^(?:AO-|#)?[0-9]{1,18}$/i;
+
+export type AssemblyComponent = {
+  sku: string;
+  revision: string | null;
+  name: string;
+  perUnit: number;
+  quantity: number;
+};
+export type AssemblyCompletion = {
+  commandId: string;
+  quantity: number;
+  serialNumbers: string[];
+  completedAt: string;
+};
+export type AssemblyOrder = {
+  id: string;
+  number: string;
+  state: AssemblyState;
+  salesOrderId: string;
+  lineId: string;
+  sku: string;
+  bomRevision: string;
+  bomVersion: number;
+  quantity: number;
+  completed: number;
+  open: number;
+  components: AssemblyComponent[];
+  completions: AssemblyCompletion[];
+  createdAt: string;
+};
+export type AssemblyStockComponent = {
+  sku: string;
+  revision: string | null;
+  perUnit: number;
+  needed: number;
+  reserved: number;
+  outstanding: number;
+  consumed: number;
+};
+export type AssemblyStock = {
+  id: string;
+  open: number;
+  components: AssemblyStockComponent[];
+};
+
+const object = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const id = (value: unknown): value is string =>
+  typeof value === 'string' && isArticleId(value);
+const instant = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 40 &&
+  !Number.isNaN(Date.parse(value));
+const revision = (value: unknown): value is string | null =>
+  value === null ||
+  value === undefined ||
+  (typeof value === 'string' && revisionPattern.test(value));
+
+/** Whole pieces in EA. */
+function pieces(value: unknown): number | null {
+  return object(value) &&
+    value['unit'] === 'EA' &&
+    typeof value['value'] === 'string' &&
+    /^(?:0|[1-9][0-9]{0,6})$/.test(value['value'])
+    ? Number(value['value'])
+    : null;
+}
+const ea = (count: number) => ({ value: String(count), unit: 'EA' });
+
+function decodeComponent(value: unknown): AssemblyComponent | null {
+  if (!object(value)) return null;
+  const perUnit = pieces(value['per_unit']);
+  const quantity = pieces(value['quantity']);
+  const { sku, name } = value;
+  return typeof sku === 'string' &&
+    skuPattern.test(sku) &&
+    revision(value['revision']) &&
+    typeof name === 'string' &&
+    name.length <= 300 &&
+    perUnit !== null &&
+    quantity !== null
+    ? {
+        sku,
+        revision: (value['revision'] as string | null | undefined) ?? null,
+        name,
+        perUnit,
+        quantity,
+      }
+    : null;
+}
+
+function decodeCompletion(value: unknown): AssemblyCompletion | null {
+  if (!object(value)) return null;
+  const quantity = pieces(value['quantity']);
+  const serials = value['serial_numbers'] ?? [];
+  return id(value['command_id']) &&
+    quantity !== null &&
+    instant(value['completed_at']) &&
+    Array.isArray(serials) &&
+    serials.every((serial) => typeof serial === 'string' && serial.length <= 64)
+    ? {
+        commandId: value['command_id'],
+        quantity,
+        serialNumbers: serials as string[],
+        completedAt: value['completed_at'],
+      }
+    : null;
+}
+
+export function decodeAssemblyOrder(value: unknown): AssemblyOrder | null {
+  if (!object(value)) return null;
+  const quantity = pieces(value['quantity']);
+  const completed = pieces(value['completed']);
+  const open = pieces(value['open']);
+  const components = Array.isArray(value['components'])
+    ? value['components'].slice(0, 200).map(decodeComponent)
+    : null;
+  const completions = Array.isArray(value['completions'])
+    ? value['completions'].slice(0, 1000).map(decodeCompletion)
+    : null;
+  const {
+    assembly_order_number: number,
+    state,
+    sku,
+    bom_revision: bomRevision,
+    bom_version: bomVersion,
+  } = value;
+  if (
+    !id(value['id']) ||
+    typeof number !== 'string' ||
+    !numberPattern.test(number) ||
+    (state !== 'open' && state !== 'completed') ||
+    !id(value['sales_order_id']) ||
+    !id(value['line_id']) ||
+    typeof sku !== 'string' ||
+    !skuPattern.test(sku) ||
+    typeof bomRevision !== 'string' ||
+    !revisionPattern.test(bomRevision) ||
+    typeof bomVersion !== 'number' ||
+    !Number.isInteger(bomVersion) ||
+    bomVersion < 1 ||
+    quantity === null ||
+    completed === null ||
+    open === null ||
+    completed + open !== quantity ||
+    !components?.length ||
+    components.some((item) => !item) ||
+    !completions ||
+    completions.some((item) => !item) ||
+    !instant(value['created_at'])
+  )
+    return null;
+  return {
+    id: value['id'].toLowerCase(),
+    number,
+    state,
+    salesOrderId: value['sales_order_id'].toLowerCase(),
+    lineId: value['line_id'].toLowerCase(),
+    sku,
+    bomRevision,
+    bomVersion,
+    quantity,
+    completed,
+    open,
+    components: components as AssemblyComponent[],
+    completions: completions as AssemblyCompletion[],
+    createdAt: value['created_at'],
+  };
+}
+
+function decodePage(value: unknown) {
+  if (!object(value) || !Array.isArray(value['items'])) return null;
+  const items = value['items'].slice(0, 50).map(decodeAssemblyOrder);
+  const next = value['next_after'];
+  if (
+    items.some((item) => !item) ||
+    (next !== null && (typeof next !== 'number' || !Number.isInteger(next)))
+  )
+    return null;
+  return { items: items as AssemblyOrder[], next: next as number | null };
+}
+export type AssemblyPage = NonNullable<ReturnType<typeof decodePage>>;
+
+function decodeStockComponent(value: unknown): AssemblyStockComponent | null {
+  if (!object(value)) return null;
+  const { sku } = value;
+  const perUnit = pieces(value['per_unit']);
+  const needed = pieces(value['needed']);
+  const reserved = pieces(value['reserved']);
+  const outstanding = pieces(value['outstanding']);
+  const consumed = pieces(value['consumed']);
+  return typeof sku === 'string' &&
+    skuPattern.test(sku) &&
+    revision(value['product_revision']) &&
+    perUnit !== null &&
+    needed !== null &&
+    reserved !== null &&
+    outstanding !== null &&
+    consumed !== null
+    ? {
+        sku,
+        revision:
+          (value['product_revision'] as string | null | undefined) ?? null,
+        perUnit,
+        needed,
+        reserved,
+        outstanding,
+        consumed,
+      }
+    : null;
+}
+
+function decodeStock(value: unknown, orderId: string): AssemblyStock | null {
+  if (
+    !object(value) ||
+    typeof value['assembly_order_id'] !== 'string' ||
+    value['assembly_order_id'].toLowerCase() !== orderId ||
+    !Array.isArray(value['components'])
+  )
+    return null;
+  const open = pieces(value['open']);
+  const components = value['components']
+    .slice(0, 200)
+    .map(decodeStockComponent);
+  return open !== null && !components.some((item) => !item)
+    ? {
+        id: orderId,
+        open,
+        components: components as AssemblyStockComponent[],
+      }
+    : null;
+}
+
+type Headers = Record<string, string>;
+
+export interface AssemblyFilter {
+  salesOrderId?: string;
+  number?: string;
+  state?: AssemblyState;
+}
+
+export function listAssemblyOrders(
+  headers: Headers,
+  signal: AbortSignal,
+  filter: AssemblyFilter = {},
+  after?: number,
+): Promise<OwnerRead<AssemblyPage>> {
+  const query = new URLSearchParams();
+  if (filter.salesOrderId) query.set('sales_order_id', filter.salesOrderId);
+  if (filter.number) query.set('number', filter.number);
+  if (filter.state) query.set('state', filter.state);
+  if (after !== undefined) query.set('after', String(after));
+  const suffix = query.size ? `?${query}` : '';
+  return ownerRead(`${ordersPath}${suffix}`, { headers, signal }, decodePage);
+}
+
+/** Every assembly order of one Sales order, a few pages at most. */
+export async function orderAssemblies(
+  salesOrderId: string,
+  headers: Headers,
+  signal: AbortSignal,
+): Promise<OwnerRead<AssemblyOrder[]>> {
+  const items: AssemblyOrder[] = [];
+  let after: number | undefined;
+  for (let page = 0; page < 4; page += 1) {
+    const read = await listAssemblyOrders(
+      headers,
+      signal,
+      { salesOrderId },
+      after,
+    );
+    if (read.kind !== 'ok') return read;
+    items.push(...read.value.items);
+    if (read.value.next === null) break;
+    after = read.value.next;
+  }
+  return { kind: 'ok', value: items };
+}
+
+export function readAssemblyOrder(
+  orderId: string,
+  headers: Headers,
+  signal: AbortSignal,
+) {
+  return ownerRead(`${ordersPath}/${orderId}`, { headers, signal }, (value) => {
+    const order = decodeAssemblyOrder(value);
+    return order?.id === orderId ? order : null;
+  });
+}
+
+export function readAssemblyStock(
+  orderId: string,
+  headers: Headers,
+  signal: AbortSignal,
+) {
+  return ownerRead(
+    `/v1/inventory/assembly-orders/${orderId}`,
+    { headers, signal },
+    (value) => decodeStock(value, orderId),
+  );
+}
+
+export function createAssemblyOrder(
+  command: {
+    id: string;
+    salesOrderId: string;
+    lineId: string;
+    quantity: number;
+  },
+  headers: Headers,
+  signal: AbortSignal,
+): Promise<OwnerWrite<AssemblyOrder>> {
+  return ownerWrite(
+    ordersPath,
+    {
+      id: command.id,
+      sales_order_id: command.salesOrderId,
+      line_id: command.lineId,
+      quantity: ea(command.quantity),
+    },
+    { headers, signal },
+    decodeAssemblyOrder,
+  );
+}
+
+export function completeAssemblyOrder(
+  orderId: string,
+  command: { commandId: string; quantity: number; serialNumbers?: string[] },
+  headers: Headers,
+  signal: AbortSignal,
+): Promise<OwnerWrite<AssemblyOrder>> {
+  return ownerWrite(
+    `${ordersPath}/${orderId}/completions`,
+    {
+      command_id: command.commandId,
+      quantity: ea(command.quantity),
+      ...(command.serialNumbers?.length
+        ? { serial_numbers: command.serialNumbers }
+        : {}),
+    },
+    { headers, signal },
+    (value) => {
+      const order = decodeAssemblyOrder(value);
+      return order?.id === orderId ? order : null;
+    },
+  );
+}
+
+/** Whether Manufacturing has a released BOM for the article; null when the
+ * read failed. */
+export async function hasReleasedBom(
+  sku: string,
+  headers: Headers,
+  signal: AbortSignal,
+): Promise<boolean | null> {
+  const query = new URLSearchParams({ sku, status: 'released', limit: '1' });
+  const read = await ownerRead(
+    `${bomsPath}?${query}`,
+    { headers, signal },
+    (value) =>
+      object(value) && Array.isArray(value['items'])
+        ? value['items'].some(
+            (item) =>
+              object(item) &&
+              item['sku'] === sku &&
+              item['status'] === 'released',
+          )
+        : null,
+  );
+  return read.kind === 'ok' ? read.value : null;
+}
+
+/** Whole pieces the reserved components allow, at most what is open. */
+export function buildable(stock: AssemblyStock, open: number): number {
+  return stock.components.reduce(
+    (most, component) =>
+      component.perUnit > 0
+        ? Math.min(most, Math.floor(component.reserved / component.perUnit))
+        : most,
+    open,
+  );
+}
+
+/** What is not reserved yet for `quantity` finished pieces, per component. */
+export function shortfall(stock: AssemblyStock, quantity: number) {
+  return stock.components.flatMap((component) => {
+    const missing = component.perUnit * quantity - component.reserved;
+    return missing > 0
+      ? [{ sku: component.sku, revision: component.revision, missing }]
+      : [];
+  });
+}

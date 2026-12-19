@@ -1,5 +1,6 @@
 import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
 import { stockRunDe, stockRunEn } from './stock-run-messages';
+import { assemblyDe, assemblyEn } from './assembly-order-messages';
 import { pimDe, pimEn } from './article-pim-messages';
 import { documentsDe, documentsEn } from './documents-messages';
 import {
@@ -97,6 +98,7 @@ const en = {
   ...pagePatternsEn,
   ...bomExplorerEn,
   ...stockRunEn,
+  ...assemblyEn,
   ...aiModelsEn,
   ...companyProfileEn,
   ...masterDataImportEn,
@@ -1478,6 +1480,7 @@ const de: typeof en = {
   ...pagePatternsDe,
   ...bomExplorerDe,
   ...stockRunDe,
+  ...assemblyDe,
   ...aiModelsDe,
   ...companyProfileDe,
   ...masterDataImportDe,

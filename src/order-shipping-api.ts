@@ -344,6 +344,13 @@ export function decodeOrderShipments(value: unknown, orderId: string) {
           outstanding,
           // Ship one serial number per unit (Master Data's article flag).
           serialNumbered: line['serial_numbered'] === true,
+          // Assembled pieces not shipped yet, oldest first (core#854):
+          // proposed for the shipment, never typed again.
+          proposedSerials: Array.isArray(line['serial_numbers'])
+            ? line['serial_numbers']
+                .slice(0, 1000)
+                .filter((serial): serial is string => isSerialNumber(serial))
+            : [],
         }
       : null;
   });

@@ -1,0 +1,170 @@
+export const assemblyEn = {
+  assemblyOrders: 'Assembly orders',
+  assemblyOrder: 'Assembly order',
+  assemblySection: 'Assembly',
+  stageAssembly: 'Assembly',
+  taskAssembly: 'Assemble',
+  assemblyStateOpen: 'In assembly',
+  assemblyStateCompleted: 'Finished',
+  assemblyShow: 'Show',
+  assemblyViewAll: 'All',
+  assemblyArticle: 'Article',
+  assemblySalesOrder: 'Order',
+  assemblyCustomer: 'Customer',
+  assemblyState: 'State',
+  assemblyProgress: '{done} of {total} finished',
+  assemblyEmpty:
+    'No assembly orders yet. Create one on a Sales order line whose article has a released BOM.',
+  assemblyNoMatches: 'No assembly order matches.',
+  assemblyLoadMore: 'Load more',
+  assemblyReadDenied: 'You may not view assembly orders in this company.',
+  assemblySignIn: 'Sign in to see assembly orders.',
+  assemblyUnavailable: 'Assembly orders could not be read. Try again.',
+  assemblyRetry: 'Read again',
+  assemblyMissing: 'There is no such assembly order in this company.',
+  searchPlaceholderAssembly: 'Search assembly orders, e.g. AO-00000001',
+  assemblyBomRevision: 'BOM revision',
+  assemblyQuantity: 'Pieces',
+  assemblyDone: 'Finished',
+  assemblyOpen: 'Still to build',
+  assemblyComponents: 'Components',
+  assemblyComponent: 'Component',
+  assemblyPerUnit: 'Per piece',
+  assemblyNeeded: 'Needed',
+  assemblyReserved: 'Reserved',
+  assemblyOutstanding: 'Outstanding',
+  assemblyConsumed: 'Consumed',
+  assemblyStockDenied:
+    'You may not view the stock of the components. Ask for warehouse reading rights.',
+  assemblyStockUnavailable:
+    'The stock of the components could not be read. Try again.',
+  assemblyOutstandingHint: 'Not in stock yet: {list}. Purchasing brings it.',
+  assemblyBuyMissing: 'What is missing',
+  assemblyFinish: 'Report finished',
+  assemblyFinishTitle: 'Report {number} finished',
+  assemblyFinishHelp:
+    'Inventory books the components out and the finished pieces in, reserved for the order and ready to ship.',
+  assemblyFinishQuantity: 'Finished pieces',
+  assemblyFinishAllowed: 'The reserved components allow {count} of {open}.',
+  assemblySerials: 'Serial numbers',
+  assemblySerialsHelp:
+    'Keep "automatic" to take the next numbers, or enter one per piece, separated by commas.',
+  assemblySerialsAutomatic: 'automatic',
+  assemblyFinished: 'Reported finished: {count} EA.',
+  assemblyFinishInvalid: 'Enter whole pieces from 1 to {open}.',
+  assemblySerialsCount:
+    'Enter one serial number per piece, or keep "automatic".',
+  assemblyShort: 'Missing: {list}.',
+  assemblyOverCompletion:
+    'Fewer pieces are left to finish. The order was read again.',
+  assemblyRefused: 'Not saved: {detail}',
+  assemblyWriteDenied: 'You may not do this in this company.',
+  assemblyWriteUnknown:
+    'The answer was lost. Try again; nothing is booked twice.',
+  assemblyCompletions: 'Finished pieces',
+  assemblyCompletedAt: 'Reported',
+  assemblyNothingOpen:
+    'Everything is finished; the pieces are reserved for the order and ready to ship.',
+  assemblyCreate: 'Create assembly',
+  assemblyCreateHelp:
+    'Assemble {article} for order {order}. Inventory reserves the components; what is missing shows under "What is missing".',
+  assemblyCreateQuantity: 'Pieces to assemble',
+  assemblyCreated: 'Assembly order {number} created.',
+  assemblyNoBom:
+    'This article has no released BOM; it is bought, not assembled.',
+  assemblyNoneLeft:
+    'Fewer pieces of this line are left to assemble. The order was read again.',
+  assemblyToBuild: '{count} to assemble',
+  assemblyOrdersUnavailable:
+    'The assembly orders of this order could not be read. Try again.',
+  assistantProposalAssembly: 'Prepared: assembly order',
+  assistantProposalAssemblyCompletion: 'Prepared: report assembly finished',
+  assistantProposalOpenAssembly: 'Open the assembly order',
+};
+
+export const assemblyDe: Record<keyof typeof assemblyEn, string> = {
+  assemblyOrders: 'Montageaufträge',
+  assemblyOrder: 'Montageauftrag',
+  assemblySection: 'Montage',
+  stageAssembly: 'Montage',
+  taskAssembly: 'Montieren',
+  assemblyStateOpen: 'In Montage',
+  assemblyStateCompleted: 'Fertig',
+  assemblyShow: 'Anzeigen',
+  assemblyViewAll: 'Alle',
+  assemblyArticle: 'Artikel',
+  assemblySalesOrder: 'Auftrag',
+  assemblyCustomer: 'Kunde',
+  assemblyState: 'Stand',
+  assemblyProgress: '{done} von {total} fertig',
+  assemblyEmpty:
+    'Noch keine Montageaufträge. Lege einen an einer Auftragsposition an, deren Artikel eine freigegebene Stückliste hat.',
+  assemblyNoMatches: 'Kein Montageauftrag passt.',
+  assemblyLoadMore: 'Mehr laden',
+  assemblyReadDenied: 'Du darfst in dieser Firma keine Montageaufträge sehen.',
+  assemblySignIn: 'Melde dich an, um Montageaufträge zu sehen.',
+  assemblyUnavailable:
+    'Montageaufträge konnten nicht gelesen werden. Versuche es erneut.',
+  assemblyRetry: 'Erneut lesen',
+  assemblyMissing: 'Diesen Montageauftrag gibt es in dieser Firma nicht.',
+  searchPlaceholderAssembly: 'Montageaufträge suchen, z. B. AO-00000001',
+  assemblyBomRevision: 'Stücklisten-Revision',
+  assemblyQuantity: 'Stück',
+  assemblyDone: 'Fertig',
+  assemblyOpen: 'Noch zu bauen',
+  assemblyComponents: 'Komponenten',
+  assemblyComponent: 'Komponente',
+  assemblyPerUnit: 'Je Stück',
+  assemblyNeeded: 'Benötigt',
+  assemblyReserved: 'Reserviert',
+  assemblyOutstanding: 'Ausstehend',
+  assemblyConsumed: 'Verbraucht',
+  assemblyStockDenied:
+    'Du darfst den Bestand der Komponenten nicht sehen. Frag nach Leserechten für das Lager.',
+  assemblyStockUnavailable:
+    'Der Bestand der Komponenten konnte nicht gelesen werden. Versuche es erneut.',
+  assemblyOutstandingHint:
+    'Noch nicht am Lager: {list}. Der Einkauf bringt es.',
+  assemblyBuyMissing: 'Was fehlt',
+  assemblyFinish: 'Fertig melden',
+  assemblyFinishTitle: '{number} fertig melden',
+  assemblyFinishHelp:
+    'Das Lager bucht die Komponenten ab und die fertigen Stücke zu, reserviert für den Auftrag und versandbereit.',
+  assemblyFinishQuantity: 'Fertige Stück',
+  assemblyFinishAllowed:
+    'Die reservierten Komponenten reichen für {count} von {open}.',
+  assemblySerials: 'Seriennummern',
+  assemblySerialsHelp:
+    'Lass „automatisch“ stehen für die nächsten Nummern oder trage je Stück eine ein, durch Komma getrennt.',
+  assemblySerialsAutomatic: 'automatisch',
+  assemblyFinished: 'Fertig gemeldet: {count} Stück.',
+  assemblyFinishInvalid: 'Gib ganze Stück von 1 bis {open} ein.',
+  assemblySerialsCount:
+    'Trage je Stück eine Seriennummer ein oder lass „automatisch“ stehen.',
+  assemblyShort: 'Es fehlt {list}.',
+  assemblyOverCompletion:
+    'Es sind weniger Stück offen. Der Auftrag wurde neu gelesen.',
+  assemblyRefused: 'Nicht gespeichert: {detail}',
+  assemblyWriteDenied: 'Das darfst du in dieser Firma nicht.',
+  assemblyWriteUnknown:
+    'Die Antwort ging verloren. Versuche es erneut; nichts wird doppelt gebucht.',
+  assemblyCompletions: 'Fertigmeldungen',
+  assemblyCompletedAt: 'Gemeldet',
+  assemblyNothingOpen:
+    'Alles fertig; die Stücke sind für den Auftrag reserviert und versandbereit.',
+  assemblyCreate: 'Montage anlegen',
+  assemblyCreateHelp:
+    '{article} für Auftrag {order} montieren. Das Lager reserviert die Komponenten; was fehlt, steht unter „Was fehlt“.',
+  assemblyCreateQuantity: 'Zu montierende Stück',
+  assemblyCreated: 'Montageauftrag {number} angelegt.',
+  assemblyNoBom:
+    'Dieser Artikel hat keine freigegebene Stückliste; er wird gekauft, nicht montiert.',
+  assemblyNoneLeft:
+    'Für diese Position sind weniger Stück offen. Der Auftrag wurde neu gelesen.',
+  assemblyToBuild: '{count} zu montieren',
+  assemblyOrdersUnavailable:
+    'Die Montageaufträge dieses Auftrags konnten nicht gelesen werden. Versuche es erneut.',
+  assistantProposalAssembly: 'Vorbereitet: Montageauftrag',
+  assistantProposalAssemblyCompletion: 'Vorbereitet: Montage fertig melden',
+  assistantProposalOpenAssembly: 'Montageauftrag öffnen',
+};

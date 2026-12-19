@@ -65,10 +65,13 @@ import {
   LucideSparkles,
   LucideCalendarOff,
   LucideUserCheck,
+  LucideHammer,
+  LucideBadgeCheck,
 } from '@lucide/angular';
 
 const icons = {
   absent: LucideCalendarOff,
+  assemble: LucideHammer,
   back: LucideArrowLeft,
   calculate: LucideCalculator,
   deliveryDate: LucideCalendarCheck,
@@ -88,6 +91,7 @@ const icons = {
   expand: LucideChevronDown,
   file: LucideFileText,
   filter: LucideListFilter,
+  finish: LucideBadgeCheck,
   history: LucideHistory,
   inbox: LucideInbox,
   invoice: LucideReceiptText,

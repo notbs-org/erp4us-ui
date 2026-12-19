@@ -1,0 +1,209 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  assemblyOrderId,
+  assemblyPermissions,
+  createAssemblyScenario,
+} from '../scripts/mock/assembly.mjs';
+import { openFixtureWorkspace, scope } from './support/fixture';
+
+// Own assembly to order (core#854): an order line with a released BOM gets
+// an assembly order, its pieces are reported finished and ship with the
+// serial numbers assembly gave them. Synthetic data only.
+const actor = 'b068aac8-d2e9-4eba-bd35-d0fbadc70d34';
+const query = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+const orderPage = `/sales/orders/${assemblyOrderId}?${query}`;
+const visit = (page: Page, path: string) =>
+  page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+
+async function serve(page: Page, baseURL: string | undefined) {
+  const scenario = createAssemblyScenario(actor, 'Sam Example');
+  const writes: string[] = [];
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      'sales.order.read',
+      'procurement.purchase-order.read',
+      ...assemblyPermissions,
+    ],
+    (route, url) => {
+      const request = route.request();
+      const method = request.method();
+      if (
+        method === 'GET' &&
+        [
+          '/v1/sales/order-directory',
+          '/v1/sales/order-directory/combined',
+        ].includes(url.pathname)
+      ) {
+        const wanted = url.searchParams.get('order_id');
+        const items =
+          !wanted || wanted === assemblyOrderId
+            ? [
+                url.pathname.endsWith('combined')
+                  ? { kind: 'legacy', ...scenario.entry }
+                  : scenario.entry,
+              ]
+            : [];
+        return route.fulfill({ json: { items, next_after: null } });
+      }
+      const body = request.postData() ? request.postDataJSON() : undefined;
+      const result = scenario.handle(
+        method,
+        url.pathname,
+        url.searchParams,
+        body,
+      );
+      if (!result) return route.fulfill({ status: 404 });
+      if (method === 'POST') writes.push(url.pathname);
+      return route.fulfill({
+        status: result.status,
+        contentType: result.problem
+          ? 'application/problem+json'
+          : 'application/json',
+        body: JSON.stringify(result.json),
+      });
+    },
+  );
+  return { scenario, writes };
+}
+
+async function createAssembly(page: Page) {
+  await visit(page, orderPage);
+  const section = page.getByRole('region', { name: 'Assembly' });
+  await expect(section).toContainText('2 to assemble');
+  // One click on the order's primary action, then confirm.
+  await page
+    .getByRole('region', { name: /^Status/ })
+    .getByRole('button', { name: 'Create assembly' })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Pieces to assemble')).toHaveValue('2');
+  await dialog.getByRole('button', { name: 'Create assembly' }).click();
+  await expect(section).toContainText('Assembly order AO-00000001 created.');
+  await expect(
+    section.getByRole('link', { name: 'AO-00000001' }),
+  ).toBeVisible();
+  await expect(section).toContainText('0 of 2 finished');
+}
+
+async function reportFinished(page: Page, pieces?: string) {
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Report finished' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Serial numbers')).toHaveValue('automatic');
+  if (pieces) await dialog.getByLabel('Finished pieces').fill(pieces);
+  await dialog.getByRole('button', { name: 'Report finished' }).click();
+  return dialog;
+}
+
+test('fixture: create the assembly from the order line in one click and a confirmation', async ({
+  page,
+  baseURL,
+}) => {
+  const { writes } = await serve(page, baseURL);
+  await createAssembly(page);
+  expect(writes).toEqual(['/v1/manufacturing/assembly-orders']);
+  // The order line and the work steps show the assembly.
+  await expect(
+    page.getByRole('navigation', { name: 'Sales order navigation' }),
+  ).toContainText('Assembly');
+  await expect(page.getByRole('main')).toContainText(
+    'AO-00000001 · In assembly · 0 of 2 finished',
+  );
+  expect(
+    (await new AxeBuilder({ page }).include('erp-order-assembly').analyze())
+      .violations,
+  ).toEqual([]);
+});
+
+test('fixture: a partial completion names the missing part, then reports what the components allow', async ({
+  page,
+  baseURL,
+}) => {
+  await serve(page, baseURL);
+  await createAssembly(page);
+  await page.getByRole('link', { name: 'AO-00000001' }).first().click();
+  const main = page.getByRole('main');
+  await expect(
+    main.getByRole('heading', { name: 'AO-00000001', level: 1 }),
+  ).toBeVisible();
+  const components = main.getByRole('table', { name: 'Components' });
+  await expect(components.getByRole('row', { name: /SPR-2005/ })).toContainText(
+    /2\s*4\s*3\s*1\s*0/,
+  );
+  await expect(main).toContainText('Not in stock yet: 1 × SPR-2005.');
+  await expect(
+    main.getByRole('link', { name: 'What is missing' }),
+  ).toHaveAttribute(
+    'href',
+    `/sales/orders/${assemblyOrderId}?${query}#order-purchasing`,
+  );
+
+  await main.getByRole('button', { name: 'Report finished' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Finished pieces')).toHaveValue('1');
+  await expect(dialog).toContainText('The reserved components allow 1 of 2.');
+  await dialog.getByLabel('Finished pieces').fill('2');
+  await dialog.getByRole('button', { name: 'Report finished' }).click();
+  await expect(dialog).toContainText('Missing: 1 × SPR-2005.');
+  await dialog.getByLabel('Finished pieces').fill('1');
+  await dialog.getByRole('button', { name: 'Report finished' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(main).toContainText('Reported finished: 1 EA.');
+  await expect(main).toContainText('1 of 2 finished');
+  await expect(main).toContainText('NM-FILLER-000001');
+});
+
+test('fixture: once the spring arrives the rest is reported finished', async ({
+  page,
+  baseURL,
+}) => {
+  const { scenario } = await serve(page, baseURL);
+  await createAssembly(page);
+  await page.getByRole('link', { name: 'AO-00000001' }).first().click();
+  const main = page.getByRole('main');
+  await (await reportFinished(page)).waitFor({ state: 'hidden' });
+  await expect(main).toContainText('1 of 2 finished');
+  // Goods receipt of the spring; open the assembly order again.
+  scenario.receive('SPR-2005', 1);
+  await visit(page, orderPage);
+  await page.getByRole('link', { name: 'AO-00000001' }).first().click();
+  await expect(main).toContainText('1 of 2 finished');
+  await expect(main).not.toContainText('Not in stock yet');
+  await reportFinished(page);
+  await expect(main).toContainText('2 of 2 finished');
+  await expect(main).toContainText(
+    'Everything is finished; the pieces are reserved for the order and ready to ship.',
+  );
+  await expect(
+    main.getByRole('button', { name: 'Report finished' }),
+  ).toHaveCount(0);
+});
+
+test('fixture: the shipment proposes the serial numbers of the assembled machines', async ({
+  page,
+  baseURL,
+}) => {
+  const { scenario } = await serve(page, baseURL);
+  await createAssembly(page);
+  scenario.receive('SPR-2005', 1);
+  await page.getByRole('link', { name: 'AO-00000001' }).first().click();
+  await reportFinished(page, '2');
+  await expect(page.getByRole('main')).toContainText('2 of 2 finished');
+
+  await visit(page, orderPage);
+  const section = page.getByRole('region', { name: /^Shipping/ });
+  await section.getByRole('button', { name: 'Ship…' }).click();
+  const serials = section.getByRole('group', {
+    name: /^Serial numbers for Filling machine FM-200/,
+  });
+  await expect(serials.getByLabel('Unit 1')).toHaveValue('NM-FILLER-000001');
+  await expect(serials.getByLabel('Unit 2')).toHaveValue('NM-FILLER-000002');
+  await section.getByRole('button', { name: 'Ship now (2 EA)' }).click();
+  await expect(section).toContainText('DN-00000041');
+});
