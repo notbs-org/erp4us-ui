@@ -144,7 +144,21 @@ print(json.dumps({
   const assisted = await ask(question);
   expect(assisted.status()).toBe(200);
   expect(assisted.headers()['cache-control']).toBe('no-store');
-  const { kind, reason, grounding } = (await assisted.json()) as Record<
+  // Registry streams steps to a client that accepts them; the outcome is
+  // the data of its `result` event.
+  const body = await assisted.text();
+  const result = (assisted.headers()['content-type'] ?? '').startsWith(
+    'text/event-stream',
+  )
+    ? (body
+        .split(/\r?\n\r?\n/)
+        .find((block) => /^event: ?result$/m.test(block))
+        ?.split(/\r?\n/)
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).replace(/^ /, ''))
+        .join('\n') ?? '')
+    : body;
+  const { kind, reason, grounding } = JSON.parse(result) as Record<
     string,
     unknown
   >;
