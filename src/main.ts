@@ -30,6 +30,7 @@ import {
   LucideDatabase,
   LucideClipboardList,
   LucideFactory,
+  LucideKanban,
   LucideLayoutDashboard,
   LucideShoppingCart,
   LucideWallet,
@@ -198,6 +199,17 @@ const registration: ShellRegistration = {
       groups: [],
     },
     {
+      // The whole order: sales, purchasing, shipping, billing and payment.
+      schemaVersion: 1,
+      id: 'order-flow',
+      section: 'workspace',
+      label: 'salesOrderBoard',
+      icon: LucideKanban,
+      route: salesOrderBoardRoute,
+      groups: [],
+      anyPermission: [salesOrderRead],
+    },
+    {
       schemaVersion: 1,
       id: 'master-data',
       section: 'workspace',
@@ -254,12 +266,6 @@ const registration: ShellRegistration = {
               id: 'sales-orders',
               label: 'salesOrderList',
               route: salesOrdersRoute,
-              permissions: [salesOrderRead],
-            },
-            {
-              id: 'sales-order-board',
-              label: 'salesOrderBoard',
-              route: salesOrderBoardRoute,
               permissions: [salesOrderRead],
             },
             {
@@ -701,6 +707,7 @@ const registration: ShellRegistration = {
   access: {
     installed: new Set([
       'workspace',
+      'order-flow',
       'master-data',
       'inventory',
       'procurement',
@@ -712,6 +719,7 @@ const registration: ShellRegistration = {
     ]),
     enabled: new Set([
       'workspace',
+      'order-flow',
       'master-data',
       'inventory',
       'procurement',
@@ -1157,7 +1165,7 @@ const routes: Routes = [
     path: salesOrderBoardRoute.slice(1),
     loadComponent: () =>
       import('./sales-order-board').then((page) => page.SalesOrderBoard),
-    data: { module: 'sales', panel: 'sales-list-guide' },
+    data: { module: 'order-flow', panel: 'sales-list-guide' },
   },
   {
     path: `${salesOrdersRoute.slice(1)}/:orderId/${salesOrderFileSegment}`,

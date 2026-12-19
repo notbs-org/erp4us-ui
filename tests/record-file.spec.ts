@@ -193,7 +193,7 @@ test('fixture: the order board shows the owner columns and opens the order file'
   baseURL,
 }) => {
   const { reads, unexpected } = await serve(page, baseURL);
-  await visit(page, '/sales/order-board');
+  await visit(page, '/order-flow');
   const main = page.getByRole('main');
   const columnsList = main.getByRole('list', { name: 'Order flow' });
   await expect(

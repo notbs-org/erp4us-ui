@@ -21,7 +21,7 @@ import { salesOrdersRoute } from './sales-api';
 // The customer order adapter of the generic board and file (core#821,
 // ui#520): where Sales serves them, how a stage looks and where a
 // linked record opens. Stages and their order come from Sales.
-export const salesOrderBoardRoute = '/sales/order-board';
+export const salesOrderBoardRoute = '/order-flow';
 export const salesOrderFileSegment = 'file';
 export const salesOrderBoardPath = '/v1/sales/board/sales-order';
 export const salesOrderStagePath = (id: string) =>

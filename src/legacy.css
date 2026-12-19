@@ -437,6 +437,10 @@ main {
   padding-inline: clamp(1.1rem, 3vw, 3rem);
   overflow-wrap: anywhere;
 }
+/* Boards use the full width so every stage stays readable. */
+.page-area:has(erp-board) {
+  max-width: none;
+}
 main th,
 main erp-status-label {
   overflow-wrap: normal;

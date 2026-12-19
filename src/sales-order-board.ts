@@ -10,7 +10,6 @@ import { RecordBoard, type BoardView } from './record-board';
 import { readBoard, type Board } from './record-file-api';
 import { recordTitle } from './record-texts';
 import { recordScopeQuery } from './record-links';
-import { salesOrdersRoute } from './sales-api';
 import {
   salesOrderBoardPath,
   salesOrderCard,
@@ -99,9 +98,8 @@ export class SalesOrderBoard {
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
-  protected readonly crumbs = [
-    { label: 'salesOrderList' as const, route: salesOrdersRoute },
-  ];
+  // A top-level page of its own: no parent list.
+  protected readonly crumbs = [];
   protected readonly view = signal<BoardView>('board');
   protected readonly due = signal<Due>('all');
   protected readonly dueOptions: { value: Due; label: Message }[] = [
