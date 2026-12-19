@@ -206,17 +206,6 @@ fieldset:disabled button:where(:not([data-slot])) {
   text-decoration: none;
   letter-spacing: -0.045em;
 }
-/* Mark and name on wide screens, the mark alone where the bar gets tight. */
-.brand img {
-  display: block;
-  block-size: 26px;
-  inline-size: auto;
-}
-@media (max-width: 1080px) {
-  .brand img {
-    block-size: 34px;
-  }
-}
 .organization {
   display: flex;
   align-items: center;
