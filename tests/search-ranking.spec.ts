@@ -29,7 +29,10 @@ test('mock profile: weekly ranking only breaks ties after opt-in and off clears 
     .selectOption('normal');
   await page.getByRole('button', { name: 'Apply and reset' }).click();
   await page.goto('/local-access');
-  const home = page.getByRole('link', { name: 'Not Another Business System', exact: true });
+  const home = page.getByRole('link', {
+    name: 'Not Another Business System',
+    exact: true,
+  });
   const modules = page.getByRole('navigation', { name: 'Modules' });
   const start = page.locator('.search-home-input');
   await expect(start).toBeVisible();

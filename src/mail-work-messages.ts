@@ -179,7 +179,8 @@ export const mailWorkEn = {
   mbPasswordKeep: 'Stored. Leave empty to keep it.',
   mbFolder: 'Folder',
   mbTrashFolder: 'Trash folder',
-  mbTrashFolderHelp: 'Mail deleted in Not Another Business System is moved here.',
+  mbTrashFolderHelp:
+    'Mail deleted in Not Another Business System is moved here.',
   mbFrom: 'Sender address',
   mbPurposesHelp: 'At least one purpose.',
   mbSave: 'Save mailbox',
@@ -386,7 +387,8 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mbPasswordKeep: 'Gespeichert. Leer lassen, um es zu behalten.',
   mbFolder: 'Ordner',
   mbTrashFolder: 'Papierkorb-Ordner',
-  mbTrashFolderHelp: 'In Not Another Business System gelöschte Mails werden hierher verschoben.',
+  mbTrashFolderHelp:
+    'In Not Another Business System gelöschte Mails werden hierher verschoben.',
   mbFrom: 'Absenderadresse',
   mbPurposesHelp: 'Mindestens ein Zweck.',
   mbSave: 'Postfach speichern',

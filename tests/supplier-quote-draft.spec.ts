@@ -1428,7 +1428,9 @@ test('fixture: an uncertain save keeps exactly one command across scope and rout
   await page.getByLabel('Saved draft ID').fill(draftId);
   await page.getByRole('button', { name: 'Read saved draft' }).click();
   await expect(page.getByText(/draft was not found/)).toBeVisible();
-  await page.getByRole('link', { name: 'Not Another Business System', exact: true }).click();
+  await page
+    .getByRole('link', { name: 'Not Another Business System', exact: true })
+    .click();
   await scope.selectOption({ index: 0 });
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: quoteTitle }).click();

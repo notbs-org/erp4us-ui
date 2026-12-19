@@ -138,13 +138,17 @@ async function setup(
         },
       }),
     );
-    await page.getByRole('link', { name: 'Not Another Business System', exact: true }).click();
+    await page
+      .getByRole('link', { name: 'Not Another Business System', exact: true })
+      .click();
     await openWorkspaceAccess(page);
     await expect(
       page.getByRole('button', { name: 'Sign in with Keycloak' }),
     ).toBeVisible();
   }
-  await page.getByRole('link', { name: 'Not Another Business System', exact: true }).click();
+  await page
+    .getByRole('link', { name: 'Not Another Business System', exact: true })
+    .click();
   // Products opens an article on its own page.
   await page.evaluate(
     (path) => {

@@ -33,7 +33,9 @@ export async function connectBomPlanner(
       },
     }),
   );
-  await page.getByRole('link', { name: 'Not Another Business System', exact: true }).click();
+  await page
+    .getByRole('link', { name: 'Not Another Business System', exact: true })
+    .click();
   await openWorkspaceAccess(page);
   await expect(
     page.getByRole('button', { name: 'Sign in with Keycloak' }),

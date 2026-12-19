@@ -101,7 +101,9 @@ print(json.dumps({
     }),
   ).toContainText('2 EA · FIELD-TRAY');
 
-  await page.getByRole('link', { name: 'Not Another Business System', exact: true }).click();
+  await page
+    .getByRole('link', { name: 'Not Another Business System', exact: true })
+    .click();
   await enterWorkspaceGoal(page, 'Define a BOM revision');
   const exact = page.getByRole('region', {
     name: 'Read an exact saved revision',
