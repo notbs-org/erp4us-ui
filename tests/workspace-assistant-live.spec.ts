@@ -225,7 +225,8 @@ print(json.dumps({
 
   await signIn(denied);
   await expect(evidence).toHaveCount(0);
-  expect((await ask(question)).status()).toBe(403);
-  await expect(panel.getByRole('status')).toHaveText(/denied/i);
+  // Registry offers the model only the tools a role is granted, so an open
+  // question still answers, but without any article read or evidence.
+  expect((await ask(question)).status()).toBe(200);
   await expect(evidence).toHaveCount(0);
 });
