@@ -373,9 +373,7 @@ without an order-wide journal list. Journal bookmarks reread historical
 evidence; they do not replay writes.
 
 Keep the legacy automatic reservation
-worker off the reference scope so it cannot claim the same line. The frozen
-static compatibility and real HTTPS/OIDC lanes retain their existing profiles;
-this pilot still needs joined HTTPS/OIDC evidence before Alpha exposure.
+worker off the reference scope so it cannot claim the same line.
 
 ### Managed Kanban replenishment
 
@@ -407,9 +405,7 @@ links to the full warehouse journal. A refill does not record consumption or
 make any claim about withdrawals.
 
 The [owner guide and rollout notes](https://github.com/notbs-org/core/blob/944cc33be3d5e45296bea782d0167e95354b8818/services/inventory/warehouses-v1.md#managed-kanban-from-warehouse-stock)
-describe provisioning (`provision-warehouse`), older owners and rollback. The frozen
-compatibility pins are separate; Kanban through real HTTPS/OIDC requires a
-compatible Inventory runtime and the corresponding scoped roles.
+describe provisioning (`provision-warehouse`), older owners and rollback.
 
 ### Issued purchase orders
 
@@ -445,13 +441,13 @@ The [owner guide at Backend #487](https://github.com/notbs-org/core/blob/1b8d92d
 
 On a published class revision, combine optional SKU/name text with exact typed filters or inclusive numeric ranges in the definition's unit. With text, sort by relevance, name or SKU across all pages; an eligible exact SKU always leads. Without text, the existing UUID-ordered class and facet list still works, including single-choice membership for multi-select attributes. That membership filter cannot be combined with text on this contract. The UI does not drop criteria when an older owner cannot serve the request.
 
-Run `npm run test:e2e -- tests/article-classification.spec.ts` for browser fixtures. Once a scope has bounded definitions, retain a range-aware Master Data owner even when rolling back the UI. The frozen Alpha.3 compatibility pin is separate.
+Run `npm run test:e2e -- tests/article-classification.spec.ts` for browser fixtures. Once a scope has bounded definitions, retain a range-aware Master Data owner even when rolling back the UI.
 
 On an existing Article’s details, **Nominal classification** shows its saved values with `master-data.article.read` and `master-data.classification.read` in the selected scope. Open **Assign Article classification** (**Artikelklassifikation zuordnen**) in Workspace to find the Article and reach the same details. With `master-data.classification.assign`, choose a published class revision and enter the full nominal specification. For a boolean slot, Yes and No are both recorded values; leave an optional selection at Unknown to omit the value.
 
 **Review assignment** shows the values and revision before **Apply assignment** appends the full set using the [existing Master Data PUT](https://github.com/notbs-org/core/blob/055232bd5b61233cbdbd6fb28663cc501fa0fc9f/contracts/openapi/master-data-v1.yaml#L248-L284). Corrections keep the class and use the same or a newer published class revision. The scoped exact assignment link reopens the saved values and their original schema. After a conflict or an unconfirmed save, Workspace reads and compares the attempted revision; checking again only reads. Withdrawing the assign grant leaves the reader available.
 
-`npm run test:e2e -- tests/article-assignment.spec.ts` checks the browser fixtures. The test creates its own class and comparison Articles for exact write, readback and combined-filter checks. Shared class seeds, the Alpha.3 compatibility pin and deployed identity profiles are unchanged. Joined HTTPS/OIDC evidence for numeric and boolean types follows Platform.
+`npm run test:e2e -- tests/article-assignment.spec.ts` checks the browser fixtures. The test creates its own class and comparison Articles for exact write, readback and combined-filter checks. Joined HTTPS/OIDC evidence for numeric and boolean types follows Platform.
 
 #### Multi-select attributes
 
@@ -590,7 +586,7 @@ The header accepts those same terms and routes them into the catalog. Explicit g
 
 Open a SKU link for the scoped detail URL. An actor with `master-data.article.register` can create an Article. With `master-data.article.rename`, edit its name explicitly; Master Data checks the current revision, then Workspace reads the record back. A conflict or unverifiable change requires retrieving the current record before editing again. The header uses the verified session display name when supplied. For scope labels it accepts optional `tenant_name` and `organization_name` on the matching verified grant; the current owner pins omit these fields and use the existing NovaMotion label or abbreviated scope IDs.
 
-`npm run test:e2e -- tests/article-catalog.spec.ts tests/workspace-goal.spec.ts tests/partners.spec.ts` uses browser fixtures. The separate HTTPS/OIDC lane uses the frozen compatibility pin.
+`npm run test:e2e -- tests/article-catalog.spec.ts tests/workspace-goal.spec.ts tests/partners.spec.ts` uses browser fixtures.
 
 ### Supplier quote values — exact arithmetic
 
@@ -634,7 +630,7 @@ In the existing buyer form, enter complete terms manually or transfer and comple
 
 Use **Read draft with configured units** to reopen a known ID in the original scope. The reader returns frozen evidence even after role or rule changes; the two older readers address separate records. Removing the flag disables the configured actions without migrating any draft. To stop new reviews and first saves while retaining readback and authorized retry, keep the compatible owner and remove its review-key configuration; the switch also disables first policy-versioned saves.
 
-`npm run test:e2e -- tests/supplier-quote-draft.spec.ts` exercises the browser using synthetic responses based on the [configured draft wire example](https://github.com/notbs-org/core/blob/58e301dfca007695fffb9bdbe111b713d25c1765/contracts/examples/procurement/supplier-quote-configured-units.json). Existing UI CI retains the older pinned owner lanes. [Platform #124](https://github.com/notbs-org/platform/issues/124) tracks the joined runtime proof with real OIDC and both owners. No shipped profile enables the new flag.
+`npm run test:e2e -- tests/supplier-quote-draft.spec.ts` exercises the browser using synthetic responses based on the [configured draft wire example](https://github.com/notbs-org/core/blob/58e301dfca007695fffb9bdbe111b713d25c1765/contracts/examples/procurement/supplier-quote-configured-units.json). [Platform #124](https://github.com/notbs-org/platform/issues/124) tracks the joined runtime proof with real OIDC and both owners. No shipped profile enables the new flag.
 
 #### Select a configured quote on a planned purchase line — isolated opt-in
 
@@ -656,7 +652,7 @@ Open **Define and preview a BOM revision** below the workspace goal, enter the g
 
 Look up an existing Article by exact SKU and explicitly use it as the output or add it as a component. For each component choose a leaf or enter an exact existing assembly revision and whole pieces per one output EA. **Save new immutable revision** is a separate action. Manufacturing validates scoped references, exact pins and cycles. A duplicate leaves the stored definition unchanged. On acknowledgement the UI reads the exact SKU/revision; if the outcome is unknown, **Check the exact revision** performs only a read and compares the stored definition with the submitted one. An absent read does not resolve an unknown save. Changing scope or expiring the session clears the page; return to the original scope and use the exact-read form to verify an earlier save. From a stored revision, explicitly preview gross requirements for 1–1,000 output EA. This uses Manufacturing totals and establishes no stock, price, readiness or run release.
 
-The [owner OpenAPI](https://github.com/notbs-org/core/blob/8a0b421a786b5fbae61402ad72ebb86bb2874b57/contracts/openapi/manufacturing-v1.yaml) from [Backend #349](https://github.com/notbs-org/core/pull/349) is newer than the alpha compatibility pin. Only a disposable loopback profile with that owner and its Master Data peer may set `bomRevisionAuthoring: true` in its existing public `demo-oidc.json` at `http://127.0.0.1:4200`. The flag changes no grants. Removing it disables the workflow. No public ingress, shipped profile or published pin changes.
+Only a disposable loopback profile with that owner and its Master Data peer may set `bomRevisionAuthoring: true` in its existing public `demo-oidc.json` at `http://127.0.0.1:4200`. The flag changes no grants. Removing it disables the workflow. No public ingress, shipped profile or published pin changes.
 
 The browser test opts in through public metadata and uses the real session, Article lookup, create, exact read and preview responses. It verifies a tray nested in a repair kit and cross-scope absence. The script removes its Compose project and volumes on exit. `npm run test:e2e -- tests/bom-revision.spec.ts` separately exercises the browser with synthetic failure and recovery responses.
 
@@ -664,7 +660,7 @@ The browser test opts in through public metadata and uses the real session, Arti
 
 The workspace link and `/supplier-prices` require existing `master-data.partner.read` and `master-data.supplier-catalog.read` in the selected verified organization. Choose a supplier from the scoped list, paste CSV and select **Preview CSV**. Only this explicit action sends the CSV to the same-origin Master Data owner. The [reviewed contract from Backend #308](https://github.com/notbs-org/core/blob/5d5e6da6b279a0f1139c7a63ed7f67a5575ab375/contracts/openapi/master-data-v1.yaml) preserves original source lines and exact proposed values and distinguishes unknown current price, missing mapping, duplicates, conflicts, invalid rows and unavailable lookups. A mapping does not establish a current catalogue price. There is no approval or write.
 
-The current Backend compatibility pin includes this route. Browser evidence in `tests/supplier-prices.spec.ts` uses synthetic responses. For isolated loopback qualification with a compatible Master Data build and synthetic data, opt in with `supplierPricePreview: true` in the profile's existing public `demo-oidc.json`. Remove the flag to disable the preview. No shipped profile enables it.
+Browser evidence in `tests/supplier-prices.spec.ts` uses synthetic responses. For isolated loopback qualification with a compatible Master Data build and synthetic data, opt in with `supplierPricePreview: true` in the profile's existing public `demo-oidc.json`. Remove the flag to disable the preview. No shipped profile enables it.
 
 ### Optional intent pilot — off by default
 
@@ -678,7 +674,7 @@ The client checks the response variant, interpretation source, and exact relativ
 2. At the trusted UI ingress, handle only the exact `/v1/workspace/goals` route: pass `POST` to that Registry preserving method, body, bearer, scope headers and response status/`Cache-Control: no-store`; do not log the question or identity headers. Registry implements `POST`, so the ingress must separately answer an unauthenticated `HEAD` with `204`, `Cache-Control: no-store`, and `X-Nabs-Workspace-Intent-Contract: read-v1` only while the matching Registry route is wired in that profile. Do not attach this marker to catch-all or default routes. The marker identifies route wiring; access and owner/model availability are determined by the actual POST response.
 3. Qualify through the browser on the existing reviewed loopback UI/OIDC origin, including exact and assisted DE/EN reads, denial/foreign scope, explicit warehouse, classic fallback and evidence drill-down. Set `workspaceIntentGateway: true` in that profile's public `demo-oidc.json` only for isolated qualification/opt-in. The browser probes the exact same-origin path per send without question, bearer, scope, cookies or referrer, rejects redirects for both methods, and requires the versioned marker before POST. Remove the flag and ingress wiring to roll back; Registry can remove the pilot entirely by dropping `NABS_WORKSPACE_INTENT_CONFIG` and restarting.
 
-The real OIDC browser lanes check that **Continue** reads Master Data through the classic goal path while assistance is off and sends no request to `/v1/workspace/goals`. The independent browser fixture path still requires `workspaceIntentFixture: true` and `X-Nabs-Workspace-Intent-Fixture: 1` on `HEAD`. The flags are mutually exclusive. The backend's `tests/integration/workspace_intent.py` exercises the Registry HTTP handler, actual scoped owner reads and a disposable loopback provider. A browser read through Registry still needs the Platform profile above.
+The independent browser fixture path still requires `workspaceIntentFixture: true` and `X-Nabs-Workspace-Intent-Fixture: 1` on `HEAD`. The flags are mutually exclusive. The backend's `tests/integration/workspace_intent.py` exercises the Registry HTTP handler, actual scoped owner reads and a disposable loopback provider. A browser read through Registry still needs the Platform profile above.
 
 ### Workspace assistant — optional read-only chat
 
@@ -714,7 +710,7 @@ The host file becomes effective on Registry restart. The UI shows only the redac
 
 ## Article search preview
 
-The direct `/search` form also accepts a bare SKU. It shows the interpreted filter, selected organization and links to matching records. The Article search provider landed in [backend #222](https://github.com/notbs-org/core/pull/222); the dedicated Article lane exercises it on the current reviewed backend pin. No AI or external provider is used.
+The direct `/search` form also accepts a bare SKU. It shows the interpreted filter, selected organization and links to matching records. No AI or external provider is used.
 
 From **Products**, choose **Find Articles by name** and enter the stored name as-is, with no search phrase. Both entry paths use the same scoped owner read and result view.
 
@@ -734,7 +730,7 @@ On a Sales line reservation with a saved plan, choose **Open saved material plan
 
 Open **Explain material shortages** from a saved plan on the Sales line reservation page, from the links below the workspace goal, at `/material-shortages`, or through the workspace goal itself. The read requires `inventory.material-plan.read` and `manufacturing.plan.read` in the selected organization. The frozen plan shows required, held and missing quantities once per uncovered component. Its first affected path starts open; expand assembly branches with Tab and Enter or Space, or use **Read paths in order** for the same paths as ordered lists. Branches point to the same component quantities. If the owner could not supply paths, the historical quantities remain visible. Source details disclose the Inventory plan ID, Sales confirmation event, pinned revision and netting time. When reservation read is available, the result links back to the source plan.
 
-The historical read is from [core#244](https://github.com/notbs-org/core/pull/244). The pinned Manufacturing/Sales/Procurement lane reads the saved synthetic NovaMotion plan through that Inventory endpoint. The read takes no action and does not establish build readiness.
+The historical read is from [core#244](https://github.com/notbs-org/core/pull/244). The read takes no action and does not establish build readiness.
 
 ### Procurement issuance and delivery evidence
 
@@ -764,7 +760,7 @@ On the Sales line reservation page, open **Draft purchase terms**. The scoped [P
 
 With the existing scoped terms-write and partner-read grants, **Save draft purchase terms** explicitly sends a revision-checked v1 command. Blank or unchanged date fields are omitted, so they keep the previous request and provenance or stay undated. A conflict requires another read and review. For an unknown outcome, the retry reuses the same command in the current view and access context. After acknowledgement the UI verifies the saved revision via v2; retrying that verification only reads. Denied or unavailable evidence prevents editing. Approval and issuance are separate actions.
 
-The buyer-date contract landed in [Procurement #283](https://github.com/notbs-org/core/pull/283). The Manufacturing/Sales/Procurement lane records the buyer date through the browser before explicit approval, issuance and supplier confirmation. The real OIDC lane records and reopens the date with a signed-in buyer. The fixture suite covers same-SKU revision neighbors, omission, denial, conflict and exact retry. Route both Procurement API versions to the same owner; roll back the UI and compatibility pins together for a runtime that lacks this v2 GET.
+The buyer-date contract landed in [Procurement #283](https://github.com/notbs-org/core/pull/283). The fixture suite covers same-SKU revision neighbors, omission, denial, conflict and exact retry.
 
 After issuance, **Review delivery dates** on a purchase line opens the existing supplier-confirmation review with the plan, purchase order and line IDs prefilled. The buyer supplies the supplier code, acknowledged quantity and confirmed date. Navigation makes no owner call to preview or change the confirmation; the explicit preview reads verified v2 evidence for the matched line, including an unknown request where the owner confirms none was recorded.
 
@@ -776,15 +772,13 @@ The review identifies pasted or user-entered evidence without authenticating the
 
 Route `/v2/procurement/**` and `/v1/procurement/**` on the same origin to the Procurement owner. The review requires v2; a denied, unavailable, malformed, or missing v2 response stops the review. The development proxy routes both versions to the same loopback owner. Roll back the UI and backend pins together if returning to a v1-only runtime.
 
-The Manufacturing/Sales/Procurement lane extends its synthetic NovaMotion sales-to-procurement scenario for the contract from [backend #275](https://github.com/notbs-org/core/pull/275): save a requested date in terms, approve and issue the purchase, preview without changing owner state, explicitly record the date and replay the v1 command, then verify the original request and issuance are unchanged. Exact identity artifact qualification from [backend #279](https://github.com/notbs-org/core/pull/279) remains required for both real OIDC lanes. `tests/supplier-confirmation.spec.ts` covers browser fixtures, including comparison, failure and retry paths.
-
-Run the [buyer confirmation pilot](docs/buyer-confirmation-pilot.md) to compare the existing entry paths and inspect per-scenario browser fixture measurements.
+`tests/supplier-confirmation.spec.ts` covers browser fixtures, including comparison, failure and retry paths.
 
 ### Supplier commitment evidence — browser fixture only
 
 After a confirmation preview matches an issued line, **Check recorded commitments** compares the original buyer request with the first and latest recorded supplier commitments for that line. Recording provenance shows the request's original terms revision and actor, plus each commitment's revision, buyer, recording command and UTC recording time. The owner reports **Delivery reliability: Unknown**: it has neither an effective accepted-receipt timeline through a historical cutoff nor a business-day cutoff rule. The read provides no fulfillment quantities, percentages or overdue/open status. See [core #124](https://github.com/notbs-org/core/issues/124).
 
-[Procurement v2.1 at `7c48232f` (Backend #334)](https://github.com/notbs-org/core/blob/7c48232ff91c481938a4bb060e7405a3a1769ad5/contracts/openapi/procurement-v2.yaml) defines `GET /v2/procurement/proposals/by-plan/{plan_id}/purchase-orders/{purchase_order_id}/lines/{purchase_line_id}/delivery-reliability` with the existing `procurement.purchase-order.read` grant and no query parameters. The alpha compatibility pin `ca5dd67427c47979666f21918966fcad0c78661d` has no such route. The contract does not echo the tenant or organization: the owner scopes the read using the verified bearer and both selectors. The client discards responses after a scope change and requires the exact plan and immutable line, original request, and latest confirmation revision and date to agree with the verified review. A changed confirmation requires a fresh preview.
+[Procurement v2.1 at `7c48232f` (Backend #334)](https://github.com/notbs-org/core/blob/7c48232ff91c481938a4bb060e7405a3a1769ad5/contracts/openapi/procurement-v2.yaml) defines `GET /v2/procurement/proposals/by-plan/{plan_id}/purchase-orders/{purchase_order_id}/lines/{purchase_line_id}/delivery-reliability` with the existing `procurement.purchase-order.read` grant and no query parameters. The contract does not echo the tenant or organization: the owner scopes the read using the verified bearer and both selectors. The client discards responses after a scope change and requires the exact plan and immutable line, original request, and latest confirmation revision and date to agree with the verified review. A changed confirmation requires a fresh preview.
 
 The browser suite intercepts loopback `demo-oidc.json` with `deliveryReliabilityFixture: true`. An exact credentialless `HEAD` must return `204` with `X-Nabs-Delivery-Reliability-Fixture: 1` before the scoped GET; a successful GET must carry the same marker. Removing the config disables the action. No shipped profile or owner supplies this fixture opt-in. The existing alpha read and apply workflow remains available with its current pin.
 

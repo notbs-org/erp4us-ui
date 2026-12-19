@@ -1,6 +1,6 @@
 # Contributing
 
-Describe the user task and the [checks](README.md#standalone-local-checks)
+Describe the user task and the [checks](README.md#checks)
 you ran. For user-visible changes include one English `Changelog:` sentence.
 For screen changes, include running mock screenshots as described in
 [AGENTS.md](AGENTS.md) and wait for owner review.
