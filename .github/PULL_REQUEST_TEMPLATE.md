@@ -1,16 +1,9 @@
 ## Change
 
-Who needs this change, what outcome or decision does it support, and how can a reviewer verify it? Link related requirements, issues or PRs.
+What changed and why. Screenshots for visible changes.
 
-Handbook: link the EN/DE page or docs PR and give the help ID, or say why no business workflow changed.
+## Checks
 
-## Boundaries and compatibility
+What you ran.
 
-Record affected services, contracts, permissions, tenant/organization isolation, dependencies, data migrations and rollout or rollback implications. Link any decision or approved exception.
-
-## Verification
-
-List checks actually run, expected failure cases, and blocked or not-run checks with reasons. Distinguish fixture and live evidence.
-
-- [ ] Reviewed the [canonical engineering checklist](https://github.com/notbs-org/core/blob/main/docs/engineering/review-checklist.md), [Definition of Done](https://github.com/notbs-org/core/blob/main/docs/engineering/agent-workflow.md#definition-of-done) and local AGENTS.md.
-- [ ] Each contribution commit carries its contributor's DCO sign-off (see local CONTRIBUTING.md).
+Changelog: <one plain sentence, only for user-visible changes>
