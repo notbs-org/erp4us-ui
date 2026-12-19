@@ -206,9 +206,6 @@ fieldset:disabled button:where(:not([data-slot])) {
   text-decoration: none;
   letter-spacing: -0.045em;
 }
-.brand b {
-  color: var(--accent);
-}
 .organization {
   display: flex;
   align-items: center;
@@ -803,5 +800,26 @@ dd {
       position: relative;
       align-self: start;
     }
+  }
+}
+
+/* Brand images: the light variant on light themes, the dark variant on dark ones. */
+.on-dark {
+  display: none;
+}
+:root[data-theme='dark'] .on-light {
+  display: none;
+}
+:root[data-theme='dark'] .on-dark {
+  display: revert;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .on-light,
+  :root[data-theme='system'] .on-light {
+    display: none;
+  }
+  :root:not([data-theme]) .on-dark,
+  :root[data-theme='system'] .on-dark {
+    display: revert;
   }
 }

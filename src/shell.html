@@ -14,9 +14,21 @@
 </ng-template>
 <header class="topbar">
   <div class="workspace-start">
-    <a class="brand" routerLink="/" aria-label="NABS">
-      <img src="/brand/symbol.svg" alt="" width="34" height="34" />
-      <span>NABS</span>
+    <a class="brand" routerLink="/" aria-label="NABS" title="NABS">
+      <img
+        class="on-light"
+        src="/brand/symbol.svg"
+        alt=""
+        width="34"
+        height="34"
+      />
+      <img
+        class="on-dark"
+        src="/brand/symbol-dark.svg"
+        alt=""
+        width="34"
+        height="34"
+      />
     </a>
     <span class="organization">
       <svg lucideBuilding2 aria-hidden="true"></svg>
@@ -400,7 +412,20 @@
 }
 @if (identity.unreachable()) {
   <main class="provider-unreachable-page">
-    <img src="/brand/symbol.svg" alt="" width="34" height="34" />
+    <img
+      class="on-light"
+      src="/brand/symbol.svg"
+      alt=""
+      width="34"
+      height="34"
+    />
+    <img
+      class="on-dark"
+      src="/brand/symbol-dark.svg"
+      alt=""
+      width="34"
+      height="34"
+    />
     <h1 class="sr-only">{{ t()('signIn') }}</h1>
     <p role="alert">{{ t()('signInUnreachable') }}</p>
     <button hlmBtn type="button" (click)="retrySignIn()">

@@ -69,6 +69,22 @@ let dialogCount = 0;
       [attr.aria-labelledby]="titleId"
       (click)="closeOnBackdrop($event, dialog)"
     >
+      <div class="dialog-brand">
+        <img
+          class="on-light"
+          src="/brand/lockup-light.svg"
+          alt="Not Another Business System"
+          width="293"
+          height="60"
+        />
+        <img
+          class="on-dark"
+          src="/brand/lockup-dark.svg"
+          alt="Not Another Business System"
+          width="293"
+          height="60"
+        />
+      </div>
       <div class="dialog-head">
         <h2 [id]="titleId">
           @if (release(); as name) {
@@ -195,6 +211,13 @@ let dialogCount = 0;
       background: rgb(17 21 27 / 35%);
     }
 
+    .dialog-brand {
+      margin-block-end: 1rem;
+    }
+    .dialog-brand img {
+      max-inline-size: 100%;
+      block-size: auto;
+    }
     .dialog-head {
       display: flex;
       align-items: center;
