@@ -10,20 +10,14 @@ import {
 import { bomRevisionRoute } from './bom-revision-api';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { BrowserIdentity } from './browser-identity';
-import { ExecutionPreview } from './execution-preview-api';
 import { kanbanGrants, kanbanRoute } from './kanban-api';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { partnersRoute } from './partner-api';
-import { productionRunLookupRoute } from './production-run-ref';
 import { salesOrdersRoute } from './sales-api';
-import {
-  partnerCatalogQuery,
-  recordScopeQuery,
-  shipmentLookupRoute,
-} from './record-links';
+import { partnerCatalogQuery, recordScopeQuery } from './record-links';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import {
   configuredSupplierQuoteWrite,
@@ -75,8 +69,6 @@ const destinations = {
   kanban: { module: 'inventory', route: kanbanRoute },
   warehouses: { module: 'inventory', route: warehouseRoute },
   'saved-offers': { module: 'sales', route: '/sales/orders' },
-  'saved-shipment': { module: 'sales', route: shipmentLookupRoute },
-  'saved-run': { module: 'manufacturing', route: productionRunLookupRoute },
 } as const;
 
 type SavedOffersGoal = Extract<WorkspaceGoal, { kind: 'saved-offers' }>;
@@ -93,7 +85,6 @@ export class WorkspaceGoalNavigation {
   private readonly access = inject(SHELL_REGISTRATION).access;
   private readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
-  private readonly execution = inject(ExecutionPreview);
   private readonly router = inject(Router);
   private readonly articleQueryEdits = new Subject<void>();
   readonly articleQueryEdited = this.articleQueryEdits.asObservable();
@@ -236,9 +227,6 @@ export class WorkspaceGoalNavigation {
       return this.api.canReadClassification() && this.api.canSearchArticles();
     if (kind === 'assign-classification')
       return this.api.canAssignClassification();
-    if (kind === 'saved-shipment')
-      return this.execution.access()?.salesRead === true;
-    if (kind === 'saved-run') return this.execution.access()?.runRead === true;
     if (kind === 'saved-offers')
       return (
         this.identity.available()?.plannedQuoteSelection === true &&
@@ -347,18 +335,6 @@ export class WorkspaceGoalNavigation {
           prefix: goal.prefix,
         },
       });
-    if (goal.kind === 'saved-shipment' || goal.kind === 'saved-run') {
-      const { ref } = goal;
-      const path = [destinations[goal.kind].route, ref.order, ref.line];
-      if (goal.kind === 'saved-run') path.push(goal.ref.sku, 'A');
-      const target = this.router.createUrlTree(path, {
-        queryParams: recordScopeQuery(this.api.grant()),
-      });
-      return (
-        this.router.serializeUrl(target) === this.router.url ||
-        this.router.navigateByUrl(target)
-      );
-    }
     if (goal.kind === 'saved-offers') {
       const scope = this.api.scopedContext();
       const opened =

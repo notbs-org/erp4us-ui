@@ -274,12 +274,6 @@ export class ArticleApi {
       this.freshCredential() &&
       (this.grant()?.permissions.includes(receiptRead) ?? false),
   );
-  readonly canPostPurchaseReceipt = computed(
-    () =>
-      this.freshCredential() &&
-      (this.grant()?.permissions.includes('inventory.purchase-receipt.post') ??
-        false),
-  );
   readonly canIssuePurchaseOrders = computed(
     () =>
       this.freshCredential() &&

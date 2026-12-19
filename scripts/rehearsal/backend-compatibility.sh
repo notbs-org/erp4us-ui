@@ -34,7 +34,7 @@ export COMPOSE_PARALLEL_LIMIT=1
 export NABS_HEARTBEAT_SECONDS=2
 export NABS_PROCUREMENT_BUDGET_POLICY_FILE=./contracts/examples/procurement/budget-policy-v1.json
 export NABS_PURCHASE_TERMS_E2E=1 NABS_BUDGET_APPROVAL_E2E=1
-unset NABS_EXECUTION_E2E NABS_RECEIVING_OWNER_E2E NABS_PLAYWRIGHT_FIXTURE_PORT
+unset NABS_PLAYWRIGHT_FIXTURE_PORT
 
 compose_files=(
     -f compose.yaml -f compose.delivery.yaml -f compose.manufacturing.yaml
@@ -49,7 +49,7 @@ if [[ "$lane" == real-oidc ]]; then
     export NABS_SALES_PORT=8192 NABS_INVENTORY_PORT=8193 NABS_PROCUREMENT_PORT=8194
     export NABS_IDENTITY_DIR=./.nabs-preview
     export NABS_PREVIEW_BUDGET_APPROVALS=1 NABS_PREVIEW_PURCHASE_ISSUANCE=1 NABS_PREVIEW_RECEIVING=1
-    export NABS_REAL_OIDC_E2E=1 NABS_PURCHASE_ISSUANCE_E2E=1 NABS_RECEIVING_BROWSER_E2E=1
+    export NABS_REAL_OIDC_E2E=1 NABS_PURCHASE_ISSUANCE_E2E=1
     compose_files+=(-f compose.preview-identity.yaml -f compose.diagnostics.yaml)
     owners+=(diagnostics)
 else

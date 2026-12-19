@@ -46,9 +46,7 @@ import {
   recordLinkScope,
   recordScopeQuery,
   recordScopeStatus,
-  shipmentLookupRoute,
 } from './record-links';
-import { ExecutionPreview } from './execution-preview-api';
 import {
   readSalesOrderDetail,
   salesAllocationSegment,
@@ -562,14 +560,6 @@ type ReadResult =
                       [queryParams]="links.reservation"
                     ></a>
                   }
-                  @if (links.shipment) {
-                    <a
-                      erpRowAction="dispatch"
-                      [label]="t()('salesShipmentLink')"
-                      [routerLink]="[shipmentLookupRoute, saved.id, line.id]"
-                      [queryParams]="scopeQuery()"
-                    ></a>
-                  }
                 }
               </ng-template>
             </erp-record-list>
@@ -671,7 +661,6 @@ export class SalesOrderDetail {
     () => this.api.grant()?.permissions.includes(documentReadGrant) ?? false,
   );
   private readonly route = inject(ActivatedRoute);
-  private readonly execution = inject(ExecutionPreview);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly format = inject(Values).format;
@@ -744,7 +733,6 @@ export class SalesOrderDetail {
   protected readonly salesStatus = status;
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly fileSegment = salesOrderFileSegment;
-  protected readonly shipmentLookupRoute = shipmentLookupRoute;
   protected readonly pdfBusy = signal(false);
   protected readonly pdfMessage = signal<Message | null>(null);
   private pdfController: AbortController | null = null;
@@ -949,8 +937,8 @@ export class SalesOrderDetail {
     clearTimeout(this.shipmentReread);
     this.shipmentReread = setTimeout(() => this.retryRead(), 2500);
   }
-  // Per-line reservation and shipment for multi-line orders: both owner reads
-  // are keyed by order and line, so each line opens its own record.
+  // Per-line reservation for multi-line orders: the owner read is keyed by
+  // order and line, so each line opens its own record.
   protected readonly lineLinks = computed(() => {
     const order = this.order();
     if (order?.status !== 'confirmed' || order.line || !this.hasGoods())
@@ -958,8 +946,7 @@ export class SalesOrderDetail {
     const reservation = this.canReadSupply()
       ? (this.scopeQuery() ?? null)
       : null;
-    const shipment = !!this.execution.access()?.salesRead;
-    return reservation || shipment ? { reservation, shipment } : null;
+    return reservation ? { reservation } : null;
   });
   protected readonly orderEditor = viewChild(SalesOrderActions);
   protected readonly invoicing = viewChild(OrderInvoicing);
@@ -1329,16 +1316,8 @@ export class SalesOrderDetail {
               }
             : null,
       },
-      // The saved dispatch is found by exact order and line.
       shipment: {
         state: order?.fulfillment?.status === 'shipped' ? 'done' : undefined,
-        link:
-          order && line && this.execution.access()?.salesRead
-            ? {
-                route: [shipmentLookupRoute, order.id, line],
-                queryParams: this.scopeQuery(),
-              }
-            : null,
       },
     });
     return goods

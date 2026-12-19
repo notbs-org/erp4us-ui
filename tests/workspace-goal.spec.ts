@@ -131,39 +131,6 @@ test('business number prefixes are read as record searches, padded when they nam
     expect(recordNumberQuery(text), text).toBeNull();
 });
 
-test('execution goals require one exact owner selector in either language', () => {
-  for (const phrase of ['Show saved shipment', 'Zeige gespeicherten Versand']) {
-    expect(parseWorkspaceGoal(`${phrase} ${order} ${line}`)).toEqual({
-      kind: 'saved-shipment',
-      ref: { order, line },
-    });
-    for (const invalid of [
-      `${phrase} ${plan}`,
-      `${phrase} ${order} ${line} ${plan}`,
-    ]) {
-      expect(parseWorkspaceGoal(invalid)).toBeNull();
-      expect(missingWorkspaceField(invalid)).toBe('shipment-selectors');
-    }
-  }
-  for (const phrase of [
-    'Show saved production run',
-    'Zeige gespeicherten Fertigungslauf',
-  ]) {
-    expect(parseWorkspaceGoal(`${phrase} ${order} ${line} NM-1000/A`)).toEqual({
-      kind: 'saved-run',
-      ref: { order, line, sku: 'NM-1000', plan: null },
-    });
-    for (const invalid of [
-      `${phrase} ${order} ${line}`,
-      `${phrase} ${order} ${line} NM-1000/B`,
-      `${phrase} ${order} ${line} NM-1000/A or NM-1200/A`,
-    ]) {
-      expect(parseWorkspaceGoal(invalid)).toBeNull();
-      expect(missingWorkspaceField(invalid)).toBe('run-selectors');
-    }
-  }
-});
-
 test('requires clarification for unsupported, ambiguous and oversized goals', () => {
   for (const text of [
     '',

@@ -20,7 +20,7 @@ export NABS_TEST_ENV_FILE=.env
 export NABS_STOCK_RUN_BACKEND="$PWD"
 export COMPOSE_FILE="compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.inventory.yaml:$ui/scripts/rehearsal/stock-runs.compose.yaml"
 unset NABS_PLAYWRIGHT_FIXTURE_PORT NABS_E2E_STATIC_RUNTIME
-unset NABS_REAL_OIDC_E2E NABS_EXECUTION_E2E NABS_MASTER_DATA_IMAGE
+unset NABS_REAL_OIDC_E2E NABS_MASTER_DATA_IMAGE
 
 cleanup() {
     local status=$?

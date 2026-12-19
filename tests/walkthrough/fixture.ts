@@ -19,7 +19,6 @@ interface FixtureProfile {
     workspaceAssistant?: true;
     automationPurchaseReceiptStatus?: true;
     purchaseSupplyEvidence?: true;
-    executionPreview?: true;
     workspacePreferences?: true;
   };
 }
@@ -34,9 +33,7 @@ export async function openFixtureWorkspace(
 ) {
   if (!origin) throw new Error('The walkthrough requires its loopback server.');
   const selectedScope = profile?.selectedScope ?? scope;
-  const issuer = profile?.settings.executionPreview
-    ? 'https://127.0.0.1:19443/realms/nabs-execution'
-    : 'https://127.0.0.1:9443/realms/nabs-preview';
+  const issuer = 'https://127.0.0.1:9443/realms/nabs-preview';
   const unexpected: string[] = [];
   await page.context().route('**/*', async (route) => {
     const request = route.request();

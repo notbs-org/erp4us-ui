@@ -22,10 +22,7 @@ import {
 interface Settings {
   issuer: string;
   workspaceOrigin: string;
-  executionPreview: boolean;
-  currentLeafAllocation: boolean;
   purchaseSupplyEvidence: boolean;
-  purchaseReceiptCheckpointFixture: boolean;
   deliveryReliabilityFixture: boolean;
   purchaseReceiptTiming: boolean;
   automationPurchaseReceiptStatus: boolean;
@@ -151,17 +148,8 @@ export class BrowserIdentity {
   readonly unreachable = this.providerUnreachable.asReadonly();
   readonly canRenew = this.refreshAvailable.asReadonly();
   readonly available = this.configuration.asReadonly();
-  readonly executionPreview = computed(
-    () => this.configuration()?.executionPreview === true,
-  );
-  readonly currentLeafAllocation = computed(
-    () => this.configuration()?.currentLeafAllocation === true,
-  );
   readonly purchaseSupplyEvidence = computed(
     () => this.configuration()?.purchaseSupplyEvidence === true,
-  );
-  readonly purchaseReceiptCheckpointFixture = computed(
-    () => this.configuration()?.purchaseReceiptCheckpointFixture === true,
   );
   readonly deliveryReliabilityFixture = computed(
     () => this.configuration()?.deliveryReliabilityFixture === true,
@@ -221,9 +209,6 @@ export class BrowserIdentity {
         return null;
       const { issuer } = config;
       const workspaceOrigin = location.origin;
-      const executionFlag =
-        'executionPreview' in config ? config.executionPreview : undefined;
-      const executionPreview = executionFlag === true;
       const httpsMetadata = 'workspaceOrigin' in config;
       const assistantFlag =
         'workspaceAssistant' in config ? config.workspaceAssistant : undefined;
@@ -253,67 +238,44 @@ export class BrowserIdentity {
             typeof notificationsFlag !== 'boolean')
         )
           return null;
-      } else {
-        const [origin, reviewedIssuer] = executionPreview
-          ? [
-              'http://127.0.0.1:14200',
-              'https://127.0.0.1:19443/realms/nabs-execution',
-            ]
-          : [loopbackPreviewOrigin, loopbackPreviewIssuer];
-        if (
-          workspaceOrigin !== origin ||
-          issuer !== reviewedIssuer ||
-          (executionFlag !== undefined && typeof executionFlag !== 'boolean')
-        )
-          return null;
-      }
+      } else if (
+        workspaceOrigin !== loopbackPreviewOrigin ||
+        issuer !== loopbackPreviewIssuer
+      )
+        return null;
       return {
         issuer,
         workspaceOrigin,
-        executionPreview,
-        currentLeafAllocation:
-          'currentLeafAllocation' in config &&
-          config.currentLeafAllocation === true,
         purchaseSupplyEvidence:
           'purchaseSupplyEvidence' in config &&
           config.purchaseSupplyEvidence === true,
-        purchaseReceiptCheckpointFixture:
-          'purchaseReceiptCheckpointFixture' in config &&
-          config.purchaseReceiptCheckpointFixture === true,
         deliveryReliabilityFixture:
           'deliveryReliabilityFixture' in config &&
           config.deliveryReliabilityFixture === true,
         purchaseReceiptTiming:
-          !executionPreview &&
           'purchaseReceiptTiming' in config &&
           config.purchaseReceiptTiming === true,
         automationPurchaseReceiptStatus:
-          !executionPreview &&
           'automationPurchaseReceiptStatus' in config &&
           config.automationPurchaseReceiptStatus === true,
         quantityPriceFixture:
-          !executionPreview &&
           'quantityPriceFixture' in config &&
           config.quantityPriceFixture === true,
         supplierQuoteDrafts:
-          !executionPreview &&
           'supplierQuoteDrafts' in config &&
           config.supplierQuoteDrafts === true,
         supplierQuoteReviewedSave:
-          !executionPreview &&
           'supplierQuoteDrafts' in config &&
           config.supplierQuoteDrafts === true &&
           'supplierQuoteReviewedSave' in config &&
           config.supplierQuoteReviewedSave === true,
         supplierQuoteConfiguredUnits:
-          !executionPreview &&
           'supplierQuoteDrafts' in config &&
           config.supplierQuoteDrafts === true &&
           'supplierQuoteConfiguredUnits' in config &&
           config.supplierQuoteConfiguredUnits === true,
         plannedQuoteSelection:
           isLoopback() &&
-          !executionPreview &&
           'plannedQuoteSelection' in config &&
           config.plannedQuoteSelection === true,
         supplierQuoteModelAssistance:
@@ -324,17 +286,14 @@ export class BrowserIdentity {
           config.supplierPricePreview === true,
         bomRevisionAuthoring:
           isLoopback() &&
-          !executionPreview &&
           'bomRevisionAuthoring' in config &&
           config.bomRevisionAuthoring === true,
         articleUnitRoles:
           isLoopback() &&
-          !executionPreview &&
           'articleUnitRoles' in config &&
           config.articleUnitRoles === true,
         workspaceArticleSearch:
           isLoopback() &&
-          !executionPreview &&
           'workspaceArticleSearch' in config &&
           config.workspaceArticleSearch === true,
         workspaceIntentFixture:
@@ -344,12 +303,10 @@ export class BrowserIdentity {
           'workspaceIntentGateway' in config &&
           config.workspaceIntentGateway === true,
         workspaceAssistant:
-          (httpsMetadata || isLoopback()) &&
-          !executionPreview &&
-          assistantFlag === true,
-        workspaceNotifications: !executionPreview && notificationsFlag === true,
-        workspacePreferences: !executionPreview && preferencesFlag === true,
-        workspaceAttention: !executionPreview && attentionFlag === true,
+          (httpsMetadata || isLoopback()) && assistantFlag === true,
+        workspaceNotifications: notificationsFlag === true,
+        workspacePreferences: preferencesFlag === true,
+        workspaceAttention: attentionFlag === true,
         stockThresholdWarehouse: decodeStockWarehouse(
           'stockThresholdWarehouse' in config
             ? config.stockThresholdWarehouse

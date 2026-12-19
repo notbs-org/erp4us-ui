@@ -4,17 +4,13 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
-import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
-import { runPins } from './production-run-ref';
 import type { Message } from './messages';
 import { materialPlansRoute, type MaterialPlan } from './material-plan-api';
 import { MaterialPlanQuantities } from './material-plan-quantities';
 import { materialShortagesRoute, exactPlan } from './material-shortages-api';
 import { Preferences } from './preferences';
 import { ProcurementHandoffPanel } from './procurement-handoff';
-import { ProductionExecution } from './production-execution';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
-import { PurchaseReceiptPanel } from './purchase-receipt';
 import { ProcessStrip } from './process-strip';
 import { salesProcess } from './process-stages';
 import { FactGrid } from './record-layout';
@@ -24,7 +20,6 @@ import {
   recordLinkScope,
   recordScopeQuery,
   recordScopeStatus,
-  shipmentLookupRoute,
 } from './record-links';
 
 interface Reservation {
@@ -60,8 +55,6 @@ interface Access {
     ProcessStrip,
     StatusLabel,
     ProcurementHandoffPanel,
-    PurchaseReceiptPanel,
-    ProductionExecution,
     MaterialPlanQuantities,
   ],
   template: `
@@ -192,24 +185,6 @@ interface Access {
                 [hasShortages]="hasShortages(stored)"
               />
             }
-            @if (receivingPlan(); as context) {
-              <erp-purchase-receipt
-                [orderId]="context.order"
-                [lineId]="context.line"
-                [planId]="context.plan"
-              />
-              @if (preview.access()?.readiness && isPreviewReservation()) {
-                <h3>{{ preview.texts().heading }}</h3>
-                @for (sku of previewPins(stored); track sku) {
-                  <erp-production-execution
-                    [orderId]="context.order"
-                    [lineId]="context.line"
-                    [planId]="context.plan"
-                    [sku]="sku"
-                  />
-                }
-              }
-            }
           } @else if (
             api.canCreateMaterialPlan() && reservation()?.outstanding !== '0'
           ) {
@@ -237,7 +212,6 @@ interface Access {
 })
 export class OrderReservation {
   readonly api = inject(ArticleApi);
-  readonly preview = inject(ExecutionPreview);
   protected readonly goals = inject(WorkspaceGoalNavigation);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
@@ -280,9 +254,9 @@ export class OrderReservation {
   readonly plan = signal<MaterialPlan | null>(null);
   readonly planMessage = signal<Message | null>(null);
   readonly planBusy = signal(false);
-  private readonly receiptBasis = signal<Access | null>(null);
-  readonly receivingPlan = computed(() => {
-    const access = this.receiptBasis(),
+  private readonly planBasis = signal<Access | null>(null);
+  readonly currentPlan = computed(() => {
+    const access = this.planBasis(),
       plan = this.plan(),
       row = this.reservation(),
       reference = this.reference();
@@ -302,13 +276,13 @@ export class OrderReservation {
     return { order: access.order, line: access.line, plan: plan.id };
   });
   readonly shortageSelection = computed(() => {
-    const selection = this.receivingPlan();
+    const selection = this.currentPlan();
     return this.goals.hasDestination('shortages') && selection
       ? exactPlan(selection.order, selection.line, selection.plan)
       : null;
   });
   protected readonly savedPlanLink = computed(() => {
-    const stored = this.receivingPlan();
+    const stored = this.currentPlan();
     const scope = recordScopeQuery(this.api.grant());
     const exact = stored && exactPlan(stored.order, stored.line, stored.plan);
     if (
@@ -350,10 +324,6 @@ export class OrderReservation {
     const reference = this.reference();
     const row = this.reservation();
     const scope = this.orderScope();
-    const shipment =
-      reference && this.preview.access()?.salesRead
-        ? recordScopeQuery(this.api.grant())
-        : undefined;
     return salesProcess(t, {
       order: {
         link:
@@ -363,15 +333,6 @@ export class OrderReservation {
       },
       reservation: {
         state: row ? (row.outstanding === '0' ? 'done' : 'current') : undefined,
-      },
-      shipment: {
-        link:
-          reference && shipment
-            ? {
-                route: [shipmentLookupRoute, reference.order, reference.line],
-                queryParams: shipment,
-              }
-            : null,
       },
     });
   });
@@ -393,7 +354,7 @@ export class OrderReservation {
       this.reservation.set(null);
       this.message.set(null);
       this.plan.set(null);
-      this.receiptBasis.set(null);
+      this.planBasis.set(null);
       this.planMessage.set(null);
       this.planBusy.set(false);
       if (error) return;
@@ -470,20 +431,6 @@ export class OrderReservation {
     return plan.materials.some((row) => row.uncovered !== '0');
   }
 
-  isPreviewReservation() {
-    const row = this.reservation();
-    return (
-      row?.product_revision != null &&
-      isPreviewProduct(row.sku, row.product_revision)
-    );
-  }
-
-  previewPins(plan: MaterialPlan) {
-    return runPins.filter((sku) =>
-      plan.production.some((row) => row.sku === sku && row.revision === 'A'),
-    );
-  }
-
   planMaterials() {
     if (
       this.access &&
@@ -512,7 +459,7 @@ export class OrderReservation {
         : null;
       if (!signal.aborted && this.isCurrent(access)) {
         this.plan.set(plan);
-        this.receiptBasis.set(plan ? access : null);
+        this.planBasis.set(plan ? access : null);
         this.planMessage.set(
           plan || (method === 'GET' && response.status === 404)
             ? null

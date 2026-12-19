@@ -114,8 +114,6 @@ const commands = [
   ['supplier-prices', 'supplierPricesGoal'],
   ['shortages', 'workspaceGoalShortagesExample'],
   ['saved-offers', 'workspaceSavedOffersExample'],
-  ['saved-shipment', 'workspaceSavedShipmentExample'],
-  ['saved-run', 'workspaceSavedRunExample'],
   ['bom-revision', 'bomGoal'],
   ['bom-explorer', 'bomFindGoal'],
   ['documents', 'documentsGoal'],
@@ -130,14 +128,6 @@ const clarifications = {
   'stock-threshold': {
     kind: 'stock',
     message: 'workspaceGoalMissingThreshold',
-  },
-  'shipment-selectors': {
-    kind: 'saved-shipment',
-    message: 'workspaceShipmentSelectors',
-  },
-  'run-selectors': {
-    kind: 'saved-run',
-    message: 'workspaceRunSelectors',
   },
 } as const satisfies Record<
   MissingWorkspaceField,

@@ -27,10 +27,8 @@ const sourceEvent = '6ed2ef3a-ebe6-4748-81d1-ca06399fd826';
 const reservationPath = `/v1/inventory/reservations/${order}/${line}`;
 const sourcePath = `${reservationPath}/material-plan`;
 const shortagePath = `${sourcePath}/${plan}/shortages`;
-const allocationPath = `${sourcePath}/${plan}/current-leaf-allocation`;
 const reservationPage = `/sales/orders/${order}/reservations/${line}?tenant=${tenant}&organization=${organization}`;
 const historicalHeading = 'Historical shortages at netting time';
-const allocationHeading = 'Observed current allocation';
 const expectedSupplyHeading = 'Expected supply · issued purchase lines';
 const receivedSupplyHeading = 'Received supply';
 const purchasePath = `/v1/procurement/proposals/by-plan/${plan}/purchase-orders/expected-supply?sku=NM-ENDPLATE`;
@@ -61,26 +59,6 @@ const frozen = {
   current_allocation: 'not_evaluated',
   expected_open_purchase_supply: 'not_evaluated',
   shortages: [leaf],
-};
-const observed = {
-  order_id: order,
-  line_id: line,
-  plan_id: plan,
-  sku: root.sku,
-  product_revision: root.revision,
-  observed_at: '2026-12-05T13:15:00Z',
-  unit: 'EA',
-  allocation: {
-    state: 'observed',
-    leaves: [
-      {
-        sku: leaf.sku,
-        required_pieces: '20',
-        held_pieces: '14',
-        missing_pieces: '6',
-      },
-    ],
-  },
 };
 const issuedLine = {
   purchase_order_id: 'b6cedb17-31fc-4746-ad00-50e7c856885d',
@@ -116,44 +94,12 @@ const lineDates = {
     terms_revision: 3,
   },
 };
-const checkpointPath = `${sourcePath}/purchase-orders/${issuedLine.purchase_order_id}/lines/${issuedLine.purchase_line_id}/receipts/checkpoint`;
-const checkpointMarker = {
-  'X-Nabs-Purchase-Receipt-Checkpoint-Fixture': '1',
-};
-const receiptGrants = [
-  'inventory.purchase-receipt.read',
-  'procurement.purchase-order.receipt-source.read',
-];
-const committedCheckpoint = {
-  tenant_id: tenant,
-  organization_id: organization,
-  order_id: order,
-  line_id: line,
-  plan_id: plan,
-  purchase_order_id: issuedLine.purchase_order_id,
-  purchase_line_id: issuedLine.purchase_line_id,
-  sku: issuedLine.sku,
-  revision: issuedLine.revision,
-  unit: 'EA',
-  accepted_pieces: '8',
-  through_receipt_sequence: 1,
-  observed_at: '2026-12-05T13:21:00Z',
-  completeness: 'complete',
-};
-
-async function signIn(
-  page: Page,
-  allocation = false,
-  purchase = false,
-  checkpointGrants?: string[],
-) {
+async function signIn(page: Page, purchase = false) {
   const permissions = [
     'manufacturing.plan.read',
     'inventory.material-plan.read',
     'inventory.reservation.read',
-    'inventory.production-readiness.read',
     'procurement.purchase-order.read',
-    ...(checkpointGrants ?? []),
   ];
   await page.route('**/v1/session', (route) =>
     route.fulfill({
@@ -174,7 +120,7 @@ async function signIn(
       },
     }),
   );
-  if (allocation || purchase) {
+  if (purchase) {
     // Exercise the existing sign-in flow with a synthetic browser provider.
     const issuer = 'https://127.0.0.1:9443/realms/nabs-preview';
     await page.route('**/demo-oidc.json', (route) =>
@@ -182,9 +128,7 @@ async function signIn(
         json: {
           issuer,
           clientId: 'nabs-workspace',
-          currentLeafAllocation: allocation,
           purchaseSupplyEvidence: purchase,
-          purchaseReceiptCheckpointFixture: checkpointGrants !== undefined,
         },
       }),
     );
@@ -209,7 +153,7 @@ async function signIn(
   }
   await holdWorkspaceAccessOnLoad(page);
   await page.goto('/local-access');
-  if (allocation || purchase) {
+  if (purchase) {
     const signInButton = page.getByRole('button', {
       name: 'Sign in with Keycloak',
     });
@@ -223,18 +167,6 @@ async function signIn(
   await expect(workspaceSearchTrigger(page)).toBeVisible();
 }
 
-async function mockCheckpointIssuance(
-  page: Page,
-  lines = [{ ...issuedLine, ordered_pieces: '12' }],
-) {
-  await page.route(`**${shortagePath}`, (route) =>
-    route.fulfill({ json: frozen }),
-  );
-  await page.route(`**${purchasePath}`, (route) =>
-    route.fulfill({ json: { ...purchaseEvidence, lines } }),
-  );
-}
-
 async function usePlanForm(page: Page) {
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Explain material shortages' }).click();
@@ -242,224 +174,6 @@ async function usePlanForm(page: Page) {
   await page.getByLabel('Sales order ID').fill(order);
   await page.getByLabel('Sales line ID').fill(line);
   await page.getByLabel('Inventory plan ID').fill(plan);
-}
-
-test('fixture: the German workspace goal shows committed receipts by exact line without calculating a balance', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 800 });
-  await mockCheckpointIssuance(page);
-  const methods: string[] = [];
-  await page.route('**/v1/inventory/**/receipts/**', (route) => {
-    const request = route.request();
-    methods.push(request.method());
-    expect(new URL(request.url()).pathname).toBe(checkpointPath);
-    const headers = request.headers();
-    if (request.method() === 'HEAD') {
-      expect(headers.authorization).toBeUndefined();
-      expect(headers['x-nabs-tenant']).toBeUndefined();
-      expect(headers['x-nabs-organization']).toBeUndefined();
-      expect(headers.referer).toBeUndefined();
-      return route.fulfill({ status: 204, headers: checkpointMarker });
-    }
-    expect(request.method()).toBe('GET');
-    expect(headers.authorization).toBe('Bearer synthetic-material-planner');
-    expect(headers['x-nabs-tenant']).toBe(tenant);
-    expect(headers['x-nabs-organization']).toBe(organization);
-    return route.fulfill({
-      headers: checkpointMarker,
-      json: committedCheckpoint,
-    });
-  });
-  await signIn(page, false, true, receiptGrants);
-  const goal = await openWorkspaceSearch(page);
-  await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
-  await goal.press('Enter');
-  await page.getByRole('button', { name: purchaseButton }).press('Enter');
-  await setWorkspaceLanguage(page, 'de');
-  const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
-  await help.press('Enter');
-  await expect(
-    page.getByRole('complementary', {
-      name: 'Hilfe zu Materialfehlmengen und erwartetem Zulauf',
-    }),
-  ).toContainText(
-    /Erwarteter Zulauf ist kein tatsächlich eingegangener Bestand/,
-  );
-  await page.keyboard.press('Escape');
-  await expect(help).toBeFocused();
-  const purchase = page.locator('erp-purchase-supply');
-  const read = purchase.getByRole('button', {
-    name: 'Wareneingangs-Testdaten für Position prüfen · NM-ENDPLATE · 1',
-  });
-  await expect(read).toBeVisible();
-  expect(methods).toEqual([]);
-  await read.press('Enter');
-  await expect(read).toBeFocused();
-  await expect(purchase.getByText('12 EA', { exact: true })).toBeVisible();
-  await expect(purchase.getByText('8 EA', { exact: true })).toBeVisible();
-  await expect(
-    purchase.locator(`time[datetime="${committedCheckpoint.observed_at}"]`),
-  ).toBeVisible();
-  await expect(purchase.getByText(/Bestellrest.*unbekannt/)).toHaveCount(2);
-  await expect(purchase.getByText('4 EA', { exact: true })).toHaveCount(0);
-  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  expect(methods).toEqual(['HEAD', 'GET']);
-  await setWorkspaceLanguage(page, 'en');
-  await page.getByLabel('Company and organization').selectOption({ index: 2 });
-  await expect(purchase).toHaveCount(0);
-});
-
-test('fixture: the classic shortage view keeps accepted quantity unknown for denied, foreign, missing, stale or incomplete evidence', async ({
-  page,
-}) => {
-  await mockCheckpointIssuance(page);
-  const emptyCheckpoint = {
-    ...committedCheckpoint,
-    accepted_pieces: '0',
-    through_receipt_sequence: 0,
-    observed_at: purchaseEvidence.observed_at,
-  };
-  const cases = [
-    { status: 200, json: emptyCheckpoint, text: /shows accepted receipts/ },
-    { status: 200, json: committedCheckpoint, text: /shows accepted receipts/ },
-    {
-      status: 200,
-      json: {
-        ...committedCheckpoint,
-        accepted_pieces: '0',
-        through_receipt_sequence: 0,
-      },
-      text: /checkpoint is stale/,
-    },
-    { status: 403, text: /Access to the receipt checkpoint is denied/ },
-    {
-      status: 404,
-      text: /No checkpoint is available for this exact issued line/,
-    },
-    ...[
-      { tenant_id: otherTenant },
-      { organization_id: otherOrganization },
-      { line_id: order },
-      { purchase_line_id: line },
-    ].map((foreign) => ({
-      status: 200,
-      json: { ...committedCheckpoint, ...foreign },
-      text: /No verifiable receipt checkpoint/,
-    })),
-    {
-      status: 200,
-      json: { ...committedCheckpoint, observed_at: frozen.created_at },
-      text: /checkpoint is stale/,
-    },
-    {
-      status: 200,
-      json: { ...committedCheckpoint, completeness: 'unknown' },
-      text: /checkpoint is incomplete/,
-    },
-    {
-      status: 206,
-      json: committedCheckpoint,
-      text: /checkpoint is incomplete/,
-    },
-  ];
-  let reads = 0;
-  const purchase = page.locator('erp-purchase-supply');
-  const receiptNotice = purchase.getByRole('status').last();
-  await page.route(`**${checkpointPath}`, async (route) => {
-    if (route.request().method() === 'HEAD')
-      return route.fulfill({ status: 204, headers: checkpointMarker });
-    expect(route.request().method()).toBe('GET');
-    // Consecutive responses can show the same text. Observe the loading state
-    // before fulfilling this GET so the previous result cannot pass the check.
-    await expect(receiptNotice).toContainText(
-      'Checking the Inventory receipt fixture.',
-    );
-    const { status, json } = cases[reads++] ?? {
-      status: 200,
-      json: emptyCheckpoint,
-    };
-    return route.fulfill({ status, json, headers: checkpointMarker });
-  });
-  await signIn(page, false, true, receiptGrants);
-  await usePlanForm(page);
-  await openTechnicalIds(page);
-  await page.getByLabel('Inventory plan ID').press('Enter');
-  await page.getByRole('button', { name: purchaseButton }).press('Enter');
-  const read = purchase.getByRole('button', {
-    name: 'Check receipt fixture for issued line · NM-ENDPLATE · 1',
-  });
-  const checkReceipt = async (text: RegExp) => {
-    const finished = page.waitForResponse(
-      (response) =>
-        response.url().endsWith(checkpointPath) &&
-        response.request().method() === 'GET',
-    );
-    await read.press('Enter');
-    await finished;
-    await expect(receiptNotice).toContainText(text);
-  };
-  for (const [index, { text }] of cases.entries()) {
-    await checkReceipt(text);
-    await expect(purchase.getByText('12 EA', { exact: true })).toBeVisible();
-    await expect(purchase.getByText('8 EA', { exact: true })).toHaveCount(
-      index === 1 ? 1 : 0,
-    );
-    await expect(purchase.getByText('0 EA', { exact: true })).toHaveCount(
-      index === 0 ? 1 : 0,
-    );
-  }
-  expect(reads).toBe(cases.length);
-  await page.getByRole('button', { name: purchaseButton }).press('Enter');
-  await expect(receiptNotice).toHaveText(
-    'Accepted receipt quantity is unknown.',
-  );
-  await checkReceipt(/checkpoint is stale/);
-  await expect(purchase.getByText('0 EA', { exact: true })).toHaveCount(0);
-  expect(reads).toBe(cases.length + 1);
-});
-
-for (const gate of ['missing grant', 'no linked line', 'unmarked route']) {
-  test(`fixture: no checkpoint GET with ${gate}`, async ({ page }) => {
-    await mockCheckpointIssuance(
-      page,
-      gate === 'no linked line' ? [] : undefined,
-    );
-    const methods: string[] = [];
-    await page.route(`**${checkpointPath}`, (route) => {
-      methods.push(route.request().method());
-      return route.fulfill({ status: 204 });
-    });
-    await signIn(
-      page,
-      false,
-      true,
-      gate === 'missing grant' ? receiptGrants.slice(0, 1) : receiptGrants,
-    );
-    await usePlanForm(page);
-    await openTechnicalIds(page);
-    await page.getByLabel('Inventory plan ID').press('Enter');
-    await page.getByRole('button', { name: purchaseButton }).press('Enter');
-    const read = page.getByRole('button', { name: /Check receipt fixture/ });
-    if (gate === 'unmarked route') {
-      await read.press('Enter');
-      await expect(
-        page.getByText(/No verifiable receipt checkpoint/),
-      ).toBeVisible();
-      expect(methods).toEqual(['HEAD']);
-    } else {
-      await expect(
-        page.getByText(
-          gate === 'missing grant'
-            ? /Access to the receipt checkpoint is denied/
-            : /No matching issued lines/,
-        ),
-      ).toBeVisible();
-      await expect(read).toHaveCount(0);
-      expect(methods).toEqual([]);
-    }
-  });
 }
 
 test('fixture: a workspace goal reads shared historical demand once, with keyboard-accessible paths', async ({
@@ -584,9 +298,6 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
   ).toHaveAttribute('href', reservationPage);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await expect(
-    page.getByRole('region', { name: allocationHeading }),
-  ).toContainText('Current allocation is unavailable in this runtime');
-  await expect(
     page.getByRole('region', { name: expectedSupplyHeading }),
   ).toContainText('Purchase evidence is unavailable in this runtime');
   expect(methods).toEqual(['GET']);
@@ -646,9 +357,6 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
           : frozen,
     }),
   );
-  await page.route(`**${allocationPath}`, (route) =>
-    route.fulfill({ json: observed }),
-  );
   let purchaseReads = 0;
   await page.route('**/expected-supply?**', (route) => {
     const url = new URL(route.request().url());
@@ -657,7 +365,7 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
     purchaseReads++;
     return route.fulfill({ json: purchaseEvidence });
   });
-  await signIn(page, true, true);
+  await signIn(page, true);
   await usePlanForm(page);
   await openTechnicalIds(page);
   await page.getByLabel('Inventory plan ID').press('Enter');
@@ -692,8 +400,6 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
       .filter({ visible: true }),
   ).toHaveCount(2);
   await expect(history.getByText('12 EA', { exact: true })).toBeVisible();
-  const current = page.getByRole('region', { name: allocationHeading });
-  await expect(current.getByText('14 EA', { exact: true })).toBeVisible();
   expect(purchaseReads).toBe(0);
   await page.getByRole('button', { name: purchaseButton }).click();
   await expect(page.getByText('4 EA', { exact: true })).toBeVisible();
@@ -754,9 +460,6 @@ test('fixture: distinguishes denied, missing, stale and unavailable evidence and
   await expect(
     page.getByText('This plan had no uncovered leaf material at netting time.'),
   ).toBeVisible();
-  await expect(
-    page.getByText(/does not establish build readiness/),
-  ).toBeVisible();
   await expect(page.getByLabel('Inventory plan ID')).toHaveValue(plan);
 
   await openTechnicalIds(page);
@@ -772,154 +475,6 @@ test('fixture: distinguishes denied, missing, stale and unavailable evidence and
     page.getByText('This plan had no uncovered leaf material at netting time.'),
   ).toHaveCount(0);
   expect(readCount).toBe(responses.length);
-});
-
-test('fixture: a workspace read preserves the frozen quantities beside current allocation and discards a pending observation on scope change', async ({
-  page,
-}) => {
-  if (!test.info().project.metadata.uiAuditSourceSha)
-    await page.setViewportSize({ width: 360, height: 800 });
-  await page.route(`**${shortagePath}`, (route) =>
-    route.fulfill({ json: frozen }),
-  );
-  let releasePending = () => {};
-  const delayed = new Promise<void>((resolve) => {
-    releasePending = resolve;
-  });
-  let reads = 0;
-  await page.route(`**${allocationPath}`, async (route) => {
-    expect(route.request().method()).toBe('GET');
-    expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
-    if (++reads === 2) await delayed;
-    await route.fulfill({ json: observed });
-  });
-  await signIn(page, true);
-  const goal = await openWorkspaceSearch(page);
-  await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
-  await goal.press('Enter');
-  const history = page.getByRole('region', { name: historicalHeading });
-  const current = page.getByRole('region', { name: allocationHeading });
-  await expect(history.getByText('20 EA', { exact: true })).toBeVisible();
-  await expect(history.getByText('8 EA', { exact: true })).toBeVisible();
-  await expect(history.getByText('12 EA', { exact: true })).toBeVisible();
-  for (const pieces of ['20 EA', '14 EA', '6 EA']) {
-    await expect(current.getByText(pieces, { exact: true })).toBeVisible();
-  }
-  const snapshot = page.locator('details').filter({
-    has: page.getByText('Inventory allocation snapshot', { exact: true }),
-  });
-  await expect(snapshot.locator('time')).toBeHidden();
-  await snapshot.locator('summary').press('Enter');
-  await expect(snapshot.getByText(plan)).toBeVisible();
-  await expect(snapshot.getByText('NM-1000 / A')).toBeVisible();
-  await expect(snapshot.locator('time')).toHaveAttribute(
-    'datetime',
-    observed.observed_at,
-  );
-  await capture(page, 'material-shortages-and-allocation');
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-
-  const pending = page.waitForRequest((request) =>
-    request.url().endsWith(allocationPath),
-  );
-  await openTechnicalIds(page);
-  await page.getByRole('button', { name: 'Read frozen shortages' }).click();
-  await pending;
-  await expect(current.getByRole('status')).toContainText(
-    'Reading the Inventory allocation snapshot',
-  );
-  await page.getByLabel('Company and organization').selectOption({ index: 2 });
-  await expect(current).toHaveCount(0);
-  await expect(history).toHaveCount(0);
-  releasePending();
-  await openWorkspaceSearch(page);
-  await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
-  await goal.press('Enter');
-  await expect(history.getByText('8 EA', { exact: true })).toBeVisible();
-  await expect(current.getByRole('status')).toContainText(
-    'Access to current allocation is denied',
-  );
-  await expect(current.getByText('14 EA', { exact: true })).toHaveCount(0);
-  expect(reads).toBe(2);
-});
-
-test('fixture: stale, unavailable and partial snapshots do not replace the historical record', async ({
-  page,
-}) => {
-  const responses = [
-    { status: 403 },
-    { status: 409 },
-    { status: 404 },
-    { status: 503 },
-    { json: { ...observed, observed_at: '2026-12-05T12:59:59Z' } },
-    { json: { ...observed, product_revision: 'B' } },
-    {
-      json: {
-        ...observed,
-        allocation: {
-          state: 'observed',
-          leaves: [{ ...observed.allocation.leaves[0], missing_pieces: '0' }],
-        },
-      },
-    },
-    ...['missing_structure', 'not_waiting', 'execution_started'].map(
-      (reason) => ({
-        json: { ...observed, allocation: { state: 'unavailable', reason } },
-      }),
-    ),
-    { json: observed },
-  ];
-  await page.route(`**${shortagePath}`, (route) =>
-    route.fulfill({ json: frozen }),
-  );
-  let reads = 0;
-  await page.route(`**${allocationPath}`, (route) =>
-    route.fulfill(responses[reads++]),
-  );
-  await signIn(page, true);
-  await usePlanForm(page);
-  const read = page.getByRole('button', { name: 'Read frozen shortages' });
-  const current = page.getByRole('region', { name: allocationHeading });
-  for (const message of [
-    /access to current allocation is denied/i,
-    /evidence is stale/,
-    /could not provide verifiable current allocation/,
-    /could not provide verifiable current allocation/,
-    /evidence is stale/,
-    /could not provide verifiable current allocation/,
-    /could not provide verifiable current allocation/,
-    /pinned structure is missing/,
-    /released or unlinked/,
-    /production or consumption is recorded/,
-  ]) {
-    const finished = page.waitForResponse((response) =>
-      response.url().endsWith(allocationPath),
-    );
-    await read.click();
-    await finished;
-    await expect(current.getByRole('status')).toContainText(message);
-    await expect(current.getByRole('heading', { name: leaf.sku })).toHaveCount(
-      0,
-    );
-    await expect(
-      page
-        .getByRole('region', { name: historicalHeading })
-        .getByText('8 EA', { exact: true }),
-    ).toBeVisible();
-  }
-  const snapshot = page.locator('details').filter({
-    has: page.getByText('Inventory allocation snapshot', { exact: true }),
-  });
-  await expect(snapshot.locator('time')).toBeHidden();
-  await snapshot.locator('summary').press('Enter');
-  await expect(snapshot.locator('time')).toHaveAttribute(
-    'datetime',
-    observed.observed_at,
-  );
-  await read.click();
-  await expect(current.getByText('14 EA', { exact: true })).toBeVisible();
-  expect(reads).toBe(responses.length);
 });
 
 test('fixture: one keyboard read per shared shortage preserves both Inventory lanes and clears on scope change', async ({
@@ -940,14 +495,11 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
     }
     expect(request.headers()['x-nabs-tenant']).toBe(tenant);
     expect(request.headers()['x-nabs-organization']).toBe(organization);
-    if (url.pathname === allocationPath) {
-      return route.fulfill({ json: observed });
-    }
     expect(url.pathname + url.search).toBe(purchasePath);
     if (++reads === 2) await delayed;
     await route.fulfill({ json: purchaseEvidence });
   });
-  await signIn(page, true, true);
+  await signIn(page, true);
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Explain material shortages');
   await goal.press('Enter');
@@ -962,7 +514,6 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
   await goal.fill(exactGoal);
   await goal.press('Enter');
   const history = page.getByRole('region', { name: historicalHeading });
-  const current = page.getByRole('region', { name: allocationHeading });
   const expected = page.getByRole('region', { name: expectedSupplyHeading });
   const received = page.getByRole('region', { name: receivedSupplyHeading });
   const paths = history.getByRole('list', {
@@ -971,7 +522,6 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
   const purchase = expected.locator('erp-purchase-supply');
   const read = purchase.getByRole('button', { name: purchaseButton });
   await expect(read).toHaveCount(1);
-  await expect(current.getByText('6 EA', { exact: true })).toBeVisible();
   expect(reads).toBe(0);
   await paths.getByText('NM-1200 / B', { exact: true }).press('Enter');
   await expect(
@@ -1019,7 +569,6 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
     ).toBeVisible();
   }
   await expect(history.getByText('12 EA', { exact: true })).toBeVisible();
-  await expect(current.getByText('6 EA', { exact: true })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(reads).toBe(1);
 
@@ -1093,7 +642,7 @@ test('fixture: purchase evidence distinguishes empty, unknown-date, partial, den
     expect(route.request().url().endsWith(purchasePath)).toBe(true);
     return route.fulfill(responses[reads++]);
   });
-  await signIn(page, false, true);
+  await signIn(page, true);
   await usePlanForm(page);
   await page.getByRole('button', { name: 'Read frozen shortages' }).click();
   const expected = page.getByRole('region', { name: expectedSupplyHeading });
@@ -1160,7 +709,7 @@ test('fixture: keyboard reads delivery dates for only the linked line and opens 
     expect(request.headers()['x-nabs-organization']).toBe(organization);
     return route.fulfill({ json: lineDates });
   });
-  await signIn(page, false, true);
+  await signIn(page, true);
   await usePlanForm(page);
   await openTechnicalIds(page);
   await page.getByLabel('Inventory plan ID').press('Enter');
@@ -1272,7 +821,7 @@ test('fixture: line-date failures clear dates, and a same-SKU ad hoc line is nev
     adHocReads++;
     return route.fulfill({ json: lineDates });
   });
-  await signIn(page, false, true);
+  await signIn(page, true);
   await usePlanForm(page);
   await openTechnicalIds(page);
   await page.getByLabel('Inventory plan ID').press('Enter');
@@ -1389,23 +938,15 @@ test('fixture: capture material shortage comparison with issued supply', async (
   await page.route(`**${shortagePath}`, (route) =>
     route.fulfill({ json: frozen }),
   );
-  await page.route(`**${allocationPath}`, (route) =>
-    route.fulfill({ json: observed }),
-  );
   await page.route(`**${purchasePath}`, (route) =>
     route.fulfill({ json: purchaseEvidence }),
   );
-  await signIn(page, true, true);
+  await signIn(page, true);
   const goal = await openWorkspaceSearch(page);
   await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
   await goal.press('Enter');
   const history = page.getByRole('region', { name: historicalHeading });
   await expect(history).toBeVisible();
-  await expect(
-    page
-      .getByRole('region', { name: allocationHeading })
-      .getByText('6 EA', { exact: true }),
-  ).toBeVisible();
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
   await expect(page.getByText('4 EA', { exact: true })).toBeVisible();
   await capture(page, 'shortages-initial-path');

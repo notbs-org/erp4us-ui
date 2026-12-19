@@ -22,7 +22,7 @@ export NABS_BOM_BACKEND_SHA="$backend_sha"
 export NABS_BOM_UI_SHA
 NABS_BOM_UI_SHA=$(git -C "$ui" rev-parse HEAD)
 unset NABS_PLAYWRIGHT_FIXTURE_PORT NABS_E2E_STATIC_RUNTIME
-unset NABS_REAL_OIDC_E2E NABS_EXECUTION_E2E NABS_MASTER_DATA_IMAGE
+unset NABS_REAL_OIDC_E2E NABS_MASTER_DATA_IMAGE
 
 compose() {
     docker compose --env-file .env -f compose.yaml -f compose.manufacturing.yaml "$@"

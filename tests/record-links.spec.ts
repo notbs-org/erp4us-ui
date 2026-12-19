@@ -30,8 +30,6 @@ const planId = 'bab4121a-fff3-4f06-ba4a-0f38e73bbd51';
 const planPath = `/material-plans/${order}/${line}/${planId}`;
 const planBookmark = `${planPath}?${query}`;
 const ownerPlan = `${ownerReservation}/material-plan`;
-const checkpointPath = `/receipt-checkpoints/${order}/${line}/${planId}/${otherTenant}/${otherOrganization}`;
-const checkpointBookmark = `${checkpointPath}?${query}`;
 const classification = '/products/classifications';
 const newAttribute = `${classification}/attributes/new`;
 const newClass = `${classification}/new`;
@@ -67,7 +65,6 @@ test('sign-in return targets accept only supported routes and validated record s
     reservation,
     `${allocation}?${query}`,
     planBookmark,
-    checkpointBookmark,
     newAttribute,
     newClass,
     ...[newAttribute, newClass, successor].map((path) => `${path}?${query}`),
@@ -136,13 +133,6 @@ test('sign-in return targets accept only supported routes and validated record s
     `${planBookmark}#section`,
     planBookmark.replace(planId, 'invalid'),
     planBookmark.replace(planId, `${planId};edit=true`),
-    checkpointPath,
-    `${checkpointBookmark}&receipt=${order}`,
-    `${checkpointBookmark}#lot`,
-    `${checkpointPath}?tenant=${tenant}`,
-    `${checkpointBookmark}&tenant=${otherTenant}`,
-    checkpointBookmark.replace(planId, `${planId};post=true`),
-    checkpointBookmark.replace(otherOrganization, 'not-a-line-id'),
     successor,
     successor.replace('/1/new', '/2147483647/new') + `?${query}`,
     successor.replace('/1/new', '/01/new') + `?${query}`,

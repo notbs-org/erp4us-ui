@@ -2,14 +2,11 @@ import { MailNewBlock } from './mail-new-block';
 import { ActionIcon, RowAction } from './action-icon';
 import { ActionGroup } from './action-group';
 import {
-  afterNextRender,
   Component,
   computed,
   effect,
-  ElementRef,
   inject,
   Injectable,
-  Injector,
   signal,
   type TemplateRef,
   untracked,
@@ -22,7 +19,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ArticleApi, isArticleId } from './article-api';
-import { ExecutionPreview, isPreviewProduct } from './execution-preview-api';
 import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
@@ -30,8 +26,6 @@ import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { status, Values } from './values';
-import { ProductionExecution } from './production-execution';
-import { runPins } from './production-run-ref';
 import {
   confirmSalesOrder,
   fetchSalesJson,
@@ -52,7 +46,6 @@ import {
   type SalesDirectoryPage,
   type SalesDirectoryRow,
 } from './sales-directory-api';
-import { SalesDispatch } from './sales-dispatch';
 import { recordScopeQuery } from './record-links';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
@@ -149,8 +142,6 @@ class SalesDirectoryHistory {
     PageHeading,
     PageStepper,
     StatusLabel,
-    ProductionExecution,
-    SalesDispatch,
     SalesCustomerSearch,
     PartialOrderDraft,
     RecordCell,
@@ -268,21 +259,6 @@ class SalesDirectoryHistory {
             [disabled]="saving() || !!saved()"
             required
           />
-          @if (canChooseTerms()) {
-            <label>
-              <input
-                type="checkbox"
-                class="shipment-terms"
-                name="shipComplete"
-                data-testid="sales-ship-complete"
-                [(ngModel)]="shipComplete"
-                aria-describedby="sales-ship-complete-help"
-                [disabled]="saving() || !!saved()"
-              />
-              {{ preview.texts().terms }}
-            </label>
-            <p id="sales-ship-complete-help">{{ preview.texts().termsHelp }}</p>
-          }
           <div class="mt-3 flex flex-wrap items-center gap-2">
             @if (saved(); as order) {
               <p>
@@ -318,9 +294,6 @@ class SalesDirectoryHistory {
             }
           </div>
           <erp-feedback [message]="formMessage() ? t()(formMessage()!) : ''" />
-          @if (termsInvalid()) {
-            <erp-feedback [message]="preview.texts().termsHelp" />
-          }
         </form>
       </ng-template>
       @if (api.canCreateSalesDraft() && draftOpen()) {
@@ -480,24 +453,6 @@ class SalesDirectoryHistory {
                     [queryParams]="orderScope()"
                   ></a>
                 }
-                @if (canOpenExecution(order)) {
-                  <button
-                    hlmBtn
-                    variant="outline"
-                    type="button"
-                    data-testid="execution-details-open"
-                    [attr.aria-expanded]="executionOrder()?.id === order.id"
-                    [attr.aria-controls]="
-                      executionOrder()?.id === order.id
-                        ? 'sales-execution'
-                        : null
-                    "
-                    (click)="toggleExecution(order)"
-                  >
-                    <erp-action-icon action="open" />
-                    {{ preview.texts().details }}
-                  </button>
-                }
               }
             </ng-template>
           </erp-record-list>
@@ -516,39 +471,6 @@ class SalesDirectoryHistory {
           />
         }
       </section>
-      @if (executionOrder(); as order) {
-        @if (canOpenExecution(order) && order.line; as line) {
-          <section
-            id="sales-execution"
-            aria-labelledby="sales-execution-heading"
-          >
-            <h2 #executionHeading id="sales-execution-heading" tabindex="-1">
-              {{ preview.texts().details }} · {{ order.customer.name }}
-            </h2>
-            <p>
-              {{ orderReference(order) }} · {{ line.sku
-              }}{{ line.product_revision ? '/' + line.product_revision : '' }} ·
-              {{ format().quantity(line.pieces, line.unit) }}
-            </p>
-            @if (preview.access()?.readiness || preview.access()?.runRead) {
-              <h3>{{ preview.texts().heading }}</h3>
-              @for (sku of runPins; track sku) {
-                <erp-production-execution
-                  [orderId]="order.id"
-                  [lineId]="line.id"
-                  [sku]="sku"
-                />
-              }
-            }
-            @if (
-              preview.access()?.dispatch ||
-              line.shipment_terms === 'ship-complete'
-            ) {
-              <erp-sales-dispatch [orderId]="order.id" [lineId]="line.id" />
-            }
-          </section>
-        }
-      }
       @if (api.canConfirmSales() && reviewOrder(); as order) {
         <section
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-w-2xl"
@@ -612,11 +534,6 @@ class SalesDirectoryHistory {
             </ul>
           }
           <p>{{ t()('salesConfirmationHelp') }}</p>
-          @if (
-            preview.enabled() && order.line?.shipment_terms === 'ship-complete'
-          ) {
-            <p>{{ preview.texts().savedTerms }}</p>
-          }
           <erp-feedback
             [message]="confirmationMessage() ? t()(confirmationMessage()!) : ''"
           />
@@ -684,8 +601,6 @@ export class SalesOrders {
   );
   protected readonly goals = inject(WorkspaceGoalNavigation);
   private readonly history = inject(SalesDirectoryHistory);
-  readonly preview = inject(ExecutionPreview);
-  readonly runPins = runPins;
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
   protected readonly format = inject(Values).format;
@@ -828,7 +743,6 @@ export class SalesOrders {
     () => this.directorySource() === 'legacy-list',
   );
   readonly formMessage = signal<Message | null>(null);
-  readonly termsInvalid = signal(false);
   readonly listMessage = signal<Message | null>(null);
   readonly saving = signal(false);
   readonly saved = signal<Order | null>(null);
@@ -836,19 +750,6 @@ export class SalesOrders {
   readonly confirmationPending = signal(false);
   readonly confirmationMessage = signal<Message | null>(null);
   protected readonly confirmedOrder = signal<Order | null>(null);
-  private readonly executionSelection = signal<{
-    order: Order;
-    context: ReturnType<ArticleApi['scopedContext']>;
-  } | null>(null);
-  readonly executionOrder = computed(() => {
-    const selection = this.executionSelection();
-    return selection?.context === this.api.scopedContext()
-      ? selection.order
-      : null;
-  });
-  private readonly injector = inject(Injector);
-  private readonly executionHeading =
-    viewChild<ElementRef<HTMLHeadingElement>>('executionHeading');
   // The actions column only appears when a listed order offers one.
   readonly showActions = computed(() =>
     this.orders().items.some(
@@ -857,14 +758,12 @@ export class SalesOrders {
         ((order.status === 'draft' && this.api.canConfirmSales()) ||
           (order.status === 'confirmed' &&
             !!order.line &&
-            this.api.canReadReservation()) ||
-          this.canOpenExecution(order)),
+            this.api.canReadReservation())),
     ),
   );
   customerIndex = 0;
   productIndex = 0;
   pieces = '';
-  shipComplete = false;
   private access?: {
     headers: Record<string, string>;
     signal: AbortSignal;
@@ -912,7 +811,6 @@ export class SalesOrders {
       this.products.set([]);
       this.nextCustomer.set(null);
       this.orders.set({ items: [], next: null });
-      this.executionSelection.set(null);
       this.newDraft();
       this.cancelReview();
       this.confirmationPending.set(false);
@@ -1018,7 +916,6 @@ export class SalesOrders {
     if (!validSalesFilter(filter)) {
       this.orderLoad?.abort();
       this.cancelReview();
-      this.executionSelection.set(null);
       this.orders.set({ items: [], next: null });
       this.appliedFilter.set(null);
       this.appliedCustomer.set(null);
@@ -1069,7 +966,6 @@ export class SalesOrders {
     const filter = this.appliedFilter();
     this.cursors.set(cursors);
     this.cancelReview();
-    this.executionSelection.set(null);
     this.orders.set({ items: [], next: null });
     this.directorySource.set(null);
     this.listMessage.set('busy');
@@ -1152,21 +1048,15 @@ export class SalesOrders {
     this.command = undefined;
     this.saved.set(null);
     this.formMessage.set(null);
-    this.termsInvalid.set(false);
     this.pieces = '';
-    this.shipComplete = false;
   }
 
   selectProduct(index: number) {
     this.productIndex = index;
-    this.shipComplete = false;
-    this.termsInvalid.set(false);
   }
 
   selectCustomer(index: number) {
     this.customerIndex = index;
-    this.shipComplete = false;
-    this.termsInvalid.set(false);
   }
 
   protected selectDiscoveredCustomer(customer: PartnerReference) {
@@ -1187,47 +1077,6 @@ export class SalesOrders {
       : this.customers()[this.customerIndex];
   }
 
-  canChooseTerms() {
-    const product = this.products()[this.productIndex];
-    return (
-      !!this.preview.access() &&
-      this.draftCustomer()?.code === 'CUS-ATLAS' &&
-      !!product &&
-      isPreviewProduct(product.sku, product.revision)
-    );
-  }
-
-  canOpenExecution(order: Order) {
-    const access = this.preview.access();
-    return (
-      !!access?.salesRead &&
-      order.status === 'confirmed' &&
-      !!order.line &&
-      order.line.product_revision !== null &&
-      isPreviewProduct(order.line.sku, order.line.product_revision) &&
-      (access.readiness ||
-        access.runRead ||
-        access.dispatch ||
-        order.line.shipment_terms === 'ship-complete')
-    );
-  }
-
-  toggleExecution(order: Order) {
-    if (!this.canOpenExecution(order)) return;
-    if (this.executionOrder()?.id === order.id) {
-      this.executionSelection.set(null);
-      return;
-    }
-    this.executionSelection.set({ order, context: this.api.scopedContext() });
-    afterNextRender(
-      () => {
-        if (this.executionOrder()?.id === order.id)
-          this.executionHeading()?.nativeElement.focus();
-      },
-      { injector: this.injector },
-    );
-  }
-
   async create() {
     const access = this.currentAccess();
     const customer = this.draftCustomer();
@@ -1239,7 +1088,6 @@ export class SalesOrders {
       !this.api.canCreateSalesDraft()
     )
       return;
-    this.termsInvalid.set(false);
     if (
       !customer ||
       !product ||
@@ -1248,18 +1096,11 @@ export class SalesOrders {
       this.formMessage.set('salesInvalid');
       return;
     }
-    if (this.shipComplete && (!this.canChooseTerms() || this.pieces !== '10')) {
-      this.termsInvalid.set(true);
-      return;
-    }
     const input = {
       customer_id: customer.id,
       sku: product.sku,
       product_revision: product.revision,
       pieces: this.pieces,
-      ...(this.shipComplete
-        ? { shipment_terms: 'ship-complete' as const }
-        : {}),
     };
     const identity = JSON.stringify(input);
     if (this.command?.identity !== identity)

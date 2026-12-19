@@ -288,10 +288,6 @@ function decodeLine(line: unknown, many: boolean) {
     // Which quantity break priced the line, or a price entered for it.
     price_break_from: priceBreakFrom(line['price_break_from'], values.unit),
     manual_price: line['manual_price'] === true,
-    shipment_terms:
-      line['shipment_terms'] === 'ship-complete'
-        ? ('ship-complete' as const)
-        : undefined,
   };
 }
 export type SalesLine = NonNullable<ReturnType<typeof decodeLine>>;
@@ -300,7 +296,7 @@ export type SalesLine = NonNullable<ReturnType<typeof decodeLine>>;
 // customer profile or turn an unknown state into a draft. Sales reports
 // `lines` since core#657 and earlier versions one `line`; `line` stays set
 // only for an order with exactly one line, so single-line work (allocation,
-// reservation, execution) never acts on one line of several.
+// reservation) never acts on one line of several.
 function decodeOrder(value: unknown, orderNumber?: string | null) {
   if (!isObject(value)) return null;
   const { id, status, customer, currency, revision } = value;
@@ -355,7 +351,7 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
         !isInstant(cancellation['cancelled_at'])))
   )
     return null;
-  // Single-line work (reservation, shipment, execution) is for goods only.
+  // Single-line work (reservation, shipment) is for goods only.
   const line =
     decoded.length === 1 && decoded[0]?.unit === 'EA' ? decoded[0] : null;
   return {
@@ -396,8 +392,7 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
       revision === 2 &&
       line &&
       receiptId(line.id) &&
-      receiptId(value['confirmation_event_id']) &&
-      !line.shipment_terms
+      receiptId(value['confirmation_event_id'])
         ? {
             line: line.id,
             revision,
@@ -630,7 +625,6 @@ export async function saveSalesDraft(
     sku: string;
     product_revision: string;
     pieces: string;
-    shipment_terms?: 'ship-complete';
   },
 ): Promise<SalesOrder> {
   // Exact quantity on the wire (core#648): whole EA as a Quantity value.

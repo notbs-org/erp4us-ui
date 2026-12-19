@@ -19,7 +19,6 @@
 @if (active(); as request) {
   @if (request.state.kind === 'historical') {
     @let evidence = request.state.evidence;
-    @let observation = allocation();
     <div
       class="my-4 grid max-w-5xl grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-4"
     >
@@ -73,46 +72,6 @@
           }
         }
       </section>
-      <section
-        class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] border-t-[3px] border-t-info"
-        aria-labelledby="allocation-heading"
-      >
-        <h2 id="allocation-heading" class="mt-0 mb-3 text-base font-semibold">
-          {{ t()('allocationHeading') }}
-        </h2>
-        <erp-feedback [message]="t()(allocationNotice())" />
-        @if (observation.kind === 'observed') {
-          @if (observation.leaves.length === 0) {
-            <p>{{ t()('allocationEmpty') }}</p>
-          }
-          @for (leaf of observation.leaves; track leaf.sku) {
-            <section class="my-4 border-t">
-              <h3 class="my-3 text-sm font-semibold">{{ leaf.sku }}</h3>
-              <dl
-                class="my-3 flex flex-wrap gap-x-5 gap-y-3 [&_dd]:m-0 [&_dd]:text-base [&_dd]:font-bold [&_dt]:text-muted-foreground"
-              >
-                <div>
-                  <dt>{{ t()('allocationRequired') }}</dt>
-                  <dd>
-                    {{ formatQuantity(leaf.required) }} {{ evidence.unit }}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{{ t()('allocationHeld') }}</dt>
-                  <dd>{{ formatQuantity(leaf.held) }} {{ evidence.unit }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t()('allocationMissing') }}</dt>
-                  <dd>
-                    {{ formatQuantity(leaf.missing) }} {{ evidence.unit }}
-                  </dd>
-                </div>
-              </dl>
-            </section>
-          }
-        }
-        <p>{{ t()('allocationLimits') }}</p>
-      </section>
     </div>
     @if (sourceLink(); as link) {
       <a
@@ -159,15 +118,7 @@
           <h2 id="received-supply" class="mt-0 mb-3 text-base font-semibold">
             {{ t()('purchaseSupplyReceived') }}
           </h2>
-          <p>
-            {{
-              t()(
-                receiptFixture() && !purchaseSupplyNotice()
-                  ? 'purchaseReceiptCheckpointGuide'
-                  : 'purchaseSupplyNoReceiptEvidence'
-              )
-            }}
-          </p>
+          <p>{{ t()('purchaseSupplyNoReceiptEvidence') }}</p>
         </section>
       </div>
     }
@@ -198,29 +149,6 @@
         <dd>{{ evidence.sourceEventId }}</dd>
       </dl>
     </details>
-    @if (observation.kind === 'observed' || observation.kind === 'partial') {
-      <details
-        class="my-4 max-w-2xl rounded-lg border bg-card p-4 text-sm text-card-foreground [overflow-wrap:anywhere]"
-      >
-        <summary class="cursor-pointer font-semibold">
-          {{ t()('allocationInventory') }}
-        </summary>
-        <dl
-          class="mt-3 mb-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dd]:m-0 [&_dt]:text-muted-foreground"
-        >
-          <dt>{{ t()('shortagesPlanId') }}</dt>
-          <dd>{{ request.selection.plan }}</dd>
-          <dt>{{ t()('shortagesProductRevision') }}</dt>
-          <dd>{{ evidence.product.sku }} / {{ evidence.product.revision }}</dd>
-          <dt>{{ t()('allocationObservedAt') }}</dt>
-          <dd>
-            <time [attr.datetime]="observation.observedAt">{{
-              formatDate(observation.observedAt)
-            }}</time>
-          </dd>
-        </dl>
-      </details>
-    }
   }
   @if (sourceLink(); as link) {
     @if (request.state.kind === 'stale') {

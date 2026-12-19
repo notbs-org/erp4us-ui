@@ -23,7 +23,7 @@ export NABS_IDENTITY_DIR=./.dev-auth NABS_TEST_IDENTITY_DIR=./.dev-auth
 export NABS_TEST_ENV_FILE=.env
 export NABS_RECEIPT_TIMING_BACKEND="$PWD"
 unset NABS_PLAYWRIGHT_FIXTURE_PORT NABS_E2E_STATIC_RUNTIME
-unset NABS_REAL_OIDC_E2E NABS_EXECUTION_E2E
+unset NABS_REAL_OIDC_E2E
 
 compose() {
     docker compose --env-file .env "$@"

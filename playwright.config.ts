@@ -1,9 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
 const requestedPort = process.env.NABS_PLAYWRIGHT_FIXTURE_PORT;
-const execution =
-  process.env.NABS_REAL_OIDC_E2E === '1' &&
-  process.env.NABS_EXECUTION_E2E === '1';
 const fixturePort =
   process.env.NABS_REAL_OIDC_E2E !== '1' &&
   requestedPort &&
@@ -11,7 +8,7 @@ const fixturePort =
   Number(requestedPort) <= 65535
     ? requestedPort
     : undefined;
-const port = execution ? '14200' : fixturePort;
+const port = fixturePort;
 const url = `http://127.0.0.1:${port || '4200'}`;
 const stockRunMock = process.env.NABS_STOCK_RUN_MOCK_E2E === '1';
 
@@ -42,12 +39,10 @@ export default defineConfig({
       : {
           command: stockRunMock
             ? `NABS_MOCK_UI_PORT=${port || '4200'} npm run start:mock`
-            : execution
-              ? 'npm start -- --port 14200 --live-reload=false --hmr=false'
-              : port
-                ? `npm start -- --port ${port}`
-                : 'npm start',
+            : port
+              ? `npm start -- --port ${port}`
+              : 'npm start',
           url,
-          reuseExistingServer: !execution && !process.env.CI,
+          reuseExistingServer: !process.env.CI,
         },
 });

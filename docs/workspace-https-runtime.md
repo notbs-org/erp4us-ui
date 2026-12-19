@@ -35,7 +35,7 @@ scope intact and let the owner validate both.
 
 Only the Workspace image needs this code change. The existing pinned Keycloak image accepts the installation-specific hostname, TLS and realm/client configuration. The published Master Data image accepts the matching issuer and JWKS without rebuilding. The other business images use the existing owner identity inputs and same-origin routes; no image code change is indicated by this contract. The two-domain test below exercises Master Data; full-set qualification remains with pinned compatibility CI and Platform intake.
 
-Omitting `workspaceOrigin` retains the two explicit loopback development pairs: `http://127.0.0.1:4200` with `https://127.0.0.1:9443/realms/nabs-preview`, and `http://127.0.0.1:14200` with `https://127.0.0.1:19443/realms/nabs-execution` and `executionPreview: true`. Keep using the documented `npm start` source path for local development. The published alpha.1 digests remain unchanged; rolling back to that Workspace digest requires its matching loopback profile.
+Omitting `workspaceOrigin` retains the explicit loopback development pair `http://127.0.0.1:4200` with `https://127.0.0.1:9443/realms/nabs-preview`. Keep using the documented `npm start` source path for local development. The published alpha.1 digests remain unchanged; rolling back to that Workspace digest requires its matching loopback profile.
 
 ### Assistant and AI & Models ingress
 

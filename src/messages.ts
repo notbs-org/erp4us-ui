@@ -258,10 +258,6 @@ const en = {
     'Enter the price in EUR for 1 piece (EA), for example 12.50. This field does not take a pack price or a price per 100.',
   plannedQuoteLineHint:
     'Select the article no. and material revision that match the planned shortage.',
-  receiptLineHint:
-    'Match the delivery to the issued order line by article no. and material revision. The ordered quantity shown here is the original quantity.',
-  receiptPartialHint:
-    'Count this delivery only. For example, if 12 pieces were ordered and 6 arrived, enter 6.',
   ...plannedQuoteEn,
   ...supplierConfirmationEn,
   ...supplierPricesEn,
@@ -733,79 +729,17 @@ const en = {
   purchaseRetryHelp:
     'No issued batch was found. Retrying these terms reuses the original command.',
   receiptTitle: 'Local purchase receiving',
-  receiptIntro:
-    'Preview for issued lines linked to this material plan only. Inventory holds the entire physical receipt for the waiting row; nothing is sent to suppliers.',
-  receiptDiscover: 'Find issued purchase lines',
-  receiptChooseLine: 'Issued purchase line',
-  receiptSelectPlaceholder: 'Select an issued line',
-  receiptSourceMissing:
-    'No issued lines were found for this material plan in the selected company and organization.',
-  receiptSourceUnavailable: 'The issued receiving lines could not be verified.',
-  receiptDenied: 'Receiving access was denied or your session expired.',
-  receiptCurrent: 'Current Inventory allocation',
-  receiptNotChecked: 'No current allocation has been checked for this line.',
-  receiptNoneObserved:
-    'No posted receipt allocation was observed for this line. This does not establish stock or an open balance.',
-  receiptReadSnapshot:
-    'As of the latest successful refresh. This does not confirm an individual receipt.',
-  receiptReadUnavailable:
-    'The current allocation could not be verified. No balance is shown.',
-  receiptNoReadGrant:
-    'Current allocation is not available without separate Inventory read access.',
-  receiptRefresh: 'Refresh current allocation',
-  receiptLineOpen: 'Open on purchase line',
-  receiptPlanHeld: 'Held for plan row',
-  receiptPlanShortage: 'Remaining plan shortage',
-  receiptAllocated: 'Allocated from receipts',
-  receiptSequence: 'Through receipt sequence',
-  receiptOpenCheckpoint: 'Open receipt checkpoint',
-  receiptCheckpointTitle: 'Goods receipt',
-  receiptCheckpointFor: 'Goods receipt for {number}',
   technicalIds: 'Technical IDs',
-  receiptCheckpointAccepted: 'Received so far',
-  receiptReceivedOn: 'Received on',
-  receiptLots: 'Receipts',
-  receiptCheckpointBoundary:
-    'The snapshot can change after the observation time. It does not establish the current remaining purchase quantity, stock on hand, or planned supply.',
-  receiptCheckpointHelp:
-    'The quantity includes committed receipts through the displayed sequence. For example, 6 EA through sequence 1 means Inventory recorded six pieces in the first receipt. Zero appears only when Inventory confirms an empty history. Opening or refreshing this page does not prepare or post a receipt.',
-  receiptCheckpointSignIn: 'Sign in to open this receipt checkpoint.',
-  receiptCheckpointMissing:
-    'No checkpoint is available for this line in the selected scope, or the receiving preview is disabled. The received quantity is unknown.',
-  receiptCheckpointMismatch:
-    'Inventory returned evidence for a different scope, plan, or line. The received quantity is unknown.',
-  receiptCheckpointUnavailable:
-    'Inventory could not provide a complete checkpoint. The received quantity is unknown.',
-  receiptCheckpointRefresh: 'Check again',
-  receiptPiecesLabel: 'Physical pieces received (EA)',
-  receiptPiecesLimit:
-    'Enter 1 to 1,000,000 whole pieces, without spaces, separators or leading zeroes. Inventory checks what can still be received.',
   receiptReview: 'Review receipt',
   receiptConfirmTitle: 'Confirm physical receipt',
   receiptConfirmHelp:
     'Confirm this line and quantity only if this lot is physically present and has not already been recorded. Do not re-enter an uncertain lot after reload or sign-out; ask an operator to reconcile it.',
-  receiptConfirm: 'Confirm and post receipt',
   receiptCancel: 'Cancel receipt review',
-  receiptPending: 'Unresolved receipt',
   receiptPendingHelp:
     'Inventory has not confirmed the outcome of this lot. A current allocation may include other receipts. Retry the same receipt only; do not enter the lot again. Keep this tab signed in, or ask an operator to reconcile it.',
-  receiptRetry: 'Retry the same receipt',
-  receiptOriginal: 'Original receipt snapshot',
-  receiptOriginalHelp:
-    'These quantities are from the original commit, even on retry. Refresh separately for the current allocation.',
   receiptId: 'Receipt ID',
-  receiptPostedPieces: 'Posted pieces',
-  receiptRecorded: 'Inventory confirmed this receipt.',
-  receiptUnknown: 'The receipt outcome could not be verified.',
-  receiptOver: 'That quantity exceeds what is still open on the purchase line.',
-  receiptIneligible:
-    'The linked plan row cannot receive this lot in its current state.',
   receiptChanged:
     'This receipt ID does not match the original line or quantity. Do not post the lot again; ask an operator to reconcile it.',
-  receiptLineMissing:
-    'Inventory could not find the matching plan and issued line in this scope.',
-  receiptInvalidCommand:
-    'Inventory rejected the receipt request as invalid or too large.',
   purchaseReviewRetry: 'Review purchase issuance retry',
   purchaseRetry: 'Retry the same purchase issuance',
   salesInvalid:
@@ -909,8 +843,6 @@ const en = {
   selectScope: 'Company and organization',
   shellScopeCompany: 'Company',
   manufacturing: 'Manufacturing',
-  productionRunReview: 'Saved production run',
-  shipmentReview: 'Saved shipment review',
   manufacturingIntro:
     'Expand a released bill of materials and inspect gross requirements. Stock and purchase orders are not changed.',
   noPlanningGrant:
@@ -1406,29 +1338,7 @@ const en = {
   shortagesCreated: 'Plan created',
   shortagesSalesEvent: 'Sales confirmation event ID',
   shortagesOpenSource: 'Open source material plan',
-  allocationHeading: 'Observed current allocation',
-  allocationLimits:
-    'Allocation applies only at the observation time. This evidence does not establish build readiness.',
-  allocationLoading: 'Reading the Inventory allocation snapshot.',
-  allocationDisabled:
-    'Current allocation is unavailable in this runtime. Historical quantities are still shown.',
-  allocationDenied:
-    'Access to current allocation is denied in this company and organization.',
-  allocationStale:
-    'The current allocation evidence is stale. Reopen the authorized material plan and read it again.',
-  allocationUnavailable:
-    'Inventory could not provide verifiable current allocation. Try the same read again.',
-  allocationObserved: 'Current allocation was observed for this waiting plan.',
-  allocationMissingStructure:
-    'Current allocation is unavailable because the pinned structure is missing.',
-  allocationNotWaiting:
-    'Current allocation is unavailable because Inventory could not verify a waiting reservation. The reservation may have been released or unlinked.',
-  allocationExecutionStarted:
-    'Current allocation is unavailable after production or consumption is recorded. Remaining demand and holds are not established.',
-  allocationInventory: 'Inventory allocation snapshot',
   allocationObservedAt: 'Observed at (UTC)',
-  allocationEmpty:
-    'Inventory reported no net leaf requirements in this snapshot.',
   allocationRequired: 'Required',
   allocationHeld: 'Held',
   allocationMissing: 'Missing',
@@ -1436,26 +1346,6 @@ const en = {
   purchaseSupplyReceived: 'Received supply',
   purchaseSupplyNoReceiptEvidence:
     'This view has no receipt evidence. Issued purchases and supplier dates do not show what was received. See current allocation above for verified holds.',
-  purchaseReceiptCheckpointGuide:
-    'Receipt quantities are unknown until checked for an exact issued line below Expected supply. The receipt check uses synthetic Inventory evidence.',
-  purchaseReceiptCheckpointRead: 'Check receipt fixture for issued line',
-  purchaseReceiptCheckpointUnknown: 'Accepted receipt quantity is unknown.',
-  purchaseReceiptCheckpointLoading: 'Checking the Inventory receipt fixture.',
-  purchaseReceiptCheckpointDenied:
-    'Access to the receipt checkpoint is denied in this company and organization. Accepted quantity is unknown.',
-  purchaseReceiptCheckpointMissing:
-    'No checkpoint is available for this exact issued line. Accepted quantity is unknown.',
-  purchaseReceiptCheckpointStale:
-    'The receipt checkpoint is stale. Accepted quantity is unknown.',
-  purchaseReceiptCheckpointIncomplete:
-    'The receipt checkpoint is incomplete. Accepted quantity is unknown.',
-  purchaseReceiptCheckpointUnavailable:
-    'No verifiable receipt checkpoint is available. Accepted quantity is unknown.',
-  purchaseReceiptCheckpointAccepted:
-    'Accepted quantity · committed Inventory snapshot (fixture)',
-  purchaseReceiptCheckpointSequence: 'Through committed receipt sequence',
-  purchaseReceiptCheckpointLimits:
-    'The fixture shows accepted receipts at the observed time. The current outstanding balance, operational closure and allocation remain unknown from this checkpoint.',
   purchaseSupplyRead: 'Check purchase evidence',
   purchaseSupplyLoading: 'Reading Procurement issuance and delivery evidence.',
   purchaseSupplyDisabled: 'Purchase evidence is unavailable in this runtime.',
@@ -1497,12 +1387,6 @@ const en = {
   purchaseSupplyConfirmationRevision: 'Confirmation revision',
   workspaceGoalClarify:
     'This request did not match a supported goal. Check the guidance below or use the navigation.',
-  workspaceSavedShipmentExample: 'Show saved shipment',
-  workspaceSavedRunExample: 'Show saved production run',
-  workspaceShipmentSelectors:
-    'Add the exact Sales order ID and line ID, in that order. A dispatch ID alone cannot be looked up.',
-  workspaceRunSelectors:
-    'Add the exact Sales order ID, line ID and assembly pin (NM-1100/A, NM-1200/A, NM-1000/A or NM2-AUT-00002/A in the Automation scope), in that order. A run ID alone cannot be looked up.',
   workspaceGoalDenied:
     'This goal is not available in the selected access scope.',
   workspaceGoalNotOpened: 'The workspace could not open this goal. Try again.',
@@ -1781,10 +1665,6 @@ const de: typeof en = {
     'Geben Sie den Preis in EUR für 1 Stück (EA) ein, zum Beispiel 12.50 mit Dezimalpunkt. Dieses Feld nimmt keinen Packungspreis oder Preis je 100 Stück an.',
   plannedQuoteLineHint:
     'Wählen Sie die zur geplanten Fehlmenge passende Artikelnummer und Materialrevision.',
-  receiptLineHint:
-    'Ordnen Sie die Lieferung anhand von Artikelnummer und Materialrevision der ausgestellten Bestellposition zu. Die angezeigte Bestellmenge ist die ursprünglich bestellte Menge.',
-  receiptPartialHint:
-    'Zählen Sie nur diese Lieferung. Wenn zum Beispiel 12 Stück bestellt wurden und 6 eingegangen sind, geben Sie 6 ein.',
   ...plannedQuoteDe,
   ...supplierConfirmationDe,
   ...supplierPricesDe,
@@ -2285,84 +2165,17 @@ const de: typeof en = {
   purchaseRetryHelp:
     'Es wurde kein Bestellvorgang gefunden. Für dieselben Konditionen wird der ursprüngliche Befehl erneut verwendet.',
   receiptTitle: 'Lokaler Wareneingang',
-  receiptIntro:
-    'Vorschau nur für ausgestellte Bestellpositionen dieses Materialplans. Der gesamte Wareneingang wird für die wartende Planposition reserviert; es wird nichts an Lieferanten gesendet.',
-  receiptDiscover: 'Ausgestellte Bestellpositionen suchen',
-  receiptChooseLine: 'Ausgestellte Bestellposition',
-  receiptSelectPlaceholder: 'Ausgestellte Position auswählen',
-  receiptSourceMissing:
-    'Für diesen Materialplan wurden im ausgewählten Unternehmen und in der ausgewählten Organisation keine ausgestellten Positionen gefunden.',
-  receiptSourceUnavailable:
-    'Die ausgestellten Bestellpositionen konnten nicht bestätigt werden.',
-  receiptDenied:
-    'Der Zugriff auf den Wareneingang wurde verweigert oder die Sitzung ist abgelaufen.',
-  receiptCurrent: 'Aktuelle Lagerzuordnung',
-  receiptNotChecked:
-    'Die aktuelle Zuordnung für diese Position wurde noch nicht abgefragt.',
-  receiptNoneObserved:
-    'Für diese Position wurde keine gebuchte Wareneingangszuordnung gefunden. Daraus lassen sich weder der Lagerbestand noch die offene Menge ableiten.',
-  receiptReadSnapshot:
-    'Stand der letzten erfolgreichen Abfrage. Dies bestätigt keinen einzelnen Wareneingang.',
-  receiptReadUnavailable:
-    'Die aktuelle Zuordnung konnte nicht bestätigt werden. Es wird keine Menge angezeigt.',
-  receiptNoReadGrant:
-    'Für die aktuelle Lagerzuordnung ist eine separate Leseberechtigung erforderlich.',
-  receiptRefresh: 'Aktuelle Zuordnung abfragen',
-  receiptLineOpen: 'Offen in der Bestellposition',
-  receiptPlanHeld: 'Für die Planposition reserviert',
-  receiptPlanShortage: 'Verbleibende Fehlmenge im Plan',
-  receiptAllocated: 'Aus Wareneingängen zugeordnet',
-  receiptSequence: 'Bis Wareneingangsfolge',
-  receiptOpenCheckpoint: 'Wareneingangsstand öffnen',
-  receiptCheckpointTitle: 'Wareneingang',
-  receiptCheckpointFor: 'Wareneingang zu {number}',
   technicalIds: 'Technische IDs',
-  receiptCheckpointAccepted: 'Bisher eingegangen',
-  receiptReceivedOn: 'Eingegangen am',
-  receiptLots: 'Wareneingänge',
-  receiptCheckpointBoundary:
-    'Nach dem Lesezeitpunkt können weitere Buchungen hinzukommen. Dieser Stand belegt weder die aktuell offene Bestellmenge noch den Lagerbestand oder geplante Zugänge.',
-  receiptCheckpointHelp:
-    'Die Menge umfasst alle gebuchten Wareneingänge bis zur angezeigten Folge. Beispiel: 6 EA bis Folge 1 bedeutet, dass im ersten Wareneingang sechs Stück gebucht wurden. Null wird nur angezeigt, wenn das Lager eine leere Historie bestätigt. Das Öffnen oder Aktualisieren dieser Seite bereitet keinen Wareneingang vor und bucht keinen.',
-  receiptCheckpointSignIn:
-    'Melden Sie sich an, um diesen Wareneingangsstand zu öffnen.',
-  receiptCheckpointMissing:
-    'Für diese Position ist im ausgewählten Bereich kein Stand verfügbar, oder die Wareneingangsvorschau ist deaktiviert. Die Eingangsmenge ist unbekannt.',
-  receiptCheckpointMismatch:
-    'Das Lager hat Belege für einen anderen Bereich, Plan oder eine andere Position geliefert. Die Eingangsmenge ist unbekannt.',
-  receiptCheckpointUnavailable:
-    'Das Lager konnte keinen vollständigen Wareneingangsstand liefern. Die Eingangsmenge ist unbekannt.',
-  receiptCheckpointRefresh: 'Erneut prüfen',
-  receiptPiecesLabel: 'Tatsächlich erhaltene Stückzahl (EA)',
-  receiptPiecesLimit:
-    'Geben Sie 1 bis 1.000.000 ganze Stück ein, ohne Leerzeichen, Trennzeichen oder führende Nullen. Das Lager prüft die noch zulässige Menge.',
   receiptReview: 'Wareneingang prüfen',
   receiptConfirmTitle: 'Physischen Wareneingang bestätigen',
   receiptConfirmHelp:
     'Bestätigen Sie Position und Menge nur, wenn diese Lieferung tatsächlich vorliegt und noch nicht erfasst wurde. Ungeklärte Lieferungen nach Neuladen oder Abmelden nicht erneut erfassen; bitten Sie den Betrieb um Klärung.',
-  receiptConfirm: 'Wareneingang bestätigen und buchen',
   receiptCancel: 'Wareneingangsprüfung abbrechen',
-  receiptPending: 'Ungeklärter Wareneingang',
   receiptPendingHelp:
     'Das Lager hat das Ergebnis dieser Lieferung nicht bestätigt. Die aktuelle Zuordnung kann andere Wareneingänge enthalten. Nur denselben Wareneingang erneut versuchen, die Lieferung nicht neu erfassen. Bleiben Sie in diesem Tab angemeldet oder bitten Sie den Betrieb um Klärung.',
-  receiptRetry: 'Denselben Wareneingang erneut versuchen',
-  receiptOriginal: 'Stand der ursprünglichen Buchung',
-  receiptOriginalHelp:
-    'Diese Mengen stammen auch bei Wiederholung aus der ursprünglichen Buchung. Rufen Sie die aktuelle Zuordnung separat ab.',
   receiptId: 'Wareneingangs-ID',
-  receiptPostedPieces: 'Gebuchte Stückzahl',
-  receiptRecorded: 'Das Lager hat diesen Wareneingang bestätigt.',
-  receiptUnknown: 'Das Buchungsergebnis konnte nicht bestätigt werden.',
-  receiptOver:
-    'Diese Menge überschreitet die noch offene Menge der Bestellposition.',
-  receiptIneligible:
-    'Die verknüpfte Planposition kann diese Lieferung im aktuellen Zustand nicht aufnehmen.',
   receiptChanged:
     'Diese Wareneingangs-ID passt nicht zur ursprünglichen Position oder Menge. Buchen Sie diese Lieferung nicht erneut; bitten Sie den Betrieb um Klärung.',
-  receiptLineMissing:
-    'Das Lager konnte den passenden Plan und die ausgestellte Position in diesem Bereich nicht finden.',
-  receiptInvalidCommand:
-    'Das Lager hat die Anfrage abgelehnt, da sie ungültig oder zu groß ist.',
   purchaseReviewRetry: 'Erneute Bestellauslösung prüfen',
   purchaseRetry: 'Dieselbe Bestellauslösung erneut versuchen',
   salesInvalid:
@@ -2469,8 +2282,6 @@ const de: typeof en = {
   selectScope: 'Mandant und Organisation',
   shellScopeCompany: 'Firma',
   manufacturing: 'Fertigung',
-  productionRunReview: 'Gespeicherter Fertigungslauf',
-  shipmentReview: 'Gespeicherter Versand',
   manufacturingIntro:
     'Löse eine freigegebene Stückliste auf und prüfe den Bruttobedarf. Bestände und Bestellungen bleiben unverändert.',
   noPlanningGrant:
@@ -2993,30 +2804,7 @@ const de: typeof en = {
   shortagesCreated: 'Plan erstellt',
   shortagesSalesEvent: 'Ereignis-ID der Auftragsbestätigung',
   shortagesOpenSource: 'Quellmaterialplan öffnen',
-  allocationHeading: 'Beobachtete aktuelle Zuteilung',
-  allocationLimits:
-    'Die Zuteilung gilt nur zum Beobachtungszeitpunkt. Diese Daten belegen keine Fertigungsbereitschaft.',
-  allocationLoading: 'Die Momentaufnahme der Bestandszuteilung wird abgerufen.',
-  allocationDisabled:
-    'In dieser Laufzeitumgebung ist keine aktuelle Zuteilung verfügbar. Die historischen Mengen werden weiterhin angezeigt.',
-  allocationDenied:
-    'Der Zugriff auf die aktuelle Zuteilung ist in dieser Firma und Organisation nicht erlaubt.',
-  allocationStale:
-    'Die Daten zur aktuellen Zuteilung sind veraltet. Den berechtigten Materialplan erneut öffnen und abrufen.',
-  allocationUnavailable:
-    'Die Bestandsverwaltung konnte keine überprüfbare aktuelle Zuteilung liefern. Den Abruf erneut versuchen.',
-  allocationObserved:
-    'Die aktuelle Zuteilung für diesen wartenden Plan wurde erfasst.',
-  allocationMissingStructure:
-    'Die aktuelle Zuteilung ist nicht verfügbar, da die festgeschriebene Struktur fehlt.',
-  allocationNotWaiting:
-    'Die aktuelle Zuteilung ist nicht verfügbar, da die Bestandsverwaltung keine wartende Reservierung bestätigen konnte. Die Reservierung wurde möglicherweise aufgehoben oder vom Plan getrennt.',
-  allocationExecutionStarted:
-    'Nach erfasster Fertigung oder erfasstem Verbrauch ist keine aktuelle Zuteilung verfügbar. Der verbleibende Bedarf und die noch gebundenen Mengen sind nicht belegt.',
-  allocationInventory: 'Momentaufnahme der Bestandszuteilung',
   allocationObservedAt: 'Beobachtet am (UTC)',
-  allocationEmpty:
-    'Die Bestandsverwaltung meldet in dieser Momentaufnahme keinen Nettobedarf an Einzelteilen.',
   allocationRequired: 'Benötigt',
   allocationHeld: 'Gebunden',
   allocationMissing: 'Fehlend',
@@ -3024,28 +2812,6 @@ const de: typeof en = {
   purchaseSupplyReceived: 'Wareneingang',
   purchaseSupplyNoReceiptEvidence:
     'Diese Ansicht enthält keine Wareneingangsnachweise. Ausgelöste Bestellungen und Lieferantentermine zeigen nicht, was eingegangen ist. Nachgewiesene Bestandsbindungen stehen oben unter der aktuellen Zuteilung.',
-  purchaseReceiptCheckpointGuide:
-    'Die Wareneingangsmenge bleibt bis zur Prüfung einer konkreten Bestellposition unter „Erwarteter Zugang“ unbekannt. Die Prüfung verwendet synthetische Bestandsdaten.',
-  purchaseReceiptCheckpointRead: 'Wareneingangs-Testdaten für Position prüfen',
-  purchaseReceiptCheckpointUnknown:
-    'Die angenommene Wareneingangsmenge ist unbekannt.',
-  purchaseReceiptCheckpointLoading:
-    'Die Wareneingangs-Testdaten werden geprüft.',
-  purchaseReceiptCheckpointDenied:
-    'Der Zugriff auf den Wareneingangsnachweis ist in dieser Firma und Organisation nicht erlaubt. Die angenommene Menge ist unbekannt.',
-  purchaseReceiptCheckpointMissing:
-    'Für diese Bestellposition liegt kein Wareneingangsnachweis vor. Die angenommene Menge ist unbekannt.',
-  purchaseReceiptCheckpointStale:
-    'Der Wareneingangsnachweis ist veraltet. Die angenommene Menge ist unbekannt.',
-  purchaseReceiptCheckpointIncomplete:
-    'Der Wareneingangsnachweis ist unvollständig. Die angenommene Menge ist unbekannt.',
-  purchaseReceiptCheckpointUnavailable:
-    'Es liegt kein überprüfbarer Wareneingangsnachweis vor. Die angenommene Menge ist unbekannt.',
-  purchaseReceiptCheckpointAccepted:
-    'Angenommene Menge · bestätigte Bestandsmomentaufnahme (Testdaten)',
-  purchaseReceiptCheckpointSequence: 'Bis einschließlich Wareneingangssequenz',
-  purchaseReceiptCheckpointLimits:
-    'Die Testdaten zeigen die zum Beobachtungszeitpunkt angenommenen Wareneingänge. Der aktuelle Bestellrest, der operative Abschluss und die Zuteilung bleiben aus diesem Nachweis unbekannt.',
   purchaseSupplyRead: 'Bestellnachweis prüfen',
   purchaseSupplyLoading:
     'Bestell- und Liefernachweise werden beim Einkauf abgerufen.',
@@ -3090,12 +2856,6 @@ const de: typeof en = {
   purchaseSupplyConfirmationRevision: 'Revision der Bestätigung',
   workspaceGoalClarify:
     'Diese Eingabe entspricht keinem unterstützten Ziel. Beachte den Hinweis unten oder nutze die Navigation.',
-  workspaceSavedShipmentExample: 'Zeige gespeicherten Versand',
-  workspaceSavedRunExample: 'Zeige gespeicherten Fertigungslauf',
-  workspaceShipmentSelectors:
-    'Ergänze die genaue ID des Kundenauftrags und danach die Positions-ID. Eine Versand-ID allein reicht für die Suche nicht aus.',
-  workspaceRunSelectors:
-    'Ergänze in dieser Reihenfolge die genaue ID des Kundenauftrags, die Positions-ID und die Baugruppe mit Revision (NM-1100/A, NM-1200/A, NM-1000/A oder NM2-AUT-00002/A im Automation-Bereich). Eine Fertigungslauf-ID allein reicht für die Suche nicht aus.',
   workspaceGoalDenied:
     'Dieses Ziel ist im gewählten Zugriffsbereich nicht verfügbar.',
   workspaceGoalNotOpened:

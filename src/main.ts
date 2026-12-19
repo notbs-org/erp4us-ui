@@ -149,24 +149,6 @@ import {
 import { OrderReservation } from './order-reservation';
 import { materialPlansRoute } from './material-plan-api';
 import { MaterialPlanDetail, MaterialPlanGuide } from './material-plan-detail';
-import {
-  ReceiptCheckpointDetail,
-  ReceiptCheckpointGuide,
-} from './receipt-checkpoint-detail';
-import {
-  receiptCheckpointRoute,
-  shipmentLookupRoute,
-  shipmentReviewRoute,
-} from './record-links';
-import {
-  ProductionRunDetail,
-  ProductionRunGuide,
-} from './production-run-detail';
-import {
-  productionRunLookupRoute,
-  productionRunRoute,
-} from './production-run-ref';
-import { ShipmentReview, ShipmentReviewGuide } from './shipment-review';
 import { DeliveredUnitGuide, DeliveredUnitPage } from './delivered-unit';
 import { deliveredUnitsRoute } from './delivered-unit-api';
 import {
@@ -674,21 +656,6 @@ const registration: ShellRegistration = {
       component: PlannedPurchaseGuide,
     },
     {
-      id: 'receipt-checkpoint-guide',
-      title: 'receiptCheckpointTitle',
-      component: ReceiptCheckpointGuide,
-    },
-    {
-      id: 'production-run-guide',
-      title: 'productionRunReview',
-      component: ProductionRunGuide,
-    },
-    {
-      id: 'shipment-review-guide',
-      title: 'shipmentReview',
-      component: ShipmentReviewGuide,
-    },
-    {
       id: 'delivered-unit-guide',
       title: 'deliveredUnit',
       component: DeliveredUnitGuide,
@@ -892,31 +859,6 @@ const routes: Routes = [
         (page) => page.IssuedPurchaseDetail,
       ),
     data: { module: 'workspace', panel: 'planned-purchase-guide' },
-  },
-  {
-    path: `${receiptCheckpointRoute.slice(1)}/:orderId/:lineId/:planId/:purchaseOrderId/:purchaseLineId`,
-    component: ReceiptCheckpointDetail,
-    data: { module: 'workspace', panel: 'receipt-checkpoint-guide' },
-  },
-  {
-    path: `${productionRunLookupRoute.slice(1)}/:orderId/:lineId/:sku/A`,
-    component: ProductionRunDetail,
-    data: { module: 'workspace', panel: 'production-run-guide' },
-  },
-  {
-    path: `${productionRunRoute.slice(1)}/:orderId/:lineId/:planId/:sku/A/:runId`,
-    component: ProductionRunDetail,
-    data: { module: 'workspace', panel: 'production-run-guide' },
-  },
-  {
-    path: `${shipmentLookupRoute.slice(1)}/:orderId/:lineId`,
-    component: ShipmentReview,
-    data: { module: 'workspace', panel: 'shipment-review-guide' },
-  },
-  {
-    path: `${shipmentReviewRoute.slice(1)}/:orderId/:lineId/:dispatchId`,
-    component: ShipmentReview,
-    data: { module: 'workspace', panel: 'shipment-review-guide' },
   },
   {
     path: supplierConfirmationRoute.slice(1),

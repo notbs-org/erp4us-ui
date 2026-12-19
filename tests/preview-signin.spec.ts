@@ -9,9 +9,6 @@ import {
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { verifyReceiptBrowser } from './receipt-browser-walkthrough';
-import { verifyReceiptOwners } from './receipt-owner-probe';
-import { executionWalkthrough } from './execution-browser-walkthrough';
 import {
   checkApplicationReadiness,
   checkAuditorOwnerDenials,
@@ -27,9 +24,7 @@ test.use({ ignoreHTTPSErrors: true }); // Only for the locally generated preview
 // A stuck action fails with its locator instead of the whole test timing out.
 test.use({ actionTimeout: 30000 });
 
-const execution = process.env.NABS_EXECUTION_E2E === '1';
-const origin = execution ? 'http://127.0.0.1:14200' : 'http://127.0.0.1:4200';
-if (execution) test.describe.configure({ timeout: 60000 });
+const origin = 'http://127.0.0.1:4200';
 
 async function login(
   page: Page,
@@ -39,29 +34,11 @@ async function login(
     | 'platform-monitor'
     | 'department-approver'
     | 'budget-approver'
-    | 'purchase-issuer'
-    | 'purchase-receiver'
-    | 'manufacturing-releaser'
-    | 'manufacturing-completer'
-    | 'sales-dispatcher',
+    | 'purchase-issuer',
 ) {
-  const identity = execution
-    ? process.env.NABS_IDENTITY_DIR
-    : '../.nabs-preview';
-  if (!identity) throw new Error('The isolated execution identity is required');
   const passwords: Record<string, string> = JSON.parse(
-    readFileSync(join(identity, 'credentials.json'), 'utf8'),
+    readFileSync(join('../.nabs-preview', 'credentials.json'), 'utf8'),
   );
-  if (execution) {
-    const config = JSON.parse(
-      readFileSync(join(identity, 'demo-oidc.json'), 'utf8'),
-    );
-    // Vite still serves the Angular UI; only the public local realm
-    // metadata comes from the disposable directory.
-    await page.route('**/demo-oidc.json', (route) =>
-      route.fulfill({ json: config }),
-    );
-  }
   const stages: string[] = [];
   function record(request: Request, result: number | 'failed') {
     const path = new URL(request.url()).pathname;
@@ -83,9 +60,7 @@ async function login(
     await page.goto('/local-access');
     await fillKeycloakLogin(
       page,
-      execution
-        ? 'https://127.0.0.1:19443/realms/nabs-execution'
-        : 'https://127.0.0.1:9443/realms/nabs-preview',
+      'https://127.0.0.1:9443/realms/nabs-preview',
       user,
       passwords[user],
     );
@@ -185,7 +160,7 @@ test('real OIDC: the workspace goal reads an article with assistance off', async
   page,
 }) => {
   test.skip(
-    process.env.NABS_REAL_OIDC_E2E !== '1' || execution,
+    process.env.NABS_REAL_OIDC_E2E !== '1',
     'Requires the standard Keycloak preview stack',
   );
   const intentRequests: string[] = [];
@@ -277,26 +252,8 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     'Requires the dedicated Keycloak preview stack',
   );
   const issuance = process.env.NABS_PURCHASE_ISSUANCE_E2E === '1';
-  const receiptProbe = process.env.NABS_RECEIVING_OWNER_E2E === '1';
-  const receiptBrowser = process.env.NABS_RECEIVING_BROWSER_E2E === '1';
-  if ((receiptProbe || receiptBrowser) && !issuance)
-    throw new Error('Receiving proof needs the issued NovaMotion order');
-  if (receiptProbe && receiptBrowser)
-    throw new Error(
-      'The two receiving proofs require separate fresh warehouses',
-    );
   if (process.env.NABS_BUDGET_APPROVAL_E2E === '1') {
-    test.setTimeout(
-      execution
-        ? 420000
-        : receiptBrowser
-          ? 210000
-          : receiptProbe
-            ? 150000
-            : issuance
-              ? 100000
-              : 70000,
-    );
+    test.setTimeout(issuance ? 100000 : 70000);
   }
   await login(page, 'production');
   const modules = page.getByRole('navigation', { name: 'Modules' });
@@ -310,11 +267,6 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     .selectOption({ label: 'CUS-ATLAS · Atlas Handling Technologies GmbH' });
   await expect(page.getByRole('option', { name: /NM-1000/ })).toHaveCount(1);
   await page.getByLabel('Pieces', { exact: true }).fill('10');
-  if (execution) {
-    const terms = page.getByTestId('sales-ship-complete');
-    await expect(terms).not.toBeChecked();
-    await terms.check();
-  }
   const saved = page.waitForResponse(
     (response) =>
       response.url().endsWith('/v1/sales/orders') &&
@@ -324,15 +276,6 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   const draft = await saved;
   expect(draft.status()).toBe(201);
   const { id, line } = await draft.json();
-  if (execution) {
-    expect(line).toMatchObject({
-      sku: 'NM-1000',
-      product_revision: 'A',
-      pieces: '10',
-      unit_price: '2490.00',
-      shipment_terms: 'ship-complete',
-    });
-  }
   await expect(page.getByText('Draft saved: EUR 24,900.00')).toBeVisible();
   const orderPath = `/v1/sales/orders/${id}`;
   const directoryPath = `/v1/sales/order-directory?limit=25&order_id=${id}`;
@@ -395,11 +338,6 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     .filter({ hasText: 'Atlas Handling Technologies GmbH' })
     .filter({ hasText: 'NM-1000' })
     .filter({ hasText: 'EUR 24,900.00' });
-  if (execution)
-    expect(await confirmation.json()).toMatchObject({
-      line: { id: line.id, shipment_terms: 'ship-complete' },
-      total: '24900.00',
-    });
   await expect(
     match.getByRole('cell', { name: 'Confirmed', exact: true }),
   ).toBeVisible();
@@ -841,30 +779,5 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
         page.off('request', recordBatch);
       }
     });
-    if (receiptProbe) {
-      await test.step('Verify both receipt owners with real OIDC, a lost reply and a new session', () =>
-        verifyReceiptOwners(browser, login, batch));
-    }
-    if (receiptBrowser) {
-      const walkthrough = execution
-        ? executionWalkthrough(browser, login, origin, id, line.id)
-        : undefined;
-      await test.step('Receive all issued material through the browser, including recovery after a lost reply', () =>
-        verifyReceiptBrowser(browser, login, number, {
-          baseURL: origin,
-          afterPartial: walkthrough?.afterPartialReceipt,
-          splitRails: execution,
-        }));
-      if (walkthrough) {
-        await test.step(
-          'Release and complete three exact runs through distinct actors',
-          walkthrough.manufacture,
-        );
-        await test.step(
-          'Reject partial dispatch, ship all ten and reopen the committed posting',
-          walkthrough.dispatch,
-        );
-      }
-    }
   }
 });
