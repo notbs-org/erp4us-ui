@@ -9,6 +9,7 @@ import { WorkspaceTasks } from './workspace-tasks';
 import { WorkspaceRecords } from './workspace-records';
 import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
+import { DocumentTitle } from './document-title';
 import { SearchCenter } from './search-center';
 import { Feedback, PageHeading } from './ui';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -234,6 +235,11 @@ import { recordReturnTarget } from './record-links';
 })
 export class Workspace {
   readonly t = inject(Preferences).t;
+  // The start page has no page header; it names the tab itself.
+  private readonly tabTitle = inject(DocumentTitle).page({
+    title: computed(() => this.t()('workspace')),
+    parent: signal(undefined),
+  });
   protected readonly api = inject(ArticleApi);
   protected readonly search = inject(SearchCenter);
   protected readonly records = inject(WorkspaceRecords);

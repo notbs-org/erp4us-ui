@@ -15,20 +15,14 @@
 <header class="topbar">
   <div class="workspace-start">
     <a class="brand" routerLink="/" aria-label="NABS" title="NABS">
-      <img
-        class="on-light"
-        src="/brand/symbol.svg"
-        alt=""
-        width="34"
-        height="34"
-      />
-      <img
-        class="on-dark"
-        src="/brand/symbol-dark.svg"
-        alt=""
-        width="34"
-        height="34"
-      />
+      <picture class="on-light">
+        <source media="(max-width: 1080px)" srcset="/brand/symbol.svg" />
+        <img src="/brand/horizontal-light.svg" alt="" />
+      </picture>
+      <picture class="on-dark">
+        <source media="(max-width: 1080px)" srcset="/brand/symbol-dark.svg" />
+        <img src="/brand/horizontal-dark.svg" alt="" />
+      </picture>
     </a>
     <span class="organization">
       <svg lucideBuilding2 aria-hidden="true"></svg>
