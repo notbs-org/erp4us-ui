@@ -212,6 +212,16 @@ test('fixture: the order board shows the owner columns and opens the order file'
   await main.getByRole('button', { name: '1 blocked' }).click();
   await expect(columnsList.getByRole('link')).toHaveCount(2);
 
+  // "Held up by" keeps the orders that area has to act on.
+  const heldUpBy = main.getByLabel('Held up by');
+  await heldUpBy.selectOption('purchasing');
+  await expect(columnsList.getByRole('link')).toHaveCount(1);
+  await expect(main).toContainText('1 orders');
+  await heldUpBy.selectOption('sales');
+  await expect(columnsList.getByRole('link')).toHaveCount(0);
+  await heldUpBy.selectOption('all');
+  await expect(columnsList.getByRole('link')).toHaveCount(2);
+
   await main.getByRole('button', { name: 'List' }).click();
   const table = main.getByRole('table', { name: 'Order flow' });
   await expect(table.getByRole('row', { name: /SO-00000013/ })).toContainText(

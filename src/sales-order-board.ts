@@ -7,7 +7,7 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { RecordBoard, type BoardView } from './record-board';
-import { readBoard, type Board } from './record-file-api';
+import { readBoard, type Board, type RecordStage } from './record-file-api';
 import { recordTitle } from './record-texts';
 import { recordScopeQuery } from './record-links';
 import {
@@ -18,6 +18,31 @@ import {
 import { Feedback, PageHeading } from './ui';
 
 type Due = 'all' | 'today' | 'week' | 'month';
+type Area = 'all' | 'sales' | 'purchasing' | 'warehouse' | 'finance';
+
+/** Who has to act on an order that is at risk or blocked, from the reasons
+ * Sales gives: supply reasons are Purchasing's, a late order in the shipment
+ * stage is the warehouse's, an overdue invoice is Finance's, any other late
+ * order Sales'. */
+export function heldUpBy(item: RecordStage): ReadonlySet<Area> {
+  const areas = new Set<Area>();
+  for (const reason of item.reasons) {
+    switch (reason.key) {
+      case 'sales-order.reason.missing-parts':
+      case 'sales-order.reason.purchase-overdue':
+      case 'sales-order.reason.supply-after-due':
+        areas.add('purchasing');
+        break;
+      case 'sales-order.reason.late':
+        areas.add(item.stage === 'shipment' ? 'warehouse' : 'sales');
+        break;
+      case 'sales-order.reason.invoice-overdue':
+        areas.add('finance');
+        break;
+    }
+  }
+  return areas;
+}
 const dueDays: Record<Exclude<Due, 'all'>, number> = {
   today: 0,
   week: 7,
@@ -89,6 +114,22 @@ const dueDays: Record<Exclude<Due, 'all'>, number> = {
               </option>
             }
           </hlm-native-select>
+          <label hlmLabel for="order-board-area">{{
+            t()('orderFlowHeldUpBy')
+          }}</label>
+          <hlm-native-select
+            selectId="order-board-area"
+            size="sm"
+            class="min-w-40"
+            [value]="area()"
+            (valueChange)="area.set($any($event) ?? 'all')"
+          >
+            @for (option of areaOptions; track option.value) {
+              <option hlmNativeSelectOption [value]="option.value">
+                {{ t()(option.label) }}
+              </option>
+            }
+          </hlm-native-select>
         </div>
       </erp-board>
     }
@@ -102,6 +143,23 @@ export class SalesOrderBoard {
   protected readonly crumbs = [];
   protected readonly view = signal<BoardView>('board');
   protected readonly due = signal<Due>('all');
+  protected readonly area = signal<Area>('all');
+  protected readonly areaOptions: { value: Area; label: Message }[] = [
+    { value: 'all', label: 'orderFlowHeldUpByAll' },
+    { value: 'sales', label: 'orderFlowAreaSales' },
+    { value: 'purchasing', label: 'orderFlowAreaPurchasing' },
+    { value: 'warehouse', label: 'orderFlowAreaWarehouse' },
+    { value: 'finance', label: 'orderFlowAreaFinance' },
+  ];
+  /** The orders the area filter keeps. */
+  private readonly items = computed(() => {
+    const state = this.read();
+    if (typeof state !== 'object') return [];
+    const area = this.area();
+    return area === 'all'
+      ? state.items
+      : state.items.filter((item) => heldUpBy(item).has(area));
+  });
   protected readonly dueOptions: { value: Due; label: Message }[] = [
     { value: 'all', label: 'salesOrderBoardDueAll' },
     { value: 'today', label: 'salesOrderBoardDueToday' },
@@ -129,19 +187,23 @@ export class SalesOrderBoard {
     return typeof state === 'object'
       ? this.t()('salesOrderBoardCount').replace(
           '{count}',
-          String(state.items.length),
+          String(this.items().length),
         )
       : undefined;
   });
   protected readonly columns = computed(() => {
     const state = this.read();
     const locale = this.preferences.locale();
+    const items = this.items();
+    const filtered = this.area() !== 'all';
     return typeof state === 'object'
       ? state.columns.map((column) => ({
           id: column.id,
           label: recordTitle(locale, { ...column, params: {} }),
           icon: salesStageIcon(column.id),
-          count: column.count,
+          count: filtered
+            ? items.filter((item) => item.stage === column.id).length
+            : column.count,
         }))
       : [];
   });
@@ -151,7 +213,7 @@ export class SalesOrderBoard {
     const t = this.t();
     const scope = this.scope();
     return typeof state === 'object'
-      ? state.items.map((item) => salesOrderCard(item, locale, t, scope))
+      ? this.items().map((item) => salesOrderCard(item, locale, t, scope))
       : [];
   });
 
