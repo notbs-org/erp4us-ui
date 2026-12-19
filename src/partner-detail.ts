@@ -169,8 +169,6 @@ function sameProfile(
                   {{ t()('partnerNoRole') }}
                 }
               </dd>
-              <dt>{{ t()('revision') }}</dt>
-              <dd>{{ row.revision }}</dd>
             </dl>
             @if (confirmRole(); as role) {
               <div class="confirm" role="group" aria-labelledby="role-confirm">

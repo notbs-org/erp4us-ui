@@ -94,7 +94,7 @@ import { Feedback, StatusLabel } from './ui';
                 >{{ t()('orderPurchaseListOpenSalesOrder') }}</a
               >
             } @else {
-              <code>{{ order.salesOrderId }}</code>
+              {{ t()('orderPurchaseListForSalesOrder') }}
             }
           </ng-template>
         </erp-record-list>

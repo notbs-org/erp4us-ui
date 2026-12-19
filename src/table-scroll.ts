@@ -13,8 +13,10 @@ import { Preferences } from './preferences';
 @Component({
   selector: 'erp-table-scroll',
   template: `
+    <!-- Screen readers name the scrolling region with it; sighted people see
+         the scroll bar and need no extra line above the table. -->
     @if (horizontal()) {
-      <p class="scroll-hint" [id]="labelledBy() + '-scroll-hint'">
+      <p class="sr-only" [id]="labelledBy() + '-scroll-hint'">
         {{ t()('tableScrollHint') }}
       </p>
     }
@@ -49,13 +51,6 @@ import { Preferences } from './preferences';
     }
     .scrollport:focus-visible {
       outline-offset: calc(-1 * var(--focus-width));
-    }
-    .scroll-hint {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      margin-block-end: var(--space-2);
-      font-size: 0.85rem;
     }
   `,
 })

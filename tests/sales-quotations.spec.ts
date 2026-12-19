@@ -1292,15 +1292,17 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   // No conversion is recorded: the order stage is neither a link nor done.
   await expect(flow.getByRole('link', { name: /Order/ })).toHaveCount(0);
   await expect(flow.getByText('Order', { exact: true })).toBeVisible();
-  await expect(flow).toContainText('not available for this record');
+  // The order is still ahead: no placeholder says it is unavailable.
+  await expect(flow).not.toContainText('does not apply');
 
   const tasks = main.getByRole('navigation', { name: 'Tasks' });
   await expect(tasks.getByRole('listitem')).toHaveText([
     /Draft\s*Done/,
     /Issue\s*Done/,
     /Customer decision\s*Open/,
-    /Order draft\s*Not available/,
+    /Order draft/,
   ]);
+  await expect(tasks).not.toContainText('Does not apply');
   await expect(tasks.getByRole('link', { name: 'Order draft' })).toHaveCount(0);
   // The current step carries its commands and done steps say when.
   await expect(tasks.locator('[aria-current="step"]')).toHaveText(

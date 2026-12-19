@@ -5,8 +5,7 @@ export const orderShippingEn = {
   orderShippingNotShipped: 'Not shipped',
   orderShippingPartlyShipped: 'Partly shipped',
   orderShippingShipped: 'Shipped',
-  orderShippingNoFulfillment:
-    'Sales reports no shipped quantities for this order yet.',
+  orderShippingNoFulfillment: 'Nothing has shipped for this order yet.',
   orderShippingLine: 'Line',
   orderShippingOrdered: 'Ordered',
   orderShippingDone: 'Shipped',
@@ -42,9 +41,9 @@ export const orderShippingEn = {
     'Enter whole pieces from 0 up to the ready quantity, and at least one piece in total.',
   orderShippingConfirm: 'Ship now ({count} EA)',
   orderShippingCancel: 'Close',
-  orderShippingSending: 'Inventory is recording the shipment…',
+  orderShippingSending: 'Recording the shipment…',
   orderShippingRecorded:
-    'Inventory recorded delivery note {note}. Sales shows it shortly.',
+    'Delivery note {note} recorded. It shows on the order shortly.',
   orderShippingReadDenied: 'You may not read the reserved stock of this order.',
   orderShippingReadMissing: 'Inventory has no open lines of this order.',
   orderShippingReadUnavailable:
@@ -76,8 +75,7 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingNotShipped: 'Nicht versandt',
   orderShippingPartlyShipped: 'Teilweise versandt',
   orderShippingShipped: 'Versandt',
-  orderShippingNoFulfillment:
-    'Sales meldet für diesen Auftrag noch keine versandten Mengen.',
+  orderShippingNoFulfillment: 'Für diesen Auftrag ist noch nichts versandt.',
   orderShippingLine: 'Position',
   orderShippingOrdered: 'Bestellt',
   orderShippingDone: 'Versandt',
@@ -115,9 +113,9 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
     'Gib ganze Stück von 0 bis zur versandbereiten Menge ein, insgesamt mindestens ein Stück.',
   orderShippingConfirm: 'Jetzt versenden ({count} EA)',
   orderShippingCancel: 'Schließen',
-  orderShippingSending: 'Inventory erfasst die Sendung …',
+  orderShippingSending: 'Sendung wird erfasst …',
   orderShippingRecorded:
-    'Inventory hat Lieferschein {note} erfasst. Sales zeigt ihn in Kürze.',
+    'Lieferschein {note} erfasst. Er erscheint gleich am Auftrag.',
   orderShippingReadDenied:
     'Du darfst den reservierten Bestand dieses Auftrags nicht lesen.',
   orderShippingReadMissing:

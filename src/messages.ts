@@ -1392,10 +1392,6 @@ const en = {
   glossary: 'Glossary',
   skuMeaning: 'Your internal number for this article.',
   skuExample: 'Example: BOLT-08.',
-  articleIdMeaning:
-    'Master Data assigns this technical ID (UUID). It is separate from the article no. you enter when registering an article.',
-  articleIdExample:
-    'Copy the article ID from the details page to retrieve the same record later.',
   stockUnitMeaning:
     'The stock unit is the base unit for expressing stock quantities. Article unit settings, where enabled, define the unit and increment; saving those settings does not post inventory.',
   stockUnitExample: 'Example: EA for individual pieces.',
@@ -1468,7 +1464,8 @@ const en = {
   busy: 'Request in progress …',
   tokenMissing: 'Sign in to continue.',
   invalid: 'Check the article no. and name.',
-  invalidId: 'Enter a valid article ID (UUID).',
+  invalidId:
+    'This link does not lead to a record. Open the record from its list.',
   duplicate: 'This article no. already exists. Please change the article no.',
   denied: 'Access denied in this company and organization.',
   missing: 'No article found with this ID.',
@@ -2840,10 +2837,6 @@ const de: typeof en = {
   glossary: 'Glossar',
   skuMeaning: 'Ihre interne Nummer für diesen Artikel.',
   skuExample: 'Beispiel: BOLT-08.',
-  articleIdMeaning:
-    'Die Stammdaten vergeben diese technische ID (UUID). Sie ist von der Artikelnummer getrennt, die du beim Anlegen eingibst.',
-  articleIdExample:
-    'Kopiere die Artikel-ID aus den Artikeldetails, um denselben Datensatz später abzurufen.',
   stockUnitMeaning:
     'Die Bestandseinheit ist die Basiseinheit für Bestandsmengen. Wenn die Artikeleinheiten aktiviert sind, legst du dort die Einheit und Schrittweite fest. Das Speichern dieser Einstellungen bucht keinen Bestand.',
   stockUnitExample: 'Beispiel: EA für einzelne Stücke.',
@@ -2917,7 +2910,8 @@ const de: typeof en = {
   busy: 'Anfrage läuft …',
   tokenMissing: 'Melde dich an, um fortzufahren.',
   invalid: 'Bitte Artikelnummer und Bezeichnung prüfen.',
-  invalidId: 'Bitte eine gültige Artikel-ID (UUID) eingeben.',
+  invalidId:
+    'Dieser Link führt zu keinem Datensatz. Öffne den Datensatz aus seiner Liste.',
   duplicate:
     'Diese Artikelnummer ist bereits vergeben. Bitte ändere die Artikelnummer.',
   denied: 'Zugriff in diesem Mandanten und dieser Organisation verweigert.',

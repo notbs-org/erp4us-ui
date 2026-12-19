@@ -82,7 +82,8 @@ const lineForm = (line?: QuotationLine): LineForm =>
       line ? `${line.sku}@${line.product_revision ?? ''}` : '',
       { nonNullable: true, validators: Validators.required },
     ),
-    pieces: new FormControl(line?.pieces ?? '', {
+    // One piece is the usual start; the person changes it when needed.
+    pieces: new FormControl(line?.pieces ?? '1', {
       nonNullable: true,
       validators: Validators.required,
     }),

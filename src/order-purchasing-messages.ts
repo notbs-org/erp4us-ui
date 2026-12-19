@@ -9,6 +9,7 @@ export const orderPurchasingEn = {
   orderPurchaseListSupplier: 'Supplier',
   orderPurchaseListSalesOrder: 'Bought for',
   orderPurchaseListForStock: 'For stock',
+  orderPurchaseListForSalesOrder: 'For a sales order',
   orderPurchaseListOpenSalesOrder: 'Open Sales order',
   orderPurchasing: 'What is missing',
   orderPurchasingPart: 'Part',
@@ -42,7 +43,7 @@ export const orderPurchasingEn = {
   orderPurchasingNet: 'Net',
   orderPurchasingTotal: 'Total',
   orderPurchasingUnresolved: 'Parts that cannot be proposed',
-  orderPurchasingReason_unknown_article: 'No article in Master Data',
+  orderPurchasingReason_unknown_article: 'No article in master data',
   orderPurchasingReason_no_preferred_supplier:
     'No preferred supplier on the article',
   orderPurchasingReason_supplier_unavailable:
@@ -71,7 +72,7 @@ export const orderPurchasingEn = {
   orderPurchasingIssue: 'Issue',
   orderPurchasingIssueConfirm: 'Issue this purchase order',
   orderPurchasingIssueHelp:
-    'Procurement assigns the purchase order number and sets the expected date from today plus the longest lead time. Nothing is sent to the supplier.',
+    'The purchase order gets its number, and the expected date is today plus the longest lead time. Nothing is sent to the supplier.',
   orderPurchasingCancel: 'Cancel',
   orderPurchasingCancelConfirm: 'Cancel this purchase order',
   orderPurchasingCancelReason: 'Reason',
@@ -177,6 +178,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchaseListSupplier: 'Lieferant',
     orderPurchaseListSalesOrder: 'Bestellt für',
     orderPurchaseListForStock: 'Für das Lager',
+    orderPurchaseListForSalesOrder: 'Für einen Kundenauftrag',
     orderPurchaseListOpenSalesOrder: 'Kundenauftrag öffnen',
     orderPurchasing: 'Was fehlt',
     orderPurchasingPart: 'Teil',
@@ -210,7 +212,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingNet: 'Netto',
     orderPurchasingTotal: 'Summe',
     orderPurchasingUnresolved: 'Teile ohne Vorschlag',
-    orderPurchasingReason_unknown_article: 'Kein Artikel in Master Data',
+    orderPurchasingReason_unknown_article: 'Kein Artikel in den Stammdaten',
     orderPurchasingReason_no_preferred_supplier:
       'Kein bevorzugter Lieferant am Artikel',
     orderPurchasingReason_supplier_unavailable:
@@ -239,7 +241,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingIssue: 'Auslösen',
     orderPurchasingIssueConfirm: 'Diese Bestellung auslösen',
     orderPurchasingIssueHelp:
-      'Procurement vergibt die Bestellnummer und setzt den Liefertermin auf heute plus die längste Lieferzeit. An den Lieferanten wird nichts gesendet.',
+      'Die Bestellung erhält ihre Nummer, der Liefertermin ist heute plus die längste Lieferzeit. An den Lieferanten wird nichts gesendet.',
     orderPurchasingCancel: 'Stornieren',
     orderPurchasingCancelConfirm: 'Diese Bestellung stornieren',
     orderPurchasingCancelReason: 'Grund',

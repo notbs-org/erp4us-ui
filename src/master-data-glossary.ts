@@ -5,11 +5,6 @@ import { Preferences } from './preferences';
 
 const terms = {
   sku: { label: 'sku', meaning: 'skuMeaning', example: 'skuExample' },
-  articleId: {
-    label: 'id',
-    meaning: 'articleIdMeaning',
-    example: 'articleIdExample',
-  },
   stockUnit: {
     label: 'articleStockUnit',
     meaning: 'stockUnitMeaning',
@@ -253,9 +248,7 @@ export class MasterDataGlossary {
     <p>{{ t()('partnerGuideBrowse') }}</p>
     <p>{{ t()('partnerGuideSearchLimit') }}</p>
     <p>{{ t()('partnerGuideReturn') }}</p>
-    <erp-master-data-glossary
-      [entries]="['partnerRole', 'paymentDays', 'revision']"
-    />
+    <erp-master-data-glossary [entries]="['partnerRole', 'paymentDays']" />
   `,
 })
 export class PartnerGuide {

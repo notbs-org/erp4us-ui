@@ -817,6 +817,9 @@ test('fixture: invoice answers open the invoices, download export files and star
   await expect(overdue.locator('tbody tr').last()).toContainText(
     'Supplier invoice',
   );
+  // The invoices are named by number; their technical IDs stay hidden.
+  await expect(overdue).not.toContainText('Invoice ID');
+  await expect(overdue).not.toContainText(invoiceIds[0]);
   await expect(
     panel.getByRole('link', { name: 'INV-00000011' }),
   ).toHaveAttribute('href', `/sales/invoices/${invoiceIds[0]}?${scoped}`);

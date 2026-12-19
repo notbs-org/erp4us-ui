@@ -145,7 +145,6 @@ export const supplierInvoiceEn = {
   siMissing: 'No supplier invoice with this ID in this organization.',
   siUnavailableOne: 'The supplier invoice could not be read.',
   siRetryOne: 'Read the invoice again',
-  siId: 'Invoice ID',
   attentionSupplierInvoicesToCheck: 'Supplier invoices to check',
   attentionSupplierInvoiceExceptions: 'Supplier invoices with deviations',
   attentionSupplierInvoicesOverdue: 'Approved supplier invoices overdue',
@@ -340,7 +339,6 @@ export const supplierInvoiceDe: Record<keyof typeof supplierInvoiceEn, string> =
       'Keine Lieferantenrechnung mit dieser ID in dieser Organisation.',
     siUnavailableOne: 'Die Lieferantenrechnung konnte nicht gelesen werden.',
     siRetryOne: 'Rechnung erneut lesen',
-    siId: 'Rechnungs-ID',
     attentionSupplierInvoicesToCheck: 'Lieferantenrechnungen zu prüfen',
     attentionSupplierInvoiceExceptions:
       'Lieferantenrechnungen mit Abweichungen',

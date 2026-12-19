@@ -603,12 +603,6 @@ type ReadResult =
             [delivery]="lineDelivery(saved, lineId)"
           />
         }
-        <details class="record-provenance">
-          <summary>{{ t()('salesOrderId') }}</summary>
-          <p>
-            <code>{{ saved.id }}</code>
-          </p>
-        </details>
         <erp-mail-conversation
           id="sales-order-mail"
           sectionId="sales-order-mail"
@@ -643,12 +637,6 @@ type ReadResult =
           </ul>
         </erp-section>
       }
-      <details class="record-provenance">
-        <summary>{{ t()('salesOrderId') }}</summary>
-        <p>
-          {{ saved.customer.code }} · <code>{{ saved.id }}</code>
-        </p>
-      </details>
     }
   `,
 })
@@ -1047,7 +1035,9 @@ export class SalesOrderDetail {
           ? 'done'
           : status === 'confirmed'
             ? 'open'
-            : 'unavailable',
+            : status === 'cancelled'
+              ? 'unavailable'
+              : undefined,
       });
     if (this.canReadDocuments())
       tasks.push({
@@ -1077,7 +1067,7 @@ export class SalesOrderDetail {
           !this.reservationTarget() && this.lineLinks()?.reservation
             ? 'sales-order-line-items'
             : undefined,
-        state: status === 'confirmed' ? undefined : 'unavailable',
+        state: status === 'cancelled' ? 'unavailable' : undefined,
       },
       {
         id: 'shipment',
@@ -1091,9 +1081,9 @@ export class SalesOrderDetail {
             ? 'done'
             : shipped === 'partly_shipped'
               ? 'open'
-              : status === 'confirmed'
-                ? undefined
-                : 'unavailable',
+              : status === 'cancelled'
+                ? 'unavailable'
+                : undefined,
       },
       ...this.remainderTask(shipped),
       ...this.invoiceTask(),

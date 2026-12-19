@@ -516,11 +516,9 @@ test('fixture: a saved result opens the exact live status through history and si
   await expect(
     main.getByRole('heading', { name: 'Status: Draft' }),
   ).toBeVisible();
-  const technical = main.getByText('Technical order ID', { exact: true });
-  const id = main.getByText(writes[0], { exact: true });
-  await expect(id).toBeHidden();
-  await technical.press('Enter');
-  await expect(id).toBeVisible();
+  // The order is named by its number; the technical ID stays in the link.
+  await expect(main).not.toContainText('Technical order ID');
+  await expect(main).not.toContainText(writes[0]);
   await expect(main).toContainText('EUR 2,490.00');
   await expect(
     main.getByRole('button', { name: /Confirm order|Save draft/ }),

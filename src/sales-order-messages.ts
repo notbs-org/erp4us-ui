@@ -11,15 +11,15 @@ export const salesOrderEn = {
   salesCancelledAt: 'Cancelled on',
   salesOrderOpenPdf: 'Open order confirmation',
   salesOrderPdfDraft:
-    'Sales provides the order confirmation once the order is confirmed.',
+    'The order confirmation is ready once the order is confirmed.',
   salesOrderPdfUnavailable: 'The order confirmation could not be read.',
   salesOrderChange: 'Change order',
   salesOrderChangeHelp:
-    'Change the requested delivery date, the quantities or remove lines. Prices and discounts stay; Sales computes the totals again. Confirmed orders change only until something ships.',
+    'Change the requested delivery date, the quantities or remove lines. Prices and discounts stay; the totals are computed again. Confirmed orders change only until something ships.',
   salesOrderRemoveLine: 'Remove line',
   salesOrderNewLine: 'New line',
   salesOrderNewLineHelp:
-    'Without a price, Sales prices a new line from the catalog when it saves the change. Review the line and total after saving.',
+    'Without a price, a new line is priced from the catalog when you save. Review the line and total after saving.',
   salesOrderNewLineInvalid:
     'Choose an article for every new line, with whole pieces from 1 to 1000 and a valid price and discount.',
   salesOrderSaveChange: 'Save change',
@@ -28,7 +28,7 @@ export const salesOrderEn = {
   salesOrderChangeNothing: 'Nothing changed yet.',
   salesOrderCancel: 'Cancel order',
   salesOrderCancelHelp:
-    'Sales cancels the order with your reason. A cancelled order takes no further changes; Inventory releases its reservations.',
+    'The order is cancelled with your reason. A cancelled order takes no further changes, and its reservations are released.',
   salesOrderConfirmCancel: 'Cancel this order',
   salesOrderCancelReasonRequired: 'Enter a reason of at most 500 characters.',
   salesOrderCommandDenied:
@@ -53,16 +53,16 @@ export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
   salesCancelledAt: 'Storniert am',
   salesOrderOpenPdf: 'Auftragsbestätigung öffnen',
   salesOrderPdfDraft:
-    'Sales stellt die Auftragsbestätigung bereit, sobald der Auftrag bestätigt ist.',
+    'Die Auftragsbestätigung gibt es, sobald der Auftrag bestätigt ist.',
   salesOrderPdfUnavailable:
     'Die Auftragsbestätigung konnte nicht gelesen werden.',
   salesOrderChange: 'Auftrag ändern',
   salesOrderChangeHelp:
-    'Ändere den gewünschten Liefertermin oder die Mengen, oder entferne Positionen. Preise und Rabatte bleiben; Sales berechnet die Summen neu. Bestätigte Aufträge lassen sich nur ändern, solange nichts versendet ist.',
+    'Ändere den gewünschten Liefertermin oder die Mengen, oder entferne Positionen. Preise und Rabatte bleiben; die Summen werden neu berechnet. Bestätigte Aufträge lassen sich nur ändern, solange nichts versendet ist.',
   salesOrderRemoveLine: 'Position entfernen',
   salesOrderNewLine: 'Neue Position',
   salesOrderNewLineHelp:
-    'Ohne Preis bepreist Sales eine neue Position beim Speichern aus dem Katalog. Prüfe Position und Summe nach dem Speichern.',
+    'Ohne Preis wird eine neue Position beim Speichern aus dem Katalog bepreist. Prüfe Position und Summe nach dem Speichern.',
   salesOrderNewLineInvalid:
     'Wähle für jede neue Position einen Artikel, ganze Stück von 1 bis 1000 sowie einen gültigen Preis und Rabatt.',
   salesOrderSaveChange: 'Änderung speichern',
@@ -71,7 +71,7 @@ export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
   salesOrderChangeNothing: 'Noch nichts geändert.',
   salesOrderCancel: 'Auftrag stornieren',
   salesOrderCancelHelp:
-    'Sales storniert den Auftrag mit deinem Grund. Ein stornierter Auftrag nimmt keine Änderungen mehr an; Inventory gibt seine Reservierungen frei.',
+    'Der Auftrag wird mit deinem Grund storniert. Ein stornierter Auftrag nimmt keine Änderungen mehr an; seine Reservierungen werden freigegeben.',
   salesOrderConfirmCancel: 'Diesen Auftrag stornieren',
   salesOrderCancelReasonRequired:
     'Gib einen Grund mit höchstens 500 Zeichen ein.',

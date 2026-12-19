@@ -454,27 +454,6 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           />
         }
 
-        <details class="text-sm [overflow-wrap:anywhere]">
-          <summary class="w-fit cursor-pointer text-muted-foreground">
-            {{ t()('technicalIds') }}
-          </summary>
-          <dl
-            class="mt-2 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-1 [&_dt]:text-muted-foreground"
-          >
-            <dt>{{ t()('quotationId') }}</dt>
-            <dd>
-              <code>{{ saved.id }}</code>
-            </dd>
-            <dt>{{ t()('quotationRevision') }}</dt>
-            <dd>{{ saved.revision }}</dd>
-            <dt>{{ t()('quotationUpdated') }}</dt>
-            <dd>
-              <time [attr.datetime]="saved.updatedAt">{{
-                format().instant(saved.updatedAt)
-              }}</time>
-            </dd>
-          </dl>
-        </details>
         <erp-mail-conversation
           id="quotation-mail"
           sectionId="quotation-mail"
@@ -645,7 +624,13 @@ export class SalesQuotationDetail {
           order && scope && this.canReadOrders()
             ? { route: [salesOrdersRoute, order.orderId], queryParams: scope }
             : null,
-        state: order ? 'current' : saved ? 'unavailable' : undefined,
+        // Until the customer has declined or the quotation has expired,
+        // the order is simply still ahead.
+        state: order
+          ? 'current'
+          : saved?.status === 'declined' || saved?.status === 'expired'
+            ? 'unavailable'
+            : undefined,
       },
     });
   });
@@ -698,7 +683,7 @@ export class SalesQuotationDetail {
             ? 'open'
             : saved.status === 'expired'
               ? 'blocked'
-              : 'unavailable',
+              : undefined,
         actions: offer('accept', 'decline'),
         done: decision && {
           at: decision.decidedAt,
@@ -721,7 +706,9 @@ export class SalesQuotationDetail {
           ? 'done'
           : saved.status === 'accepted'
             ? 'open'
-            : 'unavailable',
+            : saved.status === 'declined' || saved.status === 'expired'
+              ? 'unavailable'
+              : undefined,
         actions: offer('convert'),
         done: saved.conversion && {
           at: saved.conversion.convertedAt,

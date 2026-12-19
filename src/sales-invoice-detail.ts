@@ -437,12 +437,6 @@ const today = () => new Date().toISOString().slice(0, 10);
           [reference]="{ kind: 'sales-invoice', id: saved.id }"
           [partnerId]="saved.customer.id"
         />
-        <details class="record-provenance">
-          <summary>{{ t()('invoiceId') }}</summary>
-          <p>
-            <code>{{ saved.id }}</code>
-          </p>
-        </details>
       </erp-record-layout>
     }
   `,

@@ -465,13 +465,9 @@ test('Products search uses the exact name in the selected scope', async ({
 
   await link.press('Enter');
   await expect(page).toHaveURL(detailUrl);
-  await expect(page.getByRole('main')).toContainText(
-    'Master Data assigns this technical ID (UUID)',
-  );
+  await expect(page.getByRole('main')).not.toContainText(first.id);
   await help.press('Enter');
-  await expect(guide).toContainText(
-    'Copy the article ID from the details page',
-  );
+  await expect(guide).not.toContainText('article ID');
   await expect(guide).toContainText('The purchasing unit');
   // The detail and its commercial section each read the article once.
   await expect.poll(() => detailReads).toBe(2);

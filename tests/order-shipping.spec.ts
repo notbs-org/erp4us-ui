@@ -472,9 +472,7 @@ test('fixture: a shipment sends the confirmed quantities, repeats the same comma
     }),
   );
   await panel.getByRole('button', { name: 'Ship now (1 EA)' }).click();
-  await expect(section).toContainText(
-    'Inventory recorded delivery note DN-00000008.',
-  );
+  await expect(section).toContainText('Delivery note DN-00000008 recorded.');
   await expect(section).toContainText('Versions shipped: v1.3 × 1 EA');
   expect(state.posts[1]).toEqual(state.posts[0]);
   await expect.poll(() => state.orderReads).toBeGreaterThan(readsBefore);
@@ -489,7 +487,7 @@ test('fixture: a refused shipment reads Inventory again and names the reason', a
   await visit(page, detail);
   const section = page.getByRole('region', { name: /^Shipping/ });
   await expect(section).toContainText(
-    'Sales reports no shipped quantities for this order yet.',
+    'Nothing has shipped for this order yet.',
   );
   await section.getByRole('button', { name: 'Ship…' }).click();
   const panel = section.getByRole('group', {
@@ -602,9 +600,7 @@ test('fixture: a serial-numbered line asks one serial number per unit and shows 
     });
   });
   await panel.getByRole('button', { name: 'Ship now (2 EA)' }).click();
-  await expect(section).toContainText(
-    'Inventory recorded delivery note DN-00000009.',
-  );
+  await expect(section).toContainText('Delivery note DN-00000009 recorded.');
   expect(state.posts[1]?.['lines']).toEqual([
     { line_id: lineIds[0], quantity: ea('2'), serial_numbers: ['M-3', 'M-2'] },
   ]);

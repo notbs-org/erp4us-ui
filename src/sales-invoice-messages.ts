@@ -63,7 +63,7 @@ export const salesInvoiceEn = {
   invoiceOpenPdf: 'Open PDF',
   invoiceDownloadXml: 'Download e-invoice (XML)',
   invoicePaymentHelp:
-    'Enter the amount received. A partial payment leaves the rest open. Sales checks the balance again when you confirm.',
+    'Enter the amount received. A partial payment leaves the rest open. The open balance is checked again when you confirm.',
   invoicePaymentConfirm: 'Record this payment',
   invoicePaymentInvalid:
     'Enter an amount above 0 with at most two decimals and no more than the open balance, a date no later than today and a reference.',
@@ -85,13 +85,12 @@ export const salesInvoiceEn = {
   invoiceUnavailable: 'The invoice could not be read.',
   invoicePaymentsUnavailable: 'The payments could not be read.',
   invoiceRetry: 'Read the invoice again',
-  invoiceId: 'Invoice ID',
   stageInvoice: 'Invoice',
   taskInvoice: 'Invoice',
   taskPayment: 'Payment',
   invoiceCreate: 'Create invoice',
   invoiceCreateHelp:
-    'Choose the delivery notes to bill. Sales bills the delivered quantities at the order’s prices and refuses delivery notes that are already billed. When everything is billed, the invoice is the final invoice.',
+    'Choose the delivery notes to bill. The delivered quantities are billed at the order’s prices; delivery notes that are already billed are refused. When everything is billed, the invoice is the final invoice.',
   invoiceChooseNotes: 'Delivery notes to bill',
   invoiceShippedOn: 'shipped {date}',
   invoiceVatRates: 'VAT per line',
@@ -176,7 +175,7 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoiceOpenPdf: 'PDF öffnen',
   invoiceDownloadXml: 'E-Rechnung herunterladen (XML)',
   invoicePaymentHelp:
-    'Gib den erhaltenen Betrag ein. Eine Teilzahlung lässt den Rest offen. Sales prüft den offenen Betrag beim Bestätigen erneut.',
+    'Gib den erhaltenen Betrag ein. Eine Teilzahlung lässt den Rest offen. Der offene Betrag wird beim Bestätigen erneut geprüft.',
   invoicePaymentConfirm: 'Diese Zahlung erfassen',
   invoicePaymentInvalid:
     'Gib einen Betrag über 0 mit höchstens zwei Nachkommastellen und nicht über dem offenen Betrag ein, ein Datum bis heute und einen Verwendungszweck.',
@@ -198,13 +197,12 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoiceUnavailable: 'Die Rechnung konnte nicht gelesen werden.',
   invoicePaymentsUnavailable: 'Die Zahlungen konnten nicht gelesen werden.',
   invoiceRetry: 'Rechnung erneut lesen',
-  invoiceId: 'Rechnungs-ID',
   stageInvoice: 'Rechnung',
   taskInvoice: 'Rechnung',
   taskPayment: 'Zahlungseingang',
   invoiceCreate: 'Rechnung erstellen',
   invoiceCreateHelp:
-    'Wähle die Lieferscheine, die berechnet werden. Sales berechnet die gelieferten Mengen zu den Preisen des Auftrags und lehnt bereits berechnete Lieferscheine ab. Ist danach alles berechnet, ist die Rechnung die Schlussrechnung.',
+    'Wähle die Lieferscheine, die berechnet werden. Die gelieferten Mengen werden zu den Preisen des Auftrags berechnet; bereits berechnete Lieferscheine werden abgelehnt. Ist danach alles berechnet, ist die Rechnung die Schlussrechnung.',
   invoiceChooseNotes: 'Zu berechnende Lieferscheine',
   invoiceShippedOn: 'versendet am {date}',
   invoiceVatRates: 'USt. je Position',

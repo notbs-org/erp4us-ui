@@ -81,7 +81,6 @@ const productsCrumb = [
 
 const productGlossary = [
   'sku',
-  'articleId',
   'stockUnit',
   'purchaseUnit',
   'revision',
@@ -478,13 +477,6 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
               (refreshedArticle)="acceptManagementReadback($event)"
             />
           }
-          <details class="record-provenance">
-            <summary>{{ t()('id') }}</summary>
-            <p>
-              <code>{{ record.id }}</code>
-            </p>
-            <p>{{ t()('articleIdMeaning') }}</p>
-          </details>
         </div>
         @if (
           canReadManagement() && record.id.toLowerCase() === id().toLowerCase()

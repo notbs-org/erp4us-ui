@@ -10,7 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
-import { ArticleApi } from './article-api';
+import { ArticleApi, isArticleId } from './article-api';
 import type { Message } from './messages';
 import {
   downloadExport,
@@ -239,14 +239,27 @@ export function decodeAnswerTable(
     if (cells.includes(undefined)) return 'invalid';
     rows.push(cells as Cell[]);
   }
+  // A column of technical IDs (UUIDs) says nothing to a person: the record
+  // is named by its number in another column and opens from the sources.
+  const technical = columns.flatMap(({ type }, index) =>
+    type === 'id' &&
+    rows.every((row) => {
+      const value = row[index];
+      return !value || (value.kind === 'text' && isArticleId(value.text));
+    })
+      ? [index]
+      : [],
+  );
+  const shown = (_: unknown, index: number) => !technical.includes(index);
   const query = value['query'];
   const text = (entry: unknown) =>
     typeof entry === 'string' && /^[a-z][a-z_-]{0,63}$/.test(entry)
       ? entry
       : null;
+  if (technical.length === columns.length) return null;
   return {
-    columns,
-    rows,
+    columns: columns.filter(shown),
+    rows: rows.map((row) => row.filter(shown)),
     total: value['total'],
     kind: text(value['kind']),
     service: record(query) ? text(query['service']) : null,

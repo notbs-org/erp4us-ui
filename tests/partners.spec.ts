@@ -234,7 +234,7 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
     'same company, organization and role filter',
   );
   await expect(guide).toContainText('a 30-day payment period');
-  await expect(guide).toContainText('Revision 2');
+  await expect(guide).not.toContainText('Revision');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   expect(requests).toEqual([
@@ -494,7 +494,7 @@ test('fixture: record addresses and add a missing role at the reviewed revision'
   await expect(
     main.getByText('The partner changed before this edit could be saved.'),
   ).toBeVisible();
-  await expect(main.locator('dd').nth(2)).toHaveText('3');
+  // The readback's revision is used for the retry below, not shown.
   await more.click();
   await assign.click();
   await main.getByRole('button', { name: 'Add role' }).click();

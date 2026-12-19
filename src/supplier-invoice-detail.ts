@@ -507,12 +507,6 @@ const marks: Record<string, readonly string[]> = {
           [reference]="{ kind: 'supplier-invoice', id: saved.id }"
           [partnerId]="saved.check.purchaseOrder?.supplier?.id ?? null"
         />
-        <details class="record-provenance">
-          <summary>{{ t()('siId') }}</summary>
-          <p>
-            <code>{{ saved.id }}</code>
-          </p>
-        </details>
       </div>
       <hlm-dialog #decisionDialog (closed)="closed()">
         <hlm-dialog-content

@@ -10,7 +10,6 @@ export const quotationEn = {
   salesQuotationsIntro:
     'Prepare an offer for a customer, issue it with a validity date, record the customer’s answer and turn an accepted offer into an order draft.',
   quotation: 'Quotation',
-  quotationId: 'Quotation ID',
   quotationNew: 'New quotation',
   quotationSaveDraft: 'Save quotation draft',
   quotationEdit: 'Edit draft',
@@ -40,7 +39,7 @@ export const quotationEn = {
   quotationDocumentDiscountInput: 'Document discount in % (optional)',
   quotationDiscountHelp: 'From 0 to 100 with at most two decimals.',
   quotationOpenPdf: 'Open PDF',
-  quotationPdfDraft: 'Sales provides the PDF once the quotation is issued.',
+  quotationPdfDraft: 'The PDF is ready once the quotation is issued.',
   quotationPdfUnavailable: 'The quotation PDF could not be read.',
   quotationReadRequired:
     'Reading quotations requires the sales quotation read permission in the selected company.',
@@ -82,14 +81,14 @@ export const quotationEn = {
   quotationStatusAccepted: 'Accepted',
   quotationStatusDeclined: 'Declined',
   quotationStatusExpired: 'Expired',
-  quotationDetailIntro: 'Offer snapshot and lifecycle evidence from Sales.',
+  quotationDetailIntro: 'What was offered and what happened since.',
   quotationNavigation: 'Quotation steps',
   quotationUnavailable: 'This quotation could not be read.',
   quotationMissing: 'Sales has no such quotation in the selected company.',
   quotationDraftNote:
     'A draft has no number and no validity yet. Issuing freezes the offer and assigns both.',
   quotationExpiredNote:
-    'The validity date has passed. Sales no longer accepts a decision for this offer.',
+    'The validity date has passed. A customer decision can no longer be recorded.',
   quotationStale:
     'Sales rejected the step because the quotation changed or is no longer in that state. Read it again before you continue.',
   quotationReload: 'Read current quotation',
@@ -103,7 +102,7 @@ export const quotationEn = {
   quotationValidityInvalid: 'Choose a validity date that is today or later.',
   quotationAccept: 'Record acceptance',
   quotationAcceptNote:
-    'Record that the customer accepted this issued revision. Sales keeps the decision as evidence.',
+    'Record that the customer accepted this issued revision. The decision is kept as evidence.',
   quotationAcceptConfirm: 'Customer accepted',
   quotationDecline: 'Record refusal',
   quotationDeclineNote:
@@ -111,10 +110,8 @@ export const quotationEn = {
   quotationDeclineConfirm: 'Customer declined',
   quotationConvert: 'Create order draft',
   quotationConvertNote:
-    'Sales stores one order draft from the accepted offer. The order still needs its own confirmation.',
+    'Creates one order draft from the accepted offer. The order still needs its own confirmation.',
   quotationConvertConfirm: 'Create the order draft',
-  quotationRevision: 'Revision',
-  quotationUpdated: 'Last changed',
   quotationByYou: 'by you',
   quotationByName: 'by {name}',
   quotationByOtherActor: 'by another user',
@@ -136,7 +133,6 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   salesQuotationsIntro:
     'Ein Angebot für einen Kunden vorbereiten, mit Gültigkeit ausgeben, die Antwort des Kunden festhalten und ein angenommenes Angebot in einen Auftragsentwurf überführen.',
   quotation: 'Angebot',
-  quotationId: 'Angebots-ID',
   quotationNew: 'Neues Angebot',
   quotationSaveDraft: 'Angebotsentwurf speichern',
   quotationEdit: 'Entwurf bearbeiten',
@@ -168,8 +164,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationDocumentDiscountInput: 'Belegrabatt in % (optional)',
   quotationDiscountHelp: 'Von 0 bis 100 mit höchstens zwei Nachkommastellen.',
   quotationOpenPdf: 'PDF öffnen',
-  quotationPdfDraft:
-    'Sales stellt das PDF bereit, sobald das Angebot ausgegeben ist.',
+  quotationPdfDraft: 'Das PDF gibt es, sobald das Angebot ausgegeben ist.',
   quotationPdfUnavailable: 'Das Angebots-PDF konnte nicht gelesen werden.',
   quotationReadRequired:
     'Zum Lesen von Angeboten ist die Leseberechtigung für Angebote in der gewählten Firma nötig.',
@@ -211,14 +206,14 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationStatusAccepted: 'Angenommen',
   quotationStatusDeclined: 'Abgelehnt',
   quotationStatusExpired: 'Abgelaufen',
-  quotationDetailIntro: 'Angebotsstand und Nachweise aus Sales.',
+  quotationDetailIntro: 'Was angeboten wurde und was seitdem geschah.',
   quotationNavigation: 'Angebotsschritte',
   quotationUnavailable: 'Dieses Angebot konnte nicht gelesen werden.',
   quotationMissing: 'Sales kennt dieses Angebot in der gewählten Firma nicht.',
   quotationDraftNote:
     'Ein Entwurf hat noch keine Nummer und keine Gültigkeit. Die Ausgabe friert das Angebot ein und vergibt beides.',
   quotationExpiredNote:
-    'Die Gültigkeit ist abgelaufen. Sales nimmt für dieses Angebot keine Entscheidung mehr an.',
+    'Die Gültigkeit ist abgelaufen. Eine Kundenentscheidung lässt sich nicht mehr erfassen.',
   quotationStale:
     'Sales hat den Schritt abgelehnt, weil sich das Angebot geändert hat oder nicht mehr in diesem Status ist. Vor dem Weitermachen neu lesen.',
   quotationReload: 'Aktuelles Angebot lesen',
@@ -232,7 +227,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationValidityInvalid: 'Ein Gültigkeitsdatum ab heute wählen.',
   quotationAccept: 'Annahme festhalten',
   quotationAcceptNote:
-    'Festhalten, dass der Kunde diese ausgegebene Revision angenommen hat. Sales bewahrt die Entscheidung als Nachweis.',
+    'Festhalten, dass der Kunde diese ausgegebene Revision angenommen hat. Die Entscheidung bleibt als Nachweis erhalten.',
   quotationAcceptConfirm: 'Kunde hat angenommen',
   quotationDecline: 'Ablehnung festhalten',
   quotationDeclineNote:
@@ -240,10 +235,8 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationDeclineConfirm: 'Kunde hat abgelehnt',
   quotationConvert: 'Auftragsentwurf anlegen',
   quotationConvertNote:
-    'Sales legt aus dem angenommenen Angebot einen Auftragsentwurf an. Der Auftrag muss weiterhin eigens bestätigt werden.',
+    'Legt aus dem angenommenen Angebot einen Auftragsentwurf an. Der Auftrag muss weiterhin eigens bestätigt werden.',
   quotationConvertConfirm: 'Auftragsentwurf jetzt anlegen',
-  quotationRevision: 'Revision',
-  quotationUpdated: 'Zuletzt geändert',
   quotationByYou: 'von Ihnen',
   quotationByName: 'von {name}',
   quotationByOtherActor: 'von einer anderen Person',
