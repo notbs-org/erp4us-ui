@@ -1,6 +1,6 @@
 # Workspace Article search
 
-Archive: synthetic recording at the [recorded revision](provenance.json). For current navigation see [Using NABS](https://notbs.org/docs/using-nabs/).
+Archive: synthetic recording at the [recorded revision](provenance.json). For current navigation see [Using Not Another Business System](https://notbs.org/docs/using-nabs/).
 
 1. Start in the global Workspace search.
 2. Enter “Motro 48V” with the letters transposed.

@@ -25,7 +25,7 @@ RUN apk add --no-cache \
     libexpat=2.11.0-r0 libxml2=2.13.9-r5 libxslt=1.1.43-r4 \
     musl=1.2.6-r3 musl-utils=1.2.6-r3 zlib=1.4-r0 \
     && mkdir -p -m 0755 /etc/nabs/public
-LABEL org.opencontainers.image.title="NABS Workspace UI" \
+LABEL org.opencontainers.image.title="Not Another Business System Workspace UI" \
       org.opencontainers.image.source="https://github.com/notbs-org/ui" \
       org.opencontainers.image.description="Standalone static Angular workspace"
 COPY --chmod=0644 runtime/nginx.conf /etc/nginx/conf.d/default.conf

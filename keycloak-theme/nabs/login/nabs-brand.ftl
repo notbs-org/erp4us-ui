@@ -1,4 +1,4 @@
-<#-- NABS branding for the shared page frame. Values come only from realm
+<#-- Product branding for the shared page frame. Values come only from realm
      attributes and theme properties, are limited to allowlists and are
      rendered with FreeMarker's HTML escaping. -->
 <#assign logos = ["nabs", "installation-logo.svg", "installation-logo.png", "installation-logo.webp"]>
@@ -30,7 +30,7 @@
     <div id="kc-header-wrapper" class="erp-brand__identity">
         <img class="erp-brand__logo" src="${url.resourcesPath}/img/${logoFile()}" alt="" width="40" height="40">
         <span class="erp-brand__names">
-            <span class="erp-brand__product">NABS</span>
+            <span class="erp-brand__product">Not Another Business System</span>
             <#if name?has_content><span class="erp-brand__installation">${name}</span></#if>
         </span>
     </div>

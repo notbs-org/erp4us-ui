@@ -264,7 +264,7 @@ async function openWorkspace(page: Page, workspaceArticleSearch = false) {
       })
       .click();
   }
-  await page.getByRole('link', { name: 'NABS', exact: true }).click();
+  await page.getByRole('link', { name: 'Not Another Business System', exact: true }).click();
   // The access page's header trigger disappears when home takes over search.
   await expect(page.locator('.search-home-input')).toBeVisible();
 }

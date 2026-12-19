@@ -9,7 +9,7 @@ about: Refine a reviewed requirement into a verifiable delivery increment
 
 ## Related requirements
 
-Link canonical NABS requirements or epics in https://github.com/notbs-org/core/issues and cite stable IDs, scenario and owning capability. Keep this issue scoped to the UI repository. Mark proposed scope explicitly.
+Link canonical requirements or epics in https://github.com/notbs-org/core/issues and cite stable IDs, scenario and owning capability. Keep this issue scoped to the UI repository. Mark proposed scope explicitly.
 
 ## Scope
 

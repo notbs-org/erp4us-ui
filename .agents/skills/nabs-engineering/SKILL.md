@@ -1,6 +1,6 @@
 ---
 name: nabs-engineering
-description: Apply the NABS engineering workflow before any non-trivial code, configuration or architecture change.
+description: Apply the engineering workflow of Not Another Business System before any non-trivial code, configuration or architecture change.
 ---
 
 Required reading: [standards and precedence](https://github.com/notbs-org/core/blob/main/docs/engineering/README.md), [principles](https://github.com/notbs-org/core/blob/main/docs/engineering/principles.md), [contributor workflow](https://github.com/notbs-org/core/blob/main/docs/engineering/agent-workflow.md).

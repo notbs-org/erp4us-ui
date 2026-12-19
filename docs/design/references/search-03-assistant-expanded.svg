@@ -137,10 +137,10 @@
     <text x="1040" y="744" font-size="14" fill="#23324a" font-weight="400">0 Stk.</text>
     <rect x="1" y="841" width="1198" height="58" fill="#f8fafc" stroke="#dbe2eb" rx="7"/>
     <text x="22" y="875" font-size="13" fill="#187647" font-weight="400">● Systemstatus  ·  Beispieldaten</text>
-    <text x="1015" y="875" font-size="13" fill="#64748b" font-weight="400">NABS · Konzept</text>
+    <text x="1015" y="875" font-size="13" fill="#64748b" font-weight="400">Konzept</text>
     <rect x="385" y="150" width="650" height="650" fill="#fff" stroke="#bccadb" rx="13"/>
     <rect x="385" y="150" width="650" height="52" fill="#f6f8fb" stroke="none" rx="12"/>
-    <text x="405" y="182" font-size="18" fill="#125bc5" font-weight="700">✧  NABS Assistent</text>
+    <text x="405" y="182" font-size="18" fill="#125bc5" font-weight="700">✧  Assistent</text>
     <text x="690" y="182" font-size="13" fill="#64748b" font-weight="400">NovaMotion · Beispieldaten</text>
     <text x="951" y="182" font-size="19" fill="#23324a" font-weight="400">□   ˄   ×</text>
     <rect x="401" y="214" width="618" height="37" fill="#eef2f8" stroke="none" rx="7"/>

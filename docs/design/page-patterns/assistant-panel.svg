@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title description">
-  <title id="title">NABS contextual assistant panel pattern</title>
+  <title id="title">Contextual assistant panel pattern</title>
   <desc id="description">A panel expands from the global prompt, retains context and evidence, and leaves the existing workspace visible.</desc>
   <rect x="1" y="1" width="638" height="358" rx="14" fill="#f3f6f7" stroke="#718291"/>
   <path d="M1 48h638M105 48v284M1 332h638" fill="none" stroke="#718291"/>

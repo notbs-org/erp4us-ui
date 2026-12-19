@@ -1,6 +1,6 @@
 ---
 name: nabs-code-review
-description: Perform the final NABS diff review and record findings and evidence before handoff.
+description: Perform the final diff review and record findings and evidence before handoff.
 ---
 
 Required reading: [review checklist](https://github.com/notbs-org/core/blob/main/docs/engineering/review-checklist.md) and [Definition of Done](https://github.com/notbs-org/core/blob/main/docs/engineering/agent-workflow.md#definition-of-done).

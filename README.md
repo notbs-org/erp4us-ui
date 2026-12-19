@@ -1,6 +1,6 @@
-# NABS Workspace
+# Not Another Business System Workspace
 
-The Angular workspace for [NABS (Not Another Business System)](https://github.com/notbs-org/core). Use the assistant
+The Angular workspace for [Not Another Business System](https://github.com/notbs-org/core). Use the assistant
 to find records, ask questions and prepare actions. You review and confirm changes.
 
 ## Mock-first UI development
@@ -50,6 +50,6 @@ for a working stack with the business services. See the
 [pinned backend compatibility](DEVELOPMENT.md#pinned-backend-integration-transition)
 and the distinction between fixture and live evidence.
 
-See [Using NABS](https://notbs.org/docs/using-nabs/),
+See [Using Not Another Business System](https://notbs.org/docs/using-nabs/),
 [Workspace patterns](docs/design/README.md), [HTTPS configuration](docs/workspace-https-runtime.md)
 and [Contributing](CONTRIBUTING.md).

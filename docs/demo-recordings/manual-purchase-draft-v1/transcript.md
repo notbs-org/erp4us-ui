@@ -1,6 +1,6 @@
 # Natural-language purchase draft
 
-Archive: synthetic recording at the [recorded revision](provenance.json). For current navigation see [Using NABS](https://notbs.org/docs/using-nabs/).
+Archive: synthetic recording at the [recorded revision](provenance.json). For current navigation see [Using Not Another Business System](https://notbs.org/docs/using-nabs/).
 
 1. Open Prepare a purchase draft from the workspace.
 2. Describe the need in plain language, then preview it.

@@ -261,7 +261,7 @@ test('fixture: searching warehouses by name from the header keeps the scoped lin
   await expect(input).toHaveValue('main');
   await expect(input).toBeFocused();
   await closeWorkspaceSearch(page);
-  await page.getByRole('link', { name: 'NABS', exact: true }).click();
+  await page.getByRole('link', { name: 'Not Another Business System', exact: true }).click();
   await expect(page.locator('.search-home-input')).toBeVisible();
   await openWorkspaceSearch(page);
   await expect(frequent).toHaveCount(0);

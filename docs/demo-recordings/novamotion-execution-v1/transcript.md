@@ -1,6 +1,6 @@
 # NovaMotion saved production and dispatch
 
-Archive: synthetic recording at the [recorded revision](provenance.json). For current navigation see [Using NABS](https://notbs.org/docs/using-nabs/).
+Archive: synthetic recording at the [recorded revision](provenance.json). For current navigation see [Using Not Another Business System](https://notbs.org/docs/using-nabs/).
 
 1. Look up a saved run by Sales order, line and assembly revision.
 2. Released instructions call for 6 components and 3 finished units.

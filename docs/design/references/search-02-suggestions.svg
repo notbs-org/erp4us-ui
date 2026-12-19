@@ -137,7 +137,7 @@
     <text x="1040" y="744" font-size="14" fill="#23324a" font-weight="400">0 Stk.</text>
     <rect x="1" y="841" width="1198" height="58" fill="#f8fafc" stroke="#dbe2eb" rx="7"/>
     <text x="22" y="875" font-size="13" fill="#187647" font-weight="400">● Systemstatus  ·  Beispieldaten</text>
-    <text x="1015" y="875" font-size="13" fill="#64748b" font-weight="400">NABS · Konzept</text>
+    <text x="1015" y="875" font-size="13" fill="#64748b" font-weight="400">Konzept</text>
     <rect x="320" y="53" width="410" height="365" fill="#fff" stroke="#b8c7d9" rx="11"/>
     <text x="338" y="81" font-size="15" fill="#23324a" font-weight="700">Artikel (3)</text>
     <text x="630" y="81" font-size="12" fill="#125bc5" font-weight="400">Alle anzeigen</text>

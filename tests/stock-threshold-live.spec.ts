@@ -49,7 +49,7 @@ test.describe('live stock threshold: disposable Inventory owner', () => {
     await expect(page.getByText('NM-EXACT')).toHaveCount(0);
     await expect(page.getByText('NM-FOREIGN')).toHaveCount(0);
 
-    await page.getByRole('link', { name: 'NABS', exact: true }).click();
+    await page.getByRole('link', { name: 'Not Another Business System', exact: true }).click();
     await openWorkspaceSearch(page);
     await page
       .getByRole('link', { name: 'Check stock below a threshold' })

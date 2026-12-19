@@ -1,6 +1,6 @@
 # Workspace development reference
 
-The Angular workspace of [NABS](https://notbs.org), including navigation, user-facing business workflows, design system, localization and browser tests. Business data, authorization and business rules remain owned by backend services; the browser consumes their published contracts and must not invent domain behavior.
+The Angular workspace of [Not Another Business System](https://notbs.org), including navigation, user-facing business workflows, design system, localization and browser tests. Business data, authorization and business rules remain owned by backend services; the browser consumes their published contracts and must not invent domain behavior.
 
 For current navigation, start with the [quick start](README.md) and
 [Workspace patterns](docs/design/README.md). This reference retains the
@@ -927,7 +927,7 @@ Run the [buyer confirmation pilot](docs/buyer-confirmation-pilot.md) to compare 
 
 ### Supplier commitment evidence — browser fixture only
 
-After a confirmation preview matches an issued line, **Check recorded commitments** compares the original buyer request with the first and latest recorded supplier commitments for that line. Recording provenance shows the request's original terms revision and actor, plus each commitment's revision, buyer, recording command and UTC recording time. The owner reports **Delivery reliability: Unknown**: it has neither an effective accepted-receipt timeline through a historical cutoff nor a business-day cutoff rule. The read provides no fulfillment quantities, percentages or overdue/open status. See [NABS #124](https://github.com/notbs-org/core/issues/124).
+After a confirmation preview matches an issued line, **Check recorded commitments** compares the original buyer request with the first and latest recorded supplier commitments for that line. Recording provenance shows the request's original terms revision and actor, plus each commitment's revision, buyer, recording command and UTC recording time. The owner reports **Delivery reliability: Unknown**: it has neither an effective accepted-receipt timeline through a historical cutoff nor a business-day cutoff rule. The read provides no fulfillment quantities, percentages or overdue/open status. See [core #124](https://github.com/notbs-org/core/issues/124).
 
 [Procurement v2.1 at `7c48232f` (Backend #334)](https://github.com/notbs-org/core/blob/7c48232ff91c481938a4bb060e7405a3a1769ad5/contracts/openapi/procurement-v2.yaml) defines `GET /v2/procurement/proposals/by-plan/{plan_id}/purchase-orders/{purchase_order_id}/lines/{purchase_line_id}/delivery-reliability` with the existing `procurement.purchase-order.read` grant and no query parameters. The alpha compatibility pin `ca5dd67427c47979666f21918966fcad0c78661d` has no such route. The contract does not echo the tenant or organization: the owner scopes the read using the verified bearer and both selectors. The client discards responses after a scope change and requires the exact plan and immutable line, original request, and latest confirmation revision and date to agree with the verified review. A changed confirmation requires a fresh preview.
 

@@ -126,7 +126,7 @@ export async function openFixtureWorkspace(
     await page.getByRole('button', { name: 'Use for this session' }).click();
   }
   await expect(page.getByLabel('Company and organization')).toBeVisible();
-  await page.getByRole('link', { name: 'NABS', exact: true }).click();
+  await page.getByRole('link', { name: 'Not Another Business System', exact: true }).click();
   await expect(page).toHaveURL('/');
   return unexpected;
 }

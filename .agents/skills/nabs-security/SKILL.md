@@ -1,6 +1,6 @@
 ---
 name: nabs-security
-description: Perform defensive review or implement authentication, permissions, tenant isolation and other NABS security controls.
+description: Perform defensive review or implement authentication, permissions, tenant isolation and other security controls of Not Another Business System.
 ---
 
 Required reading: [verification](https://github.com/notbs-org/core/blob/main/docs/engineering/verification.md), [security policy](../../../SECURITY.md), [threat model](https://github.com/notbs-org/core/blob/main/docs/architecture/threat-model.md).

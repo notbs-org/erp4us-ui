@@ -2,9 +2,9 @@
 
 Read the [central engineering workflow](https://github.com/notbs-org/core/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/AGENTS.md), [frontend standard](https://github.com/notbs-org/core/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/docs/engineering/frontend.md), [Angular skill](.agents/skills/nabs-angular/SKILL.md) and [UI patterns](README.md) before changes. Central requirements, architecture and RFCs remain in [core](https://github.com/notbs-org/core); migration is tracked in [#190](https://github.com/notbs-org/core/issues/190).
 
-Use the [NABS design guide and page patterns](docs/design/README.md) for new and changed screens. Explain necessary deviations and link running screenshots for material visual changes in the PR.
+Use the [design guide and page patterns](docs/design/README.md) for new and changed screens. Explain necessary deviations and link running screenshots for material visual changes in the PR.
 
-**Spartan first:** Before building or changing a UI component, check the [spartan/ui catalog](https://spartan.ng/components/), local Helm components in `libs/ui` and existing NABS compositions. Follow [Spartan first](docs/design/README.md#spartan-first) in implementation and review. Prefer reuse or composition. Migrate touched custom controls incrementally wherever a suitable Spartan equivalent exists; explain any necessary custom behavior in the existing PR.
+**Spartan first:** Before building or changing a UI component, check the [spartan/ui catalog](https://spartan.ng/components/), local Helm components in `libs/ui` and existing compositions. Follow [Spartan first](docs/design/README.md#spartan-first) in implementation and review. Prefer reuse or composition. Migrate touched custom controls incrementally wherever a suitable Spartan equivalent exists; explain any necessary custom behavior in the existing PR.
 
 Use [the mock-first sandbox](README.md#mock-first-ui-development) for local UI development and visual review. Extend its shared synthetic scenarios with the screens that need them. Review a first-time user's business journey and compare the running view with the approved SVG references. Use focused browser fixtures for presentation and interaction; use the relevant real owner and integration paths for changes in contracts, authorization, persistence or cross-owner behavior. Keep the existing CI gates.
 
