@@ -659,6 +659,216 @@ test('fixture: a result with more rows links to its full list', async ({
   ).toHaveCount(2);
 });
 
+// Invoice answers (core#847): sources open the invoice pages, export paths
+// become downloads with the person's credentials, a missing export opens
+// the export form for the period.
+const invoiceIds = [
+  '6d0f8f0a-1c2b-4a3d-8e4f-5a6b7c8d9e01',
+  '6d0f8f0a-1c2b-4a3d-8e4f-5a6b7c8d9e02',
+];
+const exportId = '6d0f8f0a-1c2b-4a3d-8e4f-5a6b7c8d9e03';
+const invoiceAnswers = {
+  overdue: {
+    kind: 'assistant_answer',
+    source: 'deterministic',
+    grounding: 'verified',
+    answer: '1 customer invoice is overdue, 1 supplier invoice is due soon.',
+    steps: [
+      {
+        step: 1,
+        tool: 'overdue_items',
+        arguments: {},
+        evidence: 'registry overdue_items',
+        outcome: 'found',
+        data_truncated: false,
+        data: null,
+      },
+    ],
+    sources: [
+      {
+        service: 'sales',
+        resource: 'invoice',
+        id: invoiceIds[0],
+        label: 'INV-00000011',
+        api: `/v1/sales/invoices/${invoiceIds[0]}`,
+      },
+      {
+        service: 'procurement',
+        resource: 'supplier_invoice',
+        id: invoiceIds[1],
+        label: 'ER-2026-0042',
+        api: `/v1/procurement/supplier-invoices/${invoiceIds[1]}`,
+        ui: null,
+      },
+    ],
+    result: {
+      kind: 'open_item',
+      columns: [
+        { key: 'kind', label: 'Kind', type: 'text' },
+        { key: 'invoice_number', label: 'Invoice', type: 'text' },
+        { key: 'partner', label: 'Partner', type: 'text' },
+        { key: 'open_amount', label: 'Open amount', type: 'money' },
+        { key: 'due_date', label: 'Due date', type: 'date' },
+        { key: 'days_overdue', label: 'Days overdue', type: 'number' },
+        { key: 'status', label: 'Status', type: 'text' },
+        { key: 'invoice_id', label: 'Invoice ID', type: 'id' },
+      ],
+      rows: [
+        {
+          kind: 'customer_invoice',
+          invoice_number: 'INV-00000011',
+          partner: 'Beta Werkzeugbau GmbH',
+          open_amount: { amount: '300.00', currency: 'EUR' },
+          due_date: '2026-10-10',
+          days_overdue: 69,
+          status: 'overdue',
+          invoice_id: invoiceIds[0],
+        },
+        {
+          kind: 'supplier_invoice',
+          invoice_number: 'ER-2026-0042',
+          partner: 'Gamma Metall AG',
+          open_amount: { amount: '1250.00', currency: 'EUR' },
+          due_date: '2026-12-22',
+          days_overdue: 0,
+          status: 'open',
+          invoice_id: invoiceIds[1],
+        },
+      ],
+      total: 2,
+      query: { tool: 'overdue_items', arguments: {} },
+    },
+  },
+  export: {
+    kind: 'assistant_answer',
+    source: 'deterministic',
+    grounding: 'verified',
+    answer:
+      'November 2026: customer invoices exported, supplier invoices not exported.',
+    steps: [
+      {
+        step: 1,
+        tool: 'invoice_export',
+        arguments: {},
+        evidence: 'registry invoice_export',
+        outcome: 'found',
+        data_truncated: false,
+        data: null,
+      },
+    ],
+    result: {
+      kind: 'invoice_export',
+      columns: [
+        { key: 'invoices', label: 'Kind', type: 'text' },
+        { key: 'from', label: 'From', type: 'date' },
+        { key: 'to', label: 'To', type: 'date' },
+        { key: 'status', label: 'Status', type: 'text' },
+        { key: 'exported_at', label: 'Exported at', type: 'date' },
+        { key: 'invoice_count', label: 'Invoices', type: 'number' },
+        { key: 'booking_batch', label: 'Booking batch', type: 'text' },
+        { key: 'archive', label: 'Documents (ZIP)', type: 'text' },
+        { key: 'start', label: 'Start export', type: 'text' },
+      ],
+      rows: [
+        {
+          invoices: 'customer_invoices',
+          from: '2026-11-01',
+          to: '2026-11-30',
+          status: 'exported',
+          exported_at: '2026-12-02',
+          invoice_count: 14,
+          booking_batch: `/v1/sales/invoice-exports/${exportId}/booking-batch`,
+          archive: `/v1/sales/invoice-exports/${exportId}/archive`,
+        },
+        {
+          invoices: 'supplier_invoices',
+          from: '2026-11-01',
+          to: '2026-11-30',
+          status: 'not_exported',
+          start: '/v1/procurement/supplier-invoice-exports',
+        },
+      ],
+      total: 2,
+      query: { tool: 'invoice_export', arguments: { month: 11, year: 2026 } },
+    },
+  },
+};
+
+test('fixture: invoice answers open the invoices, download export files and start the export', async ({
+  page,
+}) => {
+  const replies = [invoiceAnswers.overdue, invoiceAnswers.export];
+  await intercept(page, (route) => route.fulfill({ json: replies.shift() }));
+  const downloads: (string | undefined)[] = [];
+  await page.route('**/v1/sales/invoice-exports/**', (route) => {
+    downloads.push(route.request().headers()['authorization']);
+    return route.fulfill({
+      contentType: 'text/csv',
+      headers: { 'Content-Disposition': 'attachment; filename="batch.csv"' },
+      body: '"EXTF";700\r\n',
+    });
+  });
+  await page.route(
+    (url) => url.pathname.endsWith('invoice-exports'),
+    (route) => route.fulfill({ json: { items: [] } }),
+  );
+  const { prompt, panel } = await open(page, [
+    'sales.invoice.read',
+    'sales.invoice.export',
+    'procurement.supplier-invoice.read',
+    'procurement.supplier-invoice.export',
+  ]);
+  const scoped = `tenant=${tenant}&organization=${organization}`;
+  await ask(prompt, 'What is overdue?');
+  const overdue = panel.getByRole('table', { name: 'Result with 2 rows' });
+  await expect(overdue.locator('tbody tr').first()).toContainText(
+    'Customer invoice',
+  );
+  await expect(overdue.locator('tbody tr').first()).toContainText('Overdue');
+  await expect(overdue.locator('tbody tr').last()).toContainText(
+    'Supplier invoice',
+  );
+  await expect(
+    panel.getByRole('link', { name: 'INV-00000011' }),
+  ).toHaveAttribute('href', `/sales/invoices/${invoiceIds[0]}?${scoped}`);
+  await expect(
+    panel.getByRole('link', { name: 'ER-2026-0042' }),
+  ).toHaveAttribute(
+    'href',
+    `/purchasing/supplier-invoices/${invoiceIds[1]}?${scoped}`,
+  );
+
+  await ask(prompt, 'Prepare the export for November');
+  const runs = panel.getByRole('table').last();
+  await expect(runs).not.toContainText('/v1/');
+  await expect(runs.locator('tbody tr').first()).toContainText('Exported');
+  await expect(runs.locator('tbody tr').last()).toContainText('Not exported');
+  const download = page.waitForEvent('download');
+  await runs
+    .getByRole('button', {
+      name: 'Booking batch: Customer invoices, Nov 1, 2026 – Nov 30, 2026',
+    })
+    .click();
+  expect((await download).suggestedFilename()).toBe('batch.csv');
+  expect(downloads).toEqual([`Bearer ${token}`]);
+  await expect(
+    runs.getByRole('button', { name: /^Documents \(ZIP\): Customer/ }),
+  ).toBeVisible();
+  await runs
+    .getByRole('link', {
+      name: 'Start export: Supplier invoices, Nov 1, 2026 – Nov 30, 2026',
+    })
+    .click();
+  const form = page.getByRole('dialog', { name: 'Create new export' });
+  await expect(form.getByLabel('From', { exact: true })).toHaveValue(
+    '2026-11-01',
+  );
+  await expect(form.getByLabel('To', { exact: true })).toHaveValue(
+    '2026-11-30',
+  );
+  await expect(page).toHaveURL(`/finance/tax-advisor-export?${scoped}`);
+});
+
 test('fixture: a slow answer keeps working, says so after 10 s and stops after 75 s', async ({
   page,
 }) => {

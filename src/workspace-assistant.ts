@@ -86,6 +86,8 @@ const sourceNames: Readonly<Record<string, Message | undefined>> = {
   partner: 'assistantSourcePartner',
   stock_threshold: 'assistantSourceThreshold',
   material_shortages: 'assistantSourceShortages',
+  invoice: 'assistantCustomerInvoice',
+  supplier_invoice: 'assistantSupplierInvoice',
 };
 
 /** The question with its longest run of words that every candidate's code or
@@ -272,7 +274,11 @@ class AssistantSteps {
                           {{ result.answer ?? t()('assistantWithheld') }}
                         </p>
                         @if (result.table; as table) {
-                          <erp-assistant-table [table]="table" />
+                          <erp-assistant-table
+                            [table]="table"
+                            [linkQuery]="scopeQuery()"
+                            (linkClick)="checkLink($event)"
+                          />
                           @if (moreRows(table, result.answer); as more) {
                             <p class="more">
                               <a

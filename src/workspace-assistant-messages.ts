@@ -85,6 +85,15 @@ export const workspaceAssistantEn = {
   assistantCandidates: 'Several records match. Choose one to ask again:',
   assistantCandidatePartner: 'Partner',
   assistantCandidateArticle: 'Article',
+  // Codes in invoice results (core#847) and their export files.
+  assistantCustomerInvoice: 'Customer invoice',
+  assistantSupplierInvoice: 'Supplier invoice',
+  assistantExported: 'Exported',
+  assistantNotExported: 'Not exported',
+  assistantPartlyExported: 'Partly exported',
+  assistantBookingBatch: 'Booking batch',
+  assistantExportDocuments: 'Documents (ZIP)',
+  assistantStartExport: 'Start export',
 };
 
 export const workspaceAssistantDe: Record<
@@ -182,4 +191,12 @@ export const workspaceAssistantDe: Record<
     'Mehrere Datensätze passen. Wählen Sie einen, um neu zu fragen:',
   assistantCandidatePartner: 'Partner',
   assistantCandidateArticle: 'Artikel',
+  assistantCustomerInvoice: 'Ausgangsrechnung',
+  assistantSupplierInvoice: 'Eingangsrechnung',
+  assistantExported: 'Exportiert',
+  assistantNotExported: 'Nicht exportiert',
+  assistantPartlyExported: 'Teilweise exportiert',
+  assistantBookingBatch: 'Buchungsstapel',
+  assistantExportDocuments: 'Belege (ZIP)',
+  assistantStartExport: 'Export starten',
 };

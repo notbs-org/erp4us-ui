@@ -29,6 +29,8 @@ import {
   salesOrdersRoute,
 } from './sales-api';
 import { fulfillmentJournalRef } from './partial-fulfillment-api';
+import { salesInvoicesRoute } from './sales-invoice-api';
+import { supplierInvoicesRoute } from './supplier-invoice-api';
 import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 import { warehousePrefixParam, warehouseRoute } from './warehouse-api';
 import { kanbanRoute } from './kanban-api';
@@ -38,6 +40,24 @@ import {
   parseSearchOptions,
   searchOptionParams,
 } from './workspace-search-state';
+
+// Owner records with a page here, by their owner API path. Assistant
+// sources cite invoices by this path only (core#847).
+const ownerRecordPages: readonly (readonly [string, string])[] = [
+  ['/v1/sales/invoices/', salesInvoicesRoute],
+  ['/v1/procurement/supplier-invoices/', supplierInvoicesRoute],
+];
+
+/** The page of an owner record named by its API path, as route segments. */
+export function ownerRecordRoute(
+  api: string,
+): readonly [string, string] | null {
+  for (const [prefix, route] of ownerRecordPages) {
+    const id = api.startsWith(prefix) ? api.slice(prefix.length) : '';
+    if (isArticleId(id)) return [route, id.toLowerCase()];
+  }
+  return null;
+}
 
 interface RecordScope {
   tenant_id: string;

@@ -5,9 +5,11 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
@@ -39,6 +41,8 @@ type Log =
 // The export for the tax advisor (core#805): the logged runs of Sales and
 // Procurement in one list, newest first, each with its files; a new export
 // is created in the dialog. Only people with an export permission see it.
+// A link with `from` and `to` (the assistant's "Start export") opens the
+// dialog with that period once the log is loaded.
 @Component({
   imports: [
     ActionIcon,
@@ -186,6 +190,8 @@ export class TaxAdvisorExport {
   protected readonly busy = signal<string | null>(null);
   protected readonly downloadFailed = signal(false);
   private readonly lifetime = new AbortController();
+  private readonly router = inject(Router);
+  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
   protected readonly runKey = (run: ExportRun) => `${run.side}:${run.id}`;
   protected readonly columns = computed((): RecordColumn<ExportRun>[] => {
     const t = this.t();
@@ -235,6 +241,7 @@ export class TaxAdvisorExport {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    effect(() => this.prefill());
     effect((onCleanup) => {
       this.api.scopedContext();
       this.reloads();
@@ -267,6 +274,29 @@ export class TaxAdvisorExport {
           denied: results.some(([, result]) => result.kind === 'denied'),
         });
       });
+    });
+  }
+
+  /** Opens the dialog for a linked period, then drops it from the URL. */
+  private prefill() {
+    const query = this.query();
+    const [from, to] = [query?.get('from'), query?.get('to')];
+    const dialog = this.dialog();
+    const date = /^\d{4}-\d{2}-\d{2}$/;
+    if (
+      !dialog ||
+      this.log().kind !== 'ready' ||
+      !from ||
+      !to ||
+      !date.test(from) ||
+      !date.test(to)
+    )
+      return;
+    untracked(() => dialog.open({ from, to }));
+    void this.router.navigate([], {
+      queryParams: { from: null, to: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 

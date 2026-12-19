@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { forgetWorkspaceSignIn } from './support/preview-browser';
-import { recordReturnTarget } from '../src/record-links';
+import { ownerRecordRoute, recordReturnTarget } from '../src/record-links';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
   openWorkspaceAccess,
@@ -182,6 +182,21 @@ const savedPlan = {
     },
   ],
 };
+
+test('owner invoice paths open the invoice pages and nothing else', () => {
+  expect(ownerRecordRoute(`/v1/sales/invoices/${order.toUpperCase()}`)).toEqual(
+    ['/sales/invoices', order],
+  );
+  expect(
+    ownerRecordRoute(`/v1/procurement/supplier-invoices/${order}`),
+  ).toEqual(['/purchasing/supplier-invoices', order]);
+  for (const api of [
+    '/v1/sales/invoices/open-items',
+    `/v1/sales/invoices/${order}/pdf`,
+    `/v1/sales/orders/${order}`,
+  ])
+    expect(ownerRecordRoute(api)).toBeNull();
+});
 
 test('fixture: a saved material plan link restores scoped evidence with history and sign-in return', async ({
   page,

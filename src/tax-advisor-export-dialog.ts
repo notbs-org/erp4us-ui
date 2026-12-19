@@ -415,15 +415,20 @@ export class TaxAdvisorExportDialog {
     });
   }
 
-  /** Opens with last month and every allowed kind chosen. */
-  open() {
+  /** Opens with the given period, else last month, and every allowed
+   * kind chosen. */
+  open(period?: { from: string; to: string }) {
     const today = iso(new Date());
     this.today.set(today);
     const last = this.runs().find((run) => run.settings.advisor_number);
+    const same = (preset: Preset) => {
+      const other = presetPeriod(preset, today);
+      return other.from === period?.from && other.to === period.to;
+    };
     this.form.reset(
       {
-        preset: 'lastMonth',
-        ...presetPeriod('lastMonth', today),
+        preset: period ? (presets.find(same) ?? 'custom') : 'lastMonth',
+        ...(period ?? presetPeriod('lastMonth', today)),
         advisor: last?.settings.advisor_number ?? '',
         client: last?.settings.client_number ?? '',
       },

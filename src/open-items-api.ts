@@ -35,6 +35,20 @@ const exportsPath: Record<Direction, string> = {
   receivable: '/v1/sales/invoice-exports',
   payable: '/v1/procurement/supplier-invoice-exports',
 };
+const uuid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}';
+/** The side whose export an owner path starts, as the assistant names it. */
+export const exportStartSide = (path: string) =>
+  directions.find((side) => exportsPath[side] === path) ?? null;
+/** A run's file, from the owner path the assistant names for it. */
+export function exportFileOf(path: string) {
+  const match = new RegExp(
+    `^(/v1/[a-z/-]+)/(${uuid})/(archive|booking-batch)$`,
+  ).exec(path);
+  const side = match ? exportStartSide(match[1]) : null;
+  return match && side
+    ? { side, id: match[2], file: match[3] as ExportFile }
+    : null;
+}
 /** Where an item's invoice opens. */
 export const invoiceRoute = (side: Direction, id: string) => [
   side === 'receivable' ? salesInvoicesRoute : supplierInvoicesRoute,
@@ -391,6 +405,8 @@ export const overlaps = (
 
 export const exportFiles = ['archive', 'booking-batch'] as const;
 export type ExportFile = (typeof exportFiles)[number];
+/** What a download needs of a run. */
+export type ExportFileRun = Pick<ExportRun, 'side' | 'id' | 'from' | 'to'>;
 export type ExportDownload =
   | { kind: 'ready'; file: Blob; name: string }
   | { kind: 'denied' | 'missing' | 'unavailable' };
@@ -402,7 +418,7 @@ const fileLabel: Record<Direction, string> = {
 
 /** The ZIP (booking batch and documents) or the CSV of a run, in memory. */
 export async function downloadExport(
-  run: ExportRun,
+  run: ExportFileRun,
   file: ExportFile,
   headers: Record<string, string>,
   signal: AbortSignal,

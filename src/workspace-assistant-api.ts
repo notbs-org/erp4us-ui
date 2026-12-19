@@ -6,6 +6,7 @@ import {
   type AnswerTable,
 } from './workspace-assistant-table';
 import { partnerRead, partnersRoute } from './partner-api';
+import { ownerRecordRoute } from './record-links';
 import {
   decodeCandidates,
   decodeProposal,
@@ -424,11 +425,16 @@ function decodeSources(
           Array.from(label).length > 200)) ||
       typeof api !== 'string' ||
       !api.startsWith('/v1/') ||
-      (ui !== undefined && typeof ui !== 'string')
+      (ui !== undefined && ui !== null && typeof ui !== 'string')
     )
       return null;
     const route = typeof ui === 'string' ? sourceRoutes.exec(ui) : null;
-    const target = route && isArticleId(route[2]) ? route : null;
+    const link =
+      route && isArticleId(route[2])
+        ? ([`/${route[1]}`, route[2]] as const)
+        : typeof ui === 'string'
+          ? null
+          : ownerRecordRoute(api);
     const text = typeof label === 'string' ? label : id;
     if (
       sources.some(
@@ -439,7 +445,7 @@ function decodeSources(
     sources.push({
       resource,
       text,
-      link: target ? [`/${target[1]}`, target[2]] : null,
+      link,
     });
   }
   return { sources, documents };

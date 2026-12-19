@@ -1,12 +1,38 @@
-import { Component, computed, inject, input } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { ActionIcon } from './action-icon';
+import { ArticleApi } from './article-api';
+import type { Message } from './messages';
+import {
+  downloadExport,
+  exportFileOf,
+  exportStartSide,
+  openItemsRoute,
+  taxAdvisorExportRoute,
+  type Direction,
+  type ExportFile,
+  type ExportFileRun,
+} from './open-items-api';
 import { Preferences } from './preferences';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { RecordList, RecordCell } from './record-list';
 import { salesOrdersRoute } from './sales-api';
-import { salesInvoicesRoute } from './sales-invoice-api';
+import { saveBlob, salesInvoicesRoute } from './sales-invoice-api';
 import { salesQuotationsRoute } from './sales-quotation-api';
 import { supplierInvoicesRoute } from './supplier-invoice-api';
+import { exportPeriod, kindLabels } from './tax-advisor-export-dialog';
+import { Feedback } from './ui';
 import {
+  Values,
   formatDate,
   formatDecimal,
   formatQuantity,
@@ -48,7 +74,38 @@ const listRoutes: Readonly<Record<string, string | undefined>> = {
   supplier_invoice: supplierInvoicesRoute,
   sales_invoice: salesInvoicesRoute,
   procurement_invoice: supplierInvoicesRoute,
+  open_item: openItemsRoute,
 };
+
+// Codes in invoice results (core#847), by the table's record kind.
+const codeLabels: Readonly<
+  Record<string, Readonly<Record<string, Message>> | undefined>
+> = {
+  open_item: {
+    customer_invoice: 'assistantCustomerInvoice',
+    supplier_invoice: 'assistantSupplierInvoice',
+    open: 'invoiceStatusOpen',
+    partly_paid: 'invoiceStatusPartlyPaid',
+    overdue: 'invoiceStatusOverdue',
+  },
+  invoice_export: {
+    customer_invoices: 'taxExportReceivable',
+    supplier_invoices: 'taxExportPayable',
+    exported: 'assistantExported',
+    not_exported: 'assistantNotExported',
+    partly_exported: 'assistantPartlyExported',
+  },
+};
+
+// An owner path in a cell becomes a button: a run's file downloads with
+// the person's credentials, a start path opens the export form.
+type Action =
+  | { kind: 'file'; run: ExportFileRun; file: ExportFile }
+  | { kind: 'start'; side: Direction; from: string; to: string };
+const fileLabels = {
+  'booking-batch': 'assistantBookingBatch',
+  archive: 'assistantExportDocuments',
+} as const satisfies Record<ExportFile, Message>;
 
 /** "N more" for a result with more rows than shown, with the list that
  * holds them; null when nothing is left out or no list fits the kind. */
@@ -198,7 +255,14 @@ export function decodeAnswerTable(
 
 @Component({
   selector: 'erp-assistant-table',
-  imports: [RecordList, RecordCell],
+  imports: [
+    ActionIcon,
+    Feedback,
+    HlmButtonImports,
+    RecordList,
+    RecordCell,
+    RouterLink,
+  ],
   template: `
     @let data = table();
     <erp-record-list
@@ -209,15 +273,55 @@ export function decodeAnswerTable(
       [columns]="columns()"
       [pageOnly]="data.total > data.rows.length"
     >
-      @for (column of columns(); track column.key; let i = $index) {
+      @for (column of columns(); track column.key) {
         <ng-template [erpCell]="column.key" [erpCellOf]="data.rows" let-row>
-          <bdi>{{ text(row[i]) }}</bdi>
+          @if (column.index < 0) {
+            <span class="inline-flex gap-1.5">
+              @for (action of rowActions(row); track $index) {
+                @if (action.kind === 'file') {
+                  <button
+                    hlmBtn
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="whitespace-nowrap"
+                    [disabled]="busy() === key(action)"
+                    [attr.aria-label]="actionLabel(action)"
+                    (click)="download(action)"
+                  >
+                    <erp-action-icon action="download" />
+                    {{ t()(fileLabels[action.file]) }}
+                  </button>
+                } @else {
+                  <a
+                    hlmBtn
+                    size="sm"
+                    variant="outline"
+                    class="whitespace-nowrap no-underline"
+                    [routerLink]="exportRoute"
+                    [queryParams]="startQuery(action)"
+                    [attr.aria-label]="actionLabel(action)"
+                    (click)="linkClick.emit($event)"
+                  >
+                    <erp-action-icon action="create" />
+                    {{ t()('assistantStartExport') }}
+                  </a>
+                }
+              }
+            </span>
+          } @else {
+            <bdi>{{ text(row[column.index], column.index) }}</bdi>
+          }
         </ng-template>
       }
     </erp-record-list>
     @if (data.total > data.rows.length) {
       <p class="note">{{ shown() }}</p>
     }
+    <erp-feedback
+      tone="error"
+      [message]="failed() ? t()('taxExportDownloadFailed') : ''"
+    />
   `,
   styles: `
     :host {
@@ -236,16 +340,93 @@ export function decodeAnswerTable(
 })
 export class AssistantTable {
   private readonly preferences = inject(Preferences);
+  private readonly api = inject(ArticleApi);
+  private readonly format = inject(Values).format;
+  protected readonly t = this.preferences.t;
   readonly table = input.required<AnswerTable>();
-  protected readonly columns = computed(() =>
-    this.table().columns.map((column, index) => ({
-      key: `result-${index}`,
-      label: column.label,
-      numeric: this.end(column),
-      sort: (row: Cell[]) => this.sortValue(row[index]),
-    })),
-  );
-  private sortValue(cell: Cell) {
+  /** The scope a link into the workspace keeps. */
+  readonly linkQuery = input<Record<string, string>>();
+  readonly linkClick = output<MouseEvent>();
+  protected readonly exportRoute = taxAdvisorExportRoute;
+  protected readonly fileLabels = fileLabels;
+  protected readonly busy = signal<string | null>(null);
+  protected readonly failed = signal(false);
+  private readonly lifetime = new AbortController();
+  /** The buttons of each row, by column; owner paths never show as text. */
+  protected readonly actions = computed(() => {
+    const { columns, rows } = this.table();
+    const at = (key: string) =>
+      columns.findIndex((column) => column.key === key);
+    const [from, to] = [at('from'), at('to')];
+    return new Map(
+      rows.map((row) => {
+        const period = row[from] ?? null;
+        const end = row[to] ?? null;
+        const dates =
+          period?.kind === 'date' && end?.kind === 'date'
+            ? { from: period.date, to: end.date }
+            : null;
+        return [
+          row,
+          row.map((cell): Action | null => {
+            if (cell?.kind !== 'text' || !dates) return null;
+            const file = exportFileOf(cell.text);
+            if (file)
+              return {
+                kind: 'file',
+                run: { side: file.side, id: file.id, ...dates },
+                file: file.file,
+              };
+            const side = exportStartSide(cell.text);
+            return side ? { kind: 'start', side, ...dates } : null;
+          }),
+        ] as const;
+      }),
+    );
+  });
+
+  protected readonly columns = computed(() => {
+    const { columns, rows } = this.table();
+    const actions = this.actions();
+    // Columns of buttons join in one column; each button names its file.
+    const buttons = (index: number) =>
+      rows.some((row) => actions.get(row)?.[index]) &&
+      rows.every((row) => actions.get(row)?.[index] || !row[index]);
+    const moved = columns.filter((_, index) => buttons(index));
+    return [
+      ...columns.flatMap((column, index) =>
+        buttons(index)
+          ? []
+          : [
+              {
+                key: `result-${index}`,
+                index,
+                label: column.label,
+                numeric: this.end(column),
+                sort: (row: Cell[]) => this.sortValue(row[index], index),
+              },
+            ],
+      ),
+      ...(moved.length
+        ? [
+            {
+              key: 'result-actions',
+              index: -1,
+              label: moved.map((column) => column.label).join(', '),
+              hiddenLabel: true,
+            },
+          ]
+        : []),
+    ];
+  });
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+  }
+
+  protected rowActions(row: Cell[]) {
+    return (this.actions().get(row) ?? []).filter((action) => action !== null);
+  }
+  private sortValue(cell: Cell, column: number) {
     if (!cell) return null;
     switch (cell.kind) {
       case 'date':
@@ -253,7 +434,7 @@ export class AssistantTable {
       case 'money':
         return Number(cell.amount);
       case 'text':
-        return cell.text;
+        return this.text(cell, column);
       default:
         return Number(cell.value);
     }
@@ -282,12 +463,62 @@ export class AssistantTable {
     );
   }
 
-  protected text(value: Cell): string {
+  protected startQuery({ from, to }: { from: string; to: string }) {
+    return { ...this.linkQuery(), from, to };
+  }
+
+  protected key(action: Action & { kind: 'file' }) {
+    return `${action.run.side}:${action.run.id}:${action.file}`;
+  }
+
+  protected actionLabel(action: Action) {
+    const t = this.t();
+    const run = action.kind === 'file' ? action.run : action;
+    const label =
+      action.kind === 'file' ? fileLabels[action.file] : 'assistantStartExport';
+    return `${t(label)}: ${t(kindLabels[run.side])}, ${exportPeriod(this.format(), run)}`;
+  }
+
+  protected async download(action: Action & { kind: 'file' }) {
+    const key = this.key(action);
+    if (this.busy() === key) return;
+    this.busy.set(key);
+    this.failed.set(false);
+    const result = await downloadExport(
+      action.run,
+      action.file,
+      this.api.requestHeaders(),
+      this.lifetime.signal,
+    );
+    if (this.lifetime.signal.aborted) return;
+    this.busy.set(null);
+    if (result.kind === 'ready') saveBlob(result.file, result.name);
+    else this.failed.set(true);
+  }
+
+  protected text(value: Cell, column: number): string {
     const locale = this.preferences.locale();
     if (!value) return '';
     switch (value.kind) {
-      case 'text':
-        return value.text;
+      case 'text': {
+        const { kind, columns } = this.table();
+        const codes =
+          kind && Object.hasOwn(codeLabels, kind)
+            ? codeLabels[kind]
+            : undefined;
+        const code =
+          columns[column]?.type === 'text' &&
+          codes &&
+          Object.hasOwn(codes, value.text)
+            ? codes[value.text]
+            : undefined;
+        // An owner path without a button is not for reading.
+        return code
+          ? this.t()(code)
+          : value.text.startsWith('/v1/')
+            ? ''
+            : value.text;
+      }
       case 'number':
         return formatDecimal(locale, value.value);
       case 'money':
