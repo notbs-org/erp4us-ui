@@ -1,18 +1,20 @@
-# Coding in nabs-ui
+# Working in the UI
 
-Read the [central engineering workflow](https://github.com/notbs-org/core/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/AGENTS.md), [frontend standard](https://github.com/notbs-org/core/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/docs/engineering/frontend.md), [Angular skill](.agents/skills/nabs-angular/SKILL.md) and [UI patterns](README.md) before changes. Central requirements, architecture and RFCs remain in [core](https://github.com/notbs-org/core); migration is tracked in [#190](https://github.com/notbs-org/core/issues/190).
+The UI is the browser Workspace of Not Another Business System. Read the core
+[AGENTS.md](https://github.com/notbs-org/core/blob/main/AGENTS.md) first; its rules apply here too.
 
-Use the [design guide and page patterns](docs/design/README.md) for new and changed screens. Explain necessary deviations and link running screenshots for material visual changes in the PR.
-
-**Spartan first:** Before building or changing a UI component, check the [spartan/ui catalog](https://spartan.ng/components/), local Helm components in `libs/ui` and existing compositions. Follow [Spartan first](docs/design/README.md#spartan-first) in implementation and review. Prefer reuse or composition. Migrate touched custom controls incrementally wherever a suitable Spartan equivalent exists; explain any necessary custom behavior in the existing PR.
-
-Use [the mock-first sandbox](README.md#mock-first-ui-development) for local UI development and visual review. Extend its shared synthetic scenarios with the screens that need them. Review a first-time user's business journey and compare the running view with the approved SVG references. Use focused browser fixtures for presentation and interaction; use the relevant real owner and integration paths for changes in contracts, authorization, persistence or cross-owner behavior. Keep the existing CI gates.
-
-Keep strict TypeScript and template typing, Signals, Reactive Forms, translated labels, accessibility and existing design tokens. Start with the actor's decision; UI must never grant authorization, invent evidence or perform an implicit write. Preserve direct navigation, verified scope and error/denied/stale distinctions. Use synthetic data, no credentials. Keep English project materials.
-
-Keep verified company/organization selection at the start of the shared header, one global goal centered on the viewport, and personal settings and available account actions at the end. On narrow screens give the goal a centered second row before truncating controls or introducing overlap. Use neutral translated labels when the verified session has no names. Preserve direct routes, the existing light/dark palette, accent, density tokens and icons; the collapsed sidebar rail must keep translated accessible names and tooltips. Check long labels, narrow layouts and keyboard focus.
-
-Keep the workspace status footer visible without covering page content. On phones it scrolls with the page after the content, keeping status and notifications reachable. Show only owner-backed status, warnings, counts and activity; distinguish unknown, unavailable, stale and denied. Never infer deployment metadata from the browser URL, or user notifications and jobs from broker diagnostics. When something is missing, say in plain words what the operator can do.
+- **API first.** The UI is one client of the services' published APIs, like the assistant and nabsctl.
+  It never owns business rules, never grants authorization and never writes implicitly. If a screen
+  needs something the API does not offer, change the owning service's contract first.
+- **Keep it simple.** Spartan, plain wording, icons on buttons. Before adding a check, test, flag or
+  setting, ask whether it can be left out. Show only what works.
+- **Spartan first.** Reuse the [spartan/ui catalog](https://spartan.ng/components/), local Helm
+  components in `libs/ui` and existing compositions before building a component. See the
+  [design guide](docs/design/README.md).
+- Strict TypeScript, Signals, Reactive Forms, translated labels (DE/EN), accessibility and the
+  existing design tokens. Synthetic data only, no credentials. English project materials.
+- Use the [mock-first sandbox](README.md#mock-first-ui-development) for local work and attach
+  screenshots of visible changes to the PR.
 
 Fixed UI rules:
 
@@ -24,13 +26,9 @@ Fixed UI rules:
 - One contextual primary action, outlined secondary actions and a three-dot disclosure for infrequent commands. Use the shared Lucide mapping in `src/action-icon.ts`. Keep translated labels; compact row actions may use just the symbol with a translated accessible name and tooltip.
 - Each message has one place by reach: record state inline (plus a warning mark on its vertical step), system-wide in one slim banner below the header, your own action as a toast, events elsewhere or later as notifications that link to the record.
 
-Follow the canonical [engineering and release stages](https://github.com/notbs-org/core/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/docs/engineering/release-stages.md). For each additional check, environment, approval or evidence requirement, record the concrete risk for the stage and decision and the smallest effective control in the existing PR or runbook. Reuse matching CI and digest-bound evidence when revisions, inputs, artifact digests/platforms, tested scope, trust context and freshness match. Keep production-only hardening off the Alpha critical path; required controls and unresolved risks for Alpha still block the affected decision.
 
-User-visible changes get one line `Changelog: <one plain sentence>` in the PR body; the platform's release notes collect these lines.
-
-Open a DCO-signed-off draft before costly integration. Run focused local checks from [README.md](README.md#standalone-local-checks) and use existing CI for the suites it covers. Preserve required pinned backend compatibility and actual HTTPS/OIDC evidence, including evidence for changed scope. Browser fixtures establish fixture behavior only. Report exact commands, outcomes, pending CI and remaining gaps. Preserve required CI, branch protection, legacy upstream gates and paths during staging, and separate explicit approval for publication, release and exposure. Follow [CONTRIBUTING.md](CONTRIBUTING.md).
-
-Use the local [engineering](.agents/skills/nabs-engineering/SKILL.md) and [code review](.agents/skills/nabs-code-review/SKILL.md) skills for non-trivial changes, and [security](.agents/skills/nabs-security/SKILL.md) and [testing](.agents/skills/nabs-testing/SKILL.md) for the corresponding boundaries. Canonical engineering documents remain in the main repository; local checks and security reporting follow this repository.
+Run focused local checks from [DEVELOPMENT.md](DEVELOPMENT.md#standalone-local-checks); CI covers the rest.
+Small, focused PRs. User-visible changes get one line `Changelog: <one plain sentence>` in the PR body; the platform's release notes collect these lines.
 
 ## Product principles
 
