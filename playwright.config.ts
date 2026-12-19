@@ -4,6 +4,8 @@ const url = 'http://127.0.0.1:4200';
 
 export default defineConfig({
   testDir: './tests',
+  // One retry on CI; Playwright still reports a retried pass as flaky.
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'line' : 'list',
   use: {
     baseURL: url,
