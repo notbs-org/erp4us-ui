@@ -17,7 +17,7 @@ For the installed defaults see [Platform](https://github.com/notbs-org/platform/
 | `nabs-brand.ftl` | new | Branding settings, allowlists, brand panel and process illustration. |
 | `messages/messages_{en,de}.properties` | new | NABS wording; all other keys stay Keycloak's. |
 | `resources/css/nabs.css` | new | Workspace light/dark tokens, layout and component styles. There is deliberately no accent setting: the sign-in uses the Workspace teal in light and dark. |
-| `resources/img/nabs-symbol.svg`, `favicon.svg` | copies of `public/brand/symbol.svg` and `favicon.svg` at UI `22dd1d3c` (unchanged since `dc079c44`); identical to `nabs-v1/…/nabs-symbol.svg` | Logo and favicon. |
+| `resources/img/nabs-symbol.svg`, `favicon.svg` | copies of `public/brand/symbol.svg` and `favicon.svg` (NABS mark); Platform's `nabs-v1` shows the lockup `nabs-lockup*.svg` instead | Logo and favicon. |
 | `resources/img/process-flow.svg`, `process-flow-still.svg` | identical to Platform's `nabs-v1/…/process-flow*.svg` | Process illustration (animated, and the still frame for `prefers-reduced-motion`). |
 | `resources/fonts/*.woff2`, `LICENSE-*.txt` | `@fontsource/inter` 5.3.0 (latin 400/600/700) and `@fontsource/jetbrains-mono` 5.3.0 (latin 400), the Workspace's own subsets; SIL OFL 1.1 | Self-hosted fonts. |
 

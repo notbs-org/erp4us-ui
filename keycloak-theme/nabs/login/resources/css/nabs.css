@@ -199,10 +199,6 @@ html.login-pf body#keycloak-bg {
   letter-spacing: -0.03em;
 }
 
-#keycloak-bg .erp-brand__four {
-  color: var(--accent);
-}
-
 #keycloak-bg .erp-brand__installation {
   color: var(--muted);
   font-size: 0.875rem;
