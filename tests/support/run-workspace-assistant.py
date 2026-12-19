@@ -43,10 +43,16 @@ def mock_model():
                 assert match["sku"] == "UI-ASSIST-MOTOR"
                 assert match["name"] == "DeskProof motor"
                 assert not {"tenant_id", "organization_id", "created_by"} & match.keys()
+                # The typed search answers a table without record links; the
+                # exact SKU read is the evidence the Workspace links to.
                 decision = {
+                    "action": "call_tool",
+                    "tool": "article_by_sku",
+                    "arguments": {"sku": match["sku"]},
+                } if len(results) == 1 else {
                     "action": "final",
                     "answer": f'{match["sku"]} is {match["name"]}.',
-                    "evidence": [1],
+                    "evidence": [2],
                 }
             reply = json.dumps({"choices": [{
                 "message": {"role": "assistant", "content": json.dumps(decision)},
@@ -119,7 +125,7 @@ def main():
                 },
             )
         # The desktop and the phone ask once each; the other company and the denied role never reach it.
-        assert calls == [False, True] * 2, "Only the authorized open questions may reach the local model"
+        assert calls == [False, True, True] * 2, "Only the authorized open questions may reach the local model"
 
 
 if __name__ == "__main__":
