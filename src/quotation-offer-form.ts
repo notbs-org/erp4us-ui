@@ -345,6 +345,19 @@ const lineForm = (line?: QuotationLine): LineForm =>
         }
       </div>
       <div class="grid max-w-xs gap-2">
+        <label hlmLabel [for]="headingId() + '-delivery-date'">{{
+          t()('quotationConvertDeliveryDate')
+        }}</label>
+        <input
+          hlmInput
+          class="w-auto"
+          type="date"
+          [id]="headingId() + '-delivery-date'"
+          formControlName="deliveryDate"
+          [min]="today"
+        />
+      </div>
+      <div class="grid max-w-xs gap-2">
         <label hlmLabel [for]="headingId() + '-document-discount'">{{
           t()('quotationDocumentDiscountInput')
         }}</label>
@@ -380,7 +393,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
       </div>
       <erp-feedback
         [tone]="message() === 'busy' ? 'neutral' : 'error'"
-        [message]="message() ? t()(message()!) : ''"
+        [message]="notice()"
       />
     </form>
   `,
@@ -393,6 +406,8 @@ export class QuotationOfferForm {
   readonly initial = input<QuotationOffer | null>(null);
   readonly busy = input(false);
   readonly status = input<Message | null>(null);
+  /** Why Sales refused the offer, in words naming the record; replaces status. */
+  readonly detail = input<string | null>(null);
   readonly submitted = output<QuotationOfferInput>();
   readonly cancelled = output<void>();
   private readonly heading =
@@ -480,6 +495,15 @@ export class QuotationOfferForm {
     this.labels().get(key) ?? key;
   private readonly local = signal<Message | null>(null);
   protected readonly message = computed(() => this.local() ?? this.status());
+  protected readonly notice = computed(() => {
+    const message = this.message();
+    if (!message) return '';
+    return (
+      (!this.local() && message !== 'busy' && this.detail()) ||
+      this.t()(message)
+    );
+  });
+  protected readonly today = new Date().toLocaleDateString('sv');
   // Saved prices per line position, for reference while editing.
   private readonly saved = signal<
     { amount: string; per: string; unit: LineUnit }[]
@@ -488,6 +512,8 @@ export class QuotationOfferForm {
   protected readonly form = new FormGroup({
     lines: this.lines,
     discount: new FormControl('', { nonNullable: true }),
+    // The delivery date the customer asked for; Sales prints it.
+    deliveryDate: new FormControl('', { nonNullable: true }),
   });
 
   constructor() {
@@ -506,6 +532,7 @@ export class QuotationOfferForm {
           })) ?? [],
         );
         this.form.controls.discount.reset(offer?.discount?.percent ?? '');
+        this.form.controls.deliveryDate.reset(offer?.deliveryDate ?? '');
       });
     });
     effect(() => {
@@ -679,11 +706,13 @@ export class QuotationOfferForm {
       this.local.set('quotationInvalid');
       return;
     }
+    const date = this.form.controls.deliveryDate.value;
     this.local.set(null);
     this.submitted.emit({
       customer_id: customer.id,
       lines,
       ...(percent !== null ? { discount_percent: percent } : {}),
+      ...(date ? { delivery_date: date } : {}),
     });
   }
 

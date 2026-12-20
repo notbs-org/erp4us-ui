@@ -284,7 +284,13 @@ export function createQuotationScenario(
     );
   const offerFrom = (input, customers) => {
     if (
-      !keysWithin(input, ['customer_id', 'lines'], ['discount_percent']) ||
+      !keysWithin(
+        input,
+        ['customer_id', 'lines'],
+        ['discount_percent', 'delivery_date'],
+      ) ||
+      (input.delivery_date !== undefined &&
+        !/^\d{4}-\d{2}-\d{2}$/.test(input.delivery_date)) ||
       !Array.isArray(input.lines) ||
       input.lines.length < 1 ||
       input.lines.length > 50 ||
@@ -352,7 +358,10 @@ export function createQuotationScenario(
       });
     }
     if (!customers.includes(input.customer_id)) return undefined;
-    return priceOffer(customer, lines, input.discount_percent);
+    const offer = priceOffer(customer, lines, input.discount_percent);
+    return input.delivery_date
+      ? { ...offer, delivery_date: input.delivery_date }
+      : offer;
   };
   const convertible = (offer) =>
     offer.lines.length === 1 &&

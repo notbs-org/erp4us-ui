@@ -202,6 +202,7 @@ async function serveQuotations(
     refuseConversion?: boolean;
     staleDecision?: boolean;
     multiLine?: boolean;
+    foreignCurrency?: boolean;
   } = {},
 ) {
   const records = seed();
@@ -255,6 +256,19 @@ async function serveQuotations(
       return route.fulfill({ json: { items, next_after: null } });
     }
     if (request.method() === 'POST' && !id) {
+      if (options.foreignCurrency)
+        return route.fulfill({
+          status: 422,
+          contentType: 'application/problem+json',
+          json: {
+            type: 'https://notbs.org/problems/sales-customer-currency-unsupported',
+            title: 'Customer currency not supported',
+            status: 422,
+            detail: `${customer.code} bills in CHF.`,
+            customer: customer.code,
+            currency: 'CHF',
+          },
+        });
       const row = {
         id: body.id,
         revision: 1,
@@ -920,6 +934,9 @@ test('New quotations are created once from the actor’s explicit offer', async 
   await second.getByLabel('Unit price in EUR (optional)').fill('12,50');
   await second.getByLabel('Line discount in % (optional)').fill('5.0');
   await main.getByLabel('Document discount in % (optional)').fill('2.50');
+  await main
+    .getByLabel('Requested delivery date (optional)')
+    .fill('2099-02-15');
   await main.getByRole('button', { name: 'Save quotation draft' }).click();
   await expect(
     page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
@@ -951,6 +968,7 @@ test('New quotations are created once from the actor’s explicit offer', async 
         },
       ],
       discount_percent: '2.5',
+      delivery_date: '2099-02-15',
     },
   });
   await expect(page).toHaveURL(
@@ -958,6 +976,25 @@ test('New quotations are created once from the actor’s explicit offer', async 
       `/sales/quotations/${(created[0].body as { id: string }).id}\\?`,
     ),
   );
+});
+
+test('A customer billing in another currency is named with its currency', async ({
+  page,
+}) => {
+  await serveQuotations(page, { foreignCurrency: true });
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${scope}`);
+  await main.getByRole('button', { name: 'New quotation' }).click();
+  await chooseCustomer(page);
+  const first = main.getByRole('group', { name: 'Line 1' });
+  await chooseProduct(page, first, 'FIX-B', /^FIX-B · Fixture B \(A\)/);
+  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await expect(
+    main.getByText(
+      'FIX-CUS bills in CHF. Quotations are currently only possible for EUR customers.',
+    ),
+  ).toBeVisible();
 });
 
 test('A Master Data article is quoted by SKU without a product revision', async ({

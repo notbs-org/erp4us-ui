@@ -11,6 +11,7 @@ const orderId = id(5101);
 const lineId = id(5102);
 const shipmentId = id(5103);
 const customerId = id(5104);
+const quotationId = id(5109);
 const ea = (value: string) => ({ value, unit: 'EA' });
 const eur = (amount: string) => ({ amount, currency: 'EUR' });
 const shipped = {
@@ -45,6 +46,11 @@ const order = {
   ],
   subtotal: eur('200.00'),
   total: eur('200.00'),
+  source_quotation: {
+    id: quotationId,
+    quotation_number: 'SQ-00000004',
+    accepted_revision: 3,
+  },
   fulfillment: {
     status: 'shipped',
     lines: [
@@ -232,10 +238,13 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation and
   await expect(supply).toContainText('Still needed0 EA');
   await expect(supply).not.toContainText('Fully reserved');
 
-  // The conversation at the order is read by reference.
+  // The conversation at the order includes the mail of its quotation: the
+  // customer's order mail answers the quotation.
   await expect
     .poll(() => conversation)
-    .toContain(`?limit=50&reference=sales-order%3A${orderId}`);
+    .toContain(
+      `?limit=50&reference=sales-order%3A${orderId}%2Csales-quotation%3A${quotationId}`,
+    );
   await main.getByRole('button', { name: 'Send to customer' }).click();
   const dialog = page.getByRole('dialog', {
     name: 'Send order confirmation SO-00000002',
@@ -302,5 +311,10 @@ test('fixture: the supply panel reads ordered and shipped from Inventory', async
   await expect(supply).toContainText('Ordered by the customer2 EA');
   await expect(supply).toContainText('Delivered2 EA');
   await expect(supply).toContainText('Still needed0 EA');
+  // The line status says the same.
+  await supply.getByRole('link', { name: /Open line status/ }).click();
+  await expect(main.getByText('Fulfilled')).toBeVisible();
+  await expect(main).not.toContainText('Fully reserved');
+  await expect(main).toContainText('Ordered by the customer2 EA');
   expect(unexpected).toEqual([]);
 });

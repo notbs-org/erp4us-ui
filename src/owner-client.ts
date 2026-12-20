@@ -77,7 +77,8 @@ async function problemOf(
   }
   const body = await readBoundedJson(response, 4096).catch(() => null);
   if (body === null || typeof body !== 'object') return {};
-  const { code, type: problemType, detail } = body as Record<string, unknown>;
+  const fields = body as Record<string, unknown>;
+  const { code, type: problemType, detail } = fields;
   const problem =
     typeof code === 'string'
       ? code
@@ -87,6 +88,7 @@ async function problemOf(
   const refusal = refusalOf(
     typeof problemType === 'string' ? problemType : undefined,
     typeof detail === 'string' ? detail : null,
+    fields,
   );
   return {
     ...(problem ? { problem } : {}),

@@ -266,13 +266,17 @@ const decodePage = (body: unknown) => {
 
 /** The conversation at one record, both directions, newest first. */
 export function readConversation(
-  at: { reference: { kind: string; id: string } } | { number: string },
+  at: { reference: { kind: string; id: string }[] } | { number: string },
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
   const query = new URLSearchParams({ limit: '50' });
+  // Several records read as one conversation (documents-v1 1.13).
   if ('reference' in at)
-    query.set('reference', `${at.reference.kind}:${at.reference.id}`);
+    query.set(
+      'reference',
+      at.reference.map(({ kind, id }) => `${kind}:${id}`).join(','),
+    );
   else query.set('number', at.number);
   return ownerRead(
     `${root}/mail?${query}`,

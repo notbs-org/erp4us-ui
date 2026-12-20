@@ -72,6 +72,7 @@ export const quotationEn = {
   quotationConvertRefused:
     'Sales refused the conversion. Check that the delivery date is not in the past.',
   quotationConvertDeliveryDate: 'Requested delivery date (optional)',
+  quotationRequestedDate: 'Requested delivery date',
   quotationMoreLines: 'more lines',
   quotationValidUntil: 'Valid until',
   quotationValidityOnIssue: 'Set on issue',
@@ -200,6 +201,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationConvertRefused:
     'Die Umwandlung wurde abgelehnt. Prüfe, ob der Liefertermin in der Vergangenheit liegt.',
   quotationConvertDeliveryDate: 'Gewünschter Liefertermin (optional)',
+  quotationRequestedDate: 'Gewünschter Liefertermin',
   quotationMoreLines: 'weitere Positionen',
   quotationValidUntil: 'Gültig bis',
   quotationValidityOnIssue: 'Wird bei Ausgabe gesetzt',

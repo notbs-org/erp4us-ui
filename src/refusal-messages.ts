@@ -3,8 +3,10 @@
 export const refusalEn = {
   refusalSalesQuotationIdInUse:
     'This quotation ID is already taken. Create the quotation again.',
+  refusalSalesCustomerCurrency:
+    '{customer} bills in {currency}. Quotations are currently only possible for EUR customers.',
   refusalSalesQuotationLines:
-    'The customer, an article or a quantity cannot be quoted. The customer must be active, every article sellable with a sales price in EUR and every quantity between 1 and 1000.',
+    'The customer, an article, a quantity or the requested date cannot be quoted. The customer must be active, every article sellable with a sales price in EUR, every quantity between 1 and 1000 and the requested date today or later.',
   refusalSalesQuotationNotEditable:
     'Only a draft quotation at its current revision can be changed. Reload it; an issued quotation stays as it is.',
   refusalSalesQuotationNotIssuable:
@@ -61,8 +63,10 @@ export const refusalEn = {
 export const refusalDe: typeof refusalEn = {
   refusalSalesQuotationIdInUse:
     'Diese Angebots-ID ist schon vergeben. Lege das Angebot neu an.',
+  refusalSalesCustomerCurrency:
+    '{customer} rechnet in {currency} ab. Angebote sind derzeit nur für EUR-Kunden möglich.',
   refusalSalesQuotationLines:
-    'Kunde, Artikel oder Menge lassen sich nicht anbieten. Der Kunde muss aktiv sein, jeder Artikel verkaufbar mit Verkaufspreis in EUR und jede Menge zwischen 1 und 1000.',
+    'Kunde, Artikel, Menge oder Wunschtermin lassen sich nicht anbieten. Der Kunde muss aktiv sein, jeder Artikel verkaufbar mit Verkaufspreis in EUR, jede Menge zwischen 1 und 1000 und der Wunschtermin heute oder später.',
   refusalSalesQuotationNotEditable:
     'Nur ein Angebotsentwurf in seiner aktuellen Fassung lässt sich ändern. Lade ihn neu; ein ausgegebenes Angebot bleibt, wie es ist.',
   refusalSalesQuotationNotIssuable:

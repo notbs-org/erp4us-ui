@@ -312,6 +312,14 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 {{ t()('quotationValidityOnIssue') }}
               }
             </dd>
+            @if (saved.offer.deliveryDate; as requested) {
+              <dt>{{ t()('quotationRequestedDate') }}</dt>
+              <dd>
+                <time [attr.datetime]="requested">{{
+                  format().date(requested)
+                }}</time>
+              </dd>
+            }
           </dl>
           @if (saved.status === 'draft') {
             <p class="mt-3 mb-0 text-muted-foreground">
@@ -463,6 +471,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             [initial]="saved.offer"
             [busy]="busy()"
             [status]="formMessage()"
+            [detail]="formDetail()"
             (submitted)="update(saved, $event)"
             (cancelled)="editing.set(false)"
           />
@@ -594,6 +603,14 @@ export class SalesQuotationDetail {
   protected readonly busy = signal(false);
   protected readonly actionMessage = signal<Message | null>(null);
   protected readonly formMessage = signal<Message | null>(null);
+  // Why Sales refused the changed offer, in words naming the customer.
+  private readonly formRefusal = linkedSignal<Message | null, Refusal | null>({
+    source: this.formMessage,
+    computation: () => null,
+  });
+  protected readonly formDetail = computed(() =>
+    refusalText(this.t(), this.formRefusal()),
+  );
   // Why Sales refused the last step; a new message clears it.
   private readonly actionRefusal = linkedSignal<Message | null, Refusal | null>(
     { source: this.actionMessage, computation: () => null },
@@ -806,6 +823,10 @@ export class SalesQuotationDetail {
   protected onStep(id: string) {
     if (id === 'edit') this.startEdit();
     else this.pending.set(id as Pending);
+    // The order takes the date the customer asked for unless changed here.
+    const requested = this.quotation()?.offer.deliveryDate;
+    if (id === 'convert' && !this.deliveryDate.value && requested)
+      if (requested >= this.today()) this.deliveryDate.setValue(requested);
   }
   // The task list starts open beside the work and collapsed on phones.
   protected readonly wide = signal(
@@ -1003,7 +1024,9 @@ export class SalesQuotationDetail {
       return;
     }
     report.set(this.failure(result.kind));
-    if (target === 'action') this.actionRefusal.set(result.refusal ?? null);
+    (target === 'action' ? this.actionRefusal : this.formRefusal).set(
+      result.refusal ?? null,
+    );
   }
 
   private failure(

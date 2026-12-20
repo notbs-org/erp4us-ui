@@ -373,6 +373,8 @@ function decodeOrder(value: unknown, listed?: string | null) {
         ? { percent: discount['percent'] as string, amount: discountAmount }
         : null,
     deliveryDate: isDate(delivery) ? delivery : null,
+    // The quotation the order was converted from, for its mail (core#858).
+    quotationId: sourceQuotation(value['source_quotation']),
     fulfillment,
     billedShipmentIds: Array.isArray(billed)
       ? (billed as string[]).map((note) => note.toLowerCase())
@@ -411,6 +413,12 @@ function decodeOrder(value: unknown, listed?: string | null) {
           }
         : null,
   };
+}
+
+function sourceQuotation(value: unknown): string | null {
+  return isObject(value) && isDirectoryId(value['id'])
+    ? (value['id'] as string).toLowerCase()
+    : null;
 }
 
 /** One cancelled open rest (core#710): when, by whom, why and each

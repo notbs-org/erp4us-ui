@@ -73,6 +73,8 @@ export type QuotationOffer = {
   subtotal: string;
   discount: { percent: string; amount: string } | null;
   total: string;
+  /** The delivery date the customer asked for, YYYY-MM-DD. */
+  deliveryDate: string | null;
 };
 
 export type Quotation = {
@@ -124,6 +126,7 @@ export type QuotationOfferInput = {
   customer_id: string;
   lines: QuotationLineInput[];
   discount_percent?: string;
+  delivery_date?: string;
 };
 
 export type QuotationRead =
@@ -196,6 +199,10 @@ const instant = (value: unknown): value is string =>
   value.length <= 40 &&
   /^\d{4}-\d{2}-\d{2}T/.test(value) &&
   !Number.isNaN(Date.parse(value));
+const isCalendarDay = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 const revision = (value: unknown): value is number =>
   Number.isInteger(value) &&
   (value as number) >= 1 &&
@@ -303,6 +310,8 @@ function decodeLines(value: Record<string, unknown>): QuotationOffer | null {
       return null;
     documentDiscount = { percent: discount.percent, amount };
   }
+  const { delivery_date } = value;
+  if (delivery_date !== undefined && !isCalendarDay(delivery_date)) return null;
   return {
     customer,
     lines: decoded,
@@ -310,6 +319,7 @@ function decodeLines(value: Record<string, unknown>): QuotationOffer | null {
     subtotal,
     discount: documentDiscount,
     total,
+    deliveryDate: delivery_date ?? null,
   };
 }
 
@@ -358,6 +368,7 @@ function decodeOffer(value: unknown): QuotationOffer | null {
     subtotal: total,
     discount: null,
     total,
+    deliveryDate: null,
   };
 }
 

@@ -33,8 +33,15 @@ interface Reservation {
   requested: string;
   reserved: string;
   outstanding: string;
+  /** Since inventory-v1 1.21: what the line ordered and what has shipped. */
+  ordered?: string;
+  shipped?: string;
   source_event_id: string;
 }
+
+/** Everything ordered has shipped: Inventory needs nothing more. */
+const fulfilled = (row: Reservation) =>
+  row.requested === '0' && !!row.shipped && row.shipped !== '0';
 interface Access {
   order: string;
   line: string;
@@ -86,7 +93,11 @@ interface Access {
               }}{{ row.product_revision ? ' · ' + row.product_revision : '' }}
             </h2>
             <p>
-              @if (row.outstanding === '0') {
+              @if (fulfilled(row)) {
+                <erp-status-label tone="success">{{
+                  t()('supplyFulfilled')
+                }}</erp-status-label>
+              } @else if (row.outstanding === '0') {
                 <erp-status-label tone="success">{{
                   t()('supplyReserved')
                 }}</erp-status-label>
@@ -100,6 +111,12 @@ interface Access {
             <dl
               class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
             >
+              @if (row.ordered && row.shipped) {
+                <dt>{{ t()('supplyOrdered') }}</dt>
+                <dd>{{ number(row.ordered) }} {{ row.unit }}</dd>
+                <dt>{{ t()('supplyShipped') }}</dt>
+                <dd>{{ number(row.shipped) }} {{ row.unit }}</dd>
+              }
               <dt>{{ t()('reservationRequested') }}</dt>
               <dd>{{ number(row.requested) }} {{ row.unit }}</dd>
               <dt>{{ t()('reservationReserved') }}</dt>
@@ -211,6 +228,7 @@ interface Access {
   ],
 })
 export class OrderReservation {
+  protected readonly fulfilled = fulfilled;
   readonly api = inject(ArticleApi);
   protected readonly goals = inject(WorkspaceGoalNavigation);
   private readonly preferences = inject(Preferences);

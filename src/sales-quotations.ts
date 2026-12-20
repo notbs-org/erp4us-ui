@@ -27,6 +27,7 @@ import { Preferences } from './preferences';
 import { status, statuses, Values } from './values';
 import { QuotationOfferForm } from './quotation-offer-form';
 import { recordScopeQuery } from './record-links';
+import { refusalText, type Refusal } from './refusal';
 import { salesArticle } from './sales-api';
 import {
   createQuotation,
@@ -108,6 +109,7 @@ type Loaded =
           [submitLabel]="t()('quotationSaveDraft')"
           [busy]="saving()"
           [status]="formMessage()"
+          [detail]="formDetail()"
           (submitted)="create($event)"
           (cancelled)="closeDraft()"
         />
@@ -271,6 +273,11 @@ export class SalesQuotations {
   private draftScope?: AbortController;
   protected readonly saving = signal(false);
   protected readonly formMessage = signal<Message | null>(null);
+  // Why Sales refused the new quotation, in words naming the customer.
+  private readonly formRefusal = signal<Refusal | null>(null);
+  protected readonly formDetail = computed(() =>
+    refusalText(this.t(), this.formRefusal()),
+  );
   private command?: { identity: string; id: string };
   protected readonly loaded = signal<Loaded>({ kind: 'loading' });
   protected readonly loadingMore = signal(false);
@@ -628,6 +635,7 @@ export class SalesQuotations {
     const { id } = this.command;
     this.saving.set(true);
     this.formMessage.set('busy');
+    this.formRefusal.set(null);
     const result = await createQuotation(
       id,
       offer,
@@ -653,6 +661,7 @@ export class SalesQuotations {
             ? 'quotationIdConflict'
             : 'quotationSaveUnconfirmed',
     );
+    this.formRefusal.set(result.refusal ?? null);
     if (result.kind === 'conflict') this.command = undefined;
   }
 }

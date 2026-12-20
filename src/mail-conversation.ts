@@ -409,6 +409,9 @@ export class MailConversation {
   protected readonly prepares = inject(MailPrepare);
   /** The record whose conversation is shown, as Documents names it. */
   readonly reference = input<{ kind: string; id: string } | null>(null);
+  /** Records whose mail belongs to this conversation too, such as the
+   * quotation an order came from: the customer's order mail answers it. */
+  readonly also = input<readonly { kind: string; id: string }[]>([]);
   /** Or its number, also before a mail is tied to the record. */
   readonly number = input<string | null>(null);
   /** The record's partner: a reply to another address gets a warning. */
@@ -468,11 +471,14 @@ export class MailConversation {
   constructor() {
     effect(() => {
       const reference = this.reference();
+      const also = this.also();
       const number = this.number();
       this.reloads();
       this.api.scopedContext();
       if (!this.allowed()) return;
-      untracked(() => void this.load(reference, number));
+      untracked(
+        () => void this.load(reference ? [reference, ...also] : null, number),
+      );
     });
     effect(() => {
       const partner = this.partnerId();
@@ -488,7 +494,7 @@ export class MailConversation {
   }
 
   private async load(
-    reference: { kind: string; id: string } | null,
+    reference: { kind: string; id: string }[] | null,
     number: string | null,
   ) {
     this.lifetime.abort();

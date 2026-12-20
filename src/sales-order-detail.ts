@@ -725,6 +725,11 @@ type ReadResult =
           id="sales-order-mail"
           sectionId="sales-order-mail"
           [reference]="{ kind: 'sales-order', id: saved.id }"
+          [also]="
+            saved.quotationId
+              ? [{ kind: 'sales-quotation', id: saved.quotationId }]
+              : []
+          "
           [partnerId]="saved.customer.id"
         />
         @if (canReadDocuments()) {

@@ -319,12 +319,14 @@ export function createMailScenario(today, documentVersion = () => null) {
     if (method === 'GET' && path === '/v1/documents/mail') {
       const address = query.get('address')?.toLowerCase();
       const about = query.get('about');
+      // Up to five records read as one conversation (documents-v1 1.13).
       const reference = query.get('reference');
+      const records = reference?.split(',') ?? [];
       const belongs = (entry) =>
         (entry.about &&
-          `${entry.about.kind}:${entry.about.id}` === reference) ||
-        (entry.references ?? []).some(
-          ({ kind, id }) => `${kind}:${id}` === reference,
+          records.includes(`${entry.about.kind}:${entry.about.id}`)) ||
+        (entry.references ?? []).some(({ kind, id }) =>
+          records.includes(`${kind}:${id}`),
         );
       const direction = query.get('direction');
       const before = query.get('before');
