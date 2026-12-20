@@ -13,11 +13,8 @@ import {
   type ElementRef,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { salesOrdersRoute } from './sales-api';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { BrowserIdentity } from './browser-identity';
@@ -58,12 +55,9 @@ const notices: Record<RequestState['kind'], Message> = {
     ActionIcon,
     Feedback,
     HlmButtonImports,
-    HlmInputImports,
-    HlmLabelImports,
     PageHeading,
     ProcessStrip,
     PurchaseSupply,
-    ReactiveFormsModule,
     RouterLink,
     ShortagePaths,
   ],
@@ -137,18 +131,6 @@ export class MaterialShortages {
       return 'purchaseSupplyDenied';
     return null;
   });
-  readonly idPattern =
-    '(?!00000000-0000-0000-0000-000000000000$)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
-  readonly fields = [
-    { key: 'order', label: 'shortagesOrderId' },
-    { key: 'line', label: 'shortagesLineId' },
-    { key: 'plan', label: 'shortagesPlanId' },
-  ] as const;
-  readonly form = new FormGroup({
-    order: new FormControl('', { nonNullable: true }),
-    line: new FormControl('', { nonNullable: true }),
-    plan: new FormControl('', { nonNullable: true }),
-  });
   private inputContext = this.api.scopedContext();
   private pending?: AbortController;
   private readonly request = signal<{
@@ -160,6 +142,15 @@ export class MaterialShortages {
   readonly active = computed(() => {
     const request = this.request();
     return this.allowed() && request?.context === this.api.scopedContext()
+      ? request
+      : null;
+  });
+  /** A read that failed; the person may read it again. */
+  protected readonly failed = computed(() => {
+    const request = this.active();
+    return request &&
+      request.state.kind !== 'busy' &&
+      request.state.kind !== 'historical'
       ? request
       : null;
   });
@@ -206,11 +197,6 @@ export class MaterialShortages {
       if (this.api.scopedContext() !== this.inputContext || !this.allowed())
         this.clear();
     });
-    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.pending?.abort();
-      this.request.set(null);
-      this.invalid.set(false);
-    });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       if (this.linkedScope() || !params.has('plan') || !this.allowed()) return;
       void this.open(
@@ -240,16 +226,6 @@ export class MaterialShortages {
     });
   }
 
-  submit(form: HTMLFormElement) {
-    if (this.active()?.state.kind === 'busy') return;
-    const { order, line, plan } = this.form.getRawValue();
-    const focused = form.ownerDocument.activeElement;
-    void this.open(
-      exactPlan(order, line, plan),
-      form.contains(focused) ? focused : null,
-    );
-  }
-
   formatDate(timestamp: string): string {
     return this.format().instant(timestamp);
   }
@@ -262,21 +238,17 @@ export class MaterialShortages {
     this.pending?.abort();
     this.request.set(null);
     this.invalid.set(false);
-    this.form.reset(undefined, { emitEvent: false });
     this.inputContext = this.api.scopedContext();
   }
 
-  private async open(
-    selection: PlanSelection | null,
-    formControlWithFocus: Element | null = null,
-  ) {
+  protected async open(selection: PlanSelection | null) {
     if (!this.allowed()) return;
+    const retried = !!selection && this.failed()?.selection === selection;
     this.pending?.abort();
     this.request.set(null);
     this.invalid.set(!selection);
     if (!selection) return;
     this.inputContext = this.api.scopedContext();
-    this.form.setValue(selection, { emitEvent: false });
     const controller = new AbortController();
     this.pending = controller;
     const context = this.inputContext;
@@ -293,18 +265,13 @@ export class MaterialShortages {
     ).catch((): ShortageResult => ({ kind: 'unavailable' }));
     if (!isCurrent()) return;
     this.request.set({ context, selection, state });
-    if (state.kind === 'historical' && formControlWithFocus) {
+    // A read the person asked for again moves focus to the result.
+    if (state.kind === 'historical' && retried)
       afterNextRender(
         () => {
-          if (
-            isCurrent() &&
-            formControlWithFocus.ownerDocument.activeElement ===
-              formControlWithFocus
-          )
-            this.resultHeading()?.nativeElement.focus();
+          if (isCurrent()) this.resultHeading()?.nativeElement.focus();
         },
         { injector: this.injector },
       );
-    }
   }
 }

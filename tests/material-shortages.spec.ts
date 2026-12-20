@@ -9,13 +9,6 @@ import {
 import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 import { workspaceSearchTrigger } from './support/workspace-search';
 
-// Technical ID entry sits in a disclosure; the Sales line link comes first.
-async function openTechnicalIds(page: Page) {
-  const entry = page.locator('details:has(#shortages-plan)');
-  if (!(await entry.evaluate((node) => (node as HTMLDetailsElement).open)))
-    await entry.locator('summary').click();
-}
-
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const otherTenant = '7ce39b13-bd32-46be-8cf5-e2f2341dd853';
@@ -166,14 +159,13 @@ async function signIn(page: Page, purchase = false) {
   await expect(workspaceSearchTrigger(page)).toBeVisible();
 }
 
-async function usePlanForm(page: Page) {
-  await openWorkspaceSearch(page);
-  await page.getByRole('link', { name: 'Explain material shortages' }).click();
-  await openTechnicalIds(page);
-  await page.getByLabel('Sales order ID').fill(order);
-  await page.getByLabel('Sales line ID').fill(line);
-  await page.getByLabel('Inventory plan ID').fill(plan);
+// Shortages open from an order line; no technical IDs are typed in.
+async function openShortages(page: Page) {
+  const goal = await openWorkspaceSearch(page);
+  await goal.fill(`Explain material shortages ${order} ${line} ${plan}`);
+  await goal.press('Enter');
 }
+const fromSales = 'Open the shortage explanation from a confirmed sales line';
 
 test('fixture: a workspace goal reads shared historical demand once, with keyboard-accessible paths', async ({
   page,
@@ -205,7 +197,7 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Explain material shortages');
   await goal.press('Enter');
-  await expect(page.getByLabel('Inventory plan ID')).toBeAttached();
+  await expect(page.getByText(fromSales)).toBeVisible();
   expect(methods).toEqual([]);
   // The goal navigated and closed the search; the exact IDs go in again.
   await openWorkspaceSearch(page);
@@ -285,9 +277,9 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
     ]);
   }
   await expect(result.getByText('12 EA', { exact: true })).toHaveCount(1);
-  await expect(page.getByText(sourceEvent)).toBeHidden();
   await page.getByText('Source: frozen Inventory material plan').press('Enter');
-  await expect(page.getByText(sourceEvent)).toBeVisible();
+  // The source names the product and when it was netted, no technical IDs.
+  await expect(page.getByText(sourceEvent)).toHaveCount(0);
   await expect(page.locator('time')).toHaveAttribute(
     'datetime',
     frozen.created_at,
@@ -365,12 +357,7 @@ test('fixture: classic navigation reads the exact saved plan and preserves parti
     return route.fulfill({ json: purchaseEvidence });
   });
   await signIn(page, true);
-  await usePlanForm(page);
-  await openTechnicalIds(page);
-  await page.getByLabel('Inventory plan ID').press('Enter');
-  await expect(
-    page.getByRole('heading', { name: historicalHeading }),
-  ).toBeFocused();
+  await openShortages(page);
   const history = page.getByRole('region', { name: historicalHeading });
   const paths = history.getByRole('list', {
     name: 'Affected assembly paths (frozen plan)',
@@ -430,9 +417,14 @@ test('fixture: distinguishes denied, missing, stale and unavailable evidence and
     return route.fulfill(responses[readCount++]);
   });
   await signIn(page);
-  await usePlanForm(page);
-  const read = page.getByRole('button', { name: 'Read frozen shortages' });
-  for (const message of [
+  const first = page.waitForResponse((response) =>
+    response.url().endsWith(shortagePath),
+  );
+  await openShortages(page);
+  await first;
+  // A failed read offers to read again; no IDs are typed in.
+  const read = page.getByRole('button', { name: 'Read shortages again' });
+  for (const [index, message] of [
     'Access to shortage evidence is denied',
     'No frozen plan is available',
     'The selected plan ID no longer matches',
@@ -440,12 +432,14 @@ test('fixture: distinguishes denied, missing, stale and unavailable evidence and
     'Inventory could not provide verifiable shortage evidence',
     'Inventory could not provide verifiable shortage evidence',
     'Inventory could not provide verifiable shortage evidence',
-  ]) {
-    const finished = page.waitForResponse((response) =>
-      response.url().endsWith(shortagePath),
-    );
-    await read.click();
-    await finished;
+  ].entries()) {
+    if (index) {
+      const finished = page.waitForResponse((response) =>
+        response.url().endsWith(shortagePath),
+      );
+      await read.click();
+      await finished;
+    }
     await expect(page.getByRole('main').getByRole('status')).toContainText(
       message,
     );
@@ -459,17 +453,12 @@ test('fixture: distinguishes denied, missing, stale and unavailable evidence and
   await expect(
     page.getByText('This plan had no uncovered leaf material at netting time.'),
   ).toBeVisible();
-  await expect(page.getByLabel('Inventory plan ID')).toHaveValue(plan);
-
-  await openTechnicalIds(page);
-  await page.getByLabel('Inventory plan ID').fill(order);
   await expect(
-    page.getByRole('region', { name: 'Historical shortages at netting time' }),
-  ).toHaveCount(0);
+    page.getByRole('heading', { name: historicalHeading }),
+  ).toBeFocused();
   expect(readCount).toBe(responses.length);
 
   await page.getByLabel('Company and organization').selectOption({ index: 2 });
-  await expect(page.getByLabel('Inventory plan ID')).toHaveValue('');
   await expect(
     page.getByText('This plan had no uncovered leaf material at netting time.'),
   ).toHaveCount(0);
@@ -502,7 +491,7 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Explain material shortages');
   await goal.press('Enter');
-  await expect(page.getByLabel('Inventory plan ID')).toBeAttached();
+  await expect(page.getByText(fromSales)).toBeVisible();
   await expect(page.getByRole('button', { name: purchaseButton })).toHaveCount(
     0,
   );
@@ -642,8 +631,7 @@ test('fixture: purchase evidence distinguishes empty, unknown-date, partial, den
     return route.fulfill(responses[reads++]);
   });
   await signIn(page, true);
-  await usePlanForm(page);
-  await page.getByRole('button', { name: 'Read frozen shortages' }).click();
+  await openShortages(page);
   const expected = page.getByRole('region', { name: expectedSupplyHeading });
   const status = expected.getByRole('status');
   const unavailable = /could not provide verifiable purchase evidence/;
@@ -676,9 +664,6 @@ test('fixture: purchase evidence distinguishes empty, unknown-date, partial, den
   ).toBeVisible();
   await expect(expected.getByText('4 EA', { exact: true })).toBeVisible();
   expect(reads).toBe(responses.length);
-  await openTechnicalIds(page);
-  await page.getByLabel('Inventory plan ID').fill(order);
-  await expect(expected).toHaveCount(0);
 });
 
 test('fixture: keyboard reads delivery dates for only the linked line and opens review on mobile', async ({
@@ -709,9 +694,7 @@ test('fixture: keyboard reads delivery dates for only the linked line and opens 
     return route.fulfill({ json: lineDates });
   });
   await signIn(page, true);
-  await usePlanForm(page);
-  await openTechnicalIds(page);
-  await page.getByLabel('Inventory plan ID').press('Enter');
+  await openShortages(page);
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
   await page.getByText('Issued line references · 1').press('Enter');
   expect(reads).toEqual([]);
@@ -821,9 +804,7 @@ test('fixture: line-date failures clear dates, and a same-SKU ad hoc line is nev
     return route.fulfill({ json: lineDates });
   });
   await signIn(page, true);
-  await usePlanForm(page);
-  await openTechnicalIds(page);
-  await page.getByLabel('Inventory plan ID').press('Enter');
+  await openShortages(page);
   const batch = page.getByRole('button', { name: purchaseButton });
   await batch.press('Enter');
   await page.getByText('Issued line references · 1').press('Enter');

@@ -19,8 +19,8 @@ import { ArticleApi } from './article-api';
 import {
   assemblyGrants,
   assemblyOrdersRoute,
+  assemblableArticles,
   createAssemblyOrder,
-  hasReleasedBom,
   orderAssemblies,
   type AssemblyOrder,
 } from './assembly-order-api';
@@ -58,9 +58,6 @@ type OrderLine = {
   pieces: string;
 };
 
-// Bills of materials looked up for one order, as the assistant does.
-const maxCheckedLines = 20;
-
 /** What assembly applies to an order: lines whose article has a released
  * BOM or that already have an assembly order. Null when assembly does not
  * apply or the person may not see assembly orders. */
@@ -80,19 +77,17 @@ export async function readOrderAssembly(
   const read = await orderAssemblies(orderId, headers, signal);
   if (read.kind !== 'ok') return { kind: 'failed' };
   const assemblies = read.value;
-  const mayCreate = [
-    assemblyGrants.create,
-    assemblyGrants.stock,
-    assemblyGrants.boms,
-  ].every((grant) => permissions.includes(grant));
-  // Only a released BOM makes a line assembled; without the BOM read, the
-  // person sees existing assembly orders only.
-  const released = new Map<string, boolean>();
-  if (permissions.includes(assemblyGrants.boms))
-    for (const sku of new Set(
-      goods.slice(0, maxCheckedLines).map(({ sku }) => sku),
-    ))
-      released.set(sku, (await hasReleasedBom(sku, headers, signal)) === true);
+  const mayCreate = [assemblyGrants.create, assemblyGrants.stock].every(
+    (grant) => permissions.includes(grant),
+  );
+  // Only a released BOM makes a line assembled; Manufacturing answers for
+  // the order's articles in one read (manufacturing 1.8).
+  const answer = await assemblableArticles(
+    goods.map(({ sku }) => sku),
+    headers,
+    signal,
+  );
+  const assemblable = answer.kind === 'ok' ? answer.value : new Set<string>();
   const shipments = mayCreate
     ? await readOrderShipments(orderId.toLowerCase(), headers, signal)
     : null;
@@ -100,7 +95,7 @@ export async function readOrderAssembly(
   for (const line of goods) {
     const lineId = line.id.toLowerCase();
     const own = assemblies.filter((order) => order.lineId === lineId);
-    if (!own.length && !released.get(line.sku)) continue;
+    if (!own.length && !assemblable.has(line.sku)) continue;
     const building = own.reduce((sum, order) => sum + order.open, 0);
     // Inventory's outstanding pieces still include those in assembly.
     const stock =
@@ -121,7 +116,7 @@ export async function readOrderAssembly(
       name: line.name,
       assemblies: own,
       toBuild,
-      canCreate: mayCreate && !!released.get(line.sku) && !!stock,
+      canCreate: mayCreate && assemblable.has(line.sku) && !!stock,
     });
   }
   return result.length ? { kind: 'ok', lines: result } : null;

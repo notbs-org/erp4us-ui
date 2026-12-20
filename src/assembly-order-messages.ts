@@ -56,7 +56,7 @@ export const assemblyEn = {
     'Enter one serial number per piece, or keep "automatic".',
   assemblyShort: 'Missing: {list}.',
   assemblyOverCompletion:
-    'Fewer pieces are left to finish. The order was read again.',
+    'Only {open} pieces are left to finish. The order was read again.',
   assemblyRefused: 'Not saved: {detail}',
   assemblyWriteDenied: 'You may not do this in this company.',
   assemblyWriteUnknown:
@@ -143,7 +143,7 @@ export const assemblyDe: Record<keyof typeof assemblyEn, string> = {
     'Trage je Stück eine Seriennummer ein oder lass „automatisch“ stehen.',
   assemblyShort: 'Es fehlt {list}.',
   assemblyOverCompletion:
-    'Es sind weniger Stück offen. Der Auftrag wurde neu gelesen.',
+    'Nur noch {open} Stück sind offen. Der Auftrag wurde neu gelesen.',
   assemblyRefused: 'Nicht gespeichert: {detail}',
   assemblyWriteDenied: 'Das darfst du in dieser Firma nicht.',
   assemblyWriteUnknown:

@@ -297,7 +297,9 @@ test('fixture: a shipped order issues an invoice for a chosen delivery note', as
   const form = main.locator('#order-invoicing-form');
   // Without a choice Sales bills every note not billed yet; a partial
   // invoice chooses its notes.
-  await form.getByText('Bill only some delivery notes').click();
+  await form
+    .locator('summary', { hasText: 'Bill only some delivery notes' })
+    .click();
   await form.getByRole('checkbox', { name: /DN-00000042/ }).click();
   await form.getByLabel(/Sensor kit/).selectOption('7');
   await form.getByRole('button', { name: 'Issue invoice' }).click();

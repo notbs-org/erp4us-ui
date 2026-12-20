@@ -14,6 +14,17 @@
   @if (message === 'recordScopeSelect' && linkedScopeLabel(); as label) {
     <p>{{ label }}</p>
   }
+  @if (failed(); as request) {
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      (click)="open(request.selection)"
+    >
+      <erp-action-icon action="retry" />
+      {{ t()('shortagesRead') }}
+    </button>
+  }
 }
 
 @if (active(); as request) {
@@ -131,12 +142,6 @@
       <dl
         class="mt-3 mb-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dd]:m-0 [&_dt]:text-muted-foreground"
       >
-        <dt>{{ t()('shortagesOrderId') }}</dt>
-        <dd>{{ request.selection.order }}</dd>
-        <dt>{{ t()('shortagesLineId') }}</dt>
-        <dd>{{ request.selection.line }}</dd>
-        <dt>{{ t()('shortagesPlanId') }}</dt>
-        <dd>{{ request.selection.plan }}</dd>
         <dt>{{ t()('shortagesProductRevision') }}</dt>
         <dd>{{ evidence.product.sku }} / {{ evidence.product.revision }}</dd>
         <dt>{{ t()('shortagesCreated') }}</dt>
@@ -145,8 +150,6 @@
             formatDate(evidence.createdAt)
           }}</time>
         </dd>
-        <dt>{{ t()('shortagesSalesEvent') }}</dt>
-        <dd>{{ evidence.sourceEventId }}</dd>
       </dl>
     </details>
   }
@@ -174,48 +177,4 @@
       <a [routerLink]="salesRoute">{{ t()('salesOrders') }}</a>
     </p>
   }
-  <details
-    class="my-4 max-w-2xl rounded-lg border bg-card p-4 text-card-foreground"
-  >
-    <summary class="cursor-pointer font-semibold">
-      {{ t()('technicalIdsEntry') }}
-    </summary>
-    <form
-      #planForm
-      class="mt-3 grid gap-3"
-      [formGroup]="form"
-      ngNativeValidate
-      (submit)="$event.preventDefault(); submit(planForm)"
-    >
-      <p id="exact-plan-hint" class="m-0">{{ t()('shortagesExactIds') }}</p>
-      @for (field of fields; track field.key) {
-        <p class="m-0 grid gap-1.5">
-          <label hlmLabel [for]="'shortages-' + field.key">{{
-            t()(field.label)
-          }}</label>
-          <input
-            hlmInput
-            class="max-w-md"
-            [id]="'shortages-' + field.key"
-            [formControlName]="field.key"
-            [pattern]="idPattern"
-            aria-describedby="exact-plan-hint"
-            maxlength="36"
-            autocomplete="off"
-            spellcheck="false"
-            required
-          />
-        </p>
-      }
-      <button
-        hlmBtn
-        class="w-fit"
-        type="submit"
-        [attr.aria-disabled]="active()?.state?.kind === 'busy' || null"
-      >
-        <erp-action-icon action="open" />
-        {{ t()('shortagesRead') }}
-      </button>
-    </form>
-  </details>
 }

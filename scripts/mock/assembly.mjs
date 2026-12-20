@@ -42,7 +42,6 @@ const availabilityPath = `/v1/procurement/sales-orders/${assemblyOrderId}/availa
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export const assemblyPermissions = [
-  'manufacturing.plan.read',
   'manufacturing.assembly-order.read',
   'manufacturing.assembly-order.create',
   'manufacturing.assembly-order.complete',
@@ -72,8 +71,8 @@ export function assemblyPermission(method, path, query) {
     query?.get('sales_order_id') === assemblyOrderId
   )
     return ['procurement.purchase-order.read'];
-  if (path === '/v1/manufacturing/boms' && query?.get('sku') === machine.sku)
-    return ['manufacturing.plan.read'];
+  if (path === '/v1/manufacturing/assemblable-articles')
+    return ['manufacturing.assembly-order.read'];
   return null;
 }
 
@@ -141,6 +140,7 @@ export function createAssemblyScenario(actor, actorName) {
       sales_order_id: assemblyOrderId,
       line_id: assemblyLineId,
       sku: machine.sku,
+      article_name: machine.name,
       bom_revision: 'A',
       bom_version: 1,
       quantity: ea(assembly.quantity),
@@ -288,21 +288,35 @@ export function createAssemblyScenario(actor, actorName) {
       );
     const open = assembly.quantity - assembly.completed;
     if (count > open)
-      return problem(
-        409,
-        'over_completion',
-        `Only ${open} of ${assembly.quantity} pieces are left to complete`,
-      );
+      return {
+        ...problem(
+          409,
+          'inventory_refused',
+          `Only ${open} of ${assembly.quantity} pieces are left to complete`,
+        ),
+        json: {
+          status: 409,
+          code: 'inventory_refused',
+          detail: `Only ${open} of ${assembly.quantity} pieces are left to complete`,
+          pieces_left: ea(open),
+        },
+      };
+    // Inventory names what is missing as facts (manufacturing 1.8).
     const missing = components
       .map((part) => [part, part.per * count - assembly.reserved.get(part.sku)])
       .filter(([, short]) => short > 0)
-      .map(([part, short]) => `${short} ${part.sku}`);
+      .map(([part, short]) => ({ sku: part.sku, quantity: ea(short) }));
     if (missing.length)
-      return problem(
-        409,
-        'inventory_refused',
-        `Not enough components reserved for ${count} pieces: missing ${missing.join(', ')}`,
-      );
+      return {
+        status: 409,
+        problem: true,
+        json: {
+          status: 409,
+          code: 'inventory_refused',
+          detail: `Not enough components reserved for ${count} pieces`,
+          missing,
+        },
+      };
     const numbers = serials.length
       ? serials
       : Array.from(
@@ -517,14 +531,13 @@ export function createAssemblyScenario(actor, actorName) {
     if (path === availabilityPath) return { status: 200, json: availability() };
     if (path === '/v1/procurement/order-purchase-orders')
       return { status: 200, json: { items: [], next_cursor: null } };
-    if (path === '/v1/manufacturing/boms')
+    if (path === '/v1/manufacturing/assemblable-articles')
       return {
         status: 200,
         json: {
-          items: ['released', 'all'].includes(query.get('status') ?? 'released')
-            ? [bom]
-            : [],
-          next_after: null,
+          items: [...new Set((query.get('skus') ?? '').split(','))]
+            .filter(Boolean)
+            .map((sku) => ({ sku, assemblable: sku === bom.sku })),
         },
       };
     return null;

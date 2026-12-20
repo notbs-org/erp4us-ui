@@ -948,7 +948,8 @@ test('fixture: a process answer shows its sources and the missing permissions', 
     panel.getByRole('link', { name: 'SO-00000042' }),
   ).toHaveAttribute(
     'href',
-    `/sales/orders/${order}?tenant=${tenant}&organization=${organization}`,
+    // Cited orders open by their number (core#855).
+    `/sales/orders/SO-00000042?tenant=${tenant}&organization=${organization}`,
   );
   await expect(panel.getByText('NM-1000', { exact: true })).toHaveAttribute(
     'title',

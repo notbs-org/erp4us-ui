@@ -1293,11 +1293,9 @@ const en = {
   shortagesIntro:
     'See which components were short in the frozen plan and what Inventory has since verified for this Sales line.',
   shortagesExactIds:
-    'Use the exact order, line and plan IDs (lowercase UUIDs).',
-  shortagesOrderId: 'Sales order ID',
-  shortagesLineId: 'Sales line ID',
+    'This link names no order line with a material plan. Open the shortages from the order line.',
   shortagesPlanId: 'Inventory plan ID',
-  shortagesRead: 'Read frozen shortages',
+  shortagesRead: 'Read shortages again',
   shortagesLoaded: 'Historical shortage evidence loaded.',
   shortagesDenied:
     'Access to shortage evidence is denied in this company and organization.',
@@ -1320,7 +1318,6 @@ const en = {
   shortagesSource: 'Source: frozen Inventory material plan',
   shortagesProductRevision: 'Pinned article / revision',
   shortagesCreated: 'Plan created',
-  shortagesSalesEvent: 'Sales confirmation event ID',
   shortagesOpenSource: 'Open source material plan',
   allocationObservedAt: 'Observed at (UTC)',
   allocationRequired: 'Required',
@@ -2734,11 +2731,9 @@ const de: typeof en = {
   shortagesIntro:
     'Zeigt, welche Komponenten im festgeschriebenen Plan fehlten und was die Bestandsverwaltung seitdem für diese Auftragsposition bestätigt hat.',
   shortagesExactIds:
-    'Die exakten Auftrags-, Positions- und Plan-IDs eingeben (UUIDs in Kleinschreibung).',
-  shortagesOrderId: 'Kundenauftrags-ID',
-  shortagesLineId: 'Auftragspositions-ID',
+    'Dieser Link nennt keine Auftragsposition mit Materialplan. Öffne die Engpässe aus der Auftragsposition.',
   shortagesPlanId: 'Bestandsplan-ID',
-  shortagesRead: 'Historische Engpässe abrufen',
+  shortagesRead: 'Engpässe erneut lesen',
   shortagesLoaded: 'Historische Engpassdaten geladen.',
   shortagesDenied:
     'Der Zugriff auf Engpassdaten ist in dieser Firma und Organisation nicht erlaubt.',
@@ -2763,7 +2758,6 @@ const de: typeof en = {
     'Quelle: festgeschriebener Materialplan der Bestandsverwaltung',
   shortagesProductRevision: 'Festgeschriebener Artikel / Revision',
   shortagesCreated: 'Plan erstellt',
-  shortagesSalesEvent: 'Ereignis-ID der Auftragsbestätigung',
   shortagesOpenSource: 'Quellmaterialplan öffnen',
   allocationObservedAt: 'Beobachtet am (UTC)',
   allocationRequired: 'Benötigt',

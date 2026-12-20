@@ -25,7 +25,6 @@ import {
   completeAssemblyOrder,
   readAssemblyOrder,
   readAssemblyStock,
-  shortfall,
   type AssemblyOrder,
   type AssemblyStock,
 } from './assembly-order-api';
@@ -414,10 +413,7 @@ export class AssemblyOrderDetail {
   });
   protected readonly articleName = computed(() => {
     const order = this.order();
-    const line = this.salesOrder()?.lines.find(
-      (entry) => entry.id?.toLowerCase() === order?.lineId,
-    );
-    return line?.name ?? order?.sku ?? '';
+    return order?.articleName ?? order?.sku ?? '';
   });
   protected readonly crumbs = computed(() =>
     parentCrumbs({
@@ -679,34 +675,35 @@ export class AssemblyOrderDetail {
       return;
     }
     if (result.kind !== 'unknown') this.command = null;
-    // Inventory books nothing when components are missing; say which.
-    if (result.kind === 'conflict' && result.problem !== 'completion_exists') {
-      const stock = await readAssemblyStock(
-        order.id,
-        headers,
-        this.abort.signal,
-      );
-      if (this.abort.signal.aborted) return;
+    // Inventory books nothing when components are missing; it says which
+    // and how many, or how many pieces are left (manufacturing 1.8).
+    if ('missing' in result) {
       this.busy.set(false);
-      if (stock.kind === 'ok') this.stock.set(stock);
-      if (result.problem === 'over_completion') {
-        this.dialogNotice.set(this.t()('assemblyOverCompletion'));
+      if (result.piecesLeft !== null) {
+        this.dialogNotice.set(
+          this.t()('assemblyOverCompletion').replace(
+            '{open}',
+            String(result.piecesLeft),
+          ),
+        );
         this.reload();
         return;
       }
-      const short = stock.kind === 'ok' ? shortfall(stock.value, count) : [];
-      this.dialogNotice.set(
-        short.length
-          ? this.t()('assemblyShort').replace(
-              '{list}',
-              short.map((item) => `${item.missing} × ${item.sku}`).join(', '),
-            )
-          : this.t()('assemblyRefused').replace(
-              '{detail}',
-              result.problem ?? '',
-            ),
-      );
-      return;
+      if (result.missing.length) {
+        this.dialogNotice.set(
+          this.t()('assemblyShort').replace(
+            '{list}',
+            result.missing
+              .map((item) => `${item.quantity} × ${item.sku}`)
+              .join(', '),
+          ),
+        );
+        // The reserved figures in the table changed with the refusal.
+        this.stock.set(
+          await readAssemblyStock(order.id, headers, this.abort.signal),
+        );
+        return;
+      }
     }
     this.busy.set(false);
     this.dialogNotice.set(

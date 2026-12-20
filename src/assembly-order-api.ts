@@ -1,8 +1,10 @@
 import { isArticleId } from './article-api';
-import { bomsPath } from './bom-explorer-api';
+import { readBoundedJson } from './bounded-json';
 import {
   ownerRead,
+  ownerRequest,
   ownerWrite,
+  writeOutcome,
   type OwnerRead,
   type OwnerWrite,
 } from './owner-client';
@@ -19,8 +21,6 @@ export const assemblyGrants = {
   complete: 'manufacturing.assembly-order.complete',
   // Inventory checks this again for creating and completing.
   stock: 'inventory.reservation.read',
-  // Which articles have a released BOM.
-  boms: 'manufacturing.plan.read',
 } as const;
 
 export type AssemblyState = 'open' | 'completed';
@@ -51,6 +51,8 @@ export type AssemblyOrder = {
   salesOrderId: string;
   lineId: string;
   sku: string;
+  /** The finished article's name from the pinned BOM (manufacturing 1.8). */
+  articleName: string | null;
   bomRevision: string;
   bomVersion: number;
   quantity: number;
@@ -189,6 +191,12 @@ export function decodeAssemblyOrder(value: unknown): AssemblyOrder | null {
     salesOrderId: value['sales_order_id'].toLowerCase(),
     lineId: value['line_id'].toLowerCase(),
     sku,
+    articleName:
+      typeof value['article_name'] === 'string' &&
+      value['article_name'].trim() &&
+      value['article_name'].length <= 300
+        ? value['article_name']
+        : null,
     bomRevision,
     bomVersion,
     quantity,
@@ -355,51 +363,97 @@ export function createAssemblyOrder(
   );
 }
 
-export function completeAssemblyOrder(
+/** A refused completion with Inventory's facts (manufacturing 1.8): the
+ * components still to reserve, or the pieces left to complete. */
+export type AssemblyCompletionResult =
+  | OwnerWrite<AssemblyOrder>
+  | {
+      kind: 'conflict';
+      problem?: string;
+      missing: { sku: string; quantity: number }[];
+      piecesLeft: number | null;
+    };
+
+export async function completeAssemblyOrder(
   orderId: string,
   command: { commandId: string; quantity: number; serialNumbers?: string[] },
   headers: Headers,
   signal: AbortSignal,
-): Promise<OwnerWrite<AssemblyOrder>> {
-  return ownerWrite(
-    `${ordersPath}/${orderId}/completions`,
-    {
-      command_id: command.commandId,
-      quantity: ea(command.quantity),
-      ...(command.serialNumbers?.length
-        ? { serial_numbers: command.serialNumbers }
-        : {}),
-    },
-    { headers, signal },
-    (value) => {
+): Promise<AssemblyCompletionResult> {
+  const path = `${ordersPath}/${orderId}/completions`;
+  const body = {
+    command_id: command.commandId,
+    quantity: ea(command.quantity),
+    ...(command.serialNumbers?.length
+      ? { serial_numbers: command.serialNumbers }
+      : {}),
+  };
+  try {
+    const response = await ownerRequest(path, { headers, signal }, body);
+    if (response.status === 409) {
+      const problem = await readBoundedJson(response, 16 * 1024).catch(
+        () => null,
+      );
+      const facts = object(problem) ? problem : {};
+      const missing = Array.isArray(facts['missing'])
+        ? facts['missing'].slice(0, 100).flatMap((item: unknown) => {
+            const quantity = object(item) ? pieces(item['quantity']) : null;
+            return object(item) &&
+              typeof item['sku'] === 'string' &&
+              skuPattern.test(item['sku']) &&
+              quantity
+              ? [{ sku: item['sku'], quantity }]
+              : [];
+          })
+        : [];
+      return {
+        kind: 'conflict',
+        ...(typeof facts['code'] === 'string'
+          ? { problem: facts['code'] }
+          : {}),
+        missing,
+        piecesLeft: pieces(facts['pieces_left']),
+      };
+    }
+    return await writeOutcome(response, {}, (value) => {
       const order = decodeAssemblyOrder(value);
       return order?.id === orderId ? order : null;
-    },
-  );
+    });
+  } catch {
+    return { kind: 'unknown' };
+  }
 }
 
-/** Whether Manufacturing has a released BOM for the article; null when the
- * read failed. */
-export async function hasReleasedBom(
-  sku: string,
+/** Which of up to 50 SKUs have a released BOM, so their lines are
+ * assembled, not bought (manufacturing 1.8). Needs only the assembly read. */
+export function assemblableArticles(
+  skus: readonly string[],
   headers: Headers,
   signal: AbortSignal,
-): Promise<boolean | null> {
-  const query = new URLSearchParams({ sku, status: 'released', limit: '1' });
-  const read = await ownerRead(
-    `${bomsPath}?${query}`,
+): Promise<OwnerRead<ReadonlySet<string>>> {
+  const asked = [...new Set(skus)].slice(0, 50);
+  const query = new URLSearchParams({ skus: asked.join(',') });
+  return ownerRead(
+    `/v1/manufacturing/assemblable-articles?${query}`,
     { headers, signal },
-    (value) =>
-      object(value) && Array.isArray(value['items'])
-        ? value['items'].some(
-            (item) =>
-              object(item) &&
-              item['sku'] === sku &&
-              item['status'] === 'released',
-          )
-        : null,
+    (value) => {
+      if (!object(value) || !Array.isArray(value['items'])) return null;
+      const items = value['items'].filter(object);
+      if (
+        items.length !== value['items'].length ||
+        items.some(
+          (item) =>
+            typeof item['sku'] !== 'string' ||
+            !asked.includes(item['sku']) ||
+            typeof item['assemblable'] !== 'boolean',
+        )
+      )
+        return null;
+      return new Set(
+        items.flatMap((item) => (item['assemblable'] ? [item['sku'] as string] : [])),
+      );
+    },
   );
-  return read.kind === 'ok' ? read.value : null;
 }
 
 /** Whole pieces the reserved components allow, at most what is open. */
@@ -411,14 +465,4 @@ export function buildable(stock: AssemblyStock, open: number): number {
         : most,
     open,
   );
-}
-
-/** What is not reserved yet for `quantity` finished pieces, per component. */
-export function shortfall(stock: AssemblyStock, quantity: number) {
-  return stock.components.flatMap((component) => {
-    const missing = component.perUnit * quantity - component.reserved;
-    return missing > 0
-      ? [{ sku: component.sku, revision: component.revision, missing }]
-      : [];
-  });
 }

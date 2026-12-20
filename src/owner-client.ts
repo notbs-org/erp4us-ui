@@ -125,23 +125,31 @@ export async function ownerWrite<T>(
   decode: (body: unknown) => T | null,
 ): Promise<OwnerWrite<T>> {
   try {
-    const response = await ownerRequest(path, call, body);
-    if (!response.ok) {
-      const kind =
-        response.status === 401 || response.status === 403
-          ? 'denied'
-          : response.status === 404
-            ? 'missing'
-            : response.status === 409
-              ? 'conflict'
-              : response.status === 400 || response.status === 422
-                ? 'invalid'
-                : 'unknown';
-      return { kind, ...(await problemOf(response)) };
-    }
-    const value = decode(await readBoundedJson(response, call.limit ?? 524288));
-    return value === null ? { kind: 'unknown' } : { kind: 'ok', value };
+    return await writeOutcome(await ownerRequest(path, call, body), call, decode);
   } catch {
     return { kind: 'unknown' };
   }
+}
+
+/** The outcome of a write from its response. */
+export async function writeOutcome<T>(
+  response: Response,
+  call: { limit?: number },
+  decode: (body: unknown) => T | null,
+): Promise<OwnerWrite<T>> {
+  if (!response.ok) {
+    const kind =
+      response.status === 401 || response.status === 403
+        ? 'denied'
+        : response.status === 404
+          ? 'missing'
+          : response.status === 409
+            ? 'conflict'
+            : response.status === 400 || response.status === 422
+              ? 'invalid'
+              : 'unknown';
+    return { kind, ...(await problemOf(response)) };
+  }
+  const value = decode(await readBoundedJson(response, call.limit ?? 524288));
+  return value === null ? { kind: 'unknown' } : { kind: 'ok', value };
 }

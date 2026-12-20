@@ -168,7 +168,12 @@ export class AssemblyOrders {
     return loaded.value.items.filter(
       (item) =>
         !term ||
-        [item.number, item.sku, this.orderNumbers().get(item.salesOrderId)]
+        [
+          item.number,
+          item.sku,
+          item.articleName,
+          this.orderNumbers().get(item.salesOrderId),
+        ]
           .filter((value): value is string => !!value)
           .some((value) => value.toLocaleLowerCase().includes(term)),
     );
@@ -222,8 +227,9 @@ export class AssemblyOrders {
         key: 'article',
         summary: 'title',
         label: t('assemblyArticle'),
-        value: (item) => item.sku,
-        sort: (item) => item.sku,
+        value: (item) =>
+          item.articleName ? `${item.articleName} (${item.sku})` : item.sku,
+        sort: (item) => item.articleName ?? item.sku,
       },
       {
         key: 'order',
@@ -233,7 +239,7 @@ export class AssemblyOrders {
         link: (item) =>
           numbers.has(item.salesOrderId)
             ? {
-                route: [salesOrdersRoute, item.salesOrderId],
+                route: [salesOrdersRoute, numbers.get(item.salesOrderId) ?? ''],
                 queryParams: scope,
               }
             : null,
