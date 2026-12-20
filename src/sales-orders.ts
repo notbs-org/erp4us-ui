@@ -30,6 +30,7 @@ import { status, Values } from './values';
 import {
   confirmSalesOrder,
   fetchSalesJson,
+  readPlanningProducts,
   saveSalesDraft,
   salesArticle,
   salesFilters,
@@ -1073,11 +1074,7 @@ export class SalesOrders {
     signal,
   }: NonNullable<SalesOrders['access']>) {
     try {
-      const products = await fetchSalesJson<Product[]>(
-        '/v1/manufacturing/products',
-        headers,
-        signal,
-      );
+      const products = await readPlanningProducts<Product>(headers, signal);
       if (!signal.aborted) this.products.set(products);
     } catch {
       if (!signal.aborted) this.formMessage.set('unavailable');

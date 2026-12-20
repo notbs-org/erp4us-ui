@@ -1386,6 +1386,7 @@ const en = {
   name: 'Name',
   id: 'Article ID',
   skuHint: '1–32 characters: A–Z, digits or hyphens.',
+  skuNoSpaces: 'No spaces – use hyphens.',
   listUnavailable:
     'This article catalog operation is unavailable on the current service.',
   registerIntro: 'Create an article with an article no. and name.',
@@ -2787,6 +2788,7 @@ const de: typeof en = {
   name: 'Bezeichnung',
   id: 'Artikel-ID',
   skuHint: '1–32 Zeichen: A–Z, Ziffern oder Bindestrich.',
+  skuNoSpaces: 'Keine Leerzeichen – nutze Bindestriche.',
   listUnavailable:
     'Dieser Vorgang im Artikelkatalog ist beim aktuellen Dienst nicht verfügbar.',
   registerIntro: 'Lege einen Artikel mit Artikelnummer und Bezeichnung an.',

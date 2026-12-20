@@ -271,6 +271,8 @@ test('A goods receipt is booked with the open quantity onto the shelf where the 
   );
   await visit(page, `/goods-receipts/PO-00000086?${query}`);
   const main = page.getByRole('main');
+  // The date we ordered for keeps its origin.
+  await expect(main).toContainText('Ordered for');
   await main.getByRole('button', { name: 'Book goods receipt' }).click();
   await expect(main.getByLabel('Received now of Der stille Hafen')).toHaveValue(
     '3',

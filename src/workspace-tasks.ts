@@ -3,6 +3,7 @@ import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   Injectable,
@@ -64,6 +65,9 @@ export const personInitials = (name: string) =>
     .join('')
     .toUpperCase();
 
+/** How old the task list may be when the start page shows it again. */
+const STALE_MS = 10_000;
+
 /** One read of the caller's tasks per scope, shared by the start page, the
  * account menu and the Today counts. Registry's workspace serves it, so it
  * follows the same runtime switch as the saved list preferences. */
@@ -123,6 +127,7 @@ export class WorkspaceTasksFeed {
       const headers = untracked(() => this.api.requestHeaders());
       void readTasks({ headers, signal: controller.signal }).then((read) => {
         if (controller.signal.aborted) return;
+        this.readAt = Date.now();
         this.state.set({ key: scope.key, attempt, read });
       });
     });
@@ -130,6 +135,14 @@ export class WorkspaceTasksFeed {
 
   reload() {
     this.attempt.update((n) => n + 1);
+  }
+
+  private readAt = 0;
+  /** Reads again when the last answer is older than a few seconds: work
+   * done on other pages or in another tab shows when the person comes back,
+   * without polling. */
+  refreshIfStale() {
+    if (this.read() && Date.now() - this.readAt > STALE_MS) this.reload();
   }
 
   call() {
@@ -661,6 +674,20 @@ type Mode = 'mine' | 'unowned' | 'others';
 })
 export class WorkspaceTasks {
   protected readonly feed = inject(WorkspaceTasksFeed);
+  // Coming back to the start page or to the browser tab shows the current
+  // tasks, not the ones read before the person changed something.
+  private readonly fresh = (() => {
+    this.feed.refreshIfStale();
+    const refresh = () => {
+      if (document.visibilityState === 'visible') this.feed.refreshIfStale();
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    });
+  })();
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly format = inject(Values).format;

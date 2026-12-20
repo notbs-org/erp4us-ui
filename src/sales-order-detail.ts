@@ -716,7 +716,11 @@ type ReadResult =
           />
         }
         @if (saved.status === 'confirmed' && canReadPurchasing()) {
-          <nabs-order-purchasing [orderId]="saved.id" />
+          <nabs-order-purchasing
+            [orderId]="saved.id"
+            [assemblable]="assemblableSkus()"
+            (assemble)="assembleSku($event)"
+          />
         }
         @if (
           saved.status === 'confirmed' && canReadSupply() && saved.line?.id;
@@ -1108,6 +1112,16 @@ export class SalesOrderDetail {
   }
   protected summary(order: Parameters<typeof assemblySummary>[1]) {
     return assemblySummary(this.t(), order);
+  }
+  /** Lines Procurement cannot buy that the person can assemble instead. */
+  protected readonly assemblableSkus = computed(() =>
+    this.assemblyLines()
+      .filter((line) => line.canCreate && line.toBuild > 0)
+      .map((line) => line.sku),
+  );
+  protected assembleSku(sku: string) {
+    const line = this.assemblyLines().find((entry) => entry.sku === sku);
+    if (line) this.assembly()?.create(line.lineId);
   }
   /** "Create assembly" is offered while a line has pieces to assemble. */
   protected readonly assemble = computed(

@@ -36,9 +36,11 @@ import {
   mailWorkGrants,
   readMailWork,
   readReceived,
+  readWorkMail,
   type MailWorkState,
   type WorkMail,
 } from './mail-work-api';
+import { MailPrepare } from './mail-prepare';
 import { mailRecordLabel } from './mail-work-links';
 import { saveBlob } from './sales-invoice-api';
 import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
@@ -471,16 +473,34 @@ type Row = MailAttachment & { index: number };
     }
     @if (mail(); as current) {
       <div class="grid gap-4">
-        @if (quotation()) {
-          <a
-            hlmBtn
-            class="justify-self-start no-underline"
-            [routerLink]="quotationRoute"
-            [queryParams]="{ mail: current.id }"
-          >
-            <nabs-action-icon action="create" />
-            {{ t()('mwCreateQuotation') }}
-          </a>
+        @if (quotation() || preparable()) {
+          <div class="flex flex-wrap gap-2">
+            @if (preparable(); as work) {
+              <!-- The assistant prepares what the mail asks for, e.g. the
+                   supplier's dates on the purchase order; one click confirms. -->
+              <button
+                hlmBtn
+                type="button"
+                [title]="t()('mwPrepareHint')"
+                (click)="prepares.prepare(work)"
+              >
+                <nabs-action-icon action="prepare" />
+                {{ t()('mwPrepare') }}
+              </button>
+            }
+            @if (quotation()) {
+              <a
+                hlmBtn
+                [variant]="preparable() ? 'outline' : 'default'"
+                class="no-underline"
+                [routerLink]="quotationRoute"
+                [queryParams]="{ mail: current.id }"
+              >
+                <nabs-action-icon action="create" />
+                {{ t()('mwCreateQuotation') }}
+              </a>
+            }
+          </div>
         }
         <section
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -638,6 +658,16 @@ export class InboundMailDetail {
     const result = this.result();
     return result?.kind === 'ok' ? result.value : null;
   });
+  protected readonly prepares = inject(MailPrepare);
+  /** The work view of the mail: what the assistant can prepare from it. */
+  private readonly work = linkedSignal<unknown, WorkMail | null>({
+    source: this.access,
+    computation: () => null,
+  });
+  protected readonly preparable = computed(() => {
+    const work = this.work();
+    return work && this.prepares.can(work) ? work : null;
+  });
   /** A customer's request becomes a quotation the person checks and saves. */
   protected readonly quotationRoute = [salesQuotationsRoute];
   protected readonly quotation = computed(() => {
@@ -719,6 +749,14 @@ export class InboundMailDetail {
       this.busy.set(false);
       const controller = new AbortController();
       onCleanup(() => controller.abort());
+      void readWorkMail(
+        access.id,
+        this.api.requestHeaders(),
+        controller.signal,
+      ).then((read) => {
+        if (!controller.signal.aborted && read.kind === 'ok')
+          this.work.set(read.value);
+      });
       void readMail(
         access.id,
         this.api.requestHeaders(),

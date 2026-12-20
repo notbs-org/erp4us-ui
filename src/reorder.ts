@@ -19,7 +19,6 @@ import {
   type OrderPurchaseOrder,
   type ReorderArticle,
   type ReorderProposal,
-  type UnresolvedReason,
 } from './order-purchasing-api';
 import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
@@ -30,6 +29,7 @@ import { RecordList, type RecordColumn } from './record-list';
 import { StockPurchaseOrders } from './stock-purchase-orders';
 import { findArticleBySku } from './supplier-catalog-api';
 import { Feedback, ListPanel, PageHeading } from './ui';
+import { UnresolvedParts } from './unresolved-parts';
 import { Values } from './values';
 
 // Reorder to the minimum stock (core#717/#720): the articles below their
@@ -46,6 +46,7 @@ import { Values } from './values';
     RecordList,
     RouterLink,
     StockPurchaseOrders,
+    UnresolvedParts,
   ],
   template: `
     <nabs-page-heading
@@ -144,7 +145,8 @@ import { Values } from './values';
                     }
                     @if (line.supplierArticleNumber; as number) {
                       ({{ t()('orderPurchasingSupplierNumber') }}
-                      <bdi>{{ number }}</bdi>)
+                      <bdi>{{ number }}</bdi
+                      >)
                     }
                     ·
                     {{
@@ -173,18 +175,7 @@ import { Values } from './values';
             <h3 class="m-0 text-sm font-semibold">
               {{ t()('orderPurchasingUnresolved') }}
             </h3>
-            <ul class="m-0 ps-4">
-              @for (part of current.unresolved; track $index) {
-                <li>
-                  {{ part.sku }}
-                  @if (part.name) {
-                    · {{ part.name }}
-                  }
-                  · {{ format().quantity(part.missing, 'EA') }}:
-                  {{ t()(reasonLabel(part.reason)) }}
-                </li>
-              }
-            </ul>
+            <nabs-unresolved-parts [parts]="current.unresolved" />
           }
           @if (current.purchaseOrders.length) {
             <p id="reorder-create-help" class="m-0">
@@ -402,9 +393,5 @@ export class Reorder {
           ? 'orderPurchasingWriteDenied'
           : 'orderPurchasingInvalid',
     );
-  }
-
-  protected reasonLabel(reason: UnresolvedReason): Message {
-    return `orderPurchasingReason_${reason}`;
   }
 }

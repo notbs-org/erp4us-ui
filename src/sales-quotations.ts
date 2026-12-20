@@ -83,7 +83,7 @@ export function mailLines(mail: WorkMail): QuotationPrefill['lines'] {
   }
   if (!lines.size)
     for (const match of (mail.text ?? '').matchAll(
-      /(?:^|\s)(\d{1,4})\s*(?:x|stk\.?|stück|pcs\.?|st\.|ea)?\s+([A-Za-z0-9]+-[A-Za-z0-9-]+)/giu,
+      /(?:^|[\s|·])(\d{1,4})\s*(?:x|×|stk\.?|stück|pcs\.?|st\.|ea)?(?:\s*[|·:])?\s+([A-Za-z0-9]+-[A-Za-z0-9-]+)/giu,
     )) {
       const sku = match[2].toUpperCase();
       if (/\d/.test(sku) && Number(match[1]) > 0 && !lines.has(sku))
@@ -130,9 +130,7 @@ type Loaded =
       @if (drafting() && canWrite()) {
         @if (sourceMail(); as mail) {
           <nabs-feedback
-            [message]="
-              t()('quotationFromMail').replace('{subject}', mail.subject)
-            "
+            [message]="t()(fromMailNotice()).replace('{subject}', mail.subject)"
           />
         }
         <nabs-quotation-offer-form
@@ -316,6 +314,16 @@ export class SalesQuotations {
   /** The customer's mail the new quotation is filled in from and tied to. */
   protected readonly sourceMail = signal<WorkMail | null>(null);
   protected readonly prefill = signal<QuotationPrefill | null>(null);
+  /** Says "filled in" only for what the mail really gave. */
+  protected readonly fromMailNotice = computed(() => {
+    const prefill = this.prefill();
+    const known = [!!prefill?.customer, !!prefill?.lines.length];
+    return known.every(Boolean)
+      ? 'quotationFromMail'
+      : known.some(Boolean)
+        ? 'quotationFromMailPartly'
+        : 'quotationFromMailNone';
+  });
   protected readonly loaded = signal<Loaded>({ kind: 'loading' });
   protected readonly loadingMore = signal(false);
   protected readonly size = signal<PageSize>(25);

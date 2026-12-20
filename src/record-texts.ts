@@ -100,6 +100,10 @@ const en: Record<string, string> = {
   'sales-order.next.confirm': 'Confirm the order.',
   'sales-order.next.order-part':
     'Order {missing} × {sku}: it is neither reserved nor ordered. Create the purchase order from the purchase proposal.{more_parts|| # more part is missing.| # more parts are missing.}',
+  'sales-order.next.assemble-part':
+    'Create the assembly order for {missing} × {sku}.{more_parts|| # more part is missing.| # more parts are missing.}',
+  'sales-order.next.set-supplier':
+    'Set the preferred supplier of {sku}: the purchase proposal cannot order the {missing} missing yet.{more_parts|| # more part is missing.| # more parts are missing.}',
   'sales-order.next.issue-purchase-order':
     'Send the drafted purchase order{supplier? to #}.',
   'sales-order.next.expedite-purchase-order':
@@ -171,6 +175,14 @@ const en: Record<string, string> = {
     'Check invoice {invoice} and approve or dispute it.',
   'partner-file.mail-unanswered': 'Mail not answered yet: {subject}',
   'partner-file.next.answer-mail': 'Answer the mail.',
+  'partner-file.purchase-delays-order':
+    'Purchase order {purchase_order} comes on {confirmed_date} instead of {expected_date}, after the delivery date {due_date} of order {order}.',
+  'partner-file.purchase-delayed':
+    'Purchase order {purchase_order} comes on {confirmed_date} instead of {expected_date}.',
+  'partner-file.next.expedite-purchase-order':
+    'Ask the supplier to deliver earlier, or agree a new date for {order} with the customer.',
+  'partner-file.next.check-customer-order':
+    'Ask the supplier to deliver earlier, or check the date of the customer order.',
   // Owner state words on linked records
   'state.draft': 'Draft',
   'state.issued': 'Sent',
@@ -268,6 +280,10 @@ const de: Record<string, string> = {
   'sales-order.next.confirm': 'Auftrag bestätigen.',
   'sales-order.next.order-part':
     '{missing} × {sku} bestellen: weder reserviert noch bestellt. Bestellung aus dem Bestellvorschlag anlegen.{more_parts|| # weiteres Teil fehlt.| # weitere Teile fehlen.}',
+  'sales-order.next.assemble-part':
+    'Montageauftrag für {missing} × {sku} anlegen.{more_parts|| # weiteres Teil fehlt.| # weitere Teile fehlen.}',
+  'sales-order.next.set-supplier':
+    'Lieferanten für {sku} festlegen: Der Bestellvorschlag kann die {missing} fehlenden noch nicht bestellen.{more_parts|| # weiteres Teil fehlt.| # weitere Teile fehlen.}',
   'sales-order.next.issue-purchase-order':
     'Bestellentwurf {supplier?an # }senden.',
   'sales-order.next.expedite-purchase-order':
@@ -339,6 +355,14 @@ const de: Record<string, string> = {
     'Rechnung {invoice} prüfen und freigeben oder beanstanden.',
   'partner-file.mail-unanswered': 'Mail noch nicht beantwortet: {subject}',
   'partner-file.next.answer-mail': 'Mail beantworten.',
+  'partner-file.purchase-delays-order':
+    'Bestellung {purchase_order} kommt erst am {confirmed_date} statt am {expected_date}, nach dem Liefertermin {due_date} von Auftrag {order}.',
+  'partner-file.purchase-delayed':
+    'Bestellung {purchase_order} kommt erst am {confirmed_date} statt am {expected_date}.',
+  'partner-file.next.expedite-purchase-order':
+    'Frühere Lieferung mit dem Lieferanten klären oder neuen Termin für {order} mit dem Kunden abstimmen.',
+  'partner-file.next.check-customer-order':
+    'Frühere Lieferung mit dem Lieferanten klären oder den Termin des Kundenauftrags prüfen.',
   'state.draft': 'Entwurf',
   'state.issued': 'Versendet',
   'state.confirmed': 'Bestätigt',

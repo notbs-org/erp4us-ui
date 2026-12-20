@@ -34,7 +34,7 @@ import {
 import type { PartnerReference } from './partner-api';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
-import { fetchSalesJson, salesOrdersRoute } from './sales-api';
+import { readPlanningProducts, salesOrdersRoute } from './sales-api';
 import { SalesCustomerSearch } from './sales-customer-search';
 import type { WarehouseResult } from './warehouse-api';
 import { Feedback } from './ui';
@@ -433,25 +433,22 @@ export class PartialOrderDraft {
   private async loadProducts() {
     const signal = this.lifetime.signal;
     try {
-      const body = await fetchSalesJson<unknown>(
-        '/v1/manufacturing/products',
+      const body = await readPlanningProducts<unknown>(
         this.api.requestHeaders(),
         signal,
       );
       if (signal.aborted) return;
-      const products = Array.isArray(body)
-        ? body.flatMap((item: unknown) => {
-            if (!item || typeof item !== 'object') return [];
-            const { sku, revision, name } = item as Record<string, unknown>;
-            return typeof sku === 'string' &&
-              productPattern.test(sku) &&
-              typeof revision === 'string' &&
-              revisionPattern.test(revision) &&
-              typeof name === 'string'
-              ? [{ sku, revision, name }]
-              : [];
-          })
-        : [];
+      const products = body.flatMap((item: unknown) => {
+        if (!item || typeof item !== 'object') return [];
+        const { sku, revision, name } = item as Record<string, unknown>;
+        return typeof sku === 'string' &&
+          productPattern.test(sku) &&
+          typeof revision === 'string' &&
+          revisionPattern.test(revision) &&
+          typeof name === 'string'
+          ? [{ sku, revision, name }]
+          : [];
+      });
       this.products.set(products);
       if (!products.length) this.message.set('partialOrderNoProducts');
     } catch {

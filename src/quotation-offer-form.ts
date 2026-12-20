@@ -30,7 +30,11 @@ import { partnerSearchQuery, type PartnerReference } from './partner-api';
 import { Preferences } from './preferences';
 import { Values } from './values';
 import { findPartners } from './sales-customer-search';
-import { fetchSalesJson, isServiceHours, type LineUnit } from './sales-api';
+import {
+  isServiceHours,
+  readPlanningProducts,
+  type LineUnit,
+} from './sales-api';
 import {
   canonicalPercent,
   canonicalUnitPrice,
@@ -592,16 +596,10 @@ export class QuotationOfferForm {
       const controller = new AbortController();
       onCleanup(() => controller.abort());
       const headers = this.api.requestHeaders();
-      fetchSalesJson<Product[]>(
-        '/v1/manufacturing/products',
-        headers,
-        controller.signal,
-      ).then(
+      readPlanningProducts<Product>(headers, controller.signal).then(
         (products) => {
           if (!controller.signal.aborted)
-            this.products.set(
-              Array.isArray(products) ? products.slice(0, 500) : [],
-            );
+            this.products.set(products.slice(0, 500));
         },
         () => {
           if (!controller.signal.aborted) this.local.set('unavailable');

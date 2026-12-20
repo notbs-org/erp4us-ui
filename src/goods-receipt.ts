@@ -153,13 +153,25 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
                 order.supplier.code
               }}</bdi>
             </dd>
-            <dt>{{ t()('goodsReceiptExpected') }}</dt>
+            <!-- Both dates with their origin: what we ordered for, and what
+                 the supplier confirmed, which counts. -->
+            <dt>{{ t()('goodsReceiptOrderedFor') }}</dt>
             <dd>
-              {{ format().date(status.expectedDate ?? order.expectedDate) }}
+              {{ format().date(order.expectedDate) }}
             </dd>
             @if (order.confirmation; as confirmation) {
               <dt>{{ t()('goodsReceiptConfirmed') }}</dt>
-              <dd>{{ format().date(confirmation.deliveryDate) }}</dd>
+              <dd>
+                <span
+                  class="rounded-md bg-primary/10 px-1.5 py-0.5 font-semibold text-primary"
+                  >{{ format().date(confirmation.deliveryDate) }}</span
+                >
+              </dd>
+            } @else if (
+              status.expectedDate && status.expectedDate !== order.expectedDate
+            ) {
+              <dt>{{ t()('goodsReceiptExpected') }}</dt>
+              <dd>{{ format().date(status.expectedDate) }}</dd>
             }
             <dt>{{ t()('goodsReceiptForSalesOrder') }}</dt>
             <dd>
@@ -475,7 +487,10 @@ export class GoodsReceipt {
     if (!saved) return [];
     const t = this.t();
     const { order, receipts } = saved;
-    const expected = receipts.expectedDate ?? order.expectedDate;
+    const expected =
+      order.confirmation?.deliveryDate ??
+      receipts.expectedDate ??
+      order.expectedDate;
     const booked = receipts.receipts;
     const tasks: WorkTask[] = [
       {

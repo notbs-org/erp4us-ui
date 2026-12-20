@@ -8,6 +8,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -40,7 +41,6 @@ import {
   type ReceiptLine,
   type PurchasingRead,
   type PurchasingWrite,
-  type UnresolvedReason,
   orderedVersions,
 } from './order-purchasing-api';
 import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
@@ -54,6 +54,7 @@ import { ProcessStrip } from './process-strip';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { Feedback, StatusLabel } from './ui';
 import { RecordMail } from './record-mail';
+import { UnresolvedParts } from './unresolved-parts';
 
 const writeFailures = {
   denied: 'orderPurchasingWriteDenied',
@@ -94,6 +95,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     RecordCell,
     RecordMail,
     RecordList,
+    UnresolvedParts,
   ],
   template: `
     <section
@@ -204,7 +206,8 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       {{ line.name }}
                       @if (line.supplierArticleNumber; as number) {
                         ({{ t()('orderPurchasingSupplierNumber') }}
-                        <bdi>{{ number }}</bdi>)
+                        <bdi>{{ number }}</bdi
+                        >)
                       }
                       ·
                       {{ t()('orderPurchasingUnitPrice') }}
@@ -234,18 +237,11 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             }
             @if (current.unresolved.length) {
               <h4>{{ t()('orderPurchasingUnresolved') }}</h4>
-              <ul>
-                @for (part of current.unresolved; track $index) {
-                  <li>
-                    {{ part.sku }}
-                    @if (part.name) {
-                      · {{ part.name }}
-                    }
-                    · {{ format().quantity(part.missing, 'EA') }}:
-                    {{ t()(reasonLabel(part.reason)) }}
-                  </li>
-                }
-              </ul>
+              <nabs-unresolved-parts
+                [parts]="current.unresolved"
+                [assemblable]="assemblable()"
+                (assemble)="assemble.emit($event)"
+              />
             }
             @if (!current.purchaseOrders.length) {
               <p>{{ t()('orderPurchasingNoProposal') }}</p>
@@ -658,6 +654,10 @@ export class OrderPurchasing {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   readonly orderId = input.required<string>();
+  /** SKUs of order lines the person can create an assembly order for. */
+  readonly assemblable = input<readonly string[]>([]);
+  /** "Create assembly" for the order line of this SKU. */
+  readonly assemble = output<string>();
   protected readonly format = inject(Values).format;
   protected readonly orderedVersions = orderedVersions;
   protected readonly partKey = (part: AvailabilityPart) =>
@@ -1104,10 +1104,6 @@ export class OrderPurchasing {
       );
       this.refusal.set(result.refusal ?? null);
     }
-  }
-
-  protected reasonLabel(reason: UnresolvedReason): Message {
-    return `orderPurchasingReason_${reason}`;
   }
 
   protected readonly purchaseStatus = statuses.purchaseOrder;

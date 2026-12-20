@@ -43,6 +43,8 @@ export const orderPurchasingEn = {
   orderPurchasingNet: 'Net',
   orderPurchasingTotal: 'Total',
   orderPurchasingUnresolved: 'Parts that cannot be proposed',
+  orderPurchasingSetSupplier: 'Set supplier',
+  orderPurchasingSetPrice: 'Set purchase price',
   orderPurchasingReason_unknown_article: 'No article in master data',
   orderPurchasingReason_no_preferred_supplier:
     'No preferred supplier on the article',
@@ -215,6 +217,8 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingNet: 'Netto',
     orderPurchasingTotal: 'Summe',
     orderPurchasingUnresolved: 'Teile ohne Vorschlag',
+    orderPurchasingSetSupplier: 'Lieferant festlegen',
+    orderPurchasingSetPrice: 'Einkaufspreis festlegen',
     orderPurchasingReason_unknown_article: 'Kein Artikel in den Stammdaten',
     orderPurchasingReason_no_preferred_supplier:
       'Kein bevorzugter Lieferant am Artikel',

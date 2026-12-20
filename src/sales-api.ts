@@ -81,6 +81,25 @@ export async function fetchSalesJson<T>(
   return (await salesResponse(path, headers, signal, body)).json();
 }
 
+/** Manufacturing's planning products. A scope without a planning catalog
+ * answers 404: that means no products, not a failed request. */
+export async function readPlanningProducts<T>(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<T[]> {
+  try {
+    const body = await fetchSalesJson<unknown>(
+      '/v1/manufacturing/products',
+      headers,
+      signal,
+    );
+    return Array.isArray(body) ? (body as T[]) : [];
+  } catch (error) {
+    if (error instanceof SalesHttpError && error.status === 404) return [];
+    throw error;
+  }
+}
+
 async function salesResponse(
   path: string,
   headers: Record<string, string>,

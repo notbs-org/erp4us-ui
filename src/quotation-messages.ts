@@ -12,6 +12,10 @@ export const quotationEn = {
   quotation: 'Quotation',
   quotationNew: 'New quotation',
   quotationFromMail: 'Filled in from the mail “{subject}”. Check it and save.',
+  quotationFromMailPartly:
+    'Filled in what the mail “{subject}” names. Add the rest, check it and save.',
+  quotationFromMailNone:
+    'The mail “{subject}” names no known customer or article. Choose them and save.',
   quotationSaveDraft: 'Save quotation draft',
   quotationEdit: 'Edit draft',
   quotationSaveChanges: 'Save changes',
@@ -141,6 +145,10 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationNew: 'Neues Angebot',
   quotationFromMail:
     'Aus der E-Mail „{subject}“ übernommen. Bitte prüfen und speichern.',
+  quotationFromMailPartly:
+    'Übernommen, was die E-Mail „{subject}“ nennt. Bitte ergänzen, prüfen und speichern.',
+  quotationFromMailNone:
+    'Die E-Mail „{subject}“ nennt keinen bekannten Kunden und keinen Artikel. Bitte wählen und speichern.',
   quotationSaveDraft: 'Angebotsentwurf speichern',
   quotationEdit: 'Entwurf bearbeiten',
   quotationSaveChanges: 'Änderungen speichern',

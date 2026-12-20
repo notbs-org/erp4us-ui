@@ -1,0 +1,123 @@
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { ActionIcon } from './action-icon';
+import { ArticleApi } from './article-api';
+import type { Message } from './messages';
+import type { UnresolvedPart } from './order-purchasing-api';
+import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
+import { findArticleBySku } from './supplier-catalog-api';
+import { Values } from './values';
+
+/** What the person can do so a part comes in: assemble it, or complete the
+ * article's purchasing data so the proposal can order it. */
+const remedies: Partial<Record<UnresolvedPart['reason'], Message>> = {
+  no_preferred_supplier: 'orderPurchasingSetSupplier',
+  supplier_unavailable: 'orderPurchasingSetSupplier',
+  no_purchase_price: 'orderPurchasingSetPrice',
+  price_unit_mismatch: 'orderPurchasingSetPrice',
+};
+
+// The parts Procurement's proposal cannot buy, each with the next step that
+// is possible: "Create assembly" for an order line with a released
+// bill of materials, else the article's purchasing data.
+@Component({
+  selector: 'nabs-unresolved-parts',
+  imports: [ActionIcon, HlmButtonImports, RouterLink],
+  template: `
+    <ul class="m-0 grid list-none gap-2 p-0">
+      @for (part of parts(); track $index) {
+        <li class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span
+            >{{ part.sku }}
+            @if (part.name) {
+              · {{ part.name }}
+            }
+            · {{ format().quantity(part.missing, 'EA') }}:
+            {{ t()(reasonLabel(part.reason)) }}</span
+          >
+          @if (assemblable().includes(part.sku)) {
+            <button
+              hlmBtn
+              size="sm"
+              type="button"
+              aria-haspopup="dialog"
+              (click)="assemble.emit(part.sku)"
+            >
+              <nabs-action-icon action="assemble" />
+              {{ t()('assemblyCreate') }}
+            </button>
+          } @else if (remedy(part); as label) {
+            @if (articleIds()[part.sku]; as id) {
+              <a
+                hlmBtn
+                size="sm"
+                variant="outline"
+                class="no-underline"
+                [routerLink]="['/products', id]"
+                [queryParams]="scopeQuery()"
+              >
+                <nabs-action-icon action="edit" />
+                {{ t()(label) }}
+              </a>
+            }
+          }
+        </li>
+      }
+    </ul>
+  `,
+})
+export class UnresolvedParts {
+  private readonly api = inject(ArticleApi);
+  protected readonly t = inject(Preferences).t;
+  protected readonly format = inject(Values).format;
+  readonly parts = input.required<readonly UnresolvedPart[]>();
+  /** SKUs of order lines the person can create an assembly order for. */
+  readonly assemblable = input<readonly string[]>([]);
+  readonly assemble = output<string>();
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
+  /** Article IDs by SKU: the proposal names articles only by SKU. */
+  protected readonly articleIds = signal<Readonly<Record<string, string>>>({});
+  private readonly abort = new AbortController();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.abort.abort());
+    effect(() => {
+      const skus = this.parts()
+        .filter((part) => this.remedy(part))
+        .map((part) => part.sku);
+      untracked(() => void this.find(skus));
+    });
+  }
+
+  protected remedy(part: UnresolvedPart): Message | null {
+    return remedies[part.reason] ?? null;
+  }
+
+  protected reasonLabel(reason: UnresolvedPart['reason']): Message {
+    return `orderPurchasingReason_${reason}`;
+  }
+
+  private async find(skus: readonly string[]) {
+    const headers = this.api.requestHeaders();
+    for (const sku of new Set(skus)) {
+      if (this.articleIds()[sku] || this.abort.signal.aborted) continue;
+      const found = await findArticleBySku(sku, headers, this.abort.signal);
+      if (found.kind === 'found')
+        this.articleIds.update((ids) => ({ ...ids, [sku]: found.article.id }));
+    }
+  }
+}

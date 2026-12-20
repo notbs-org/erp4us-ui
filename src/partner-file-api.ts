@@ -41,6 +41,8 @@ export interface Figure {
   readonly year?: number;
   readonly count?: number;
   readonly amounts: readonly Money[];
+  /** Open purchase orders: what is still to come, per currency. */
+  readonly outstanding: readonly Money[];
   readonly overdue?: number;
   readonly of?: number;
   readonly percent?: number;
@@ -128,14 +130,16 @@ function figure(value: unknown): Figure | null {
   if (!object(value)) return null;
   const key = figureKeys.find((known) => known === value['key']);
   if (!key) return null;
-  const amounts = list(value['amounts'] ?? [], (item) =>
+  const money = (item: unknown) =>
     object(item) && decimal(item['amount']) && text(item['currency'], 3)
       ? { amount: item['amount'], currency: item['currency'] }
-      : null,
-  );
+      : null;
+  const amounts = list(value['amounts'] ?? [], money);
+  const outstanding = list(value['outstanding'] ?? [], money);
   return {
     key,
     amounts: amounts ?? [],
+    outstanding: outstanding ?? [],
     ...(count(value['year']) ? { year: value['year'] } : {}),
     ...(count(value['count']) ? { count: value['count'] } : {}),
     ...(count(value['overdue']) ? { overdue: value['overdue'] } : {}),

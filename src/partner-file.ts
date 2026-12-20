@@ -27,7 +27,7 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
-import { recordState, recordTitle } from './record-texts';
+import { recordState, recordTitle, recordVariant } from './record-texts';
 import { timelineItems, type TimelineItem } from './record-timeline';
 import { Feedback } from './ui';
 import { statuses, Values, type StatusKind, type Tone } from './values';
@@ -390,6 +390,20 @@ export class PartnerFile {
           label: `${t(figureNames[figure.key])} (${figure.count ?? 0})`,
           value: amounts.join(' · ') || String(figure.count ?? 0),
         },
+        // Partly received orders: the value still to come, apart from
+        // the ordered value.
+        ...(figure.outstanding.length &&
+        money({ ...figure, amounts: figure.outstanding }).join() !==
+          amounts.join()
+          ? [
+              {
+                label: t('partnerFileOutstanding'),
+                value: money({ ...figure, amounts: figure.outstanding }).join(
+                  ' · ',
+                ),
+              },
+            ]
+          : []),
         ...(figure.overdue
           ? [
               {
@@ -420,11 +434,15 @@ export class PartnerFile {
         item.due && !item.title.params['due_date']
           ? t('partnerFileDue').replace('{date}', format.date(item.due))
           : undefined;
+      // A reason without the owner's step still says what to do.
+      const next = item.next
+        ? recordTitle(locale, item.next)
+        : recordVariant(locale, item.title, 'next');
       return {
         severity: item.severity,
         kind: item.record.kind,
         text: [recordTitle(locale, item.title), due].filter(Boolean).join(', '),
-        ...(item.next ? { next: recordTitle(locale, item.next) } : {}),
+        ...(next ? { next } : {}),
         ...(label ? { label } : {}),
         number: !mail,
         link,

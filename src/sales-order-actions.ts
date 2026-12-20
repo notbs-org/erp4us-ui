@@ -36,7 +36,7 @@ import {
   type OrderLineChange,
 } from './sales-order-command-api';
 import {
-  fetchSalesJson,
+  readPlanningProducts,
   isServiceHours,
   maxSalesOrderLines,
   type LineUnit,
@@ -439,16 +439,13 @@ export class SalesOrderActions {
     this.catalog = controller;
     const lifetime = this.lifetime.signal;
     lifetime.addEventListener('abort', () => controller.abort());
-    fetchSalesJson<Product[]>(
-      '/v1/manufacturing/products',
+    readPlanningProducts<Product>(
       this.api.requestHeaders(),
       controller.signal,
     ).then(
       (products) => {
         if (!controller.signal.aborted)
-          this.products.set(
-            Array.isArray(products) ? products.slice(0, 500) : [],
-          );
+          this.products.set(products.slice(0, 500));
       },
       () => {
         if (!controller.signal.aborted) {

@@ -197,6 +197,14 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
       const path = url.pathname;
       const reorder = nothingToReorder(route, method, path);
       if (reorder) return reorder;
+      if (method === 'GET' && path === '/v1/articles:find-by-sku')
+        return route.fulfill({
+          json: {
+            id: '018f2b4c-9a10-7000-8000-000000002000',
+            sku: url.searchParams.get('sku'),
+            name: 'Frame kit',
+          },
+        });
       if (method === 'GET' && path === '/v1/sales/order-directory')
         return route.fulfill({
           json: {
@@ -331,6 +339,9 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   await expect(main).toContainText(
     'NM-2000 · Frame kit · 2 EA: No preferred supplier on the article',
   );
+  await expect(
+    main.getByRole('link', { name: 'Set supplier' }),
+  ).toHaveAttribute('href', /\/products\/018f2b4c-9a10-7000-8000-000000002000/);
   expect(state.posts).toHaveLength(0);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,

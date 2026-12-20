@@ -17,6 +17,7 @@ import {
   HostListener,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import {
   ActivatedRoute,
   type CanDeactivateFn,
@@ -37,6 +38,16 @@ import {
   type Result,
 } from './article-api';
 import { ArticleCommercialFacts } from './article-commercial';
+import {
+  articleCommercialWrite,
+  articleKinds,
+  eurPerEach,
+  setArticleCommercial,
+  type ArticleKind,
+  type CommercialInput,
+} from './article-commercial-api';
+import { SalesCustomerSearch } from './sales-customer-search';
+import type { PartnerReference } from './partner-api';
 import { ArticleCatalog } from './article-catalog';
 import { ArticleBom } from './article-bom';
 import { bomExplorerRoute } from './bom-explorer-api';
@@ -156,6 +167,21 @@ export class Products {
   readonly t = inject(Preferences).t;
 }
 
+/** Why an article number cannot be used, said at the field. */
+function skuProblem(value: string): Message | null {
+  if (!value || /^[A-Z0-9-]{1,32}$/.test(value)) return null;
+  if (/\s/.test(value)) return 'skuNoSpaces';
+  return 'skuHint';
+}
+
+const registrationKinds: Record<ArticleKind, Message> = {
+  goods: 'articleKindGoods',
+  machine: 'articleKindMachine',
+  spare_part: 'articleKindSparePart',
+  bought_in_part: 'articleKindBoughtInPart',
+  service: 'articleKindService',
+};
+
 @Component({
   imports: [
     RequiredFields,
@@ -164,6 +190,7 @@ export class Products {
     PageHeading,
     ReactiveFormsModule,
     RouterLink,
+    SalesCustomerSearch,
   ],
   template: `
     <nabs-page-heading
@@ -188,11 +215,20 @@ export class Products {
           maxlength="32"
           required
           spellcheck="false"
-          [attr.aria-invalid]="skuInvalid()"
+          [attr.aria-invalid]="skuInvalid() || !!skuError()"
           [attr.aria-describedby]="
-            skuInvalid() ? 'sku-hint product-feedback' : 'sku-hint'
+            skuError()
+              ? 'sku-error sku-hint'
+              : skuInvalid()
+                ? 'sku-hint product-feedback'
+                : 'sku-hint'
           "
         />
+        @if (skuError(); as error) {
+          <small id="sku-error" class="text-destructive">{{
+            t()(error)
+          }}</small>
+        }
         <small id="sku-hint">
           {{ t()('skuMeaning') }} {{ t()('skuExample') }} {{ t()('skuHint') }}
         </small>
@@ -211,8 +247,68 @@ export class Products {
           "
         />
         <small id="product-name-hint">{{ t()('articleNameHint') }}</small>
+      </fieldset>
+      <!-- Prices and supplier in the same save, for those who may set them. -->
+      @if (canSetCommercial()) {
+        <fieldset [disabled]="busy()" [formGroup]="commercial">
+          <legend>{{ t()('articleCommercial') }}</legend>
+          <label for="new-article-kind">{{ t()('articleKind') }}</label>
+          <select id="new-article-kind" formControlName="kind">
+            @for (kind of kinds; track kind) {
+              <option [value]="kind">{{ t()(kindLabels[kind]) }}</option>
+            }
+          </select>
+          <label for="new-article-sales-price">{{
+            t()('articleSalesPriceInput')
+          }}</label>
+          <input
+            id="new-article-sales-price"
+            formControlName="salesPrice"
+            inputmode="decimal"
+            autocomplete="off"
+          />
+          @if (!service()) {
+            <label for="new-article-purchase-price">{{
+              t()('articlePurchasePriceInput')
+            }}</label>
+            <input
+              id="new-article-purchase-price"
+              formControlName="purchasePrice"
+              inputmode="decimal"
+              autocomplete="off"
+            />
+            <span>{{ t()('articlePreferredSupplier') }}</span>
+            <p class="m-0">
+              @if (supplier(); as picked) {
+                <bdi>{{ picked.code }}</bdi> · <bdi>{{ picked.name }}</bdi>
+              } @else {
+                {{ t()('articleSupplierChoose') }}
+              }
+            </p>
+            <nabs-sales-customer-search
+              fieldId="new-article-supplier"
+              role="supplier"
+              [disabled]="busy()"
+              (selected)="supplier.set($event)"
+            />
+            @if (supplier()) {
+              <label for="new-article-lead-time">{{
+                t()('articleLeadTimeInput')
+              }}</label>
+              <input
+                id="new-article-lead-time"
+                formControlName="leadTime"
+                inputmode="numeric"
+                autocomplete="off"
+                required
+              />
+            }
+          }
+        </fieldset>
+      }
+      <fieldset [disabled]="busy()">
         <div class="actions">
-          <button type="submit" class="primary">
+          <button type="submit" class="primary" [disabled]="!!skuError()">
             <nabs-action-icon action="save" />
             {{ t()('save') }}
           </button>
@@ -242,6 +338,25 @@ export class ProductRegistration {
   readonly name = viewChild.required<ElementRef<HTMLInputElement>>('name');
   private readonly api = inject(ArticleApi);
   private readonly router = inject(Router);
+  protected readonly kinds = articleKinds;
+  protected readonly kindLabels = registrationKinds;
+  protected readonly canSetCommercial = computed(
+    () =>
+      this.api.grant()?.permissions.includes(articleCommercialWrite) ?? false,
+  );
+  protected readonly supplier = signal<PartnerReference | null>(null);
+  readonly commercial = new FormGroup({
+    kind: new FormControl<ArticleKind>('goods', { nonNullable: true }),
+    salesPrice: new FormControl('', { nonNullable: true }),
+    purchasePrice: new FormControl('', { nonNullable: true }),
+    leadTime: new FormControl('', { nonNullable: true }),
+  });
+  protected readonly service = toSignal(
+    this.commercial.controls.kind.valueChanges.pipe(
+      map((kind) => kind === 'service'),
+    ),
+    { initialValue: false },
+  );
   readonly form = new FormGroup({
     sku: new FormControl('', {
       nonNullable: true,
@@ -256,14 +371,58 @@ export class ProductRegistration {
     }),
   });
 
+  /** A number that cannot be saved is named at the field while typing. */
+  protected readonly skuError = toSignal(
+    this.form.controls.sku.valueChanges.pipe(map(skuProblem)),
+    { initialValue: null },
+  );
+
+  /** The commercial facts to save with the article; null for none, or why
+   * they cannot be saved. */
+  private commercialInput(): CommercialInput | null | Message {
+    if (!this.canSetCommercial()) return null;
+    const value = this.commercial.getRawValue();
+    const service = value.kind === 'service';
+    const price = (text: string) =>
+      text.trim() ? (eurPerEach(text, service ? 'H' : 'EA') ?? 'bad') : null;
+    const sales = price(value.salesPrice);
+    const purchase = service ? null : price(value.purchasePrice);
+    if (sales === 'bad' || purchase === 'bad')
+      return 'articleCommercialInvalid';
+    const supplier = service ? null : this.supplier();
+    const days = value.leadTime.trim();
+    if (supplier && !/^(?:\d|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(days))
+      return 'articleCommercialInvalid';
+    if (!sales && !purchase && !supplier && value.kind === 'goods') return null;
+    return {
+      kind: value.kind,
+      ...(sales ? { sales_price: sales } : {}),
+      ...(purchase ? { purchase_price: purchase } : {}),
+      ...(supplier
+        ? {
+            preferred_supplier: {
+              partner_id: supplier.id.toLowerCase(),
+              lead_time_days: Number(days),
+            },
+          }
+        : {}),
+    };
+  }
+
   constructor() {
     effect(() => {
       this.api.scopedContext();
-      if (this.form.dirty) {
+      if (this.dirty()) {
         this.form.reset();
+        this.commercial.reset();
+        untracked(() => this.supplier.set(null));
         this.status.set('articleContextChanged');
       }
     });
+  }
+
+  dirty() {
+    return this.form.dirty || this.commercial.dirty || !!this.supplier();
   }
 
   skuInvalid() {
@@ -295,10 +454,31 @@ export class ProductRegistration {
       )?.nativeElement.focus();
       return;
     }
+    const commercial = this.commercialInput();
+    if (typeof commercial === 'string') {
+      this.status.set(commercial);
+      return;
+    }
     this.status.set('busy');
     this.busy.set(true);
     const context = this.api.scopedContext();
-    const result = await this.api.register(this.form.getRawValue());
+    let result = await this.api.register(this.form.getRawValue());
+    if (context !== this.api.scopedContext()) {
+      this.busy.set(false);
+      return;
+    }
+    // Prices and supplier follow in the same save; if Master Data refuses
+    // them the article stays and its page shows the facts to complete.
+    if (commercial && !('error' in result)) {
+      const saved = await setArticleCommercial(
+        result.article,
+        commercial,
+        this.api.requestHeaders(),
+        AbortSignal.timeout(15000),
+      );
+      if (saved.kind === 'saved')
+        result = { ...result, article: saved.article };
+    }
     this.busy.set(false);
     if (context !== this.api.scopedContext()) return;
     if ('error' in result) {
@@ -310,6 +490,8 @@ export class ProductRegistration {
       return;
     }
     this.form.markAsPristine();
+    this.commercial.markAsPristine();
+    this.supplier.set(null);
     await this.router.navigate(['/products', result.article.id], {
       queryParams: recordScopeQuery(this.api.grant()),
       info: {
@@ -321,12 +503,12 @@ export class ProductRegistration {
 
   @HostListener('window:beforeunload', ['$event'])
   beforeUnload(event: BeforeUnloadEvent) {
-    if (this.form.dirty || this.busy()) event.preventDefault();
+    if (this.dirty() || this.busy()) event.preventDefault();
   }
 }
 
 export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
-  !page.busy() && (!page.form.dirty || window.confirm(page.t()('discard')));
+  !page.busy() && (!page.dirty() || window.confirm(page.t()('discard')));
 
 @Component({
   imports: [
