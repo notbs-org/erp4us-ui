@@ -39,6 +39,7 @@ export type AssistantSource = {
 };
 // A document passage the answer cites (core#675). Titles and snippets
 // come from stored files: untrusted text, rendered as plain text only.
+export type DocumentRanking = 'hybrid' | 'keyword';
 export type DocumentCitation = {
   documentId: string;
   version: number;
@@ -102,6 +103,8 @@ export type AssistantResult =
       documents: DocumentCitation[];
       // An owner could not answer the document search; some were left out.
       documentsIncomplete: boolean;
+      // How the document search ranked: by meaning and keywords, or keywords only.
+      documentsRanking: DocumentRanking | null;
       missingPermissions: string[];
       proposal: Proposal | null;
       candidates: ProposalCandidate[];
@@ -346,11 +349,16 @@ function decodeDocumentSource(
 function decodePassages(step: unknown): {
   passages: DocumentCitation[];
   incomplete: boolean;
+  ranking: DocumentRanking | null;
 } {
-  const none = { passages: [], incomplete: false };
+  const none = { passages: [], incomplete: false, ranking: null };
   if (!record(step) || step['tool'] !== 'search_documents') return none;
   const data = step['data'];
   if (!record(data) || !Array.isArray(data['passages'])) return none;
+  const ranking =
+    data['ranking'] === 'hybrid' || data['ranking'] === 'keyword'
+      ? data['ranking']
+      : null;
   const passages: DocumentCitation[] = [];
   for (const entry of data['passages'].slice(0, 10)) {
     if (!record(entry)) continue;
@@ -393,7 +401,7 @@ function decodePassages(step: unknown): {
           : null,
     });
   }
-  return { passages, incomplete: data['incomplete'] === true };
+  return { passages, incomplete: data['incomplete'] === true, ranking };
 }
 
 function decodeSources(
@@ -469,7 +477,11 @@ function citeDocuments(
   cited: DocumentCitation[],
   steps: unknown[],
   withheld: boolean,
-): { documents: DocumentCitation[]; documentsIncomplete: boolean } {
+): {
+  documents: DocumentCitation[];
+  documentsIncomplete: boolean;
+  documentsRanking: DocumentRanking | null;
+} {
   const read = steps.map(decodePassages);
   const passages = new Map<string, DocumentCitation>();
   for (const passage of read.flatMap((step) => step.passages))
@@ -492,6 +504,12 @@ function citeDocuments(
   return {
     documents,
     documentsIncomplete: read.some((step) => step.incomplete),
+    // One search by keywords only is enough to say so.
+    documentsRanking: read.some((step) => step.ranking === 'keyword')
+      ? 'keyword'
+      : read.some((step) => step.ranking === 'hybrid')
+        ? 'hybrid'
+        : null,
   };
 }
 

@@ -1686,6 +1686,7 @@ test('fixture: a document answer cites title and page, shows the passage and ope
       'Some documents could not be checked and are not included.',
     ),
   ).toBeVisible();
+  await expect(panel.getByText('Search by keywords only')).toBeVisible();
   await current.click();
   await expect(current).toHaveAttribute('aria-expanded', 'true');
   // File text stays plain text.

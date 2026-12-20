@@ -49,12 +49,15 @@ import {
 import { releaseBody, releasePath } from './releases.mjs';
 import { createTaskScenario } from './tasks.mjs';
 import {
+  documentSearchStatus,
   effectiveModelStatus,
   initialModelPolicy,
   modelAdmin,
   modelPolicyWriter,
   modelStatusPath,
   replaceModelPolicy,
+  searchAdmin,
+  searchStatusPath,
 } from './model-policy.mjs';
 import {
   articles,
@@ -2218,6 +2221,8 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           activeScenario.notificationState = body.state;
         return send(response, 204);
       });
+    if (get && path === searchStatusPath)
+      return scoped([searchAdmin], () => reply(documentSearchStatus()));
     if (get && path === modelStatusPath)
       return scoped([modelAdmin], () =>
         reply(effectiveModelStatus(activeScenario.modelPolicy)),

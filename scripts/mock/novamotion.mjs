@@ -1,4 +1,4 @@
-import { modelAdmin, modelPolicyWriter } from './model-policy.mjs';
+import { modelAdmin, modelPolicyWriter, searchAdmin } from './model-policy.mjs';
 
 export const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 export const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -72,6 +72,7 @@ const permissions = [
   'documents.mail.process',
   modelAdmin,
   modelPolicyWriter,
+  searchAdmin,
 ];
 export const session = {
   actor_id: '77ced91e-b988-4121-a4ed-f77055df87f5',

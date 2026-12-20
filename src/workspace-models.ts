@@ -17,29 +17,29 @@ import { Preferences } from './preferences';
 import { Feedback, PageHeading, StatusLabel, type Crumb } from './ui';
 import { WorkspaceModelPolicy } from './workspace-model-policy';
 import {
+  documentSearchGrant,
+  readDocumentSearchStatus,
   readModelStatus,
   testModelConnection,
   workspaceModelsGrant,
+  type DocumentSearchResult,
   type ModelProfile,
   type ModelRole,
   type ModelStatusResult,
   type ModelTestResult,
 } from './workspace-models-api';
-import { formatMoney } from './values';
+import type { Tone } from './values';
+import { formatInstant, formatMoney } from './values';
 
 const profileReasons = {
   disabled: 'modelReasonDisabled',
   unrouted: 'modelReasonUnrouted',
-  adapter_unavailable: 'modelReasonAdapterUnavailable',
   policy: 'modelReasonPolicy',
   missing_profile: 'modelReasonMissingProfile',
   unsupported_capability: 'modelReasonUnsupportedCapability',
   invalid_provider: 'modelReasonInvalidProvider',
   invalid_secret: 'modelReasonInvalidSecret',
   invalid_trust_anchor: 'modelReasonInvalidTrustAnchor',
-  missing_embedding_settings: 'modelReasonMissingEmbeddingSettings',
-  invalid_embedding_settings: 'modelReasonInvalidEmbeddingSettings',
-  incompatible_index: 'modelReasonIncompatibleIndex',
   invalid_limits: 'aiModelsInvalidLimits',
   invalid_budget: 'aiModelsInvalidBudget',
   missing_ledger: 'aiModelsLedgerUnavailable',
@@ -73,6 +73,30 @@ const testNotices = {
 } as const satisfies Record<string, Message>;
 
 type Status = ModelStatusResult | { kind: 'loading' };
+type SearchStatus = DocumentSearchResult | { kind: 'loading' };
+type RowState = 'unusable' | 'failing' | 'ready' | 'off';
+type SearchState =
+  | 'meaning'
+  | 'preparing'
+  | 'not_configured'
+  | 'invalid_configuration'
+  | 'unreachable';
+
+const rowOrder: readonly RowState[] = ['unusable', 'failing', 'ready', 'off'];
+
+/** A route that answered before but whose latest call failed still works on paper. */
+function rowState(profile: ModelProfile): RowState {
+  if (!profile.configured) return 'off';
+  if (!profile.usable) return 'unusable';
+  const error = profile.lastError;
+  if (
+    error &&
+    (!profile.lastSuccessAt ||
+      Date.parse(error.at) > Date.parse(profile.lastSuccessAt))
+  )
+    return 'failing';
+  return 'ready';
+}
 type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
 
 @Component({
@@ -96,6 +120,14 @@ type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
     }
     .summary {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    }
+    .status-cards {
+      display: flex;
+      flex-direction: column;
+      gap: var(--content-gap);
+    }
+    .status-cards p {
+      margin-block-start: var(--space-2);
     }
     .summary p {
       margin-block-start: var(--space-2);
@@ -122,7 +154,8 @@ type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
       font-size: 0.875rem;
       color: var(--muted);
     }
-    details {
+    details,
+    .calls {
       grid-column: 1/-1;
     }
     summary {
@@ -169,6 +202,10 @@ export class WorkspaceModels {
     scope: AbortSignal;
     result: Status;
   } | null>(null);
+  private readonly search = signal<{
+    scope: AbortSignal;
+    result: SearchStatus;
+  } | null>(null);
   private readonly test = signal<{ scope: AbortSignal; probe: Probe } | null>(
     null,
   );
@@ -186,6 +223,67 @@ export class WorkspaceModels {
       this.signedIn() &&
       this.grant()?.permissions.includes(workspaceModelsGrant),
   );
+  readonly searchPermitted = computed(
+    () =>
+      this.signedIn() &&
+      !!this.grant()?.permissions.includes(documentSearchGrant),
+  );
+  readonly searchStatus = computed(() => {
+    const search = this.search();
+    return search?.scope === this.scope() ? search.result : null;
+  });
+  readonly assistantRows = computed(() => {
+    const status = this.status();
+    if (status?.kind !== 'observed') return [];
+    return (status.status.effective?.profiles ?? [])
+      .map((profile) => ({ profile, state: rowState(profile) }))
+      .sort((a, b) => rowOrder.indexOf(a.state) - rowOrder.indexOf(b.state));
+  });
+  readonly assistantTrouble = computed(() =>
+    this.assistantRows().some(
+      (row) => row.state === 'unusable' || row.state === 'failing',
+    ),
+  );
+  readonly searchState = computed<SearchState | null>(() => {
+    const search = this.searchStatus();
+    if (search?.kind !== 'observed') return null;
+    const { reason, keywordsOnly } = search.status;
+    return reason ?? (keywordsOnly ? 'preparing' : 'meaning');
+  });
+  readonly searchTrouble = computed(() =>
+    ['invalid_configuration', 'unreachable'].includes(this.searchState() ?? ''),
+  );
+  readonly rowTones = {
+    unusable: 'error',
+    failing: 'warning',
+    ready: 'success',
+    off: 'neutral',
+  } as const satisfies Record<RowState, Tone>;
+  readonly rowLabels = {
+    unusable: 'aiStatusUnusable',
+    failing: 'aiStatusFailing',
+    ready: 'aiStatusReady',
+    off: 'aiStatusOff',
+  } as const satisfies Record<RowState, Message>;
+  readonly callFailures = {
+    unavailable: 'aiStatusUnreachable',
+    timed_out: 'aiStatusTimedOut',
+    rejected: 'aiStatusRejected',
+  } as const satisfies Record<string, Message>;
+  readonly searchTones = {
+    meaning: 'success',
+    preparing: 'neutral',
+    not_configured: 'neutral',
+    invalid_configuration: 'error',
+    unreachable: 'warning',
+  } as const satisfies Record<SearchState, Tone>;
+  readonly searchNotes = {
+    meaning: null,
+    preparing: 'aiStatusSearchPreparing',
+    not_configured: 'aiStatusSearchNotConfigured',
+    invalid_configuration: 'aiStatusSearchInvalid',
+    unreachable: 'aiStatusSearchUnreachable',
+  } as const satisfies Record<SearchState, Message | null>;
   readonly status = computed(() => {
     const snapshot = this.snapshot();
     return snapshot?.scope === this.scope() ? snapshot.result : null;
@@ -209,7 +307,6 @@ export class WorkspaceModels {
     fast: 'aiModelsFast',
     assistant: 'modelWorkspaceAssistant',
     reasoning: 'aiModelsReasoning',
-    embedding: 'modelEmbedding',
   } as const satisfies Record<ModelRole, Message>;
   readonly fileLabels = {
     not_configured: 'aiModelsFileNotConfigured',
@@ -220,7 +317,6 @@ export class WorkspaceModels {
   readonly capabilityLabels = {
     text: 'aiModelsText',
     structured_proposal: 'aiModelsStructured',
-    embedding: 'modelEmbedding',
   } as const;
   readonly profileReasons = profileReasons;
   readonly budgetReasons = budgetReasons;
@@ -230,12 +326,19 @@ export class WorkspaceModels {
     effect(() => {
       const scope = this.scope();
       const permitted = this.permitted();
+      const searchPermitted = this.searchPermitted();
       untracked(() => {
         this.snapshot.set(null);
+        this.search.set(null);
         this.test.set(null);
         if (permitted) void this.load(scope);
+        if (searchPermitted) void this.loadSearch(scope);
       });
     });
+  }
+
+  instant(at: string) {
+    return formatInstant(this.preferences.locale(), at);
   }
 
   euro(amount: `${number}`) {
@@ -254,6 +357,18 @@ export class WorkspaceModels {
     const result = await readModelStatus(this.api.requestHeaders(), signal);
     if (!signal.aborted && this.snapshot() === pending)
       this.snapshot.set({ scope, result });
+  }
+
+  private async loadSearch(scope: AbortSignal) {
+    const signal = AbortSignal.any([scope, this.lifetime.signal]);
+    const pending = { scope, result: { kind: 'loading' } } as const;
+    this.search.set(pending);
+    const result = await readDocumentSearchStatus(
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (!signal.aborted && this.search() === pending)
+      this.search.set({ scope, result });
   }
 
   async runConnectionTest(role: ModelRole) {

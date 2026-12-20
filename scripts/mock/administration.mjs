@@ -3,7 +3,7 @@
 // only; no company selectors.
 import { randomUUID } from 'node:crypto';
 
-import { modelAdmin, modelPolicyWriter } from './model-policy.mjs';
+import { modelAdmin, modelPolicyWriter, searchAdmin } from './model-policy.mjs';
 import { releaseFields } from './releases.mjs';
 
 export const platformPermissions = [
@@ -128,6 +128,7 @@ const AREAS = [
       ['documents.mail.configure', 'Set up the company mailbox'],
       [modelAdmin, 'Administer AI models'],
       [modelPolicyWriter, 'Change assistant routing'],
+      [searchAdmin, 'View the document search status'],
     ],
   ],
 ].map(([id, label, permissions]) => ({

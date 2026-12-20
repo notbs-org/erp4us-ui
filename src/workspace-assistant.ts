@@ -366,6 +366,7 @@ class AssistantSteps {
                           <nabs-workspace-document-sources
                             [citations]="result.documents"
                             [incomplete]="result.documentsIncomplete"
+                            [ranking]="result.documentsRanking"
                             [headingId]="'assistant-documents-' + $index"
                           />
                         }
@@ -801,6 +802,7 @@ export class WorkspaceAssistant {
         sources: [],
         documents: [],
         documentsIncomplete: false,
+        documentsRanking: null,
         missingPermissions: [],
         proposal: null,
         candidates: [],

@@ -19,7 +19,10 @@ import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { ArticleApi } from './article-api';
 import { Feedback } from './ui';
-import type { DocumentCitation } from './workspace-assistant-api';
+import type {
+  DocumentCitation,
+  DocumentRanking,
+} from './workspace-assistant-api';
 
 const pdf = 'application/pdf';
 
@@ -85,6 +88,17 @@ const pdf = 'application/pdf';
         }
       </ul>
     }
+    @if (citations().length && ranking(); as ranking) {
+      <p class="note">
+        {{
+          t()(
+            ranking === 'hybrid'
+              ? 'assistantDocumentsByMeaning'
+              : 'assistantDocumentsByKeywords'
+          )
+        }}
+      </p>
+    }
     @if (incomplete()) {
       <p class="note">{{ t()('assistantDocumentsIncomplete') }}</p>
     }
@@ -134,6 +148,7 @@ const pdf = 'application/pdf';
 export class WorkspaceDocumentSources {
   readonly citations = input.required<DocumentCitation[]>();
   readonly incomplete = input(false);
+  readonly ranking = input<DocumentRanking | null>(null);
   readonly headingId = input.required<string>();
   protected readonly t = inject(Preferences).t;
   private readonly documents = inject(DocumentsContext);

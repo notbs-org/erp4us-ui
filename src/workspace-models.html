@@ -4,192 +4,278 @@
   [crumbs]="crumbs"
 />
 <div class="model-settings">
-  @if (permitted()) {
-    <nabs-workspace-model-policy
-      [statusPending]="actionPending()"
-      (statusChanged)="refreshAfterPolicy()"
-    />
-  }
   @let result = status();
   @if (!signedIn()) {
     <nabs-feedback [message]="t()('aiModelsSignIn')" />
-  } @else if (!permitted() || result?.kind === 'denied') {
-    <nabs-feedback
-      [message]="
-        probe()?.result?.kind === 'denied'
-          ? probeMessage()
-          : t()('modelStatusDenied')
-      "
-    />
-  } @else if (!result || result.kind === 'loading') {
-    <nabs-feedback [message]="t()('modelStatusLoading')" />
-  } @else if (result.kind === 'unavailable') {
-    <nabs-feedback [message]="t()('modelStatusUnavailable')" />
-  } @else if (result.kind === 'observed') {
-    <div class="summary">
-      <section class="card">
-        <h2>{{ t()('aiModelsConfiguration') }}</h2>
-        <nabs-status-label
-          [tone]="
-            result.status.configurationFile === 'restart_required'
-              ? 'warning'
-              : 'neutral'
-          "
+  } @else {
+    <!-- What is wrong comes first: a card with a problem moves to the top. -->
+    <div class="status-cards">
+      @if (permitted()) {
+        <section
+          class="card"
+          aria-labelledby="assistant-status-title"
+          [style.order]="assistantTrouble() ? 0 : 1"
         >
-          {{ t()(fileLabels[result.status.configurationFile]) }}
-        </nabs-status-label>
-        @if (result.status.effective; as effective) {
-          <p>
-            {{
-              t()(
-                effective.endpointPolicy === 'loopback_no_upstream'
-                  ? 'aiModelsLoopback'
-                  : 'aiModelsTrustedHttps'
-              )
-            }}
-          </p>
-        }
-      </section>
-      @if (result.status.effective; as effective) {
-        <section class="card">
-          <h2>{{ t()('aiModelsBudget') }}</h2>
-          @let budget = effective.budget;
-          @if (budget.state === 'known' && budget.warning) {
-            <p>
-              <nabs-status-label tone="warning">{{
-                t()('aiModelsBudgetWarning')
-              }}</nabs-status-label>
-            </p>
+          <h2 id="assistant-status-title">{{ t()('aiStatusAssistant') }}</h2>
+          @if (result?.kind === 'denied') {
+            <nabs-feedback
+              [message]="
+                probe()?.result?.kind === 'denied'
+                  ? probeMessage()
+                  : t()('modelStatusDenied')
+              "
+            />
+          } @else if (!result || result.kind === 'loading') {
+            <nabs-feedback [message]="t()('modelStatusLoading')" />
+          } @else if (result.kind === 'unavailable') {
+            <nabs-feedback [message]="t()('modelStatusUnavailable')" />
+          } @else if (result.kind === 'observed') {
+            @if (assistantRows().length) {
+              <div class="profiles">
+                @for (row of assistantRows(); track row.profile.role) {
+                  @let profile = row.profile;
+                  <article
+                    [attr.aria-labelledby]="'model-role-' + profile.role"
+                  >
+                    <h3 [id]="'model-role-' + profile.role">
+                      {{ t()(roleLabels[profile.role]) }}
+                    </h3>
+                    <div>
+                      <nabs-status-label [tone]="rowTones[row.state]">
+                        {{ t()(rowLabels[row.state]) }}
+                      </nabs-status-label>
+                      @if (profile.reason; as reason) {
+                        <p>{{ t()(profileReasons[reason]) }}</p>
+                      }
+                    </div>
+                    <div class="profile-actions">
+                      @if (profile.connectionTestAvailable) {
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          type="button"
+                          [attr.aria-disabled]="actionPending() || null"
+                          (click)="runConnectionTest(profile.role)"
+                        >
+                          <nabs-action-icon action="review" />
+                          {{ t()('aiModelsProbe') }}
+                        </button>
+                        <nabs-feedback
+                          [message]="
+                            probe()?.role === profile.role ? probeMessage() : ''
+                          "
+                        />
+                      }
+                    </div>
+                    @if (profile.configured) {
+                      <dl class="entity-details calls">
+                        <dt>{{ t()('aiStatusLastSuccess') }}</dt>
+                        <dd>
+                          {{
+                            profile.lastSuccessAt
+                              ? instant(profile.lastSuccessAt)
+                              : t()('aiStatusNoCallYet')
+                          }}
+                        </dd>
+                        @if (profile.lastError; as error) {
+                          <dt>{{ t()('aiStatusLastError') }}</dt>
+                          <dd>
+                            {{ t()(callFailures[error.kind]) }} ·
+                            {{ instant(error.at) }}
+                          </dd>
+                        }
+                      </dl>
+                    }
+                    @if (profile.profileId) {
+                      <details>
+                        <summary>{{ t()('adminTechnicalDetails') }}</summary>
+                        <dl class="entity-details">
+                          <dt>{{ t()('aiModelsProfile') }}</dt>
+                          <dd>
+                            <bdi>{{ profile.profileId }}</bdi>
+                          </dd>
+                          @if (profile.capability; as capability) {
+                            <dt>{{ t()('aiModelsCapability') }}</dt>
+                            <dd>{{ t()(capabilityLabels[capability]) }}</dd>
+                          }
+                          @if (profile.provider; as provider) {
+                            <dt>{{ t()('aiModelsProviderModel') }}</dt>
+                            <dd>
+                              <bdi>{{ provider.model }}</bdi>
+                            </dd>
+                            <dt>{{ t()('aiModelsInputLimit') }}</dt>
+                            <dd>{{ provider.maxInputTokens }}</dd>
+                            @if (provider.usesOperatorSecretFile) {
+                              <dt>{{ t()('aiModelsSecretReference') }}</dt>
+                              <dd>{{ t()('aiModelsOperatorFile') }}</dd>
+                            }
+                          }
+                        </dl>
+                      </details>
+                    }
+                  </article>
+                }
+              </div>
+            } @else {
+              <p>{{ t()('aiModelsNoEffectiveModel') }}</p>
+            }
           }
-          <dl class="entity-details">
-            @if (budget.state !== 'not_configured' || budget.limit !== null) {
-              <dt>{{ t()('aiModelsLimit') }}</dt>
+        </section>
+      }
+      @if (searchPermitted()) {
+        @let search = searchStatus();
+        <section
+          class="card"
+          aria-labelledby="search-status-title"
+          [style.order]="searchTrouble() ? 0 : 1"
+        >
+          <h2 id="search-status-title">{{ t()('aiStatusSearch') }}</h2>
+          @if (search?.kind === 'denied') {
+            <nabs-feedback [message]="t()('aiStatusSearchDenied')" />
+          } @else if (!search || search.kind === 'loading') {
+            <nabs-feedback [message]="t()('aiStatusSearchLoading')" />
+          } @else if (search.kind === 'unavailable') {
+            <nabs-feedback [message]="t()('aiStatusSearchUnavailable')" />
+          } @else if (search.kind === 'observed') {
+            @let state = searchState();
+            @let observed = search.status;
+            @if (state) {
+              <p>
+                <nabs-status-label [tone]="searchTones[state]">
+                  {{
+                    t()(
+                      state === 'meaning'
+                        ? 'aiStatusSearchMeaning'
+                        : 'aiStatusSearchKeywords'
+                    )
+                  }}
+                </nabs-status-label>
+              </p>
+              @if (searchNotes[state]; as note) {
+                <p>{{ t()(note) }}</p>
+              }
+            }
+            <dl class="entity-details">
+              <dt>{{ t()('aiStatusSearchPassages') }}</dt>
               <dd>
                 {{
-                  budget.limit === null
-                    ? t()('aiModelsUnknown')
-                    : euro(budget.limit)
+                  t()('aiStatusSearchPassagesOf')
+                    .replace('{with}', '' + observed.passages.withEmbedding)
+                    .replace('{total}', '' + observed.passages.total)
                 }}
               </dd>
+              @if (observed.reason !== 'not_configured') {
+                <dt>{{ t()('aiStatusLastSuccess') }}</dt>
+                <dd>
+                  {{
+                    observed.lastSuccessAt
+                      ? instant(observed.lastSuccessAt)
+                      : t()('aiStatusNoCallYet')
+                  }}
+                </dd>
+              }
+              @if (observed.lastError; as error) {
+                <dt>{{ t()('aiStatusLastError') }}</dt>
+                <dd>
+                  {{ t()(callFailures[error.kind]) }} ·
+                  {{ instant(error.at) }}
+                </dd>
+              }
+            </dl>
+            @if (observed.vectorSize !== null) {
+              <details>
+                <summary>{{ t()('adminTechnicalDetails') }}</summary>
+                <dl class="entity-details">
+                  <dt>{{ t()('aiStatusVectorSize') }}</dt>
+                  <dd>{{ observed.vectorSize }}</dd>
+                </dl>
+              </details>
             }
-            @if (budget.demoCeiling !== null) {
-              <dt>{{ t()('aiModelsDemoCeiling') }}</dt>
-              <dd>{{ euro(budget.demoCeiling) }}</dd>
-            }
-            @if (budget.state === 'known') {
-              <dt>{{ t()('aiModelsMonth') }}</dt>
-              <dd>{{ budget.month }}</dd>
-              <dt>{{ t()('aiModelsSpent') }}</dt>
-              <dd>{{ euro(budget.spent) }}</dd>
-              <dt>{{ t()('aiModelsReserved') }}</dt>
-              <dd>{{ euro(budget.reserved) }}</dd>
-              <dt>{{ t()('aiModelsRemaining') }}</dt>
-              <dd>{{ euro(budget.available) }}</dd>
-            }
-          </dl>
-          @if (budget.state === 'unknown') {
-            <p>
-              {{ t()('aiModelsBudgetUnknown') }} —
-              {{ t()(budgetReasons[budget.reason]) }}
-            </p>
-          } @else if (budget.state === 'not_configured') {
-            <p>{{ t()('aiModelsBudgetNotConfigured') }}</p>
           }
         </section>
       }
     </div>
-    @if (result.status.effective; as effective) {
-      <section class="card">
-        <h2>{{ t()('aiModelsProfiles') }}</h2>
-        <div class="profiles">
-          @for (profile of effective.profiles; track profile.role) {
-            <article [attr.aria-labelledby]="'model-role-' + profile.role">
-              <div class="profile-name">
-                <h3 [id]="'model-role-' + profile.role">
-                  {{ t()(roleLabels[profile.role]) }}
-                </h3>
-                @if (profile.profileId) {
-                  <bdi>{{ profile.profileId }}</bdi>
-                }
-              </div>
-              <div>
-                <nabs-status-label
-                  [tone]="profile.usable ? 'success' : 'neutral'"
-                >
-                  {{
-                    t()(
-                      profile.usable
-                        ? 'modelUsableLocally'
-                        : profile.configured
-                          ? 'modelConfiguredUnusable'
-                          : 'modelNotConfigured'
-                    )
-                  }}
-                </nabs-status-label>
-                @if (profile.reason; as reason) {
-                  <p>{{ t()(profileReasons[reason]) }}</p>
-                }
-              </div>
-              <div class="profile-actions">
-                @if (profile.connectionTestAvailable) {
-                  <button
-                    hlmBtn
-                    variant="outline"
-                    type="button"
-                    [attr.aria-disabled]="actionPending() || null"
-                    (click)="runConnectionTest(profile.role)"
-                  >
-                    <nabs-action-icon action="review" />
-                    {{ t()('aiModelsProbe') }}
-                  </button>
-                  <nabs-feedback
-                    [message]="
-                      probe()?.role === profile.role ? probeMessage() : ''
-                    "
-                  />
-                }
-              </div>
-              @if (
-                profile.profileId &&
-                (profile.capability ||
-                  profile.provider ||
-                  profile.embeddingDimensions !== null)
-              ) {
-                <details>
-                  <summary>{{ t()('adminTechnicalDetails') }}</summary>
-                  <dl class="entity-details">
-                    @if (profile.capability; as capability) {
-                      <dt>{{ t()('aiModelsCapability') }}</dt>
-                      <dd>{{ t()(capabilityLabels[capability]) }}</dd>
-                    }
-                    @if (profile.provider; as provider) {
-                      <dt>{{ t()('aiModelsProviderModel') }}</dt>
-                      <dd>
-                        <bdi>{{ provider.model }}</bdi>
-                      </dd>
-                      <dt>{{ t()('aiModelsInputLimit') }}</dt>
-                      <dd>{{ provider.maxInputTokens }}</dd>
-                      @if (provider.usesOperatorSecretFile) {
-                        <dt>{{ t()('aiModelsSecretReference') }}</dt>
-                        <dd>{{ t()('aiModelsOperatorFile') }}</dd>
-                      }
-                    }
-                    @if (profile.embeddingDimensions !== null) {
-                      <dt>{{ t()('aiModelsDimensions') }}</dt>
-                      <dd>{{ profile.embeddingDimensions }}</dd>
-                    }
-                  </dl>
-                </details>
-              }
-            </article>
+    @if (permitted()) {
+      <nabs-workspace-model-policy
+        [statusPending]="actionPending()"
+        (statusChanged)="refreshAfterPolicy()"
+      />
+    }
+    @if (!permitted() && !searchPermitted()) {
+      <nabs-feedback [message]="t()('modelStatusDenied')" />
+    } @else if (result?.kind === 'observed') {
+      <div class="summary">
+        <section class="card">
+          <h2>{{ t()('aiModelsConfiguration') }}</h2>
+          <nabs-status-label
+            [tone]="
+              result.status.configurationFile === 'restart_required'
+                ? 'warning'
+                : 'neutral'
+            "
+          >
+            {{ t()(fileLabels[result.status.configurationFile]) }}
+          </nabs-status-label>
+          @if (result.status.effective; as effective) {
+            <p>
+              {{
+                t()(
+                  effective.endpointPolicy === 'loopback_no_upstream'
+                    ? 'aiModelsLoopback'
+                    : 'aiModelsTrustedHttps'
+                )
+              }}
+            </p>
           }
-        </div>
-      </section>
-    } @else {
-      <section class="card">
-        <h2>{{ t()('aiModelsProfiles') }}</h2>
-        <p>{{ t()('aiModelsNoEffectiveModel') }}</p>
-      </section>
+        </section>
+        @if (result.status.effective; as effective) {
+          <section class="card">
+            <h2>{{ t()('aiModelsBudget') }}</h2>
+            @let budget = effective.budget;
+            @if (budget.state === 'known' && budget.warning) {
+              <p>
+                <nabs-status-label tone="warning">{{
+                  t()('aiModelsBudgetWarning')
+                }}</nabs-status-label>
+              </p>
+            }
+            <dl class="entity-details">
+              @if (budget.state !== 'not_configured' || budget.limit !== null) {
+                <dt>{{ t()('aiModelsLimit') }}</dt>
+                <dd>
+                  {{
+                    budget.limit === null
+                      ? t()('aiModelsUnknown')
+                      : euro(budget.limit)
+                  }}
+                </dd>
+              }
+              @if (budget.demoCeiling !== null) {
+                <dt>{{ t()('aiModelsDemoCeiling') }}</dt>
+                <dd>{{ euro(budget.demoCeiling) }}</dd>
+              }
+              @if (budget.state === 'known') {
+                <dt>{{ t()('aiModelsMonth') }}</dt>
+                <dd>{{ budget.month }}</dd>
+                <dt>{{ t()('aiModelsSpent') }}</dt>
+                <dd>{{ euro(budget.spent) }}</dd>
+                <dt>{{ t()('aiModelsReserved') }}</dt>
+                <dd>{{ euro(budget.reserved) }}</dd>
+                <dt>{{ t()('aiModelsRemaining') }}</dt>
+                <dd>{{ euro(budget.available) }}</dd>
+              }
+            </dl>
+            @if (budget.state === 'unknown') {
+              <p>
+                {{ t()('aiModelsBudgetUnknown') }} —
+                {{ t()(budgetReasons[budget.reason]) }}
+              </p>
+            } @else if (budget.state === 'not_configured') {
+              <p>{{ t()('aiModelsBudgetNotConfigured') }}</p>
+            }
+          </section>
+        }
+      </div>
     }
   }
   @if (health.allowed()) {

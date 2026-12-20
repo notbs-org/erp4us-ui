@@ -26,13 +26,13 @@ const unrouted = {
   reason: 'unrouted',
   capability: null,
   provider: null,
-  embedding_dimensions: null,
   connection_test_available: false,
+  last_success_at: null,
+  last_error: null,
 };
 const effective = {
   endpoint_policy: 'loopback_no_upstream',
   profiles: [
-    { ...unrouted, role: 'fast' },
     {
       ...unrouted,
       role: 'assistant',
@@ -49,9 +49,10 @@ const effective = {
         secret_reference: null,
       },
       connection_test_available: true,
+      last_success_at: '2026-12-20T09:41:00Z',
     },
     { ...unrouted, role: 'reasoning' },
-    { ...unrouted, role: 'embedding' },
+    { ...unrouted, role: 'fast' },
   ],
   budget: {
     currency: 'EUR',
@@ -71,7 +72,7 @@ const snapshot = {
   effective,
 };
 
-async function signIn(page: Page, editor = false) {
+async function signIn(page: Page, editor = false, extra: string[] = []) {
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -80,7 +81,10 @@ async function signIn(page: Page, editor = false) {
           {
             tenant_id: tenant,
             organization_id: organization,
-            permissions: editor ? [permission, writePermission] : [permission],
+            permissions: [
+              ...(editor ? [permission, writePermission] : [permission]),
+              ...extra,
+            ],
           },
           {
             tenant_id: foreignTenant,
@@ -150,7 +154,7 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   await expect(
     main.getByText(/at least 80% of the monthly limit/),
   ).toBeVisible();
-  await expect(main.getByRole('article')).toHaveCount(4);
+  await expect(main.getByRole('article')).toHaveCount(3);
   await expect(
     main.getByRole('button', { name: /save|reset|edit/i }),
   ).toHaveCount(0);
@@ -276,6 +280,45 @@ test('fixture: scope changes discard a pending read and distinguish denial and u
   expect(reads).toBe(5);
 });
 
+test('fixture: document search and assistant show their own status, problems first', async ({
+  page,
+}) => {
+  await page.route(`**${statusPath}`, (route) =>
+    route.fulfill({ json: snapshot }),
+  );
+  await page.route('**/v1/documents/admin/search-status', (route) =>
+    route.fulfill({
+      json: {
+        embedding: 'off',
+        reason: 'unreachable',
+        keywords_only: true,
+        vector_size: 1024,
+        last_success_at: '2026-12-20T09:00:00Z',
+        last_error: { kind: 'unavailable', at: '2026-12-20T10:00:00Z' },
+        passages: { total: 150, with_embedding: 120 },
+      },
+    }),
+  );
+  await signIn(page, false, ['documents.search.admin']);
+  await page.getByRole('link', { name: 'Administration', exact: true }).click();
+  await openAdministrationArea(page, 'AI & models');
+  const main = page.getByRole('main');
+  const search = main.getByRole('region', { name: 'Document search' });
+  const assistant = main.getByRole('region', {
+    name: 'Assistant',
+    exact: true,
+  });
+  await expect(search.getByText('Keywords only')).toBeVisible();
+  await expect(search.getByText(/cannot be reached right now/)).toBeVisible();
+  await expect(search.getByText('120 of 150')).toBeVisible();
+  await expect(search.getByText(/Model not reachable/)).toBeVisible();
+  await expect(assistant.getByText('Ready')).toBeVisible();
+  // The card with a problem comes first.
+  const top = async (region: typeof search) =>
+    (await region.boundingBox())?.y ?? 0;
+  expect(await top(search)).toBeLessThan(await top(assistant));
+});
+
 const exampleRevision =
   '64ed6e5bb8424850b6d160a3d8b6760db9e2f798e7c543adbc6ea60c3c0be162';
 const exampleRoutes = {
@@ -288,7 +331,11 @@ const profiles = [
     capability: 'text',
     eligible_roles: ['assistant', 'reasoning'],
   })),
-  { profile_id: 'embedding-only', capability: 'embedding', eligible_roles: [] },
+  {
+    profile_id: 'structured-only',
+    capability: 'structured_proposal',
+    eligible_roles: [],
+  },
 ];
 
 test('fixture: eligible routes are saved explicitly, reopened and disabled without dropping selections', async ({

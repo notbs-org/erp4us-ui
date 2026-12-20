@@ -15,10 +15,6 @@ const REASONS = {
   invalid_provider: 'modelReasonInvalidProvider',
   invalid_secret: 'modelReasonInvalidSecret',
   invalid_trust_anchor: 'modelReasonInvalidTrustAnchor',
-  missing_embedding_settings: 'modelReasonMissingEmbeddingSettings',
-  invalid_embedding_settings: 'modelReasonInvalidEmbeddingSettings',
-  incompatible_index: 'modelReasonIncompatibleIndex',
-  adapter_unavailable: 'modelReasonAdapterUnavailable',
 } as const satisfies Record<string, Message>;
 
 type CapabilityStatus =
@@ -33,7 +29,6 @@ type ModelHealth =
   | {
       kind: 'observed';
       chat: CapabilityStatus;
-      embedding: CapabilityStatus;
       assistant?: CapabilityStatus;
     };
 
@@ -110,13 +105,6 @@ function capabilityStatus(value: unknown): CapabilityStatus {
                 }
               </dd>
             }
-            <dt>{{ t()('modelEmbedding') }}</dt>
-            <dd>
-              {{ t()(result.embedding.label) }}
-              @if (result.embedding.reason; as reason) {
-                — {{ t()(reason) }}
-              }
-            </dd>
           </dl>
         } @else {
           <p>{{ t()(notices[result.kind]) }}</p>
@@ -166,7 +154,6 @@ export class ModelCapabilityStatus {
     this.result.set({
       kind: 'observed',
       chat: capabilityStatus(capabilities?.['chat']),
-      embedding: capabilityStatus(capabilities?.['embedding']),
       assistant:
         capabilities && Object.hasOwn(capabilities, 'assistant')
           ? capabilityStatus(capabilities['assistant'])

@@ -13,19 +13,18 @@ const health = 'platform.health.read';
 const modelPath = '/v1/admin/workspace-model-health';
 const legacy = {
   fast: 'configured',
-  embedding: 'disabled',
   last_observation: null,
   configuration_error: null,
 };
 const usable = { configured: true, usable: true, reason: null };
-const adapterUnavailable = {
+const invalidSecret = {
   configured: true,
   usable: false,
-  reason: 'adapter_unavailable',
+  reason: 'invalid_secret',
 };
-const capabilities = (chat: unknown, embedding: unknown) => ({
+const capabilities = (chat: unknown, assistant: unknown) => ({
   ...legacy,
-  capabilities: { chat, embedding },
+  capabilities: { chat, assistant },
 });
 
 async function openAdministration(page: Page, platformPermissions: string[]) {
@@ -69,7 +68,7 @@ test('announces independent capability results, legacy status, denial and recove
   const canary = 'fixture-detail-must-not-be-rendered';
   let response: { status: number; json: unknown } = {
     status: 200,
-    json: capabilities(usable, adapterUnavailable),
+    json: capabilities(usable, invalidSecret),
   };
   let requestCount = 0;
   const unexpectedRequests: string[] = [];
@@ -113,8 +112,8 @@ test('announces independent capability results, legacy status, denial and recove
     - status:
       - term: Chat (fast route)
       - definition: Configured and locally usable
-      - term: Embedding
-      - definition: Configured but unusable — no callable adapter is available
+      - term: Workspace assistant
+      - definition: Configured but unusable — the server-side credential configuration is invalid
   `);
   await expect(check).toBeFocused();
   expect(
@@ -129,24 +128,17 @@ test('announces independent capability results, legacy status, denial and recove
     ...legacy,
     capabilities: {
       chat: { configured: false, usable: false, reason: 'unrouted' },
-      assistant: usable,
-      embedding: {
-        configured: true,
-        usable: false,
-        reason: 'incompatible_index',
-      },
+      assistant: { configured: true, usable: false, reason: 'disabled' },
     },
   };
   await check.press('Space');
   await expect(liveStatus.getByRole('term')).toHaveText([
     'Chat (fast route)',
     'Workspace assistant',
-    'Embedding',
   ]);
   await expect(liveStatus.getByRole('definition')).toHaveText([
     'Not configured — no route is declared',
-    'Configured and locally usable',
-    'Configured but unusable — the index declaration is missing or incompatible',
+    'Configured but unusable — model configuration is disabled',
   ]);
 
   response.json = capabilities(
@@ -180,7 +172,6 @@ test('announces independent capability results, legacy status, denial and recove
   await check.press('Enter');
   await expect(liveStatus.getByRole('definition')).toHaveText([
     'Unknown — no usable capability report',
-    'Unknown — no usable capability report',
   ]);
 
   response.status = 403;
@@ -194,7 +185,7 @@ test('announces independent capability results, legacy status, denial and recove
   );
   await expect(liveStatus.getByRole('term')).toHaveCount(0);
 
-  response = { status: 200, json: capabilities(usable, adapterUnavailable) };
+  response = { status: 200, json: capabilities(usable, invalidSecret) };
   await check.press('Enter');
   await expect(liveStatus).toContainText('Configured and locally usable');
   expect(requestCount).toBe(8);
@@ -209,7 +200,7 @@ test('announces independent capability results, legacy status, denial and recove
     germanPanel.getByRole('status').getByRole('definition'),
   ).toHaveText([
     'Konfiguriert und lokal nutzbar',
-    'Konfiguriert, aber nicht nutzbar — kein aufrufbarer Adapter verfügbar',
+    'Konfiguriert, aber nicht nutzbar — die serverseitige Zugangskonfiguration ist ungültig',
   ]);
   expect(
     await germanPanel.evaluate((element) => element.scrollWidth),

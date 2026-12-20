@@ -1,4 +1,33 @@
 export const aiModelsEn = {
+  aiStatusAssistant: 'Assistant',
+  aiStatusSearch: 'Document search',
+  aiStatusReady: 'Ready',
+  aiStatusFailing: 'Last call failed',
+  aiStatusUnusable: 'Not usable',
+  aiStatusOff: 'Not set up',
+  aiStatusLastSuccess: 'Last successful call',
+  aiStatusLastError: 'Last error',
+  aiStatusNoCallYet: 'None since the last start',
+  aiStatusUnreachable: 'Model not reachable',
+  aiStatusTimedOut: 'No answer in time',
+  aiStatusRejected: 'Answer not usable',
+  aiStatusSearchMeaning: 'Searches by meaning and keywords',
+  aiStatusSearchKeywords: 'Keywords only',
+  aiStatusSearchPreparing:
+    'The documents are still being prepared for the search by meaning.',
+  aiStatusSearchNotConfigured:
+    'No model is set up for the search by meaning. Ask your operator if you need it.',
+  aiStatusSearchInvalid:
+    'The settings for the search by meaning are invalid. Ask your operator to check them.',
+  aiStatusSearchUnreachable:
+    'The model for the search by meaning cannot be reached right now. Until it answers again, the search uses keywords.',
+  aiStatusSearchPassages: 'Text passages ready for meaning',
+  aiStatusSearchPassagesOf: '{with} of {total}',
+  aiStatusVectorSize: 'Vector size',
+  aiStatusSearchLoading: 'Reading the document search status…',
+  aiStatusSearchDenied: 'You may not see the document search status.',
+  aiStatusSearchUnavailable:
+    'The document search status is unavailable. Try again later.',
   aiModels: 'AI & models',
   aiModelsIntro:
     'Review assistant routing, model status and the shared budget for the selected company and organization.',
@@ -36,7 +65,7 @@ export const aiModelsEn = {
   aiModelPolicyLoading: 'Reading assistant routing…',
   aiModelPolicyDenied: 'Access denied to assistant routing.',
   aiModelPolicyHostManaged:
-    'Your operator manages the assistant settings. You can see the models in use below.',
+    'Your operator manages the assistant settings. You can see the models in use above.',
   aiModelPolicyUnavailable: 'Assistant routing is unavailable.',
   aiModelPolicySaving: 'Saving assistant routing…',
   aiModelPolicySaved: 'Assistant routing saved.',
@@ -80,7 +109,6 @@ export const aiModelsEn = {
   aiModelsInputLimit: 'Longest question',
   aiModelsSecretReference: 'Access key',
   aiModelsOperatorFile: 'Set by the operator',
-  aiModelsDimensions: 'Embedding dimensions',
   aiModelsProbe: 'Test the connection',
   aiModelsProbeLoading: 'Testing the connection…',
   aiModelsProbeResponded: 'The connection works.',
@@ -103,6 +131,35 @@ export const aiModelsEn = {
 };
 
 export const aiModelsDe: typeof aiModelsEn = {
+  aiStatusAssistant: 'Assistent',
+  aiStatusSearch: 'Dokumentensuche',
+  aiStatusReady: 'Bereit',
+  aiStatusFailing: 'Letzter Aufruf fehlgeschlagen',
+  aiStatusUnusable: 'Nicht nutzbar',
+  aiStatusOff: 'Nicht eingerichtet',
+  aiStatusLastSuccess: 'Zuletzt erfolgreich',
+  aiStatusLastError: 'Letzter Fehler',
+  aiStatusNoCallYet: 'Noch keiner seit dem letzten Start',
+  aiStatusUnreachable: 'Modell nicht erreichbar',
+  aiStatusTimedOut: 'Keine Antwort in der Zeit',
+  aiStatusRejected: 'Antwort nicht verwendbar',
+  aiStatusSearchMeaning: 'Suche nach Bedeutung und Stichworten',
+  aiStatusSearchKeywords: 'Nur Stichworte',
+  aiStatusSearchPreparing:
+    'Die Dokumente werden noch für die Suche nach Bedeutung vorbereitet.',
+  aiStatusSearchNotConfigured:
+    'Für die Suche nach Bedeutung ist kein Modell eingerichtet. Frag deinen Betrieb, wenn du sie brauchst.',
+  aiStatusSearchInvalid:
+    'Die Einstellungen für die Suche nach Bedeutung sind ungültig. Bitte deinen Betrieb, sie zu prüfen.',
+  aiStatusSearchUnreachable:
+    'Das Modell für die Suche nach Bedeutung ist gerade nicht erreichbar. Bis es wieder antwortet, sucht die Suche nur nach Stichworten.',
+  aiStatusSearchPassages: 'Textabschnitte bereit für Bedeutung',
+  aiStatusSearchPassagesOf: '{with} von {total}',
+  aiStatusVectorSize: 'Vektorgröße',
+  aiStatusSearchLoading: 'Status der Dokumentensuche wird geladen …',
+  aiStatusSearchDenied: 'Du darfst den Status der Dokumentensuche nicht sehen.',
+  aiStatusSearchUnavailable:
+    'Der Status der Dokumentensuche ist gerade nicht verfügbar. Versuch es später noch einmal.',
   aiModels: 'KI & Modelle',
   aiModelsIntro:
     'Assistentenrouten, Modellstatus und gemeinsames Budget für das ausgewählte Unternehmen und die Organisation prüfen.',
@@ -142,7 +199,7 @@ export const aiModelsDe: typeof aiModelsEn = {
   aiModelPolicyLoading: 'Assistentenrouten werden geladen …',
   aiModelPolicyDenied: 'Zugriff auf Assistentenrouten verweigert.',
   aiModelPolicyHostManaged:
-    'Dein Betrieb verwaltet die Assistenten-Einstellungen. Die verwendeten Modelle siehst du unten.',
+    'Dein Betrieb verwaltet die Assistenten-Einstellungen. Die verwendeten Modelle siehst du oben.',
   aiModelPolicyUnavailable: 'Assistentenrouten sind nicht verfügbar.',
   aiModelPolicySaving: 'Assistentenrouten werden gespeichert …',
   aiModelPolicySaved: 'Assistentenrouten gespeichert.',
@@ -186,7 +243,6 @@ export const aiModelsDe: typeof aiModelsEn = {
   aiModelsInputLimit: 'Längste Frage',
   aiModelsSecretReference: 'Zugangsschlüssel',
   aiModelsOperatorFile: 'Vom Betrieb festgelegt',
-  aiModelsDimensions: 'Embedding-Dimensionen',
   aiModelsProbe: 'Verbindung testen',
   aiModelsProbeLoading: 'Verbindung wird getestet…',
   aiModelsProbeResponded: 'Die Verbindung funktioniert.',

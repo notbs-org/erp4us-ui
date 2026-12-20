@@ -391,7 +391,6 @@ const en = {
     'Model status is currently unavailable. Try checking again later.',
   modelChat: 'Chat (fast route)',
   modelWorkspaceAssistant: 'Workspace assistant',
-  modelEmbedding: 'Embedding',
   modelUnknown: 'Unknown — no usable capability report',
   modelUsableLocally: 'Configured and locally usable',
   modelNotConfigured: 'Not configured',
@@ -406,11 +405,6 @@ const en = {
   modelReasonInvalidSecret:
     'the server-side credential configuration is invalid',
   modelReasonInvalidTrustAnchor: 'the server-side trust anchor is invalid',
-  modelReasonMissingEmbeddingSettings: 'embedding settings are missing',
-  modelReasonInvalidEmbeddingSettings: 'embedding settings are invalid',
-  modelReasonIncompatibleIndex:
-    'the index declaration is missing or incompatible',
-  modelReasonAdapterUnavailable: 'no callable adapter is available',
   modelReasonUnknown: 'unrecognized reason category',
   healthObservedAt: 'Observed at',
   healthService: 'Service',
@@ -1752,7 +1746,6 @@ const de: typeof en = {
     'Der Modellstatus ist derzeit nicht verfügbar. Prüfe ihn später erneut.',
   modelChat: 'Chat (schnelle Route)',
   modelWorkspaceAssistant: 'Arbeitsbereich-Assistenz',
-  modelEmbedding: 'Einbettung',
   modelUnknown: 'Unbekannt — kein auswertbarer Funktionsstatus',
   modelUsableLocally: 'Konfiguriert und lokal nutzbar',
   modelNotConfigured: 'Nicht konfiguriert',
@@ -1768,12 +1761,6 @@ const de: typeof en = {
     'die serverseitige Zugangskonfiguration ist ungültig',
   modelReasonInvalidTrustAnchor:
     'der serverseitige Vertrauensanker ist ungültig',
-  modelReasonMissingEmbeddingSettings: 'Einbettungseinstellungen fehlen',
-  modelReasonInvalidEmbeddingSettings:
-    'die Einbettungseinstellungen sind ungültig',
-  modelReasonIncompatibleIndex:
-    'die Indexdeklaration fehlt oder ist inkompatibel',
-  modelReasonAdapterUnavailable: 'kein aufrufbarer Adapter verfügbar',
   modelReasonUnknown: 'unbekannte Grundkategorie',
   healthObservedAt: 'Geprüft um',
   healthService: 'Dienst',

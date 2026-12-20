@@ -16,6 +16,8 @@ export const workspaceAssistantEn = {
   assistantDocumentDenied: 'You may not open this document.',
   assistantDocumentFailed:
     'The file could not be opened. Try again or open the document details.',
+  assistantDocumentsByMeaning: 'Search by meaning and keywords',
+  assistantDocumentsByKeywords: 'Search by keywords only',
   assistantDocumentsIncomplete:
     'Some documents could not be checked and are not included.',
   assistantMissingPermissions:
@@ -118,6 +120,8 @@ export const workspaceAssistantDe: Record<
   assistantDocumentDenied: 'Du darfst dieses Dokument nicht öffnen.',
   assistantDocumentFailed:
     'Die Datei konnte nicht geöffnet werden. Erneut versuchen oder die Dokumentdetails öffnen.',
+  assistantDocumentsByMeaning: 'Suche nach Bedeutung und Stichworten',
+  assistantDocumentsByKeywords: 'Suche nur nach Stichworten',
   assistantDocumentsIncomplete:
     'Einige Dokumente konnten nicht geprüft werden und fehlen hier.',
   assistantMissingPermissions:

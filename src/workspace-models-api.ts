@@ -6,7 +6,7 @@ export const workspaceModelPolicyWriteGrant =
   'registry.workspace-model.policy.write';
 const statusPath = '/v1/admin/workspace-models';
 const policyPath = `${statusPath}/policy`;
-const roles = ['fast', 'assistant', 'reasoning', 'embedding'] as const;
+const roles = ['assistant', 'reasoning', 'fast'] as const;
 export const editableModelRoles = ['assistant', 'reasoning'] as const;
 const policyStates = ['disabled', 'active', 'review_required'] as const;
 const fileStates = [
@@ -16,7 +16,7 @@ const fileStates = [
   'unavailable',
 ] as const;
 const policies = ['loopback_no_upstream', 'trusted_https'] as const;
-const capabilities = ['text', 'structured_proposal', 'embedding'] as const;
+const capabilities = ['text', 'structured_proposal'] as const;
 const observations = [
   'responded',
   'unavailable',
@@ -26,16 +26,12 @@ const observations = [
 const profileReasons = [
   'disabled',
   'unrouted',
-  'adapter_unavailable',
   'policy',
   'missing_profile',
   'unsupported_capability',
   'invalid_provider',
   'invalid_secret',
   'invalid_trust_anchor',
-  'missing_embedding_settings',
-  'invalid_embedding_settings',
-  'incompatible_index',
   'invalid_limits',
   'invalid_budget',
   'missing_ledger',
@@ -57,6 +53,8 @@ const budgetReasons = [
 ] as const;
 
 export type ModelRole = (typeof roles)[number];
+const callFailures = ['unavailable', 'timed_out', 'rejected'] as const;
+type CallFailure = (typeof callFailures)[number];
 export type EditableModelRole = (typeof editableModelRoles)[number];
 type PolicyRoutes = Partial<Record<EditableModelRole, string>>;
 export interface ModelPolicySelection {
@@ -110,8 +108,9 @@ export interface ModelProfile {
     maxInputTokens: number;
     usesOperatorSecretFile: boolean;
   } | null;
-  embeddingDimensions: number | null;
   connectionTestAvailable: boolean;
+  lastSuccessAt: string | null;
+  lastError: { kind: CallFailure; at: string } | null;
 }
 interface ModelStatus {
   configurationFile: (typeof fileStates)[number];
@@ -142,6 +141,20 @@ function oneOf<T extends string>(
 function amount(value: unknown): value is ExactAmount {
   // Match the exact six-place decimal from Registry; never coerce to a Number.
   return typeof value === 'string' && /^(0|[1-9][0-9]*)\.[0-9]{6}$/.test(value);
+}
+
+function instant(value: unknown): value is string {
+  return typeof value === 'string' && !Number.isNaN(Date.parse(value));
+}
+
+function decodeCallError(
+  value: unknown,
+): ModelProfile['lastError'] | undefined {
+  if (value === null) return null;
+  if (!object(value)) return;
+  const { kind, at } = value;
+  if (!oneOf(kind, callFailures) || !instant(at)) return;
+  return { kind, at };
 }
 
 function unsigned32(value: unknown): value is number {
@@ -247,10 +260,11 @@ function decodeProfile(
     usable,
     reason,
     capability,
-    embedding_dimensions: embeddingDimensions,
     connection_test_available: connectionTestAvailable,
+    last_success_at: lastSuccessAt,
   } = value;
   const provider = decodeProvider(value['provider']);
+  const lastError = decodeCallError(value['last_error']);
   if (
     actualRole !== role ||
     (profileId !== null && typeof profileId !== 'string') ||
@@ -261,15 +275,12 @@ function decodeProfile(
     usable !== (reason === null) ||
     (usable && !configured) ||
     (capability !== null && !oneOf(capability, capabilities)) ||
-    (embeddingDimensions !== null && !unsigned32(embeddingDimensions)) ||
+    (lastSuccessAt !== null && !instant(lastSuccessAt)) ||
+    lastError === undefined ||
     provider === undefined ||
     typeof connectionTestAvailable !== 'boolean' ||
     (connectionTestAvailable &&
-      (!allowMock ||
-        !usable ||
-        role === 'embedding' ||
-        !provider ||
-        provider.usesOperatorSecretFile))
+      (!allowMock || !usable || !provider || provider.usesOperatorSecretFile))
   )
     return;
   return {
@@ -280,8 +291,9 @@ function decodeProfile(
     reason,
     capability,
     provider,
-    embeddingDimensions,
     connectionTestAvailable,
+    lastSuccessAt,
+    lastError,
   };
 }
 
@@ -543,6 +555,97 @@ export async function testModelConnection(
       return { kind: 'observed', observation: body['observation'] };
   } catch {
     // Do not retry a probe automatically after an unconfirmed outcome.
+  }
+  return { kind: 'unavailable' };
+}
+
+export const documentSearchGrant = 'documents.search.admin';
+const searchStatusPath = '/v1/documents/admin/search-status';
+const searchReasons = [
+  'not_configured',
+  'invalid_configuration',
+  'unreachable',
+] as const;
+export interface DocumentSearchStatus {
+  embedding: boolean;
+  reason: (typeof searchReasons)[number] | null;
+  keywordsOnly: boolean;
+  vectorSize: number | null;
+  lastSuccessAt: string | null;
+  lastError: { kind: 'unavailable' | 'rejected'; at: string } | null;
+  passages: { total: number; withEmbedding: number };
+}
+export type DocumentSearchResult =
+  { kind: 'observed'; status: DocumentSearchStatus } | { kind: Failure };
+
+function count(value: unknown): value is number {
+  return Number.isSafeInteger(value) && (value as number) >= 0;
+}
+
+function decodeSearchStatus(value: unknown): DocumentSearchStatus | undefined {
+  if (!object(value)) return;
+  const {
+    embedding,
+    reason,
+    keywords_only: keywordsOnly,
+    vector_size: vectorSize,
+    last_success_at: lastSuccessAt,
+    last_error: error,
+    passages,
+  } = value;
+  if (
+    (embedding !== 'on' && embedding !== 'off') ||
+    (embedding === 'on') !== (reason === null) ||
+    (reason !== null && !oneOf(reason, searchReasons)) ||
+    typeof keywordsOnly !== 'boolean' ||
+    (vectorSize !== null && (!count(vectorSize) || vectorSize === 0)) ||
+    (lastSuccessAt !== null && !instant(lastSuccessAt)) ||
+    !object(passages) ||
+    !count(passages['total']) ||
+    !count(passages['with_embedding'])
+  )
+    return;
+  let lastError: DocumentSearchStatus['lastError'] = null;
+  if (error !== null) {
+    if (
+      !object(error) ||
+      (error['kind'] !== 'unavailable' && error['kind'] !== 'rejected') ||
+      !instant(error['at'])
+    )
+      return;
+    lastError = { kind: error['kind'], at: error['at'] };
+  }
+  return {
+    embedding: embedding === 'on',
+    reason,
+    keywordsOnly,
+    vectorSize,
+    lastSuccessAt,
+    lastError,
+    passages: {
+      total: passages['total'],
+      withEmbedding: passages['with_embedding'],
+    },
+  };
+}
+
+export async function readDocumentSearchStatus(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<DocumentSearchResult> {
+  try {
+    const response = await ownerRequest(
+      searchStatusPath,
+      'GET',
+      headers,
+      signal,
+    );
+    if (response.status === 401 || response.status === 403)
+      return { kind: 'denied' };
+    const status = decodeSearchStatus(await json(response));
+    if (status) return { kind: 'observed', status };
+  } catch {
+    // Unavailable or malformed: say so, never show raw owner errors.
   }
   return { kind: 'unavailable' };
 }

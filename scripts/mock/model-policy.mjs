@@ -3,15 +3,12 @@ import { randomBytes } from 'node:crypto';
 export const modelAdmin = 'registry.workspace-model.admin';
 export const modelPolicyWriter = 'registry.workspace-model.policy.write';
 export const modelStatusPath = '/v1/admin/workspace-models';
+export const searchAdmin = 'documents.search.admin';
+export const searchStatusPath = '/v1/documents/admin/search-status';
 const roles = ['assistant', 'reasoning'];
 const availableProfiles = [
   { profile_id: 'local-assistant', capability: 'text', eligible_roles: roles },
   { profile_id: 'local-reasoning', capability: 'text', eligible_roles: roles },
-  {
-    profile_id: 'offline-embedding',
-    capability: 'embedding',
-    eligible_roles: [],
-  },
 ];
 
 export function newModelPolicy(mode, saved) {
@@ -75,7 +72,7 @@ export function effectiveModelStatus(policy) {
     configuration_file: 'unchanged',
     effective: {
       endpoint_policy: 'loopback_no_upstream',
-      profiles: ['fast', ...roles, 'embedding'].map((role) => {
+      profiles: [...roles, 'fast'].map((role) => {
         const id = policy.active[role] ?? null;
         const routed = id !== null;
         return {
@@ -94,8 +91,13 @@ export function effectiveModelStatus(policy) {
                 secret_reference: null,
               }
             : null,
-          embedding_dimensions: null,
           connection_test_available: routed,
+          last_success_at: routed ? '2026-12-20T09:41:00Z' : null,
+          // The reasoning route timed out after its last answer.
+          last_error:
+            role === 'reasoning' && routed
+              ? { kind: 'timed_out', at: '2026-12-20T10:05:00Z' }
+              : null,
         };
       }),
       budget: {
@@ -105,5 +107,17 @@ export function effectiveModelStatus(policy) {
         demo_ceiling: null,
       },
     },
+  };
+}
+
+export function documentSearchStatus() {
+  return {
+    embedding: 'on',
+    reason: null,
+    keywords_only: false,
+    vector_size: 1024,
+    last_success_at: '2026-12-20T10:12:00Z',
+    last_error: null,
+    passages: { total: 148, with_embedding: 141 },
   };
 }
