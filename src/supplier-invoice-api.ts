@@ -458,15 +458,30 @@ export function listSupplierInvoices(
   });
 }
 
+// A supplier's invoice number that can stand in a link (core#858): plain
+// characters, never mistaken for an ID.
+const linkNumber = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}(?![\s\S])/;
+export const supplierInvoiceNumberLink = (number: string) =>
+  linkNumber.test(number) && !isDirectoryId(number);
+export const supplierInvoiceAmbiguous =
+  'procurement-supplier-invoice-number-ambiguous';
+
+/** Reads one invoice by its ID or by the supplier's invoice number. */
 export function readSupplierInvoice(
-  id: string,
+  reference: string,
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
+  const byNumber = !isDirectoryId(reference);
   return ownerRead(
-    `${root}/${encodeURIComponent(id)}`,
+    `${root}/${byNumber ? 'by-number/' : ''}${encodeURIComponent(reference)}`,
     call(headers, signal),
-    decodeSupplierInvoice,
+    (body) => {
+      const invoice = decodeSupplierInvoice(body);
+      return !byNumber || invoice?.invoice.number === reference
+        ? invoice
+        : null;
+    },
   );
 }
 

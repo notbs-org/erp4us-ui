@@ -323,6 +323,8 @@ function decodeOrder(value: unknown, listed?: string | null) {
     : null;
   const cancellation = value['cancellation'];
   const delivery = value['delivery_date'];
+  // Delivery notes already on an invoice (core#858); absent when none.
+  const billed = value['billed_shipment_ids'];
   // Shipped and open quantities (Sales 4.1); a malformed one fails the read.
   const lineIds = decoded.flatMap((line) => (line.id ? [line.id] : []));
   const fulfillment =
@@ -346,6 +348,8 @@ function decodeOrder(value: unknown, listed?: string | null) {
         !percentText(discount['percent']) ||
         discountAmount === null)) ||
     (delivery !== undefined && !isDate(delivery)) ||
+    (billed !== undefined &&
+      (!Array.isArray(billed) || !billed.every(isDirectoryId))) ||
     (status === 'cancelled') !== (cancellation !== undefined) ||
     (cancellation !== undefined &&
       (!isObject(cancellation) ||
@@ -370,6 +374,9 @@ function decodeOrder(value: unknown, listed?: string | null) {
         : null,
     deliveryDate: isDate(delivery) ? delivery : null,
     fulfillment,
+    billedShipmentIds: Array.isArray(billed)
+      ? (billed as string[]).map((note) => note.toLowerCase())
+      : [],
     cancellation: isObject(cancellation)
       ? {
           reason: cancellation['reason'] as string,

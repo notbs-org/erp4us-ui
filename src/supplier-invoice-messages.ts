@@ -142,7 +142,9 @@ export const supplierInvoiceEn = {
   siDecisionRefusedPlain: 'Procurement did not accept this.',
   siDecisionUnknown:
     'Procurement did not confirm the decision. The invoice was read again; check it before you retry.',
-  siMissing: 'No supplier invoice with this ID in this organization.',
+  siMissing: 'No supplier invoice with this number in this organization.',
+  siNumberAmbiguous:
+    'Several suppliers used this invoice number. Open the invoice from the list.',
   siUnavailableOne: 'The supplier invoice could not be read.',
   siRetryOne: 'Read the invoice again',
   attentionSupplierInvoicesToCheck: 'Supplier invoices to check',
@@ -336,7 +338,9 @@ export const supplierInvoiceDe: Record<keyof typeof supplierInvoiceEn, string> =
     siDecisionUnknown:
       'Procurement hat die Entscheidung nicht bestätigt. Die Rechnung wurde neu gelesen; prüfe sie, bevor du es erneut versuchst.',
     siMissing:
-      'Keine Lieferantenrechnung mit dieser ID in dieser Organisation.',
+      'Keine Lieferantenrechnung mit dieser Nummer in dieser Organisation.',
+    siNumberAmbiguous:
+      'Mehrere Lieferanten haben diese Rechnungsnummer verwendet. Öffne die Rechnung aus der Liste.',
     siUnavailableOne: 'Die Lieferantenrechnung konnte nicht gelesen werden.',
     siRetryOne: 'Rechnung erneut lesen',
     attentionSupplierInvoicesToCheck: 'Lieferantenrechnungen zu prüfen',

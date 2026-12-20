@@ -322,7 +322,11 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
         expect(url.searchParams.get('order_id')).toBe(legacy.order.id);
         return respondWith(route, [legacy]);
       }
-      if (url.pathname === `/v1/sales/partial-orders/${partial.order.id}`)
+      if (
+        url.pathname === `/v1/sales/partial-orders/${partial.order.id}` ||
+        url.pathname ===
+          `/v1/sales/partial-orders/by-number/${partial.order_number}`
+      )
         return route.fulfill({ json: partial.order });
       if (url.pathname !== endpoint) return;
       reads.push(url.search);
@@ -364,7 +368,7 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
   });
   await expect(partialLink).toHaveAttribute(
     'href',
-    `${bookmark(partial.order.id)}&kind=partial-delivery`,
+    `${bookmark(partial.order_number)}&kind=partial-delivery`,
   );
   const results = page.getByRole('table', { name: 'Saved orders' });
   await expect(results).toContainText('Partial delivery');

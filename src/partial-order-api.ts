@@ -75,13 +75,31 @@ export function decodePartialOrder(raw: unknown, id: string) {
 
 export type PartialOrder = NonNullable<ReturnType<typeof decodePartialOrder>>;
 
+/** Reads a partial-delivery order by its ID or, once confirmed, by its
+ * order number (core#858). */
 export function readPartialOrder(
-  id: string,
+  reference: string,
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
-  return warehouseRequest(partialOrderPath(id), headers, signal, (raw) =>
-    decodePartialOrder(raw, id),
+  if (!isOrderNumber(reference))
+    return warehouseRequest(
+      partialOrderPath(reference),
+      headers,
+      signal,
+      (raw) => decodePartialOrder(raw, reference),
+    );
+  return warehouseRequest(
+    `/v1/sales/partial-orders/by-number/${encodeURIComponent(reference)}`,
+    headers,
+    signal,
+    (raw) => {
+      const order =
+        object(raw) && isDirectoryId(raw['id'])
+          ? decodePartialOrder(raw, raw['id'])
+          : null;
+      return order?.orderNumber === reference ? order : null;
+    },
   );
 }
 

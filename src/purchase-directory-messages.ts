@@ -27,6 +27,10 @@ export const purchaseDirectoryEn = {
   purchaseDirectoryNext: 'Next page',
   purchaseDirectoryUnnumbered: 'Historical order without a number',
   purchaseDirectoryIssued: 'Issued',
+  purchaseDirectoryDue: 'Delivery date',
+  purchaseDirectoryConfirmed: 'Confirmed',
+  purchaseDirectoryUnconfirmed: 'Not confirmed',
+  purchaseDirectoryExpected: 'expected',
   purchaseDirectoryDetail: 'Purchase order',
   purchaseDirectoryMissing:
     'No issued order matches this reference in the linked scope.',
@@ -69,6 +73,10 @@ export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
   purchaseDirectoryNext: 'Nächste Seite',
   purchaseDirectoryUnnumbered: 'Historische Bestellung ohne Nummer',
   purchaseDirectoryIssued: 'Ausgelöst',
+  purchaseDirectoryDue: 'Liefertermin',
+  purchaseDirectoryConfirmed: 'Bestätigt',
+  purchaseDirectoryUnconfirmed: 'Unbestätigt',
+  purchaseDirectoryExpected: 'erwartet',
   purchaseDirectoryDetail: 'Bestellung',
   purchaseDirectoryMissing:
     'Im verknüpften Bereich gibt es keine ausgelöste Bestellung mit dieser Referenz.',

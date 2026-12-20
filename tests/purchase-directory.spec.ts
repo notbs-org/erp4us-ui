@@ -473,3 +473,60 @@ test('Purchase directory distinguishes old owner, denied, empty and stale contex
     otherOrganization,
   ]);
 });
+
+test('Issued purchase orders list overdue, then unconfirmed orders first with their delivery date', async ({
+  page,
+}) => {
+  const variant = (
+    index: number,
+    dates: { expected: string; confirmed: string | null; overdue: boolean },
+  ) => ({
+    ...order,
+    purchase_order_number: `PO-0000000${index}`,
+    order: {
+      ...order.order,
+      purchase_order_id: `00000002-0000-4000-8000-00000000000${index}`,
+    },
+    expected_date: dates.expected,
+    confirmed_date: dates.confirmed,
+    overdue: dates.overdue,
+  });
+  await page.route('**/v1/procurement/purchase-orders?*', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          variant(1, {
+            expected: '2099-01-10',
+            confirmed: '2099-01-12',
+            overdue: false,
+          }),
+          variant(2, {
+            expected: '2099-01-08',
+            confirmed: null,
+            overdue: false,
+          }),
+          variant(3, {
+            expected: '2000-01-05',
+            confirmed: '2000-01-06',
+            overdue: true,
+          }),
+        ],
+        next_cursor: null,
+      },
+    }),
+  );
+  await signIn(page, ['procurement.purchase-order.read']);
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Purchase orders' })
+    .press('Enter');
+  const rows = page
+    .getByRole('table', { name: 'Issued purchase orders' })
+    .getByRole('row');
+  await expect(rows).toHaveText([
+    /Purchase order/,
+    /PO-00000003.*Jan 6, 2000.*Overdue/,
+    /PO-00000002.*Jan 8, 2099 \(expected\).*Not confirmed/,
+    /PO-00000001.*Jan 12, 2099.*Confirmed/,
+  ]);
+});

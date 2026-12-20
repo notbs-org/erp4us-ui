@@ -69,6 +69,7 @@ import {
   partners,
   planPath,
   purchaseOrder,
+  otherPurchaseOrders,
   reservationPath,
   salesOrder,
   session,
@@ -182,7 +183,6 @@ const salesRolePermissions = [
   'sales.order.confirm',
   'sales.order.change',
   'sales.order.cancel',
-  'sales.order.dispatch',
   'sales.order.service-done',
   'sales.invoice.read',
   'sales.invoice.issue',
@@ -1731,7 +1731,31 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           combined ? `${order.id}:${kind}` : order.id;
         const after = query.get('after') ?? '';
         const limit = Number(query.get('limit') ?? 25);
-        const matches = rows.filter((row) => {
+        // The combined directory names late orders and lists them first
+        // (core#858); the rest follow by ID.
+        const today = new Date().toISOString().slice(0, 10);
+        const late = ({ kind, order }) =>
+          kind === 'legacy' &&
+          order.status === 'confirmed' &&
+          !!order.delivery_date &&
+          order.delivery_date < today &&
+          order.fulfillment?.status !== 'shipped';
+        const ordered = combined
+          ? [
+              ...rows
+                .filter(late)
+                .sort((a, b) =>
+                  a.order.delivery_date.localeCompare(b.order.delivery_date),
+                ),
+              ...rows
+                .filter((row) => !late(row))
+                .sort((a, b) => key(a).localeCompare(key(b))),
+            ].map((row) => ({ ...row, late: late(row) }))
+          : rows;
+        const start = combined
+          ? ordered.findIndex((row) => key(row) === after) + 1
+          : 0;
+        const matches = ordered.slice(start).filter((row) => {
           const { order, order_number, kind } = row;
           const fields = {
             order_number,
@@ -1741,7 +1765,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           };
           const lines = order.lines ?? [order.line];
           return (
-            key(row) > after &&
+            (combined || key(row) > after) &&
             Object.entries(fields).every(
               ([name, value]) => !query.has(name) || query.get(name) === value,
             ) &&
@@ -2001,24 +2025,22 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       });
     if (get && path === '/v1/procurement/purchase-orders')
       return scoped(['procurement.purchase-order.read'], () => {
-        const { order, purchase_order_number } = purchaseOrder;
-        const fields = {
-          purchase_order_number,
-          purchase_order_id: order.purchase_order_id,
-          supplier_code: order.supplier.code,
-          supplier_id: order.supplier.id,
-        };
-        const matched =
-          Object.entries(fields).every(
+        const matched = ({ order, purchase_order_number }) =>
+          Object.entries({
+            purchase_order_number,
+            purchase_order_id: order.purchase_order_id,
+            supplier_code: order.supplier.code,
+            supplier_id: order.supplier.id,
+          }).every(
             ([key, value]) => !query.has(key) || query.get(key) === value,
           ) &&
           (!query.has('sku') ||
             order.lines.some(({ sku }) => sku === query.get('sku')));
         return reply({
           items:
-            activeMode === 'empty' || !matched || query.has('cursor')
+            activeMode === 'empty' || query.has('cursor')
               ? []
-              : [purchaseOrder],
+              : [purchaseOrder, ...otherPurchaseOrders].filter(matched),
           next_cursor: null,
         });
       });

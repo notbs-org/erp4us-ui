@@ -218,7 +218,15 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               </div>
             }
             @case ('convert') {
-              <p class="mt-0 mb-3">{{ t()('quotationConvertNote') }}</p>
+              <p class="mt-0 mb-3">
+                {{
+                  t()(
+                    saved.status === 'issued'
+                      ? 'quotationAcceptConvertNote'
+                      : 'quotationConvertNote'
+                  )
+                }}
+              </p>
               <label hlmLabel class="mb-3 grid justify-items-start gap-2">
                 {{ t()('quotationConvertDeliveryDate') }}
                 <input
@@ -599,7 +607,7 @@ export class SalesQuotationDetail {
   });
   // Optional requested delivery date for the order (core#657).
   protected readonly deliveryDate = new FormControl('', { nonNullable: true });
-  private conversionIds?: { key: string; command: string; order: string };
+  private conversion?: { key: string; command: string };
   private controller?: AbortController;
   private readonly now = signal(Date.now());
   protected readonly actions = computed(() => {
@@ -612,14 +620,15 @@ export class SalesQuotationDetail {
       if (writeDraft) actions.push('edit');
       if (this.has(quotationGrants.issue)) actions.push('issue');
     }
-    if (quotationOpen(saved, this.now()) && this.has(quotationGrants.decide))
-      actions.push('accept', 'decline');
-    if (
-      saved.status === 'accepted' &&
-      !saved.conversion &&
+    // Conversion creates the confirmed order, so one step records the
+    // acceptance and creates the order when the user may do both.
+    const convert =
       this.has(quotationGrants.convert) &&
-      this.has(quotationGrants.orderDraft)
-    )
+      this.has(quotationGrants.orderDraft) &&
+      this.has(quotationGrants.orderConfirm);
+    if (quotationOpen(saved, this.now()) && this.has(quotationGrants.decide))
+      actions.push(convert ? 'convert' : 'accept', 'decline');
+    if (saved.status === 'accepted' && !saved.conversion && convert)
       actions.push('convert');
     return actions;
   });
@@ -712,7 +721,7 @@ export class SalesQuotationDetail {
             : saved.status === 'expired'
               ? 'blocked'
               : undefined,
-        actions: offer('accept', 'decline'),
+        actions: open ? offer('convert', 'accept', 'decline') : [],
         done: decision && {
           at: decision.decidedAt,
           outcome: t(this.quotations[decision.outcome].label),
@@ -722,7 +731,7 @@ export class SalesQuotationDetail {
       {
         id: 'order',
         phase: phases.order,
-        label: t('taskOrderDraft'),
+        label: t('taskOrder'),
         icon: salesDefinitions.order.icon,
         ...(saved.conversion && this.canReadOrders() && this.scopeQuery()
           ? {
@@ -737,7 +746,7 @@ export class SalesQuotationDetail {
             : saved.status === 'declined' || saved.status === 'expired'
               ? 'unavailable'
               : undefined,
-        actions: offer('convert'),
+        actions: saved.status === 'accepted' ? offer('convert') : [],
         done: saved.conversion && {
           at: saved.conversion.convertedAt,
           by: this.actor(
@@ -768,13 +777,13 @@ export class SalesQuotationDetail {
     } as const;
     const make = (
       id: 'edit' | NonNullable<Pending>,
-      label: Message,
+      label: Message | (() => Message),
       primary = true,
     ): StepAction => ({
       id,
       symbol: symbols[id],
       get label() {
-        return t()(label);
+        return t()(typeof label === 'function' ? label() : label);
       },
       primary,
     });
@@ -783,7 +792,11 @@ export class SalesQuotationDetail {
       issue: make('issue', 'quotationIssue'),
       accept: make('accept', 'quotationAccept'),
       decline: make('decline', 'quotationDecline', false),
-      convert: make('convert', 'quotationConvert'),
+      convert: make('convert', () =>
+        this.quotation()?.status === 'issued'
+          ? 'quotationAcceptConvert'
+          : 'quotationConvert',
+      ),
     };
   })();
   protected onStep(id: string) {
@@ -1050,7 +1063,7 @@ export class SalesQuotationDetail {
     );
   }
 
-  protected async convert(saved: Quotation) {
+  protected async convert(quotation: Quotation) {
     const controller = this.controller;
     if (!controller || this.busy()) return;
     const date = this.deliveryDate.value;
@@ -1058,20 +1071,36 @@ export class SalesQuotationDetail {
       this.actionMessage.set('quotationConvertRefused');
       return;
     }
-    // Keep the IDs for this reviewed revision and date so a retry recovers
-    // the draft; Sales requires a retry to repeat the delivery date.
-    const key = `${saved.id}:${saved.revision}:${date}`;
-    if (this.conversionIds?.key !== key)
-      this.conversionIds = {
-        key,
-        command: crypto.randomUUID(),
-        order: crypto.randomUUID(),
-      };
     this.busy.set(true);
     this.actionMessage.set('busy');
+    let saved = quotation;
+    // An open offer is accepted first; if the conversion then fails, the
+    // accepted quotation stays and the same step only converts.
+    if (saved.status === 'issued') {
+      const accepted = await decideQuotation(
+        saved,
+        'accept',
+        this.api.requestHeaders(),
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (accepted.kind !== 'saved') {
+        this.busy.set(false);
+        this.actionMessage.set(this.failure(accepted.kind));
+        this.actionRefusal.set(accepted.refusal ?? null);
+        return;
+      }
+      saved = accepted.quotation;
+      this.result.set({ kind: 'found', quotation: saved });
+    }
+    // Keep the command for this reviewed revision and date so a retry returns
+    // the same order; Sales requires a retry to repeat the delivery date.
+    const key = `${saved.id}:${saved.revision}:${date}`;
+    if (this.conversion?.key !== key)
+      this.conversion = { key, command: crypto.randomUUID() };
     const result = await convertQuotation(
       saved,
-      { ...this.conversionIds, deliveryDate: date || undefined },
+      { command: this.conversion.command, deliveryDate: date || undefined },
       this.api.requestHeaders(),
       controller.signal,
     );
@@ -1083,7 +1112,7 @@ export class SalesQuotationDetail {
       this.retryRead();
       return;
     }
-    if (result.kind === 'conflict') this.conversionIds = undefined;
+    if (result.kind === 'conflict') this.conversion = undefined;
     this.actionMessage.set(
       result.kind === 'invalid'
         ? 'quotationConvertRefused'

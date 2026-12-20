@@ -42,6 +42,7 @@ export type InvoicingOrder = {
   revision?: number;
   lines: readonly { id?: string; sku: string; name: string | null }[];
   fulfillment: Fulfillment | null;
+  billedShipmentIds?: readonly string[];
 };
 
 const failures = {
@@ -246,9 +247,14 @@ export class OrderInvoicing {
       ? (refusalText(this.t(), this.refusal()) ?? this.t()(message))
       : '';
   });
-  protected readonly shipments = computed(
-    () => this.order().fulfillment?.shipments ?? [],
-  );
+  // Only delivery notes not on an invoice yet can be chosen (core#858).
+  protected readonly shipments = computed(() => {
+    const order = this.order();
+    const billed = new Set(order.billedShipmentIds);
+    return (order.fulfillment?.shipments ?? []).filter(
+      (shipment) => !billed.has(shipment.id.toLowerCase()),
+    );
+  });
   protected readonly chosen = signal<string[]>([]);
   // One VAT rate per order line delivered with a chosen note.
   protected readonly billedLines = computed(() => {

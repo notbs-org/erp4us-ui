@@ -401,9 +401,7 @@ function localToday() {
                 <a
                   [routerLink]="[
                     salesOrdersRoute,
-                    row.kind === 'partial-delivery'
-                      ? order.id
-                      : (order.orderNumber ?? order.id),
+                    order.orderNumber ?? order.id,
                   ]"
                   [queryParams]="scope"
                   (click)="rememberDirectory()"
@@ -691,10 +689,12 @@ export class SalesOrders {
   readonly nextCustomer = signal<string | null>(null);
   readonly orders = signal<SalesDirectoryPage>({ items: [], next: null });
   /** Exceptions first: confirmed orders past their delivery date and not
-   * fully shipped lead the page; the rest keep the directory order. */
+   * fully shipped lead. The combined directory already lists them first
+   * across all pages (core#858); older sources are sorted per page. */
   protected readonly rows = computed(() => {
     const items = this.orders().items;
-    return items.some((row) => this.late(row))
+    return this.directorySource() !== 'combined' &&
+      items.some((row) => this.late(row))
       ? [
           ...items.filter((row) => this.late(row)),
           ...items.filter((row) => !this.late(row)),
@@ -703,6 +703,7 @@ export class SalesOrders {
   });
   protected late(row: SalesDirectoryRow) {
     if (row.kind !== 'legacy') return false;
+    if (row.late !== undefined) return row.late;
     const { status, deliveryDate, fulfillment } = row.order;
     return (
       status === 'confirmed' &&

@@ -40,6 +40,8 @@ import {
   markSupplierInvoicePaid,
   readFile,
   readSupplierInvoice,
+  supplierInvoiceAmbiguous,
+  supplierInvoiceNumberLink,
   supplierInvoiceGrants,
   supplierInvoiceOriginalPath,
   supplierInvoicesRoute,
@@ -637,7 +639,7 @@ export class SupplierInvoiceDetail {
     const scope = this.scope();
     if (
       !id ||
-      !isArticleId(id) ||
+      (!isArticleId(id) && !supplierInvoiceNumberLink(id)) ||
       !scope ||
       scope === 'invalid' ||
       this.path().some((segment) => Object.keys(segment.parameters).length > 0)
@@ -651,7 +653,10 @@ export class SupplierInvoiceDetail {
       supplierInvoiceGrants.read,
     );
     if (error) return { error };
-    return { id: id.toLowerCase(), context: this.api.scopedContext() };
+    return {
+      id: isArticleId(id) ? id.toLowerCase() : id,
+      context: this.api.scopedContext(),
+    };
   });
   private readonly attempt = signal(0);
   private readonly result = linkedSignal<unknown, Read>({
@@ -843,7 +848,9 @@ export class SupplierInvoiceDetail {
                 ? 'siReadRequired'
                 : read.kind === 'missing'
                   ? 'siMissing'
-                  : 'siUnavailableOne',
+                  : read.problem?.endsWith(supplierInvoiceAmbiguous)
+                    ? 'siNumberAmbiguous'
+                    : 'siUnavailableOne',
           },
     );
   }

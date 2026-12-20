@@ -308,13 +308,38 @@ export class PurchaseDirectory {
         value: (item) => format.instant(item.issuedAt),
       },
       {
+        key: 'due',
+        sort: (item) => item.confirmedDate ?? item.expectedDate ?? '',
+        label: t('purchaseDirectoryDue'),
+        value: (item) => {
+          if (item.confirmedDate) return format.date(item.confirmedDate);
+          if (!item.expectedDate) return '';
+          return `${format.date(item.expectedDate)} (${t('purchaseDirectoryExpected')})`;
+        },
+      },
+      {
         key: 'state',
         label: t('salesOrderStatus'),
         summary: 'status',
-        sort: () => t('purchaseDirectoryIssued'),
+        sort: (item) => t(this.state(item).label),
       },
     ];
   });
+  /** Exceptions first: overdue, then unconfirmed, each in directory order. */
+  protected readonly rows = computed(() => {
+    const items = this.page()?.items;
+    if (!items) return null;
+    const rank = (item: DirectoryOrder) =>
+      item.overdue ? 0 : item.confirmedDate ? 2 : 1;
+    return [...items].sort((a, b) => rank(a) - rank(b));
+  });
+  protected state(item: DirectoryOrder) {
+    return item.overdue
+      ? ({ label: 'orderPurchasingOverdue', tone: 'error' } as const)
+      : item.confirmedDate
+        ? ({ label: 'purchaseDirectoryConfirmed', tone: 'success' } as const)
+        : ({ label: 'purchaseDirectoryUnconfirmed', tone: 'warning' } as const);
+  }
   private readonly reload = signal(0);
   private readonly changes = inject(PurchaseOrderChanges);
   private readonly request = computed(() => ({

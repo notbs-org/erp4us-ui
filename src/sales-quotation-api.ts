@@ -27,6 +27,8 @@ export const quotationGrants = {
   decide: 'sales.quotation.record-decision',
   convert: 'sales.quotation.convert',
   orderDraft: 'sales.order.draft.create',
+  // Conversion creates the order already confirmed (core#858).
+  orderConfirm: 'sales.order.confirm',
 } as const;
 
 export const quotationStatuses = [
@@ -613,31 +615,27 @@ export function decideQuotation(
   );
 }
 
-// The caller keeps command_id and order_id for the same reviewed revision so a
-// retry after a lost response recovers the original draft.
+// The caller keeps command_id for the same reviewed revision so a retry after
+// a lost response returns the order Sales already created and confirmed.
 export async function convertQuotation(
   quotation: Quotation,
-  ids: { command: string; order: string; deliveryDate?: string },
+  conversion: { command: string; deliveryDate?: string },
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<QuotationConversion> {
-  // 422: a delivery date in the past, or (before core#657) several lines
-  // or a discount that a single-line order could not hold.
+  // 422: a delivery date in the past.
   const write = await ownerWrite(
     `${quotationsPath}/${quotation.id}/conversion`,
     {
       expected_revision: quotation.revision,
-      command_id: ids.command,
-      order_id: ids.order,
-      ...(ids.deliveryDate ? { delivery_date: ids.deliveryDate } : {}),
+      command_id: conversion.command,
+      ...(conversion.deliveryDate
+        ? { delivery_date: conversion.deliveryDate }
+        : {}),
     },
     call(headers, signal),
     (body) =>
-      object(body) &&
-      isDirectoryId(body.id) &&
-      body.id.toLowerCase() === ids.order
-        ? ids.order
-        : null,
+      object(body) && isDirectoryId(body.id) ? body.id.toLowerCase() : null,
   );
   return write.kind === 'ok'
     ? { kind: 'converted', orderId: write.value }

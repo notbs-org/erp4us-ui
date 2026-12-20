@@ -363,7 +363,41 @@ export const purchaseOrder = {
       projected_at: null,
     },
   ],
+  // When it is due and whether that passed (core#858).
+  expected_date: '2027-01-08',
+  confirmed_date: null,
+  overdue: false,
 };
+
+const daysFromNow = (days) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+/** Two more issued orders: one confirmed, one past its confirmed date. */
+export const otherPurchaseOrders = [
+  [43, 'PO-00000002', daysFromNow(12), '96.00'],
+  [46, 'PO-00000003', daysFromNow(-3), '48.00'],
+].map(([number, purchaseNumber, confirmed, total]) => ({
+  ...purchaseOrder,
+  batch_id: id(number + 1),
+  purchase_order_number: purchaseNumber,
+  order: {
+    ...purchaseOrder.order,
+    purchase_order_id: id(number),
+    total,
+    lines: [
+      {
+        ...purchaseOrder.order.lines[0],
+        purchase_line_id: id(number + 2),
+        line_total: total,
+      },
+    ],
+  },
+  receipt_evidence: [
+    { ...purchaseOrder.receipt_evidence[0], purchase_line_id: id(number + 2) },
+  ],
+  expected_date: confirmed,
+  confirmed_date: confirmed,
+  overdue: confirmed < daysFromNow(0),
+}));
 
 export const reservationPath = `/v1/inventory/reservations/${salesOrder.id}/${salesOrder.line.id}`;
 export const planPath = `${reservationPath}/material-plan`;

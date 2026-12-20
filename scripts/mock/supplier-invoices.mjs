@@ -638,6 +638,18 @@ export function createSupplierInvoiceScenario(
           return duplicate(invoices.find((entry) => entry.id === id(9101)));
         return problem(404, 'No accepted e-invoice attachment');
       }
+      // A link can name the supplier's invoice number (core#858).
+      const number = new RegExp(`^${root}/by-number/([^/]+)$`).exec(path);
+      if (method === 'GET' && number) {
+        const matches = invoices.filter(
+          (entry) => entry.invoice.number === decodeURIComponent(number[1]),
+        );
+        if (matches.length > 1)
+          return problem(409, 'Invoice number used by several suppliers');
+        return matches.length
+          ? { status: 200, json: matches[0] }
+          : problem(404, 'No such supplier invoice');
+      }
       const target = found(path);
       if (!target?.invoice) return problem(404, 'No such supplier invoice');
       const invoice = target.invoice;

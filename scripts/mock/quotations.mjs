@@ -59,7 +59,7 @@ export function quotationPermission(method, path, body) {
   if (action === 'issue') return [grants.issue];
   if (action === 'accept' || action === 'decline') return [grants.decide];
   if (action === 'conversion')
-    return [grants.convert, 'sales.order.draft.create'];
+    return [grants.convert, 'sales.order.draft.create', 'sales.order.confirm'];
   void body;
   return null;
 }
@@ -266,6 +266,7 @@ export function createQuotationScenario(
   );
   const commands = new Map();
   let numbers = 5;
+  let orders = 0;
   // Sales derives expiry when it reads: an undecided offer past its cutoff.
   const view = (row) =>
     row.status === 'issued' && Date.parse(row.valid_until) <= Date.now()
@@ -486,19 +487,26 @@ export function createQuotationScenario(
       if (
         row.status !== 'accepted' ||
         row.conversion ||
-        !uuid.test(body.order_id ?? '') ||
         !uuid.test(body.command_id ?? '')
       )
         return fail(409, 'not_convertible');
       if (!convertible(row.offer))
         return fail(422, 'several_lines_or_discount');
+      // Sales creates the order confirmed, with its number (core#858).
+      orders += 1;
+      const order = {
+        id: body.command_id,
+        status: 'confirmed',
+        revision: 2,
+        order_number: `SO-${String(900 + orders).padStart(8, '0')}`,
+      };
       row.conversion = {
-        order_id: body.order_id,
+        order_id: order.id,
         converted_at: time,
         converted_by: actor,
         ...named('converted_by_name'),
       };
-      return result(201, { id: body.order_id, status: 'draft', revision: 1 });
+      return result(201, order);
     }
     return fail(501, 'simulation_endpoint_not_implemented');
   };

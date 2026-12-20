@@ -17,7 +17,8 @@ import {
 } from './support/partial-fulfillment';
 
 const actor = 'b068aac8-d2e9-4eba-bd35-d0fbadc70d34';
-const bookmark = `/sales/orders/${partialOrder.id}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+// The order is linked by its number (core#858).
+const bookmark = `/sales/orders/${partialOrder.order_number}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
 const stockGrants = [
   'inventory.warehouse.read',
   'inventory.warehouse-stock.read',

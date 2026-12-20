@@ -33,6 +33,7 @@ const allGrants = [
   'sales.quotation.record-decision',
   'sales.quotation.convert',
   'sales.order.draft.create',
+  'sales.order.confirm',
   'sales.order.read',
   'master-data.partner.read',
   'manufacturing.plan.read',
@@ -320,13 +321,17 @@ async function serveQuotations(
       if (options.refuseConversion)
         return route.fulfill({ status: 422, json: {} });
       row.conversion = {
-        order_id: body.order_id,
+        order_id: body.command_id,
         converted_at: '2026-12-14T11:00:00Z',
         converted_by: actor,
       };
       return route.fulfill({
         status: 201,
-        json: { id: body.order_id, status: 'draft' },
+        json: {
+          id: body.command_id,
+          status: 'confirmed',
+          order_number: 'SO-00000901',
+        },
       });
     }
     return route.fulfill({ status: 501, json: {} });
@@ -568,7 +573,7 @@ test('Quotation lifecycle sends reviewed revisions and keeps stale decisions exp
     page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
   ).toBeVisible();
   await expect(
-    main.getByRole('button', { name: 'Record acceptance' }),
+    main.getByRole('button', { name: 'Accept and create order' }),
   ).toHaveCount(0);
   await main.getByRole('button', { name: 'Issue quotation' }).click();
   await main.getByLabel('Valid through').fill('2000-01-01');
@@ -589,26 +594,32 @@ test('Quotation lifecycle sends reviewed revisions and keeps stale decisions exp
   });
   await expect(main.getByText('through Dec 31, 2098')).toBeVisible();
 
-  await main.getByRole('button', { name: 'Record acceptance' }).click();
+  // One step records the acceptance and creates the confirmed order.
   await expect(
-    main.getByText('Record that the customer accepted'),
+    main.getByRole('button', { name: 'Record acceptance' }),
+  ).toHaveCount(0);
+  await main.getByRole('button', { name: 'Accept and create order' }).click();
+  await expect(
+    main.getByText('Records that the customer accepted'),
   ).toBeVisible();
-  await main.getByRole('button', { name: 'Customer accepted' }).click();
+  await main.getByRole('button', { name: 'Create the order' }).click();
   await expect(
-    main.getByText('Accepted', { exact: true }).first(),
+    main
+      .getByRole('navigation', { name: 'Tasks' })
+      .getByRole('link', { name: /^Order/ }),
   ).toBeVisible();
   expect(calls.find(({ path }) => path.endsWith('/accept'))?.body).toEqual({
     expected_revision: 2,
   });
-  await expect(
-    main.getByRole('button', { name: 'Create order draft' }),
-  ).toBeVisible();
+  expect(
+    calls.find(({ path }) => path.endsWith('/conversion'))?.body,
+  ).toMatchObject({ expected_revision: 3 });
 
   // An expired offer accepts no decision, even with the grant.
   await visit(page, `/sales/quotations/${ids.expired}?${scope}`);
   await expect(main.getByText('The validity date has passed.')).toBeVisible();
   await expect(
-    main.getByRole('button', { name: 'Record acceptance' }),
+    main.getByRole('button', { name: 'Accept and create order' }),
   ).toHaveCount(0);
 });
 
@@ -627,39 +638,40 @@ test('A stale decision asks for a fresh read instead of guessing', async ({
   await expect(main.getByText('Sales rejected the step')).toHaveCount(0);
 });
 
-test('Conversion retries with the same command and links the order draft', async ({
+test('Conversion retries with the same command and links the order', async ({
   page,
 }) => {
   const calls = await serveQuotations(page, { failConversion: 1 });
   await signIn(page, allGrants);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations/${ids.accepted}?${scope}`);
-  await main.getByRole('button', { name: 'Create order draft' }).click();
+  await main.getByRole('button', { name: 'Create order' }).click();
   await expect(
-    main.getByText('The order still needs its own confirmation.'),
+    main.getByText('Creates the confirmed order from the accepted offer'),
   ).toBeVisible();
   await main
     .getByLabel('Requested delivery date (optional)')
     .fill('2099-03-01');
-  await main.getByRole('button', { name: 'Create the order draft' }).click();
+  await main.getByRole('button', { name: 'Create the order' }).click();
   await expect(main.getByText(/Request failed/)).toBeVisible();
-  await main.getByRole('button', { name: 'Create the order draft' }).click();
+  await main.getByRole('button', { name: 'Create the order' }).click();
   await expect(
     main
       .getByRole('navigation', { name: 'Tasks' })
-      .getByRole('link', { name: /^Order draft/ }),
+      .getByRole('link', { name: /^Order/ }),
   ).toBeVisible();
   const sent = calls
     .filter(({ path }) => path.endsWith('/conversion'))
-    .map(({ body }) => body as { order_id: string; command_id: string });
+    .map(({ body }) => body as { command_id: string });
   expect(sent).toHaveLength(2);
   expect(sent[1]).toEqual(sent[0]);
   expect(sent[0]).toMatchObject({ delivery_date: '2099-03-01' });
+  expect(sent[0]).not.toHaveProperty('order_id');
   await expect(
     main
       .getByRole('navigation', { name: 'Tasks' })
-      .getByRole('link', { name: /^Order draft/ }),
-  ).toHaveAttribute('href', `/sales/orders/${sent[0].order_id}?${scope}`);
+      .getByRole('link', { name: /^Order/ }),
+  ).toHaveAttribute('href', `/sales/orders/${sent[0].command_id}?${scope}`);
 });
 
 test('A refused conversion names the delivery date and older Sales versions', async ({
@@ -669,13 +681,13 @@ test('A refused conversion names the delivery date and older Sales versions', as
   await signIn(page, allGrants);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations/${ids.accepted}?${scope}`);
-  await main.getByRole('button', { name: 'Create order draft' }).click();
-  await main.getByRole('button', { name: 'Create the order draft' }).click();
+  await main.getByRole('button', { name: 'Create order' }).click();
+  await main.getByRole('button', { name: 'Create the order' }).click();
   await expect(main.getByText('Sales refused the conversion.')).toBeVisible();
   await expect(
     main
       .getByRole('navigation', { name: 'Tasks' })
-      .getByRole('link', { name: /^Order draft/ }),
+      .getByRole('link', { name: /^Order/ }),
   ).toHaveCount(0);
 });
 
@@ -721,7 +733,7 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
   await visit(page, `/sales/quotations/${multiLine.accepted}?${scope}`);
   // Sales converts every line and discount since core#657.
   await expect(
-    main.getByRole('button', { name: 'Create order draft' }),
+    main.getByRole('button', { name: 'Create order' }),
   ).toBeVisible();
   await expect(lines.getByRole('row').nth(2)).toContainText('NM-2000 v1.7');
 });
@@ -1042,7 +1054,6 @@ const salesRole = [
   'sales.order.confirm',
   'sales.order.change',
   'sales.order.cancel',
-  'sales.order.dispatch',
   'sales.order.service-done',
   'sales.invoice.read',
   'sales.invoice.issue',
@@ -1300,23 +1311,25 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
     /Draft\s*Done/,
     /Issue\s*Done/,
     /Customer decision\s*Open/,
-    /Order draft/,
+    /^Order/,
   ]);
   await expect(tasks).not.toContainText('Does not apply');
-  await expect(tasks.getByRole('link', { name: 'Order draft' })).toHaveCount(0);
+  await expect(
+    tasks.getByRole('link', { name: 'Order', exact: true }),
+  ).toHaveCount(0);
   // The current step carries its commands and done steps say when.
   await expect(tasks.locator('[aria-current="step"]')).toHaveText(
     'Customer decision',
   );
   await expect(
-    tasks.getByRole('button', { name: 'Record acceptance' }),
+    tasks.getByRole('button', { name: 'Accept and create order' }),
   ).toBeInViewport();
   await expect(tasks.getByRole('listitem').nth(1)).toContainText('by');
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
 
-  // The accepted, converted quotation links its order draft from the flow.
+  // The accepted, converted quotation links its order from the flow.
   await visit(page, `/sales/quotations/${ids.accepted}?${scope}`);
   await expect(flow.locator('[aria-current="step"]')).toHaveText(
     /Quotation\s*·\s*recorded as done/,
@@ -1342,9 +1355,7 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   if (!phaseBox || !summaryBox) throw new Error('phase not laid out');
   expect(summaryBox.height).toBeLessThan(20);
   expect(phaseBox.height).toBeLessThan(44);
-  await expect(tasks.getByRole('listitem').nth(1)).toHaveText(
-    /Order draft\s*Open/,
-  );
+  await expect(tasks.getByRole('listitem').nth(1)).toHaveText(/Order\s*Open/);
   await phase.click();
   await expect(phase).toHaveAttribute('aria-expanded', 'true');
   // Sales records the actor's name with the step (core#699); a step

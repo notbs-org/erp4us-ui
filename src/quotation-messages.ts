@@ -8,7 +8,7 @@ export const quotationEn = {
   salesQuotations: 'Sales quotations',
   salesQuotationGuide: 'Sales quotations',
   salesQuotationsIntro:
-    'Prepare an offer for a customer, issue it with a validity date, record the customer’s answer and turn an accepted offer into an order draft.',
+    'Prepare an offer for a customer, issue it with a validity date, record the customer’s answer and turn an accepted offer into a confirmed order.',
   quotation: 'Quotation',
   quotationNew: 'New quotation',
   quotationSaveDraft: 'Save quotation draft',
@@ -70,7 +70,7 @@ export const quotationEn = {
   quotationSubtotal: 'Subtotal',
   quotationDocumentDiscount: 'Document discount',
   quotationConvertRefused:
-    'Sales refused the conversion. Check that the delivery date is not in the past. Sales versions before multi-line orders convert only one line without discounts.',
+    'Sales refused the conversion. Check that the delivery date is not in the past.',
   quotationConvertDeliveryDate: 'Requested delivery date (optional)',
   quotationMoreLines: 'more lines',
   quotationValidUntil: 'Valid until',
@@ -108,15 +108,18 @@ export const quotationEn = {
   quotationDeclineNote:
     'Record that the customer declined this issued revision. The offer cannot be accepted afterwards.',
   quotationDeclineConfirm: 'Customer declined',
-  quotationConvert: 'Create order draft',
+  quotationConvert: 'Create order',
   quotationConvertNote:
-    'Creates one order draft from the accepted offer. The order still needs its own confirmation.',
-  quotationConvertConfirm: 'Create the order draft',
+    'Creates the confirmed order from the accepted offer, with the next order number.',
+  quotationAcceptConvert: 'Accept and create order',
+  quotationAcceptConvertNote:
+    'Records that the customer accepted this issued revision and creates the confirmed order, with the next order number.',
+  quotationConvertConfirm: 'Create the order',
   quotationByYou: 'by you',
   quotationByName: 'by {name}',
   quotationByOtherActor: 'by another user',
   quotationGuideLifecycle:
-    'A quotation moves from draft to issued. The customer’s answer makes it accepted or declined; without an answer it expires after its validity date. Only an accepted quotation becomes an order draft.',
+    'A quotation moves from draft to issued. The customer’s answer makes it accepted or declined; without an answer it expires after its validity date. An accepted quotation becomes a confirmed order.',
   quotationGuideSearch:
     'Use the central search to find a quotation by number, customer or article. Select a column heading to sort the current page.',
 };
@@ -131,7 +134,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   salesQuotations: 'Angebote',
   salesQuotationGuide: 'Angebote',
   salesQuotationsIntro:
-    'Ein Angebot für einen Kunden vorbereiten, mit Gültigkeit ausgeben, die Antwort des Kunden festhalten und ein angenommenes Angebot in einen Auftragsentwurf überführen.',
+    'Ein Angebot für einen Kunden vorbereiten, mit Gültigkeit ausgeben, die Antwort des Kunden festhalten und ein angenommenes Angebot in einen bestätigten Auftrag überführen.',
   quotation: 'Angebot',
   quotationNew: 'Neues Angebot',
   quotationSaveDraft: 'Angebotsentwurf speichern',
@@ -195,7 +198,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationSubtotal: 'Zwischensumme',
   quotationDocumentDiscount: 'Belegrabatt',
   quotationConvertRefused:
-    'Die Umwandlung wurde abgelehnt. Prüfe, ob der Liefertermin in der Vergangenheit liegt. Ältere Versionen wandeln nur eine Position ohne Rabatt um.',
+    'Die Umwandlung wurde abgelehnt. Prüfe, ob der Liefertermin in der Vergangenheit liegt.',
   quotationConvertDeliveryDate: 'Gewünschter Liefertermin (optional)',
   quotationMoreLines: 'weitere Positionen',
   quotationValidUntil: 'Gültig bis',
@@ -233,15 +236,18 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationDeclineNote:
     'Festhalten, dass der Kunde diese ausgegebene Revision abgelehnt hat. Danach kann das Angebot nicht mehr angenommen werden.',
   quotationDeclineConfirm: 'Kunde hat abgelehnt',
-  quotationConvert: 'Auftragsentwurf anlegen',
+  quotationConvert: 'Auftrag anlegen',
   quotationConvertNote:
-    'Legt aus dem angenommenen Angebot einen Auftragsentwurf an. Der Auftrag muss weiterhin eigens bestätigt werden.',
-  quotationConvertConfirm: 'Auftragsentwurf jetzt anlegen',
+    'Legt aus dem angenommenen Angebot den bestätigten Auftrag mit der nächsten Auftragsnummer an.',
+  quotationAcceptConvert: 'Annehmen und Auftrag anlegen',
+  quotationAcceptConvertNote:
+    'Hält fest, dass der Kunde diese Revision angenommen hat, und legt den bestätigten Auftrag mit der nächsten Auftragsnummer an.',
+  quotationConvertConfirm: 'Auftrag jetzt anlegen',
   quotationByYou: 'von dir',
   quotationByName: 'von {name}',
   quotationByOtherActor: 'von einer anderen Person',
   quotationGuideLifecycle:
-    'Ein Angebot geht vom Entwurf in die Ausgabe. Die Antwort des Kunden macht es angenommen oder abgelehnt; ohne Antwort läuft es nach dem Gültigkeitsdatum ab. Nur ein angenommenes Angebot wird zum Auftragsentwurf.',
+    'Ein Angebot geht vom Entwurf in die Ausgabe. Die Antwort des Kunden macht es angenommen oder abgelehnt; ohne Antwort läuft es nach dem Gültigkeitsdatum ab. Ein angenommenes Angebot wird zum bestätigten Auftrag.',
   quotationGuideSearch:
     'Suche oben nach Angebotsnummer, Kunde oder Artikel. Über die Spaltenüberschrift sortierst du die aktuelle Seite.',
 };

@@ -5,6 +5,8 @@ const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const orderId = id(27201);
 const salesPath = `/v1/sales/partial-orders/${orderId}`;
+// A link names the confirmed order by its number (core#858).
+const numberPath = '/v1/sales/partial-orders/by-number/SO-00000272';
 const warehouseRoot = '/v1/inventory/warehouses';
 export const partialOrder = {
   id: orderId,
@@ -64,7 +66,7 @@ const warehouseSeeds = [
 ];
 const admissionRoot = `/v1/inventory/order-admissions/${orderId}/`;
 export function partialPermission(method, path, body) {
-  if (path === salesPath) return 'sales.order.read';
+  if (path === salesPath || path === numberPath) return 'sales.order.read';
   if (
     path === warehouseRoot ||
     /^\/v1\/inventory\/warehouses\/[^/]+(?:\/locations)?$/.test(path)
@@ -277,7 +279,7 @@ export function createPartialScenario(actor) {
   }
 
   return (method, path, query, body) => {
-    if (method === 'GET' && path === salesPath)
+    if (method === 'GET' && (path === salesPath || path === numberPath))
       return status(200, partialOrder);
     if (path.startsWith(admissionRoot)) {
       const [lineId, segment, command] = path

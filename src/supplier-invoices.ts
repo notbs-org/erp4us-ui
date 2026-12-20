@@ -24,6 +24,7 @@ import {
   inView,
   listSupplierInvoices,
   supplierInvoiceGrants,
+  supplierInvoiceNumberLink,
   supplierInvoicesRoute,
   supplierInvoiceViewParam,
   supplierInvoiceViews,
@@ -207,6 +208,14 @@ export class SupplierInvoices {
     computation: () => 1,
   });
   protected readonly offset = computed(() => (this.page() - 1) * this.size());
+  private readonly uniqueNumbers = computed(() => {
+    const seen = new Map<string, number>();
+    for (const { invoice } of this.rows() ?? [])
+      seen.set(invoice.number, (seen.get(invoice.number) ?? 0) + 1);
+    return new Set(
+      [...seen].flatMap(([number, n]) => (n === 1 ? [number] : [])),
+    );
+  });
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil((this.rows()?.length ?? 0) / this.size())),
   );
@@ -283,8 +292,16 @@ export class SupplierInvoices {
         header: true,
         value: (item) => item.invoice.number,
         sort: (item) => item.invoice.number,
+        // The supplier's number names the invoice unless it is not unique
+        // in the list or cannot stand in a link (core#858).
         link: (item) => ({
-          route: [supplierInvoicesRoute, item.id],
+          route: [
+            supplierInvoicesRoute,
+            supplierInvoiceNumberLink(item.invoice.number) &&
+            this.uniqueNumbers().has(item.invoice.number)
+              ? item.invoice.number
+              : item.id,
+          ],
           queryParams: scope,
         }),
       },

@@ -57,7 +57,15 @@ export interface DirectoryOrder {
   number: string | null;
   order: PurchaseOrder;
   evidence: ReadonlyMap<string, ReceiptObservation>;
+  // When the goods are due and whether that has passed (core#858): the
+  // supplier's confirmed date once every line is confirmed, else expected.
+  expectedDate: string | null;
+  confirmedDate: string | null;
+  overdue: boolean;
 }
+
+const isDate = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}(?![\s\S])/.test(value);
 
 type DirectoryRead =
   | {
@@ -128,6 +136,9 @@ function decodeOrder(row: unknown): DirectoryOrder | null {
     purchase_order_number,
     order,
     receipt_evidence,
+    expected_date = null,
+    confirmed_date = null,
+    overdue = false,
   } = row;
   if (
     !isPurchaseRecordId(plan_id) ||
@@ -141,7 +152,10 @@ function decodeOrder(row: unknown): DirectoryOrder | null {
     !isPurchaseOrder(order) ||
     order.lines.length > 32 ||
     !Array.isArray(receipt_evidence) ||
-    receipt_evidence.length !== order.lines.length
+    receipt_evidence.length !== order.lines.length ||
+    (expected_date !== null && !isDate(expected_date)) ||
+    (confirmed_date !== null && !isDate(confirmed_date)) ||
+    typeof overdue !== 'boolean'
   )
     return null;
   const evidence = new Map<string, ReceiptObservation>();
@@ -162,6 +176,9 @@ function decodeOrder(row: unknown): DirectoryOrder | null {
     number: purchase_order_number,
     order,
     evidence,
+    expectedDate: expected_date,
+    confirmedDate: confirmed_date,
+    overdue,
   };
 }
 

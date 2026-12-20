@@ -193,7 +193,12 @@ async function serve(
       });
     if (path === root)
       return route.fulfill({ json: { items: invoices, next_cursor: null } });
-    const found = invoices.find((entry) => path === `${root}/${entry.id}`);
+    // A link names the invoice by the supplier's number (core#858).
+    const found = invoices.find(
+      (entry) =>
+        path === `${root}/${entry.id}` ||
+        path === `${root}/by-number/${entry.invoice.number}`,
+    );
     if (found) return route.fulfill({ json: found });
     if (path === '/v1/documents/mail')
       return route.fulfill({
@@ -227,6 +232,10 @@ test('fixture: Today opens supplier invoices to check and a deviation is approve
   const table = main.getByRole('table', { name: 'Supplier invoices' });
   await expect(table.getByRole('row', { name: /SUP-2/ })).toContainText(
     'Deviations',
+  );
+  await expect(table.getByRole('link', { name: 'SUP-2' })).toHaveAttribute(
+    'href',
+    `/purchasing/supplier-invoices/SUP-2?${query}`,
   );
   await table.getByRole('link', { name: 'SUP-2' }).click();
   await expect(main).toContainText(

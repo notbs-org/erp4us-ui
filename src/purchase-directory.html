@@ -77,12 +77,13 @@
           [caption]="t()('purchaseIssued')"
           [hideCaption]="true"
           [columns]="columns()"
-          [rows]="page()?.items ?? null"
+          [rows]="rows()"
           [key]="orderKey"
         >
-          <ng-template [erpCellOf]="page()?.items ?? null" erpCell="state">
-            <erp-status-label>{{
-              t()('purchaseDirectoryIssued')
+          <ng-template [erpCellOf]="rows()" erpCell="state" let-item>
+            @let status = state(item);
+            <erp-status-label [tone]="status.tone">{{
+              t()(status.label)
             }}</erp-status-label>
           </ng-template>
         </erp-record-list>

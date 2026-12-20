@@ -19,8 +19,10 @@ import {
   salesMoney,
 } from './sales-api';
 
+// The combined directory says which orders are late and lists them first
+// (core#858); older sources leave `late` to the browser.
 export type SalesDirectoryRow =
-  | { kind: 'legacy'; order: SalesOrder }
+  | { kind: 'legacy'; order: SalesOrder; late?: boolean }
   | { kind: 'partial-delivery'; order: PartialOrder; total?: string };
 
 type DirectorySource = 'combined' | 'legacy-directory' | 'legacy-list';
@@ -44,9 +46,10 @@ function decodeRow(
   filter: SalesFilter | null,
 ): SalesDirectoryRow | null {
   if (!object(value)) return null;
-  const { kind, order_number: number, order: snapshot } = value;
+  const { kind, order_number: number, order: snapshot, late } = value;
   if (
     (number !== null && !isOrderNumber(number)) ||
+    (late !== undefined && typeof late !== 'boolean') ||
     !object(snapshot) ||
     !isDirectoryId(snapshot.id) ||
     snapshot.id !== snapshot.id.toLowerCase()
@@ -54,7 +57,9 @@ function decodeRow(
     return null;
   if (kind === 'legacy') {
     const order = decodeSalesRow(snapshot, number);
-    return order && matchesSalesFilter(order, filter) ? { kind, order } : null;
+    return order && matchesSalesFilter(order, filter)
+      ? { kind, order, ...(late === undefined ? {} : { late }) }
+      : null;
   }
   if (kind !== 'partial-delivery') return null;
   const order = decodePartialOrder(snapshot, snapshot.id);

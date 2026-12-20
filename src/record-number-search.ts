@@ -126,10 +126,7 @@ export async function readRecordHits(
               kind: query.kind,
               number,
               detail: row.order.customer.name,
-              route: [
-                salesOrdersRoute,
-                row.kind === 'partial-delivery' ? row.order.id : number,
-              ],
+              route: [salesOrdersRoute, number],
               query:
                 read.source === 'combined' || row.kind === 'partial-delivery'
                   ? { ...scope, kind: row.kind }

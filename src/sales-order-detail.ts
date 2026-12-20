@@ -885,7 +885,6 @@ export class SalesOrderDetail {
     if (
       !id ||
       (!isArticleId(id) && !byNumber) ||
-      (byNumber && kind === 'partial-delivery') ||
       !scope ||
       scope === 'invalid' ||
       kind === 'invalid' ||
@@ -904,7 +903,8 @@ export class SalesOrderDetail {
     const reference: string = id;
     return {
       id: byNumber ? reference : reference.toLowerCase(),
-      kind: byNumber ? ('legacy' as SalesOrderKind) : kind,
+      // Partial-delivery orders are read by number too (core#858).
+      kind,
       context: this.api.scopedContext(),
     };
   });
@@ -1152,14 +1152,24 @@ export class SalesOrderDetail {
   protected readonly invoicing = viewChild(OrderInvoicing);
   protected readonly orderMail = viewChild(RecordMail);
   protected readonly orderPdfPath = salesOrderPdfPath;
-  // Sales bills whole delivery notes; it refuses notes already billed.
-  protected readonly invoiceable = computed(
+  // Sales bills whole delivery notes and names the billed ones (core#858).
+  protected readonly unbilled = computed(() => {
+    const order = this.order();
+    const billed = new Set(order?.billedShipmentIds);
+    return (order?.fulfillment?.shipments ?? []).filter(
+      (shipment) => !billed.has(shipment.id.toLowerCase()),
+    );
+  });
+  private readonly billable = computed(
     () =>
       this.order()?.status !== 'draft' &&
       !!this.order()?.fulfillment?.shipments.length &&
       this.order()?.revision !== undefined &&
       !!this.scopeQuery() &&
       canIssueInvoices(this.api.grant()?.permissions ?? []),
+  );
+  protected readonly invoiceable = computed(
+    () => this.billable() && this.unbilled().length > 0,
   );
   // Change and cancel need the owner revision and every line ID; Sales
   // decides whether the order may still change (nothing shipped).
@@ -1323,18 +1333,18 @@ export class SalesOrderDetail {
       },
     ];
   }
-  // Billing starts with the first delivery note. Sales does not report on
-  // the order which notes are billed, so the step stays open.
+  // Billing starts with the first delivery note and is done once every
+  // delivery note is on an invoice.
   private invoiceTask(): WorkTask[] {
-    if (!this.invoiceable()) return [];
+    if (!this.billable()) return [];
     return [
       {
         id: 'invoice',
         phase: this.t()('stageInvoice'),
         label: this.t()('taskInvoice'),
         icon: salesDefinitions.invoice.icon,
-        fragment: 'sales-order-invoicing',
-        state: 'open',
+        ...(this.invoiceable() ? { fragment: 'sales-order-invoicing' } : {}),
+        state: this.invoiceable() ? 'open' : 'done',
       },
     ];
   }
@@ -1640,7 +1650,7 @@ export class SalesOrderDetail {
       return order
         ? {
             area: 'salesOrders',
-            route: [salesOrdersRoute, this.order()?.orderNumber ?? order.id],
+            route: [salesOrdersRoute, order.orderNumber ?? order.id],
             kind: this.partialOrder() ? 'partial-delivery' : 'legacy',
             label: this.orderReference(),
           }
