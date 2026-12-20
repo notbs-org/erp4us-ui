@@ -13,7 +13,10 @@ export const deliveryDateGrants = [
 ] as const;
 
 export type DeliveryUnknown =
-  'unknown_article' | 'no_lead_time' | 'supplier_unavailable';
+  | 'unknown_article'
+  | 'no_lead_time'
+  | 'supplier_unavailable'
+  | 'component_undated';
 
 export type DeliverySource =
   | { source: 'reserved' | 'stock'; quantity: string; date: string }
@@ -30,6 +33,18 @@ export type DeliverySource =
       date: string;
       supplier: string;
       leadTimeDays: number;
+    }
+  // Built on an open assembly order: its lead time after the last component,
+  // which may come on a purchase order (core: late supplier part).
+  | {
+      source: 'assembly';
+      quantity: string;
+      date: string;
+      leadTimeDays: number;
+      partsDate: string;
+      part: string;
+      basis: 'confirmed' | 'expected' | null;
+      number: string | null;
     };
 
 export interface DeliveryLine {
@@ -70,6 +85,7 @@ const unknowns: readonly DeliveryUnknown[] = [
   'unknown_article',
   'no_lead_time',
   'supplier_unavailable',
+  'component_undated',
 ];
 
 function decodeSource(value: unknown): DeliverySource | null {
@@ -109,6 +125,31 @@ function decodeSource(value: unknown): DeliverySource | null {
             leadTimeDays: days as number,
           }
         : null;
+    }
+    case 'assembly': {
+      const days = value['lead_time_days'];
+      const parts = value['parts_date'];
+      const part = value['latest_part'];
+      if (
+        !Number.isInteger(days) ||
+        (days as number) < 0 ||
+        !isDate(parts) ||
+        !object(part) ||
+        typeof part['sku'] !== 'string'
+      )
+        return null;
+      const basis = part['date_basis'];
+      const number = part['purchase_order_number'];
+      return {
+        source: 'assembly',
+        quantity,
+        date,
+        leadTimeDays: days as number,
+        partsDate: parts,
+        part: part['sku'],
+        basis: basis === 'confirmed' || basis === 'expected' ? basis : null,
+        number: typeof number === 'string' ? number : null,
+      };
     }
     default:
       return null;

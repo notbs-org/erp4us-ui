@@ -42,6 +42,7 @@ import {
 } from './workspace-assistant-api';
 import { AssistantTable, moreRows } from './workspace-assistant-table';
 import type { ProposalCandidate } from './workspace-proposal-api';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { WorkspaceDocumentSources } from './workspace-document-sources';
 import { WorkspaceProposal } from './workspace-proposal';
 
@@ -81,6 +82,8 @@ const sourceNames: Readonly<Record<string, Message | undefined>> = {
   sales_order: 'assistantSourceSalesOrder',
   sales_order_availability: 'assistantSourceAvailability',
   purchase_order: 'assistantSourcePurchaseOrder',
+  assembly_order: 'assistantSourceAssemblyOrder',
+  delivery_date_proposal: 'assistantSourceDeliveryDate',
   article_stock: 'assistantSourceArticleStock',
   article: 'assistantSourceArticle',
   partner: 'assistantSourcePartner',
@@ -665,7 +668,14 @@ export class WorkspaceAssistant {
     };
     if (result.kind === 'answer')
       for (const source of result.sources)
-        add(t(this.sourceName(source.resource)), source.text, source.link);
+        add(
+          t(this.sourceName(source.resource)),
+          source.text,
+          // A purchase order opens by its number, not on the order it is for.
+          source.resource === 'purchase_order' && /^PO-\d+$/.test(source.text)
+            ? [purchaseDirectoryRoute, source.text]
+            : source.link,
+        );
     if (result.kind === 'answer' || result.kind === 'deterministic')
       for (const step of result.evidence)
         for (const record of step.records)

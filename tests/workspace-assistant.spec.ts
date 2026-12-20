@@ -1984,3 +1984,78 @@ test('fixture: prepared assembly commands render, confirm and open the assembly 
   );
   expect(calls).toEqual([`POST ${confirmation}`]);
 });
+
+test('fixture: "Can we deliver order 12 on Friday?" shows the reason and its evidence without a model', async ({
+  page,
+}) => {
+  const order = '00000000-0000-4000-8000-000000028501';
+  const purchase = '00000000-0000-4000-8000-000000028511';
+  const assembly = '00000000-0000-4000-8000-000000028510';
+  const text =
+    'No. Order SO-00000012 can be delivered on 2099-01-08 at the earliest, after Friday 2099-01-02. NM-FILLER: 2 assembled in AO-00000001 by 2099-01-08: NM-MOTOR-24 confirmed on PO-00000031 for 2099-01-06, plus 2 days of assembly. The agreed delivery date is 2099-01-07.';
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: {
+        kind: 'assistant_answer',
+        source: 'deterministic',
+        grounding: 'verified',
+        answer: text,
+        sources: [
+          {
+            service: 'procurement',
+            resource: 'delivery_date_proposal',
+            id: order,
+            label: 'SO-00000012',
+            api: `/v1/procurement/sales-orders/${order}/delivery-date-proposal`,
+            ui: `/sales/orders/${order}`,
+          },
+          {
+            service: 'procurement',
+            resource: 'purchase_order',
+            id: purchase,
+            label: 'PO-00000031',
+            api: `/v1/procurement/order-purchase-orders/${purchase}`,
+            ui: `/sales/orders/${order}`,
+          },
+          {
+            service: 'manufacturing',
+            resource: 'assembly_order',
+            id: assembly,
+            label: 'AO-00000001',
+            api: `/v1/manufacturing/assembly-orders/${assembly}`,
+          },
+        ],
+        steps: [
+          {
+            step: 1,
+            tool: 'order_delivery_date',
+            arguments: { number: 'SO-00000012' },
+            evidence: `/v1/procurement/sales-orders/${order}/delivery-date-proposal`,
+            outcome: 'found',
+            data: null,
+            data_truncated: false,
+          },
+        ],
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { prompt, panel } = await open(page, ['sales.order.read']);
+  await ask(prompt, 'Can we deliver order 12 on Friday?');
+  await expect(panel.getByText(text, { exact: true })).toBeVisible();
+  await expect(
+    panel.getByRole('link', { name: 'AO-00000001' }),
+  ).toHaveAttribute(
+    'href',
+    `/manufacturing/assembly-orders/${assembly}?tenant=${tenant}&organization=${organization}`,
+  );
+  await expect(
+    panel.getByRole('link', { name: 'AO-00000001' }),
+  ).toHaveAttribute('title', 'Assembly order');
+  await expect(
+    panel.getByRole('link', { name: 'PO-00000031' }),
+  ).toHaveAttribute(
+    'href',
+    `/purchase-orders/PO-00000031?tenant=${tenant}&organization=${organization}`,
+  );
+});

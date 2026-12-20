@@ -167,7 +167,12 @@ function entry(record, fact, at, source, key, params, text, extra = {}) {
   };
 }
 
-export function createOrderBoardScenario(assignee = () => undefined) {
+/** `extra()` adds orders another scenario owns, read on every request:
+ * `{ order, record, item, entries }` (late supplier part, core#854). */
+export function createOrderBoardScenario(
+  assignee = () => undefined,
+  extra = () => [],
+) {
   const withAssignee = (item) => {
     const person = assignee(item.record);
     return person ? { ...item, assignee: person } : item;
@@ -798,7 +803,9 @@ export function createOrderBoardScenario(assignee = () => undefined) {
 
   const board = (query) => {
     const dueTo = query.get('due_to');
-    const matching = orders.filter(({ item }) => !dueTo || item.due <= dueTo);
+    const matching = [...orders, ...extra()].filter(
+      ({ item }) => !dueTo || item.due <= dueTo,
+    );
     const items = matching
       .filter(
         ({ item }) =>
@@ -838,14 +845,20 @@ export function createOrderBoardScenario(assignee = () => undefined) {
       if (path === '/v1/sales/board/sales-order')
         return { status: 200, json: board(query) };
       const stage = /^\/v1\/sales\/stage\/sales-order\/([^/]+)$/.exec(path);
-      const found = stage && orders.find(({ order }) => order.id === stage[1]);
+      const found =
+        stage &&
+        [...orders, ...extra()].find(({ order }) => order.id === stage[1]);
       if (found)
         return {
           status: 200,
           json: { stages, item: withAssignee(found.item), incomplete: [] },
         };
       const filePath = /^\/v1\/sales\/orders\/([^/]+)\/file$/.exec(path);
-      const recordFile = filePath && files.get(filePath[1]);
+      const added =
+        filePath && extra().find(({ order }) => order.id === filePath[1]);
+      const recordFile = added
+        ? { record: added.record, entries: added.entries, links: added.links }
+        : filePath && files.get(filePath[1]);
       if (recordFile)
         return {
           status: 200,

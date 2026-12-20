@@ -28,7 +28,12 @@ import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
 import type { OwnerRead } from './owner-client';
 import { Preferences } from './preferences';
+import { deliveryDateGrants } from './delivery-date-api';
+import { mailRecordLabel } from './mail-work-links';
+import { evidenceLink } from './order-risk';
 import { recordScopeQuery } from './record-links';
+import { salesOrdersRoute } from './sales-api';
+import { salesOrderChangeGrant } from './sales-order-command-api';
 import { recordTitle } from './record-texts';
 import { Feedback } from './ui';
 import { Values } from './values';
@@ -505,6 +510,59 @@ type Mode = 'mine' | 'unowned' | 'others';
                 </button>
               }
             </div>
+            @if (exception(task); as more) {
+              <div
+                class="flex flex-wrap items-center gap-x-3 gap-y-2 ps-12 pe-3 pb-3 text-sm"
+                [attr.data-exception]="task.kind"
+              >
+                <span class="text-muted-foreground">
+                  {{ t()('orderRiskEvidence') }}:
+                  @for (ref of more.evidence; track ref.key) {
+                    @if (!$first) {
+                      ·
+                    }
+                    @if (ref.link; as target) {
+                      <a
+                        class="font-medium"
+                        [routerLink]="target.route"
+                        [queryParams]="target.queryParams"
+                        >{{ ref.label }}</a
+                      >
+                    } @else {
+                      <span>{{ ref.label }}</span>
+                    }
+                  }
+                </span>
+                <span class="flex flex-wrap gap-2">
+                  @if (more.propose; as target) {
+                    <a
+                      hlmBtn
+                      size="sm"
+                      class="no-underline"
+                      [routerLink]="target.route"
+                      [queryParams]="target.queryParams"
+                      fragment="sales-order-delivery-date"
+                    >
+                      <erp-action-icon action="deliveryDate" />
+                      {{ t()('orderRiskPropose') }}
+                    </a>
+                  }
+                  @if (more.purchase; as target) {
+                    <a
+                      hlmBtn
+                      variant="outline"
+                      size="sm"
+                      class="no-underline"
+                      [routerLink]="target.route"
+                      [queryParams]="target.queryParams"
+                    >
+                      <erp-action-icon action="open" />
+                      {{ t()('orderRiskOpenPurchase') }}
+                    </a>
+                  }
+                </span>
+              </div>
+            }
           </li>
         }
       </ul>
@@ -646,6 +704,37 @@ export class WorkspaceTasks {
 
   protected link(task: WorkTask) {
     return taskLink(task.record, this.feed.scopeQuery());
+  }
+
+  private readonly api = inject(ArticleApi);
+  /** A step with evidence is an exception: the records it rests on and the
+   * next permitted actions, e.g. a late part that puts an order at risk. */
+  protected exception(task: WorkTask) {
+    if (!task.refs.length) return null;
+    const scope = this.feed.scopeQuery();
+    const t = this.t();
+    const permissions = this.api.grant()?.permissions ?? [];
+    const purchase = task.refs.find(
+      (ref) => ref.kind === 'order-purchase-order',
+    );
+    return {
+      evidence: task.refs.map((ref) => ({
+        key: `${ref.kind}:${ref.id}`,
+        label: mailRecordLabel(t, {
+          kind: ref.kind,
+          number: ref.number ?? null,
+        }),
+        link: evidenceLink(ref, scope),
+      })),
+      propose:
+        task.kind === 'sales-order-at-risk' &&
+        scope &&
+        permissions.includes(salesOrderChangeGrant) &&
+        deliveryDateGrants.every((grant) => permissions.includes(grant))
+          ? { route: [salesOrdersRoute, task.record.id], queryParams: scope }
+          : null,
+      purchase: purchase ? evidenceLink(purchase, scope) : null,
+    };
   }
 
   protected absentText(me: Absence) {

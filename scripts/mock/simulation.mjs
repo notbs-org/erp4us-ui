@@ -94,9 +94,9 @@ import {
   isRemainderCancellation,
 } from './order-remainder.mjs';
 import {
-  assemblyPermission,
   assemblyPermissions,
   createAssemblyScenario,
+  lateAssemblyId,
 } from './assembly.mjs';
 import {
   createSerialShippingScenario,
@@ -153,6 +153,9 @@ const modes = [
   // Own assembly to order (core#854): SO-00000012 builds a filling machine.
   'assembly',
   'order-purchasing',
+  // A supplier confirms the motor of SO-00000012's assembly two days late:
+  // one exception on Today, the order and assembly order at risk.
+  'late-supplier',
   // Article versions (core#753): a draft end plate ready for release.
   'article-versions',
   'host-agent-missing',
@@ -373,11 +376,13 @@ function controls(response, mode) {
             ? '<p><a href="/manufacturing/stock-runs">Open stockable production runs</a></p>'
             : mode === 'assembly'
               ? `<p><a href="/sales/orders/${assemblyOrderLink}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000012 and create its assembly</a></p>`
-              : mode === 'order-purchasing'
-                ? `<p><a href="/sales/orders/${multiLineOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000002 and order the missing parts</a></p>`
-                : mode === 'article-versions'
-                  ? `<p><a href="/products/${articles[0].id}?tenant=${tenant}&amp;organization=${organization}#versions">Open the end plate versions</a></p>`
-                  : ''
+              : mode === 'late-supplier'
+                ? '<p><a href="/">Open Today: the late motor puts SO-00000012 at risk</a></p>'
+                : mode === 'order-purchasing'
+                  ? `<p><a href="/sales/orders/${multiLineOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000002 and order the missing parts</a></p>`
+                  : mode === 'article-versions'
+                    ? `<p><a href="/products/${articles[0].id}?tenant=${tenant}&amp;organization=${organization}#versions">Open the end plate versions</a></p>`
+                    : ''
     }</html>`);
 }
 
@@ -425,8 +430,15 @@ function initialScenario(mode) {
       { id: '8c3e1f5b-6d2a-4b9e-8f7c-1a2b3c4d5e6f', name: 'Mira Okafor' },
     ],
   });
-  const orderBoard = createOrderBoardScenario((record) =>
-    tasks.assignee(record),
+  const assembly =
+    mode === 'assembly' || mode === 'late-supplier'
+      ? createAssemblyScenario(session.actor_id, session.display_name, {
+          late: mode === 'late-supplier',
+        })
+      : null;
+  const orderBoard = createOrderBoardScenario(
+    (record) => tasks.assignee(record),
+    () => assembly?.lateCard() ?? [],
   );
   const documents = newDocumentsScenario(
     `${tenant}/${organization}`,
@@ -471,7 +483,7 @@ function initialScenario(mode) {
     // Order purchasing writes only in its own scenario; reads everywhere.
     session: rehearsal
       ? withPermissions(stockRunPermissions)
-      : mode === 'assembly'
+      : mode === 'assembly' || mode === 'late-supplier'
         ? withPermissions(assemblyPermissions)
         : mode === 'order-purchasing'
           ? withPermissions(orderPurchasingPermissions)
@@ -528,10 +540,7 @@ function initialScenario(mode) {
     ),
     remainder: createRemainderScenario(session.actor_id, session.display_name),
     serialShipping,
-    assembly:
-      mode === 'assembly'
-        ? createAssemblyScenario(session.actor_id, session.display_name)
-        : null,
+    assembly,
     fulfilledOrder: createFulfilledOrderScenario(session.actor_id),
     deliveredUnits: createDeliveredUnitScenario(
       serialShipping.shipments,
@@ -747,7 +756,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     };
     const assemblyAccess =
       activeScenario.assembly && grant.tenant_id === tenant
-        ? assemblyPermission(method, path, query)
+        ? activeScenario.assembly.permission(method, path, query)
         : null;
     if (assemblyAccess)
       return scoped(assemblyAccess, async () => {
@@ -2359,6 +2368,100 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               result,
             });
           });
+        // "Can we deliver order 12 on Friday?" from Procurement's proposal,
+        // without a model (core: late supplier part).
+        const onDay =
+          /^(?:(können wir auftrag) (?:SO-0*)?12 am freitag liefern|can we deliver order (?:SO-0*)?12 on friday)\??$/i.exec(
+            text,
+          );
+        const late = activeScenario.assembly?.lateDates;
+        if (onDay && late && grant.tenant_id === tenant)
+          return scoped(
+            [
+              'sales.order.read',
+              'procurement.purchase-order.read',
+              'inventory.reservation.read',
+            ],
+            () => {
+              const german = !!onDay[1];
+              const now = new Date();
+              now.setUTCDate(
+                now.getUTCDate() + ((5 - now.getUTCDay() + 7) % 7),
+              );
+              const friday = now.toISOString().slice(0, 10);
+              const order = activeScenario.assembly.entry.order;
+              const number = 'SO-00000012';
+              const yes = late.ready <= friday;
+              const sentences = german
+                ? [
+                    yes
+                      ? `Ja. Auftrag ${number} kann am Freitag ${friday} geliefert werden: alles ist bis ${late.ready} da.`
+                      : `Nein. Auftrag ${number} kann frühestens am ${late.ready} geliefert werden, nach Freitag ${friday}.`,
+                    `NM-FILLER: 2 montiert in AO-00000001 bis ${late.ready}: NM-MOTOR-24 auf ${late.purchase.number} bestätigt für ${late.confirmed}, plus ${late.lead} Tage Montage.`,
+                    `Vereinbart ist der ${order.delivery_date}.`,
+                    ...(yes
+                      ? []
+                      : [
+                          `Nächster Schritt: dem Kunden den ${late.ready} vorschlagen („Liefertermin für Auftrag ${number} vorschlagen“) oder den Lieferanten um frühere Lieferung bitten. Die Frage hat nichts geändert.`,
+                        ]),
+                  ]
+                : [
+                    yes
+                      ? `Yes. Order ${number} can be delivered on Friday ${friday}: everything is there by ${late.ready}.`
+                      : `No. Order ${number} can be delivered on ${late.ready} at the earliest, after Friday ${friday}.`,
+                    `NM-FILLER: 2 assembled in AO-00000001 by ${late.ready}: NM-MOTOR-24 confirmed on ${late.purchase.number} for ${late.confirmed}, plus ${late.lead} days of assembly.`,
+                    `The agreed delivery date is ${order.delivery_date}.`,
+                    ...(yes
+                      ? []
+                      : [
+                          `Next: propose ${late.ready} to the customer ("Propose a delivery date for order ${number}") or ask the supplier to deliver earlier. Asking changed nothing.`,
+                        ]),
+                  ];
+              const proposal = `/v1/procurement/sales-orders/${order.id}/delivery-date-proposal`;
+              return reply({
+                kind: 'assistant_answer',
+                source: 'deterministic',
+                grounding: 'verified',
+                answer: sentences.join(' '),
+                sources: [
+                  {
+                    service: 'procurement',
+                    resource: 'delivery_date_proposal',
+                    id: order.id,
+                    label: number,
+                    api: proposal,
+                    ui: `/sales/orders/${order.id}`,
+                  },
+                  {
+                    service: 'procurement',
+                    resource: 'purchase_order',
+                    id: late.purchase.id,
+                    label: late.purchase.number,
+                    api: `/v1/procurement/order-purchase-orders/${late.purchase.id}`,
+                    ui: `/sales/orders/${order.id}`,
+                  },
+                  {
+                    service: 'manufacturing',
+                    resource: 'assembly_order',
+                    id: lateAssemblyId,
+                    label: 'AO-00000001',
+                    api: `/v1/manufacturing/assembly-orders/${lateAssemblyId}`,
+                  },
+                ],
+                steps: [
+                  {
+                    step: 1,
+                    tool: 'order_delivery_date',
+                    arguments: { number },
+                    evidence: proposal,
+                    outcome: 'found',
+                    data: null,
+                    data_truncated: false,
+                  },
+                ],
+              });
+            },
+          );
         if (
           activeMode === 'order-purchasing' &&
           grant.tenant_id === tenant &&

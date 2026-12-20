@@ -12,6 +12,8 @@ const ea = (value) => ({ value: String(value), unit: 'EA' });
 export const assemblyOrderId = id(28501);
 export const assemblyLineId = id(28502);
 export const assemblyOrderNumber = 'SO-00000012';
+export const lateAssemblyId = id(28510);
+const latePurchaseId = id(28511);
 const machine = { sku: 'NM-FILLER', name: 'Filling machine FM-200' };
 const ordered = 2;
 const bom = {
@@ -82,14 +84,26 @@ const problem = (status, code, detail) => ({
   json: { status, code, detail },
 });
 
-export function createAssemblyScenario(actor, actorName) {
+const day = (offset) => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+};
+
+/** With `late`, the assembly order exists and waits for one motor that the
+ * supplier confirmed two days late (core: late supplier part). */
+export function createAssemblyScenario(
+  actor,
+  actorName,
+  { late = false } = {},
+) {
   const order = {
     id: assemblyOrderId,
     customer,
     status: 'confirmed',
     revision: 2,
     currency: 'EUR',
-    delivery_date: '2027-01-29',
+    delivery_date: late ? day(10) : '2027-01-29',
     lines: [
       {
         id: assemblyLineId,
@@ -125,6 +139,26 @@ export function createAssemblyScenario(actor, actorName) {
     ['SPR-2005', 3],
   ]);
   const assemblies = [];
+  if (late) {
+    // Frames and springs are there; one motor comes on PO-00000031.
+    free.set('NM-FRAME-200', 0);
+    free.set('NM-MOTOR-24', 0);
+    free.set('SPR-2005', 0);
+    assemblies.push({
+      id: lateAssemblyId,
+      number: 'AO-00000001',
+      quantity: ordered,
+      completed: 0,
+      completions: [],
+      reserved: new Map([
+        ['NM-FRAME-200', 2],
+        ['NM-MOTOR-24', 1],
+        ['SPR-2005', 4],
+      ]),
+      consumed: new Map(components.map((part) => [part.sku, 0])),
+      createdAt: `${day(-3)}T09:30:00Z`,
+    });
+  }
   const shipments = [];
   // Finished pieces not shipped yet, oldest first.
   const ready = [];
@@ -543,5 +577,209 @@ export function createAssemblyScenario(actor, actorName) {
     return null;
   };
 
-  return { entry, handle, receive };
+  // The late motor: PO-00000031 was expected in 7 days, the supplier
+  // confirmed 9. The assembly takes 2 days after its last part, so it is
+  // ready in 11 days; the order is at risk while its date is earlier.
+  const purchase = {
+    kind: 'order-purchase-order',
+    id: latePurchaseId,
+    number: 'PO-00000031',
+  };
+  const lateDates = {
+    expected: day(7),
+    confirmed: day(9),
+    ready: day(11),
+    lead: 2,
+  };
+  const lateAssembly = () => assemblies.find((a) => a.id === lateAssemblyId);
+  const record = {
+    kind: 'sales-order',
+    id: assemblyOrderId,
+    number: assemblyOrderNumber,
+  };
+  const at = (offset, time) => `${day(offset)}T${time}:00Z`;
+  const timeline = (ref, fact, when, key, params, text, extra = {}) => ({
+    id: `${ref.kind}:${ref.id}:${fact}`,
+    at: when,
+    record: ref,
+    source: 'user',
+    actor: { id: actor, ...(actorName ? { name: actorName } : {}) },
+    title: { key, params, text },
+    refs: [record],
+    attachments: [],
+    severity: 'info',
+    ...extra,
+  });
+
+  /** The order on the board, read on every request (core: late supplier
+   * part): at risk while the assembly is ready after the delivery date. */
+  const lateCard = () => {
+    const assembly = lateAssembly();
+    if (!late || !assembly || assembly.completed) return [];
+    const due = order.delivery_date;
+    const ref = {
+      kind: 'assembly-order',
+      id: assembly.id,
+      number: assembly.number,
+    };
+    const atRisk = lateDates.ready > due;
+    const params = {
+      assembly_order: assembly.number,
+      ready_date: lateDates.ready,
+      due_date: due,
+      part: 'NM-MOTOR-24',
+      supply_date: lateDates.confirmed,
+      date_basis: 'confirmed',
+      purchase_order: purchase.number,
+      lead_time_days: String(lateDates.lead),
+    };
+    const item = {
+      record,
+      title: customer.name,
+      subtitle: machine.name,
+      stage: 'procurement',
+      severity: atRisk ? 'at_risk' : 'ok',
+      ...(atRisk ? { severity_since: at(-3, '09:20') } : {}),
+      reasons: atRisk
+        ? [
+            {
+              severity: 'at_risk',
+              key: 'sales-order.reason.assembly-after-due',
+              params,
+              text: `Assembly order ${assembly.number} is ready on ${lateDates.ready} after the delivery date ${due}: NM-MOTOR-24 arrives on ${lateDates.confirmed} (confirmed on ${purchase.number}), plus ${lateDates.lead} days of assembly`,
+              record: purchase,
+              refs: [ref],
+            },
+          ]
+        : [],
+      due,
+      progress: { done: 2, total: 3 },
+      file: `/v1/sales/orders/${assemblyOrderId}/file`,
+      ...(atRisk
+        ? {
+            next_step: {
+              key: 'sales-order.next.propose-date',
+              params: {
+                ready_date: lateDates.ready,
+                due_date: due,
+                purchase_order: purchase.number,
+                supplier: 'Drives Supply GmbH',
+                part: 'NM-MOTOR-24',
+              },
+              text: `Propose ${lateDates.ready} as the new delivery date to the customer, or ask Drives Supply GmbH to deliver NM-MOTOR-24 earlier`,
+            },
+          }
+        : {}),
+    };
+    const entries = [
+      timeline(
+        record,
+        'confirmed',
+        at(-3, '09:20'),
+        'sales-order.confirmed',
+        { number: assemblyOrderNumber },
+        `Order ${assemblyOrderNumber} confirmed`,
+      ),
+      timeline(
+        purchase,
+        'issued',
+        at(-3, '10:05'),
+        'order-purchase-order.issued',
+        {
+          number: purchase.number,
+          supplier: 'Drives Supply GmbH',
+          expected_date: lateDates.expected,
+        },
+        `Purchase order ${purchase.number} sent to Drives Supply GmbH, expected ${lateDates.expected}`,
+      ),
+      timeline(
+        purchase,
+        `confirmed:${id(28520)}`,
+        at(0, '08:15'),
+        'order-purchase-order.confirmed',
+        {
+          supplier: 'Drives Supply GmbH',
+          delivery_date: lateDates.confirmed,
+          expected_date: lateDates.expected,
+          late_parts: 'NM-MOTOR-24',
+        },
+        `Drives Supply GmbH confirmed delivery for ${lateDates.confirmed} (expected ${lateDates.expected})`,
+        { source: 'supplier_confirmation', severity: 'warning' },
+      ),
+    ];
+    return [
+      {
+        order,
+        record,
+        item,
+        entries,
+        links: [
+          {
+            record: purchase,
+            state: 'issued',
+            timeline: `/v1/procurement/timeline/order-purchase-order/${purchase.id}`,
+          },
+        ],
+      },
+    ];
+  };
+
+  /** Procurement's proposal for the order: the assembly is ready the lead
+   * time after the late motor. */
+  const lateProposal = () => ({
+    sales_order_id: assemblyOrderId,
+    sales_revision: order.revision,
+    blocked: false,
+    today: day(0),
+    delivery_date: lateDates.ready,
+    lines: [
+      {
+        line_id: assemblyLineId,
+        sku: machine.sku,
+        product_revision: 'A',
+        name: machine.name,
+        quantity: ea(ordered),
+        delivery_date: lateDates.ready,
+        unknown: null,
+        sources: [
+          {
+            source: 'assembly',
+            quantity: ea(ordered),
+            date: lateDates.ready,
+            assembly_order_id: lateAssemblyId,
+            lead_time_days: lateDates.lead,
+            parts_date: lateDates.confirmed,
+            latest_part: {
+              sku: 'NM-MOTOR-24',
+              product_revision: null,
+              purchase_order_id: latePurchaseId,
+              purchase_order_number: purchase.number,
+              date_basis: 'confirmed',
+            },
+          },
+        ],
+      },
+    ],
+  });
+  const proposalPath = `/v1/procurement/sales-orders/${assemblyOrderId}/delivery-date-proposal`;
+
+  /** The permissions a path of this scenario needs, or null. */
+  const permission = (method, path, query) =>
+    late && method === 'GET' && path === proposalPath
+      ? ['procurement.purchase-order.read', 'inventory.reservation.read']
+      : assemblyPermission(method, path, query);
+  const answer = (path) =>
+    late && path === proposalPath
+      ? { status: 200, json: lateProposal() }
+      : null;
+
+  return {
+    entry,
+    handle: (method, path, query, body) =>
+      answer(path) ?? handle(method, path, query, body),
+    receive,
+    permission,
+    lateCard,
+    lateDates: late ? { ...lateDates, purchase } : null,
+  };
 }

@@ -1,12 +1,23 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, input, type Type } from '@angular/core';
-import { LucideCheck, LucideLock, LucideMinus } from '@lucide/angular';
+import {
+  LucideCheck,
+  LucideLock,
+  LucideMinus,
+  LucideTriangleExclamationPoint,
+} from '@lucide/angular';
 
 /** Both process bars use the same symbol. The fill marks the location;
  * the separate badge reflects only the recorded state. */
 @Component({
   selector: 'erp-process-marker',
-  imports: [LucideCheck, LucideLock, LucideMinus, NgComponentOutlet],
+  imports: [
+    LucideCheck,
+    LucideLock,
+    LucideMinus,
+    LucideTriangleExclamationPoint,
+    NgComponentOutlet,
+  ],
   host: {
     'aria-hidden': 'true',
     '[class.here]': 'here()',
@@ -20,6 +31,9 @@ import { LucideCheck, LucideLock, LucideMinus } from '@lucide/angular';
       }
       @case ('blocked') {
         <svg lucideLock class="badge"></svg>
+      }
+      @case ('at_risk') {
+        <svg lucideTriangleExclamationPoint class="badge"></svg>
       }
       @case ('unavailable') {
         <svg lucideMinus class="badge"></svg>
@@ -65,7 +79,8 @@ import { LucideCheck, LucideLock, LucideMinus } from '@lucide/angular';
       border-color: var(--warning);
       color: var(--warning);
     }
-    :host([data-state='blocked']) .badge {
+    :host([data-state='blocked']) .badge,
+    :host([data-state='at_risk']) .badge {
       background: var(--warning);
     }
     :host([data-state='optional']),
@@ -89,6 +104,12 @@ export class ProcessMarker {
   readonly icon = input.required<Type<unknown>>();
   readonly here = input(false);
   readonly state = input<
-    'done' | 'current' | 'open' | 'optional' | 'blocked' | 'unavailable'
+    | 'done'
+    | 'current'
+    | 'open'
+    | 'optional'
+    | 'at_risk'
+    | 'blocked'
+    | 'unavailable'
   >();
 }

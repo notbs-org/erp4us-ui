@@ -1,4 +1,6 @@
 import { MailConversation } from './mail-conversation';
+import { OrderRisk } from './order-risk';
+import type { RecordStage } from './record-file-api';
 import { PriceBreakNote } from './price-break-note';
 import { ActionIcon, RowAction } from './action-icon';
 import { ActionGroup } from './action-group';
@@ -12,6 +14,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -106,6 +109,7 @@ type ReadResult =
 
 @Component({
   imports: [
+    OrderRisk,
     MailConversation,
     LucideFolderOpen,
     ActionIcon,
@@ -183,6 +187,26 @@ type ReadResult =
           [current]="nextTask()"
           [expanded]="wide()"
         />
+        <!-- Why an order of own assembly is at risk, e.g. a late part. -->
+        @if (saved.status === 'confirmed' && assemblyLines().length) {
+          <erp-order-risk
+            [orderId]="saved.id"
+            [revision]="saved.revision"
+            (found)="stageItem.set($event)"
+          >
+            @if (canPropose() && saved.status === 'confirmed' && hasGoods()) {
+              <button
+                hlmBtn
+                type="button"
+                aria-controls="sales-order-delivery-date"
+                (click)="openProposal()"
+              >
+                <erp-action-icon action="deliveryDate" />
+                {{ t()('deliveryPropose') }}
+              </button>
+            }
+          </erp-order-risk>
+        }
         <section
           id="sales-order-facts"
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -1111,6 +1135,9 @@ export class SalesOrderDetail {
   private readonly scrollToFragment = effect(() => {
     const fragment = this.fragment();
     if (!fragment || !this.order()) return;
+    // "Propose delivery date" from an exception on Today opens the proposal.
+    if (fragment === 'sales-order-delivery-date' && untracked(this.canPropose))
+      this.deliveryOpen.set(true);
     setTimeout(() =>
       document.getElementById(fragment)?.scrollIntoView({ block: 'start' }),
     );
@@ -1362,6 +1389,25 @@ export class SalesOrderDetail {
     source: this.access,
     computation: () => false,
   });
+  /** The order's card as Sales reports it: why it is at risk, if it is. */
+  protected readonly stageItem = signal<RecordStage | null>(null);
+  /** A late part holds up one of the order's assembly orders. */
+  private readonly assemblyAtRisk = computed(
+    () =>
+      this.stageItem()?.reasons.some(
+        (reason) =>
+          reason.severity !== 'ok' &&
+          reason.refs?.some((ref) => ref.kind === 'assembly-order'),
+      ) ?? false,
+  );
+  protected openProposal() {
+    this.deliveryOpen.set(true);
+    setTimeout(() =>
+      document
+        .getElementById('sales-order-delivery-date')
+        ?.scrollIntoView({ block: 'start' }),
+    );
+  }
   protected readonly dateMessage = signal<Message | null>(null);
   private dateCommand: { key: string; id: string } | null = null;
   protected async useDate(date: string) {
@@ -1519,7 +1565,11 @@ export class SalesOrderDetail {
               : null,
         },
         assembly: {
-          state: this.assembled() ? 'done' : undefined,
+          state: this.assembled()
+            ? 'done'
+            : this.assemblyAtRisk()
+              ? 'at_risk'
+              : undefined,
           link: this.assemblyStageLink(),
         },
         shipment: {

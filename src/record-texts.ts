@@ -41,7 +41,7 @@ const en: Record<string, string> = {
   'order-purchase-order.issued#detail': '{supplier} · expected {expected_date}',
   'order-purchase-order.confirmed': 'Delivery date confirmed',
   'order-purchase-order.confirmed#detail':
-    '{supplier} · {expected_date} → {delivery_date}',
+    '{supplier} · {expected_date} → {delivery_date}{late_parts?, late: #}',
   'order-purchase-order.cancelled': 'Purchase order cancelled',
   'order-purchase-order.cancelled#detail': '{reason}',
   // Goods receipts (Inventory)
@@ -83,6 +83,11 @@ const en: Record<string, string> = {
   'sales-order.reason.purchase-overdue#short': 'Purchase overdue',
   'sales-order.reason.purchase-overdue#next':
     'Ask the supplier when the goods will arrive.',
+  'sales-order.reason.assembly-after-due':
+    'Assembly order {assembly_order} is ready on {ready_date}, after the delivery date {due_date}: {part} arrives on {supply_date} with {purchase_order}, plus {lead_time_days|# day|# days} of assembly.',
+  'sales-order.reason.assembly-after-due#short': 'Part late',
+  'sales-order.reason.assembly-after-due#next':
+    'Propose {ready_date} as the new delivery date to the customer.',
   'sales-order.reason.late': 'The delivery date {due_date} has passed.',
   'sales-order.reason.late#short': 'Overdue',
   'sales-order.reason.late#next':
@@ -109,6 +114,8 @@ const en: Record<string, string> = {
     'Remind the customer of invoice {invoice}, due on {due_date}.',
   'sales-order.next.await-goods':
     'Wait for {purchase_order}{supplier? from #}, expected on {supply_date}.',
+  'sales-order.next.propose-date':
+    'Propose {ready_date} as the new delivery date to the customer, or ask {supplier?#|the supplier} to deliver {part} earlier.',
   'sales-order.next.ship': 'Ship the order: all parts are there.',
   'sales-order.next.invoice': 'Invoice the shipped goods.',
   'sales-order.next.await-payment': "Wait for the customer's payment.",
@@ -171,7 +178,7 @@ const de: Record<string, string> = {
   'order-purchase-order.issued#detail': '{supplier} · erwartet {expected_date}',
   'order-purchase-order.confirmed': 'Liefertermin bestätigt',
   'order-purchase-order.confirmed#detail':
-    '{supplier} · {expected_date} → {delivery_date}',
+    '{supplier} · {expected_date} → {delivery_date}{late_parts?, verspätet: #}',
   'order-purchase-order.cancelled': 'Bestellung storniert',
   'order-purchase-order.cancelled#detail': '{reason}',
   'goods-receipt.received':
@@ -209,6 +216,11 @@ const de: Record<string, string> = {
   'sales-order.reason.purchase-overdue#short': 'Bestellung überfällig',
   'sales-order.reason.purchase-overdue#next':
     'Beim Lieferanten nachfragen, wann die Ware kommt.',
+  'sales-order.reason.assembly-after-due':
+    'Montageauftrag {assembly_order} ist erst am {ready_date} fertig, nach dem Liefertermin {due_date}: {part} kommt am {supply_date} mit {purchase_order}, dazu {lead_time_days|# Tag|# Tage} Montage.',
+  'sales-order.reason.assembly-after-due#short': 'Teil verspätet',
+  'sales-order.reason.assembly-after-due#next':
+    'Dem Kunden den {ready_date} als neuen Liefertermin vorschlagen.',
   'sales-order.reason.late': 'Der Liefertermin {due_date} ist überschritten.',
   'sales-order.reason.late#short': 'Termin überschritten',
   'sales-order.reason.late#next':
@@ -234,6 +246,8 @@ const de: Record<string, string> = {
     'Kunden an Rechnung {invoice} erinnern, fällig am {due_date}.',
   'sales-order.next.await-goods':
     'Auf {purchase_order}{supplier? von #} warten, erwartet am {supply_date}.',
+  'sales-order.next.propose-date':
+    'Dem Kunden den {ready_date} als neuen Liefertermin vorschlagen oder {supplier?#|den Lieferanten} bitten, {part} früher zu liefern.',
   'sales-order.next.ship': 'Auftrag versenden: alle Teile sind da.',
   'sales-order.next.invoice': 'Rechnung für die versendete Ware stellen.',
   'sales-order.next.await-payment': 'Auf die Zahlung des Kunden warten.',

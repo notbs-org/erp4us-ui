@@ -28,6 +28,7 @@ const unknownText: Record<NonNullable<DeliveryLine['unknown']>, Message> = {
   unknown_article: 'deliveryUnknownArticle',
   no_lead_time: 'deliveryNoLeadTime',
   supplier_unavailable: 'deliverySupplierUnavailable',
+  component_undated: 'deliveryComponentUndated',
 };
 
 export type DeliveryQuestion =
@@ -258,6 +259,20 @@ export class DeliveryDateProposal {
           .replace('{supplier}', source.supplier)
           .replace('{days}', String(source.leadTimeDays))
           .replace('{date}', format.date(source.date));
+      case 'assembly':
+        return t(
+          source.number
+            ? source.basis === 'confirmed'
+              ? 'deliveryFromAssemblyConfirmed'
+              : 'deliveryFromAssemblyExpected'
+            : 'deliveryFromAssembly',
+        )
+          .replace('{quantity}', pieces)
+          .replace('{date}', format.date(source.date))
+          .replace('{part}', source.part)
+          .replace('{order}', source.number ?? '')
+          .replace('{parts}', format.date(source.partsDate))
+          .replace('{days}', String(source.leadTimeDays));
     }
   }
 }

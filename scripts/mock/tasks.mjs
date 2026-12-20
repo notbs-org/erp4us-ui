@@ -28,7 +28,16 @@ function derive({ board, mails, invoices }) {
     const detail = reason
       ? { key: reason.key, params: reason.params, text: reason.text }
       : undefined;
-    const common = { due: card.due, ...(detail ? { detail } : {}) };
+    // The evidence, as Registry passes it on: the reason's record, then the
+    // further records it names (a late part: purchase and assembly order).
+    const refs = reason
+      ? [...(reason.record ? [reason.record] : []), ...(reason.refs ?? [])]
+      : [];
+    const common = {
+      due: card.due,
+      ...(detail ? { detail } : {}),
+      ...(refs.length ? { refs } : {}),
+    };
     if (card.stage === 'received')
       items.push(
         item(

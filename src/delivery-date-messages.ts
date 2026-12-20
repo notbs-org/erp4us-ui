@@ -17,12 +17,19 @@ export const deliveryDateEn = {
   deliveryUnknownArticle: 'Unknown article',
   deliveryNoLeadTime: 'No lead time from a preferred supplier',
   deliverySupplierUnavailable: 'The preferred supplier is no longer a supplier',
+  deliveryComponentUndated: 'A component of its assembly order has no date',
   deliveryFromReserved: '{quantity} already reserved',
   deliveryFromStock: '{quantity} from stock',
   deliveryFromPoConfirmed: '{quantity} on {order}, confirmed for {date}',
   deliveryFromPoExpected: '{quantity} on {order}, expected {date}',
   deliveryFromNewPurchase:
     '{quantity} by new purchase from {supplier}, {days} days lead time ({date})',
+  deliveryFromAssembly:
+    '{quantity} assembled by {date}: {part} is there on {parts}, plus {days} days of assembly',
+  deliveryFromAssemblyConfirmed:
+    '{quantity} assembled by {date}: {part} confirmed on {order} for {parts}, plus {days} days of assembly',
+  deliveryFromAssemblyExpected:
+    '{quantity} assembled by {date}: {part} expected on {order} for {parts}, plus {days} days of assembly',
   deliveryPoDraft: 'a purchase order draft',
   deliveryDenied:
     'You cannot see stock and purchasing in this company, so no date can be proposed.',
@@ -55,12 +62,19 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliveryNoLeadTime: 'Keine Lieferzeit eines bevorzugten Lieferanten',
   deliverySupplierUnavailable:
     'Der bevorzugte Lieferant ist kein Lieferant mehr',
+  deliveryComponentUndated: 'Ein Teil des Montageauftrags hat keinen Termin',
   deliveryFromReserved: '{quantity} bereits reserviert',
   deliveryFromStock: '{quantity} aus dem Bestand',
   deliveryFromPoConfirmed: '{quantity} auf {order}, bestätigt für {date}',
   deliveryFromPoExpected: '{quantity} auf {order}, erwartet {date}',
   deliveryFromNewPurchase:
     '{quantity} per Neubestellung bei {supplier}, {days} Tage Lieferzeit ({date})',
+  deliveryFromAssembly:
+    '{quantity} montiert bis {date}: {part} ist am {parts} da, plus {days} Tage Montage',
+  deliveryFromAssemblyConfirmed:
+    '{quantity} montiert bis {date}: {part} auf {order} bestätigt für {parts}, plus {days} Tage Montage',
+  deliveryFromAssemblyExpected:
+    '{quantity} montiert bis {date}: {part} auf {order} erwartet für {parts}, plus {days} Tage Montage',
   deliveryPoDraft: 'einem Bestellentwurf',
   deliveryDenied:
     'Du siehst in dieser Firma Bestand und Einkauf nicht, daher kann kein Termin vorgeschlagen werden.',

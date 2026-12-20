@@ -80,6 +80,9 @@ export interface Stage {
 export interface StageReason extends OwnerText {
   readonly severity: StageSeverity;
   readonly record?: RecordRef;
+  /** Further records the reason names, e.g. the assembly order a late part
+   * holds up. */
+  readonly refs?: readonly RecordRef[];
 }
 
 /** What to do next, as the owner derived it (a hint; nothing is done). */
@@ -297,7 +300,14 @@ export function decodeRecordStage(value: unknown): RecordStage | null {
         ? undefined
         : decodeRecordRef(item['record']);
     if (about === null) return null;
-    return { ...reason, severity: level, ...(about ? { record: about } : {}) };
+    const refs = list(item['refs'] ?? [], decodeRecordRef);
+    if (!refs) return null;
+    return {
+      ...reason,
+      severity: level,
+      ...(about ? { record: about } : {}),
+      ...(refs.length ? { refs } : {}),
+    };
   });
   const progress = value['progress'];
   if (!record || !severity || !reasons) return null;

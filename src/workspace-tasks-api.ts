@@ -34,6 +34,9 @@ export interface WorkTask {
   readonly area: string;
   readonly title: OwnerText;
   readonly detail?: OwnerText;
+  /** The evidence the item names besides its record, e.g. the purchase
+   * order and the assembly order of a late part. */
+  readonly refs: readonly TaskRecord[];
   readonly due?: string;
   readonly severity: TaskSeverity;
   readonly takenOverBy?: { readonly id: string; readonly name?: string };
@@ -86,6 +89,23 @@ function text(value: unknown): OwnerText | null {
   return { key, params: values, text };
 }
 
+function decodeRef(value: unknown): TaskRecord | null {
+  if (
+    !object(value) ||
+    typeof value['kind'] !== 'string' ||
+    typeof value['id'] !== 'string' ||
+    (value['number'] !== undefined && typeof value['number'] !== 'string')
+  )
+    return null;
+  return {
+    kind: value['kind'],
+    id: value['id'],
+    ...(typeof value['number'] === 'string' && value['number']
+      ? { number: value['number'] }
+      : {}),
+  };
+}
+
 function decodeTask(value: unknown): WorkTask | null {
   if (!object(value)) return null;
   const { id, kind, record, area, title, detail, due, severity, shared } =
@@ -110,7 +130,11 @@ function decodeTask(value: unknown): WorkTask | null {
     return null;
   const heading = text(title);
   const line = detail === undefined ? undefined : text(detail);
-  if (!heading || line === null) return null;
+  const refs = Array.isArray(value['refs'] ?? [])
+    ? ((value['refs'] ?? []) as unknown[]).map(decodeRef)
+    : null;
+  if (!heading || line === null || !refs || refs.some((ref) => !ref))
+    return null;
   return {
     id,
     kind,
@@ -124,6 +148,7 @@ function decodeTask(value: unknown): WorkTask | null {
     area,
     title: heading,
     ...(line ? { detail: line } : {}),
+    refs: refs as TaskRecord[],
     ...(due ? { due } : {}),
     severity,
     ...(taken

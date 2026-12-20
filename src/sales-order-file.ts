@@ -358,7 +358,9 @@ export class SalesOrderFile {
               state:
                 stage.item.severity === 'blocked'
                   ? ('blocked' as const)
-                  : ('current' as const),
+                  : stage.item.severity === 'at_risk'
+                    ? ('at_risk' as const)
+                    : ('current' as const),
             }
           : {}),
     }));

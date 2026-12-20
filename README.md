@@ -27,6 +27,12 @@ Ask `Check supplier confirmation for PO-00000802` in the central search.
 Compare the date, quantity and unit price. **Discard** leaves the order as it
 was. **Confirm** updates it and refreshes both counts.
 
+In `late-supplier`, the supplier confirmed the motor for SO-00000012's assembly
+two days late. **Today** shows the order once, with the purchase order and the
+assembly order as evidence. **Liefertermin vorschlagen** opens the order with the
+later date; **Diesen Termin übernehmen** sets it and the exception is gone. Ask
+`Können wir Auftrag 12 am Freitag liefern?` in the central search.
+
 In `stock-runs`, open **Warehouses** and select `WORKSHOP`. In the layout,
 edit `CELL-01` to change or clear the capacity. An empty limit means no limit
 was set. Usage requires permission to read the stock directory.

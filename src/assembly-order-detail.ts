@@ -28,7 +28,11 @@ import {
   type AssemblyOrder,
   type AssemblyStock,
 } from './assembly-order-api';
+import { deliveryDateGrants } from './delivery-date-api';
 import { DocumentTitle } from './document-title';
+import { evidenceLink, OrderRisk } from './order-risk';
+import type { RecordStage } from './record-file-api';
+import { salesOrderChangeGrant } from './sales-order-command-api';
 import type { Message } from './messages';
 import type { OwnerRead } from './owner-client';
 import { partnerRead, partnersRoute } from './partner-api';
@@ -79,6 +83,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
     HlmDialogImports,
     HlmInputImports,
     HlmLabelImports,
+    OrderRisk,
     PageHeading,
     ProcessStrip,
     ReactiveFormsModule,
@@ -120,6 +125,36 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
     }
     @if (order(); as saved) {
       <div class="grid min-w-0 gap-(--section-gap)">
+        <erp-order-risk
+          [orderId]="saved.salesOrderId"
+          [assemblyOrderId]="saved.id"
+          (found)="stageItem.set($event)"
+        >
+          @if (canProposeDate()) {
+            <a
+              hlmBtn
+              class="no-underline"
+              [routerLink]="[salesOrdersRoute, saved.salesOrderId]"
+              [queryParams]="scopeQuery()"
+              fragment="sales-order-delivery-date"
+            >
+              <erp-action-icon action="deliveryDate" />
+              {{ t()('orderRiskPropose') }}
+            </a>
+          }
+          @if (latePurchase(); as purchase) {
+            <a
+              hlmBtn
+              variant="outline"
+              class="no-underline"
+              [routerLink]="purchase.route"
+              [queryParams]="purchase.queryParams"
+            >
+              <erp-action-icon action="open" />
+              {{ t()('orderRiskOpenPurchase') }}
+            </a>
+          }
+        </erp-order-risk>
         <section
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
           aria-labelledby="assembly-order-facts"
@@ -387,6 +422,36 @@ export class AssemblyOrderDetail {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
+  /** The order's card as Sales reports it, with the reason naming this
+   * assembly order when a late part holds it up. */
+  protected readonly stageItem = signal<RecordStage | null>(null);
+  private readonly riskReason = computed(() => {
+    const id = this.order()?.id.toLowerCase();
+    return (
+      this.stageItem()?.reasons.find(
+        (reason) =>
+          reason.severity !== 'ok' &&
+          reason.refs?.some(
+            (ref) =>
+              ref.kind === 'assembly-order' && ref.id.toLowerCase() === id,
+          ),
+      ) ?? null
+    );
+  });
+  protected readonly latePurchase = computed(() => {
+    const about = this.riskReason()?.record;
+    return about?.kind === 'order-purchase-order'
+      ? evidenceLink(about, this.scopeQuery())
+      : null;
+  });
+  protected readonly canProposeDate = computed(() => {
+    const permissions = this.api.grant()?.permissions ?? [];
+    return (
+      !!this.riskReason() &&
+      permissions.includes(salesOrderChangeGrant) &&
+      deliveryDateGrants.every((grant) => permissions.includes(grant))
+    );
+  });
   protected readonly canReadPartner = computed(
     () => this.api.grant()?.permissions.includes(partnerRead) ?? false,
   );
@@ -439,7 +504,12 @@ export class AssemblyOrderDetail {
               : null,
         },
         assembly: {
-          state: order?.state === 'completed' ? 'done' : 'current',
+          state:
+            order?.state === 'completed'
+              ? 'done'
+              : this.riskReason()
+                ? 'at_risk'
+                : 'current',
         },
       },
       'assembly',

@@ -19,7 +19,8 @@ import { ProcessMarker } from './process-marker';
 
 // Owner-reported progress of one stage for this record. Absent means the page
 // has no owner evidence; a visit never marks a stage as done.
-export type StageState = 'done' | 'current' | 'blocked' | 'unavailable';
+export type StageState =
+  'done' | 'current' | 'at_risk' | 'blocked' | 'unavailable';
 
 export interface ProcessStage {
   readonly id: string;
@@ -44,6 +45,7 @@ let strips = 0;
 const stateText: Record<StageState, Message> = {
   done: 'processStageDone',
   current: 'processStageCurrent',
+  at_risk: 'processStageAtRisk',
   blocked: 'processStageBlocked',
   unavailable: 'processStageUnavailable',
 };
