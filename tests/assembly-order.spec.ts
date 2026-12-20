@@ -236,13 +236,13 @@ test('fixture: an order of trading goods shows nothing of assembly', async ({
   ).toHaveCount(0);
 });
 
-test('fixture: the company profile switches own assembly on with one click', async ({
+test('fixture: Administration → Companies switches own assembly on with one click', async ({
   page,
   baseURL,
 }) => {
   const { writes } = await serve(page, baseURL, {
     assembly: false,
-    more: ['master-data.company-profile.read', 'manufacturing.plan.read'],
+    more: ['manufacturing.plan.read'],
   });
   const sidebar = page
     .getByRole('navigation', { name: 'Modules' })
@@ -254,7 +254,16 @@ test('fixture: the company profile switches own assembly on with one click', asy
     }),
   ).toBeVisible();
   await expect(sidebar).toHaveCount(0);
-  await visit(page, `/administration/company?${query}`);
+  // The company's settings: reached from the sidebar without a directory grant.
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Administration', exact: true })
+    .click();
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Companies', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/administration\/companies/);
   const setting = page.getByRole('region', { name: 'Own assembly' });
   const box = setting.getByRole('checkbox', {
     name: 'We assemble articles to order from their bills of materials',

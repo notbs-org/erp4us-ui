@@ -13,6 +13,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
+import { AssemblySettingCard } from './assembly-setting';
 import { AdminDatabases, AdminNats } from './admin-data';
 import { AdminServices } from './admin-services';
 import { ADMINISTRATION_DETAILS_STYLE } from './administration-format';
@@ -83,14 +84,16 @@ export class AdministrationRolesPage {
   readonly crumbs = crumbs;
 }
 
+// Companies: the selected company's settings first, then the directory.
 @Component({
-  imports: [AdministrationOrganizations, PageHeading],
+  imports: [AdministrationOrganizations, AssemblySettingCard, PageHeading],
   template: `
     <erp-page-heading
       [title]="t()('adminOrganizations')"
       [description]="t()('adminCompaniesIntro')"
       [crumbs]="crumbs"
     />
+    <erp-assembly-setting class="block empty:hidden" />
     <erp-administration-organizations />
   `,
   styles: `

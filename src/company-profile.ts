@@ -17,7 +17,6 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { startWith } from 'rxjs';
 import { ArticleApi } from './article-api';
-import { AssemblySettingCard } from './assembly-setting';
 import {
   accent,
   bic,
@@ -145,7 +144,6 @@ const countryCodes: readonly string[] = [
   host: { class: 'block @container' },
   imports: [
     ActionIcon,
-    AssemblySettingCard,
     Feedback,
     HlmButtonImports,
     HlmInputImports,
@@ -160,7 +158,6 @@ const countryCodes: readonly string[] = [
       [title]="t()('adminLetterhead')"
       [description]="t()('companyProfileIntro')"
     />
-    <erp-assembly-setting class="mb-6 block empty:hidden" />
     @let state = loaded();
     @switch (state.kind) {
       @case ('loading') {

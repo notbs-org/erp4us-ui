@@ -34,7 +34,7 @@ later date; **Diesen Termin übernehmen** sets it and the exception is gone. Ask
 `Können wir Auftrag 12 am Freitag liefern?` in the central search.
 
 `trading` is the same order in a company that has not switched own assembly on:
-nothing of assembly shows. Switch it on under **Administration → Company**.
+nothing of assembly shows. Switch it on under **Administration → Companies**.
 
 In `stock-runs`, open **Warehouses** and select `WORKSHOP`. In the layout,
 edit `CELL-01` to change or clear the capacity. An empty limit means no limit

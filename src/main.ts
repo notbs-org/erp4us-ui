@@ -502,7 +502,8 @@ const registration: ShellRegistration = {
               id: 'admin-companies',
               label: 'adminOrganizations',
               route: companiesRoute,
-              permissions: [identityDirectoryGrant],
+              // The company's own settings are here, too.
+              anyPermission: [identityDirectoryGrant, assemblyGrants.settings],
             },
             {
               id: 'company-profile',
@@ -541,6 +542,7 @@ const registration: ShellRegistration = {
         identityDirectoryGrant,
         usersManageGrant,
         companyProfileRead,
+        assemblyGrants.settings,
         mailGrants.read,
         mailGrants.manage,
       ],
