@@ -18,7 +18,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { ArticleApi } from './article-api';
-import { POLL_MS } from './diagnostics-preview-api';
+import { POLL_MS } from './diagnostics-api';
 import { readMetadata } from './installed-release';
 import type { Message } from './messages';
 import { Preferences } from './preferences';

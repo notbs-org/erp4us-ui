@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { systemRoute } from './administration-routes';
 import { ApplicationHealth, checkLabel } from './application-health';
-import { serviceLabel } from './diagnostics-preview-api';
+import { serviceLabel } from './diagnostics-api';
 import { Preferences } from './preferences';
 import { Maintenance } from './maintenance';
 import type { Message } from './messages';

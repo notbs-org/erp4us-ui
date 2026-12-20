@@ -764,7 +764,10 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by article ID, 
   }));
   await catalogFixture(page, (route, query) => {
     queries.push(query.toString());
-    if (query.get('value') !== 'M8')
+    const [criterion] = JSON.parse(query.get('criteria') ?? '[]') as {
+      value?: string;
+    }[];
+    if (criterion?.value !== 'M8')
       return route.fulfill({ json: { items: [] } });
     if (query.has('after'))
       return route.fulfill({ json: { items: [matchingArticle] } });
@@ -819,13 +822,17 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by article ID, 
   await expect(
     page.getByRole('heading', { name: 'Stainless screw', exact: true }),
   ).toBeVisible();
-  const prefix = `limit=25&attribute_id=${thread}&type=text&value=`;
+  const filter = (value: string) =>
+    new URLSearchParams({
+      limit: '25',
+      criteria: JSON.stringify([{ attribute_id: thread, type: 'text', value }]),
+    }).toString();
   expect(queries).toEqual([
-    `${prefix}+m8+`,
-    `${prefix}M8`,
-    `${prefix}M8&after=${uuid(225)}`,
-    `${prefix}M8`,
-    `${prefix}M8&after=${uuid(225)}`,
+    filter(' m8 '),
+    filter('M8'),
+    `${filter('M8')}&after=${uuid(225)}`,
+    filter('M8'),
+    `${filter('M8')}&after=${uuid(225)}`,
   ]);
 });
 
@@ -939,16 +946,15 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
       );
       return route.fulfill({
         json: {
-          items:
-            query.has('attribute_id') || query.has('criteria')
-              ? [matchingArticle]
-              : [
-                  {
-                    ...matchingArticle,
-                    sku: 'THREAD-UNCONFIRMED',
-                    name: 'Unconfirmed thread',
-                  },
-                ],
+          items: query.has('criteria')
+            ? [matchingArticle]
+            : [
+                {
+                  ...matchingArticle,
+                  sku: 'THREAD-UNCONFIRMED',
+                  name: 'Unconfirmed thread',
+                },
+              ],
         },
       });
     },
@@ -1287,9 +1293,12 @@ test('fixture: exact membership is a single scoped filter, distinguishes denial 
     async (route, query) => {
       expect([...query]).toEqual([
         ['limit', '25'],
-        ['attribute_id', treatments],
-        ['type', 'multi_select'],
-        ['value', 'oiled'],
+        [
+          'criteria',
+          JSON.stringify([
+            { attribute_id: treatments, type: 'multi_select', value: 'oiled' },
+          ]),
+        ],
       ]);
       expect(
         route.request().headers()['x-nabs-classification-multi-select'],
@@ -1381,16 +1390,11 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
     | 'missing'
     | 'incompatible'
     | 'unsupported'
-    | 'malformed'
-    | 'legacy-query' = 'old';
-  const queries: URLSearchParams[] = [];
-  await catalogFixture(page, (route, query) => {
-    queries.push(query);
+    | 'malformed' = 'old';
+  await catalogFixture(page, (route) => {
     switch (state) {
       case 'old':
         return route.fulfill({ status: 404, body: '' });
-      case 'legacy-query':
-        return route.fulfill({ status: 400 });
       case 'unsupported':
         return route.fulfill({ status: 406 });
       case 'denied':
@@ -1440,20 +1444,4 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
     'Master Data does not support the requested article catalog filters.',
   );
   await expect(unsupported).toBeVisible();
-  await page.getByRole('button', { name: 'Add filter' }).press('Enter');
-  const second = page.getByRole('group', { name: 'Filter 2' });
-  await second.getByLabel('Attribute filter').selectOption(thread);
-  await second.getByLabel('Exact value').fill('M8');
-  state = 'legacy-query';
-  const beforeUnsupported = queries.length;
-  await find.press('Enter');
-  await expect(unsupported).toBeVisible();
-  await expect(page.getByText('Matching all of these filters:')).toBeVisible();
-  await expect(page.getByRole('link', { name: /NM-SCREW/ })).toHaveCount(0);
-  await expect(
-    page.getByText('No articles match this page and filter.'),
-  ).toHaveCount(0);
-  expect(
-    queries.slice(beforeUnsupported).map((query) => query.has('criteria')),
-  ).toEqual([true]);
 });

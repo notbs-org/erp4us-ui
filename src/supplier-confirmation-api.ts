@@ -251,13 +251,13 @@ export function boundedConfirmationExcerpt(text: string): boolean {
   );
 }
 
-const ordersPath = (version: 'v1' | 'v2', plan: string) =>
-  `/${version}/procurement/proposals/by-plan/${plan}/purchase-orders`;
+const ordersPath = (plan: string) =>
+  `/v1/procurement/proposals/by-plan/${plan}/purchase-orders`;
 type LineReference = Pick<IssuedLine, 'purchase_order_id' | 'purchase_line_id'>;
 const purchaseLinePath = (line: LineReference) =>
   `/${line.purchase_order_id}/lines/${line.purchase_line_id}`;
 export const confirmationPath = (plan: string, line: IssuedLine) =>
-  `${ordersPath('v1', plan)}${purchaseLinePath(line)}/supplier-confirmation`;
+  `${ordersPath(plan)}${purchaseLinePath(line)}/supplier-confirmation`;
 
 async function request(
   path: string,
@@ -291,7 +291,7 @@ export async function previewSupplierConfirmation(
   signal: AbortSignal,
 ): Promise<ConfirmationPreview> {
   const body = await request(
-    `${ordersPath('v2', plan)}/confirmation-preview`,
+    `${ordersPath(plan)}/confirmation-preview`,
     headers,
     signal,
     { text },
@@ -431,7 +431,7 @@ export async function readSupplierConfirmation(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<ConfirmationState> {
-  const path = `${ordersPath('v2', plan)}${purchaseLinePath(line)}/supplier-confirmation`;
+  const path = `${ordersPath(plan)}${purchaseLinePath(line)}/supplier-confirmation`;
   return confirmationState(await request(path, headers, signal));
 }
 
@@ -601,7 +601,7 @@ export async function readDeliveryReliability(
     !receiptId(line.purchase_line_id)
   )
     return { kind: 'invalid' };
-  const commitmentPath = `${ordersPath('v2', plan)}${purchaseLinePath(line)}/delivery-reliability`;
+  const commitmentPath = `${ordersPath(plan)}${purchaseLinePath(line)}/delivery-reliability`;
   const path =
     access.mode === 'joined'
       ? `${commitmentPath}/receipt-timing`

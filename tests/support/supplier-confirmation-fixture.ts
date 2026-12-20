@@ -14,9 +14,9 @@ export const read = 'procurement.purchase-order.read';
 export const write = 'procurement.purchase-order.confirmation.write';
 const orders = `/procurement/proposals/by-plan/${plan}/purchase-orders`;
 export const confirmationPreview = `${orders}/confirmation-preview`;
-export const previewPath = `**/v2${confirmationPreview}`;
+export const previewPath = `**/v1${confirmationPreview}`;
 export const confirmationLine = `${orders}/${order}/lines/${line}/supplier-confirmation`;
-export const confirmationPath = new RegExp(`/v[12]${confirmationLine}$`);
+export const confirmationPath = new RegExp(`/v1${confirmationLine}$`);
 export const date = '2027-03-17';
 export const requested = {
   date: '2027-03-12',
@@ -33,17 +33,6 @@ export async function signIn(
   directPath?: string,
   credential = 'synthetic-confirmation-buyer',
 ) {
-  await page.route(`**/v1${confirmationPreview}`, () => {
-    throw new Error('Review must use the Procurement v2 preview');
-  });
-  page.on('request', (request) => {
-    if (confirmationPath.test(request.url())) {
-      const version = request.method() === 'GET' ? 'v2' : 'v1';
-      expect(new URL(request.url()).pathname).toBe(
-        `/${version}${confirmationLine}`,
-      );
-    }
-  });
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {

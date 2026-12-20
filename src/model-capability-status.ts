@@ -2,7 +2,7 @@ import { ActionIcon } from './action-icon';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ArticleApi } from './article-api';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { MODEL_HEALTH_PATH, readPreview } from './diagnostics-preview-api';
+import { readModelHealth } from './diagnostics-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 
@@ -149,8 +149,7 @@ export class ModelCapabilityStatus {
     )
       return;
     this.result.set({ kind: 'loading' });
-    const reply = await readPreview(
-      MODEL_HEALTH_PATH,
+    const reply = await readModelHealth(
       this.api.bearerHeaders(),
       this.requestSignal,
     );

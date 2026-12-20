@@ -12,7 +12,7 @@ import {
   observedTime,
 } from './administration-format';
 import { ArticleApi } from './article-api';
-import { POLL_MS } from './diagnostics-preview-api';
+import { POLL_MS } from './diagnostics-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import {

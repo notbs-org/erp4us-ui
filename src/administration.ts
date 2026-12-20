@@ -28,11 +28,8 @@ import {
   ApplicationChecks,
 } from './administration-overview';
 import { ArticleApi } from './article-api';
-import { DiagnosticLogs } from './diagnostic-logs';
 import { DiagnosticLogsV2 } from './diagnostic-logs-v2';
-import type { LogService } from './diagnostics-preview-api';
 import { Preferences } from './preferences';
-import { RuntimeObservation } from './runtime-diagnostics';
 import { administrationRoute } from './administration-routes';
 import { type Crumb, PageHeading } from './ui';
 
@@ -122,13 +119,11 @@ export class AdministrationCompaniesPage {
     AdministrationMessaging,
     AdministrationOverview,
     ApplicationChecks,
-    DiagnosticLogs,
     DiagnosticLogsV2,
     PageHeading,
     ReleaseUpdate,
     MaintenanceControl,
   ],
-  providers: [RuntimeObservation],
   template: `
     <erp-page-heading
       [title]="t()('adminSystem')"
@@ -212,7 +207,6 @@ export class AdministrationCompaniesPage {
             </h2>
             @if (api.canReadLogs()) {
               <erp-diagnostic-logs-v2 />
-              <erp-diagnostic-logs />
             }
             @if (api.canReadHealth()) {
               <erp-application-checks />
@@ -290,7 +284,7 @@ export class AdministrationSystem {
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment, {
     requireSync: true,
   });
-  private readonly logs = viewChild(DiagnosticLogs);
+  private readonly logs = viewChild(DiagnosticLogsV2);
   // A new request object per navigation; scope changes must not move focus.
   private readonly focusRequest = linkedSignal(() => ({
     target: this.fragment(),
@@ -347,7 +341,7 @@ export class AdministrationSystem {
     this.focusRequest.set({ target });
   }
 
-  openLogs(source: LogService) {
+  openLogs(source: string) {
     this.technicalOpen.set(true);
     this.logs()?.show(source);
   }

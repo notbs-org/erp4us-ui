@@ -33,7 +33,6 @@ const [
 const reservation = `/v1/inventory/reservations/${order}/${line}`;
 const proposalPath = `/v1/procurement/proposals/by-plan/${plan}`;
 const termsPath = `${proposalPath}/terms`;
-const reviewedTermsPath = termsPath.replace('/v1/', '/v2/');
 const selectionPath = `${termsPath}/configured-quote`;
 const discoveryPath = `${proposalPath}/configured-quote-drafts`;
 const purchasePath = `${proposalPath}/purchase-orders`;
@@ -208,7 +207,6 @@ async function fixture(page: Page, plannedQuotes = false) {
     if (
       path.startsWith('/v1/inventory/') ||
       path.startsWith('/v1/procurement/') ||
-      path.startsWith('/v2/procurement/') ||
       path === '/v1/partners'
     ) {
       expect(requestTenant).toBe(tenant);
@@ -290,10 +288,7 @@ async function fixture(page: Page, plannedQuotes = false) {
           lines: draftLines,
         },
       });
-    if (path === reviewedTermsPath) return state.getTerms(route);
-    if (path === termsPath) {
-      return route.fulfill(state.termsDown ? { status: 503 } : { json: terms });
-    }
+    if (path === termsPath) return state.getTerms(route);
     if (path === `${proposalPath}/approval`) {
       return route.fulfill(
         state.approvalsDown ? { status: 503 } : { json: state.approvals },
@@ -902,7 +897,7 @@ test('a reader opens the exact issued line without supplying confirmation eviden
   api.state.batch = batch;
   await signInOnReservation(page, 'reader');
   const confirmationRequests: string[] = [];
-  await page.route('**/v2/procurement/**', (route) => {
+  await page.route(`**${proposalPath}/purchase-orders/*/lines/**`, (route) => {
     confirmationRequests.push(route.request().method());
     return route.fulfill({ status: 404 });
   });

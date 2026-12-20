@@ -716,7 +716,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         ? send(response, result.status, result.json)
         : unsupported();
     }
-    if (path.startsWith('/v1/admin/') || path === '/v2/admin/diagnostic-logs') {
+    if (path.startsWith('/v1/admin/')) {
       if (path.endsWith('/diagnostic-logs') && scenario.mode === 'denied')
         return reject(403, 'simulation_denied');
       const handled = await simulateAdministration(

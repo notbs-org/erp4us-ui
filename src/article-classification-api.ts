@@ -701,7 +701,6 @@ async function read<T>(
     | 'localized'
     | 'discovery'
     | 'article-page'
-    | 'criteria-page'
     | 'search-page'
     | 'facets' = 'record',
   body?: object,
@@ -721,13 +720,11 @@ async function read<T>(
       return { kind: 'denied' };
     if (
       response.status === 406 ||
-      (kind === 'criteria-page' && response.status === 400) ||
       (kind === 'search-page' && response.status === 405)
     )
       return { kind: 'unsupported' };
     if (
       (kind === 'article-page' ||
-        kind === 'criteria-page' ||
         kind === 'search-page' ||
         kind === 'facets') &&
       response.status === 422
@@ -827,17 +824,10 @@ export function listClassifiedArticles(
   pageSize = 25,
 ): Promise<ClassificationRead<ClassifiedArticlePage>> {
   const query = new URLSearchParams({ limit: String(pageSize) });
-  const [filter] = filters;
   const membership = filters.some(({ type }) => type === 'multi_select');
   if (membership && filters.length !== 1)
     return Promise.resolve({ kind: 'incompatible' });
-  if (
-    filter &&
-    (filters.length > 1 ||
-      (filter.type !== 'text' &&
-        filter.type !== 'enum' &&
-        filter.type !== 'multi_select'))
-  ) {
+  if (filters.length)
     query.set(
       'criteria',
       JSON.stringify(
@@ -847,11 +837,6 @@ export function listClassifiedArticles(
         })),
       ),
     );
-  } else if (filter) {
-    query.set('attribute_id', filter.attributeId);
-    query.set('type', filter.type);
-    query.set('value', filter.value);
-  }
   if (after) query.set('after', after);
   return read(
     `${ownerPath}/classes/${id}/revisions/${revision}/articles?${query}`,
@@ -862,7 +847,7 @@ export function listClassifiedArticles(
     },
     signal,
     (value) => decodePage(value, after, pageSize, decodeClassifiedArticle),
-    query.has('criteria') ? 'criteria-page' : 'article-page',
+    'article-page',
   );
 }
 

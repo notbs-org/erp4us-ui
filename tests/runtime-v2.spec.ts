@@ -71,11 +71,6 @@ async function open(
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
   );
-  await page.route('**/v2/admin/runtime', (route) => {
-    reads++;
-    expect(route.request().headers()['x-nabs-tenant']).toBeUndefined();
-    return runtime(route);
-  });
   await page.route('**/v1/**', (route) =>
     new URL(route.request().url()).pathname === '/v1/session'
       ? route.fulfill({
@@ -93,6 +88,12 @@ async function open(
         })
       : route.fulfill({ status: 403 }),
   );
+  // Registered last, so it takes precedence over the catch-all above.
+  await page.route('**/v1/admin/runtime', (route) => {
+    reads++;
+    expect(route.request().headers()['x-nabs-tenant']).toBeUndefined();
+    return runtime(route);
+  });
   await page.goto('/administration#services');
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-operator');

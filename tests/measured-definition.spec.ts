@@ -26,7 +26,7 @@ const definition = {
     pin('NM-FINES', null, 'stockable_residue', 3, '0.5'),
   ],
 };
-const path = '/v2/manufacturing/measured-definitions/NM-GRANULATE/R1';
+const path = '/v1/manufacturing/measured-definitions/NM-GRANULATE/R1';
 
 async function open(
   page: Page,
@@ -40,7 +40,7 @@ async function open(
     baseURL,
     ['manufacturing.plan.read', ...permissions],
     (route, url) => {
-      if (url.pathname.startsWith('/v2/manufacturing/'))
+      if (url.pathname.startsWith('/v1/manufacturing/measured-'))
         return respond(route, url);
       const handled = other?.(route, url);
       if (handled) return handled;
@@ -287,7 +287,7 @@ test('fixture: a measured run records exact actuals once and reads back by run I
       if (method === 'GET' && url.pathname === path)
         return route.fulfill({ json: definition });
       const runPath =
-        /^\/v2\/manufacturing\/measured-runs\/([^/]+)\/completion$/.exec(
+        /^\/v1\/manufacturing\/measured-runs\/([^/]+)\/completion$/.exec(
           url.pathname,
         );
       if (runPath && method === 'POST') {
@@ -444,7 +444,7 @@ test('fixture: a recorded run is posted to stock only on request and shows exact
     ],
     unexplained_variance: { value: '4.5', unit: 'KG' },
   });
-  const postingPath = `/v2/inventory/measured-runs/${runId}/posting`;
+  const postingPath = `/v1/inventory/measured-runs/${runId}/posting`;
   const posts: string[] = [];
   let posted = false;
   const { panel } = await openWithWarehouses(
@@ -487,7 +487,7 @@ test('fixture: a recorded run is posted to stock only on request and shows exact
         })
       : route.fulfill({ status: 404 });
   });
-  await page.route('**/v2/inventory/warehouses/*/exact-stock?*', (route) => {
+  await page.route('**/v1/inventory/warehouses/*/exact-stock?*', (route) => {
     const sku = new URL(route.request().url()).searchParams.get('sku');
     if (sku === 'NM-FINES' && !posted) return route.fulfill({ status: 404 });
     const increment = definition.materials.find(

@@ -431,6 +431,12 @@ export class DiagnosticLogsV2 {
     inject(DestroyRef).onDestroy(() => this.reset());
   }
 
+  /** Opens the newest events of one service, e.g. from the service list. */
+  show(service: string) {
+    this.service.setValue(service);
+    this.read();
+  }
+
   protected read() {
     this.service.markAsTouched();
     const id = this.service.value.trim();

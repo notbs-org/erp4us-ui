@@ -55,15 +55,6 @@ async function open(
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
   );
-  await page.route(
-    (url) => url.pathname === '/v2/admin/diagnostic-logs',
-    (route) => {
-      const query = new URL(route.request().url()).searchParams;
-      queries.push(query);
-      expect(route.request().headers()['x-nabs-tenant']).toBeUndefined();
-      return logs(route, query);
-    },
-  );
   await page.route('**/v1/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/v1/admin/services')
@@ -95,6 +86,16 @@ async function open(
       });
     return route.fulfill({ status: 403 });
   });
+  // Registered last, so it takes precedence over the catch-all above.
+  await page.route(
+    (url) => url.pathname === '/v1/admin/diagnostic-logs',
+    (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      queries.push(query);
+      expect(route.request().headers()['x-nabs-tenant']).toBeUndefined();
+      return logs(route, query);
+    },
+  );
   await page.goto('/administration#logs');
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-operator');

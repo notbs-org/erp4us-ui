@@ -225,7 +225,7 @@ export async function readLogsV2(
   const query = new URLSearchParams({ service, limit: String(logsV2Limit) });
   if (cursor) query.set('cursor', cursor);
   try {
-    const response = await fetch(`/v2/admin/diagnostic-logs?${query}`, {
+    const response = await fetch(`/v1/admin/diagnostic-logs?${query}`, {
       headers,
       signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
       cache: 'no-store',

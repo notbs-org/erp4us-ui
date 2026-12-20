@@ -593,7 +593,7 @@ export class ProcurementTermsPanel {
       if (!pending.acknowledged) {
         const response = await this.request(
           access,
-          this.path(draft.plan_id, 'v1'),
+          this.path(draft.plan_id),
           pending.body,
         );
         if (!this.isCurrent(access)) return;
@@ -608,10 +608,10 @@ export class ProcurementTermsPanel {
         pending = { ...pending, acknowledged: true };
         this.pending.set(pending);
       }
-      // The v1 acknowledgement cannot establish requested dates or their source.
+      // The save acknowledgement does not carry requested dates or their source.
       const response = await this.request(
         access,
-        `${this.path(draft.plan_id, 'v2')}?expected_revision=${pending.revision}`,
+        `${this.path(draft.plan_id)}?expected_revision=${pending.revision}`,
       );
       if (!this.isCurrent(access) || this.stopForStatus(response.status))
         return;
@@ -653,8 +653,8 @@ export class ProcurementTermsPanel {
     );
   }
 
-  private path(plan: string, version: 'v1' | 'v2') {
-    return `/${version}/procurement/proposals/by-plan/${plan}/terms`;
+  private path(plan: string) {
+    return `/v1/procurement/proposals/by-plan/${plan}/terms`;
   }
   private request(access: Access, path: string, body?: string) {
     return fetch(path, {
@@ -697,22 +697,12 @@ export class ProcurementTermsPanel {
     try {
       const response = await this.request(
         access,
-        this.path(access.draft.plan_id, 'v2'),
+        this.path(access.draft.plan_id),
       );
       if (!this.isCurrent(access) || this.stopForStatus(response.status))
         return;
-      if (response.status === 404) {
-        // A missing v2 route can also return 404. Permit initial supplier/price
-        // entry only when the legacy owner read also reports no saved terms.
-        const legacy = await this.request(
-          access,
-          this.path(access.draft.plan_id, 'v1'),
-        );
-        if (!this.isCurrent(access) || this.stopForStatus(legacy.status))
-          return;
-        if (legacy.status !== 404)
-          throw new Error('Verified terms unavailable');
-      } else {
+      // 404: no saved terms yet; the buyer enters the first supplier and price.
+      if (response.status !== 404) {
         const stored = await readVerifiedTerms(response, access.draft);
         if (!this.isCurrent(access)) return;
         this.setStored(stored);

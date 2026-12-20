@@ -77,7 +77,7 @@ const purchaseEvidence = {
   outstanding_pieces: null,
   lines: [issuedLine],
 };
-const lineDatesPath = `/v2/procurement/proposals/by-plan/${plan}/purchase-orders/${issuedLine.purchase_order_id}/lines/${issuedLine.purchase_line_id}/supplier-confirmation`;
+const lineDatesPath = `/v1/procurement/proposals/by-plan/${plan}/purchase-orders/${issuedLine.purchase_order_id}/lines/${issuedLine.purchase_line_id}/supplier-confirmation`;
 const lineDates = {
   revision: issuedLine.delivery.confirmation_revision,
   confirmed_delivery_date: issuedLine.delivery.confirmed_delivery_date,
@@ -685,14 +685,17 @@ test('fixture: keyboard reads delivery dates for only the linked line and opens 
       nonReads.push(request.method());
   });
   const reads: string[] = [];
-  await page.route('**/v2/procurement/**', (route) => {
-    const request = route.request();
-    reads.push(new URL(request.url()).pathname);
-    expect(request.method()).toBe('GET');
-    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
-    expect(request.headers()['x-nabs-organization']).toBe(organization);
-    return route.fulfill({ json: lineDates });
-  });
+  await page.route(
+    '**/v1/procurement/proposals/by-plan/*/purchase-orders/*/lines/**',
+    (route) => {
+      const request = route.request();
+      reads.push(new URL(request.url()).pathname);
+      expect(request.method()).toBe('GET');
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-organization']).toBe(organization);
+      return route.fulfill({ json: lineDates });
+    },
+  );
   await signIn(page, true);
   await openShortages(page);
   await page.getByRole('button', { name: purchaseButton }).press('Enter');
@@ -791,15 +794,18 @@ test('fixture: line-date failures clear dates, and a same-SKU ad hoc line is nev
     { json: { ...lineDates, requested_delivery: null } },
   ];
   let reads = 0;
-  await page.route('**/v2/procurement/**', (route) => {
-    expect(new URL(route.request().url()).pathname).toBe(lineDatesPath);
-    expect(route.request().method()).toBe('GET');
-    return route.fulfill(responses[reads++]);
-  });
+  await page.route(
+    '**/v1/procurement/proposals/by-plan/*/purchase-orders/*/lines/**',
+    (route) => {
+      expect(new URL(route.request().url()).pathname).toBe(lineDatesPath);
+      expect(route.request().method()).toBe('GET');
+      return route.fulfill(responses[reads++]);
+    },
+  );
   // This ad hoc issuance of the same SKU has no tuple in the selected batch.
   const adHocOrder = 'c6cee29c-4c65-4340-a79a-96d43789e5c4';
   let adHocReads = 0;
-  await page.route(`**/v2/procurement/**/${adHocOrder}/lines/**`, (route) => {
+  await page.route(`**/v1/procurement/**/${adHocOrder}/lines/**`, (route) => {
     adHocReads++;
     return route.fulfill({ json: lineDates });
   });

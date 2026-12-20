@@ -1,7 +1,7 @@
 import { readBoundedJson } from './bounded-json';
 
 // Configured runtime diagnostics v2 (core#612, #614). Read-only.
-export const runtimeV2Path = '/v2/admin/runtime';
+export const runtimeV2Path = '/v1/admin/runtime';
 export const runtimeV2Grants = [
   'platform.services.read',
   'platform.runtime.read',

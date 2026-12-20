@@ -1,6 +1,6 @@
 import { readBoundedJson } from './bounded-json';
 
-// Measured material definitions (manufacturing v2, core#605/#607). Reads
+// Measured material definitions: reads
 // and the read-only requirement preview only.
 export const measuredReadGrant = 'manufacturing.measured-run.read';
 export const measuredSku = /^[A-Z0-9-]{1,32}$/;
@@ -195,7 +195,7 @@ export function decodeMeasuredRequirement(
 }
 
 function definitionPath(sku: string, revision: string) {
-  return `/v2/manufacturing/measured-definitions/${encodeURIComponent(sku)}/${encodeURIComponent(revision)}`;
+  return `/v1/manufacturing/measured-definitions/${encodeURIComponent(sku)}/${encodeURIComponent(revision)}`;
 }
 
 async function request<T>(
@@ -467,7 +467,7 @@ export function matchesActuals(
 }
 
 function runPath(runId: string) {
-  return `/v2/manufacturing/measured-runs/${runId}/completion`;
+  return `/v1/manufacturing/measured-runs/${runId}/completion`;
 }
 
 export function readMeasuredCompletion(

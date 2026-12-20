@@ -1,7 +1,7 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { ArticleApi } from './article-api';
 import { readBoundedJson } from './bounded-json';
-import { POLL_MS } from './diagnostics-preview-api';
+import { POLL_MS } from './diagnostics-api';
 import type { Message } from './messages';
 
 export const PIPELINE_CONSUMERS = [

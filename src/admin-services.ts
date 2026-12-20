@@ -46,16 +46,11 @@ import {
   READINESS_LABELS,
 } from './application-health';
 import { ArticleApi } from './article-api';
-import {
-  isLogService,
-  type LogService,
-  serviceLabel,
-} from './diagnostics-preview-api';
+import { serviceLabel } from './diagnostics-api';
 import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
-import { RuntimeObservation } from './runtime-diagnostics';
 import {
   type OperationOutcome,
   type ServiceOperation,
@@ -89,8 +84,7 @@ export interface ServiceView {
   version: string | null;
   health: { label: Message; tone: Tone };
   attention: boolean;
-  runtime: Message;
-  logs: LogService | null;
+  logs: string | null;
   release: ServiceRelease | null;
 }
 
@@ -121,24 +115,12 @@ export function versionHint(
 export function serviceViews(
   catalog: { state: Signal<Observation<ServiceRow[]>> },
   health: ApplicationHealth,
-  runtime: RuntimeObservation,
   releases: ServiceReleases,
   canReadLogs: boolean,
   t: (key: Message) => string,
 ): { source: 'catalog' | 'health' | 'none'; rows: ServiceView[] } {
   const state = catalog.state();
-  const runtimeReport = runtime.report();
-  const runtimeOf = (id: string): Message =>
-    !runtime.allowed()
-      ? 'svcNotPermitted'
-      : runtimeReport?.state === 'fresh'
-        ? (runtimeReport.rows.get(id) ?? 'svcNotObserved')
-        : runtimeReport?.state === 'stale'
-          ? 'svcStale'
-          : runtimeReport?.state === 'denied'
-            ? 'svcNotPermitted'
-            : 'svcNotObserved';
-  const logsOf = (id: string) => (canReadLogs && isLogService(id) ? id : null);
+  const logsOf = (id: string) => (canReadLogs ? id : null);
   const installed = (id: string) => {
     const release = releases.release(id);
     return release ? imageTag(release.installed) : null;
@@ -155,7 +137,6 @@ export function serviceViews(
             ? { label: 'svcStale', tone: 'neutral' }
             : READINESS[service.readiness],
         attention: service.readiness !== 'ready',
-        runtime: runtimeOf(service.id),
         logs: logsOf(service.id),
         release: releases.release(service.id),
       })),
@@ -181,7 +162,6 @@ export function serviceViews(
                 : 'error',
         },
         attention: check.readiness !== 'ready',
-        runtime: runtimeOf(check.service),
         logs: logsOf(check.service),
         release: releases.release(check.service),
       };
@@ -357,14 +337,6 @@ export function serviceViews(
           >
           <ng-template
             [erpCellOf]="rows()"
-            [sortValue]="(row) => t()(row.runtime)"
-            erpCell="svcRuntime"
-            [label]="t()('svcRuntime')"
-            let-row
-            >{{ t()(row.runtime) }}</ng-template
-          >
-          <ng-template
-            [erpCellOf]="rows()"
             erpCell="svcActions"
             [label]="t()('svcActions')"
             let-row
@@ -393,12 +365,11 @@ export function serviceViews(
 })
 export class AdminServices {
   readonly active = input(true);
-  readonly viewLogs = output<LogService>();
+  readonly viewLogs = output<string>();
   protected readonly t = inject(Preferences).t;
   private readonly locale = inject(Preferences).locale;
   private readonly api = inject(ArticleApi);
   private readonly health = inject(ApplicationHealth);
-  private readonly runtime = inject(RuntimeObservation);
   protected readonly servicesRoute = adminServicesRoute;
   private readonly releases = inject(ServiceReleases);
   protected readonly operationsGuide = OPERATIONS_GUIDE;
@@ -433,7 +404,6 @@ export class AdminServices {
     serviceViews(
       this.catalog,
       this.health,
-      this.runtime,
       this.releases,
       this.api.canReadLogs(),
       this.t(),
@@ -617,7 +587,6 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
     RecordCell,
     TaskNavigator,
   ],
-  providers: [RuntimeObservation],
   styles: [
     ADMINISTRATION_DETAILS_STYLE,
     `
@@ -682,8 +651,6 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
               <span class="muted">{{ t()('svcUnknown') }}</span>
             }
           </dd>
-          <dt>{{ t()('svcRuntime') }}</dt>
-          <dd>{{ service() ? t()(service()!.runtime) : '—' }}</dd>
           <dt>{{ t()('svcVersion') }}</dt>
           <dd>
             @if (service()?.version; as version) {
@@ -872,7 +839,6 @@ export class AdminServiceDetail {
   private readonly locale = inject(Preferences).locale;
   protected readonly api = inject(ArticleApi);
   private readonly health = inject(ApplicationHealth);
-  private readonly runtime = inject(RuntimeObservation);
   private readonly releases = inject(ServiceReleases);
   protected readonly systemRoute = systemRoute;
   protected readonly operationsGuide = OPERATIONS_GUIDE;
@@ -901,7 +867,6 @@ export class AdminServiceDetail {
     serviceViews(
       this.catalog,
       this.health,
-      this.runtime,
       this.releases,
       this.api.canReadLogs(),
       this.t(),

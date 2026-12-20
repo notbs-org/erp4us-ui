@@ -22,7 +22,7 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
-const routePath = `/v2/procurement/proposals/by-plan/${plan}/purchase-orders/${order}/lines/${line}/delivery-reliability`;
+const routePath = `/v1/procurement/proposals/by-plan/${plan}/purchase-orders/${order}/lines/${line}/delivery-reliability`;
 const marker = { 'X-Nabs-Delivery-Reliability-Fixture': '1' };
 const action = 'Check recorded commitments';
 const joinedPath = `${routePath}/receipt-timing`;

@@ -474,37 +474,26 @@ function diagnosticPage(query, service, respond) {
   const through = match ? Number(match[2]) : now;
   const earlier = match?.[1] === 'earlier';
   const end = match?.[1] === 'end';
-  const events = service
-    ? [
-        ['info', 'service_ready'],
-        ['debug', 'worker_started'],
-        ['info', 'job_started'],
-        ['warning', 'delivery_delayed'],
-        ['error', 'job_failed'],
-        ['info', 'retry_started'],
-        ['info', 'job_completed'],
-        ['warning', 'queue_backlog'],
-      ]
-    : [
-        ['info', 'manufacturing_listening', 'manufacturing'],
-        ['warning', 'relay_delivery_delayed', 'article-relay'],
-        ['info', 'relay_connected', 'article-relay'],
-        ['error', 'plan_read_unavailable', 'manufacturing'],
-      ];
+  const events = [
+    ['info', 'service_ready'],
+    ['debug', 'worker_started'],
+    ['info', 'job_started'],
+    ['warning', 'delivery_delayed'],
+    ['error', 'job_failed'],
+    ['info', 'retry_started'],
+    ['info', 'job_completed'],
+    ['warning', 'queue_backlog'],
+  ];
   const records = (end ? [] : earlier ? events.slice(0, 2) : events).map(
-    ([severity, code, source], index) => ({
+    ([severity, code], index) => ({
       observed_at_unix_ms: through - ((earlier ? 16 : 8) - index) * 10000,
       severity,
       code,
-      ...(service
-        ? {
-            replica: 1,
-            correlation_id:
-              index >= 2 && index <= 6
-                ? 'bfe38956-629a-4a81-b18b-e6b36e3e208d'
-                : null,
-          }
-        : { service: source }),
+      replica: 1,
+      correlation_id:
+        index >= 2 && index <= 6
+          ? 'bfe38956-629a-4a81-b18b-e6b36e3e208d'
+          : null,
     }),
   );
   const page = {
@@ -533,29 +522,14 @@ export async function simulateAdministration(
 ) {
   const get = method === 'GET';
   const post = method === 'POST';
-  if (get && path === '/v2/admin/diagnostic-logs') {
+  if (get && path === '/v1/admin/diagnostic-logs') {
     const id = query.get('service');
     if (!SERVICES.some(([service]) => service === id)) return respond(404);
     return diagnosticPage(query, id, respond);
   }
-  if (get && path === '/v1/admin/diagnostic-logs')
-    return diagnosticPage(query, null, respond);
   if (/^\/v1\/admin\/(?:users|roles|permissions)(?:\/|$)/.test(path)) {
     if (!tenant || !organization) return respond(400, problem(400, 'Scope'));
     return simulateAccess({ method, path, json, respond }, state.access);
-  }
-  if (get && path === '/v1/admin/runtime') {
-    const now = Date.now();
-    return respond(200, {
-      state: 'fresh',
-      observed_at_unix_ms: now,
-      expires_at_unix_ms: now + 15_000,
-      services: {
-        'master-data': 'present_running',
-        manufacturing: 'present_running',
-        'article-relay': 'present_running',
-      },
-    });
   }
   if (get && path === '/v1/admin/identity/users')
     return respond(200, {

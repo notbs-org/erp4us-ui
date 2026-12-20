@@ -158,7 +158,7 @@ async function posting(
   if (!id.test(completion.runId)) return { kind: 'invalid' };
   try {
     const response = await fetch(
-      `/v2/inventory/measured-runs/${completion.runId}/posting`,
+      `/v1/inventory/measured-runs/${completion.runId}/posting`,
       // An empty body: Inventory reads the owner's measurements itself.
       {
         ...options(signal, post ? 15_000 : 8000),
@@ -223,7 +223,7 @@ export async function readExactBalance(
   if (pin.revision !== null) query.set('revision', pin.revision);
   try {
     const response = await fetch(
-      `/v2/inventory/warehouses/${warehouseId}/exact-stock?${query}`,
+      `/v1/inventory/warehouses/${warehouseId}/exact-stock?${query}`,
       { ...options(signal), headers },
     );
     if (response.status === 200) {
