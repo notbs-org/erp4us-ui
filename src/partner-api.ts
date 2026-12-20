@@ -211,7 +211,7 @@ export interface Address {
 }
 
 export interface PartnerProfile {
-  contact: string;
+  contact: string | null;
   currency: string;
   language: string;
   paymentDays: number;
@@ -267,7 +267,7 @@ function decodeProfile(
     value['address'],
     value['delivery_address'],
   );
-  return label(contact) &&
+  return (contact === undefined || label(contact)) &&
     typeof currency === 'string' &&
     /^[A-Z]{3}(?![\s\S])/.test(currency) &&
     typeof language === 'string' &&
@@ -277,7 +277,7 @@ function decodeProfile(
     paymentDays >= 0 &&
     paymentDays <= 365 &&
     addresses
-    ? { contact, currency, language, paymentDays, addresses }
+    ? { contact: contact ?? null, currency, language, paymentDays, addresses }
     : null;
 }
 
@@ -338,7 +338,11 @@ function decodePartner(
 }
 
 type NewPartner = { code: string; name: string; roles: PartnerRole[] };
-type PartnerChanges = { name: string; profile: PartnerProfile | null };
+/** Empty terms are left out: Master Data then applies the company default. */
+export type PartnerTermsEdit = {
+  [Key in keyof PartnerProfile]: PartnerProfile[Key] | null;
+};
+type PartnerChanges = { name: string; profile: PartnerTermsEdit | null };
 export type PartnerWriteFailure = {
   kind: 'denied' | 'invalid' | 'conflict' | 'unsupported' | 'uncertain';
 };
@@ -415,12 +419,15 @@ export async function updatePartnerDetails(
   if (
     !label(name) ||
     (profile &&
-      (!label(profile.contact) ||
-        !/^[A-Z]{3}(?![\s\S])/.test(profile.currency) ||
-        !/^[a-z]{2}(?![\s\S])/.test(profile.language) ||
-        !Number.isInteger(profile.paymentDays) ||
-        profile.paymentDays < 0 ||
-        profile.paymentDays > 365))
+      ((profile.contact !== null && !label(profile.contact)) ||
+        (profile.currency !== null &&
+          !/^[A-Z]{3}(?![\s\S])/.test(profile.currency)) ||
+        (profile.language !== null &&
+          !/^[a-z]{2}(?![\s\S])/.test(profile.language)) ||
+        (profile.paymentDays !== null &&
+          (!Number.isInteger(profile.paymentDays) ||
+            profile.paymentDays < 0 ||
+            profile.paymentDays > 365))))
   )
     return { kind: 'invalid' };
   try {
@@ -431,12 +438,14 @@ export async function updatePartnerDetails(
         name,
         ...(profile
           ? {
-              profile_details: {
-                contact: profile.contact,
-                currency: profile.currency,
-                language: profile.language,
-                payment_days: profile.paymentDays,
-              },
+              profile_details: Object.fromEntries(
+                Object.entries({
+                  contact: profile.contact,
+                  currency: profile.currency,
+                  language: profile.language,
+                  payment_days: profile.paymentDays,
+                }).filter(([, value]) => value !== null),
+              ),
             }
           : {}),
       },

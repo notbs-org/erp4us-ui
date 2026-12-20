@@ -121,14 +121,32 @@ export type ExactClassificationFilter = { attributeId: string } & (
 );
 export type ClassificationFilter =
   | ExactClassificationFilter
-  | { attributeId: string; type: 'integer_interval'; min: number; max: number }
+  | {
+      attributeId: string;
+      type: 'integer_interval';
+      min?: number;
+      max?: number;
+    }
   | {
       attributeId: string;
       type: 'decimal_interval';
-      min: string;
-      max: string;
+      min?: string;
+      max?: string;
       unit: string;
     };
+
+/** An interval as text; one bound is enough, the other side stays open. */
+export function intervalLabel(
+  filter: Extract<
+    ClassificationFilter,
+    { type: 'integer_interval' | 'decimal_interval' }
+  >,
+): string {
+  const unit = filter.type === 'decimal_interval' ? ` ${filter.unit}` : '';
+  if (filter.min === undefined) return `≤ ${filter.max}${unit}`;
+  if (filter.max === undefined) return `≥ ${filter.min}${unit}`;
+  return `${filter.min} – ${filter.max}${unit}`;
+}
 
 export const maxClassificationFilters = 4;
 
@@ -306,31 +324,42 @@ export function classificationInterval(
   minimum: string,
   maximum: string,
 ): ClassificationFilter | null {
-  const min = nominalFromInput(constraint, minimum);
-  const max = nominalFromInput(constraint, maximum);
+  // One bound is enough: an empty one leaves that side open.
+  const bound = (input: string) =>
+    input.trim() ? nominalFromInput(constraint, input.trim()) : undefined;
+  const min = bound(minimum);
+  const max = bound(maximum);
+  if (min === null || max === null || (!min && !max)) return null;
   if (
-    min?.type === 'integer' &&
-    max?.type === 'integer' &&
-    min.value <= max.value
+    (min === undefined || min.type === 'integer') &&
+    (max === undefined || max.type === 'integer')
   )
-    return {
-      attributeId,
-      type: 'integer_interval',
-      min: min.value,
-      max: max.value,
-    };
+    return min && max && min.value > max.value
+      ? null
+      : {
+          attributeId,
+          type: 'integer_interval',
+          ...(min && { min: min.value }),
+          ...(max && { max: max.value }),
+        };
   if (
-    min?.type === 'decimal' &&
-    max?.type === 'decimal' &&
-    decimalAtMaxScale(min.value) <= decimalAtMaxScale(max.value)
-  )
-    return {
-      attributeId,
-      type: 'decimal_interval',
-      min: min.value,
-      max: max.value,
-      unit: min.unit,
-    };
+    (min === undefined || min.type === 'decimal') &&
+    (max === undefined || max.type === 'decimal')
+  ) {
+    const unit = (min ?? max)?.unit;
+    return !unit ||
+      (min &&
+        max &&
+        decimalAtMaxScale(min.value) > decimalAtMaxScale(max.value))
+      ? null
+      : {
+          attributeId,
+          type: 'decimal_interval',
+          ...(min && { min: min.value }),
+          ...(max && { max: max.value }),
+          unit,
+        };
+  }
   return null;
 }
 

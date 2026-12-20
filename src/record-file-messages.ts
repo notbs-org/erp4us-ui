@@ -95,7 +95,7 @@ export const recordFileEn = {
   salesOrderBoardDueToday: 'Due by today',
   salesOrderBoardDueWeek: 'Next 7 days',
   salesOrderBoardDueMonth: 'Next 30 days',
-  salesOrderProgressShipped: 'Lines shipped',
+  salesOrderProgressShipped: 'Lines delivered',
 };
 
 export const recordFileDe: Record<keyof typeof recordFileEn, string> = {
@@ -198,5 +198,5 @@ export const recordFileDe: Record<keyof typeof recordFileEn, string> = {
   salesOrderBoardDueToday: 'Bis heute fällig',
   salesOrderBoardDueWeek: 'Nächste 7 Tage',
   salesOrderBoardDueMonth: 'Nächste 30 Tage',
-  salesOrderProgressShipped: 'Positionen versendet',
+  salesOrderProgressShipped: 'Positionen ausgeliefert',
 };

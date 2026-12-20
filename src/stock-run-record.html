@@ -42,16 +42,10 @@
               maxlength="7"
             />
           </label>
-          <label>
-            {{ t()('stockRunShortfall') }}
-            <input
-              [formControl]="shortfall"
-              required
-              inputmode="numeric"
-              maxlength="6"
-              aria-describedby="stock-run-shortfall-hint"
-            />
-          </label>
+          <p aria-describedby="stock-run-shortfall-hint">
+            {{ t()('stockRunShortfall') }}:
+            <output>{{ shortfall() ?? '–' }}</output>
+          </p>
         </div>
         <p id="stock-run-shortfall-hint">{{ t()('stockRunShortfallHint') }}</p>
         <fieldset class="run-quantities">

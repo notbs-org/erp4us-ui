@@ -68,7 +68,7 @@ export const articleUnitRolesEn = {
   unitLookupUnavailable: 'Master Data could not verify that unit.',
   unitChoose: 'Choose a verified unit',
   unitDecimalHelp:
-    'Use a positive decimal with up to 18 whole digits and six fractional digits. Use a point or comma as the decimal separator, without digit grouping.',
+    'Use a positive decimal with up to 18 whole digits and six fractional digits. Use a point or comma as the decimal separator, without digit grouping. Empty means 1.',
 };
 
 export const articleUnitRolesDe: typeof articleUnitRolesEn = {
@@ -145,5 +145,5 @@ export const articleUnitRolesDe: typeof articleUnitRolesEn = {
     'Die Stammdaten konnten diese Einheit nicht bestätigen.',
   unitChoose: 'Verifizierte Einheit wählen',
   unitDecimalHelp:
-    'Gib eine positive Dezimalzahl mit bis zu 18 Vorkomma- und sechs Nachkommastellen ein. Verwende Punkt oder Komma als Dezimaltrennzeichen, ohne Tausendertrennzeichen.',
+    'Gib eine positive Dezimalzahl mit bis zu 18 Vorkomma- und sechs Nachkommastellen ein. Verwende Punkt oder Komma als Dezimaltrennzeichen, ohne Tausendertrennzeichen. Leer heißt 1.',
 };

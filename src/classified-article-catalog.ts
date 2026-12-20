@@ -29,6 +29,7 @@ import {
 } from './article-catalog-api';
 import {
   classificationInterval,
+  intervalLabel,
   listClassifiedArticles,
   maxClassificationFilters,
   nominalFromInput,
@@ -462,10 +463,11 @@ export class ClassifiedArticleCatalog {
   }
 
   protected filterLabel(filter: ClassificationFilter): string {
-    if (filter.type === 'integer_interval')
-      return `${filter.min} – ${filter.max}`;
-    if (filter.type === 'decimal_interval')
-      return `${filter.min} – ${filter.max} ${filter.unit}`;
+    if (
+      filter.type === 'integer_interval' ||
+      filter.type === 'decimal_interval'
+    )
+      return intervalLabel(filter);
     return filter.type === 'multi_select'
       ? filter.value
       : nominalLabel(filter, this.t());

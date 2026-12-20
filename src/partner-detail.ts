@@ -45,6 +45,7 @@ import {
   type PartnerDetailResult,
   type PartnerWriteFailure,
   type PartnerProfile,
+  type PartnerTermsEdit,
   type PartnerRecord,
   type PartnerRole,
 } from './partner-api';
@@ -93,7 +94,7 @@ const addressGroup = () =>
 
 function sameProfile(
   actual: PartnerProfile | null | undefined,
-  expected: PartnerProfile,
+  expected: PartnerTermsEdit,
 ): boolean {
   return (
     actual?.contact === expected.contact &&
@@ -258,7 +259,6 @@ function sameProfile(
                       <input
                         id="edit-partner-contact"
                         formControlName="contact"
-                        required
                       />
                     </div>
                     <div>
@@ -269,7 +269,7 @@ function sameProfile(
                         id="edit-partner-currency"
                         formControlName="currency"
                         maxlength="3"
-                        required
+                        placeholder="EUR"
                       />
                     </div>
                     <div>
@@ -280,7 +280,6 @@ function sameProfile(
                         id="edit-partner-language"
                         formControlName="language"
                         maxlength="2"
-                        required
                       />
                     </div>
                     <div>
@@ -294,9 +293,10 @@ function sameProfile(
                         min="0"
                         max="365"
                         step="1"
-                        required
+                        placeholder="30"
                       />
                     </div>
+                    <small>{{ t()('partnerTermsDefaults') }}</small>
                   </fieldset>
                 }
                 <div class="actions">
@@ -325,7 +325,7 @@ function sameProfile(
             @if (row.profile; as profile) {
               <dl class="entity-details">
                 <dt>{{ t()('partnerContactName') }}</dt>
-                <dd>{{ profile.contact }}</dd>
+                <dd>{{ profile.contact ?? t()('partnerContactNone') }}</dd>
                 <dt>{{ t()('mailAddress') }}</dt>
                 <dd>
                   @if (mailAddress(profile.contact); as address) {
@@ -823,7 +823,11 @@ export class PartnerDetail {
   }
 
   protected edit(partner: PartnerRecord) {
-    this.form.reset({ name: partner.name, ...partner.profile });
+    this.form.reset({
+      name: partner.name,
+      ...partner.profile,
+      contact: partner.profile?.contact ?? '',
+    });
     this.writeMessage.set(null);
     this.editing.set(true);
     afterNextRender(() => this.editName()?.nativeElement.focus(), {
@@ -851,24 +855,23 @@ export class PartnerDetail {
       return;
     const { name, contact, currency, language, paymentDays } =
       this.form.getRawValue();
-    if (this.form.invalid || (partner.profile && paymentDays === null)) {
+    if (this.form.invalid) {
       // Empty required fields are marked and counted by the form.
       this.writeMessage.set(
-        onlyMissing(this.form, ...(paymentDays === null ? [null] : []))
-          ? null
-          : 'partnerEditInvalid',
+        onlyMissing(this.form) ? null : 'partnerEditInvalid',
       );
       return;
     }
-    const profile =
-      partner.profile && paymentDays !== null
-        ? {
-            contact,
-            currency: currency.trim().toUpperCase(),
-            language: language.trim().toLowerCase(),
-            paymentDays,
-          }
-        : null;
+    // Empty terms are left out; Master Data then applies the company default.
+    const filled = (value: string) => value.trim() || null;
+    const profile: PartnerTermsEdit | null = partner.profile
+      ? {
+          contact: filled(contact),
+          currency: filled(currency)?.toUpperCase() ?? null,
+          language: filled(language)?.toLowerCase() ?? null,
+          paymentDays: typeof paymentDays === 'number' ? paymentDays : null,
+        }
+      : null;
     const changes = {
       name,
       profile:

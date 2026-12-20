@@ -237,8 +237,8 @@ export function readAccessPermissions(request: AccessCall) {
 }
 
 export interface NewUser {
-  first_name: string;
-  last_name: string;
+  first_name?: string;
+  last_name?: string;
   email: string;
   roles: string[];
 }

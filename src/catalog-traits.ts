@@ -14,6 +14,7 @@ import {
   type ClassificationFilter,
   type ClassificationReference,
   classificationInterval,
+  intervalLabel,
   listClassification,
   maxClassificationFilters,
   readAssignment,
@@ -80,7 +81,7 @@ export class CatalogTraits {
       { key: 'category', label: category.name },
       ...this.choices().map(({ filter, name }) => ({
         key: filter.attributeId,
-        label: `${name}: ${'min' in filter ? `${filter.min} – ${filter.max}${filter.type === 'decimal_interval' ? ' ' + filter.unit : ''}` : nominalLabel(filter, this.t())}`,
+        label: `${name}: ${filter.type === 'integer_interval' || filter.type === 'decimal_interval' ? intervalLabel(filter) : nominalLabel(filter, this.t())}`,
       })),
     ];
   });
@@ -254,7 +255,10 @@ export class CatalogTraits {
           (item) => item.filter.attributeId === key,
         )?.filter;
         const bounds =
-          selected && 'min' in selected ? selected : attribute.range;
+          selected?.type === 'integer_interval' ||
+          selected?.type === 'decimal_interval'
+            ? selected
+            : attribute.range;
         facets.push({
           key,
           label: attribute.unit
@@ -262,8 +266,8 @@ export class CatalogTraits {
             : attribute.name,
           options: [],
           range: {
-            min: String(bounds.min),
-            max: String(bounds.max),
+            min: String(bounds.min ?? ''),
+            max: String(bounds.max ?? ''),
             valid: (min, max) => !!this.interval(attribute, min, max),
           },
         });
@@ -337,7 +341,12 @@ export class CatalogTraits {
     );
     if (!facet) return false;
     const filter = this.interval(facet, min, max);
-    return !!filter && 'min' in filter && this.replace(facet, filter);
+    return (
+      !!filter &&
+      (filter.type === 'integer_interval' ||
+        filter.type === 'decimal_interval') &&
+      this.replace(facet, filter)
+    );
   }
 
   private replace(facet: ClassificationFacet, filter: Choice['filter']) {

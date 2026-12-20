@@ -652,7 +652,7 @@ test('the confirmed order shows its supply from the line reservation', async ({
     'href',
     `/sales/orders/${order}/reservations/${line}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`,
   );
-  await expect(flow.getByRole('link', { name: /Shipment/ })).toHaveCount(0);
+  await expect(flow.getByRole('link', { name: /Delivery/ })).toHaveCount(0);
   // Without the material plan grant no plan is read or claimed.
   await expect(supply).not.toContainText('materials');
   expect(
@@ -673,7 +673,7 @@ test('the confirmed order shows its supply from the line reservation', async ({
     'href',
     orderHref,
   );
-  await expect(lineFlow.getByRole('link', { name: /Shipment/ })).toHaveCount(0);
+  await expect(lineFlow.getByRole('link', { name: /Delivery/ })).toHaveCount(0);
   await expect(page.getByRole('main').getByText('4 EA missing')).toBeVisible();
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,

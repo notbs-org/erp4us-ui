@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { blank, RequiredFields } from './required-fields';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   ElementRef,
@@ -68,7 +68,6 @@ export interface ListFacet {
                   inputmode="decimal"
                   [value]="range.min"
                   maxlength="24"
-                  required
                   (input)="invalid.set(null)"
               /></label>
               <label
@@ -79,7 +78,6 @@ export interface ListFacet {
                   inputmode="decimal"
                   [value]="range.max"
                   maxlength="24"
-                  required
                   (input)="invalid.set(null)"
               /></label>
               <button hlmBtn type="submit" [disabled]="disabled()">
@@ -280,9 +278,9 @@ export class FilterBar {
     bounds: HTMLDetailsElement,
     trigger: HTMLElement,
   ) {
+    // One bound is enough; the other side stays open.
     if (!facet.range?.valid(min, max)) {
-      // Empty bounds are marked and counted by the form.
-      this.invalid.set(blank(min) || blank(max) ? null : facet.key);
+      this.invalid.set(facet.key);
       return;
     }
     bounds.open = false;

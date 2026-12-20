@@ -48,6 +48,10 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 type Review = Extract<Preview, { proposal: unknown }>;
 
+/** An order sentence the Procurement parser reads, such as "Bestelle 20 neue …". */
+const orderSentence = /^(?:Order |Bestelle |Bestell mir bitte )/u;
+const articleNumber = /^[A-Z0-9-]{1,32}(?![\s\S])/;
+
 @Component({
   imports: [
     RequiredFields,
@@ -87,10 +91,9 @@ export class ManualPurchase {
     return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
   });
   readonly route = manualDraftRoute;
+  /** One field for what is needed; without a quantity it is one piece. */
   readonly form = new FormGroup({
-    mode: new FormControl<'text' | 'free_text'>('text', { nonNullable: true }),
     text: new FormControl('', { nonNullable: true }),
-    description: new FormControl('', { nonNullable: true }),
     quantity: new FormControl<number | null>(null),
   });
   private readonly context = computed(
@@ -153,9 +156,6 @@ export class ManualPurchase {
   private reviewContext?: ReturnType<typeof this.context>;
 
   constructor() {
-    this.form.controls.mode.setValue(
-      this.canResolveArticle() ? 'text' : 'free_text',
-    );
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.cancel();
       this.preview.set(null);
@@ -173,10 +173,7 @@ export class ManualPurchase {
           this.savedResult.set(null);
           this.notice.set(null);
           this.uncertain.set(false);
-          this.form.reset(
-            { mode: this.canResolveArticle() ? 'text' : 'free_text' },
-            { emitEvent: false },
-          );
+          this.form.reset({}, { emitEvent: false });
         }
         if (context.id === null) return;
         if (
@@ -202,46 +199,59 @@ export class ManualPurchase {
         )
           return;
         this.savedResult.set(null);
-        this.form.reset({ mode: 'text', text: goal.text });
+        this.form.reset({ text: goal.text });
       });
     inject(DestroyRef).onDestroy(() => this.cancel());
   }
 
   previewRequest() {
-    const { mode, text, description, quantity } = this.form.getRawValue();
+    const { text, quantity } = this.form.getRawValue();
     // Empty required fields are marked and counted by the form.
-    if (
-      (mode === 'text' && blank(text)) ||
-      (mode === 'free_text' && (blank(description) || blank(quantity)))
-    ) {
+    if (blank(text)) {
       this.notice.set(null);
       return;
     }
-    if (mode === 'text' && this.canResolveArticle()) {
-      if (boundedManualPurchaseText(text)) {
-        const input = shortPurchaseInput(text.trim()) ?? { kind: 'text', text };
-        return this.loadPreview(input);
-      }
-    } else if (
-      mode === 'free_text' &&
-      description.trim() &&
-      Array.from(description).length <= 240 &&
-      !/\p{Cc}/u.test(description) &&
-      quantity !== null &&
-      Number.isInteger(quantity) &&
-      quantity >= 1 &&
-      quantity <= 999999
+    const wanted = text.trim();
+    const pieces = quantity ?? 1;
+    if (
+      !boundedManualPurchaseText(text) ||
+      !Number.isInteger(pieces) ||
+      pieces < 1 ||
+      pieces > 999999
     ) {
+      this.notice.set('manualPurchaseInputInvalid');
+      return;
+    }
+    // A known article first (by its number or exact name, or a short order
+    // sentence); without one the same text becomes an unverified description.
+    const description = Array.from(wanted).length <= 240 ? wanted : undefined;
+    if (this.canResolveArticle()) {
+      const sentence =
+        quantity === null
+          ? (shortPurchaseInput(wanted) ??
+            (orderSentence.test(wanted)
+              ? ({ kind: 'text', text } as const)
+              : null))
+          : null;
+      const input: PreviewInput | null =
+        sentence ??
+        (articleNumber.test(wanted)
+          ? { kind: 'exact_sku', sku: wanted, quantity: pieces }
+          : Array.from(wanted).length <= 120
+            ? { kind: 'exact_name', name: wanted, quantity: pieces }
+            : null);
+      if (input) return this.loadPreview(input, description);
+    }
+    if (description)
       return this.loadPreview({
         kind: 'free_text',
-        description: description.trim(),
-        quantity,
+        description,
+        quantity: pieces,
       });
-    }
     this.notice.set('manualPurchaseInputInvalid');
   }
 
-  async loadPreview(input: PreviewInput) {
+  async loadPreview(input: PreviewInput, fallback?: string) {
     if (
       this.draftId() ||
       !this.canWrite() ||
@@ -267,6 +277,19 @@ export class ManualPurchase {
         );
       },
     );
+    // No article found: keep the text as an unverified description.
+    const found = this.preview();
+    if (
+      fallback &&
+      (found?.status === 'no_match' ||
+        (input.kind === 'text' &&
+          this.notice() === 'manualPurchaseInputInvalid'))
+    )
+      await this.loadPreview({
+        kind: 'free_text',
+        description: fallback,
+        quantity: found ? Number(found.quantity) : 1,
+      });
   }
 
   async save(review: Review) {
@@ -309,7 +332,7 @@ export class ManualPurchase {
 
   startNew() {
     this.savedResult.set(null);
-    this.form.reset({ mode: this.canResolveArticle() ? 'text' : 'free_text' });
+    this.form.reset();
   }
 
   private cancel() {

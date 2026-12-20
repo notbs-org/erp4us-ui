@@ -312,11 +312,11 @@ export class ArticleUnitRolesSection implements OnInit {
   private command(): ReviseArticleUnitRoles | null {
     const form = this.form.getRawValue();
     const roles = this.roles();
-    const increment = this.parseDecimal(form.stockIncrement);
+    const increment = this.optionalDecimal(form.stockIncrement);
     if (!this.hasUnit(form.stockUnit) || increment === null) return null;
     const command: ReviseArticleUnitRoles = {
       expected_revision: roles?.revision ?? 0,
-      stock: { unit: form.stockUnit, increment },
+      stock: { unit: form.stockUnit, ...(increment && { increment }) },
     };
     if (form.purchaseMode !== 'stock') {
       const pack = this.pack();
@@ -326,16 +326,16 @@ export class ArticleUnitRolesSection implements OnInit {
           : pack.kind === 'ready'
             ? pack.value.revision
             : undefined;
-      const purchaseIncrement = this.parseDecimal(form.purchaseIncrement);
+      const purchaseIncrement = this.optionalDecimal(form.purchaseIncrement);
       if (revision === undefined || purchaseIncrement === null) return null;
       command.purchase = {
         pack_rule_revision: revision,
-        increment: purchaseIncrement,
+        ...(purchaseIncrement && { increment: purchaseIncrement }),
       };
     }
     if (form.salesOverride) {
-      const salesIncrement = this.parseDecimal(form.salesIncrement);
-      const stockPerUnit = this.parseDecimal(form.salesFactor);
+      const salesIncrement = this.optionalDecimal(form.salesIncrement);
+      const stockPerUnit = this.optionalDecimal(form.salesFactor);
       if (
         !this.hasUnit(form.salesUnit) ||
         salesIncrement === null ||
@@ -344,11 +344,16 @@ export class ArticleUnitRolesSection implements OnInit {
         return null;
       command.sales = {
         unit: form.salesUnit,
-        increment: salesIncrement,
-        stock_per_unit: stockPerUnit,
+        ...(salesIncrement && { increment: salesIncrement }),
+        ...(stockPerUnit && { stock_per_unit: stockPerUnit }),
       };
     }
     return command;
+  }
+
+  /** Empty is `undefined`: Master Data then uses 1. */
+  private optionalDecimal(raw: string): string | null | undefined {
+    return raw.trim() ? this.parseDecimal(raw) : undefined;
   }
 
   private parseDecimal(raw: string): string | null {

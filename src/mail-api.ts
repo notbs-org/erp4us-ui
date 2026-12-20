@@ -28,7 +28,8 @@ const optional = <T>(value: unknown, check: (v: unknown) => v is T) =>
 
 /** The first plain mail address in a free-text contact such as
  * "Erika Muster, einkauf@kunde.example", as Registry finds it. */
-export function mailAddress(contact: string): string | null {
+export function mailAddress(contact: string | null): string | null {
+  if (contact === null) return null;
   for (const raw of contact.split(/[\s,;<>()]+/)) {
     const word = raw.replace(/^[.:"']+|[.:"']+$/g, '');
     const at = word.indexOf('@');

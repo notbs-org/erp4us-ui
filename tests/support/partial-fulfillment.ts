@@ -44,12 +44,12 @@ export async function allocateInitial(
 }
 
 export async function reviewDispatch(page: Page, quantity: string) {
-  await expect(page.getByLabel('Pieces to dispatch')).toHaveValue(quantity);
+  await expect(page.getByLabel('Pieces to deliver')).toHaveValue(quantity);
   await page
-    .getByRole('button', { name: 'Review dispatch', exact: true })
+    .getByRole('button', { name: 'Review delivery', exact: true })
     .click();
   await expect(
-    page.getByRole('heading', { name: 'Review dispatch', exact: true }),
+    page.getByRole('heading', { name: 'Review delivery', exact: true }),
   ).toBeFocused();
 }
 

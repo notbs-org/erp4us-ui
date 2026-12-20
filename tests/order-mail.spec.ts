@@ -228,7 +228,7 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation and
   const supply = main.getByRole('region', { name: 'Supply' });
   await expect(supply.getByText('Fulfilled')).toBeVisible();
   await expect(supply).toContainText('Ordered by the customer2 EA');
-  await expect(supply).toContainText('Shipped2 EA');
+  await expect(supply).toContainText('Delivered2 EA');
   await expect(supply).toContainText('Still needed0 EA');
   await expect(supply).not.toContainText('Fully reserved');
 
@@ -300,7 +300,7 @@ test('fixture: the supply panel reads ordered and shipped from Inventory', async
   const supply = main.getByRole('region', { name: 'Supply' });
   await expect(supply.getByText('Fulfilled')).toBeVisible();
   await expect(supply).toContainText('Ordered by the customer2 EA');
-  await expect(supply).toContainText('Shipped2 EA');
+  await expect(supply).toContainText('Delivered2 EA');
   await expect(supply).toContainText('Still needed0 EA');
   expect(unexpected).toEqual([]);
 });

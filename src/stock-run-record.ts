@@ -101,7 +101,6 @@ export class StockRunRecord {
   });
   protected readonly planned = this.quantity(warehousePieces);
   protected readonly good = this.quantity(warehousePieces);
-  protected readonly shortfall = this.quantity(shortfallPattern);
   protected readonly measured = computed(
     () => this.bom()?.lines.map(() => this.quantity(warehousePieces)) ?? [],
   );
@@ -118,6 +117,18 @@ export class StockRunRecord {
     viewChild<ElementRef<HTMLElement>>('plannedField');
   private readonly plannedValue = toSignal(this.planned.valueChanges, {
     initialValue: '',
+  });
+  private readonly goodValue = toSignal(this.good.valueChanges, {
+    initialValue: '',
+  });
+  /** Planned minus good, derived instead of entered. */
+  protected readonly shortfall = computed(() => {
+    const planned = this.plannedValue();
+    const good = this.goodValue();
+    if (!warehousePieces.test(planned) || !warehousePieces.test(good))
+      return null;
+    const difference = String(Number(planned) - Number(good));
+    return shortfallPattern.test(difference) ? difference : null;
   });
 
   constructor() {
@@ -143,9 +154,7 @@ export class StockRunRecord {
     if (!bom || this.review() || !this.current()) return;
     // Empty required fields are marked and counted by the form.
     if (
-      [this.planned, this.good, this.shortfall, ...measured].some((input) =>
-        blank(input.value),
-      )
+      [this.planned, this.good, ...measured].some((input) => blank(input.value))
     ) {
       this.notice.set(null);
       return;
@@ -154,10 +163,8 @@ export class StockRunRecord {
       !chosen ||
       this.planned.invalid ||
       this.good.invalid ||
-      this.shortfall.invalid ||
+      this.shortfall() === null ||
       measured.some((input) => input.invalid) ||
-      Number(this.planned.value) - Number(this.good.value) !==
-        Number(this.shortfall.value) ||
       bom.lines.some(
         ({ pieces }, index) =>
           pieces * Number(this.planned.value) !== Number(measured[index].value),
@@ -178,7 +185,7 @@ export class StockRunRecord {
         unit: 'EA',
         planned_output: this.planned.value,
         good_output: this.good.value,
-        unexplained_shortfall: this.shortfall.value,
+        unexplained_shortfall: this.shortfall() ?? '0',
         inputs: bom.lines.map((line, index) => ({
           sku: line.sku,
           revision: line.revision ?? null,

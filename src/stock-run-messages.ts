@@ -23,12 +23,12 @@ export const stockRunEn = {
   stockRunGood: 'Measured good output (EA)',
   stockRunShortfall: 'Unexplained good-output shortfall (EA)',
   stockRunShortfallHint:
-    'Enter planned minus good explicitly, including 0. This difference is in expected output pieces and has no stock movement or disposition.',
+    'Planned minus good, worked out for you. This difference is in expected output pieces and has no stock movement or disposition.',
   stockRunExpected: 'Expected for batch',
   stockRunMeasured: 'Measured input (EA)',
   stockRunUnrevisioned: 'No revision',
   stockRunInvalidActuals:
-    'Select an active bin. Enter whole pieces, match the pinned batch requirements, and account for planned minus good in the shortfall field.',
+    'Select an active bin. Enter whole pieces, no more good than planned, and match the pinned batch requirements.',
   stockRunReview: 'Review completion',
   stockRunEdit: 'Edit actuals',
   stockRunRecordReviewed: 'Record reviewed completion',
@@ -108,12 +108,12 @@ export const stockRunDe: typeof stockRunEn = {
   stockRunGood: 'Gemessene Gutmenge (EA)',
   stockRunShortfall: 'Ungeklärte Abweichung der Gutmenge (EA)',
   stockRunShortfallHint:
-    'Gib Plan- minus Gutmenge ausdrücklich ein, auch 0. Die Differenz bezieht sich auf erwartete Stücke und bewirkt keine Bestandsbewegung oder Verwertung.',
+    'Plan- minus Gutmenge, automatisch berechnet. Die Differenz bezieht sich auf erwartete Stücke und bewirkt keine Bestandsbewegung oder Verwertung.',
   stockRunExpected: 'Für den Lauf erwartet',
   stockRunMeasured: 'Gemessener Einsatz (EA)',
   stockRunUnrevisioned: 'Ohne Revision',
   stockRunInvalidActuals:
-    'Wähle einen aktiven Lagerplatz. Gib ganze Stückzahlen passend zum Lauf ein und trage die Differenz zwischen Plan- und Gutmenge ein.',
+    'Wähle einen aktiven Lagerplatz. Gib ganze Stückzahlen passend zum Lauf ein, höchstens so viel Gutmenge wie geplant.',
   stockRunReview: 'Fertigmeldung prüfen',
   stockRunEdit: 'Istwerte bearbeiten',
   stockRunRecordReviewed: 'Geprüfte Fertigmeldung speichern',

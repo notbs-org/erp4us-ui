@@ -7,7 +7,7 @@ export const supplyEn = {
   supplyMissing: 'missing',
   supplyRequested: 'Still needed',
   supplyOrdered: 'Ordered by the customer',
-  supplyShipped: 'Shipped',
+  supplyShipped: 'Delivered',
   supplyFulfilled: 'Fulfilled',
   supplyReservedPieces: 'Reserved in stock',
   supplyOutstanding: 'Still missing',

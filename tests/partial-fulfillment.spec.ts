@@ -128,7 +128,7 @@ test('operator ships six, receives and reallocates four, and reopens the origina
   await fulfillmentRow(page, 'NM-1000').getByRole('button').click();
   await reviewDispatch(page, '6');
   expect(writes).toHaveLength(2);
-  await page.getByRole('button', { name: 'Post reviewed dispatch' }).click();
+  await page.getByRole('button', { name: 'Post reviewed delivery' }).click();
   await expect(
     page.getByText('The exact request is still unconfirmed.', { exact: false }),
   ).toBeVisible();
@@ -139,7 +139,7 @@ test('operator ships six, receives and reallocates four, and reopens the origina
   await assertPosition(page, 'NM-2000', [3, 3, 0, 3, 0]);
   expect(writes).toHaveLength(3);
   const originalJournal = await page
-    .getByRole('link', { name: /^Recorded dispatch/ })
+    .getByRole('link', { name: /^Recorded delivery/ })
     .getAttribute('href');
   expect(originalJournal).toContain(`${bookmark}&kind=partial-delivery#`);
   expect(recordReturnTarget(originalJournal)).toBe(originalJournal);
@@ -150,14 +150,14 @@ test('operator ships six, receives and reallocates four, and reopens the origina
 
   await replenish(page, 'SOURCE');
   await reviewDispatch(page, '4');
-  await page.getByRole('button', { name: 'Post reviewed dispatch' }).click();
+  await page.getByRole('button', { name: 'Post reviewed delivery' }).click();
   await assertPosition(page, 'NM-1000', [10, 0, 10, 0, 0]);
   await assertPosition(page, 'NM-2000', [3, 3, 0, 3, 0]);
   expect(writes).toHaveLength(6);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page
-    .getByRole('link', { name: /^Recorded dispatch/ })
+    .getByRole('link', { name: /^Recorded delivery/ })
     .first()
     .click();
   await expect(page).toHaveURL(
@@ -167,7 +167,7 @@ test('operator ships six, receives and reallocates four, and reopens the origina
     name: 'Fulfillment journal entry: NM-1000',
   });
   await expect(historical.getByRole('heading', { level: 2 })).toBeFocused();
-  await expect(historical).toContainText('Recorded dispatch · 6 EA');
+  await expect(historical).toContainText('Recorded delivery · 6 EA');
   await expect(historical).toContainText('4 EA');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
@@ -211,12 +211,12 @@ test('stale reviews require a fresh read and owner denial is shown without a zer
   await assertPosition(page, 'NM-1000', [10, 6, 0, 10, 4]);
   reject = true;
   await reviewDispatch(page, '6');
-  await page.getByRole('button', { name: 'Post reviewed dispatch' }).click();
+  await page.getByRole('button', { name: 'Post reviewed delivery' }).click();
   const stale = fulfillmentRow(page, 'NM-1000');
   await expect(stale.getByRole('rowheader')).toContainText(/stale/i);
   await expect(stale.getByRole('cell')).toHaveText(['10 EA', '', '', '', '']);
   await expect(
-    page.getByRole('button', { name: 'Review dispatch', exact: true }),
+    page.getByRole('button', { name: 'Review delivery', exact: true }),
   ).toHaveCount(0);
   await page
     .getByRole('button', { name: 'Refresh fulfillment evidence' })

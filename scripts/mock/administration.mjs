@@ -342,12 +342,8 @@ export function simulateAccess({ method, path, json, respond }, access) {
     if (method === 'POST' && path === '/v1/admin/users') {
       const body = await json();
       const email = typeof body?.email === 'string' ? body.email.trim() : '';
-      if (
-        !body?.first_name?.trim?.() ||
-        !body?.last_name?.trim?.() ||
-        !/^[^@\s]+@[^@\s]+$/.test(email)
-      )
-        return fail(422, 'Invalid user');
+      // Names are optional, as in Registry.
+      if (!/^[^@\s]+@[^@\s]+$/.test(email)) return fail(422, 'Invalid user');
       if (access.users.some((user) => user.email === email.toLowerCase()))
         return fail(409, 'Duplicate e-mail');
       const roles = Array.isArray(body.roles) ? body.roles : [];
@@ -356,8 +352,8 @@ export function simulateAccess({ method, path, json, respond }, access) {
       const user = {
         id: randomUUID(),
         username: email.toLowerCase(),
-        first_name: body.first_name.trim(),
-        last_name: body.last_name.trim(),
+        first_name: body.first_name?.trim?.() || null,
+        last_name: body.last_name?.trim?.() || null,
         email: email.toLowerCase(),
         enabled: true,
         roles,

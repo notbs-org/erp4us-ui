@@ -24,11 +24,12 @@ export interface ArticleUnitRoles {
   purchase_pack_rule?: PackPin;
 }
 
+/** Omitted increments and factors are 1 in Master Data. */
 export interface ReviseArticleUnitRoles {
   expected_revision: number;
-  stock: StockUnit;
-  purchase?: { pack_rule_revision: number; increment: string };
-  sales?: TradeUnit;
+  stock: { unit: string; increment?: string };
+  purchase?: { pack_rule_revision: number; increment?: string };
+  sales?: { unit: string; increment?: string; stock_per_unit?: string };
 }
 
 export interface ArticlePackRule extends PackPin {
@@ -134,15 +135,15 @@ export function matchesUnitRoleChange(
   return (
     roles.revision === command.expected_revision + 1 &&
     roles.stock.unit === command.stock.unit &&
-    roles.stock.increment === command.stock.increment &&
+    roles.stock.increment === (command.stock.increment ?? '1') &&
     roles.purchase_pack_rule?.revision ===
       command.purchase?.pack_rule_revision &&
     (!command.purchase ||
-      roles.purchase.increment === command.purchase.increment) &&
+      roles.purchase.increment === (command.purchase.increment ?? '1')) &&
     (sales
       ? roles.sales.unit === sales.unit &&
-        roles.sales.increment === sales.increment &&
-        roles.sales.stock_per_unit === sales.stock_per_unit
+        roles.sales.increment === (sales.increment ?? '1') &&
+        roles.sales.stock_per_unit === (sales.stock_per_unit ?? '1')
       : inheritsStock(roles.sales, roles.stock))
   );
 }

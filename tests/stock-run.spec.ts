@@ -114,17 +114,17 @@ test('fixture: review whole pieces, replay original actuals, and recover a stock
   await reviewStockRun(page, 'CUT-BLANK', ['RAW-BAR', 'Z-CAP']);
   await main.getByRole('button', { name: 'Edit actuals' }).press('Enter');
   await expect(main.getByLabel('Planned output (EA)')).toBeFocused();
-  await main.getByLabel('Unexplained good-output shortfall (EA)').fill('');
+  await main.getByLabel('Measured good output (EA)').fill('');
   await main.getByRole('button', { name: 'Review completion' }).click();
   // The empty field is marked and counted; no extra message.
-  await expect(
-    main.getByLabel('Unexplained good-output shortfall (EA)'),
-  ).toHaveClass(/required-missing/);
+  await expect(main.getByLabel('Measured good output (EA)')).toHaveClass(
+    /required-missing/,
+  );
   await expect(
     main.getByRole('button', { name: '1 field still missing' }),
   ).toBeVisible();
   expect(writes).toHaveLength(0);
-  await main.getByLabel('Unexplained good-output shortfall (EA)').fill('3');
+  await main.getByLabel('Measured good output (EA)').fill('7');
   await main.getByRole('button', { name: 'Review completion' }).press('Enter');
 
   faults.dropCompletion = true;

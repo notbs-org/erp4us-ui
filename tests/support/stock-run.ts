@@ -20,9 +20,10 @@ export async function reviewStockRun(
   const first = sku === 'CUT-BLANK';
   await main.getByLabel('Planned output (EA)').fill(first ? '10' : '7');
   await main.getByLabel('Measured good output (EA)').fill('7');
-  await main
-    .getByLabel('Unexplained good-output shortfall (EA)')
-    .fill(first ? '3' : '0');
+  // The shortfall is derived: planned minus good.
+  await expect(main).toContainText(
+    `Unexplained good-output shortfall (EA): ${first ? '3' : '0'}`,
+  );
   for (const reference of inputs)
     await main
       .getByLabel(new RegExp(`${reference}.*Measured input`))

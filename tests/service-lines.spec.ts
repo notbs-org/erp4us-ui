@@ -148,7 +148,7 @@ test('fixture: an order with goods and hours ships the goods and marks the servi
   await expect(
     hours.getByRole('link', { name: 'Check reservation' }),
   ).toHaveCount(0);
-  const shipping = main.getByRole('region', { name: /^Shipping/ });
+  const shipping = main.getByRole('region', { name: /^Delivery/ });
   await expect(shipping).toContainText('Modular handling system');
   await expect(shipping).not.toContainText('Synthetic commissioning');
   const tasks = main.getByRole('navigation', { name: 'Tasks' });
@@ -185,13 +185,13 @@ test('fixture: an order of services only shows no reservation or shipping', asyn
   await expect(main.getByRole('region', { name: 'Services' })).toContainText(
     'Open',
   );
-  await expect(main.getByRole('region', { name: /^Shipping/ })).toHaveCount(0);
+  await expect(main.getByRole('region', { name: /^Delivery/ })).toHaveCount(0);
   await expect(
     main.getByRole('columnheader', { name: 'Follow-up' }),
   ).toHaveCount(0);
   const tasks = main.getByRole('navigation', { name: 'Tasks' });
   await expect(tasks.getByRole('link', { name: 'Reservation' })).toHaveCount(0);
-  await expect(tasks.getByRole('link', { name: 'Shipment' })).toHaveCount(0);
+  await expect(tasks.getByRole('link', { name: 'Delivery' })).toHaveCount(0);
   // Without the grant there is nothing to mark.
   await expect(main.getByRole('button', { name: /Mark done/ })).toHaveCount(0);
   expect(done).toEqual([]);

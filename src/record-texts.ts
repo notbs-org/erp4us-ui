@@ -22,7 +22,7 @@ const en: Record<string, string> = {
   'sales-order.remainder-cancelled#detail': '{reason}',
   'sales-order.cancelled': 'Order cancelled',
   'sales-order.cancelled#detail': '{reason}',
-  'sales-order.shipped': 'Shipped with delivery note {delivery_note}',
+  'sales-order.shipped': 'Delivered with delivery note {delivery_note}',
   'sales-order.shipped#detail': 'Serial numbers {serials}',
   'sales-order.service-done': 'Service done: {line}',
   'sales-quotation.created': 'Quotation drafted for {customer}',
@@ -64,7 +64,7 @@ const en: Record<string, string> = {
   'sales-order.stage.procurement': 'Procurement',
   'sales-order.stage.production': 'Production',
   'sales-order.stage.inspection': 'Inspection',
-  'sales-order.stage.shipment': 'Shipment',
+  'sales-order.stage.shipment': 'Delivery',
   'sales-order.stage.invoicing': 'Invoicing',
   'sales-order.stage.payment': 'Payment',
   'sales-order.stage.done': 'Done',
@@ -147,7 +147,7 @@ const en: Record<string, string> = {
   'state.received': 'Received',
   'state.open': 'Open',
   'state.paid': 'Paid',
-  'state.shipped': 'Shipped',
+  'state.shipped': 'Delivered',
 };
 
 const de: Record<string, string> = {
@@ -160,7 +160,7 @@ const de: Record<string, string> = {
   'sales-order.remainder-cancelled#detail': '{reason}',
   'sales-order.cancelled': 'Auftrag storniert',
   'sales-order.cancelled#detail': '{reason}',
-  'sales-order.shipped': 'Versendet mit Lieferschein {delivery_note}',
+  'sales-order.shipped': 'Ausgeliefert mit Lieferschein {delivery_note}',
   'sales-order.shipped#detail': 'Seriennummern {serials}',
   'sales-order.service-done': 'Service erledigt: {line}',
   'sales-quotation.created': 'Angebot für {customer} angelegt',
@@ -197,7 +197,7 @@ const de: Record<string, string> = {
   'sales-order.stage.procurement': 'Beschaffung',
   'sales-order.stage.production': 'Fertigung',
   'sales-order.stage.inspection': 'Prüfung',
-  'sales-order.stage.shipment': 'Versand',
+  'sales-order.stage.shipment': 'Lieferung',
   'sales-order.stage.invoicing': 'Fakturierung',
   'sales-order.stage.payment': 'Zahlung',
   'sales-order.stage.done': 'Abgeschlossen',
@@ -278,7 +278,7 @@ const de: Record<string, string> = {
   'state.received': 'Eingegangen',
   'state.open': 'Offen',
   'state.paid': 'Bezahlt',
-  'state.shipped': 'Versendet',
+  'state.shipped': 'Ausgeliefert',
 };
 
 export const recordTexts = { en, de } as const;

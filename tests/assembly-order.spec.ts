@@ -202,14 +202,14 @@ test('fixture: the shipment proposes the serial numbers of the assembled machine
   await expect(page.getByRole('main')).toContainText('2 of 2 finished');
 
   await visit(page, orderPage);
-  const section = page.getByRole('region', { name: /^Shipping/ });
-  await section.getByRole('button', { name: 'Ship…' }).click();
+  const section = page.getByRole('region', { name: /^Delivery/ });
+  await section.getByRole('button', { name: 'Deliver…' }).click();
   const serials = section.getByRole('group', {
     name: /^Serial numbers for Filling machine FM-200/,
   });
   await expect(serials.getByLabel('Unit 1')).toHaveValue('NM-FILLER-000001');
   await expect(serials.getByLabel('Unit 2')).toHaveValue('NM-FILLER-000002');
-  await section.getByRole('button', { name: 'Ship now (2 EA)' }).click();
+  await section.getByRole('button', { name: 'Deliver now (2 EA)' }).click();
   await expect(section).toContainText('DN-00000041');
 });
 
@@ -221,11 +221,11 @@ test('fixture: an order of trading goods shows nothing of assembly', async ({
   await visit(page, orderPage);
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { level: 1 })).toContainText('SO-');
-  // Quotation → Order → Reservation → Shipment → Invoice, no Assembly stage.
+  // Quotation → Order → Reservation → Delivery → Invoice, no Assembly stage.
   const stages = page.getByRole('navigation', {
     name: 'Sales order navigation',
   });
-  await expect(stages).toContainText('Shipment');
+  await expect(stages).toContainText('Delivery');
   await expect(stages).not.toContainText('Assembly');
   await expect(main.getByRole('region', { name: 'Assembly' })).toHaveCount(0);
   await expect(

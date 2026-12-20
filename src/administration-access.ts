@@ -431,7 +431,6 @@ function userName(user: AccessUser) {
                 formControlName="first_name"
                 autocomplete="off"
                 maxlength="100"
-                required
               />
             </p>
             <p class="field">
@@ -444,7 +443,6 @@ function userName(user: AccessUser) {
                 formControlName="last_name"
                 autocomplete="off"
                 maxlength="100"
-                required
               />
             </p>
             <p class="field wide">
@@ -602,11 +600,11 @@ export class AdministrationUsers {
   readonly form = new FormGroup({
     first_name: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(100)],
+      validators: [Validators.maxLength(100)],
     }),
     last_name: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(100)],
+      validators: [Validators.maxLength(100)],
     }),
     email: new FormControl('', {
       nonNullable: true,
@@ -891,9 +889,10 @@ export class AdministrationUsers {
       return;
     }
     const value = this.form.getRawValue();
+    // Names are optional; without them the lists show the e-mail address.
     const person = {
-      first_name: value.first_name.trim(),
-      last_name: value.last_name.trim(),
+      ...(value.first_name.trim() && { first_name: value.first_name.trim() }),
+      ...(value.last_name.trim() && { last_name: value.last_name.trim() }),
       email: value.email.trim(),
       roles: this.roles()
         .map((role) => role.id)

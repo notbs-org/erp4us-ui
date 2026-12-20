@@ -259,7 +259,7 @@ const en = {
   quoteReferenceHint:
     'Enter the reference from the supplier’s quote, not the saved draft ID.',
   manualPurchasePiecesHint:
-    'Enter individual pieces (EA), as a whole number from 1 to 999,999.',
+    'Pieces (EA), a whole number up to 999,999. Empty means 1.',
   plannedPurchasePriceHint:
     'Enter the price in EUR for 1 piece (EA), for example 12.50. This field does not take a pack price or a price per 100.',
   plannedQuoteLineHint:
@@ -271,11 +271,9 @@ const en = {
   manualPurchaseIntro:
     'Review a non-binding purchase request in the selected organization.',
   manualPurchaseInput: 'Purchase request',
-  manualPurchaseMode: 'Request type',
-  manualPurchasePrompt: 'Describe what you need to buy',
+  manualPurchasePrompt: 'What do you need?',
   manualPurchaseHint:
-    'Use the exact article name: “Order 20 new input sockets for the machine” or “Bestelle 20 neue Eingangsbuchsen für die Maschine”.',
-  manualPurchaseFreeText: 'Use an unverified description',
+    'Article name, article number or your own description. Without a matching article the text is saved as an unverified description.',
   manualPurchaseDescription: 'Description',
   manualPurchasePieces: 'Number of pieces',
   manualPurchaseQuantity: 'Quantity',
@@ -795,6 +793,9 @@ const en = {
   partnerDetail: 'Business partner',
   partnerProfile: 'Partner profile',
   partnerContactName: 'Contact',
+  partnerContactNone: 'No contact person',
+  partnerTermsDefaults:
+    'Leave a field empty for the company default: 30 days, EUR and the language of the billing country.',
   partnerCurrency: 'Currency',
   partnerBilling: 'Billing address',
   partnerGuide: 'Business partner guide',
@@ -1645,8 +1646,7 @@ const de: typeof en = {
     'Verwende die Einheit aus dem Lieferantenangebot, zum Beispiel CASE für Karton.',
   quoteReferenceHint:
     'Gib die Referenz aus dem Lieferantenangebot ein. Die gespeicherte Entwurfs-ID ist davon unabhängig.',
-  manualPurchasePiecesHint:
-    'Gib einzelne Stücke (EA) als ganze Zahl von 1 bis 999.999 ein.',
+  manualPurchasePiecesHint: 'Stück (EA), ganze Zahl bis 999.999. Leer heißt 1.',
   plannedPurchasePriceHint:
     'Gib den Preis in EUR für 1 Stück (EA) ein, zum Beispiel 12.50 mit Dezimalpunkt. Dieses Feld nimmt keinen Packungspreis oder Preis je 100 Stück an.',
   plannedQuoteLineHint:
@@ -1658,11 +1658,9 @@ const de: typeof en = {
   manualPurchaseIntro:
     'Prüfe eine unverbindliche Einkaufsanfrage in der ausgewählten Organisation.',
   manualPurchaseInput: 'Einkaufsanfrage',
-  manualPurchaseMode: 'Art der Anfrage',
-  manualPurchasePrompt: 'Beschreibe, was du einkaufen möchtest',
+  manualPurchasePrompt: 'Was brauchst du?',
   manualPurchaseHint:
-    'Verwende die exakte Artikelbezeichnung: „Bestelle 20 neue Eingangsbuchsen für die Maschine“ oder „Order 20 new input sockets for the machine“.',
-  manualPurchaseFreeText: 'Ungeprüfte Beschreibung verwenden',
+    'Artikelbezeichnung, Artikelnummer oder eine eigene Beschreibung. Ohne passenden Artikel wird der Text als ungeprüfte Beschreibung gespeichert.',
   manualPurchaseDescription: 'Beschreibung',
   manualPurchasePieces: 'Stückzahl',
   manualPurchaseQuantity: 'Menge',
@@ -2209,6 +2207,9 @@ const de: typeof en = {
   partnerDetail: 'Geschäftspartner',
   partnerProfile: 'Geschäftspartnerprofil',
   partnerContactName: 'Kontakt',
+  partnerContactNone: 'Keine Kontaktperson',
+  partnerTermsDefaults:
+    'Lass ein Feld leer, dann gilt der Standard der Firma: 30 Tage, EUR und die Sprache des Rechnungslands.',
   partnerCurrency: 'Währung',
   partnerBilling: 'Rechnungsanschrift',
   partnerGuide: 'Geschäftspartnerhilfe',

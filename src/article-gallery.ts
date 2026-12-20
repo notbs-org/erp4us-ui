@@ -156,13 +156,10 @@ export class ArticleGallery {
     const mode = this.editing();
     if (!gallery || !mode || !this.editor.canWrite()) return;
     const { alt, description, primary } = this.form.getRawValue();
+    // Without alternative text Master Data describes the image by the Article name.
     const alt_text = alt.trim();
+    const shown = alt_text || [...this.article().name].slice(0, 250).join('');
     const note = description.trim();
-    // An empty required field is marked and counted by the form.
-    if (!alt_text) {
-      this.invalid.set(false);
-      return;
-    }
     if ([...alt_text].length > 250 || [...note].length > 1000) {
       this.invalid.set(true);
       return;
@@ -171,7 +168,7 @@ export class ArticleGallery {
     const details = [
       this.article().sku,
       `${this.t()('revision')}: ${gallery.revision}`,
-      alt_text,
+      shown,
       note,
     ].filter(Boolean);
     if (mode === 'describe') {
@@ -182,13 +179,17 @@ export class ArticleGallery {
         details: [image.alt, ...details],
         method: 'PUT',
         suffix: `/images/${image.id}`,
-        json: { expected_images_revision, alt_text, description: note || null },
+        json: {
+          expected_images_revision,
+          ...(alt_text && { alt_text }),
+          description: note || null,
+        },
         matches: (value) =>
           value.revision === gallery.revision + 1 &&
           value.items.some(
             (item) =>
               item.id === image.id &&
-              item.alt === alt_text &&
+              item.alt === shown &&
               item.description === note,
           ),
       });
@@ -207,7 +208,7 @@ export class ArticleGallery {
       }
       const params = new URLSearchParams({
         expected_images_revision: String(gallery.revision),
-        alt_text,
+        ...(alt_text && { alt_text }),
         description: note,
         primary: String(primary),
       });
@@ -255,7 +256,7 @@ export class ArticleGallery {
             (item, index) =>
               !gallery.items.some(({ id }) => id === item.id) &&
               item.sha256 === hash &&
-              item.alt === alt_text &&
+              item.alt === shown &&
               item.description === note &&
               (!(primary || !gallery.items.length) || index === 0),
           ),

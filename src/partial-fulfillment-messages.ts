@@ -40,7 +40,7 @@ export const partialFulfillmentEn = {
     'Sales records the requested quantity. Inventory records current holds and actual dispatches. Remaining includes held and backordered pieces.',
   partialRequested: 'Requested',
   partialHeld: 'Allocated (held)',
-  partialDispatched: 'Dispatched',
+  partialDispatched: 'Delivered',
   partialRemaining: 'Remaining',
   partialBackordered: 'Backordered',
   partialSelectedLine: 'Work on line',
@@ -60,9 +60,9 @@ export const partialFulfillmentEn = {
   partialAdmissionMeaning:
     'Choose where to allocate available stock. Any shortage stays open. This action does not dispatch stock.',
   partialApplyAdmission: 'Allocate available stock',
-  partialReviewDispatch: 'Review dispatch',
-  partialApplyDispatch: 'Post reviewed dispatch',
-  partialDispatchQuantity: 'Pieces to dispatch',
+  partialReviewDispatch: 'Review delivery',
+  partialApplyDispatch: 'Post reviewed delivery',
+  partialDispatchQuantity: 'Pieces to deliver',
   partialDispatchMeaning:
     'Posts a physical outflow from this line’s held stock only. It does not record delivery to the customer.',
   partialReviewAllocate: 'Review allocation of backorder',
@@ -77,7 +77,7 @@ export const partialFulfillmentEn = {
   partialConfirmationEvent: 'Sales confirmation event',
   partialWarehouseStock: 'Open shipping warehouse stock',
   partialJournal: 'Fulfillment journal entry',
-  partialDispatchEntry: 'Recorded dispatch',
+  partialDispatchEntry: 'Recorded delivery',
   partialAllocationEntry: 'Recorded allocation',
   partialHistorical:
     'Position immediately after this posting. For current quantities, read fulfillment evidence above.',
@@ -143,7 +143,7 @@ export const partialFulfillmentDe = {
     'Der Vertrieb erfasst die angeforderte Menge. Die Lagerverwaltung erfasst aktuelle Zuteilungen und gebuchte Versände. Die Restmenge umfasst zugeteilte und rückständige Stücke.',
   partialRequested: 'Angefordert',
   partialHeld: 'Zugeteilt (reserviert)',
-  partialDispatched: 'Versandt',
+  partialDispatched: 'Ausgeliefert',
   partialRemaining: 'Restmenge',
   partialBackordered: 'Rückstand',
   partialSelectedLine: 'Position bearbeiten',
@@ -164,9 +164,9 @@ export const partialFulfillmentDe = {
   partialAdmissionMeaning:
     'Wähle das Lager für die Zuteilung des verfügbaren Bestands. Die Fehlmenge bleibt offen. Dabei erfolgt kein Versand.',
   partialApplyAdmission: 'Verfügbaren Bestand zuteilen',
-  partialReviewDispatch: 'Versand prüfen',
-  partialApplyDispatch: 'Geprüften Versand buchen',
-  partialDispatchQuantity: 'Stück zum Versand',
+  partialReviewDispatch: 'Auslieferung prüfen',
+  partialApplyDispatch: 'Geprüfte Auslieferung buchen',
+  partialDispatchQuantity: 'Stück zur Auslieferung',
   partialDispatchMeaning:
     'Bucht einen physischen Abgang aus dem reservierten Bestand dieser Position. Die Zustellung an den Kunden wird damit nicht erfasst.',
   partialReviewAllocate: 'Zuteilung zum Rückstand prüfen',
@@ -181,7 +181,7 @@ export const partialFulfillmentDe = {
   partialConfirmationEvent: 'Bestätigungsereignis des Vertriebs',
   partialWarehouseStock: 'Bestand im Versandlager öffnen',
   partialJournal: 'Journalbeleg zur Auftragsabwicklung',
-  partialDispatchEntry: 'Gebuchter Versand',
+  partialDispatchEntry: 'Gebuchte Auslieferung',
   partialAllocationEntry: 'Gebuchte Zuteilung',
   partialHistorical:
     'Stand direkt nach dieser Buchung. Die aktuellen Mengen stehen in den Nachweisen oben.',

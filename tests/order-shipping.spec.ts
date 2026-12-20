@@ -247,9 +247,9 @@ test('fixture: Sales shows shipped and open quantities and opens each delivery n
     fulfillment: partly,
   });
   await visit(page, detail);
-  const section = page.getByRole('region', { name: /^Shipping/ });
-  await expect(section.getByText('Partly shipped')).toBeVisible();
-  const table = section.getByRole('table', { name: /Shipping/ });
+  const section = page.getByRole('region', { name: /^Delivery/ });
+  await expect(section.getByText('Partly delivered')).toBeVisible();
+  const table = section.getByRole('table', { name: /Delivery/ });
   await expect(table.getByRole('row', { name: /Linear module/ })).toHaveText(
     /Linear module \(NM-1000 \/ A\)\s*4\s*1\s*3/,
   );
@@ -266,7 +266,7 @@ test('fixture: Sales shows shipped and open quantities and opens each delivery n
   });
   await open.click();
   await expect(section).toContainText(
-    'Sales has not received this shipment yet.',
+    'Sales has not received this delivery yet.',
   );
   let noteRequests = 0;
   state.notes.push((route) => {
@@ -358,9 +358,9 @@ test('fixture: released quantities belong to the exact delivery, not the cumulat
   await visit(page, detail);
   const shipping = page.locator('erp-order-shipping');
   await expect(shipping).toContainText('do not match the warehouse records');
-  const retry = shipping.getByRole('button', { name: 'Read shipping again' });
+  const retry = shipping.getByRole('button', { name: 'Read deliveries again' });
   for (let attempt = 0; attempt < 3; attempt++) {
-    await expect(shipping).not.toContainText('Versions shipped');
+    await expect(shipping).not.toContainText('Versions delivered');
     await retry.click();
     await expect.poll(() => state.inventoryReads).toBe(attempt + 2);
     await expect(shipping).toContainText('could not be verified');
@@ -369,12 +369,14 @@ test('fixture: released quantities belong to the exact delivery, not the cumulat
   await retry.press('Enter');
   await expect.poll(() => state.inventoryReads).toBe(5);
   const deliveries = shipping.locator('.shipments > li');
-  await expect(deliveries.first()).not.toContainText('Versions shipped');
+  await expect(deliveries.first()).not.toContainText('Versions delivered');
   await expect(deliveries.last()).toContainText(
-    'Versions shipped: v1.1 × 2 EA · v1.3 × 1 EA',
+    'Versions delivered: v1.1 × 2 EA · v1.3 × 1 EA',
   );
   await expect(deliveries.last()).toContainText('S/N: M-2, M-3, M-4');
-  await expect(shipping.getByRole('button', { name: 'Ship…' })).toHaveCount(0);
+  await expect(shipping.getByRole('button', { name: 'Deliver…' })).toHaveCount(
+    0,
+  );
   expect(state.orderReads).toBe(1);
   expect(state.posts).toEqual([]);
   expect(unexpected).toEqual([]);
@@ -395,12 +397,12 @@ test('fixture: denied warehouse history leaves the Sales delivery note readable'
   state.inventoryAnswers.push((route) => route.fulfill({ status: 403 }));
   await visit(page, detail);
   const shipping = page.locator('erp-order-shipping');
-  await expect(shipping).toContainText('You may not read shipped versions');
+  await expect(shipping).toContainText('You may not read delivered versions');
   await expect(
     shipping.getByRole('button', { name: 'Open delivery note DN-00000007' }),
   ).toBeVisible();
   await expect(
-    shipping.getByRole('button', { name: 'Read shipping again' }),
+    shipping.getByRole('button', { name: 'Read deliveries again' }),
   ).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
@@ -421,14 +423,14 @@ test('fixture: a shipment sends the confirmed quantities, repeats the same comma
     },
   });
   await visit(page, detail);
-  const section = page.getByRole('region', { name: /^Shipping/ });
-  await expect(section.getByText('Not shipped')).toBeVisible();
+  const section = page.getByRole('region', { name: /^Delivery/ });
+  await expect(section.getByText('Not delivered yet')).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Change order' }),
   ).toBeVisible();
-  await section.getByRole('button', { name: 'Ship…' }).click();
+  await section.getByRole('button', { name: 'Deliver…' }).click();
   const panel = section.getByRole('group', {
-    name: 'Ship from reserved stock',
+    name: 'Deliver from reserved stock',
   });
   const first = panel.getByLabel('Quantity for Linear module (NM-1000 / A)');
   const second = panel.getByLabel('Quantity for Frame kit (NM-2000 / A)');
@@ -438,13 +440,13 @@ test('fixture: a shipment sends the confirmed quantities, repeats the same comma
   await expect(second).toHaveAttribute('readonly', '');
 
   await first.fill('3');
-  await panel.getByRole('button', { name: /^Ship now \(\d+ EA\)$/ }).click();
+  await panel.getByRole('button', { name: /^Deliver now \(\d+ EA\)$/ }).click();
   await expect(panel).toContainText('at least one piece in total');
   expect(state.posts).toEqual([]);
 
   await first.fill('1');
   state.answers.push((route) => route.abort('connectionreset'));
-  await panel.getByRole('button', { name: 'Ship now (1 EA)' }).click();
+  await panel.getByRole('button', { name: 'Deliver now (1 EA)' }).click();
   await expect(panel).toContainText('The answer from Inventory was lost.');
   const commandId = state.posts[0]?.['command_id'];
   expect(state.posts[0]).toEqual({
@@ -471,9 +473,9 @@ test('fixture: a shipment sends the confirmed quantities, repeats the same comma
       },
     }),
   );
-  await panel.getByRole('button', { name: 'Ship now (1 EA)' }).click();
+  await panel.getByRole('button', { name: 'Deliver now (1 EA)' }).click();
   await expect(section).toContainText('Delivery note DN-00000008 recorded.');
-  await expect(section).toContainText('Versions shipped: v1.3 × 1 EA');
+  await expect(section).toContainText('Versions delivered: v1.3 × 1 EA');
   expect(state.posts[1]).toEqual(state.posts[0]);
   await expect.poll(() => state.orderReads).toBeGreaterThan(readsBefore);
   expect(unexpected).toEqual([]);
@@ -485,13 +487,13 @@ test('fixture: a refused shipment reads Inventory again and names the reason', a
 }) => {
   const { state, unexpected } = await serve(page, baseURL, shipper);
   await visit(page, detail);
-  const section = page.getByRole('region', { name: /^Shipping/ });
+  const section = page.getByRole('region', { name: /^Delivery/ });
   await expect(section).toContainText(
-    'Nothing has shipped for this order yet.',
+    'Nothing has been delivered for this order yet.',
   );
-  await section.getByRole('button', { name: 'Ship…' }).click();
+  await section.getByRole('button', { name: 'Deliver…' }).click();
   const panel = section.getByRole('group', {
-    name: 'Ship from reserved stock',
+    name: 'Deliver from reserved stock',
   });
   await expect(
     panel.getByLabel('Quantity for Linear module (NM-1000 / A)'),
@@ -499,7 +501,7 @@ test('fixture: a refused shipment reads Inventory again and names the reason', a
   const reads = state.inventoryReads;
   state.ready = ['1', '0'];
   state.answers.push((route) => route.fulfill({ status: 422 }));
-  await panel.getByRole('button', { name: 'Ship now (2 EA)' }).click();
+  await panel.getByRole('button', { name: 'Deliver now (2 EA)' }).click();
   await expect(panel).toContainText('Inventory refused these quantities');
   expect(state.inventoryReads).toBe(reads + 1);
   await expect(
@@ -507,7 +509,7 @@ test('fixture: a refused shipment reads Inventory again and names the reason', a
   ).toHaveValue('1');
   // A new attempt gets a new command ID.
   state.answers.push((route) => route.fulfill({ status: 409 }));
-  await panel.getByRole('button', { name: 'Ship now (1 EA)' }).click();
+  await panel.getByRole('button', { name: 'Deliver now (1 EA)' }).click();
   await expect(panel).toContainText(
     'Inventory refused: the order is cancelled',
   );
@@ -525,10 +527,10 @@ test('fixture: a serial-numbered line asks one serial number per unit and shows 
     serialNumbered: true,
   });
   await visit(page, detail);
-  const section = page.getByRole('region', { name: /^Shipping/ });
-  await section.getByRole('button', { name: 'Ship…' }).click();
+  const section = page.getByRole('region', { name: /^Delivery/ });
+  await section.getByRole('button', { name: 'Deliver…' }).click();
   const panel = section.getByRole('group', {
-    name: 'Ship from reserved stock',
+    name: 'Deliver from reserved stock',
   });
   const serials = panel.getByRole('group', {
     name: 'Serial numbers for Linear module (NM-1000 / A)',
@@ -540,7 +542,7 @@ test('fixture: a serial-numbered line asks one serial number per unit and shows 
   await quantity.fill('2');
   await serials.getByLabel('Unit 1').fill('M-1');
   await serials.getByLabel('Unit 2').fill(' M-1 ');
-  await panel.getByRole('button', { name: 'Ship now (2 EA)' }).click();
+  await panel.getByRole('button', { name: 'Deliver now (2 EA)' }).click();
   await expect(panel).toContainText(
     'Each serial number can be entered only once.',
   );
@@ -557,9 +559,9 @@ test('fixture: a serial-numbered line asks one serial number per unit and shows 
       },
     }),
   );
-  await panel.getByRole('button', { name: 'Ship now (2 EA)' }).click();
+  await panel.getByRole('button', { name: 'Deliver now (2 EA)' }).click();
   await expect(panel).toContainText(
-    'Serial number M-1 already shipped for this article.',
+    'Serial number M-1 was already delivered for this article.',
   );
   // What was entered stays for correction.
   await expect(serials.getByLabel('Unit 2')).toHaveValue('M-2');
@@ -599,7 +601,7 @@ test('fixture: a serial-numbered line asks one serial number per unit and shows 
       },
     });
   });
-  await panel.getByRole('button', { name: 'Ship now (2 EA)' }).click();
+  await panel.getByRole('button', { name: 'Deliver now (2 EA)' }).click();
   await expect(section).toContainText('Delivery note DN-00000009 recorded.');
   expect(state.posts[1]?.['lines']).toEqual([
     { line_id: lineIds[0], quantity: ea('2'), serial_numbers: ['M-3', 'M-2'] },
@@ -620,12 +622,14 @@ test('fixture: readers see shipping and delivery notes without the ship command'
     fulfillment: partly,
   });
   await visit(page, detail);
-  const section = page.getByRole('region', { name: /^Shipping/ });
+  const section = page.getByRole('region', { name: /^Delivery/ });
   await expect(section).toContainText('Delivery note DN-00000007');
   await expect(
     section.getByRole('button', { name: 'Open delivery note DN-00000007' }),
   ).toBeVisible();
-  await expect(section.getByRole('button', { name: 'Ship…' })).toHaveCount(0);
+  await expect(section.getByRole('button', { name: 'Deliver…' })).toHaveCount(
+    0,
+  );
   expect(state.inventoryReads).toBe(0);
   expect(unexpected).toEqual([]);
 });
@@ -685,7 +689,7 @@ test('fixture: the open rest of a partly shipped order is cancelled with a reaso
   );
   // Shipped now: the step names who shipped, as Inventory recorded it.
   await expect(tasks).toContainText('by Sam Example');
-  await expect(page.getByRole('button', { name: 'Ship…' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Deliver…' })).toHaveCount(0);
   // Nothing is open any more: the button goes and the flow reads reduced.
   await expect(
     page.getByRole('button', { name: 'Cancel the rest' }),
