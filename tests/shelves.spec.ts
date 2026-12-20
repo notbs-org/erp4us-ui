@@ -138,6 +138,14 @@ test('An article shows its stock shelf by shelf and moves pieces between shelves
   );
   await section.getByRole('button', { name: 'Move 2 EA from LAGER' }).click();
   await section.getByLabel('To shelf').selectOption(novels.location_id);
+  // An empty quantity is marked and counted, not answered with an error.
+  const quantity = section.getByLabel('Quantity (EA)');
+  await quantity.fill('');
+  await section.getByRole('button', { name: 'Move', exact: true }).click();
+  await expect(quantity).toHaveClass(/required-missing/);
+  await expect(section.getByText('1 field still missing')).toBeVisible();
+  await expect(section).not.toContainText('Enter whole pieces');
+  await quantity.fill('2');
   await section.getByRole('button', { name: 'Move', exact: true }).click();
   await expect(section).toContainText('Moved 2 EA to VR-ROMANE.');
   await expect(section.getByRole('row', { name: /VR-ROMANE/ })).toContainText(

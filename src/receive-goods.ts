@@ -24,6 +24,7 @@ import {
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
 import { refusalText, type Refusal } from './refusal';
+import { RequiredFields } from './required-fields';
 import {
   fullestShelf,
   readAllShelves,
@@ -53,6 +54,7 @@ type Row = ReceiptLine & {
     HlmNativeSelectImports,
     HlmTableImports,
     ReactiveFormsModule,
+    RequiredFields,
   ],
   template: `
     @if (allowed() && rows().length) {

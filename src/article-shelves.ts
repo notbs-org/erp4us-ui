@@ -19,6 +19,7 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { refusalText, type Refusal } from './refusal';
+import { failed, onlyMissing, RequiredFields } from './required-fields';
 import {
   moveOnShelves,
   readAllShelves,
@@ -52,6 +53,7 @@ type Moving = {
     HlmNativeSelectImports,
     HlmTableImports,
     ReactiveFormsModule,
+    RequiredFields,
     Section,
   ],
   template: `
@@ -192,6 +194,7 @@ type Moving = {
                 hlmInput
                 id="article-shelves-quantity"
                 inputmode="numeric"
+                required
                 autocomplete="off"
                 [formControl]="quantity"
               />
@@ -338,8 +341,14 @@ export class ArticleShelfStock {
     if (this.busy()) return;
     const raw = this.quantity.value.trim();
     const to = this.shelves().find((shelf) => shelf.id === this.to.value);
-    if (!/^[1-9]\d{0,6}$/.test(raw) || +raw > move.pieces || !to) {
-      this.notice.set({ tone: 'error', text: this.t()('shelfMoveInvalid') });
+    const wrong = !/^[1-9]\d{0,6}$/.test(raw) || +raw > move.pieces;
+    if (wrong || !to) {
+      // An empty quantity is marked and counted by the form.
+      this.notice.set(
+        onlyMissing(...failed([!to], [wrong, raw]))
+          ? null
+          : { tone: 'error', text: this.t()('shelfMoveInvalid') },
+      );
       return;
     }
     const command = {
