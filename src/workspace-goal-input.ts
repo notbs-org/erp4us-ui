@@ -62,8 +62,15 @@ import { PageSearch } from './page-search';
 import type { ModuleManifest } from './navigation';
 import { SearchHabits, searchDestinations } from './search-habits';
 import { SearchRanking } from './search-ranking';
+import { Values } from './values';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeQuery } from './record-links';
+import {
+  inboundMailRoute,
+  mailGrants,
+  searchMails,
+  type MailHit,
+} from './mail-api';
 import {
   readRecordHits,
   recordNumberQuery,
@@ -136,6 +143,9 @@ const clarifications = {
   }
 >;
 type Clarification = (typeof clarifications)[MissingWorkspaceField];
+// A business reference: one word of letters, digits and hyphens with a digit.
+const mailReference = /^(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9][A-Za-z0-9-]{3,63}$/u;
+
 interface SearchItem {
   index: number;
   kind:
@@ -1217,6 +1227,7 @@ export class WorkspaceGoalInput {
   }
   private readonly router = inject(Router);
   private readonly preferences = inject(Preferences);
+  private readonly format = inject(Values).format;
   readonly t = this.preferences.t;
   protected readonly expanded = signal(false);
   protected readonly interacting = signal(false);
@@ -1239,6 +1250,7 @@ export class WorkspaceGoalInput {
     records: RecordHit[];
     recordsMore: boolean;
     classes: ClassificationCandidate[];
+    mails: MailHit[];
   } | null>(null);
   private liveTimer?: ReturnType<typeof setTimeout>;
   private liveRequest?: AbortController;
@@ -1369,6 +1381,17 @@ export class WorkspaceGoalInput {
             'revisions',
             String(candidate.revision),
           ],
+          query: scope,
+        })),
+      );
+      add(
+        'mails',
+        t('searchMails'),
+        live.mails.map((mail) => ({
+          kind: 'record',
+          title: mail.subject,
+          detail: `${mail.from} · ${this.format().instant(mail.receivedAt)}`,
+          route: [inboundMailRoute, mail.id],
           query: scope,
         })),
       );
@@ -2072,13 +2095,14 @@ export class WorkspaceGoalInput {
         records: records.items,
         recordsMore: records.more,
         classes: [],
+        mails: [],
       });
       return;
     }
     const serial = this.api.grant()?.permissions.includes(deliveredUnitRead)
       ? serialSearchTerm(query)
       : null;
-    const [articles, partners, classes, units] = await Promise.all([
+    const [articles, partners, classes, units, mails] = await Promise.all([
       this.api.canSearchArticles()
         ? readArticleCatalog(
             { kind: 'search', query },
@@ -2112,6 +2136,10 @@ export class WorkspaceGoalInput {
       serial
         ? readDeliveredUnits(serial, { headers, signal: request.signal })
         : null,
+      // A reference such as SIM-663AD5F5 finds the received mail naming it.
+      this.canSearchMail() && mailReference.test(query)
+        ? searchMails(query, headers, request.signal).catch(() => [])
+        : [],
     ]);
     if (
       request.signal.aborted ||
@@ -2145,7 +2173,16 @@ export class WorkspaceGoalInput {
       records: unitHits,
       recordsMore: units?.kind === 'ok' && units.value.length > 4,
       classes: classes?.kind === 'ready' ? classes.value.matches : [],
+      mails,
     });
+  }
+
+  private canSearchMail() {
+    const permissions = this.api.grant()?.permissions ?? [];
+    return (
+      permissions.includes(mailGrants.read) &&
+      permissions.includes('documents.version.read')
+    );
   }
 
   protected startAssistance() {

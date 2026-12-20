@@ -1137,6 +1137,7 @@ const en = {
   searchArticles: 'Articles',
   searchPartners: 'Business partners',
   searchResultsFor: 'Results for',
+  searchMails: 'Mails',
   searchObjectType: 'Filter by object type',
   searchStartInHeader:
     'Enter a keyword or business reference in the Workspace search above.',
@@ -2521,6 +2522,7 @@ const de: typeof en = {
   searchArticles: 'Artikel',
   searchPartners: 'Geschäftspartner',
   searchResultsFor: 'Ergebnisse für',
+  searchMails: 'E-Mails',
   searchObjectType: 'Nach Objekttyp filtern',
   searchStartInHeader:
     'Gib oben in der Arbeitsbereichssuche einen Suchbegriff oder eine Geschäftsreferenz ein.',

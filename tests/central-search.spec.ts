@@ -286,3 +286,52 @@ test('fixture: searching warehouses by name from the header keeps the scoped lin
   await expect(frequent).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
+
+test('fixture: a reference finds the received mail that names it', async ({
+  page,
+  baseURL,
+}) => {
+  const mailId = '00000007-0000-4000-8000-000000000001';
+  const queries: unknown[] = [];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['documents.mail.read', 'documents.version.read'],
+    async (route, url) => {
+      if (
+        `${route.request().method()} ${url.pathname}` !==
+        'POST /v1/documents/search'
+      )
+        return undefined;
+      queries.push(route.request().postDataJSON());
+      return route.fulfill({
+        json: {
+          passages: [],
+          incomplete: false,
+          mails: [
+            {
+              mail_id: mailId,
+              subject: 'Anfrage SIM-663AD5F5',
+              from: 'buyer@example.test',
+              received_at: '2026-12-20T08:20:00Z',
+              file_name: 'request.pdf',
+              snippet: 'SIM-663AD5F5: 2 × MCH-1001',
+            },
+          ],
+        },
+      });
+    },
+  );
+  const goal = await openWorkspaceSearch(page);
+  await goal.fill('SIM-663AD5F5');
+  const mails = workspaceSearchDialog(page).getByRole('listbox', {
+    name: 'Mails',
+  });
+  await expect(mails.getByRole('option')).toHaveCount(1);
+  await expect(mails.getByRole('option')).toContainText('Anfrage SIM-663AD5F5');
+  await expect(mails.getByRole('option')).toContainText('buyer@example.test');
+  await mails.getByRole('option').click();
+  await expect(page).toHaveURL(`/documents/mail/${mailId}?${scopeQuery}`);
+  expect(queries).toEqual([{ query: 'SIM-663AD5F5', limit: 5 }]);
+  expect(unexpected).toEqual([]);
+});
