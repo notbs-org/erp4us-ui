@@ -19,8 +19,12 @@ const visit = (page: Page, path: string) =>
     dispatchEvent(new PopStateEvent('popstate'));
   }, path);
 
-async function serve(page: Page, baseURL: string | undefined) {
-  const scenario = createAssemblyScenario(actor, 'Sam Example');
+async function serve(
+  page: Page,
+  baseURL: string | undefined,
+  { assembly = true, more = [] as string[] } = {},
+) {
+  const scenario = createAssemblyScenario(actor, 'Sam Example', { assembly });
   const writes: string[] = [];
   await openFixtureWorkspace(
     page,
@@ -29,6 +33,7 @@ async function serve(page: Page, baseURL: string | undefined) {
       'sales.order.read',
       'procurement.purchase-order.read',
       ...assemblyPermissions,
+      ...more,
     ],
     (route, url) => {
       const request = route.request();
@@ -59,7 +64,7 @@ async function serve(page: Page, baseURL: string | undefined) {
         body,
       );
       if (!result) return route.fulfill({ status: 404 });
-      if (method === 'POST') writes.push(url.pathname);
+      if (method === 'POST' || method === 'PUT') writes.push(url.pathname);
       return route.fulfill({
         status: result.status,
         contentType: result.problem
@@ -206,4 +211,69 @@ test('fixture: the shipment proposes the serial numbers of the assembled machine
   await expect(serials.getByLabel('Unit 2')).toHaveValue('NM-FILLER-000002');
   await section.getByRole('button', { name: 'Ship now (2 EA)' }).click();
   await expect(section).toContainText('DN-00000041');
+});
+
+test('fixture: an order of trading goods shows nothing of assembly', async ({
+  page,
+  baseURL,
+}) => {
+  await serve(page, baseURL, { assembly: false });
+  await visit(page, orderPage);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { level: 1 })).toContainText('SO-');
+  // Quotation → Order → Reservation → Shipment → Invoice, no Assembly stage.
+  const stages = page.getByRole('navigation', {
+    name: 'Sales order navigation',
+  });
+  await expect(stages).toContainText('Shipment');
+  await expect(stages).not.toContainText('Assembly');
+  await expect(main.getByRole('region', { name: 'Assembly' })).toHaveCount(0);
+  await expect(
+    main.getByRole('button', { name: 'Create assembly' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Assembly orders', exact: true }),
+  ).toHaveCount(0);
+});
+
+test('fixture: the company profile switches own assembly on with one click', async ({
+  page,
+  baseURL,
+}) => {
+  const { writes } = await serve(page, baseURL, {
+    assembly: false,
+    more: ['master-data.company-profile.read', 'manufacturing.plan.read'],
+  });
+  const sidebar = page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Assembly orders', exact: true });
+  await visit(page, `/manufacturing/assembly-orders?${query}`);
+  await expect(
+    page.getByRole('navigation', { name: 'Modules' }).getByRole('link', {
+      name: 'Material needs',
+    }),
+  ).toBeVisible();
+  await expect(sidebar).toHaveCount(0);
+  await visit(page, `/administration/company?${query}`);
+  const setting = page.getByRole('region', { name: 'Own assembly' });
+  const box = setting.getByRole('checkbox', {
+    name: 'We assemble articles to order from their bills of materials',
+  });
+  await expect(box).not.toBeChecked();
+  await box.click();
+  await expect(setting).toContainText('Own assembly is on.');
+  await expect(box).toBeChecked();
+  expect(writes).toEqual(['/v1/manufacturing/settings']);
+  await visit(page, `/manufacturing/assembly-orders?${query}`);
+  await expect(sidebar).toBeVisible();
+  // The order now offers the assembly, and its process bar has the stage.
+  await visit(page, orderPage);
+  await expect(
+    page
+      .getByRole('region', { name: /^Status/ })
+      .getByRole('button', { name: 'Create assembly' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Sales order navigation' }),
+  ).toContainText('Assembly');
 });

@@ -29,6 +29,7 @@ type Loaded = OwnerRead<AssemblyPage> | { kind: 'loading' };
 const stateLabels = {
   open: 'assemblyStateOpen',
   completed: 'assemblyStateCompleted',
+  cancelled: 'assemblyStateCancelled',
 } as const satisfies Record<AssemblyState, Message>;
 
 // Assembly orders under Manufacturing (core#854), oldest first as
@@ -297,6 +298,15 @@ export class AssemblyOrders {
 
   // Sales names each order by its number; read once per order.
   private async name(items: AssemblyOrder[], controller: AbortController) {
+    // Manufacturing names the order (1.9); only older ones are read.
+    const named = items.filter((item) => item.salesOrderNumber);
+    if (named.length)
+      this.orderNumbers.update((known) => {
+        const next = new Map(known);
+        for (const item of named)
+          next.set(item.salesOrderId, item.salesOrderNumber as string);
+        return next;
+      });
     if (
       !this.api.grant()?.permissions.includes(salesOrderRead) ||
       controller.signal.aborted

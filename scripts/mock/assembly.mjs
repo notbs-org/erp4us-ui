@@ -49,7 +49,9 @@ export const assemblyPermissions = [
   'manufacturing.assembly-order.complete',
   'inventory.reservation.read',
   'inventory.shipment.write',
+  'manufacturing.settings.write',
 ];
+const settingsPath = '/v1/manufacturing/settings';
 
 /** The permissions a path of this scenario needs, or null if it is not one. */
 export function assemblyPermission(method, path, query) {
@@ -75,6 +77,12 @@ export function assemblyPermission(method, path, query) {
     return ['procurement.purchase-order.read'];
   if (path === '/v1/manufacturing/assemblable-articles')
     return ['manufacturing.assembly-order.read'];
+  if (path === settingsPath)
+    return [
+      method === 'PUT'
+        ? 'manufacturing.settings.write'
+        : 'manufacturing.assembly-order.read',
+    ];
   return null;
 }
 
@@ -91,12 +99,14 @@ const day = (offset) => {
 };
 
 /** With `late`, the assembly order exists and waits for one motor that the
- * supplier confirmed two days late (core: late supplier part). */
+ * supplier confirmed two days late (core: late supplier part). With
+ * `assembly: false` the company has not switched own assembly on. */
 export function createAssemblyScenario(
   actor,
   actorName,
-  { late = false } = {},
+  { late = false, assembly: on = true } = {},
 ) {
+  const settings = { revision: 1, assembly: on, released_boms: true };
   const order = {
     id: assemblyOrderId,
     customer,
@@ -172,6 +182,7 @@ export function createAssemblyScenario(
       assembly_order_number: assembly.number,
       state: open ? 'open' : 'completed',
       sales_order_id: assemblyOrderId,
+      sales_order_number: assemblyOrderNumber,
       line_id: assemblyLineId,
       sku: machine.sku,
       article_name: machine.name,
@@ -226,6 +237,12 @@ export function createAssemblyScenario(
 
   const create = (body) => {
     const repeated = assemblies.find((a) => a.id === body?.id);
+    if (!repeated && !settings.assembly)
+      return problem(
+        409,
+        'assembly_off',
+        'Own assembly is switched off for this company',
+      );
     const count = Number(body?.quantity?.value);
     if (repeated)
       return repeated.quantity === count
@@ -565,13 +582,25 @@ export function createAssemblyScenario(
     if (path === availabilityPath) return { status: 200, json: availability() };
     if (path === '/v1/procurement/order-purchase-orders')
       return { status: 200, json: { items: [], next_cursor: null } };
+    if (path === settingsPath) {
+      if (method === 'PUT') {
+        if (body?.expected_revision !== settings.revision)
+          return problem(409, 'settings_changed', 'Settings changed');
+        settings.assembly = body.assembly === true;
+        settings.revision += 1;
+      }
+      return { status: 200, json: { ...settings } };
+    }
     if (path === '/v1/manufacturing/assemblable-articles')
       return {
         status: 200,
         json: {
           items: [...new Set((query.get('skus') ?? '').split(','))]
             .filter(Boolean)
-            .map((sku) => ({ sku, assemblable: sku === bom.sku })),
+            .map((sku) => ({
+              sku,
+              assemblable: settings.assembly && sku === bom.sku,
+            })),
         },
       };
     return null;

@@ -168,15 +168,20 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
           <dl
             class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
           >
-            @if (salesOrder(); as sales) {
+            @if (
+              saved.salesOrderNumber ?? salesOrder()?.orderNumber;
+              as number
+            ) {
               <dt>{{ t()('assemblySalesOrder') }}</dt>
               <dd>
                 <a
                   [routerLink]="[salesOrdersRoute, saved.salesOrderId]"
                   [queryParams]="scopeQuery()"
-                  >{{ sales.orderNumber }}</a
+                  >{{ number }}</a
                 >
               </dd>
+            }
+            @if (salesOrder(); as sales) {
               <dt>{{ t()('assemblyCustomer') }}</dt>
               <dd>
                 @if (sales.customer.id && canReadPartner()) {
@@ -206,6 +211,9 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
           </dl>
           @if (saved.state === 'completed') {
             <p class="mt-3 mb-0">{{ t()('assemblyNothingOpen') }}</p>
+          }
+          @if (saved.state === 'cancelled') {
+            <p class="mt-3 mb-0">{{ t()('assemblyCancelledNote') }}</p>
           }
           <erp-action-group class="mt-3 empty:hidden">
             @if (canFinish()) {

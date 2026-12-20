@@ -156,6 +156,8 @@ const modes = [
   // A supplier confirms the motor of SO-00000012's assembly two days late:
   // one exception on Today, the order and assembly order at risk.
   'late-supplier',
+  // A trading company: the same order, own assembly switched off.
+  'trading',
   // Article versions (core#753): a draft end plate ready for release.
   'article-versions',
   'host-agent-missing',
@@ -374,7 +376,7 @@ function controls(response, mode) {
           ? `<p><a href="/warehouses/kanban/points/${kanbanPoint}?tenant=${tenant}&amp;organization=${organization}">Open the ferrule replenishment point</a></p>`
           : mode === 'stock-runs'
             ? '<p><a href="/manufacturing/stock-runs">Open stockable production runs</a></p>'
-            : mode === 'assembly'
+            : mode === 'assembly' || mode === 'trading'
               ? `<p><a href="/sales/orders/${assemblyOrderLink}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000012 and create its assembly</a></p>`
               : mode === 'late-supplier'
                 ? '<p><a href="/">Open Today: the late motor puts SO-00000012 at risk</a></p>'
@@ -431,9 +433,10 @@ function initialScenario(mode) {
     ],
   });
   const assembly =
-    mode === 'assembly' || mode === 'late-supplier'
+    mode === 'assembly' || mode === 'late-supplier' || mode === 'trading'
       ? createAssemblyScenario(session.actor_id, session.display_name, {
           late: mode === 'late-supplier',
+          assembly: mode !== 'trading',
         })
       : null;
   const orderBoard = createOrderBoardScenario(
@@ -483,7 +486,7 @@ function initialScenario(mode) {
     // Order purchasing writes only in its own scenario; reads everywhere.
     session: rehearsal
       ? withPermissions(stockRunPermissions)
-      : mode === 'assembly' || mode === 'late-supplier'
+      : mode === 'assembly' || mode === 'late-supplier' || mode === 'trading'
         ? withPermissions(assemblyPermissions)
         : mode === 'order-purchasing'
           ? withPermissions(orderPurchasingPermissions)
@@ -2392,17 +2395,21 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               const order = activeScenario.assembly.entry.order;
               const number = 'SO-00000012';
               const yes = late.ready <= friday;
+              // German dates, as the assistant writes them (core: 31.12.2026, "Fr., 31.12.").
+              const de = (iso) => iso.split('-').reverse().join('.');
+              const deDay = (iso) =>
+                `${['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'][new Date(`${iso}T00:00:00Z`).getUTCDay()]}, ${de(iso).slice(0, 6)}`;
               const sentences = german
                 ? [
                     yes
-                      ? `Ja. Auftrag ${number} kann am Freitag ${friday} geliefert werden: alles ist bis ${late.ready} da.`
-                      : `Nein. Auftrag ${number} kann frühestens am ${late.ready} geliefert werden, nach Freitag ${friday}.`,
-                    `NM-FILLER: 2 montiert in AO-00000001 bis ${late.ready}: NM-MOTOR-24 auf ${late.purchase.number} bestätigt für ${late.confirmed}, plus ${late.lead} Tage Montage.`,
-                    `Vereinbart ist der ${order.delivery_date}.`,
+                      ? `Ja. Auftrag ${number} kann am ${deDay(friday)} geliefert werden: alles ist bis ${de(late.ready)} da.`
+                      : `Nein. Auftrag ${number} kann frühestens am ${de(late.ready)} geliefert werden, nach ${deDay(friday)}`,
+                    `NM-FILLER: 2 montiert in AO-00000001 bis ${de(late.ready)}: NM-MOTOR-24 auf ${late.purchase.number} bestätigt für ${de(late.confirmed)}, plus ${late.lead} Tage Montage.`,
+                    `Vereinbart ist der ${de(order.delivery_date)}.`,
                     ...(yes
                       ? []
                       : [
-                          `Nächster Schritt: dem Kunden den ${late.ready} vorschlagen („Liefertermin für Auftrag ${number} vorschlagen“) oder den Lieferanten um frühere Lieferung bitten. Die Frage hat nichts geändert.`,
+                          `Nächster Schritt: dem Kunden den ${de(late.ready)} vorschlagen („Liefertermin für Auftrag ${number} vorschlagen“) oder den Lieferanten um frühere Lieferung bitten. Die Frage hat nichts geändert.`,
                         ]),
                   ]
                 : [

@@ -1,3 +1,4 @@
+import { AssemblySetting } from './assembly-setting';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { AbsenceEntry } from './workspace-tasks';
 import { FocusMonitor } from '@angular/cdk/a11y';
@@ -134,6 +135,7 @@ export class Shell {
   readonly simulatedWorkspace = simulatedWorkspace;
   readonly t = this.prefs.t;
   readonly api = inject(ArticleApi);
+  private readonly assembly = inject(AssemblySetting);
   readonly identity = inject(BrowserIdentity);
   readonly goalNavigation = inject(WorkspaceGoalNavigation);
   readonly classificationRoute = classificationRoute;
@@ -166,6 +168,7 @@ export class Shell {
       ),
       ...this.api.diagnosticsPermissions(),
     ]),
+    features: new Set(this.assembly.active() ? ['assembly'] : []),
   }));
   readonly visible = computed(() =>
     visibleModules(this.registration.modules, this.access()),

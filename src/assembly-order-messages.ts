@@ -6,6 +6,22 @@ export const assemblyEn = {
   taskAssembly: 'Assemble',
   assemblyStateOpen: 'In assembly',
   assemblyStateCompleted: 'Finished',
+  assemblyStateCancelled: 'Cancelled',
+  assemblyCancelledNote:
+    'Cancelled with the order: the reserved components were released; nothing more is assembled.',
+  assemblySettingTitle: 'Own assembly',
+  assemblySettingLabel:
+    'We assemble articles to order from their bills of materials',
+  assemblySettingHint:
+    'On: order lines with a released BOM get an assembly order, and Manufacturing lists assembly orders. Off: every article is bought.',
+  assemblySettingNoBom:
+    'On, but no bill of materials is released yet. Release one so its articles can be assembled.',
+  assemblySettingOn: 'Own assembly is on.',
+  assemblySettingOff: 'Own assembly is off; articles are bought.',
+  assemblySettingChanged:
+    'Someone changed the setting meanwhile. It now shows the current state.',
+  assemblySettingDenied: 'You may not change this setting.',
+  assemblySettingFailed: 'The setting could not be saved. Try again.',
   assemblyShow: 'Show',
   assemblyViewAll: 'All',
   assemblyArticle: 'Article',
@@ -90,6 +106,24 @@ export const assemblyDe: Record<keyof typeof assemblyEn, string> = {
   taskAssembly: 'Montieren',
   assemblyStateOpen: 'In Montage',
   assemblyStateCompleted: 'Fertig',
+  assemblyStateCancelled: 'Storniert',
+  assemblyCancelledNote:
+    'Mit dem Auftrag storniert: die reservierten Komponenten sind freigegeben; es wird nichts mehr montiert.',
+  assemblySettingTitle: 'Eigene Montage',
+  assemblySettingLabel:
+    'Wir montieren Artikel nach Auftrag aus ihren Stücklisten',
+  assemblySettingHint:
+    'Ein: Auftragspositionen mit freigegebener Stückliste bekommen einen Montageauftrag, und die Fertigung führt Montageaufträge. Aus: Jeder Artikel wird gekauft.',
+  assemblySettingNoBom:
+    'Ein, aber noch keine Stückliste ist freigegeben. Gib eine frei, damit ihre Artikel montiert werden können.',
+  assemblySettingOn: 'Eigene Montage ist eingeschaltet.',
+  assemblySettingOff:
+    'Eigene Montage ist ausgeschaltet; Artikel werden gekauft.',
+  assemblySettingChanged:
+    'Die Einstellung wurde inzwischen geändert. Sie zeigt jetzt den aktuellen Stand.',
+  assemblySettingDenied: 'Du darfst diese Einstellung nicht ändern.',
+  assemblySettingFailed:
+    'Die Einstellung konnte nicht gespeichert werden. Versuche es erneut.',
   assemblyShow: 'Anzeigen',
   assemblyViewAll: 'Alle',
   assemblyArticle: 'Artikel',

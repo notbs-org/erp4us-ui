@@ -5,10 +5,14 @@ export interface Access {
   readonly installed: ReadonlySet<string>;
   readonly enabled: ReadonlySet<string>;
   readonly permissions: ReadonlySet<string>;
+  /** What the company has switched on, e.g. `assembly`. */
+  readonly features?: ReadonlySet<string>;
 }
 interface Restricted {
   readonly permissions?: readonly string[];
   readonly anyPermission?: readonly string[];
+  /** Shown only while the company has this switched on. */
+  readonly feature?: string;
 }
 interface Entry extends Restricted {
   readonly id: string;
@@ -48,7 +52,9 @@ export function permits(access: Access, item: Restricted): boolean {
   return (
     (item.permissions?.every((grant) => access.permissions.has(grant)) ??
       true) &&
-    (item.anyPermission?.some((grant) => access.permissions.has(grant)) ?? true)
+    (item.anyPermission?.some((grant) => access.permissions.has(grant)) ??
+      true) &&
+    (item.feature === undefined || !!access.features?.has(item.feature))
   );
 }
 

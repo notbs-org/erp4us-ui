@@ -141,6 +141,7 @@ export const statuses = {
   assembly: {
     open: { label: 'assemblyStateOpen', tone: 'neutral' },
     completed: { label: 'assemblyStateCompleted', tone: 'success' },
+    cancelled: { label: 'assemblyStateCancelled', tone: 'warning' },
   },
   shipping: {
     not_shipped: { label: 'orderShippingNotShipped', tone: 'neutral' },

@@ -291,6 +291,7 @@ const registration: ShellRegistration = {
               label: 'assemblyOrders',
               route: assemblyOrdersRoute,
               permissions: [assemblyGrants.read],
+              feature: 'assembly',
             },
             {
               id: 'stock-runs',

@@ -21,10 +21,17 @@ export const assemblyGrants = {
   complete: 'manufacturing.assembly-order.complete',
   // Inventory checks this again for creating and completing.
   stock: 'inventory.reservation.read',
+  // Switches own assembly on and off for the company (manufacturing 1.9).
+  settings: 'manufacturing.settings.write',
 } as const;
 
-export type AssemblyState = 'open' | 'completed';
-export const assemblyStates: readonly AssemblyState[] = ['open', 'completed'];
+// An assembly order is cancelled with its Sales order (manufacturing 1.9).
+export type AssemblyState = 'open' | 'completed' | 'cancelled';
+export const assemblyStates: readonly AssemblyState[] = [
+  'open',
+  'completed',
+  'cancelled',
+];
 const numberPattern = /^AO-[0-9]{8,}$/;
 const skuPattern = /^[A-Z0-9-]{1,32}$/;
 const revisionPattern = /^[A-Za-z0-9._-]{1,32}$/;
@@ -49,6 +56,9 @@ export type AssemblyOrder = {
   number: string;
   state: AssemblyState;
   salesOrderId: string;
+  /** The Sales order's number as Manufacturing keeps it (1.9); null for
+   * older orders. */
+  salesOrderNumber: string | null;
   lineId: string;
   sku: string;
   /** The finished article's name from the pinned BOM (manufacturing 1.8). */
@@ -163,7 +173,7 @@ export function decodeAssemblyOrder(value: unknown): AssemblyOrder | null {
     !id(value['id']) ||
     typeof number !== 'string' ||
     !numberPattern.test(number) ||
-    (state !== 'open' && state !== 'completed') ||
+    (state !== 'open' && state !== 'completed' && state !== 'cancelled') ||
     !id(value['sales_order_id']) ||
     !id(value['line_id']) ||
     typeof sku !== 'string' ||
@@ -176,7 +186,9 @@ export function decodeAssemblyOrder(value: unknown): AssemblyOrder | null {
     quantity === null ||
     completed === null ||
     open === null ||
-    completed + open !== quantity ||
+    (state === 'cancelled'
+      ? open !== 0 || completed > quantity
+      : completed + open !== quantity) ||
     !components?.length ||
     components.some((item) => !item) ||
     !completions ||
@@ -189,6 +201,11 @@ export function decodeAssemblyOrder(value: unknown): AssemblyOrder | null {
     number,
     state,
     salesOrderId: value['sales_order_id'].toLowerCase(),
+    salesOrderNumber:
+      typeof value['sales_order_number'] === 'string' &&
+      /^[A-Z]{2,4}-[0-9]{1,18}$/.test(value['sales_order_number'])
+        ? value['sales_order_number']
+        : null,
     lineId: value['line_id'].toLowerCase(),
     sku,
     articleName:
@@ -466,5 +483,49 @@ export function buildable(stock: AssemblyStock, open: number): number {
         ? Math.min(most, Math.floor(component.reserved / component.perUnit))
         : most,
     open,
+  );
+}
+
+/** Whether the company assembles to order, and whether any BOM is released
+ * (manufacturing 1.9). Assembly shows only when both are true. */
+export type AssemblySettings = {
+  revision: number;
+  assembly: boolean;
+  releasedBoms: boolean;
+};
+const settingsPath = '/v1/manufacturing/settings';
+
+function decodeSettings(value: unknown): AssemblySettings | null {
+  return object(value) &&
+    typeof value['revision'] === 'number' &&
+    Number.isInteger(value['revision']) &&
+    value['revision'] >= 0 &&
+    typeof value['assembly'] === 'boolean' &&
+    typeof value['released_boms'] === 'boolean'
+    ? {
+        revision: value['revision'],
+        assembly: value['assembly'],
+        releasedBoms: value['released_boms'],
+      }
+    : null;
+}
+
+export function readAssemblySettings(
+  headers: Headers,
+  signal: AbortSignal,
+): Promise<OwnerRead<AssemblySettings>> {
+  return ownerRead(settingsPath, { headers, signal }, decodeSettings);
+}
+
+export function writeAssemblySettings(
+  command: { expectedRevision: number; assembly: boolean },
+  headers: Headers,
+  signal: AbortSignal,
+): Promise<OwnerWrite<AssemblySettings>> {
+  return ownerWrite(
+    settingsPath,
+    { expected_revision: command.expectedRevision, assembly: command.assembly },
+    { headers, signal, method: 'PUT' },
+    decodeSettings,
   );
 }
