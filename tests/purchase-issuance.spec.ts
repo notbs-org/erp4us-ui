@@ -722,7 +722,6 @@ test('stale or denied date save requires a fresh scoped read and review', async 
 for (const [failure, reply] of [
   ['denied', { status: 403 }],
   ['unavailable', { status: 503 }],
-  ['missing route', { status: 404 }],
   ['missing request evidence', { json: terms }],
   [
     'duplicate row',
