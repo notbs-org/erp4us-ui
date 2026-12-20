@@ -380,14 +380,14 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   await expect(flow.locator('[aria-current="step"]')).toHaveText(
     /Purchase order\s*·\s*recorded as done/,
   );
-  await page.getByText('Technical IDs', { exact: true }).click();
+  // The issued batch opens without a technical-ID disclosure.
+  await expect(page.getByText('Technical IDs', { exact: true })).toHaveCount(0);
   await expect(
     page.getByRole('link', { name: 'Open issued batch' }),
   ).toHaveAttribute(
     'href',
     `/issued-purchases/${plan}/${batch}?tenant=${tenant}&organization=${organization}`,
   );
-  await page.getByText('Technical IDs', { exact: true }).click();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await setWorkspaceLanguage(page, 'de');

@@ -13,6 +13,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { startWith } from 'rxjs';
 import { ArticleApi } from './article-api';
@@ -83,6 +84,58 @@ const cardClass =
 const groupClass = 'm-0 grid min-w-0 gap-3 border-0 p-0 @md:grid-cols-2';
 const legendClass = 'mb-3 p-0 text-base font-semibold';
 
+// Countries offered for the letterhead address: the EU, EFTA and the
+// usual trading partners; Master Data accepts any ISO 3166 code.
+const countryCodes: readonly string[] = [
+  'AT',
+  'AU',
+  'BE',
+  'BG',
+  'BR',
+  'CA',
+  'CH',
+  'CN',
+  'CY',
+  'CZ',
+  'DE',
+  'DK',
+  'EE',
+  'ES',
+  'FI',
+  'FR',
+  'GB',
+  'GR',
+  'HR',
+  'HU',
+  'IE',
+  'IN',
+  'IS',
+  'IT',
+  'JP',
+  'KR',
+  'LI',
+  'LT',
+  'LU',
+  'LV',
+  'MT',
+  'MX',
+  'NL',
+  'NO',
+  'NZ',
+  'PL',
+  'PT',
+  'RO',
+  'RS',
+  'SE',
+  'SG',
+  'SI',
+  'SK',
+  'TR',
+  'UA',
+  'US',
+  'ZA',
+];
+
 // Administration → Company: the letterhead every Sales document prints,
 // with a live first-page preview. Master Data checks and stores it; the
 // form only mirrors its rules so mistakes show before saving.
@@ -95,6 +148,7 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
     HlmButtonImports,
     HlmInputImports,
     HlmLabelImports,
+    HlmNativeSelectImports,
     HlmTextareaImports,
     PageHeading,
     ReactiveFormsModule,
@@ -238,17 +292,17 @@ const legendClass = 'mb-3 p-0 text-base font-semibold';
                 <label hlmLabel for="company-country">{{
                   t()('companyProfileCountry')
                 }}</label>
-                <input
-                  hlmInput
-                  id="company-country"
-                  class="w-20 uppercase"
+                <hlm-native-select
+                  class="max-w-xs"
+                  selectId="company-country"
                   formControlName="country"
-                  autocomplete="country"
-                  maxlength="2"
-                  required
-                  [attr.aria-invalid]="invalid('country') || null"
-                  [attr.aria-describedby]="hint('country')"
-                />
+                >
+                  @for (option of countries(); track option.code) {
+                    <option hlmNativeSelectOption [value]="option.code">
+                      {{ option.name }}
+                    </option>
+                  }
+                </hlm-native-select>
                 @if (invalid('country')) {
                   <small id="company-country-error" class="text-destructive">{{
                     t()('companyProfileFix')
@@ -632,6 +686,21 @@ export class CompanyProfilePage {
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
+  // Country names in the Workspace language instead of a two-letter code;
+  // a saved country outside the list stays choosable.
+  private readonly savedCountry = signal('DE');
+  protected readonly countries = computed(() => {
+    const names = new Intl.DisplayNames([this.preferences.locale()], {
+      type: 'region',
+    });
+    const saved = this.savedCountry();
+    const codes = countryCodes.includes(saved)
+      ? countryCodes
+      : [...countryCodes, saved].filter((code) => country.test(code));
+    return codes
+      .map((code) => ({ code, name: names.of(code) ?? code }))
+      .sort((a, b) => a.name.localeCompare(b.name, this.preferences.locale()));
+  });
 
   protected readonly form = new FormGroup({
     legal_name: text(),
@@ -953,6 +1022,7 @@ export class CompanyProfilePage {
   }
 
   private show(profile: CompanyProfile | null) {
+    this.savedCountry.set(profile?.address.country ?? 'DE');
     this.form.reset({
       legal_name: profile?.legal_name ?? '',
       street: profile?.address.street ?? '',

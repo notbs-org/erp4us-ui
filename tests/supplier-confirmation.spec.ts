@@ -150,9 +150,8 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
     { useInnerText: true },
   );
   await expect(result).toContainText('Previous confirmed date None recorded');
-  // The IDs and the revision stay behind the collapsed technical details.
-  await expect(result.locator('details')).toContainText(line);
-  await expect(result.locator('details')).not.toHaveAttribute('open');
+  // The recorded result shows business facts only, no technical IDs.
+  await expect(result).not.toContainText(line);
   await expect(
     page.getByRole('textbox', { name: 'Source excerpt' }),
   ).toHaveValue('');

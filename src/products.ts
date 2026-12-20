@@ -79,12 +79,7 @@ const productsCrumb = [
   { label: 'products', route: '/products' },
 ] as const satisfies readonly Crumb[];
 
-const productGlossary = [
-  'sku',
-  'stockUnit',
-  'purchaseUnit',
-  'revision',
-] as const;
+const productGlossary = ['sku', 'stockUnit', 'purchaseUnit'] as const;
 const classifiedProductGlossary = [
   ...productGlossary,
   ...classificationGlossary,
@@ -422,10 +417,9 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             <dl class="entity-details">
               <dt><erp-term term="sku" /></dt>
               <dd>{{ record.sku }}</dd>
-              <dt><erp-term term="revision" /></dt>
-              <dd>
-                {{ formatRevision(record.revision) }}
-              </dd>
+              <!-- The version (v1.0) in the heading names the article; the
+                   record's change counter is not shown (BOMs pin their own
+                   revision codes). -->
             </dl>
             @if (canRename() && editing()) {
               <form
@@ -826,10 +820,6 @@ export class ProductDetail {
         this.show({ error: error ?? 'articleContextChanged' }, 'loaded');
       else untracked(() => void this.fetch(id));
     });
-  }
-
-  formatRevision(value: number) {
-    return new Intl.NumberFormat(this.prefs.locale()).format(value);
   }
 
   protected startRename(record: Article) {

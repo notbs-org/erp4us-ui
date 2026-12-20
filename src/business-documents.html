@@ -124,10 +124,8 @@
               {{ t()('documentsNew') }}
             </button>
           }
-          <!-- Files reload by themselves after an upload; retry after a failure. -->
-          @if (
-            !uploading() && !versionOf() && (!files() || shown.kind === 'error')
-          ) {
+          <!-- The list reloads by itself after an upload; retry only after a failure. -->
+          @if (!uploading() && !versionOf() && shown.kind === 'error') {
             <button
               type="button"
               class="tertiary"

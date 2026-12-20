@@ -189,29 +189,15 @@
     [partnerId]="order.supplier.id"
   />
 
-  <details class="text-sm [overflow-wrap:anywhere]">
-    <summary class="w-fit cursor-pointer text-muted-foreground">
-      {{ t()('technicalIds') }}
-    </summary>
-    <dl
-      class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
-    >
-      <dt>{{ t()('purchaseOrderId') }}</dt>
-      <dd class="font-mono">{{ order.purchase_order_id }}</dd>
-      <dt>{{ t()('shortagesPlanId') }}</dt>
-      <dd class="font-mono">{{ saved.planId }}</dd>
-      <dt>{{ t()('purchaseBatchId') }}</dt>
-      <dd class="font-mono">{{ saved.batchId }}</dd>
-    </dl>
-    <a
-      hlmBtn
-      variant="outline"
-      [routerLink]="[batchRoute, saved.planId, saved.batchId]"
-      [queryParams]="scopeQuery()"
-      ><erp-action-icon action="open" />
-      {{ t()('purchaseDirectoryOpenBatch') }}
-    </a>
-  </details>
+  <a
+    hlmBtn
+    variant="outline"
+    class="w-fit"
+    [routerLink]="[batchRoute, saved.planId, saved.batchId]"
+    [queryParams]="scopeQuery()"
+    ><erp-action-icon action="open" />
+    {{ t()('purchaseDirectoryOpenBatch') }}
+  </a>
   @if (canReadDocuments()) {
     <erp-business-documents
       id="purchase-order-documents"

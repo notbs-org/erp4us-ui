@@ -194,10 +194,6 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   await expect(facts).toContainText('Spare part');
   await expect(facts).toContainText('One per unit, entered at shipment');
   await expect(facts.getByRole('link', { name: /ALT-SUP/ })).toBeVisible();
-  // The page now holds the revision Master Data assigned.
-  await expect(
-    page.getByRole('main').locator('dt:has-text("Revision") + dd').first(),
-  ).toHaveText('5');
 
   await setWorkspaceLanguage(page, 'de');
   await expect(facts).toContainText('Ersatzteil');

@@ -891,8 +891,6 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
     `Lieferantenbestätigung erfassen ${plan} ${order} ${line}`,
   );
   await germanInput.press('Enter');
-  const ids = page.locator('details.record-provenance');
-  for (const id of [plan, order, line]) await expect(ids).toContainText(id);
   await expect(page).toHaveURL(/\/supplier-confirmations$/);
   await page.getByLabel('Art der Erfassung').selectOption('paste');
   await expect(page.getByLabel('Quellauszug')).toHaveValue('');

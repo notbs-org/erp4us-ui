@@ -272,17 +272,6 @@
         </dd>
       </div>
     </dl>
-    <details class="record-provenance">
-      <summary>{{ t()('technicalIds') }}</summary>
-      <dl>
-        <dt>{{ t()('supplierConfirmationPlan') }}</dt>
-        <dd class="technical">{{ recorded.plan }}</dd>
-        <dt>{{ t()('supplierConfirmationLine') }}</dt>
-        <dd class="technical">{{ recorded.lineId }}</dd>
-        <dt>{{ t()('supplierConfirmationRevision') }}</dt>
-        <dd>{{ recorded.revision }}</dd>
-      </dl>
-    </details>
   </section>
 }
 
@@ -400,19 +389,6 @@ Delivery date: 2027-03-17</pre>
         </div>
       </fieldset>
     </form>
-    <details class="record-provenance">
-      <summary>{{ t()('technicalIds') }}</summary>
-      <dl
-        class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
-      >
-        <dt>{{ t()('supplierConfirmationPlan') }}</dt>
-        <dd class="technical">{{ linked.plan }}</dd>
-        <dt>{{ t()('supplierConfirmationOrder') }}</dt>
-        <dd class="technical">{{ linked.order }}</dd>
-        <dt>{{ t()('supplierConfirmationLine') }}</dt>
-        <dd class="technical">{{ linked.line }}</dd>
-      </dl>
-    </details>
   </section>
 } @else if (canRead()) {
   <section
