@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { onlyMissing, RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -885,7 +885,9 @@ export class AdministrationUsers {
     this.created.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.addNotice.set({ tone: 'error', text: this.t()('accessFixForm') });
+      // Empty fields are marked and counted by the form already.
+      if (!onlyMissing(this.form))
+        this.addNotice.set({ tone: 'error', text: this.t()('accessFixForm') });
       return;
     }
     const value = this.form.getRawValue();
@@ -1626,7 +1628,12 @@ export class AdministrationRoles {
     const { name, from } = this.newRole.getRawValue();
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 60) {
-      this.createNotice.set({ tone: 'error', text: this.t()('accessInvalid') });
+      // An empty name is marked and counted by the form already.
+      if (trimmed)
+        this.createNotice.set({
+          tone: 'error',
+          text: this.t()('accessInvalid'),
+        });
       return;
     }
     const permissions = from ? [...this.permissions(from)] : [];

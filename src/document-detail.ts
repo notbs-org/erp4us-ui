@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
 import { DocumentEvidence } from './document-evidence';
 import {
@@ -542,6 +542,8 @@ export class DocumentDetail {
     if (description.trim() !== (document.description ?? ''))
       change.description = description.trim();
     if (category !== (document.category ?? '')) change.category = category;
+    // An empty required field is marked and counted by the form.
+    if (blank(title)) return;
     if (!validDocumentText(title, documentTitleLimit)) {
       this.notice.set({ message: 'documentsTitleInvalid', tone: 'error' });
       return;

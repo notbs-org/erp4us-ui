@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -243,6 +243,11 @@ export class SupplierPrices {
     const context = this.context();
     if (context !== this.inputContext) return;
     const { supplier, csv } = this.form.getRawValue();
+    // Empty required fields are marked and counted by the form.
+    if (blank(supplier) || blank(csv)) {
+      this.invalid.set(null);
+      return;
+    }
     const page = this.supplierPage();
     if (
       page?.kind !== 'ready' ||

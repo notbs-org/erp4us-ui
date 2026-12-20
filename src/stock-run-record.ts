@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import {
   afterNextRender,
   Component,
@@ -141,6 +141,15 @@ export class StockRunRecord {
     const chosen = this.bin();
     const measured = this.measured();
     if (!bom || this.review() || !this.current()) return;
+    // Empty required fields are marked and counted by the form.
+    if (
+      [this.planned, this.good, this.shortfall, ...measured].some((input) =>
+        blank(input.value),
+      )
+    ) {
+      this.notice.set(null);
+      return;
+    }
     if (
       !chosen ||
       this.planned.invalid ||

@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -194,6 +194,11 @@ export class PartialReplenishment {
     } = this.transferForm.getRawValue();
     if (layout?.kind !== 'ok' || this.layouts.isLoading() || this.review())
       return;
+    // Empty required fields are marked and counted by the form.
+    if ([sourceBin, destinationBin, quantity].some(blank)) {
+      this.notice.set(null);
+      return;
+    }
     const from = layout.source.locations.find(({ id }) => id === sourceBin);
     const to = layout.destination.locations.find(
       ({ id }) => id === destinationBin,

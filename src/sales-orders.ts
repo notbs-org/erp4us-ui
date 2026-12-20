@@ -1,5 +1,5 @@
 import { MailNewBlock } from './mail-new-block';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import { ActionIcon, RowAction } from './action-icon';
 import { ActionGroup } from './action-group';
 import {
@@ -1133,7 +1133,10 @@ export class SalesOrders {
       !product ||
       !/^(?:[1-9][0-9]{0,2}|1000)$/.test(this.pieces)
     ) {
-      this.formMessage.set('salesInvalid');
+      // An empty required field is marked and counted by the form.
+      this.formMessage.set(
+        customer && product && blank(this.pieces) ? null : 'salesInvalid',
+      );
       return;
     }
     const input = {

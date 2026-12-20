@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, failed, onlyMissing, RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -338,7 +338,17 @@ export class WarehouseReservation {
     )
       return;
     if (!warehousePieces.test(quantity) || !warehouseText(reference)) {
-      this.notice.set('warehouseInvalid');
+      // Empty required fields are marked and counted by the form.
+      this.notice.set(
+        onlyMissing(
+          ...failed(
+            [!warehousePieces.test(quantity), quantity],
+            [!warehouseText(reference), reference],
+          ),
+        )
+          ? null
+          : 'warehouseInvalid',
+      );
       return;
     }
     this.notice.set(null);
@@ -369,7 +379,8 @@ export class WarehouseReservation {
       return;
     const reason = this.reason.value;
     if (!warehouseText(reason)) {
-      this.notice.set('warehouseInvalid');
+      // An empty required field is marked and counted by the form.
+      this.notice.set(blank(reason) ? null : 'warehouseInvalid');
       return;
     }
     this.notice.set(null);

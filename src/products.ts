@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, onlyMissing, RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
 import { WorkspaceRecords } from './workspace-records';
 import { NgTemplateOutlet } from '@angular/common';
@@ -280,8 +280,14 @@ export class ProductRegistration {
 
   async save() {
     if (this.busy()) return;
-    if (this.form.invalid || !this.form.controls.name.value.trim()) {
-      this.status.set('invalid');
+    const name = this.form.controls.name.value;
+    if (this.form.invalid || blank(name)) {
+      // Empty fields are marked and counted by the form already.
+      this.status.set(
+        onlyMissing(this.form, ...(blank(name) ? [name] : []))
+          ? null
+          : 'invalid',
+      );
       (this.form.controls.sku.invalid
         ? this.sku()
         : this.name()
@@ -878,7 +884,7 @@ export class ProductDetail {
       return;
     }
     if (!name.trim() || Array.from(name).length > 120 || /\p{Cc}/u.test(name)) {
-      this.renameStatus.set('articleRenameInvalid');
+      this.renameStatus.set(blank(name) ? null : 'articleRenameInvalid');
       this.renameInput()?.nativeElement.focus();
       return;
     }

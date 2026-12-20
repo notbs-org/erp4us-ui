@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import {
   afterNextRender,
   Component,
@@ -432,6 +432,11 @@ export class SupplierConfirmation {
     if (!this.target() || !receiptId(plan)) return;
     const excerpt = mode === 'direct' ? this.directExcerpt() : pasted;
     if (excerpt === null) return;
+    // An empty required field is marked and counted by the form.
+    if (mode === 'paste' && blank(excerpt)) {
+      this.notice.set(null);
+      return;
+    }
     if (!boundedConfirmationExcerpt(excerpt)) {
       this.notice.set('supplierConfirmationInputInvalid');
       if (mode === 'paste') this.excerptInput().nativeElement.focus();

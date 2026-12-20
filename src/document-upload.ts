@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import {
   afterNextRender,
   Component,
@@ -270,7 +270,10 @@ export class DocumentUpload {
         (item) => !validDocumentText(item.title.value, documentTitleLimit),
       );
       if (invalid) {
-        this.message.set('documentsTitleInvalid');
+        // An empty required field is marked and counted by the form.
+        this.message.set(
+          blank(invalid.title.value) ? null : 'documentsTitleInvalid',
+        );
         document.getElementById(`upload-title-${invalid.key}`)?.focus();
         return;
       }

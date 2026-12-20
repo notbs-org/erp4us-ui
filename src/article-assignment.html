@@ -190,7 +190,10 @@
               <div class="fields">
                 @for (field of proposed.fields; track field.slot.id) {
                   @let id = 'nominal-' + field.slot.id;
-                  @let invalid = field.control.invalid && field.control.touched;
+                  @let invalid =
+                    field.control.invalid &&
+                    field.control.touched &&
+                    !field.control.hasError('required');
                   @if (field.kind === 'multi_select') {
                     <fieldset [attr.aria-describedby]="id + '-hint'">
                       <legend>{{ field.name }}</legend>

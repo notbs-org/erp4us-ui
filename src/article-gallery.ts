@@ -158,7 +158,12 @@ export class ArticleGallery {
     const { alt, description, primary } = this.form.getRawValue();
     const alt_text = alt.trim();
     const note = description.trim();
-    if (!alt_text || [...alt_text].length > 250 || [...note].length > 1000) {
+    // An empty required field is marked and counted by the form.
+    if (!alt_text) {
+      this.invalid.set(false);
+      return;
+    }
+    if ([...alt_text].length > 250 || [...note].length > 1000) {
       this.invalid.set(true);
       return;
     }

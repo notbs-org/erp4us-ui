@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { missingIn, RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -209,6 +209,11 @@ export class CreateArticleAttribute {
       this.error.set({ field, message });
       formElement.querySelector<HTMLElement>(`#${field}`)?.focus();
     };
+    // Empty required fields are marked and counted by the form.
+    if (missingIn(formElement)) {
+      this.error.set(null);
+      return;
+    }
     if (!validClassificationName(name))
       return reject('attribute-name', 'classificationInvalidName');
 

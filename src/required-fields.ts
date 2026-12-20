@@ -5,6 +5,7 @@ import {
   ElementRef,
   inject,
 } from '@angular/core';
+import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { Preferences } from './preferences';
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -97,15 +98,7 @@ export class RequiredFields {
   }
 
   private fields(): Field[] {
-    return Array.from(
-      this.form.querySelectorAll<Field>('input, select, textarea'),
-    ).filter(
-      (field) =>
-        field.required &&
-        !field.disabled &&
-        field.type !== 'hidden' &&
-        field.getClientRects().length > 0,
-    );
+    return requiredFields(this.form);
   }
 
   /** A small dot after the label's own text; the native `required` already
@@ -167,6 +160,23 @@ export class RequiredFields {
   }
 }
 
+function requiredFields(form: HTMLFormElement): Field[] {
+  return Array.from(
+    form.querySelectorAll<Field>('input, select, textarea'),
+  ).filter(
+    (field) =>
+      field.required &&
+      !field.disabled &&
+      field.type !== 'hidden' &&
+      field.getClientRects().length > 0,
+  );
+}
+
+/** Whether a required field of the form is still empty. */
+export function missingIn(form: HTMLFormElement): boolean {
+  return requiredFields(form).some(isEmpty);
+}
+
 function isEmpty(field: Field) {
   if (field instanceof HTMLInputElement) {
     if (field.type === 'checkbox') return !field.checked;
@@ -176,4 +186,50 @@ function isEmpty(field: Field) {
       );
   }
   return !field.value.trim();
+}
+
+/** An empty answer: nothing, or only spaces. */
+export function blank(value: unknown): boolean {
+  return (
+    value === null ||
+    value === undefined ||
+    (typeof value === 'string' && !value.trim())
+  );
+}
+
+/**
+ * True when nothing but empty required controls stops the form. Their orange
+ * marks and the "fields still missing" count already say so, so the form adds
+ * no message of its own; a red message stays for values that are there but
+ * wrong. Pass the controls, or the values the form checked itself.
+ */
+export function onlyMissing(
+  ...problems: readonly (AbstractControl | unknown)[]
+): boolean {
+  const leaves = problems.flatMap((problem) =>
+    problem instanceof AbstractControl ? invalidLeaves(problem) : [problem],
+  );
+  return leaves.length > 0 && leaves.every(blank);
+}
+
+function invalidLeaves(control: AbstractControl): unknown[] {
+  if (control.disabled || control.valid) return [];
+  const children =
+    control instanceof FormGroup || control instanceof FormArray
+      ? Object.values(control.controls)
+      : [];
+  if (!children.length) return [control.value];
+  const leaves = children.flatMap((child) => invalidLeaves(child));
+  // A group's own rule (e.g. "from before to") is no empty field.
+  return control.errors ? [...leaves, Symbol('group')] : leaves;
+}
+
+/** The failed checks of a form, for `onlyMissing`: each check is
+ * `[failed, value]`, or `[failed]` when it is not about one field's value. */
+export function failed(
+  ...checks: readonly (readonly [boolean, unknown?])[]
+): unknown[] {
+  return checks
+    .filter(([bad]) => bad)
+    .map((check) => (check.length > 1 ? check[1] : false));
 }

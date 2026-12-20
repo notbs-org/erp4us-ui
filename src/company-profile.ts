@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, onlyMissing, RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -856,8 +856,9 @@ export class CompanyProfilePage {
     this.reloads.update((value) => value + 1);
   }
 
+  // An empty required field is marked orange and counted by the form.
   protected invalid(field: Field) {
-    return this.errors().has(field);
+    return this.errors().has(field) && !blank(this.form.getRawValue()[field]);
   }
 
   protected hint(field: Field) {
@@ -918,7 +919,12 @@ export class CompanyProfilePage {
       return;
     const details = this.details();
     if (!details) {
-      this.message.set('companyProfileInvalid');
+      const value = this.form.getRawValue();
+      this.message.set(
+        onlyMissing(...[...this.errors()].map((field) => value[field]))
+          ? null
+          : 'companyProfileInvalid',
+      );
       return;
     }
     const profile = this.profile();

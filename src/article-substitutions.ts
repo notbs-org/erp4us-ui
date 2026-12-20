@@ -219,6 +219,11 @@ export class ArticleSubstitutions {
     const { status, preferred, reason, applicability, from, until } =
       this.form.getRawValue();
     const why = reason.trim();
+    // An empty required field is marked and counted by the form.
+    if (!why) {
+      this.notice.set(null);
+      return;
+    }
     const note = applicability.trim();
     if (
       !why ||

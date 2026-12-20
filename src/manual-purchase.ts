@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import {
   afterNextRender,
   Component,
@@ -209,6 +209,14 @@ export class ManualPurchase {
 
   previewRequest() {
     const { mode, text, description, quantity } = this.form.getRawValue();
+    // Empty required fields are marked and counted by the form.
+    if (
+      (mode === 'text' && blank(text)) ||
+      (mode === 'free_text' && (blank(description) || blank(quantity)))
+    ) {
+      this.notice.set(null);
+      return;
+    }
     if (mode === 'text' && this.canResolveArticle()) {
       if (boundedManualPurchaseText(text)) {
         const input = shortPurchaseInput(text.trim()) ?? { kind: 'text', text };

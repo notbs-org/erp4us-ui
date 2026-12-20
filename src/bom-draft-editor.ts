@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import {
   Component,
   DestroyRef,
@@ -114,6 +114,11 @@ export class BomDraftEditor {
     const component = this.component();
     const revision = this.revision.value;
     if (!component || !this.canPick()) return;
+    // An empty required field is marked and counted by the form.
+    if (blank(this.pieces.value)) {
+      this.notice.set(null);
+      return;
+    }
     if (
       !validBomPieces(this.pieces.value) ||
       (revision && !validRevision(revision))

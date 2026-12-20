@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { onlyMissing, RequiredFields } from './required-fields';
 import { RecordList, RecordCell } from './record-list';
 import {
   Component,
@@ -356,7 +356,10 @@ export class PartialOrderDraft {
       const chosen = product === null ? undefined : products[product];
       if (!chosen || !partialPieces.test(pieces)) {
         this.form.markAllAsTouched();
-        this.message.set('partialOrderInvalid');
+        // Empty required fields are marked and counted by the form.
+        this.message.set(
+          onlyMissing(this.lines) ? null : 'partialOrderInvalid',
+        );
         return;
       }
       lines.push({

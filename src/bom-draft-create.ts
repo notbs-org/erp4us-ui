@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink, type Params } from '@angular/router';
@@ -89,6 +89,11 @@ export class BomDraftCreate {
     const source = this.source();
     const sku = source?.sku ?? this.article()?.sku;
     const revision = this.revision.value;
+    // An empty required field is marked and counted by the form.
+    if (sku && blank(revision)) {
+      this.notice.set(null);
+      return;
+    }
     if (!sku || !validRevision(revision)) {
       this.notice.set('bomInvalidNewDraft');
       return;

@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import {
   Component,
   ElementRef,
@@ -281,7 +281,8 @@ export class FilterBar {
     trigger: HTMLElement,
   ) {
     if (!facet.range?.valid(min, max)) {
-      this.invalid.set(facet.key);
+      // Empty bounds are marked and counted by the form.
+      this.invalid.set(blank(min) || blank(max) ? null : facet.key);
       return;
     }
     bounds.open = false;

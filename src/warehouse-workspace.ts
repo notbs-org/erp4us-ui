@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import { StockCountPanel } from './stock-count';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -958,6 +958,11 @@ export class WarehouseWorkspace {
     const input = this.layoutForm.getRawValue();
     const code =
       edit.kind === 'create' ? input.code : (edit.row?.code ?? input.code);
+    // Empty required fields are marked and counted by the form.
+    if (blank(code) || blank(input.name)) {
+      this.notice.set(null);
+      return;
+    }
     if (
       !warehouseCode.test(code) ||
       !warehouseText(input.name) ||
@@ -1187,6 +1192,16 @@ export class WarehouseWorkspace {
         ? null
         : destination;
     const amount = reverse?.quantity ?? quantity;
+    // Empty required fields are marked and counted by the form.
+    if (
+      blank(amount) ||
+      ((reverse || mode === 'transfer') && blank(reference)) ||
+      (!reverse && mode !== 'put_away' && blank(source)) ||
+      (!reverse && mode !== 'return_to_pool' && blank(destination))
+    ) {
+      this.moveNotice.set(null);
+      return;
+    }
     const reverses = reverse?.references.movement_id;
     const transfer = action === 'transfer' || action === 'reverse';
     const evidence = stock.value.buckets.find(
