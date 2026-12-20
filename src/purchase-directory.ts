@@ -23,6 +23,7 @@ import { PageStepper, type PageSize } from './page-stepper';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import {
+  isPurchaseOrderNumber,
   purchaseDirectoryRoute,
   purchaseOrderSelector,
   purchaseSkuPattern,
@@ -48,6 +49,15 @@ import {
   type Crumb,
 } from './ui';
 import { OrderPurchaseList } from './order-purchase-list';
+import {
+  orderPurchasingGrants,
+  readOrderPurchaseOrder,
+  type OrderPurchaseOrder,
+} from './order-purchasing-api';
+import { StockPurchaseOrders } from './stock-purchase-orders';
+import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
+import { salesOrdersRoute } from './sales-api';
+import { RouterLink } from '@angular/router';
 import { DocumentTitle } from './document-title';
 import { WorkspaceRecords } from './workspace-records';
 
@@ -56,7 +66,9 @@ type DirectoryOrder = Extract<
   DirectoryResult,
   { kind: 'ready' }
 >['items'][number];
-type PurchaseListMode = 'issued' | 'sales' | 'overdue' | 'unconfirmed';
+// All purchase orders (for Sales orders and stock) first; the batches
+// issued from material plans are their own view.
+type PurchaseListMode = 'sales' | 'overdue' | 'unconfirmed' | 'issued';
 
 @Component({
   imports: [
@@ -74,6 +86,8 @@ type PurchaseListMode = 'issued' | 'sales' | 'overdue' | 'unconfirmed';
     RecordCell,
     RecordList,
     StatusLabel,
+    StockPurchaseOrders,
+    RouterLink,
   ],
   templateUrl: './purchase-directory.html',
   styles: `
@@ -98,7 +112,7 @@ export class PurchaseDirectory {
   });
   protected readonly reference = computed(() => this.path()[1]?.path);
   protected readonly mode = computed<PurchaseListMode>(
-    () => purchaseViewParam(this.query()) ?? 'issued',
+    () => purchaseViewParam(this.query()) ?? 'sales',
   );
   private readonly scope = computed(() => {
     const query = this.query();
@@ -206,6 +220,16 @@ export class PurchaseDirectory {
   };
   private async searchIssued(text: string) {
     const context = this.api.scopedContext();
+    // A purchase order number opens that order, wherever it was raised.
+    if (this.searchBy.value !== 'supplier' && this.searchBy.value !== 'sku') {
+      const number = text.trim().toUpperCase();
+      if (isPurchaseOrderNumber(number)) {
+        void this.router.navigate([purchaseDirectoryRoute, number], {
+          queryParams: this.scopeQuery(),
+        });
+        return;
+      }
+    }
     if (this.mode() !== 'issued' && !(await this.show('issued'))) return;
     if (context !== this.api.scopedContext() || !this.allowed()) return;
     this.form.reset();
@@ -224,12 +248,12 @@ export class PurchaseDirectory {
   }
   protected readonly allowed = computed(() => !!this.access().grant);
   protected readonly modes = computed<PurchaseListMode[]>(() => [
-    'issued',
     'sales',
     'overdue',
     ...(this.identity.available()?.workspaceAttention
       ? ['unconfirmed' as const]
       : []),
+    'issued',
   ]);
   protected readonly modeLabels = {
     issued: 'purchaseDirectoryAllIssued',
@@ -260,7 +284,7 @@ export class PurchaseDirectory {
     return this.router.navigate([purchaseDirectoryRoute], {
       queryParams: {
         ...this.scopeQuery(),
-        view: mode === 'issued' ? null : mode,
+        view: mode === 'sales' ? null : mode,
       },
       replaceUrl: true,
     });
@@ -374,9 +398,34 @@ export class PurchaseDirectory {
   protected readonly order = computed(() =>
     this.reference() ? this.page()?.items[0] : undefined,
   );
+  /** The purchase order raised for a Sales order or for stock that the
+   * reference names; such orders are not part of the issued batches. */
+  protected readonly raised = linkedSignal<
+    ReturnType<PurchaseDirectory['request']>,
+    OrderPurchaseOrder[] | null
+  >({ source: this.request, computation: () => null });
+  protected readonly raisedLinks = computed(() => {
+    const order = this.raised()?.[0];
+    const held = this.api.grant()?.permissions ?? [];
+    const scope = this.scopeQuery();
+    if (!order || !scope) return null;
+    return {
+      sales: order.salesOrderId
+        ? { route: [salesOrdersRoute, order.salesOrderId], queryParams: scope }
+        : null,
+      receipt:
+        order.number &&
+        order.state !== 'draft' &&
+        order.state !== 'cancelled' &&
+        goodsReceiptGrants.every((grant) => held.includes(grant))
+          ? { route: [goodsReceiptRoute, order.number], queryParams: scope }
+          : null,
+    };
+  });
   protected readonly message = computed<Message | null>(() => {
     const failure = this.access().error;
     if (failure) return failure;
+    if (this.raised()) return null;
     const result = this.result();
     switch (result?.kind) {
       case 'ready':
@@ -398,6 +447,13 @@ export class PurchaseDirectory {
 
   constructor() {
     inject(WorkspaceRecords).watch(() => {
+      const raised = this.raised()?.[0];
+      if (raised?.number)
+        return {
+          area: 'purchaseDirectory',
+          route: [purchaseDirectoryRoute, raised.number],
+          label: `${raised.number} · ${raised.supplier.name}`,
+        };
       const saved = this.order();
       return saved
         ? {
@@ -411,6 +467,8 @@ export class PurchaseDirectory {
         : null;
     });
     inject(DocumentTitle).record(() => {
+      const raised = this.raised()?.[0];
+      if (raised) return raised.number ?? this.t()('orderPurchasingDraft');
       const order = this.order();
       return order
         ? (order.number ?? this.t()('purchaseDirectoryUnnumbered'))
@@ -432,28 +490,59 @@ export class PurchaseDirectory {
         ...search.filters,
         state: 'issued' as const,
       };
-      void readPurchaseDirectory(
-        this.api.requestHeaders(),
-        controller.signal,
-        filters,
-        search.cursors.at(-1) ?? null,
-        access.selector ? 2 : this.pageSize(),
-      ).then((result) => {
+      const reference = this.reference();
+      const raised =
+        reference &&
+        access.grant.permissions.includes(orderPurchasingGrants.read)
+          ? readOrderPurchaseOrder(
+              reference,
+              this.api.requestHeaders(),
+              controller.signal,
+            )
+          : Promise.resolve(null);
+      void raised.then((read) => {
         if (
           controller.signal.aborted ||
           this.request() !== request ||
           !this.api.credentialStillCurrent()
         )
           return;
-        this.result.set(
-          access.selector &&
-            result.kind === 'ready' &&
-            (result.items.length > 1 || result.nextCursor)
-            ? { kind: 'unavailable' }
-            : result,
-        );
+        if (read?.kind === 'ok') {
+          this.raised.set([read.value]);
+          return;
+        }
+        // Not found among them: an order from an earlier material plan.
+        void this.readIssued(request, controller.signal, filters);
       });
     });
+  }
+
+  private async readIssued(
+    request: ReturnType<PurchaseDirectory['request']>,
+    signal: AbortSignal,
+    filters: PurchaseDirectoryFilters,
+  ) {
+    const { access, search } = request;
+    const result = await readPurchaseDirectory(
+      this.api.requestHeaders(),
+      signal,
+      filters,
+      search.cursors.at(-1) ?? null,
+      access.selector ? 2 : this.pageSize(),
+    );
+    if (
+      signal.aborted ||
+      this.request() !== request ||
+      !this.api.credentialStillCurrent()
+    )
+      return;
+    this.result.set(
+      access.selector &&
+        result.kind === 'ready' &&
+        (result.items.length > 1 || result.nextCursor)
+        ? { kind: 'unavailable' }
+        : result,
+    );
   }
 
   protected apply() {
@@ -488,7 +577,7 @@ export class PurchaseDirectory {
   protected clear() {
     this.searchBy.reset();
     if (this.mode() !== 'issued') {
-      void this.show('issued');
+      void this.show('sales');
       return;
     }
     this.form.reset();

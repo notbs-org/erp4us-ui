@@ -307,6 +307,10 @@ function decodeMail(value: unknown) {
     attachments: attachments as MailAttachment[],
     reason: (value['reason'] as string | undefined) ?? null,
     text: (value['text'] as string | undefined) ?? null,
+    /** Documents read it as a customer's request for a quotation. */
+    customerRequest:
+      object(value['analysis']) &&
+      value['analysis']['type'] === 'customer_request',
   };
 }
 

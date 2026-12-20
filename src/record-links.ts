@@ -95,7 +95,7 @@ export function partnerRoleParam(params: ScopeParameters): PartnerRole | null {
 export function purchaseViewParam(params: ScopeParameters) {
   const [view, ...duplicates] = params.getAll('view');
   return !duplicates.length &&
-    (view === 'overdue' || view === 'unconfirmed' || view === 'sales')
+    (view === 'overdue' || view === 'unconfirmed' || view === 'issued')
     ? view
     : null;
 }

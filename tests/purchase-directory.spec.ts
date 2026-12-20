@@ -206,6 +206,10 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
     })
     .click();
   await expect(page).not.toHaveURL(/view=/);
+  await page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Show' })
+    .selectOption({ label: 'From material plans' });
   await main.getByRole('link', { name: number }).click();
   await expect(main.getByRole('heading', { name: number })).toBeVisible();
   await home.click();
@@ -316,6 +320,10 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Purchase orders' })
     .press('Enter');
+  await page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Show' })
+    .selectOption({ label: 'From material plans' });
   await expect(page.getByRole('link', { name: number })).toBeVisible();
   // The directory lends the central search its "search by" field.
   const goal = await openWorkspaceSearch(page);
@@ -434,6 +442,10 @@ test('Purchase directory distinguishes old owner, denied, empty and stale contex
   });
   await signIn(page, ['procurement.purchase-order.read']);
   await page.getByRole('link', { name: 'Purchase orders' }).click();
+  await page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Show' })
+    .selectOption({ label: 'From material plans' });
   await expect(
     page.getByText('The purchase order directory is unavailable.'),
   ).toBeVisible();
@@ -456,6 +468,10 @@ test('Purchase directory distinguishes old owner, denied, empty and stale contex
     .getByRole('link', { name: 'Purchase orders' })
     .first()
     .click();
+  await page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Show' })
+    .selectOption({ label: 'From material plans' });
   await expect(
     page.getByText('No issued orders match these filters in this scope.'),
   ).toBeVisible();
@@ -520,6 +536,10 @@ test('Issued purchase orders list overdue, then unconfirmed orders first with th
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Purchase orders' })
     .press('Enter');
+  await page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Show' })
+    .selectOption({ label: 'From material plans' });
   const rows = page
     .getByRole('table', { name: 'Issued purchase orders' })
     .getByRole('row');

@@ -4,6 +4,7 @@ import { BrowserIdentity } from './browser-identity';
 import { mailWorkGrants, type WorkMail } from './mail-work-api';
 import { Preferences } from './preferences';
 import { SearchCenter } from './search-center';
+import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 
 // What the assistant can prepare from a received mail (core#827), by
 // Documents' analysis, and the permission the proposal needs: a request
@@ -45,6 +46,20 @@ export class MailPrepare {
       mail.work?.state !== 'done' &&
       mail.work?.state !== 'deleted'
     );
+  }
+
+  /** A customer's request opens a new quotation with the customer, articles
+   * and quantities of the mail filled in; the person checks and saves. */
+  quotation(mail: WorkMail) {
+    return mail.analysis?.type === 'customer_request' &&
+      this.permissions().includes(quotationGrants.read) &&
+      this.permissions().includes(quotationGrants.draft) &&
+      mail.direction === 'inbound' &&
+      mail.state === 'received' &&
+      mail.work?.state !== 'done' &&
+      mail.work?.state !== 'deleted'
+      ? { route: [salesQuotationsRoute], queryParams: { mail: mail.id } }
+      : null;
   }
 
   prepare(mail: WorkMail) {

@@ -25,12 +25,18 @@ import { PageSearch, type PageSearchContext } from './page-search';
 import { PageStepper, type PageSize } from './page-stepper';
 import { Preferences } from './preferences';
 import { status, statuses, Values } from './values';
-import { QuotationOfferForm } from './quotation-offer-form';
+import {
+  QuotationOfferForm,
+  type QuotationPrefill,
+} from './quotation-offer-form';
+import { assignMail, readWorkMail, type WorkMail } from './mail-work-api';
+import { readPartner } from './partner-api';
 import { recordScopeQuery } from './record-links';
 import { refusalText, type Refusal } from './refusal';
 import { salesArticle } from './sales-api';
 import {
   createQuotation,
+  isQuotationSku,
   listQuotations,
   quotationExpiringSoon,
   quotationGrants,
@@ -64,6 +70,26 @@ export function quotationValidity(
     ? `${through} ${new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(cutoff.getTime() - 1))}`
     : // A validity is a day; its time of day would only distract.
       new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(cutoff);
+}
+
+/** Articles and quantities a customer's mail asks for: Documents' reading
+ * of it, else "2 x MCH-1001" or "2 Stück MCH-1001" in its text. */
+export function mailLines(mail: WorkMail): QuotationPrefill['lines'] {
+  const lines = new Map<string, string>();
+  for (const line of mail.analysis?.lines ?? []) {
+    const sku = line.article.toUpperCase();
+    if (isQuotationSku(sku) && /\d/.test(sku) && !lines.has(sku))
+      lines.set(sku, String(line.quantity));
+  }
+  if (!lines.size)
+    for (const match of (mail.text ?? '').matchAll(
+      /(?:^|\s)(\d{1,4})\s*(?:x|stk\.?|stück|pcs\.?|st\.|ea)?\s+([A-Za-z0-9]+-[A-Za-z0-9-]+)/giu,
+    )) {
+      const sku = match[2].toUpperCase();
+      if (/\d/.test(sku) && Number(match[1]) > 0 && !lines.has(sku))
+        lines.set(sku, String(Number(match[1])));
+    }
+  return [...lines].slice(0, 50).map(([sku, pieces]) => ({ sku, pieces }));
 }
 
 type Loaded =
@@ -102,6 +128,13 @@ type Loaded =
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
       @if (drafting() && canWrite()) {
+        @if (sourceMail(); as mail) {
+          <nabs-feedback
+            [message]="
+              t()('quotationFromMail').replace('{subject}', mail.subject)
+            "
+          />
+        }
         <nabs-quotation-offer-form
           class="mb-(--section-gap)"
           headingId="quotation-new"
@@ -110,6 +143,7 @@ type Loaded =
           [busy]="saving()"
           [status]="formMessage()"
           [detail]="formDetail()"
+          [prefill]="prefill()"
           (submitted)="create($event)"
           (cancelled)="closeDraft()"
         />
@@ -279,6 +313,9 @@ export class SalesQuotations {
     refusalText(this.t(), this.formRefusal()),
   );
   private command?: { identity: string; id: string };
+  /** The customer's mail the new quotation is filled in from and tied to. */
+  protected readonly sourceMail = signal<WorkMail | null>(null);
+  protected readonly prefill = signal<QuotationPrefill | null>(null);
   protected readonly loaded = signal<Loaded>({ kind: 'loading' });
   protected readonly loadingMore = signal(false);
   protected readonly size = signal<PageSize>(25);
@@ -473,6 +510,13 @@ export class SalesQuotations {
     const link = toSignal(inject(ActivatedRoute).queryParamMap, {
       requireSync: true,
     });
+    effect((onCleanup) => {
+      const mail = link().get('mail');
+      if (!mail || !isArticleId(mail)) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      untracked(() => void this.fromMail(mail, controller.signal));
+    });
     effect(() => {
       const q = link().get('q');
       const expiring = link().get('view') === 'expiring';
@@ -608,7 +652,44 @@ export class SalesQuotations {
     });
   }
 
+  /** Opens a new quotation with what the mail asks for; the person checks
+   * it and saves. Without the mail it stays an empty quotation. */
+  private async fromMail(id: string, signal: AbortSignal) {
+    if (!this.canWrite() || !this.api.credentialStillCurrent()) return;
+    const headers = this.api.requestHeaders();
+    const read = await readWorkMail(id, headers, signal);
+    if (signal.aborted || read.kind !== 'ok') return;
+    const mail = read.value;
+    const partner = mail.references.find(
+      (ref) => ref.kind === 'partner' && ref.id,
+    )?.id;
+    const found = partner ? await readPartner(headers, signal, partner) : null;
+    if (signal.aborted) return;
+    this.sourceMail.set(mail);
+    this.prefill.set({
+      customer:
+        found?.kind === 'ready'
+          ? {
+              id: found.partner.id,
+              code: found.partner.code,
+              name: found.partner.name,
+            }
+          : null,
+      lines: mailLines(mail),
+    });
+    this.openDraft();
+  }
+
   protected closeDraft() {
+    if (this.sourceMail()) {
+      this.sourceMail.set(null);
+      this.prefill.set(null);
+      void this.router.navigate([], {
+        queryParams: { mail: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
     this.drafting.set(false);
     this.formMessage.set(null);
     this.command = undefined;
@@ -647,6 +728,17 @@ export class SalesQuotations {
     if (result.kind === 'saved') {
       this.formMessage.set(null);
       this.command = undefined;
+      // The mail belongs to the quotation from now on.
+      const mail = this.sourceMail();
+      if (mail)
+        await assignMail(
+          mail.id,
+          {
+            references: [{ kind: 'sales-quotation', id: result.quotation.id }],
+          },
+          this.api.requestHeaders(),
+          controller.signal,
+        );
       void this.router.navigate([salesQuotationsRoute, result.quotation.id], {
         queryParams: this.scopeQuery(),
       });

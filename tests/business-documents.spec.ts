@@ -589,6 +589,11 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
     [...reader, 'procurement.purchase-order.read', 'master-data.partner.read'],
     async (route, url) => {
       const key = `${route.request().method()} ${url.pathname}`;
+      // Not raised for a Sales order or stock: found among the batches.
+      if (url.pathname.startsWith('/v1/procurement/order-purchase-orders'))
+        return url.pathname.includes('/by-number/')
+          ? route.fulfill({ status: 404 })
+          : route.fulfill({ json: { items: [], next_cursor: null } });
       if (key === 'GET /v1/procurement/purchase-orders')
         return route.fulfill({
           json: {
@@ -693,6 +698,10 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Purchase orders' })
     .click();
+  await page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Show' })
+    .selectOption({ label: 'From material plans' });
   await page.getByRole('link', { name: number }).click();
   await expect(page.getByRole('heading', { name: number })).toBeVisible();
   const card = page.getByRole('button', {

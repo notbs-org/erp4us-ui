@@ -18,7 +18,7 @@ import {
   orderPurchasingGrants,
   type OrderPurchaseOrder,
 } from './order-purchasing-api';
-import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { Preferences } from './preferences';
 import { PageStepper, type PageSize } from './page-stepper';
 import { status, Values } from './values';
@@ -263,10 +263,6 @@ export class OrderPurchaseList {
     (): RecordColumn<OrderPurchaseOrder>[] => {
       const t = this.t();
       const format = this.format();
-      const held = this.api.grant()?.permissions ?? [];
-      const receipts = goodsReceiptGrants.every((grant) =>
-        held.includes(grant),
-      );
       const scope = recordScopeQuery(this.api.grant());
       return [
         {
@@ -275,11 +271,10 @@ export class OrderPurchaseList {
           label: t('orderPurchaseListOrder'),
           header: true,
           value: (order) => order.number ?? t('orderPurchasingDraft'),
-          // Issued orders open their goods receipt (ordered and received).
           link: (order) =>
-            receipts && order.number && order.state !== 'cancelled'
+            order.number
               ? {
-                  route: [goodsReceiptRoute, order.number],
+                  route: [purchaseDirectoryRoute, order.number],
                   queryParams: scope ?? undefined,
                 }
               : null,

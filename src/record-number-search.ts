@@ -5,6 +5,10 @@ import {
   readPurchaseDirectory,
 } from './purchase-directory-api';
 import { isOrderNumber, salesOrdersRoute } from './sales-api';
+import {
+  listOrderPurchaseOrders,
+  readOrderPurchaseOrder,
+} from './order-purchasing-api';
 import { readSalesDirectory } from './sales-directory-api';
 import {
   isQuotationNumber,
@@ -146,6 +150,24 @@ export async function readRecordHits(
         : null,
       readPurchaseDirectory(headers, signal, {}, null, 25),
     ]);
+    // Orders raised for Sales orders and stock: the exact number, then the
+    // first page.
+    const [exact, raised] = await Promise.all([
+      query.exact ? readOrderPurchaseOrder(query.exact, headers, signal) : null,
+      listOrderPurchaseOrders({ limit: 50 }, headers, signal),
+    ]);
+    for (const order of [
+      ...(exact?.kind === 'ok' ? [exact.value] : []),
+      ...(raised.kind === 'ok' ? raised.value.items : []),
+    ])
+      if (matches(order.number))
+        add({
+          kind: query.kind,
+          number: order.number,
+          detail: order.supplier.name,
+          route: [purchaseDirectoryRoute, order.number],
+          query: scope,
+        });
     for (const read of reads)
       if (read?.kind === 'ready')
         for (const item of read.items)

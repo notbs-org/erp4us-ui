@@ -259,3 +259,88 @@ test('fixture: a customer request is prepared by the assistant from the new-mail
   expect(asked).toEqual([`prepare mail ${id(7203)}`]);
   expect(unexpected).toEqual([]);
 });
+
+test('fixture: a customer request opens a quotation with its customer, articles and quantities', async ({
+  page,
+  baseURL,
+}) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const mail = createMailScenario(today);
+  const writes: { path: string; body: unknown }[] = [];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      'documents.mail.read',
+      'documents.mail.process',
+      'sales.quotation.read',
+      'sales.quotation.draft.write',
+      'master-data.partner.read',
+      'master-data.article.read',
+    ],
+    (route, url) => {
+      const request = route.request();
+      const method = request.method();
+      const path = url.pathname;
+      const body = method === 'GET' ? undefined : request.postDataJSON();
+      if (mailPermission(method, path)) {
+        if (method !== 'GET') writes.push({ path, body });
+        const result = mail(method, path, url.searchParams, body);
+        return route.fulfill({ status: result.status, json: result.json });
+      }
+      if (method === 'GET' && path === '/v1/sales/quotations')
+        return route.fulfill({ json: { items: [], next_after: null } });
+      if (method === 'GET' && path === `/v1/partners/${id(10)}`)
+        return route.fulfill({
+          json: {
+            id: id(10),
+            code: 'ATLAS',
+            name: 'Atlas Handling Technologies GmbH',
+            roles: ['customer'],
+            tenant_id: scope.tenant_id,
+            organization_id: scope.organization_id,
+            schema_version: 1,
+            revision: 1,
+          },
+        });
+      if (method === 'GET' && path === '/v1/articles:find-by-sku')
+        return route.fulfill({
+          json: {
+            id: id(48),
+            sku: url.searchParams.get('sku'),
+            name: 'Drive motor 48 V',
+            revision: 1,
+            commercial: {
+              kind: 'bought_in_part',
+              sales_price: {
+                amount: '269',
+                currency: 'EUR',
+                per: { value: '1', unit: 'EA' },
+              },
+            },
+          },
+        });
+      return undefined;
+    },
+  );
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${query}`);
+  const block = main.getByRole('region', { name: /New by mail/ }).first();
+  await block
+    .getByRole('row', { name: /Antriebsmotoren/ })
+    .getByRole('link', { name: 'Create quotation' })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`mail=${id(7203)}`));
+  await expect(main).toContainText('Anfrage: 20 Antriebsmotoren NM-MOTOR-48');
+  // Customer, article and the requested 20 pieces are filled in to check.
+  await expect(main.getByRole('combobox', { name: /Customer/ })).toHaveValue(
+    'ATLAS · Atlas Handling Technologies GmbH',
+  );
+  await expect(main.getByRole('textbox', { name: 'Pieces' })).toHaveValue('20');
+  await expect(
+    main.getByRole('combobox', { name: 'Article and revision' }),
+  ).toHaveValue(/^NM-MOTOR-48 · Drive motor 48 V/);
+  // Nothing is saved until the person checks and saves it.
+  expect(writes).toEqual([]);
+  expect(unexpected).toEqual([]);
+});

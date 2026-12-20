@@ -23,6 +23,7 @@ export const workspaceAssistantEn = {
   assistantMissingPermissions:
     'Part of this answer needs more permissions: {permissions}',
   assistantSourceSalesOrder: 'Sales order',
+  assistantSourceOrderFile: 'Order file',
   assistantSourceAvailability: 'Order availability',
   assistantSourcePurchaseOrder: 'Purchase order',
   assistantSourceAssemblyOrder: 'Assembly order',
@@ -127,6 +128,7 @@ export const workspaceAssistantDe: Record<
   assistantMissingPermissions:
     'Für einen Teil dieser Antwort fehlen Berechtigungen: {permissions}',
   assistantSourceSalesOrder: 'Kundenauftrag',
+  assistantSourceOrderFile: 'Auftragsakte',
   assistantSourceAvailability: 'Auftragsverfügbarkeit',
   assistantSourcePurchaseOrder: 'Bestellung',
   assistantSourceAssemblyOrder: 'Montageauftrag',

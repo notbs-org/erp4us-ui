@@ -71,6 +71,11 @@ test('fixture: repeated directory visits and verified records are suggested once
     ['procurement.purchase-order.read'],
     (route, url) => {
       if (route.request().method() !== 'GET') return undefined;
+      // Not raised for a Sales order or stock: found among the batches.
+      if (url.pathname.startsWith('/v1/procurement/order-purchase-orders'))
+        return url.pathname.includes('/by-number/')
+          ? route.fulfill({ status: 404 })
+          : route.fulfill({ json: { items: [], next_cursor: null } });
       if (
         url.pathname ===
         `/v1/procurement/proposals/by-plan/${purchaseOrder.plan_id}/purchase-orders`
@@ -89,6 +94,9 @@ test('fixture: repeated directory visits and verified records are suggested once
   const frequent = dialog.getByRole('listbox', { name: 'Frequently used' });
   for (let visit = 1; visit <= 2; visit++) {
     await nav.getByRole('link', { name: 'Purchase orders' }).click();
+    await main
+      .getByRole('combobox', { name: 'Show' })
+      .selectOption({ label: 'From material plans' });
     await main.getByRole('link', { name: number }).click();
     await expect(main.getByRole('heading', { name: number })).toBeVisible();
     await nav.getByRole('link', { name: 'Workspace', exact: true }).click();
@@ -171,6 +179,11 @@ test('fixture: searching purchase orders from the header keeps the scoped link; 
     baseURL,
     ['procurement.purchase-order.read'],
     async (route, url) => {
+      // Not raised for a Sales order or stock: found among the batches.
+      if (url.pathname.startsWith('/v1/procurement/order-purchase-orders'))
+        return url.pathname.includes('/by-number/')
+          ? route.fulfill({ status: 404 })
+          : route.fulfill({ json: { items: [], next_cursor: null } });
       if (
         `${route.request().method()} ${url.pathname}` !==
         'GET /v1/procurement/purchase-orders'
@@ -189,6 +202,10 @@ test('fixture: searching purchase orders from the header keeps the scoped link; 
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Purchase orders' })
     .click();
+  await page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Show' })
+    .selectOption({ label: 'From material plans' });
   await expect(page.getByRole('link', { name: number })).toBeVisible();
 
   await expect(

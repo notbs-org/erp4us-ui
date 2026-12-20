@@ -67,6 +67,12 @@ type ArticleStatus =
 
 type Customer = Pick<PartnerReference, 'id' | 'code' | 'name'>;
 
+/** What a customer's mail asks for, filled in for the person to check. */
+export type QuotationPrefill = {
+  customer: Customer | null;
+  lines: { sku: string; pieces: string }[];
+};
+
 // Typing pauses this long before the owner is asked.
 const searchDelay = 250;
 
@@ -404,6 +410,7 @@ export class QuotationOfferForm {
   readonly title = input.required<string>();
   readonly submitLabel = input.required<string>();
   readonly initial = input<QuotationOffer | null>(null);
+  readonly prefill = input<QuotationPrefill | null>(null);
   readonly busy = input(false);
   readonly status = input<Message | null>(null);
   /** Why Sales refused the offer, in words naming the record; replaces status. */
@@ -492,7 +499,7 @@ export class QuotationOfferForm {
     return this.lines.controls.some((_, index) => this.unitOf(index) === 'H');
   }
   protected readonly productLabel = (key: string) =>
-    this.labels().get(key) ?? key;
+    this.labels().get(key) ?? key.replace(/@$/, '');
   private readonly local = signal<Message | null>(null);
   protected readonly message = computed(() => this.local() ?? this.status());
   protected readonly notice = computed(() => {
@@ -533,6 +540,40 @@ export class QuotationOfferForm {
         );
         this.form.controls.discount.reset(offer?.discount?.percent ?? '');
         this.form.controls.deliveryDate.reset(offer?.deliveryDate ?? '');
+      });
+    });
+    effect((onCleanup) => {
+      const prefill = this.prefill();
+      if (!prefill) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      untracked(() => {
+        if (prefill.customer) this.customer.set(prefill.customer);
+        if (!prefill.lines.length) return;
+        this.lines.clear();
+        for (const { sku, pieces } of prefill.lines) {
+          const form = lineForm();
+          form.controls.pieces.setValue(pieces);
+          this.lines.push(form);
+          void this.addArticle(form, sku, controller.signal);
+        }
+      });
+    });
+    // A prefilled article that is a Manufacturing product takes its revision.
+    effect(() => {
+      const products = this.products();
+      untracked(() => {
+        for (const line of this.lines.controls) {
+          const value = line.controls.product.value;
+          if (!value.endsWith('@')) continue;
+          const product = products.find(
+            (item) => `${item.sku}@` === value && item.revision,
+          );
+          if (product)
+            line.controls.product.setValue(
+              `${product.sku}@${product.revision}`,
+            );
+        }
       });
     });
     effect(() => {
@@ -664,6 +705,31 @@ export class QuotationOfferForm {
         ]);
       }, searchDelay),
     };
+  }
+
+  /** A prefilled line's article, chosen once it is known with its name. */
+  private async addArticle(line: LineForm, sku: string, signal: AbortSignal) {
+    const found = await findSellableArticle(
+      sku,
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    if (found.kind === 'found') {
+      const { article } = found;
+      this.articles.update((items) => [
+        ...items.filter((item) => item.sku !== article.sku),
+        {
+          sku: article.sku,
+          revision: '',
+          name: article.name,
+          price_eur: article.price,
+          per: article.per,
+          unit: article.unit,
+        },
+      ]);
+    }
+    line.controls.product.setValue(`${sku}@`);
   }
 
   protected savedPrice(index: number) {

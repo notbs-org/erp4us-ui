@@ -3,8 +3,8 @@ export const purchaseDirectoryEn = {
   purchaseDirectoryIntro:
     'Find a purchase order by number, supplier or article.',
   purchaseDirectoryShow: 'Show',
-  purchaseDirectoryAllIssued: 'All issued',
-  purchaseDirectoryForSales: 'For Sales orders and stock',
+  purchaseDirectoryAllIssued: 'From material plans',
+  purchaseDirectoryForSales: 'All purchase orders',
   purchaseDirectoryOverdueTitle: 'Overdue purchase orders',
   purchaseUnconfirmed: 'Awaiting supplier confirmation',
   purchaseNoUnconfirmed: 'No open purchase orders are awaiting confirmation.',
@@ -41,6 +41,7 @@ export const purchaseDirectoryEn = {
   purchaseDirectoryLastReceipt: 'Last on {date}',
   purchaseDirectoryNothingReceived: 'No receipt recorded yet',
   purchaseDirectoryOpenBatch: 'Open issued batch',
+  purchaseDirectoryOpenReceipt: 'Goods receipt',
 };
 
 export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
@@ -48,8 +49,8 @@ export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
   purchaseDirectoryIntro:
     'Eine Bestellung über Nummer, Lieferant oder Artikel finden.',
   purchaseDirectoryShow: 'Anzeigen',
-  purchaseDirectoryAllIssued: 'Alle ausgelösten',
-  purchaseDirectoryForSales: 'Zu Kundenaufträgen und für das Lager',
+  purchaseDirectoryAllIssued: 'Aus Materialplänen',
+  purchaseDirectoryForSales: 'Alle Bestellungen',
   purchaseDirectoryOverdueTitle: 'Überfällige Bestellungen',
   purchaseUnconfirmed: 'Lieferantenbestätigung ausstehend',
   purchaseNoUnconfirmed: 'Keine offene Bestellung wartet auf eine Bestätigung.',
@@ -87,4 +88,5 @@ export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
   purchaseDirectoryLastReceipt: 'Zuletzt am {date}',
   purchaseDirectoryNothingReceived: 'Noch kein Wareneingang erfasst',
   purchaseDirectoryOpenBatch: 'Ausgelösten Bestellvorgang öffnen',
+  purchaseDirectoryOpenReceipt: 'Wareneingang',
 };

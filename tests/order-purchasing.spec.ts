@@ -686,7 +686,6 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
   const main = page.getByRole('main');
   // One list of purchase orders; Sales order purchases are one of its views.
   const show = main.getByRole('combobox', { name: 'Show' });
-  await show.selectOption({ label: 'For Sales orders and stock' });
   const table = main.getByRole('table', {
     name: 'Purchase orders for Sales orders and stock',
   });
@@ -980,7 +979,7 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
     created.getByRole('link', {
       name: 'Show all purchase orders for Sales orders and stock',
     }),
-  ).toHaveAttribute('href', `/purchase-orders?${scopeQuery}&view=sales`);
+  ).toHaveAttribute('href', `/purchase-orders?${scopeQuery}`);
   await created.getByRole('button', { name: 'Issue' }).click();
   await expect(created).toContainText('PO-00000042');
   await created.getByRole('button', { name: 'Send to supplier' }).click();

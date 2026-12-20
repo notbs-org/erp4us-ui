@@ -35,7 +35,7 @@ type Evidence = {
 export type AssistantSource = {
   resource: string;
   text: string;
-  link: readonly [string, string] | null;
+  link: readonly string[] | null;
 };
 // A document passage the answer cites (core#675). Titles and snippets
 // come from stored files: untrusted text, rendered as plain text only.
@@ -127,7 +127,7 @@ const evidenceTools = new Set([
 const typedEvidence =
   /^(?:registry|master-data|inventory|sales|procurement|manufacturing|documents) ([a-z][a-z_]{0,63})$/;
 const sourceRoutes =
-  /^\/(products|partners|sales\/orders|sales\/quotations)\/([0-9a-f-]{36})$/;
+  /^\/(products|partners|sales\/orders|sales\/quotations)\/([0-9a-f-]{36})(\/file)?$/;
 const articleSearch = '/v1/articles:search';
 const partnerSearch = '/v1/partners:search';
 const clarifications: Readonly<Record<string, Message | undefined>> = {
@@ -447,17 +447,20 @@ function decodeSources(
     const number =
       typeof label === 'string' &&
       ((route?.[1] === 'sales/orders' &&
-        resource === 'sales_order' &&
+        (resource === 'sales_order' || resource === 'sales_order_file') &&
         isOrderNumber(label)) ||
         (route?.[1] === 'sales/quotations' && isQuotationNumber(label)))
         ? label
         : null;
     const link =
       route && isArticleId(route[2])
-        ? ([`/${route[1]}`, number ?? route[2]] as const)
+        ? [`/${route[1]}`, number ?? route[2], ...(route[3] ? ['file'] : [])]
         : typeof ui === 'string'
           ? null
           : ownerRecordRoute(api);
+    // Internal IDs are never shown: a record without a business number is
+    // already cited by its numbered owner record.
+    if (typeof label !== 'string' && isArticleId(id)) continue;
     const text = typeof label === 'string' ? label : id;
     if (
       sources.some(
@@ -592,7 +595,9 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
         typeof answer === 'string' &&
         answer.trim()) ||
     !Array.isArray(steps) ||
-    steps.length === 0 ||
+    // An exact answer may need no owner read, e.g. "the sender is not tied
+    // to a customer"; a model's answer always rests on reads.
+    (steps.length === 0 && source !== 'deterministic') ||
     steps.length > 32
   )
     return invalid;

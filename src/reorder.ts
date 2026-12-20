@@ -263,10 +263,7 @@ export class Reorder {
     recordScopeQuery(this.api.grant() ?? undefined),
   );
   // The purchase orders for Sales orders and stock, where the drafts are kept.
-  protected readonly createdListQuery = computed(() => ({
-    ...this.scopeQuery(),
-    view: 'sales',
-  }));
+  protected readonly createdListQuery = computed(() => this.scopeQuery());
   /** Article IDs by SKU: the proposal names articles only by SKU. */
   protected readonly articleIds = signal<Readonly<Record<string, string>>>({});
   protected readonly articleKey = (article: ReorderArticle) =>

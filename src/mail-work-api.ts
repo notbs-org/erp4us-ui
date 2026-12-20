@@ -215,6 +215,23 @@ export function decodeWorkMail(value: unknown) {
           : null,
         source:
           oneOf(rawAnalysis['source'], ['rules', 'model'] as const) ?? 'rules',
+        // What a request asks for, as Documents read it: whole quantities
+        // and the articles as written.
+        lines: Array.isArray(rawAnalysis['lines'])
+          ? rawAnalysis['lines']
+              .filter(object)
+              .filter(
+                (line) =>
+                  Number.isSafeInteger(line['quantity']) &&
+                  (line['quantity'] as number) > 0 &&
+                  text(line['article'], 80),
+              )
+              .slice(0, 50)
+              .map((line) => ({
+                quantity: line['quantity'] as number,
+                article: (line['article'] as string).trim(),
+              }))
+          : [],
       }
     : null;
   const handoffs = Array.isArray(value['handoffs'])

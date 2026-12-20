@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { formatBytes } from './administration-format';
@@ -41,6 +41,7 @@ import {
 } from './mail-work-api';
 import { mailRecordLabel } from './mail-work-links';
 import { saveBlob } from './sales-invoice-api';
+import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import {
   readFile,
   receiveFromMail,
@@ -453,6 +454,7 @@ type Row = MailAttachment & { index: number };
     ReceiveNoticeView,
     RecordCell,
     RecordList,
+    RouterLink,
     StatusLabel,
   ],
   template: `
@@ -469,6 +471,17 @@ type Row = MailAttachment & { index: number };
     }
     @if (mail(); as current) {
       <div class="grid gap-4">
+        @if (quotation()) {
+          <a
+            hlmBtn
+            class="justify-self-start no-underline"
+            [routerLink]="quotationRoute"
+            [queryParams]="{ mail: current.id }"
+          >
+            <nabs-action-icon action="create" />
+            {{ t()('mwCreateQuotation') }}
+          </a>
+        }
         <section
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
           aria-labelledby="inbound-mail-facts"
@@ -624,6 +637,19 @@ export class InboundMailDetail {
   protected readonly mail = computed(() => {
     const result = this.result();
     return result?.kind === 'ok' ? result.value : null;
+  });
+  /** A customer's request becomes a quotation the person checks and saves. */
+  protected readonly quotationRoute = [salesQuotationsRoute];
+  protected readonly quotation = computed(() => {
+    const mail = this.mail();
+    const permissions = this.api.grant()?.permissions ?? [];
+    return (
+      !!mail?.customerRequest &&
+      mail.direction === 'inbound' &&
+      mail.state === 'received' &&
+      permissions.includes(quotationGrants.read) &&
+      permissions.includes(quotationGrants.draft)
+    );
   });
   protected readonly message = computed<Message | null>(() => {
     const error = this.access().error;

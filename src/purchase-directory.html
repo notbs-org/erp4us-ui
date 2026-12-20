@@ -1,12 +1,15 @@
 @let saved = order();
+@let ordered = raised();
 @let detail = reference();
 @let notice = message();
 <nabs-page-heading
   [title]="
     detail
-      ? saved
-        ? (saved.number ?? t()('purchaseDirectoryUnnumbered'))
-        : t()('purchaseDirectoryDetail')
+      ? ordered?.length
+        ? (ordered[0].number ?? t()('orderPurchasingDraft'))
+        : saved
+          ? (saved.number ?? t()('purchaseDirectoryUnnumbered'))
+          : t()('purchaseDirectoryDetail')
       : t()('purchaseDirectory')
   "
   [description]="detail ? undefined : t()('purchaseDirectoryIntro')"
@@ -26,7 +29,44 @@
   </button>
 }
 
-@if (saved) {
+@if (ordered) {
+  @if (raisedLinks(); as links) {
+    @if (links.sales || links.receipt) {
+      <p class="flex flex-wrap gap-2">
+        @if (links.sales; as target) {
+          <a
+            hlmBtn
+            variant="outline"
+            size="sm"
+            class="no-underline"
+            [routerLink]="target.route"
+            [queryParams]="target.queryParams"
+          >
+            <nabs-action-icon action="open" />
+            {{ t()('orderPurchaseListOpenSalesOrder') }}
+          </a>
+        }
+        @if (links.receipt; as target) {
+          <a
+            hlmBtn
+            variant="outline"
+            size="sm"
+            class="no-underline"
+            [routerLink]="target.route"
+            [queryParams]="target.queryParams"
+          >
+            <nabs-action-icon action="receive" />
+            {{ t()('purchaseDirectoryOpenReceipt') }}
+          </a>
+        }
+      </p>
+    }
+  }
+  <nabs-stock-purchase-orders
+    [orders]="ordered"
+    (ordersChange)="raised.set($event)"
+  />
+} @else if (saved) {
   <nabs-purchase-order-evidence [entry]="saved" />
 } @else if (!detail && allowed()) {
   @let view = mode();

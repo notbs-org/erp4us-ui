@@ -81,6 +81,7 @@ const stepNames: Readonly<
 };
 const sourceNames: Readonly<Record<string, Message | undefined>> = {
   sales_order: 'assistantSourceSalesOrder',
+  sales_order_file: 'assistantSourceOrderFile',
   sales_order_availability: 'assistantSourceAvailability',
   purchase_order: 'assistantSourcePurchaseOrder',
   assembly_order: 'assistantSourceAssemblyOrder',
@@ -681,7 +682,9 @@ export class WorkspaceAssistant {
       for (const source of result.sources)
         add(
           t(this.sourceName(source.resource)),
-          source.text,
+          source.resource === 'sales_order_file'
+            ? `${t('assistantSourceOrderFile')} ${source.text}`
+            : source.text,
           // A purchase order opens by its number, not on the order it is for.
           source.resource === 'purchase_order' && /^PO-\d+$/.test(source.text)
             ? [purchaseDirectoryRoute, source.text]

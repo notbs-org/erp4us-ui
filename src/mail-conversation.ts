@@ -330,6 +330,19 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                 {{ t()('mwPrepare') }}
                               </button>
                             }
+                            @if (prepares.quotation(mail); as target) {
+                              <a
+                                hlmBtn
+                                variant="outline"
+                                size="sm"
+                                class="no-underline"
+                                [routerLink]="target.route"
+                                [queryParams]="target.queryParams"
+                              >
+                                <nabs-action-icon action="create" />
+                                {{ t()('mwCreateQuotation') }}
+                              </a>
+                            }
                             @if (canProcess() && actionable(mail)) {
                               @if (mail.work?.state !== 'done') {
                                 <button
