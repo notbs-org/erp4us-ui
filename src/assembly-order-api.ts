@@ -450,7 +450,9 @@ export function assemblableArticles(
       )
         return null;
       return new Set(
-        items.flatMap((item) => (item['assemblable'] ? [item['sku'] as string] : [])),
+        items.flatMap((item) =>
+          item['assemblable'] ? [item['sku'] as string] : [],
+        ),
       );
     },
   );

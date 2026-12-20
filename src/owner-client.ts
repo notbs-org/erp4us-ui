@@ -125,7 +125,11 @@ export async function ownerWrite<T>(
   decode: (body: unknown) => T | null,
 ): Promise<OwnerWrite<T>> {
   try {
-    return await writeOutcome(await ownerRequest(path, call, body), call, decode);
+    return await writeOutcome(
+      await ownerRequest(path, call, body),
+      call,
+      decode,
+    );
   } catch {
     return { kind: 'unknown' };
   }
