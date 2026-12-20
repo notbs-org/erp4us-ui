@@ -129,6 +129,9 @@ export const orderPurchasingEn = {
     'Only the first 200 articles with a minimum stock were checked.',
   reorderProposal: 'Proposed purchase orders',
   reorderCreate: 'Create purchase order drafts',
+  reorderCreateRole:
+    'Purchase order drafts are created by the Purchasing role.',
+  reorderCreatedList: 'Show all purchase orders for Sales orders and stock',
   reorderCreateHelp:
     'Saves each proposed purchase order as a draft for stock. Nothing is sent to a supplier.',
   reorderChanged:
@@ -299,6 +302,9 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
       'Nur die ersten 200 Artikel mit Mindestbestand wurden geprüft.',
     reorderProposal: 'Vorgeschlagene Bestellungen',
     reorderCreate: 'Bestellentwürfe anlegen',
+    reorderCreateRole: 'Bestellentwürfe darf die Rolle Einkauf anlegen.',
+    reorderCreatedList:
+      'Alle Bestellungen zu Kundenaufträgen und für das Lager',
     reorderCreateHelp:
       'Speichert jede vorgeschlagene Bestellung als Entwurf für das Lager. An Lieferanten wird nichts gesendet.',
     reorderChanged:

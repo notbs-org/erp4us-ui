@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
@@ -20,10 +21,14 @@ import {
   type ReorderProposal,
   type UnresolvedReason,
 } from './order-purchasing-api';
+import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
 import { PriceBreakNote } from './price-break-note';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
+import { recordScopeQuery } from './record-links';
 import { RecordList, type RecordColumn } from './record-list';
 import { StockPurchaseOrders } from './stock-purchase-orders';
+import { findArticleBySku } from './supplier-catalog-api';
 import { Feedback, ListPanel, PageHeading } from './ui';
 import { Values } from './values';
 
@@ -39,6 +44,7 @@ import { Values } from './values';
     ListPanel,
     PageHeading,
     RecordList,
+    RouterLink,
     StockPurchaseOrders,
   ],
   template: `
@@ -104,9 +110,13 @@ import { Values } from './values';
               [attr.aria-label]="order.supplier.name"
             >
               <h3 class="m-0 text-sm font-semibold">
-                <bdi>{{ order.supplier.name }}</bdi>
-                <span class="font-mono text-muted-foreground">
-                  {{ order.supplier.code }}</span
+                <a
+                  [routerLink]="[partnersRoute, order.supplier.id, 'file']"
+                  [queryParams]="scopeQuery()"
+                  ><bdi>{{ order.supplier.name }}</bdi>
+                  <span class="font-mono text-muted-foreground">
+                    {{ order.supplier.code }}</span
+                  ></a
                 >
               </h3>
               <p class="m-0">
@@ -118,9 +128,20 @@ import { Values } from './values';
               <ul class="my-1 ps-4">
                 @for (line of order.lines; track $index) {
                   <li>
-                    {{ format().quantity(line.quantity, 'EA') }} × {{ line.sku
-                    }}{{ line.version ? ' · ' + line.version.label : '' }} ·
-                    {{ line.name }}
+                    {{ format().quantity(line.quantity, 'EA') }} ×
+                    @if (articleIds()[line.sku]; as id) {
+                      <a
+                        [routerLink]="['/products', id]"
+                        [queryParams]="scopeQuery()"
+                        >{{ line.sku
+                        }}{{ line.version ? ' · ' + line.version.label : '' }} ·
+                        {{ line.name }}</a
+                      >
+                    } @else {
+                      {{ line.sku
+                      }}{{ line.version ? ' · ' + line.version.label : '' }} ·
+                      {{ line.name }}
+                    }
                     @if (line.supplierArticleNumber; as number) {
                       ({{ t()('orderPurchasingSupplierNumber') }}
                       <bdi>{{ number }}</bdi>)
@@ -165,16 +186,16 @@ import { Values } from './values';
               }
             </ul>
           }
-          @if (current.purchaseOrders.length && canDraft()) {
+          @if (current.purchaseOrders.length) {
             <p id="reorder-create-help" class="m-0">
-              {{ t()('reorderCreateHelp') }}
+              {{ t()(canDraft() ? 'reorderCreateHelp' : 'reorderCreateRole') }}
             </p>
             <div>
               <button
                 hlmBtn
                 type="button"
                 aria-describedby="reorder-create-help"
-                [disabled]="busy()"
+                [disabled]="busy() || !canDraft()"
                 (click)="create()"
               >
                 <nabs-action-icon action="create" />
@@ -198,6 +219,13 @@ import { Values } from './values';
         [title]="t()('stockOrdersCreated')"
       >
         <nabs-stock-purchase-orders [(orders)]="created" />
+        <p class="m-0">
+          <a
+            [routerLink]="purchaseDirectoryRoute"
+            [queryParams]="createdListQuery()"
+            >{{ t()('reorderCreatedList') }}</a
+          >
+        </p>
       </section>
     }
   `,
@@ -229,6 +257,18 @@ export class Reorder {
   protected readonly canDraft = computed(
     () => this.canRead() && this.permissions().includes(grants.draft),
   );
+  protected readonly partnersRoute = partnersRoute;
+  protected readonly purchaseDirectoryRoute = purchaseDirectoryRoute;
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant() ?? undefined),
+  );
+  // The purchase orders for Sales orders and stock, where the drafts are kept.
+  protected readonly createdListQuery = computed(() => ({
+    ...this.scopeQuery(),
+    view: 'sales',
+  }));
+  /** Article IDs by SKU: the proposal names articles only by SKU. */
+  protected readonly articleIds = signal<Readonly<Record<string, string>>>({});
   protected readonly articleKey = (article: ReorderArticle) =>
     `${article.sku}/${article.revision ?? ''}`;
   protected readonly columns = computed((): RecordColumn<ReorderArticle>[] => {
@@ -249,6 +289,15 @@ export class Reorder {
         key: 'article',
         label: t('reorderArticle'),
         header: true,
+        link: (article) => {
+          const id = this.articleIds()[article.sku];
+          return id
+            ? {
+                route: ['/products', id],
+                queryParams: this.scopeQuery(),
+              }
+            : null;
+        },
         value: (article) =>
           `${article.sku}${article.revision ? ` / ${article.revision}` : ''} · ${article.name}`,
       },
@@ -268,6 +317,7 @@ export class Reorder {
       this.api.scopedContext();
       this.canRead();
       untracked(() => {
+        this.articleIds.set({});
         this.created.set([]);
         this.writeMessage.set(null);
         void this.load();
@@ -291,10 +341,35 @@ export class Reorder {
     if (result.kind === 'ok') {
       this.proposal.set(result.value);
       this.readMessage.set(null);
+      void this.findArticles(result.value, signal);
     } else
       this.readMessage.set(
         result.kind === 'denied' ? 'reorderDenied' : 'reorderUnavailable',
       );
+  }
+
+  // Resolve each SKU once, a few at a time; an unresolved article stays text.
+  private async findArticles(proposal: ReorderProposal, signal: AbortSignal) {
+    const known = this.articleIds();
+    const pending = [
+      ...new Set([
+        ...proposal.articles.map((article) => article.sku),
+        ...proposal.purchaseOrders.flatMap((order) =>
+          order.lines.map((line) => line.sku),
+        ),
+      ]),
+    ].filter((sku) => !known[sku]);
+    const headers = this.api.requestHeaders();
+    const next = async (): Promise<void> => {
+      const sku = pending.shift();
+      if (!sku || signal.aborted) return;
+      const found = await findArticleBySku(sku, headers, signal);
+      if (signal.aborted) return;
+      if (found.kind === 'found')
+        this.articleIds.update((ids) => ({ ...ids, [sku]: found.article.id }));
+      return next();
+    };
+    await Promise.all(Array.from({ length: 4 }, next));
   }
 
   protected async create() {

@@ -801,6 +801,54 @@ test('fixture: a line without a lead time leaves the order date unknown', async 
   ).toHaveCount(0);
 });
 
+const reorderProposal = {
+  complete: false,
+  articles: [
+    {
+      sku: 'NM-1000',
+      product_revision: 'A',
+      name: 'Linear module',
+      minimum_stock: ea('5'),
+      available: ea('1'),
+      on_order: ea('0'),
+      waiting: ea('0'),
+      reorder: ea('4'),
+    },
+  ],
+  purchase_orders: [
+    {
+      supplier,
+      currency: 'EUR',
+      expected_date: '2027-01-05',
+      total: eur('4800.00'),
+      lines: [
+        {
+          ...purchaseLine,
+          // A quantity break priced the line; a higher one costs
+          // less overall (core#803).
+          price_break_from: ea('2'),
+          cheaper_break: {
+            from: ea('3'),
+            unit_price: { ...eur('150000'), per: ea('100') },
+            net: eur('4500.00'),
+          },
+        },
+      ],
+    },
+  ],
+  unresolved: [],
+};
+const articleId = '00000000-0000-4000-8000-000000000511';
+// The reorder proposal names articles by SKU; the page looks up their IDs.
+const articleBySku = (route: Route, url: URL) =>
+  route.request().method() === 'GET' &&
+  url.pathname === '/v1/articles:find-by-sku' &&
+  url.searchParams.get('sku') === 'NM-1000'
+    ? route.fulfill({
+        json: { id: articleId, sku: 'NM-1000', name: 'Linear module' },
+      })
+    : undefined;
+
 test('fixture: reorder to the minimum stock drafts, issues and mails a purchase order for stock', async ({
   page,
   baseURL,
@@ -829,6 +877,8 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
     [...all, 'documents.mail.send'],
     (route, url) => {
       const method = route.request().method();
+      const article = articleBySku(route, url);
+      if (article) return article;
       if (method === 'GET' && url.pathname === `/v1/partners/${supplier.id}`)
         return route.fulfill({
           json: {
@@ -852,43 +902,7 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
         url.pathname === '/v1/procurement/reorder-proposal'
       )
         return route.fulfill({
-          json: {
-            complete: false,
-            articles: [
-              {
-                sku: 'NM-1000',
-                product_revision: 'A',
-                name: 'Linear module',
-                minimum_stock: ea('5'),
-                available: ea('1'),
-                on_order: ea('0'),
-                waiting: ea('0'),
-                reorder: ea('4'),
-              },
-            ],
-            purchase_orders: [
-              {
-                supplier,
-                currency: 'EUR',
-                expected_date: '2027-01-05',
-                total: eur('4800.00'),
-                lines: [
-                  {
-                    ...purchaseLine,
-                    // A quantity break priced the line; a higher one costs
-                    // less overall (core#803).
-                    price_break_from: ea('2'),
-                    cheaper_break: {
-                      from: ea('3'),
-                      unit_price: { ...eur('150000'), per: ea('100') },
-                      net: eur('4500.00'),
-                    },
-                  },
-                ],
-              },
-            ],
-            unresolved: [],
-          },
+          json: reorderProposal,
         });
       if (method !== 'POST') return undefined;
       const body = route.request().postDataJSON();
@@ -937,6 +951,10 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
       .getByRole('cell')
       .last(),
   ).toHaveText('4');
+  const scopeQuery = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+  await expect(
+    below.getByRole('link', { name: 'NM-1000 / A · Linear module' }),
+  ).toHaveAttribute('href', `/products/${articleId}?${scopeQuery}`);
   await expect(main).toContainText(
     'Only the first 200 articles with a minimum stock were checked.',
   );
@@ -944,6 +962,12 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
     main.getByRole('article', { name: 'Synthetic Drive Works' }),
   ).toContainText('NM-1000 · Linear module (supplier no. SDW-LM/1000)');
   const proposed = main.getByRole('article', { name: 'Synthetic Drive Works' });
+  await expect(
+    proposed.getByRole('link', { name: 'Synthetic Drive Works SUP-DRIVES' }),
+  ).toHaveAttribute('href', `/partners/${supplier.id}/file?${scopeQuery}`);
+  await expect(
+    proposed.getByRole('link', { name: 'NM-1000 · Linear module' }),
+  ).toHaveAttribute('href', `/products/${articleId}?${scopeQuery}`);
   await expect(proposed).toContainText(/Price from 2\sEA/);
   await expect(proposed).toContainText(
     /Buying 3\sEA instead of 2\sEA costs EUR\s4,500\.00 instead of EUR\s4,800\.00\./,
@@ -952,6 +976,11 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
     .getByRole('button', { name: 'Create purchase order drafts' })
     .click();
   const created = main.getByRole('region', { name: 'Drafts created' });
+  await expect(
+    created.getByRole('link', {
+      name: 'Show all purchase orders for Sales orders and stock',
+    }),
+  ).toHaveAttribute('href', `/purchase-orders?${scopeQuery}&view=sales`);
   await created.getByRole('button', { name: 'Issue' }).click();
   await expect(created).toContainText('PO-00000042');
   await created.getByRole('button', { name: 'Send to supplier' }).click();
@@ -977,6 +1006,31 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
     about: record,
   });
   expect(posts[1].body.expected_revision).toBe(1);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: without the Purchasing role the reorder proposal explains who creates drafts', async ({
+  page,
+  baseURL,
+}) => {
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    all.filter((name) => name !== 'procurement.purchase-order.draft.write'),
+    (route, url) =>
+      articleBySku(route, url) ??
+      (url.pathname === '/v1/procurement/reorder-proposal'
+        ? route.fulfill({ json: reorderProposal })
+        : undefined),
+  );
+  await visit(page, '/purchasing/reorder');
+  const main = page.getByRole('main');
+  await expect(
+    main.getByRole('button', { name: 'Create purchase order drafts' }),
+  ).toBeDisabled();
+  await expect(main).toContainText(
+    'Purchase order drafts are created by the Purchasing role.',
+  );
   expect(unexpected).toEqual([]);
 });
 
