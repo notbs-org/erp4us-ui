@@ -137,7 +137,7 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   const input = page.getByRole('textbox', {
-    name: 'What do you need?',
+    name: 'Describe what you need to buy',
   });
   await input.fill(prompt);
   await input.press('Enter');
@@ -424,7 +424,7 @@ test('fixture: changing organization aborts a pending preview and clears a previ
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   const input = page.getByRole('textbox', {
-    name: 'What do you need?',
+    name: 'Describe what you need to buy',
   });
   const preview = page.getByRole('button', { name: 'Preview request' });
   const save = page.getByRole('button', { name: 'Save draft', exact: true });
@@ -486,7 +486,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
   await page
-    .getByRole('textbox', { name: 'What do you need?' })
+    .getByRole('textbox', { name: 'Describe what you need to buy' })
     .fill('Bestelle zwanzig neue Eingangsbuchsen für die Maschine');
   const preview = page.getByRole('button', { name: 'Preview request' });
   await preview.click();
@@ -554,7 +554,7 @@ test('fixture: a buyer without article access can explicitly preview an unverifi
   await expect(
     page.getByRole('button', { name: 'Find article NM-1000', exact: true }),
   ).toHaveCount(0);
-  await page.getByLabel('What do you need?').fill(description);
+  await page.getByLabel('Describe what you need to buy').fill(description);
   const pieces = page.getByLabel('Number of pieces');
   await expect(pieces).toHaveAccessibleDescription(/Empty means 1/);
   await pieces.fill('20');
@@ -636,7 +636,7 @@ test('fixture: one field, one piece by default, and an unknown article becomes a
   await signIn(page);
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Prepare a purchase draft' }).click();
-  await page.getByLabel('What do you need?').fill(description);
+  await page.getByLabel('Describe what you need to buy').fill(description);
   await page.getByRole('button', { name: 'Preview request' }).click();
   await expect(
     page.getByText('This description has no verified article match.'),

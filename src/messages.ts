@@ -271,7 +271,7 @@ const en = {
   manualPurchaseIntro:
     'Review a non-binding purchase request in the selected organization.',
   manualPurchaseInput: 'Purchase request',
-  manualPurchasePrompt: 'What do you need?',
+  manualPurchasePrompt: 'Describe what you need to buy',
   manualPurchaseHint:
     'Article name, article number or your own description. Without a matching article the text is saved as an unverified description.',
   manualPurchaseDescription: 'Description',
@@ -1658,7 +1658,7 @@ const de: typeof en = {
   manualPurchaseIntro:
     'Prüfe eine unverbindliche Einkaufsanfrage in der ausgewählten Organisation.',
   manualPurchaseInput: 'Einkaufsanfrage',
-  manualPurchasePrompt: 'Was brauchst du?',
+  manualPurchasePrompt: 'Beschreibe, was du einkaufen möchtest',
   manualPurchaseHint:
     'Artikelbezeichnung, Artikelnummer oder eine eigene Beschreibung. Ohne passenden Artikel wird der Text als ungeprüfte Beschreibung gespeichert.',
   manualPurchaseDescription: 'Beschreibung',
