@@ -353,7 +353,7 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
   });
   await expect(legacyLink).toHaveAttribute(
     'href',
-    `${bookmark(legacy.order.id)}&kind=legacy`,
+    `${bookmark(legacy.order_number)}&kind=legacy`,
   );
   await searchOrdersBy(page, 'sku', 'NM-1000');
   await expect(legacyLink).toBeVisible();

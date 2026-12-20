@@ -2,6 +2,7 @@
 // (core#657, ui#334).
 export const salesOrderEn = {
   salesStatusCancelled: 'Cancelled',
+  salesOrderLate: 'Late',
   salesOrderLines: 'Order lines',
   salesOrderLineFollowUp: 'Follow-up',
   salesDeliveryDate: 'Requested delivery date',
@@ -44,6 +45,7 @@ export const salesOrderEn = {
 
 export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
   salesStatusCancelled: 'Storniert',
+  salesOrderLate: 'Verspätet',
   salesOrderLines: 'Auftragspositionen',
   salesOrderLineFollowUp: 'Weiter',
   salesDeliveryDate: 'Gewünschter Liefertermin',

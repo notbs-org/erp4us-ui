@@ -124,6 +124,12 @@ class SalesDirectoryHistory {
   }
 }
 
+function localToday() {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 @Component({
   imports: [
     MailNewBlock,
@@ -381,11 +387,11 @@ class SalesDirectoryHistory {
             [caption]="t()('salesSavedOrders')"
             [hideCaption]="true"
             [columns]="columns()"
-            [rows]="message === 'busy' ? null : orders().items"
+            [rows]="message === 'busy' ? null : rows()"
             [key]="rowKey"
           >
             <ng-template
-              [erpCellOf]="message === 'busy' ? null : orders().items"
+              [erpCellOf]="message === 'busy' ? null : rows()"
               erpCell="order"
               let-row
             >
@@ -411,7 +417,7 @@ class SalesDirectoryHistory {
               }
             </ng-template>
             <ng-template
-              [erpCellOf]="message === 'busy' ? null : orders().items"
+              [erpCellOf]="message === 'busy' ? null : rows()"
               erpCell="status"
               let-row
             >
@@ -419,9 +425,14 @@ class SalesDirectoryHistory {
               <erp-status-label [tone]="state.tone">{{
                 t()(state.label)
               }}</erp-status-label>
+              @if (late(row)) {
+                <erp-status-label tone="error">{{
+                  t()('salesOrderLate')
+                }}</erp-status-label>
+              }
             </ng-template>
             <ng-template
-              [erpCellOf]="message === 'busy' ? null : orders().items"
+              [erpCellOf]="message === 'busy' ? null : rows()"
               erpCell="actions"
               let-row
             >
@@ -679,6 +690,27 @@ export class SalesOrders {
   readonly products = signal<Product[]>([]);
   readonly nextCustomer = signal<string | null>(null);
   readonly orders = signal<SalesDirectoryPage>({ items: [], next: null });
+  /** Exceptions first: confirmed orders past their delivery date and not
+   * fully shipped lead the page; the rest keep the directory order. */
+  protected readonly rows = computed(() => {
+    const items = this.orders().items;
+    return items.some((row) => this.late(row))
+      ? [
+          ...items.filter((row) => this.late(row)),
+          ...items.filter((row) => !this.late(row)),
+        ]
+      : items;
+  });
+  protected late(row: SalesDirectoryRow) {
+    if (row.kind !== 'legacy') return false;
+    const { status, deliveryDate, fulfillment } = row.order;
+    return (
+      status === 'confirmed' &&
+      !!deliveryDate &&
+      deliveryDate < localToday() &&
+      fulfillment?.status !== 'shipped'
+    );
+  }
   protected readonly filterLabels = salesFilters;
   // Technical IDs stay reachable through links and direct routes, not the business picker.
   protected readonly searchFields = [

@@ -50,7 +50,7 @@ import { Feedback, StatusLabel } from './ui';
         [rows]="null"
         [key]="orderKey"
       />
-    } @else if (items(); as list) {
+    } @else if (rows(); as list) {
       @if (!list.length) {
         <p>
           {{
@@ -81,6 +81,10 @@ import { Feedback, StatusLabel } from './ui';
             @if (order.overdue) {
               <erp-status-label tone="error">{{
                 t()('orderPurchasingOverdue')
+              }}</erp-status-label>
+            } @else if (unconfirmed(order)) {
+              <erp-status-label tone="warning">{{
+                t()('purchaseUnconfirmed')
               }}</erp-status-label>
             }
           </ng-template>
@@ -142,6 +146,23 @@ export class OrderPurchaseList {
   private readonly after = signal<string | undefined>(undefined);
   protected readonly next = signal<string | null>(null);
   protected readonly items = signal<OrderPurchaseOrder[] | null>(null);
+  /** Exceptions first: overdue, then still unconfirmed by the supplier;
+   * within each group the list keeps its order. */
+  protected readonly rows = computed(() => {
+    const list = this.items();
+    if (!list) return null;
+    const rank = (order: OrderPurchaseOrder) =>
+      order.overdue ? 0 : this.unconfirmed(order) ? 1 : 2;
+    return [0, 1, 2].flatMap((group) =>
+      list.filter((order) => rank(order) === group),
+    );
+  });
+  protected unconfirmed(order: OrderPurchaseOrder) {
+    return (
+      (order.state === 'issued' || order.state === 'partly_received') &&
+      !order.confirmation
+    );
+  }
   protected readonly message = signal<Message | null>(null);
   private readonly attempt = signal(0);
   protected readonly salesScope = computed(() => {
