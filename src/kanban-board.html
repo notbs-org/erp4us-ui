@@ -50,7 +50,10 @@
       <h2 id="kanban-point">
         {{ t()('kanbanPoint') }} · {{ current.terms.sku }}
       </h2>
-      <erp-status-label [tone]="current.active ? 'success' : 'warning'">
+      <erp-status-label
+        [tone]="current.active ? 'success' : 'warning'"
+        [icon]="current.active ? 'done' : 'stopped'"
+      >
         {{ t()(current.active ? 'warehouseActive' : 'warehouseInactive') }}
       </erp-status-label>
       <ng-container
@@ -121,6 +124,7 @@
       </h2>
       <erp-status-label
         [tone]="current.status === 'completed' ? 'success' : 'warning'"
+        [icon]="current.status === 'completed' ? 'done' : 'pending'"
       >
         {{ t()(statusLabel(current.status)) }}
       </erp-status-label>
@@ -543,6 +547,7 @@
               let-row
               ><erp-status-label
                 [tone]="row.status === 'completed' ? 'success' : 'warning'"
+                [icon]="row.status === 'completed' ? 'done' : 'pending'"
                 >{{ t()(statusLabel(row.status)) }}</erp-status-label
               ></ng-template
             >

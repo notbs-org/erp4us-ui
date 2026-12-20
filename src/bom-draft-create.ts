@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink, type Params } from '@angular/router';
@@ -14,6 +15,7 @@ import { Feedback } from './ui';
 @Component({
   selector: 'erp-bom-draft-create',
   imports: [
+    RequiredFields,
     ActionIcon,
     BomArticlePicker,
     Feedback,

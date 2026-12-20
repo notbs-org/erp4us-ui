@@ -41,6 +41,8 @@
   --warning: #835514;
   --error: #9e3b43;
   --info: #295f95;
+  /* A required field that is still empty: orange, distinct from error. */
+  --missing: #c2410c;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -60,6 +62,7 @@
   --warning: #dfb360;
   --error: #f2a4aa;
   --info: #8ebdee;
+  --missing: #fb923c;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]), :root[data-theme="system"] {
@@ -80,6 +83,7 @@
     --warning: #dfb360;
     --error: #f2a4aa;
     --info: #8ebdee;
+    --missing: #fb923c;
   }
 }
 :root[data-density="compact"] {

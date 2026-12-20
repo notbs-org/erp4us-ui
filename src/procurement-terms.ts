@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -53,6 +54,7 @@ const empty = { supplier_id: '', unit_price: '' };
 @Component({
   selector: 'erp-procurement-terms',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     BudgetApprovalPanel,

@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
 import { WorkspaceRecords } from './workspace-records';
 import { NgTemplateOutlet } from '@angular/common';
@@ -155,7 +156,14 @@ export class Products {
 }
 
 @Component({
-  imports: [ActionIcon, Feedback, PageHeading, ReactiveFormsModule, RouterLink],
+  imports: [
+    RequiredFields,
+    ActionIcon,
+    Feedback,
+    PageHeading,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   template: `
     <erp-page-heading
       [title]="t()('register')"
@@ -315,6 +323,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
 
 @Component({
   imports: [
+    RequiredFields,
     ActionIcon,
     ActionGroup,
     NgTemplateOutlet,

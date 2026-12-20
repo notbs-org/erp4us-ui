@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -71,7 +72,14 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
 
 @Component({
   selector: 'erp-stock-count',
-  imports: [ActionIcon, Feedback, ReactiveFormsModule, RecordList, RecordCell],
+  imports: [
+    RequiredFields,
+    ActionIcon,
+    Feedback,
+    ReactiveFormsModule,
+    RecordList,
+    RecordCell,
+  ],
   template: `
     <p>{{ t()('stockCountsIntro') }}</p>
     @if (page(); as result) {

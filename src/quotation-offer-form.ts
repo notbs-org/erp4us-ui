@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -101,6 +102,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
 @Component({
   selector: 'erp-quotation-offer-form',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -240,6 +242,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 hlmInput
                 [id]="id + '-pieces'"
                 formControlName="pieces"
+                required
                 [attr.inputmode]="unitOf(i) === 'H' ? 'decimal' : 'numeric'"
                 autocomplete="off"
                 [aria-describedby]="headingId() + '-pieces-help'"

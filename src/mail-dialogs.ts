@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RequiredFields } from './required-fields';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideTriangleAlert } from '@lucide/angular';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
@@ -60,6 +61,7 @@ export type MailPartner = { name: string; contact: string | null };
 @Component({
   selector: 'erp-mail-reply-dialog',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmAlertImports,
@@ -432,6 +434,7 @@ type Choice = {
 @Component({
   selector: 'erp-mail-assign-dialog',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,

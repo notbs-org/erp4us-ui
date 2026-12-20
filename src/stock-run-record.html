@@ -28,18 +28,25 @@
             <input
               #plannedField
               [formControl]="planned"
+              required
               inputmode="numeric"
               maxlength="7"
             />
           </label>
           <label>
             {{ t()('stockRunGood') }}
-            <input [formControl]="good" inputmode="numeric" maxlength="7" />
+            <input
+              [formControl]="good"
+              required
+              inputmode="numeric"
+              maxlength="7"
+            />
           </label>
           <label>
             {{ t()('stockRunShortfall') }}
             <input
               [formControl]="shortfall"
+              required
               inputmode="numeric"
               maxlength="6"
               aria-describedby="stock-run-shortfall-hint"
@@ -70,6 +77,7 @@
               <span>{{ t()('stockRunMeasured') }}</span>
               <input
                 [formControl]="controls[i]"
+                required
                 inputmode="numeric"
                 maxlength="7"
               />

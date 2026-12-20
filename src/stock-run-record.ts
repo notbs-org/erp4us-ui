@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   afterNextRender,
   Component,
@@ -47,6 +48,7 @@ interface Review {
 @Component({
   selector: 'erp-stock-run-record',
   imports: [
+    RequiredFields,
     ActionIcon,
     PageHeading,
     Feedback,

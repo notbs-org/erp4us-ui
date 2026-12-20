@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -56,7 +57,13 @@ function readFailure(status: number): Message {
 }
 
 @Component({
-  imports: [ActionIcon, ReactiveFormsModule, Feedback, PageHeading],
+  imports: [
+    RequiredFields,
+    ActionIcon,
+    ReactiveFormsModule,
+    Feedback,
+    PageHeading,
+  ],
   templateUrl: './bom-revision.html',
   styles: `
     section,

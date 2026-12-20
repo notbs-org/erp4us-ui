@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -84,6 +85,7 @@ const kindLabels: Record<ArticleKind, Message> = {
 @Component({
   selector: 'erp-article-commercial',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,

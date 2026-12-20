@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -61,6 +62,7 @@ const roles = {
 @Component({
   selector: 'erp-measured-definition',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     MeasuredRelease,

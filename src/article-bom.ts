@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -42,6 +43,7 @@ type Structure =
 @Component({
   selector: 'erp-article-bom',
   imports: [
+    RequiredFields,
     ActionIcon,
     BomTree,
     Feedback,

@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -99,6 +100,7 @@ const maxReason = 500;
 @Component({
   selector: 'erp-sales-order-actions',
   imports: [
+    RequiredFields,
     ActionIcon,
     HlmTextareaImports,
     HlmInputImports,

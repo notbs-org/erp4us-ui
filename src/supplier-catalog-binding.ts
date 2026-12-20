@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -43,7 +44,14 @@ const importMessages = {
 
 @Component({
   selector: 'erp-supplier-catalog-binding',
-  imports: [ActionIcon, Feedback, ReactiveFormsModule, RecordList, RecordCell],
+  imports: [
+    RequiredFields,
+    ActionIcon,
+    Feedback,
+    ReactiveFormsModule,
+    RecordList,
+    RecordCell,
+  ],
   template: `
     <section class="card" aria-labelledby="supplier-binding-title">
       <h2 id="supplier-binding-title">{{ t()('supplierBinding') }}</h2>

@@ -1,4 +1,5 @@
 import { MailConversation } from './mail-conversation';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -105,6 +106,7 @@ const marks: Record<string, readonly string[]> = {
 // commands at the invoice's revision; nothing is posted.
 @Component({
   imports: [
+    RequiredFields,
     MailConversation,
     ActionIcon,
     Feedback,
@@ -155,7 +157,7 @@ const marks: Record<string, readonly string[]> = {
           >
             {{ t()('siStatus') }}:
             @let state = invoiceStatus(saved.status);
-            <erp-status-label [tone]="state.tone">{{
+            <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
               t()(state.label)
             }}</erp-status-label>
             @if (saved.overdue) {

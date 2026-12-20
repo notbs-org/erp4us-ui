@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -58,6 +59,7 @@ const readMessages = {
 @Component({
   selector: 'erp-measured-run',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     MeasuredPostingPanel,

@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -76,6 +77,7 @@ const failures = {
 @Component({
   selector: 'erp-diagnostic-logs-v2',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     FilterBar,

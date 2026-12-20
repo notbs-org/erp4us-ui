@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -63,6 +64,7 @@ interface PendingSelection {
 @Component({
   selector: 'erp-planned-quote',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     NgTemplateOutlet,

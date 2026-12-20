@@ -113,9 +113,11 @@ const maxSerials = 200;
       <h2 class="mt-0 mb-3 text-base font-semibold" id="order-shipping">
         {{ t()('orderShipping') }}
         @if (order().fulfillment; as fulfillment) {
-          <erp-status-label [tone]="tone(fulfillment.status)">{{
-            t()(statusLabel(fulfillment.status))
-          }}</erp-status-label>
+          <erp-status-label
+            [tone]="tone(fulfillment.status)"
+            [icon]="shippingStatus[fulfillment.status].icon"
+            >{{ t()(statusLabel(fulfillment.status)) }}</erp-status-label
+          >
         }
       </h2>
       @if (order().fulfillment; as fulfillment) {
@@ -449,6 +451,7 @@ const maxSerials = 200;
   `,
 })
 export class OrderShipping {
+  protected readonly shippingStatus = statuses.shipping;
   private readonly api = inject(ArticleApi);
   protected readonly deliveredUnits = deliveredUnitsRoute;
   // Shipped serial numbers open their delivered unit when Inventory lets

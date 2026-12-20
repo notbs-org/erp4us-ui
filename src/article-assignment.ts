@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -81,7 +82,14 @@ function reference({
 
 @Component({
   selector: 'erp-article-assignment',
-  imports: [ActionIcon, Section, Feedback, ReactiveFormsModule, RouterLink],
+  imports: [
+    RequiredFields,
+    ActionIcon,
+    Section,
+    Feedback,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './article-assignment.html',
   styles: `
     :host {

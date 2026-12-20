@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -143,6 +144,7 @@ const countryCodes: readonly string[] = [
   selector: 'erp-company-profile',
   host: { class: 'block @container' },
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,

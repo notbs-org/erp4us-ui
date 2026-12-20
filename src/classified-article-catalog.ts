@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -77,6 +78,7 @@ function filterRow() {
 @Component({
   selector: 'erp-classified-article-catalog',
   imports: [
+    RequiredFields,
     ActionIcon,
     ReactiveFormsModule,
     RouterLink,

@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -61,6 +62,7 @@ function nextLabels(current: string | null) {
 @Component({
   selector: 'erp-article-versions',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,

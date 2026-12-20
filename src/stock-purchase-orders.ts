@@ -42,9 +42,11 @@ import { statuses, Values } from './values';
           <p class="m-0">
             <strong>{{ order.number ?? t()('orderPurchasingDraft') }}</strong>
             · <bdi>{{ order.supplier.name }}</bdi> ·
-            <erp-status-label [tone]="purchaseStatus[order.state].tone">{{
-              t()(purchaseStatus[order.state].label)
-            }}</erp-status-label>
+            <erp-status-label
+              [tone]="purchaseStatus[order.state].tone"
+              [icon]="purchaseStatus[order.state].icon"
+              >{{ t()(purchaseStatus[order.state].label) }}</erp-status-label
+            >
             · {{ t()('orderPurchasingExpected') }}
             {{ format().date(order.expectedDate) }} ·
             {{ format().money(order.total, order.currency) }}

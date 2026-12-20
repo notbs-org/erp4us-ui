@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { RecordList, RecordCell } from './record-list';
 import {
   Component,
@@ -72,6 +73,7 @@ const newLine = () =>
 @Component({
   selector: 'erp-partial-order-draft',
   imports: [
+    RequiredFields,
     ActionIcon,
     RecordList,
     RecordCell,
@@ -119,6 +121,7 @@ const newLine = () =>
               <select
                 [id]="'partial-line-product-' + i"
                 formControlName="product"
+                required
               >
                 <option [ngValue]="null" disabled>
                   {{ t()('partialOrderChooseProduct') }}
@@ -138,6 +141,7 @@ const newLine = () =>
                 hlmInput
                 [id]="'partial-line-pieces-' + i"
                 formControlName="pieces"
+                required
                 inputmode="numeric"
                 autocomplete="off"
                 maxlength="4"

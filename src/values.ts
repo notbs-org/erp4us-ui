@@ -99,54 +99,137 @@ export function formatInstant(locale: string, instant: string) {
   }).format(new Date(instant));
 }
 
-type Status = { label: Message; tone: Tone };
+/** One symbol per meaning, the same in every list: `attention` for late,
+ * overdue or at risk, `done` for confirmed, paid or completed, `pending` for
+ * open or awaiting, `partial` for partly done, `stopped` for cancelled,
+ * blocked or declined, `draft`, `shipped` and `expired`. */
+export type StatusIcon =
+  | 'attention'
+  | 'done'
+  | 'pending'
+  | 'partial'
+  | 'stopped'
+  | 'draft'
+  | 'shipped'
+  | 'expired';
+
+type Status = { label: Message; tone: Tone; icon?: StatusIcon };
 
 /** Status words and tones for Sales, Procurement and Inventory records. */
 export const statuses = {
   salesOrder: {
-    draft: { label: 'salesStatusDraft', tone: 'neutral' },
-    confirmed: { label: 'salesStatusConfirmed', tone: 'success' },
-    cancelled: { label: 'salesStatusCancelled', tone: 'warning' },
+    draft: { label: 'salesStatusDraft', tone: 'neutral', icon: 'draft' },
+    confirmed: {
+      label: 'salesStatusConfirmed',
+      tone: 'success',
+      icon: 'done',
+    },
+    cancelled: {
+      label: 'salesStatusCancelled',
+      tone: 'warning',
+      icon: 'stopped',
+    },
   },
   quotation: {
-    draft: { label: 'quotationStatusDraft', tone: 'neutral' },
-    issued: { label: 'quotationStatusIssued', tone: 'warning' },
-    accepted: { label: 'quotationStatusAccepted', tone: 'success' },
-    declined: { label: 'quotationStatusDeclined', tone: 'error' },
-    expired: { label: 'quotationStatusExpired', tone: 'neutral' },
+    draft: { label: 'quotationStatusDraft', tone: 'neutral', icon: 'draft' },
+    issued: {
+      label: 'quotationStatusIssued',
+      tone: 'warning',
+      icon: 'pending',
+    },
+    accepted: {
+      label: 'quotationStatusAccepted',
+      tone: 'success',
+      icon: 'done',
+    },
+    declined: {
+      label: 'quotationStatusDeclined',
+      tone: 'error',
+      icon: 'stopped',
+    },
+    expired: {
+      label: 'quotationStatusExpired',
+      tone: 'neutral',
+      icon: 'expired',
+    },
   },
   invoice: {
-    open: { label: 'invoiceStatusOpen', tone: 'neutral' },
-    partly_paid: { label: 'invoiceStatusPartlyPaid', tone: 'warning' },
-    overdue: { label: 'invoiceStatusOverdue', tone: 'error' },
-    paid: { label: 'invoiceStatusPaid', tone: 'success' },
+    open: { label: 'invoiceStatusOpen', tone: 'neutral', icon: 'pending' },
+    partly_paid: {
+      label: 'invoiceStatusPartlyPaid',
+      tone: 'warning',
+      icon: 'partial',
+    },
+    overdue: {
+      label: 'invoiceStatusOverdue',
+      tone: 'error',
+      icon: 'attention',
+    },
+    paid: { label: 'invoiceStatusPaid', tone: 'success', icon: 'done' },
   },
   supplierInvoice: {
-    matched: { label: 'siStatusMatched', tone: 'neutral' },
-    exception: { label: 'siStatusException', tone: 'warning' },
-    approved: { label: 'siStatusApproved', tone: 'success' },
-    disputed: { label: 'siStatusDisputed', tone: 'error' },
-    paid: { label: 'siStatusPaid', tone: 'success' },
+    matched: { label: 'siStatusMatched', tone: 'neutral', icon: 'pending' },
+    exception: {
+      label: 'siStatusException',
+      tone: 'warning',
+      icon: 'attention',
+    },
+    approved: { label: 'siStatusApproved', tone: 'success', icon: 'done' },
+    disputed: { label: 'siStatusDisputed', tone: 'error', icon: 'stopped' },
+    paid: { label: 'siStatusPaid', tone: 'success', icon: 'done' },
   },
   purchaseOrder: {
-    draft: { label: 'orderPurchasingDraft', tone: 'neutral' },
-    issued: { label: 'orderPurchasingIssued', tone: 'success' },
+    draft: { label: 'orderPurchasingDraft', tone: 'neutral', icon: 'draft' },
+    issued: {
+      label: 'orderPurchasingIssued',
+      tone: 'neutral',
+      icon: 'pending',
+    },
     partly_received: {
       label: 'orderPurchasingPartlyReceived',
       tone: 'neutral',
+      icon: 'partial',
     },
-    received: { label: 'orderPurchasingReceived', tone: 'success' },
-    cancelled: { label: 'orderPurchasingCancelledState', tone: 'warning' },
+    received: {
+      label: 'orderPurchasingReceived',
+      tone: 'success',
+      icon: 'done',
+    },
+    cancelled: {
+      label: 'orderPurchasingCancelledState',
+      tone: 'warning',
+      icon: 'stopped',
+    },
   },
   assembly: {
-    open: { label: 'assemblyStateOpen', tone: 'neutral' },
-    completed: { label: 'assemblyStateCompleted', tone: 'success' },
-    cancelled: { label: 'assemblyStateCancelled', tone: 'warning' },
+    open: { label: 'assemblyStateOpen', tone: 'neutral', icon: 'pending' },
+    completed: {
+      label: 'assemblyStateCompleted',
+      tone: 'success',
+      icon: 'done',
+    },
+    cancelled: {
+      label: 'assemblyStateCancelled',
+      tone: 'warning',
+      icon: 'stopped',
+    },
   },
   shipping: {
-    not_shipped: { label: 'orderShippingNotShipped', tone: 'neutral' },
-    partly_shipped: { label: 'orderShippingPartlyShipped', tone: 'neutral' },
-    shipped: { label: 'orderShippingShipped', tone: 'neutral' },
+    not_shipped: {
+      label: 'orderShippingNotShipped',
+      tone: 'neutral',
+      icon: 'pending',
+    },
+    partly_shipped: {
+      label: 'orderShippingPartlyShipped',
+      tone: 'neutral',
+      icon: 'partial',
+    },
+    shipped: {
+      label: 'orderShippingShipped',
+      tone: 'neutral',
+      icon: 'shipped',
+    },
   },
 } as const satisfies Record<string, Record<string, Status>>;
 

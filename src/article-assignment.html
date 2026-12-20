@@ -110,7 +110,11 @@
                     <label for="assignment-class">{{
                       t()('assignmentChooseClass')
                     }}</label>
-                    <select id="assignment-class" [formControl]="classChoice">
+                    <select
+                      id="assignment-class"
+                      [formControl]="classChoice"
+                      required
+                    >
                       <option value="">
                         {{ t()('assignmentChooseClass') }}
                       </option>

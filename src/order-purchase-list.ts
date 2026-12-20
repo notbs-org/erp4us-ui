@@ -75,7 +75,7 @@ import { Feedback, StatusLabel } from './ui';
         >
           <ng-template [erpCellOf]="list" erpCell="state" let-order>
             @let state = purchaseStatus(order.state);
-            <erp-status-label [tone]="state.tone">{{
+            <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
               t()(state.label)
             }}</erp-status-label>
             @if (order.overdue) {

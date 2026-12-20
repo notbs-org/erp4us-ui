@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -62,6 +63,7 @@ interface RemainderRow {
 @Component({
   selector: 'erp-order-remainder',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,

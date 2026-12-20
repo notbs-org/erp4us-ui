@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -46,7 +47,7 @@ const inputLine = () =>
 // absent. Every material is named explicitly by the operator.
 @Component({
   selector: 'erp-measured-release',
-  imports: [ActionIcon, Feedback, ReactiveFormsModule],
+  imports: [RequiredFields, ActionIcon, Feedback, ReactiveFormsModule],
   template: `
     <form
       class="release"

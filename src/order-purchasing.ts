@@ -278,9 +278,11 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             <li>
               <strong>{{ order.number ?? t()('orderPurchasingDraft') }}</strong>
               · {{ order.supplier.name }} ·
-              <erp-status-label [tone]="purchaseStatus[order.state].tone">{{
-                t()(purchaseStatus[order.state].label)
-              }}</erp-status-label>
+              <erp-status-label
+                [tone]="purchaseStatus[order.state].tone"
+                [icon]="purchaseStatus[order.state].icon"
+                >{{ t()(purchaseStatus[order.state].label) }}</erp-status-label
+              >
               @if (order.state !== 'cancelled' && by(order); as issuer) {
                 {{ issuer }}
               }

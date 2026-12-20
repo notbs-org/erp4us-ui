@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -152,6 +153,7 @@ function userName(user: AccessUser) {
 @Component({
   selector: 'erp-administration-users',
   imports: [
+    RequiredFields,
     AbsenceDialog,
     ActionIcon,
     Feedback,
@@ -242,7 +244,7 @@ function userName(user: AccessUser) {
                   }}</erp-status-label
                 >
                 @if (absentText(user); as away) {
-                  <erp-status-label tone="warning" class="ms-1">{{
+                  <erp-status-label tone="warning" [icon]="null" class="ms-1">{{
                     away
                   }}</erp-status-label>
                 }
@@ -924,6 +926,7 @@ export class AdministrationUsers {
 @Component({
   selector: 'erp-administration-roles',
   imports: [
+    RequiredFields,
     HlmNativeSelectImports,
     HlmTableImports,
     ActionIcon,
@@ -1112,9 +1115,11 @@ export class AdministrationUsers {
             erpCell="accessRoleKind"
             [label]="t()('accessRoleKind')"
             let-role
-            ><erp-status-label [tone]="role.modified ? 'warning' : 'neutral'">{{
-              t()(kind(role))
-            }}</erp-status-label></ng-template
+            ><erp-status-label
+              [tone]="role.modified ? 'warning' : 'neutral'"
+              [icon]="null"
+              >{{ t()(kind(role)) }}</erp-status-label
+            ></ng-template
           >
           <ng-template
             [erpCellOf]="roles()"

@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -67,6 +68,7 @@ const emptyQuote: QuoteEntry = {
 @Component({
   selector: 'erp-quote-entry-preview',
   imports: [
+    RequiredFields,
     ActionIcon,
     ReactiveFormsModule,
     RouterLink,

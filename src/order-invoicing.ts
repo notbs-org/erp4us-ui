@@ -13,6 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { RequiredFields } from './required-fields';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -66,6 +67,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
 @Component({
   selector: 'erp-order-invoicing',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,

@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RequiredFields } from './required-fields';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -132,6 +133,7 @@ interface Choice {
 @Component({
   selector: 'erp-delivered-unit-service',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButton,

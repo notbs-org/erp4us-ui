@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
 import { WorkspaceRecords } from './workspace-records';
 import {
@@ -104,6 +105,7 @@ function sameProfile(
 
 @Component({
   imports: [
+    RequiredFields,
     ActionIcon,
     ActionGroup,
     PartnerMail,

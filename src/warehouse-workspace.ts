@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { StockCountPanel } from './stock-count';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -159,6 +160,7 @@ interface MoveCommand {
 
 @Component({
   imports: [
+    RequiredFields,
     ActionIcon,
     FilterBar,
     NgTemplateOutlet,

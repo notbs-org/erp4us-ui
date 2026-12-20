@@ -12,6 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { RequiredFields } from './required-fields';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -24,12 +25,9 @@ import {
 } from '@angular/router';
 import {
   LucideArrowLeft,
-  LucideBuilding,
   LucideCornerDownLeft,
-  LucideFileText,
   LucideFilter,
   LucideListChecks,
-  LucidePackage,
   LucidePaperclip,
   LucideRotateCcw,
   LucideSearch,
@@ -75,6 +73,7 @@ import {
 import { quotationGrants } from './sales-quotation-api';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { importAccept, importGrants } from './master-data-import-api';
+import { RecordIcon } from './record-icon';
 import { WorkspaceAssistant } from './workspace-assistant';
 import { WorkspaceAttentionFeed } from './workspace-attention';
 import { WorkspaceRecords } from './workspace-records';
@@ -193,17 +192,15 @@ function requestedArticleTerm(text: string) {
 @Component({
   selector: 'erp-workspace-goal',
   imports: [
+    RequiredFields,
     HlmButton,
     ReactiveFormsModule,
     NgTemplateOutlet,
     RouterLink,
     LucideArrowLeft,
-    LucideBuilding,
     LucideCornerDownLeft,
-    LucideFileText,
     LucideFilter,
     LucideListChecks,
-    LucidePackage,
     LucidePaperclip,
     LucideRotateCcw,
     LucideSearch,
@@ -212,6 +209,7 @@ function requestedArticleTerm(text: string) {
     LucideTrash2,
     LucideX,
     ArticleSearchEvidence,
+    RecordIcon,
     WorkspaceAssistant,
   ],
   template: `
@@ -522,13 +520,13 @@ function requestedArticleTerm(text: string) {
                             <svg lucideSearch></svg>
                           }
                           @case ('article') {
-                            <svg lucidePackage></svg>
+                            <erp-record-icon kind="article" />
                           }
                           @case ('partner') {
-                            <svg lucideBuilding></svg>
+                            <erp-record-icon kind="partner" />
                           }
                           @case ('record') {
-                            <svg lucideFileText></svg>
+                            <erp-record-icon [kind]="recordRoute(item)" />
                           }
                           @case ('task') {
                             <svg lucideListChecks></svg>
@@ -1212,6 +1210,11 @@ export class WorkspaceGoalInput {
     ),
   );
   protected readonly navigation = inject(WorkspaceGoalNavigation);
+  /** The record's route names its type for the symbol. */
+  protected recordRoute(item: SearchItem) {
+    const [route] = item.route ?? [];
+    return typeof route === 'string' ? route : null;
+  }
   private readonly router = inject(Router);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;

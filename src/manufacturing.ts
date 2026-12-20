@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { RecordList, RecordCell } from './record-list';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
@@ -29,6 +30,7 @@ import { Values } from './values';
 
 @Component({
   imports: [
+    RequiredFields,
     ActionIcon,
     RecordList,
     RecordCell,

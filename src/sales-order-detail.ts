@@ -225,6 +225,7 @@ type ReadResult =
                     ? 'warning'
                     : 'neutral'
               "
+              [icon]="salesStatus('salesOrder', saved.status).icon"
             >
               {{ t()(salesStatus('salesOrder', saved.status).label) }}
             </erp-status-label>

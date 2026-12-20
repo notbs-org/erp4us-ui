@@ -1,4 +1,5 @@
 import { MailNewBlock } from './mail-new-block';
+import { RequiredFields } from './required-fields';
 import { ActionIcon, RowAction } from './action-icon';
 import { ActionGroup } from './action-group';
 import {
@@ -132,6 +133,7 @@ function localToday() {
 
 @Component({
   imports: [
+    RequiredFields,
     MailNewBlock,
     ActionIcon,
     RowAction,
@@ -420,7 +422,7 @@ function localToday() {
               let-row
             >
               @let state = salesStatus('salesOrder', row.order.status);
-              <erp-status-label [tone]="state.tone">{{
+              <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
                 t()(state.label)
               }}</erp-status-label>
               @if (late(row)) {

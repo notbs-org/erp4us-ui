@@ -20,6 +20,7 @@ import type { Message } from './messages';
 import { partnerRead, type PartnerSelection } from './partner-api';
 import { Partners } from './partners';
 import { Preferences } from './preferences';
+import { RecordIcon } from './record-icon';
 import {
   recordLinkScope,
   recordScopeQuery,
@@ -50,6 +51,7 @@ const categoryLabels = {
     ListPanel,
     PageHeading,
     Partners,
+    RecordIcon,
     RouterLink,
   ],
   template: `
@@ -85,11 +87,13 @@ const categoryLabels = {
               [attr.aria-current]="
                 category === options()?.category ? 'page' : null
               "
-              ><erp-action-icon action="open" />
-              @switch (category) {
-                @case ('all') {}
-                @case ('articles') {}
-                @case ('partners') {}
+            >
+              @if (category === 'all') {
+                <erp-action-icon action="search" />
+              } @else {
+                <erp-record-icon
+                  [kind]="category === 'articles' ? 'article' : 'partner'"
+                />
               }
               {{ t()(categoryLabels[category]) }}
             </a>

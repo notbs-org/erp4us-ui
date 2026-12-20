@@ -122,9 +122,11 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
             id="goods-receipt-status"
           >
             {{ t()('salesOrderStatus') }}:
-            <erp-status-label [tone]="purchaseStatus[order.state].tone">{{
-              t()(purchaseStatus[order.state].label)
-            }}</erp-status-label>
+            <erp-status-label
+              [tone]="purchaseStatus[order.state].tone"
+              [icon]="purchaseStatus[order.state].icon"
+              >{{ t()(purchaseStatus[order.state].label) }}</erp-status-label
+            >
           </h2>
           @if (order.state === 'cancelled') {
             <p>{{ t()('goodsReceiptCancelled') }}</p>
@@ -332,7 +334,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
         >
           <ng-template [erpCellOf]="list()" erpCell="state" let-order>
             @let state = stateOf(order.state);
-            <erp-status-label [tone]="state.tone">{{
+            <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
               t()(state.label)
             }}</erp-status-label>
           </ng-template>

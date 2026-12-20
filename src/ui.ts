@@ -8,13 +8,26 @@ import {
   output,
   type OnInit,
   type TemplateRef,
+  type Type,
 } from '@angular/core';
 import type { Params } from '@angular/router';
+import { NgComponentOutlet } from '@angular/common';
+import {
+  LucideBan,
+  LucideCalendarX,
+  LucideCircleCheck,
+  LucideCircleDashed,
+  LucideClock,
+  LucideFilePen,
+  LucideTriangleAlert,
+  LucideTruck,
+} from '@lucide/angular';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { PageCrumbs, type Crumb } from './breadcrumb-bar';
 import { DocumentTitle } from './document-title';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import type { StatusIcon, Tone } from './values';
 
 export type { Crumb } from './breadcrumb-bar';
 
@@ -168,13 +181,40 @@ export class ListPanel {
   readonly title = input.required<string>();
 }
 
-// A status word as a badge; the tone colours the word, never the meaning alone.
+const statusIcons: Record<StatusIcon, Type<unknown>> = {
+  attention: LucideTriangleAlert,
+  done: LucideCircleCheck,
+  pending: LucideClock,
+  partial: LucideCircleDashed,
+  stopped: LucideBan,
+  draft: LucideFilePen,
+  shipped: LucideTruck,
+  expired: LucideCalendarX,
+};
+
+// Without an explicit symbol the tone picks one: success is done, a warning
+// or an error needs attention, neutral stays plain.
+const toneIcons: Record<Tone, StatusIcon | null> = {
+  neutral: null,
+  success: 'done',
+  warning: 'attention',
+  error: 'attention',
+};
+
+/** A status word as a badge with its symbol. The word carries the meaning;
+ * the tone colours it and the symbol (aria-hidden) repeats it at a glance.
+ * The same symbol means the same in every list (see `StatusIcon`). */
 @Component({
   selector: 'erp-status-label',
-  imports: [HlmBadge],
+  imports: [HlmBadge, NgComponentOutlet],
   host: { '[attr.data-tone]': 'tone()' },
-  template: `<span hlmBadge variant="outline" class="bg-muted"
-    ><ng-content
+  template: `<span hlmBadge variant="outline" class="bg-muted">
+    @if (symbol(); as symbol) {
+      <span class="status-icon" aria-hidden="true"
+        ><ng-container *ngComponentOutlet="symbol"
+      /></span>
+    }
+    <ng-content
   /></span>`,
   styles: `
     :host([data-tone='success']) span {
@@ -186,10 +226,25 @@ export class ListPanel {
     :host([data-tone='error']) span {
       color: var(--error);
     }
+    .status-icon {
+      display: inline-flex;
+      flex: none;
+    }
+    .status-icon ::ng-deep svg {
+      inline-size: 0.8rem;
+      block-size: 0.8rem;
+    }
   `,
 })
 export class StatusLabel {
-  readonly tone = input<'neutral' | 'success' | 'warning' | 'error'>('neutral');
+  readonly tone = input<Tone>('neutral');
+  /** The status's symbol; `null` shows none. Defaults to the tone's. */
+  readonly icon = input<StatusIcon | null | undefined>(undefined);
+  protected readonly symbol = computed(() => {
+    const icon = this.icon();
+    const name = icon === undefined ? toneIcons[this.tone()] : icon;
+    return name ? statusIcons[name] : null;
+  });
 }
 
 @Component({

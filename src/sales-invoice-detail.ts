@@ -1,4 +1,5 @@
 import { MailConversation } from './mail-conversation';
+import { RequiredFields } from './required-fields';
 import {
   afterNextRender,
   Component,
@@ -76,6 +77,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 // payment is the person's confirmed command.
 @Component({
   imports: [
+    RequiredFields,
     MailConversation,
     ActionIcon,
     Feedback,
@@ -141,7 +143,7 @@ const today = () => new Date().toISOString().slice(0, 10);
             {{ t()('salesOrderStatus') }}:
             @if (item) {
               @let state = invoiceStatus(item.status);
-              <erp-status-label [tone]="state.tone">{{
+              <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
                 t()(state.label)
               }}</erp-status-label>
             }

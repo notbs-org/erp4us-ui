@@ -6,6 +6,7 @@ import {
   Injectable,
   signal,
 } from '@angular/core';
+import { RequiredFields } from './required-fields';
 import {
   FormControl,
   FormGroup,
@@ -73,6 +74,7 @@ export class Maintenance {
 @Component({
   selector: 'erp-maintenance',
   imports: [
+    RequiredFields,
     ReactiveFormsModule,
     HlmButtonImports,
     HlmInputImports,

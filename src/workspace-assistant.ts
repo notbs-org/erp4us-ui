@@ -42,6 +42,7 @@ import {
 } from './workspace-assistant-api';
 import { AssistantTable, moreRows } from './workspace-assistant-table';
 import type { ProposalCandidate } from './workspace-proposal-api';
+import { RecordIcon } from './record-icon';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { WorkspaceDocumentSources } from './workspace-document-sources';
 import { WorkspaceProposal } from './workspace-proposal';
@@ -180,6 +181,7 @@ class AssistantSteps {
     LucideArrowUpRight,
     LucideSparkles,
     LucideSquare,
+    RecordIcon,
     RouterLink,
     WorkspaceDocumentSources,
     HandbookAnswer,
@@ -399,16 +401,22 @@ class AssistantSteps {
                             }
                             @if (source.link; as link) {
                               <a
+                                class="inline-flex items-center gap-1"
                                 [routerLink]="link"
                                 [queryParams]="scopeQuery()"
                                 [attr.title]="source.label"
                                 (click)="checkLink($event)"
-                                ><bdi>{{ source.text }}</bdi></a
+                                ><erp-record-icon [kind]="source.kind" /><bdi>{{
+                                  source.text
+                                }}</bdi></a
                               >
                             } @else {
-                              <bdi [attr.title]="source.label">{{
-                                source.text
-                              }}</bdi>
+                              <span class="inline-flex items-center gap-1"
+                                ><erp-record-icon [kind]="source.kind" /><bdi
+                                  [attr.title]="source.label"
+                                  >{{ source.text }}</bdi
+                                ></span
+                              >
                             }
                           }
                         </p>
@@ -655,16 +663,18 @@ export class WorkspaceAssistant {
       label: string;
       text: string;
       link: readonly string[] | null;
+      kind: string;
     }[] = [];
     const add = (
       label: string,
       text: string,
       link: readonly string[] | null,
+      kind: string,
     ) => {
       const key = link ? link.join('/') : `${label}:${text}`;
       if (seen.has(key)) return;
       seen.add(key);
-      links.push({ label, text, link });
+      links.push({ label, text, link, kind });
     };
     if (result.kind === 'answer')
       for (const source of result.sources)
@@ -675,6 +685,7 @@ export class WorkspaceAssistant {
           source.resource === 'purchase_order' && /^PO-\d+$/.test(source.text)
             ? [purchaseDirectoryRoute, source.text]
             : source.link,
+          source.resource,
         );
     if (result.kind === 'answer' || result.kind === 'deterministic')
       for (const step of result.evidence)
@@ -687,6 +698,7 @@ export class WorkspaceAssistant {
             ),
             `${record.code} — ${record.name}`,
             [step.catalog, record.id],
+            step.catalog,
           );
     return links;
   }

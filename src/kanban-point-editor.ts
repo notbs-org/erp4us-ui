@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   ElementRef,
@@ -26,7 +27,13 @@ export interface PointReview {
 
 @Component({
   selector: 'erp-kanban-point-editor',
-  imports: [ActionIcon, Feedback, WarehouseBinPicker, ReactiveFormsModule],
+  imports: [
+    RequiredFields,
+    ActionIcon,
+    Feedback,
+    WarehouseBinPicker,
+    ReactiveFormsModule,
+  ],
   template: `
     <form [formGroup]="form" (ngSubmit)="review()">
       <h2>{{ t()(point() ? 'kanbanEdit' : 'kanbanNew') }}</h2>

@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -44,6 +45,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 // the stated lines, drafted on an explicit command and issued separately.
 @Component({
   imports: [
+    RequiredFields,
     ActionIcon,
     HlmButtonImports,
     HlmInputImports,

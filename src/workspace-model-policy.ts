@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { RecordList, RecordCell } from './record-list';
 import {
   afterNextRender,
@@ -43,6 +44,7 @@ type WriteNotice =
 @Component({
   selector: 'erp-workspace-model-policy',
   imports: [
+    RequiredFields,
     ActionIcon,
     RecordList,
     RecordCell,

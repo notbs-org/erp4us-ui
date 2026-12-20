@@ -1,4 +1,5 @@
 import { MailConversation } from './mail-conversation';
+import { RequiredFields } from './required-fields';
 import { PriceBreakNote } from './price-break-note';
 import { ActionIcon } from './action-icon';
 import { deliveryDateGrants } from './delivery-date-api';
@@ -70,6 +71,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
   imports: [
+    RequiredFields,
     MailConversation,
     ActionIcon,
     PriceBreakNote,
@@ -271,9 +273,11 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             class="mt-0 mb-3 text-base font-semibold flex items-center gap-2"
           >
             {{ t()('salesOrderStatus') }}:
-            <erp-status-label [tone]="quotations[saved.status].tone">{{
-              t()(quotations[saved.status].label)
-            }}</erp-status-label>
+            <erp-status-label
+              [tone]="quotations[saved.status].tone"
+              [icon]="quotations[saved.status].icon"
+              >{{ t()(quotations[saved.status].label) }}</erp-status-label
+            >
           </h2>
           <dl
             class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"

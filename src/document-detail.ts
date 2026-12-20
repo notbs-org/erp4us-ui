@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
 import { DocumentEvidence } from './document-evidence';
 import {
@@ -95,6 +96,7 @@ const auditOutcomes: Record<string, Message> = {
 @Component({
   selector: 'erp-document-detail',
   imports: [
+    RequiredFields,
     ActionIcon,
     ActionGroup,
     BomArticlePicker,

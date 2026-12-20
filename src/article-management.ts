@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   afterNextRender,
@@ -46,6 +47,7 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
 @Component({
   selector: 'erp-article-management',
   imports: [
+    RequiredFields,
     ActionIcon,
     ArticleGallery,
     ArticleSubstitutions,

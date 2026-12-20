@@ -75,6 +75,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
               <p class="controls">
                 <erp-status-label
                   [tone]="item.state === 'unread' ? 'warning' : 'neutral'"
+                  [icon]="null"
                 >
                   {{ t()(stateLabels[item.state]) }}
                 </erp-status-label>

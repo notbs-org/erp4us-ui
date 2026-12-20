@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   afterNextRender,
@@ -29,6 +30,7 @@ import { Feedback, StatusLabel } from './ui';
 @Component({
   selector: 'erp-article-gallery',
   imports: [
+    RequiredFields,
     ActionIcon,
     ArticlePimReview,
     Feedback,

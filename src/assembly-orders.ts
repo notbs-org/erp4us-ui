@@ -100,6 +100,7 @@ const stateLabels = {
               <ng-template [erpCellOf]="items" erpCell="state" let-item>
                 <erp-status-label
                   [tone]="item.state === 'completed' ? 'success' : 'neutral'"
+                  [icon]="assemblyIcon(item.state)"
                   >{{ t()(stateLabels[item.state]) }}</erp-status-label
                 >
               </ng-template>
@@ -129,6 +130,8 @@ const stateLabels = {
   `,
 })
 export class AssemblyOrders {
+  protected readonly assemblyIcon = (state: string) =>
+    status('assembly', state).icon;
   protected readonly api = inject(ArticleApi);
   private readonly router = inject(Router);
   protected readonly t = inject(Preferences).t;

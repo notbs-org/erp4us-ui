@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -38,6 +39,7 @@ interface Continuation {
 
 @Component({
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     PageHeading,

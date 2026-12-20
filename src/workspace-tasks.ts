@@ -1,4 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -23,6 +24,7 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
+import { RecordIcon, recordKind } from './record-icon';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
@@ -143,6 +145,7 @@ export class WorkspaceTasksFeed {
 @Component({
   selector: 'erp-absence-dialog',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -330,6 +333,7 @@ type Mode = 'mine' | 'unowned' | 'others';
     LucideCalendar,
     LucideChevronRight,
     NgTemplateOutlet,
+    RecordIcon,
     RouterLink,
   ],
   template: `
@@ -583,11 +587,20 @@ type Mode = 'mine' | 'unowned' | 'others';
     </ng-template>
 
     <ng-template #row let-task let-mode="mode">
-      <span hlmItemMedia
-        ><erp-action-icon
-          [class]="tones[asTask(task).severity]"
-          [action]="icon(asTask(task).kind)"
-      /></span>
+      <!-- The record's type; the title says what is wrong with it. -->
+      <span hlmItemMedia>
+        @if (recordKind(asTask(task).record.kind)) {
+          <erp-record-icon
+            [class]="tones[asTask(task).severity]"
+            [kind]="asTask(task).record.kind"
+          />
+        } @else {
+          <erp-action-icon
+            [class]="tones[asTask(task).severity]"
+            [action]="icon(asTask(task).kind)"
+          />
+        }
+      </span>
       <div hlmItemContent class="min-w-0 gap-0.5">
         <span hlmItemTitle class="block font-medium [overflow-wrap:anywhere]">
           @if (severityLabel(asTask(task)); as label) {
@@ -652,6 +665,7 @@ export class WorkspaceTasks {
   protected readonly busy = signal<string | null>(null);
   protected readonly notice = signal<Message | null>(null);
   protected readonly icon = taskIcon;
+  protected readonly recordKind = recordKind;
   protected readonly initials = personInitials;
   protected readonly tones = {
     problem: 'text-destructive',

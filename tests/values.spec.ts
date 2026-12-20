@@ -30,6 +30,7 @@ test('a calendar date stays that day and unknown states stay neutral', () => {
   expect(status('purchaseOrder', 'partly_received')).toEqual({
     label: 'orderPurchasingPartlyReceived',
     tone: 'neutral',
+    icon: 'partial',
   });
   expect(status('salesOrder', 'archived').tone).toBe('neutral');
 });

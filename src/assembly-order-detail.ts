@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RequiredFields } from './required-fields';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -76,6 +77,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
 // finished". Manufacturing and Inventory decide on the confirmed command.
 @Component({
   imports: [
+    RequiredFields,
     ActionGroup,
     ActionIcon,
     Feedback,
@@ -102,6 +104,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
         <erp-status-label
           headingStatus
           [tone]="saved.state === 'completed' ? 'success' : 'neutral'"
+          [icon]="assemblyIcon(saved.state)"
           >{{ t()(stateLabel(saved)) }}</erp-status-label
         >
       }
@@ -377,6 +380,8 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
   `,
 })
 export class AssemblyOrderDetail {
+  protected readonly assemblyIcon = (state: string) =>
+    status('assembly', state).icon;
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
   protected readonly t = inject(Preferences).t;

@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   afterNextRender,
   Component,
@@ -70,6 +71,7 @@ interface PendingCommand {
 
 @Component({
   imports: [
+    RequiredFields,
     ActionIcon,
     HlmTextareaImports,
     HlmInputImports,

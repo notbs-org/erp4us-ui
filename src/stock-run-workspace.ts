@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { Component, computed, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -28,6 +29,7 @@ type View =
 
 @Component({
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     PageHeading,
@@ -83,6 +85,7 @@ type View =
                   id="stock-run-id"
                   type="text"
                   [formControl]="runId"
+                  required
                   maxlength="36"
                   autocomplete="off"
                 />

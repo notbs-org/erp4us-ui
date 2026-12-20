@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -51,6 +52,7 @@ type Receipt = NonNullable<ReturnType<typeof decodeReplenishment>>;
 @Component({
   selector: 'erp-partial-replenishment',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     PartialWarehousePicker,

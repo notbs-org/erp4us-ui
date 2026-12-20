@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -55,7 +56,14 @@ const translationFields = () =>
   new FormGroup({ label: field(), synonyms: field() });
 
 @Component({
-  imports: [ActionIcon, ReactiveFormsModule, RouterLink, Feedback, PageHeading],
+  imports: [
+    RequiredFields,
+    ActionIcon,
+    ReactiveFormsModule,
+    RouterLink,
+    Feedback,
+    PageHeading,
+  ],
   templateUrl: './create-article-attribute.html',
   styles: `
     form,

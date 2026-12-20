@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   DestroyRef,
@@ -34,6 +35,7 @@ type DraftChange = Parameters<typeof changeDraft>[2];
 @Component({
   selector: 'erp-bom-draft-editor',
   imports: [
+    RequiredFields,
     ActionIcon,
     BomArticlePicker,
     Feedback,

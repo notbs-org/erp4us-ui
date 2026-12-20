@@ -82,7 +82,7 @@
         >
           <ng-template [erpCellOf]="rows()" erpCell="state" let-item>
             @let status = state(item);
-            <erp-status-label [tone]="status.tone">{{
+            <erp-status-label [tone]="status.tone" [icon]="status.icon">{{
               t()(status.label)
             }}</erp-status-label>
           </ng-template>

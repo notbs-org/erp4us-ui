@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RequiredFields } from './required-fields';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -140,6 +141,7 @@ export function assemblySummary(
 @Component({
   selector: 'erp-order-assembly',
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -194,6 +196,7 @@ export function assemblySummary(
                       [tone]="
                         order.state === 'completed' ? 'success' : 'neutral'
                       "
+                      [icon]="assemblyIcon(order.state)"
                       >{{ t()(state(order)) }}</erp-status-label
                     >
                     <span>{{ progress(order) }}</span>
@@ -289,6 +292,8 @@ export function assemblySummary(
   `,
 })
 export class OrderAssembly {
+  protected readonly assemblyIcon = (state: string) =>
+    status('assembly', state).icon;
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   readonly info = input.required<OrderAssemblyInfo>();

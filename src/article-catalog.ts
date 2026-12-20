@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
@@ -84,6 +85,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 @Component({
   selector: 'erp-article-catalog',
   imports: [
+    RequiredFields,
     ActionIcon,
     Term,
     StatusLabel,

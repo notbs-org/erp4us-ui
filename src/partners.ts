@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -58,6 +59,7 @@ type CatalogView = PartnerSelection & {
 @Component({
   selector: 'erp-partners',
   imports: [
+    RequiredFields,
     ActionIcon,
     NgTemplateOutlet,
     ReactiveFormsModule,

@@ -205,7 +205,7 @@ type Loaded =
               </ng-template>
               <ng-template [erpCellOf]="items" erpCell="status" let-item>
                 @let state = quotationStatus(item.status);
-                <erp-status-label [tone]="state.tone">{{
+                <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
                   t()(state.label)
                 }}</erp-status-label>
               </ng-template>

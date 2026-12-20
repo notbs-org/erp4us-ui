@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -75,6 +76,7 @@ const text = () => new FormControl('', { nonNullable: true });
   selector: 'erp-stock-correction',
   host: { class: 'block' },
   imports: [
+    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,

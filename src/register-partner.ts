@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   Component,
   DestroyRef,
@@ -27,7 +28,7 @@ import { Feedback } from './ui';
 
 @Component({
   selector: 'erp-register-partner',
-  imports: [ActionIcon, Feedback, ReactiveFormsModule],
+  imports: [RequiredFields, ActionIcon, Feedback, ReactiveFormsModule],
   template: `
     <section class="card" aria-labelledby="register-partner-heading">
       <h2 id="register-partner-heading">{{ t()('partnerCreate') }}</h2>

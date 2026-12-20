@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { RequiredFields } from './required-fields';
 import {
   afterNextRender,
   Component,
@@ -56,7 +57,13 @@ function defaultTitle(name: string): string {
 
 @Component({
   selector: 'erp-document-upload',
-  imports: [ActionIcon, DocumentDropZone, Feedback, ReactiveFormsModule],
+  imports: [
+    RequiredFields,
+    ActionIcon,
+    DocumentDropZone,
+    Feedback,
+    ReactiveFormsModule,
+  ],
   templateUrl: './document-upload.html',
   styles: `
     .upload-files {

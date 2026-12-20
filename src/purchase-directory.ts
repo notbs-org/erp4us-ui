@@ -335,10 +335,22 @@ export class PurchaseDirectory {
   });
   protected state(item: DirectoryOrder) {
     return item.overdue
-      ? ({ label: 'orderPurchasingOverdue', tone: 'error' } as const)
+      ? ({
+          label: 'orderPurchasingOverdue',
+          tone: 'error',
+          icon: 'attention',
+        } as const)
       : item.confirmedDate
-        ? ({ label: 'purchaseDirectoryConfirmed', tone: 'success' } as const)
-        : ({ label: 'purchaseDirectoryUnconfirmed', tone: 'warning' } as const);
+        ? ({
+            label: 'purchaseDirectoryConfirmed',
+            tone: 'success',
+            icon: 'done',
+          } as const)
+        : ({
+            label: 'purchaseDirectoryUnconfirmed',
+            tone: 'warning',
+            icon: 'pending',
+          } as const);
   }
   private readonly reload = signal(0);
   private readonly changes = inject(PurchaseOrderChanges);
