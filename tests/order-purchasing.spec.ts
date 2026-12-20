@@ -1006,7 +1006,9 @@ test('fixture: the goods receipt shows expected, each booking by name and ordere
         });
       if (
         path ===
-        `/v1/procurement/order-purchase-orders/${purchase.purchase_order_id}`
+          `/v1/procurement/order-purchase-orders/${purchase.purchase_order_id}` ||
+        path ===
+          `/v1/procurement/order-purchase-orders/by-number/${purchase.purchase_order_number}`
       )
         return route.fulfill({ json: purchase });
       if (

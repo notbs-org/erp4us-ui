@@ -281,10 +281,16 @@ type ReadResult =
               mailer?.canSend() ? mail : null,
             ].filter((command) => command !== null);
           @let primary = commands.at(0) ?? null;
+          <!-- One contextual primary, at most two outlined secondaries, the
+               rest behind the three-dot menu. -->
+          @let secondaries = commands.slice(1, 3);
+          @let overflow = commands.slice(3);
           <ng-template #assembleCommand>
             <button
               hlmBtn
-              [variant]="editing ? 'outline' : 'default'"
+              [variant]="
+                primary === assembleCommand && !editing ? 'default' : 'outline'
+              "
               type="button"
               aria-haspopup="dialog"
               (click)="assembly()?.create()"
@@ -296,7 +302,9 @@ type ReadResult =
           <ng-template #invoice>
             <button
               hlmBtn
-              [variant]="editing ? 'outline' : 'default'"
+              [variant]="
+                primary === invoice && !editing ? 'default' : 'outline'
+              "
               type="button"
               aria-controls="sales-order-invoicing"
               (click)="invoicing()?.show()"
@@ -309,7 +317,9 @@ type ReadResult =
             @if (reservationTarget(); as target) {
               <a
                 hlmBtn
-                [variant]="editing ? 'outline' : 'default'"
+                [variant]="
+                  primary === reservation && !editing ? 'default' : 'outline'
+                "
                 [routerLink]="target.route"
                 [queryParams]="target.queryParams"
               >
@@ -323,7 +333,9 @@ type ReadResult =
             } @else {
               <button
                 hlmBtn
-                [variant]="editing ? 'outline' : 'default'"
+                [variant]="
+                  primary === reservation && !editing ? 'default' : 'outline'
+                "
                 type="button"
                 (click)="focusLines()"
               >
@@ -378,7 +390,7 @@ type ReadResult =
           <ng-template #mail>
             <button
               hlmBtn
-              variant="outline"
+              [variant]="primary === mail && !editing ? 'default' : 'outline'"
               type="button"
               aria-haspopup="dialog"
               [disabled]="mailer?.busy()"
@@ -390,27 +402,32 @@ type ReadResult =
           </ng-template>
           <erp-action-group class="mt-3 empty:hidden">
             <ng-container [ngTemplateOutlet]="primary" />
-            @if (commands.length > 1) {
+            @if (secondaries.length) {
               <ng-template #secondary>
-                @for (command of commands.slice(1); track command) {
+                @for (command of secondaries; track command) {
                   <ng-container [ngTemplateOutlet]="command" />
                 }
               </ng-template>
             }
-            @if (editor && editor.canCancel()) {
+            @if (overflow.length || (editor && editor.canCancel())) {
               <ng-template #more>
-                <button
-                  hlmBtn
-                  variant="outline"
-                  type="button"
-                  [attr.aria-expanded]="editor.mode() === 'cancel'"
-                  aria-controls="sales-order-cancel"
-                  [disabled]="editor.busy()"
-                  (click)="editor.open('cancel')"
-                >
-                  <erp-action-icon action="stop" />
-                  {{ t()('salesOrderCancel') }}
-                </button>
+                @for (command of overflow; track command) {
+                  <ng-container [ngTemplateOutlet]="command" />
+                }
+                @if (editor && editor.canCancel()) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [attr.aria-expanded]="editor.mode() === 'cancel'"
+                    aria-controls="sales-order-cancel"
+                    [disabled]="editor.busy()"
+                    (click)="editor.open('cancel')"
+                  >
+                    <erp-action-icon action="stop" />
+                    {{ t()('salesOrderCancel') }}
+                  </button>
+                }
               </ng-template>
             }
           </erp-action-group>

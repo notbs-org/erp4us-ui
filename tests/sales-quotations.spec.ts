@@ -552,7 +552,7 @@ test('A quotation number prefix lists matching quotations and pads a short numbe
   );
   await hits.getByRole('option').click();
   await expect(page).toHaveURL(
-    new RegExp(`/sales/quotations/${ids.accepted}\\?${scope}$`),
+    new RegExp(`/sales/quotations/SQ-00000002\\?${scope}$`),
   );
 });
 
