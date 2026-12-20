@@ -45,6 +45,127 @@ export interface BomDetailRecord extends BomSummary {
   note?: string;
   based_on_revision?: string;
   released_at?: string;
+  origin?: BomOrigin;
+}
+
+/** What an import (POST boms:import) did, as it reported it. */
+export interface BomImportReport {
+  articles: {
+    created: { sku: string; name: string; filled: string[] }[];
+    updated: { sku: string; name: string; filled: string[] }[];
+    unchanged: string[];
+  };
+  revisions: { identifier: string; outcome: string; status: string }[];
+  conflicts: {
+    sku: string;
+    field: string;
+    stored?: string;
+    imported?: string;
+    detail: string;
+  }[];
+  /** Findings of the plausibility check at import, by severity. */
+  findings: { error: number; warning: number; info: number } | null;
+}
+
+/** A draft an import created. */
+export interface BomOrigin {
+  actor_name?: string;
+  cad_revision?: string;
+  drawing_number?: string;
+  imported_at: string;
+  report?: BomImportReport;
+}
+
+const optionalText = (value: unknown): value is string | undefined =>
+  value === undefined || typeof value === 'string';
+
+function importedArticle(value: unknown) {
+  const row = object(value);
+  if (!row) return null;
+  const { sku, name, filled = [] } = row;
+  return typeof sku === 'string' &&
+    typeof name === 'string' &&
+    Array.isArray(filled) &&
+    filled.every((field) => typeof field === 'string')
+    ? { sku, name, filled: filled as string[] }
+    : null;
+}
+
+function importedRevision(value: unknown) {
+  const row = object(value);
+  if (!row) return null;
+  const { identifier, outcome, status } = row;
+  return typeof identifier === 'string' &&
+    typeof outcome === 'string' &&
+    typeof status === 'string'
+    ? { identifier, outcome, status }
+    : null;
+}
+
+function importConflict(value: unknown) {
+  const row = object(value);
+  if (!row) return null;
+  const { sku, field, stored, imported, detail } = row;
+  return typeof sku === 'string' &&
+    typeof field === 'string' &&
+    typeof detail === 'string' &&
+    optionalText(stored) &&
+    optionalText(imported)
+    ? { sku, field, stored, imported, detail }
+    : null;
+}
+
+export function decodeImportReport(value: unknown): BomImportReport | null {
+  const row = object(value);
+  const articles = object(row?.['articles']);
+  if (!row || !articles) return null;
+  const created = bomItems(articles['created'], 2000, importedArticle);
+  const updated = bomItems(articles['updated'], 2000, importedArticle);
+  const unchanged = bomItems(articles['unchanged'], 2000, (sku) =>
+    typeof sku === 'string' ? sku : null,
+  );
+  const revisions = bomItems(row['revisions'], 1000, importedRevision);
+  const conflicts = bomItems(row['conflicts'], 4000, importConflict);
+  if (!created || !updated || !unchanged || !revisions || !conflicts)
+    return null;
+  const found = object(row['plausibility'])?.['findings'];
+  const findings = Array.isArray(found)
+    ? { error: 0, warning: 0, info: 0 }
+    : null;
+  if (findings && Array.isArray(found))
+    for (const finding of found) {
+      const severity = object(finding)?.['severity'];
+      if (severity === 'error' || severity === 'warning' || severity === 'info')
+        findings[severity]++;
+    }
+  return {
+    articles: { created, updated, unchanged },
+    revisions,
+    conflicts,
+    findings,
+  };
+}
+
+function decodeOrigin(value: unknown): BomOrigin | null {
+  const row = object(value);
+  if (!row || row['kind'] !== 'import') return null;
+  const { actor_name, cad_revision, drawing_number, imported_at, report } = row;
+  if (
+    typeof imported_at !== 'string' ||
+    !optionalText(actor_name) ||
+    !optionalText(cad_revision) ||
+    !optionalText(drawing_number)
+  )
+    return null;
+  const decoded = report === undefined ? undefined : decodeImportReport(report);
+  if (decoded === null) return null;
+  return {
+    actor_name,
+    cad_revision,
+    drawing_number,
+    imported_at,
+    ...(decoded && { report: decoded }),
+  };
 }
 
 export interface BomCursor extends RevisionPin {
@@ -200,6 +321,8 @@ export function decodeBomDetail(
       ? undefined
       : bomItems(row['revisions'], 1000, bomSummary);
   const { note, based_on_revision, released_at } = row;
+  const origin =
+    row['origin'] === undefined ? undefined : decodeOrigin(row['origin']);
   if (
     !lines ||
     lines.length !== summary.line_count ||
@@ -207,10 +330,19 @@ export function decodeBomDetail(
     revisions?.some((item) => item.sku !== pin.sku) ||
     (note !== undefined && typeof note !== 'string') ||
     (based_on_revision !== undefined && !validRevision(based_on_revision)) ||
-    (released_at !== undefined && typeof released_at !== 'string')
+    (released_at !== undefined && typeof released_at !== 'string') ||
+    origin === null
   )
     return null;
-  return { ...summary, lines, revisions, note, based_on_revision, released_at };
+  return {
+    ...summary,
+    lines,
+    revisions,
+    note,
+    based_on_revision,
+    released_at,
+    ...(origin && { origin }),
+  };
 }
 
 export function readBomDetail(owner: BomOwner, pin: RevisionPin) {

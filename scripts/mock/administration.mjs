@@ -205,6 +205,29 @@ function createAccess(actor, name) {
         ],
         { predefined: false },
       ),
+      role(
+        'cad-import',
+        'CAD import',
+        [
+          'manufacturing.plan.read',
+          'manufacturing.bom-revision.draft',
+          'master-data.article.read',
+          'master-data.article-commercial.write',
+          'master-data.partner.read',
+        ],
+        { predefined: false },
+      ),
+    ],
+    // Machine clients (registry-access-v1); the secret is never listed.
+    apiAccesses: [
+      {
+        id: '0c9f6d4e-58a1-4b8e-9f3a-2d7c1e6b5a40',
+        client_id: 'api-3f9a1c7e2b40',
+        name: 'CAD-Import',
+        roles: ['cad-import'],
+        created_at: new Date(Date.now() - 12 * 86400000).toISOString(),
+        rotated_at: null,
+      },
     ],
     users: [
       {
@@ -245,6 +268,10 @@ function createAccess(actor, name) {
     ],
   };
 }
+
+const tokenUrl =
+  'https://sign-in.example.test/realms/nabs/protocol/openid-connect/token';
+const clientSecret = () => randomUUID().replace(/-/g, '');
 
 const firstPassword = () => `Nm-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
 const problem = (status, title, extra = {}) => ({ status, title, ...extra });
@@ -291,7 +318,70 @@ export function simulateAccess({ method, path, json, respond }, access) {
     body.name.trim().length <= 60 &&
     Array.isArray(body.permissions) &&
     body.permissions.every((id) => ALL.includes(id));
+  if (method === 'GET' && path === '/v1/admin/api-accesses')
+    return respond(200, {
+      api_accesses: access.apiAccesses,
+      token_url: tokenUrl,
+      takes_effect_within_seconds: access.seconds,
+    });
   return (async () => {
+    if (method === 'POST' && path === '/v1/admin/api-accesses') {
+      const body = await json();
+      const name = typeof body?.name === 'string' ? body.name.trim() : '';
+      const roles = Array.isArray(body?.roles) ? body.roles : [];
+      if (
+        !name ||
+        name.length > 60 ||
+        !roles.length ||
+        roles.some((id) => !access.roles.some((role) => role.id === id))
+      )
+        return fail(422, 'Invalid API access');
+      if (
+        access.apiAccesses.some(
+          (row) => row.name.toLowerCase() === name.toLowerCase(),
+        )
+      )
+        return fail(409, 'API access exists');
+      const created = {
+        id: randomUUID(),
+        client_id: `api-${randomUUID().replace(/-/g, '').slice(0, 12)}`,
+        name,
+        roles: [...new Set(roles)],
+        created_at: new Date().toISOString(),
+        rotated_at: null,
+      };
+      access.apiAccesses.push(created);
+      return respond(201, {
+        api_access: created,
+        client_secret: clientSecret(),
+        token_url: tokenUrl,
+        takes_effect_within_seconds: access.seconds,
+      });
+    }
+    const accessMatch = /^\/v1\/admin\/api-accesses\/([^/]+)(\/secret)?$/.exec(
+      path,
+    );
+    if (accessMatch) {
+      const id = decodeURIComponent(accessMatch[1]);
+      const index = access.apiAccesses.findIndex((row) => row.id === id);
+      if (index < 0) return fail(404, 'No such API access');
+      if (method === 'DELETE' && !accessMatch[2]) {
+        access.apiAccesses.splice(index, 1);
+        return respond(204);
+      }
+      if (method === 'POST' && accessMatch[2]) {
+        const rotated = {
+          ...access.apiAccesses[index],
+          rotated_at: new Date().toISOString(),
+        };
+        access.apiAccesses[index] = rotated;
+        return respond(200, {
+          api_access: rotated,
+          client_secret: clientSecret(),
+          token_url: tokenUrl,
+        });
+      }
+    }
     if (method === 'POST' && path === '/v1/admin/roles') {
       const body = await json();
       if (!validRole(body)) return fail(422, 'Invalid role');
@@ -316,7 +406,10 @@ export function simulateAccess({ method, path, json, respond }, access) {
       const role = access.roles[index];
       if (method === 'DELETE') {
         if (role.predefined) return fail(409, 'Predefined role');
-        if (access.users.some((user) => user.roles.includes(role.id)))
+        if (
+          access.users.some((user) => user.roles.includes(role.id)) ||
+          access.apiAccesses.some((row) => row.roles.includes(role.id))
+        )
           return fail(409, 'Role in use');
         access.roles.splice(index, 1);
         return respond(204);
@@ -528,7 +621,9 @@ export async function simulateAdministration(
     if (!SERVICES.some(([service]) => service === id)) return respond(404);
     return diagnosticPage(query, id, respond);
   }
-  if (/^\/v1\/admin\/(?:users|roles|permissions)(?:\/|$)/.test(path)) {
+  if (
+    /^\/v1\/admin\/(?:users|roles|permissions|api-accesses)(?:\/|$)/.test(path)
+  ) {
     if (!tenant || !organization) return respond(400, problem(400, 'Scope'));
     return simulateAccess({ method, path, json, respond }, state.access);
   }

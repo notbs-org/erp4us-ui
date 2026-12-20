@@ -1,5 +1,6 @@
 import {
   administrationRedirect,
+  apiAccessRoute,
   companiesRoute,
   rolesRoute,
   systemRoute,
@@ -496,6 +497,12 @@ const registration: ShellRegistration = {
               id: 'admin-roles',
               label: 'adminRoles',
               route: rolesRoute,
+              permissions: [usersManageGrant],
+            },
+            {
+              id: 'admin-api-access',
+              label: 'apiAccesses',
+              route: apiAccessRoute,
               permissions: [usersManageGrant],
             },
             {
@@ -1231,6 +1238,14 @@ const routes: Routes = [
     path: rolesRoute.slice(1),
     loadComponent: () =>
       import('./administration').then((page) => page.AdministrationRolesPage),
+    data: { module: 'administration', panel: 'roles-guide' },
+  },
+  {
+    path: apiAccessRoute.slice(1),
+    loadComponent: () =>
+      import('./administration').then(
+        (page) => page.AdministrationApiAccessPage,
+      ),
     data: { module: 'administration', panel: 'roles-guide' },
   },
   {

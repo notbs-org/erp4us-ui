@@ -315,3 +315,85 @@ export function changeAccessRole(
 export function deleteAccessRole(id: string, request: AccessCall) {
   return call(role(id), request, done, 'DELETE');
 }
+
+/** A machine client (CAD, PDM, scripts) that signs in with client
+ * credentials and acts with the permissions of its roles. */
+export interface ApiAccess {
+  readonly id: string;
+  readonly clientId: string;
+  readonly name: string;
+  readonly roles: readonly string[];
+  readonly createdAt: string;
+  readonly rotatedAt: string | null;
+}
+
+/** What the secret dialog shows once. */
+export interface ApiSecret {
+  readonly access: ApiAccess;
+  readonly secret: string;
+  readonly tokenUrl: string;
+}
+
+function decodeApiAccess(value: unknown): ApiAccess | null {
+  if (!object(value)) return null;
+  const { id, client_id, name, roles, created_at, rotated_at } = value;
+  if (
+    typeof id !== 'string' ||
+    typeof client_id !== 'string' ||
+    typeof name !== 'string' ||
+    !strings(roles) ||
+    typeof created_at !== 'string' ||
+    !nullableString(rotated_at)
+  )
+    return null;
+  return {
+    id,
+    clientId: client_id,
+    name,
+    roles,
+    createdAt: created_at,
+    rotatedAt: rotated_at,
+  };
+}
+
+function decodeSecret(body: unknown): ApiSecret | null {
+  if (!object(body)) return null;
+  const access = decodeApiAccess(body['api_access']);
+  const secret = body['client_secret'];
+  const tokenUrl = body['token_url'];
+  return access &&
+    typeof secret === 'string' &&
+    secret &&
+    typeof tokenUrl === 'string'
+    ? { access, secret, tokenUrl }
+    : null;
+}
+
+const apiAccess = (id: string) =>
+  `/v1/admin/api-accesses/${encodeURIComponent(id)}`;
+
+export function readApiAccesses(request: AccessCall) {
+  return call('/v1/admin/api-accesses', request, (body) => {
+    if (!object(body)) return null;
+    const accesses = list(body['api_accesses'], decodeApiAccess);
+    const tokenUrl = body['token_url'];
+    return accesses && typeof tokenUrl === 'string'
+      ? { accesses, tokenUrl }
+      : null;
+  });
+}
+
+export function createApiAccess(
+  change: { name: string; roles: string[] },
+  request: AccessCall,
+) {
+  return call('/v1/admin/api-accesses', request, decodeSecret, 'POST', change);
+}
+
+export function rotateApiAccessSecret(id: string, request: AccessCall) {
+  return call(`${apiAccess(id)}/secret`, request, decodeSecret, 'POST');
+}
+
+export function deleteApiAccess(id: string, request: AccessCall) {
+  return call(apiAccess(id), request, done, 'DELETE');
+}

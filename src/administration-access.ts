@@ -53,7 +53,7 @@ import { AbsenceDialog } from './workspace-tasks';
 
 type Notice = { tone: 'success' | 'error' | 'neutral'; text: string };
 
-const failureText = {
+export const failureText = {
   denied: 'accessDenied',
   missing: 'accessMissing',
   conflict: 'accessConflict',
@@ -63,7 +63,7 @@ const failureText = {
 } as const satisfies Record<Exclude<AccessFailure['kind'], 'lockout'>, Message>;
 
 /** Shared loading of the selected company's access data. */
-function accessContext() {
+export function accessContext() {
   const api = inject(ArticleApi);
   const granted = computed(
     () => api.grant()?.permissions.includes(usersManageGrant) ?? false,

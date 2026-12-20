@@ -166,3 +166,23 @@ test('a draft is checked against its reference, compared and explained', async (
   await expect(main.getByText('+EUR 68.80')).toBeVisible();
   await expectAccessible(page);
 });
+
+test('an imported draft shows where it came from and what the import did', async ({
+  page,
+}) => {
+  await openWorkbench(page, 'B');
+  const origin = page.getByRole('region', {
+    name: 'Imported from another system',
+  });
+  await expect(origin).toContainText('CAD-Import');
+  await expect(origin).toContainText('B.2');
+  await expect(origin).toContainText('ZN-4711');
+  await expect(origin).toContainText(
+    '1 articles created, 0 completed, 1 differences',
+  );
+  await expect(origin).toContainText(/Check at import: \d+ errors/);
+  // Differences open the report: the stored name stays.
+  await expect(origin.getByText('Wire end ferrule 1.5 mm²')).toBeVisible();
+  await expect(origin).toContainText('NM-PACKER/B · new draft');
+  await expectAccessible(page);
+});

@@ -21,6 +21,7 @@ import {
   AdministrationRoles,
   AdministrationUsers,
 } from './administration-access';
+import { AdministrationApiAccess } from './administration-api-access';
 import { AdministrationOrganizations } from './administration-identity';
 import { AdministrationMessaging } from './administration-messaging';
 import {
@@ -77,6 +78,28 @@ export class AdministrationUsersPage {
   `,
 })
 export class AdministrationRolesPage {
+  readonly t = inject(Preferences).t;
+  readonly crumbs = crumbs;
+}
+
+@Component({
+  imports: [AdministrationApiAccess, PageHeading],
+  template: `
+    <nabs-page-heading
+      [title]="t()('apiAccesses')"
+      [description]="t()('apiAccessesIntro')"
+      [crumbs]="crumbs"
+    />
+    <nabs-administration-api-access />
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: var(--content-gap);
+    }
+  `,
+})
+export class AdministrationApiAccessPage {
   readonly t = inject(Preferences).t;
   readonly crumbs = crumbs;
 }

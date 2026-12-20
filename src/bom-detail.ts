@@ -7,6 +7,7 @@ import { bomExplorerAccess } from './bom-explorer-access';
 import { BomProcess } from './bom-process';
 import { BomWorkbench } from './bom-workbench';
 import { BomDraftEditor } from './bom-draft-editor';
+import { BomImportOrigin } from './bom-import-origin';
 import {
   bomExplorerRoute,
   readBomDetail,
@@ -31,6 +32,7 @@ import { DocumentTitle } from './document-title';
     BomProcess,
     BomWorkbench,
     BomDraftEditor,
+    BomImportOrigin,
     Feedback,
     PageHeading,
     RouterLink,

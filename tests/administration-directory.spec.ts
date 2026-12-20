@@ -52,7 +52,9 @@ async function serve(
     const url = new URL(request.url());
     if (url.pathname === '/v1/session')
       return route.fulfill({ json: session(permissions) });
-    if (/^\/v1\/admin\/(users|roles|permissions)/.test(url.pathname)) {
+    if (
+      /^\/v1\/admin\/(users|roles|permissions|api-accesses)/.test(url.pathname)
+    ) {
       requested.push(`${request.method()} ${url.pathname}`);
       expect(request.headers()['x-nabs-tenant']).toBe(tenant);
       expect(request.headers()['x-nabs-organization']).toBe(organization);
@@ -431,4 +433,134 @@ test('fixture: the roles matrix saves ticked permissions and keeps roles in use'
   await expect(page.getByRole('main')).toContainText(
     'People still have this role. Take it away from them first.',
   );
+});
+
+test('fixture: an API access shows its secret once and can get a new one', async ({
+  page,
+}) => {
+  const tokenUrl = 'https://sign-in.example.test/realms/nabs/token';
+  const existing = {
+    id: '0c9f6d4e-58a1-4b8e-9f3a-2d7c1e6b5a40',
+    client_id: 'api-3f9a1c7e2b40',
+    name: 'Drawing bridge',
+    roles: ['sales'],
+    created_at: '2026-12-01T09:15:00Z',
+    rotated_at: null,
+  };
+  const bodies: unknown[] = [];
+  const requested = await serve(
+    page,
+    [manage],
+    {
+      organizations,
+      access: async (route, method, path) => {
+        if (method === 'GET' && path === '/v1/admin/roles')
+          return route.fulfill({ json: { roles: accessRoles } });
+        if (method === 'GET' && path === '/v1/admin/api-accesses')
+          return route.fulfill({
+            json: {
+              api_accesses: [existing],
+              token_url: tokenUrl,
+              takes_effect_within_seconds: 30,
+            },
+          });
+        if (method === 'POST' && path === '/v1/admin/api-accesses') {
+          const body = route.request().postDataJSON() as { name: string };
+          bodies.push(body);
+          if (body.name === existing.name)
+            return route.fulfill({ status: 409, json: { status: 409 } });
+          return route.fulfill({
+            status: 201,
+            json: {
+              api_access: {
+                ...existing,
+                id: '5b7d1e2f-3a4c-4d5e-8f6a-7b8c9d0e1f2a',
+                client_id: 'api-9e8d7c6b5a41',
+                name: body.name,
+                roles: ['night-shift'],
+                created_at: '2026-12-20T10:00:00Z',
+              },
+              client_secret: 'synthetic-secret-one-0001',
+              token_url: tokenUrl,
+              takes_effect_within_seconds: 30,
+            },
+          });
+        }
+        if (
+          method === 'POST' &&
+          path === `/v1/admin/api-accesses/${existing.id}/secret`
+        )
+          return route.fulfill({
+            json: {
+              api_access: { ...existing, rotated_at: '2026-12-20T10:05:00Z' },
+              client_secret: 'synthetic-secret-two-0002',
+              token_url: tokenUrl,
+            },
+          });
+        if (
+          method === 'DELETE' &&
+          path === `/v1/admin/api-accesses/${existing.id}`
+        )
+          return route.fulfill({ status: 204 });
+        return route.fulfill({ status: 500 });
+      },
+    },
+    '/administration/api-access',
+  );
+  await expect(
+    page.getByRole('heading', { name: 'API access', level: 1 }),
+  ).toBeVisible();
+  const list = page.getByRole('region', { name: 'API accesses' });
+  await expect(list).toContainText('Drawing bridge');
+  await expect(list).toContainText('api-3f9a1c7e2b40');
+  await expect(list).toContainText('Sales');
+
+  // A role is required; a taken name says so.
+  const name = page.getByLabel('Name', { exact: true });
+  await name.fill('Drawing bridge');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(page.getByRole('main')).toContainText('Pick at least one role.');
+  expect(bodies).toHaveLength(0);
+  await page.getByRole('checkbox', { name: 'Night shift' }).check();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(page.getByRole('main')).toContainText(
+    'An API access with this name already exists.',
+  );
+  await name.fill('Parts list sync');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  const dialog = page.getByRole('dialog', {
+    name: 'Secret for Parts list sync',
+  });
+  await expect(dialog).toContainText('synthetic-secret-one-0001');
+  await expect(dialog).toContainText('api-9e8d7c6b5a41');
+  await expect(dialog).toContainText(tokenUrl);
+  await expect(dialog).toContainText('shown only this once');
+  await expect(
+    dialog.getByRole('button', { name: 'Copy Secret' }),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('synthetic-secret-one-0001')).toHaveCount(0);
+  await expect(list).toContainText('Parts list sync');
+  expect(bodies.at(-1)).toEqual({
+    name: 'Parts list sync',
+    roles: ['night-shift'],
+  });
+
+  // A new secret only after confirming; the old one stops working.
+  await list.getByRole('button', { name: 'New secret Drawing bridge' }).click();
+  await expect(list).toContainText('The old secret stops working at once.');
+  await list.getByRole('button', { name: 'New secret', exact: true }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Secret for Drawing bridge' }),
+  ).toContainText('synthetic-secret-two-0002');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await list.getByRole('button', { name: 'Delete Drawing bridge' }).click();
+  await list.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(list).toContainText('Drawing bridge was deleted.');
+  await expect(list.getByRole('row', { name: /api-3f9a1c7e2b40/ })).toHaveCount(
+    0,
+  );
+  expect(requested).toContain(`DELETE /v1/admin/api-accesses/${existing.id}`);
 });

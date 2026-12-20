@@ -5,6 +5,7 @@ import { workspaceModelsRoute } from './workspace-models-api';
 export const administrationRoute = '/administration';
 export const usersRoute = '/administration/users';
 export const rolesRoute = '/administration/roles';
+export const apiAccessRoute = '/administration/api-access';
 export const companiesRoute = '/administration/companies';
 export const systemRoute = '/administration/system';
 

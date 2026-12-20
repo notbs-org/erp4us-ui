@@ -58,6 +58,9 @@
         }
       </dl>
     }
+    @if (item.origin; as origin) {
+      <nabs-bom-import-origin [origin]="origin" />
+    }
     <nabs-bom-workbench
       [detail]="item"
       [connect]="connectEditor"

@@ -41,6 +41,70 @@ const draft = {
   line_count: 3,
   based_on_revision: 'A',
   valid_from: undefined,
+  // Sent by an API access (core boms:import); a person releases it.
+  origin: {
+    kind: 'import',
+    import_id: '6a1d2c3b-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
+    actor_name: 'CAD-Import',
+    cad_revision: 'B.2',
+    drawing_number: 'ZN-4711',
+    imported_at: '2026-12-18T14:32:00Z',
+    report: {
+      key: 'NM-PACKER/B',
+      dry_run: false,
+      imported_at: '2026-12-18T14:32:00Z',
+      actor_name: 'CAD-Import',
+      source: { sku: 'NM-PACKER', revision: 'B', cad_revision: 'B.2' },
+      articles: {
+        created: [
+          {
+            sku: 'NM-SENSOR-IOL',
+            name: 'Inductive sensor M12 IO-Link',
+            filled: ['kind', 'purchase_price'],
+          },
+        ],
+        updated: [],
+        unchanged: ['NM-DRIVE', 'NM-FERRULE', 'NM-PACKER'],
+      },
+      revisions: [
+        {
+          sku: 'NM-DRIVE',
+          revision: 'A',
+          identifier: 'NM-DRIVE/A',
+          outcome: 'unchanged',
+          status: released,
+        },
+        {
+          sku: 'NM-PACKER',
+          revision: 'B',
+          identifier: 'NM-PACKER/B',
+          outcome: 'created',
+          status: 'draft',
+          version: 1,
+        },
+      ],
+      draft: {
+        sku: 'NM-PACKER',
+        revision: 'B',
+        identifier: 'NM-PACKER/B',
+        outcome: 'created',
+        status: 'draft',
+        version: 1,
+      },
+      conflicts: [
+        {
+          sku: 'NM-FERRULE',
+          field: 'name',
+          stored: 'Cable ferrule',
+          imported: 'Wire end ferrule 1.5 mm²',
+          detail: 'The stored name is kept.',
+        },
+      ],
+      drawings: [
+        { sku: 'NM-PACKER', drawing_number: 'ZN-4711', cad_revision: 'B.2' },
+      ],
+    },
+  },
 };
 const assemblyLine = (position, record, pieces) => ({
   position,
@@ -479,6 +543,16 @@ export function simulateBom(path, query, method, mode) {
         ...record,
         lines: record.lines ?? lines[record.identifier],
         revisions: records.filter((row) => row.sku === record.sku),
+        // The report carries the check as it was at import.
+        ...(record.origin && {
+          origin: {
+            ...record.origin,
+            report: {
+              ...record.origin.report,
+              plausibility: plausibility(record),
+            },
+          },
+        }),
       };
 }
 

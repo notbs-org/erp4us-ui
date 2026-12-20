@@ -90,6 +90,36 @@ export const accessEn = {
   accessCopyNone: 'No permissions',
   accessCreateRole: 'Create role',
   accessRoleCreated: '{name} was created.',
+  apiAccesses: 'API access',
+  apiAccessesIntro:
+    'Machine access for other systems, such as CAD or PDM. Each access signs in with its own secret and may do what its roles allow. Everything it does is recorded under its name.',
+  apiAccessList: 'API accesses',
+  apiAccessNone: 'No API access yet.',
+  apiAccessClientId: 'Client ID',
+  apiAccessCreated: 'Created',
+  apiAccessRotated: 'New secret',
+  apiAccessAdd: 'Create API access',
+  apiAccessName: 'Name',
+  apiAccessNameHint:
+    'Shown as the author of everything it does, for example CAD import.',
+  apiAccessRolesHint:
+    'Pick at least one role. Managing users and roles is never part of an API access.',
+  apiAccessCreate: 'Create',
+  apiAccessNeedsRole: 'Pick at least one role.',
+  apiAccessDuplicate: 'An API access with this name already exists.',
+  apiAccessRotate: 'New secret',
+  apiAccessDelete: 'Delete',
+  apiAccessConfirmRotate:
+    'Create a new secret for {name}? The old secret stops working at once.',
+  apiAccessConfirmDelete:
+    'Delete {name}? The other system can no longer sign in. Its earlier work stays recorded.',
+  apiAccessDeleted: '{name} was deleted.',
+  apiAccessSecretTitle: 'Secret for {name}',
+  apiAccessSecretHelp:
+    'Copy the secret now and store it in the other system. It is shown only this once; if it gets lost, create a new secret.',
+  apiAccessSecret: 'Secret',
+  apiAccessTokenUrl: 'Token URL',
+  apiAccessDone: 'Done',
 };
 
 export const accessDe: typeof accessEn = {
@@ -185,4 +215,34 @@ export const accessDe: typeof accessEn = {
   accessCopyNone: 'Keine Berechtigungen',
   accessCreateRole: 'Rolle anlegen',
   accessRoleCreated: '{name} wurde angelegt.',
+  apiAccesses: 'API-Zugänge',
+  apiAccessesIntro:
+    'Maschinen-Zugänge für andere Systeme, etwa CAD oder PDM. Jeder Zugang meldet sich mit eigenem Secret an und darf, was seine Rollen erlauben. Alles, was er tut, wird unter seinem Namen protokolliert.',
+  apiAccessList: 'API-Zugänge',
+  apiAccessNone: 'Noch kein API-Zugang.',
+  apiAccessClientId: 'Client-ID',
+  apiAccessCreated: 'Angelegt',
+  apiAccessRotated: 'Neues Secret',
+  apiAccessAdd: 'API-Zugang anlegen',
+  apiAccessName: 'Name',
+  apiAccessNameHint:
+    'Erscheint als Urheber von allem, was der Zugang tut, z. B. CAD-Import.',
+  apiAccessRolesHint:
+    'Wähle mindestens eine Rolle. Benutzer und Rollen verwalten kann ein API-Zugang nie.',
+  apiAccessCreate: 'Anlegen',
+  apiAccessNeedsRole: 'Wähle mindestens eine Rolle.',
+  apiAccessDuplicate: 'Ein API-Zugang mit diesem Namen existiert schon.',
+  apiAccessRotate: 'Neues Secret',
+  apiAccessDelete: 'Löschen',
+  apiAccessConfirmRotate:
+    'Neues Secret für {name} erzeugen? Das alte Secret gilt ab sofort nicht mehr.',
+  apiAccessConfirmDelete:
+    '{name} löschen? Das andere System kann sich dann nicht mehr anmelden. Seine bisherige Arbeit bleibt protokolliert.',
+  apiAccessDeleted: '{name} wurde gelöscht.',
+  apiAccessSecretTitle: 'Secret für {name}',
+  apiAccessSecretHelp:
+    'Kopiere das Secret jetzt und hinterlege es im anderen System. Es wird nur dieses eine Mal angezeigt; geht es verloren, erzeuge ein neues.',
+  apiAccessSecret: 'Secret',
+  apiAccessTokenUrl: 'Token-URL',
+  apiAccessDone: 'Fertig',
 };
