@@ -145,8 +145,7 @@ import { Values } from './values';
                     }
                     @if (line.supplierArticleNumber; as number) {
                       ({{ t()('orderPurchasingSupplierNumber') }}
-                      <bdi>{{ number }}</bdi
-                      >)
+                      <bdi>{{ number }}</bdi>)
                     }
                     ·
                     {{

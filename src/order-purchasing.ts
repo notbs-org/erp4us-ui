@@ -206,8 +206,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       {{ line.name }}
                       @if (line.supplierArticleNumber; as number) {
                         ({{ t()('orderPurchasingSupplierNumber') }}
-                        <bdi>{{ number }}</bdi
-                        >)
+                        <bdi>{{ number }}</bdi>)
                       }
                       ·
                       {{ t()('orderPurchasingUnitPrice') }}
