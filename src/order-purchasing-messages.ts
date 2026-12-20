@@ -192,9 +192,9 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingNotTracked: 'nicht geführt',
     orderPurchasingNothingMissing: 'Für diesen Auftrag fehlt nichts.',
     orderPurchasingBlocked:
-      'Inventory hat eine spätere Änderung dieses Auftrags noch nicht übernehmen können. Die Zahlen zeigen den zuletzt übernommenen Stand.',
+      'Das Lager hat eine spätere Änderung dieses Auftrags noch nicht übernehmen können. Die Zahlen zeigen den zuletzt übernommenen Stand.',
     orderPurchasingCancelled:
-      'Sales hat diesen Auftrag storniert. Freigegebene Positionen werden nicht gezeigt.',
+      'Dieser Auftrag wurde storniert. Freigegebene Positionen werden nicht gezeigt.',
     orderPurchasingDenied:
       'Diese Organisation erlaubt dir nicht zu lesen, was für diesen Auftrag fehlt.',
     orderPurchasingMissingOrder:
@@ -273,7 +273,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingReceiveTooMuch:
       'Das Lager hat den Eingang nicht angenommen: mehr als offen oder eine Position, die nicht zur Bestellung gehört.',
     orderPurchasingReceiveUnknown:
-      'Das Lager hat den Eingang nicht bestätigt. Buche ihn erneut; derselbe Eingang wird nicht doppelt gebucht.',
+      'Der Eingang wurde nicht bestätigt. Buche ihn erneut; derselbe Eingang wird nicht doppelt gebucht.',
     orderPurchasingNotInInventory:
       'Das Lager kennt diese Bestellung noch nicht. Versuche es gleich noch einmal.',
     orderPurchasingNothingOpen: 'Auf dieser Bestellung ist nichts mehr offen.',
@@ -302,20 +302,20 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     reorderCreateHelp:
       'Speichert jede vorgeschlagene Bestellung als Entwurf für das Lager. An Lieferanten wird nichts gesendet.',
     reorderChanged:
-      'Das Bestellte hat sich inzwischen geändert. Der Vorschlag wurde neu gelesen; prüfen Sie ihn und legen Sie die Entwürfe erneut an.',
-    reorderDenied: 'Ihre Rolle darf den Nachbestellvorschlag nicht lesen.',
+      'Das Bestellte hat sich inzwischen geändert. Der Vorschlag wurde neu gelesen; prüfe ihn und lege die Entwürfe erneut an.',
+    reorderDenied: 'Deine Rolle darf den Nachbestellvorschlag nicht lesen.',
     reorderUnavailable:
-      'Der Nachbestellvorschlag konnte nicht gelesen werden. Versuchen Sie es erneut.',
+      'Der Nachbestellvorschlag konnte nicht gelesen werden. Versuch es erneut.',
     reorderRetry: 'Vorschlag neu lesen',
     reorderSetMinimum:
-      'Hinterlegen Sie in den kaufmännischen Daten eines Artikels einen Mindestbestand, damit er nachbestellt wird.',
+      'Hinterlege in den kaufmännischen Daten eines Artikels einen Mindestbestand, damit er nachbestellt wird.',
     stockOrders: 'Bestellungen für das Lager',
     stockOrdersCreated: 'Angelegte Entwürfe',
     stockOrderNew: 'Neue Bestellung für das Lager',
     stockOrderNewIntro:
-      'Eine Bestellung ohne Kundenauftrag, mit genau den Positionen, die Sie eingeben. Artikelpositionen gehen ins Lager; Textpositionen werden gekauft, aber nie eingelagert.',
+      'Eine Bestellung ohne Kundenauftrag, mit genau den Positionen, die du eingibst. Artikelpositionen gehen ins Lager; Textpositionen werden gekauft, aber nie eingelagert.',
     stockOrderSupplier: 'Lieferant',
-    stockOrderSupplierChoose: 'Wählen Sie den Lieferanten.',
+    stockOrderSupplierChoose: 'Wähle den Lieferanten.',
     stockOrderLines: 'Positionen',
     stockOrderLineKind: 'Positionsart',
     stockOrderLineArticle: 'Artikel',
@@ -330,11 +330,11 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     stockOrderRemoveLine: 'Position entfernen',
     stockOrderCreate: 'Entwurf anlegen',
     stockOrderInvalid:
-      'Wählen Sie einen Lieferanten und füllen Sie jede Position aus: eine Artikelnummer oder eine Beschreibung, ganze Stück und einen Preis mit höchstens 3 Nachkommastellen.',
+      'Wähle einen Lieferanten und fülle jede Position aus: eine Artikelnummer oder eine Beschreibung, ganze Stück und einen Preis mit höchstens 3 Nachkommastellen.',
     stockOrderRefused:
-      'Der Einkauf hat den Entwurf abgelehnt: unbekannter Artikel, fehlender Einkaufspreis, mehr als eine Währung oder ein Partner, der kein Lieferant ist.',
-    stockOrderDenied: 'Ihre Rolle darf keine Bestellungen entwerfen.',
+      'Der Entwurf wurde abgelehnt: unbekannter Artikel, fehlender Einkaufspreis, mehr als eine Währung oder ein Partner, der kein Lieferant ist.',
+    stockOrderDenied: 'Deine Rolle darf keine Bestellungen entwerfen.',
     stockOrderCreated:
-      'Der Entwurf wurde gespeichert. Lösen Sie ihn aus, wenn er vollständig ist.',
+      'Der Entwurf wurde gespeichert. Löse ihn aus, wenn er vollständig ist.',
     stockOrderIssued: 'Die Bestellung wurde ausgelöst.',
   };

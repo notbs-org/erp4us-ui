@@ -256,7 +256,7 @@ export const administrationDe: typeof administrationEn = {
   adminUserDirectory: 'Benutzerverzeichnis',
   adminOrganizationDirectory: 'Organisationsverzeichnis',
   adminDirectoryNoGrant:
-    'Sie dürfen die Personen und Organisationen dieser Organisation nicht sehen.',
+    'Du darfst die Personen und Organisationen dieser Organisation nicht sehen.',
   adminDirectorySearched: 'Suche:',
   adminDirectoryFirst: 'Erste Seite',
   adminDirectoryEmpty: 'Keine passenden Einträge.',
@@ -381,11 +381,11 @@ export const administrationDe: typeof administrationEn = {
   adminPermissions: 'Administrative Berechtigungen',
   adminTechnicalDetails: 'Technische Details',
   adminPermissionsIntro:
-    'Ihre Berechtigungen. Sie werden bei jeder Aktion erneut geprüft; diese Liste gewährt nichts.',
+    'Deine Berechtigungen. Sie werden bei jeder Aktion erneut geprüft; diese Liste gewährt nichts.',
   adminCapability: 'Funktion',
   adminPermission: 'Berechtigung',
   adminPermissionScope: 'Gilt für',
-  adminPermissionState: 'In Ihrer Sitzung',
+  adminPermissionState: 'In deiner Sitzung',
   adminScopePlatform: 'Plattform',
   adminScopeSelected: 'Gewählter Mandant und Organisation',
   adminGranted: 'Erteilt',
@@ -397,14 +397,14 @@ export const administrationDe: typeof administrationEn = {
   adminCapabilityModels: 'KI-Modelle verwalten',
   adminCapabilityModelPolicy: 'Assistenten-Routing ändern',
   adminCapabilityOther: 'Weitere Plattformberechtigung',
-  adminVerifiedScopes: 'Ihre Unternehmen und Organisationen',
+  adminVerifiedScopes: 'Deine Unternehmen und Organisationen',
   adminScopePermissions: 'Berechtigungen',
   adminScopeState: 'Status',
   adminPermissionCount: 'Berechtigungen',
   adminScopeCurrent: 'Ausgewählt',
   adminScopeIds: 'Technische Bereichs-IDs',
   adminNoScopes:
-    'Ihr Konto hat keine Mandanten- oder Organisationsberechtigung. Plattformberechtigungen gelten ohne Mandantenbezug.',
+    'Dein Konto hat keine Mandanten- oder Organisationsberechtigung. Plattformberechtigungen gelten ohne Mandantenbezug.',
   adminModelAdministration: 'Modellverwaltung',
   adminOpenModelWorkspace: 'Routing, Status und Budget verwalten',
   adminModelAdministrationDenied:
@@ -422,14 +422,14 @@ export const administrationDe: typeof administrationEn = {
     'Benutzer, Firmen, Briefkopf, KI-Modelle und das laufende System.',
   adminOrganizations: 'Firmen',
   adminCompaniesIntro:
-    'Prüfen Sie Ihre Berechtigungen je Firma und Organisation. Das Verzeichnis zeigt die Organisationen der ausgewählten Firma, die Sie sehen dürfen.',
+    'Prüfe deine Berechtigungen je Firma und Organisation. Das Verzeichnis zeigt die Organisationen der ausgewählten Firma, die du sehen darfst.',
   adminUsersIntro: 'Wer sich anmelden kann und was jede Person darf.',
   adminModels: 'KI & Modelle',
   adminLetterhead: 'Briefkopf',
   adminSystem: 'System',
   adminSystemIntro: 'Läuft alles, und gibt es ein Update?',
   adminSystemDenied:
-    'Ihr Konto umfasst die Systemansicht nicht. Eine Administratorin oder ein Administrator kann Ihnen die Systemrechte unter Benutzer & Rollen geben.',
+    'Dein Konto umfasst die Systemansicht nicht. Eine Administratorin oder ein Administrator kann dir die Systemrechte unter Benutzer & Rollen geben.',
   adminSystemSections: 'Auf dieser Seite',
   adminData: 'Datenbank & Nachrichten',
   adminLogs: 'Diagnose & Protokolle',
@@ -450,7 +450,7 @@ export const administrationDe: typeof administrationEn = {
   svcPreviousVersion: 'Vorherige Version',
   svcNone: 'Keine',
   svcHostAgent:
-    'Updates und Neustarts von dieser Seite brauchen den Host-Agenten auf dem Server. Bitten Sie die Person, die den Server betreut, ihn mit nabsctl agent zu starten.',
+    'Updates und Neustarts von dieser Seite brauchen den Host-Agenten auf dem Server. Bitte die Person, die den Server betreut, ihn mit nabsctl agent zu starten.',
   svcOperationsGuide: 'Betriebsanleitung',
   svcReleasesUnavailable:
     'Die Versionen konnten gerade nicht gelesen werden. Sie werden automatisch erneut geprüft.',
@@ -459,7 +459,7 @@ export const administrationDe: typeof administrationEn = {
   svcActionRollback: 'Zurücksetzen',
   svcActionRestart: 'Neu starten',
   svcCheckIntro:
-    'Wählen Sie die Aktion. Sie sehen die genaue Änderung, bevor etwas passiert.',
+    'Wähle die Aktion. Du siehst die genaue Änderung, bevor etwas passiert.',
   svcConfirm: 'Bestätigen',
   svcCancel: 'Abbrechen',
   svcFrom: 'Von',
@@ -477,12 +477,12 @@ export const administrationDe: typeof administrationEn = {
   svcOutcomeRolledBack:
     'Die neue Version ist nicht gestartet; die vorherige läuft wieder.',
   svcOutcomeRecovery:
-    'Installation prüfen: Der Dienst ist nicht zurückgekommen. Führen Sie nabsctl status auf dem Server aus.',
+    'Installation prüfen: Der Dienst ist nicht zurückgekommen. Führe nabsctl status auf dem Server aus.',
   svcOutcomeStateChanged:
     'Der Dienst hat sich inzwischen geändert. Bitte erneut prüfen.',
   svcOutcomePreviewGone: 'Die Bestätigung ist abgelaufen. Bitte erneut prüfen.',
   svcOutcomeNoChange: 'Nichts zu ändern: Diese Version läuft bereits.',
-  svcOutcomeDenied: 'Ihr Zugriff umfasst diese Aktion nicht.',
+  svcOutcomeDenied: 'Dein Zugriff umfasst diese Aktion nicht.',
   svcOutcomeFailed:
     'Der Server hat nicht geantwortet. Bitte gleich erneut prüfen.',
   svcSteps: 'Schritte',
@@ -498,7 +498,7 @@ export const administrationDe: typeof administrationEn = {
   svcHistoryWhat: 'Was',
   svcHistoryBy: 'Von',
   svcHistoryResult: 'Ergebnis',
-  svcByYou: 'Sie',
+  svcByYou: 'Du',
   svcByOther: 'Andere Administration',
   svcOpUpdate: 'Update',
   svcOpRollback: 'Zurücksetzen',

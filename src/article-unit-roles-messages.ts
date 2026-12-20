@@ -90,7 +90,7 @@ export const articleUnitRolesDe: typeof articleUnitRolesEn = {
   unitRolesReload: 'Aktuelle Einheitenkonfiguration lesen',
   unitRolesSaving: 'Einheitenkonfiguration wird gespeichert …',
   unitRolesSaved:
-    'Die Stammdaten haben die neue Revision der Einheitenkonfiguration gespeichert.',
+    'Die neue Revision der Einheitenkonfiguration wurde gespeichert.',
   unitRolesConflict:
     'Die Revision der Einheitenkonfiguration hat sich geändert. Lies die aktuelle Konfiguration vor der nächsten Bearbeitung.',
   unitRolesUncertain:
@@ -102,9 +102,9 @@ export const articleUnitRolesDe: typeof articleUnitRolesEn = {
   unitRolesReadbackMissing:
     'Derzeit ist keine Einheitenkonfiguration hinterlegt. Das frühere Speichern bleibt unbestätigt.',
   unitRolesWriteDenied:
-    'Die Stammdaten haben diese Änderung abgelehnt. Lies die aktuelle Konfiguration, um den Zugriff vor der nächsten Bearbeitung zu prüfen.',
+    'Diese Änderung wurde abgelehnt. Lies die aktuelle Konfiguration, um den Zugriff vor der nächsten Bearbeitung zu prüfen.',
   unitRolesRejected:
-    'Die Stammdaten haben diese Einstellungen abgelehnt. Prüfe die Einheiten der Organisation, die Packregelrevision und ob jeder Einkauf- oder Verkaufsschritt einem exakten Vielfachen des Bestandsschritts entspricht.',
+    'Diese Einstellungen wurden abgelehnt. Prüfe die Einheiten der Organisation, die Packregelrevision und ob jeder Einkauf- oder Verkaufsschritt einem exakten Vielfachen des Bestandsschritts entspricht.',
   unitRolesInvalid:
     'Wähle verifizierte Einheiten und gib für die aktiven Rollen positive Dezimalwerte ein.',
   articleStockUnit: 'Bestandseinheit',

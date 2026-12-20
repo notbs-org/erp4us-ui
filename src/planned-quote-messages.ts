@@ -77,19 +77,19 @@ export const plannedQuoteDe: Record<keyof typeof plannedQuoteEn, string> = {
   workspaceSavedOffersExample:
     'Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition',
   workspaceSavedOffersChooseReservation:
-    'Öffnen Sie für die Angebotssuche die Reservierung eines bestätigten Auftrags mit einem Einkaufsentwurf.',
+    'Öffne für die Angebotssuche die Reservierung eines bestätigten Auftrags mit einem Einkaufsentwurf.',
   workspaceSavedOffersChooseLine:
-    'Wählen Sie im Einkaufsentwurf eine genaue geplante Einkaufsposition und dann „Gespeicherte Angebote suchen“.',
+    'Wähle im Einkaufsentwurf eine genaue geplante Einkaufsposition und dann „Gespeicherte Angebote suchen“.',
   workspaceSavedOffersMissing:
     'Die gewählte geplante Einkaufsposition wurde in diesem Geltungsbereich nicht gefunden.',
   workspaceSavedOffersNoDraft:
-    'Für diese Reservierung ist kein Einkaufsentwurf verfügbar. Öffnen Sie die Reservierung eines anderen bestätigten Auftrags, um eine geplante Einkaufsposition zu wählen.',
+    'Für diese Reservierung ist kein Einkaufsentwurf verfügbar. Öffne die Reservierung eines anderen bestätigten Auftrags, um eine geplante Einkaufsposition zu wählen.',
   plannedQuoteTitle: 'Konfiguriertes Angebot für die geplante Einkaufsposition',
   plannedQuoteLookupHint:
-    'Wenn Sie die gespeicherte Entwurfs-ID kennen, können Sie den Entwurf in diesem Unternehmen und dieser Organisation direkt lesen.',
+    'Wenn du die gespeicherte Entwurfs-ID kennst, kannst du den Entwurf in diesem Unternehmen und dieser Organisation direkt lesen.',
   plannedQuoteDiscoveryTitle: 'Gespeicherte Lieferantenangebote',
   plannedQuoteDiscoveryHint:
-    'Vergleichen Sie die beim Speichern festgehaltenen Konditionen. Die Ergebnisse belegen keine aktuelle Gültigkeit oder Eignung.',
+    'Vergleiche die beim Speichern festgehaltenen Konditionen. Die Ergebnisse belegen keine aktuelle Gültigkeit oder Eignung.',
   plannedQuoteDiscoveryFilter: 'Nach Lieferant filtern (optional)',
   plannedQuoteDiscoverySearch: 'Gespeicherte Angebote suchen',
   plannedQuoteDiscoveryReview: 'Angebot prüfen',
@@ -98,13 +98,13 @@ export const plannedQuoteDe: Record<keyof typeof plannedQuoteEn, string> = {
   plannedQuoteDiscoveryEmpty:
     'Keine gespeicherten Angebote passen zur geplanten Position und zum Filter.',
   plannedQuoteDiscoveryTruncated:
-    'Nur die ersten 20 Angebote werden angezeigt. Grenzen Sie die Suche nach Lieferant ein.',
+    'Nur die ersten 20 Angebote werden angezeigt. Grenze die Suche nach Lieferant ein.',
   plannedQuoteDiscoveryDenied:
     'Der Zugriff auf gespeicherte Angebote wurde im gewählten Geltungsbereich verweigert.',
   plannedQuoteDiscoveryMissing:
     'Die geplante Position wurde im gewählten Geltungsbereich nicht gefunden oder diese Einkaufsversion unterstützt die Angebotssuche nicht.',
   plannedQuoteDiscoveryUnavailable:
-    'Gespeicherte Angebote sind nicht verfügbar. Versuchen Sie es erneut oder lesen Sie eine bekannte Entwurfs-ID.',
+    'Gespeicherte Angebote sind nicht verfügbar. Versuch es erneut oder lies eine bekannte Entwurfs-ID.',
   plannedQuoteOpenReservation:
     'Reservierung öffnen, um gespeicherte Lieferantenangebote zu suchen',
   plannedQuoteLine: 'Genaue geplante Einkaufsposition',
@@ -113,13 +113,13 @@ export const plannedQuoteDe: Record<keyof typeof plannedQuoteEn, string> = {
   plannedQuoteRead: 'Gespeichertes konfiguriertes Angebot lesen',
   plannedQuoteReview: 'Angebot für diese Position prüfen',
   plannedQuoteReadReady:
-    'Gespeichertes Angebot geladen. Prüfen Sie es vor der Auswahl.',
+    'Gespeichertes Angebot geladen. Prüfe es vor der Auswahl.',
   plannedQuoteSelect: 'Angebotsauswahl bestätigen',
   plannedQuoteSelectHint:
     'Die Auswahl erzeugt eine neue Konditionsrevision. Frühere Freigaben gelten dafür nicht. Der Einkauf prüft die Kompatibilität bei der Bestätigung. Dabei wird keine Bestellung freigegeben oder ausgestellt.',
   plannedQuoteBasis: 'Zu ersetzende Konditionsrevision',
   plannedQuoteDirty:
-    'Speichern oder laden Sie Ihre Konditionen vor der Angebotsauswahl neu.',
+    'Speichere oder lade deine Konditionen vor der Angebotsauswahl neu.',
   plannedQuoteNone:
     'In dieser Konditionsrevision wurde kein konfiguriertes Angebot ausgewählt.',
   plannedQuoteCurrent: 'Unveränderliche Auswahlen in Konditionsrevision',
@@ -128,25 +128,25 @@ export const plannedQuoteDe: Record<keyof typeof plannedQuoteEn, string> = {
   plannedQuoteHistoryResult:
     'Unveränderliche Auswahlen in historischer Konditionsrevision',
   plannedQuoteCompatible:
-    'Der Einkauf hat die Kompatibilität für die Ausstellung bestätigt. Die üblichen Freigaben sind weiterhin erforderlich.',
+    'Die Kompatibilität für die Ausstellung wurde bestätigt. Die üblichen Freigaben sind weiterhin erforderlich.',
   plannedQuoteReviewOnly:
     'Der Einkauf hat das Angebot als nur zur Prüfung gekennzeichnet. Freigabe und Ausstellung erfordern dieselbe ganzzahlige Lagermenge in EA, denselben exakten EUR-Preis je 1 EA und denselben Positionsbetrag. Der Einkauf meldet nicht, welche Preisbedingung abweicht.',
   plannedQuoteReplace:
-    'Wählen Sie ein kompatibles Angebot aus oder speichern Sie geänderte Konditionen. Beim regulären Speichern werden die Angebotsauswahlen aus der neuen Revision entfernt; frühere Nachweise bleiben abrufbar.',
+    'Wähle ein kompatibles Angebot aus oder speichere geänderte Konditionen. Beim regulären Speichern werden die Angebotsauswahlen aus der neuen Revision entfernt; frühere Nachweise bleiben abrufbar.',
   plannedQuoteSaved:
-    'Der Einkauf hat die unveränderliche Auswahl in folgender Konditionsrevision bestätigt:',
+    'Die unveränderliche Auswahl in folgender Konditionsrevision wurde bestätigt:',
   plannedQuoteMissing:
     'Das Angebot oder die Konditionsrevision wurde im gewählten Geltungsbereich nicht gefunden.',
   plannedQuoteConflict:
-    'Der Einkauf hat die Auswahl abgelehnt. Konditionen oder Artikelnachweise können veraltet sein, der Lieferant oder die Lagermenge kann von der Position abweichen oder der Plan wurde bereits bestellt. Laden Sie vor der nächsten Prüfung die Konditionen neu.',
-  plannedQuoteInvalid: 'Der Einkauf hat die Auswahlanfrage abgelehnt.',
+    'Die Auswahl wurde abgelehnt. Konditionen oder Artikelnachweise können veraltet sein, der Lieferant oder die Lagermenge kann von der Position abweichen oder der Plan wurde bereits bestellt. Lade vor der nächsten Prüfung die Konditionen neu.',
+  plannedQuoteInvalid: 'Die Auswahlanfrage wurde abgelehnt.',
   plannedQuoteEvidenceRetry: 'Aktuelle Angebotsnachweise erneut prüfen',
   plannedQuoteUncertain:
-    'Das Ergebnis der Auswahl ist unbekannt. Wiederholen Sie dieselbe Auswahl in dieser Sitzung und in diesem Geltungsbereich. Nach dem Verlassen prüfen Sie den Nachweis der nächsten Konditionsrevision im ursprünglichen Geltungsbereich.',
+    'Das Ergebnis der Auswahl ist unbekannt. Wiederhole dieselbe Auswahl in dieser Sitzung und in diesem Geltungsbereich. Nach dem Verlassen prüfst du den Nachweis der nächsten Konditionsrevision im ursprünglichen Geltungsbereich.',
   plannedQuoteRetryDenied:
-    'Der Einkauf hat die Wiederholung verweigert. Das ursprüngliche Ergebnis ist weiterhin unbekannt. Prüfen Sie den Nachweis der nächsten Konditionsrevision im ursprünglichen Geltungsbereich.',
+    'Die Wiederholung wurde verweigert. Das ursprüngliche Ergebnis ist weiterhin unbekannt. Prüfe den Nachweis der nächsten Konditionsrevision im ursprünglichen Geltungsbereich.',
   plannedQuoteUnverified:
-    'Die Auswahl wurde angenommen. Der unveränderliche Nachweis konnte noch nicht bestätigt werden. Prüfen Sie ihn erneut, ohne eine weitere Auswahl zu senden.',
+    'Die Auswahl wurde angenommen. Der unveränderliche Nachweis konnte noch nicht bestätigt werden. Prüfe ihn erneut, ohne eine weitere Auswahl zu senden.',
   plannedQuoteRetry: 'Dieselbe Angebotsauswahl erneut senden',
   plannedQuoteVerify: 'Gespeicherte Auswahl prüfen',
 };

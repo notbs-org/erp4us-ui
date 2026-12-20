@@ -56,7 +56,7 @@ export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
   purchaseDirectoryInvalid:
     'Eine exakte PO-Nummer oder Bestell-ID, einen Lieferantencode oder eine Lieferanten-ID und/oder eine Artikelnummer eingeben.',
   purchaseDirectoryRejected:
-    'Der Einkauf hat die Suche abgelehnt. Exakte Referenzen prüfen oder die Filter löschen.',
+    'Die Suche wurde abgelehnt. Exakte Referenzen prüfen oder die Filter löschen.',
   purchaseDirectoryApplied: 'Angewendete Filter',
   purchaseDirectoryAll: 'Alle ausgelösten Bestellungen',
   purchaseDirectoryEmpty:

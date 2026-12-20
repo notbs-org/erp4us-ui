@@ -259,10 +259,10 @@ export const warehouseEn = {
 export const warehouseDe: typeof warehouseEn = {
   admissionTitle: 'Bestätigte Position in einem Lager zuteilen',
   admissionIntro:
-    'Wählen Sie ein Lager. Inventory reserviert freie ganze Stück in aktiven Lagerplätzen nach Platzcode und erfasst die Fehlmenge.',
+    'Wähle ein Lager. Das Lager reserviert freie ganze Stück in aktiven Lagerplätzen nach Platzcode und erfasst die Fehlmenge.',
   admissionLine: 'Bestätigte Auftragsposition',
   admissionWrongLine:
-    'Sales hat diese bestätigte, zuteilbare Position nicht zurückgegeben.',
+    'Diese bestätigte, zuteilbare Position wurde nicht gefunden.',
   admissionOrderRevision: 'Bestätigte Auftragsrevision',
   admissionWarehouseRevision: 'Geprüfte Lagerrevision',
   admissionReferences: 'Datensatzreferenzen',
@@ -270,7 +270,7 @@ export const warehouseDe: typeof warehouseEn = {
   admissionEvent: 'ID des Bestätigungsereignisses',
   admissionOriginal: 'Ursprüngliche Lagerreservierung',
   admissionOriginalFound:
-    'Die geprüfte Anfrage führte zu einem Konflikt. Hier sehen Sie die gespeicherte ursprüngliche Reservierung.',
+    'Die geprüfte Anfrage führte zu einem Konflikt. Hier siehst du die gespeicherte ursprüngliche Reservierung.',
   admissionBins: 'Ursprüngliche Reservierung nach Lagerplatz',
   admissionNoBins: 'An keinem Lagerplatz wurde Bestand reserviert.',
   admissionPhysical:
@@ -278,50 +278,50 @@ export const warehouseDe: typeof warehouseEn = {
   admissionWarehouseLink:
     'Lager im bestätigten Bereich für den aktuellen Bestand öffnen',
   admissionReadFailed:
-    'Inventory hat keine auswertbaren Reservierungsdaten zurückgegeben. Lesen Sie erneut, bevor Sie eine Entscheidung vorbereiten.',
+    'Das Lager hat keine auswertbaren Reservierungsdaten zurückgegeben. Lies erneut, bevor du eine Entscheidung vorbereitest.',
   admissionMissing:
     'Es wurde keine Lagerplatzreservierung zurückgegeben. Der Dienst kann älter sein; eine fehlende Antwort klärt eine unbestätigte Anfrage nicht.',
   admissionUnsupported:
-    'Dieser Inventory-Dienst unterstützt das Lesen von Auftragsreservierungen nach Lagerplatz nicht.',
+    'Diese Version des Lagers unterstützt das Lesen von Auftragsreservierungen nach Lagerplatz nicht.',
   admissionReview: 'Lagerzuteilung prüfen',
   admissionSubmit: 'Geprüfte Zuteilung senden',
   admissionReplayHint:
-    'Lesen Sie erneut oder wiederholen Sie in dieser Sitzung genau dieselbe geprüfte Anfrage. Bewahren Sie den Link zum späteren Nachlesen auf.',
+    'Lies erneut oder wiederhole in dieser Sitzung genau dieselbe geprüfte Anfrage. Bewahre den Link zum späteren Nachlesen auf.',
   admissionDestination: 'Ziellager',
   admissionChoose: 'Aktives Lager auswählen',
   admissionEmpty: 'Auf dieser Seite gibt es keine aktiven Lager.',
   admissionReadOnly:
-    'In diesem Bereich können Sie die Reservierung lesen. Für die Zuteilung benötigen Sie Berechtigungen für Lagerlayout und Reservierung.',
+    'In diesem Bereich kannst du die Reservierung lesen. Für die Zuteilung benötigst du Berechtigungen für Lagerlayout und Reservierung.',
   admissionRefresh: 'Auftrag und Reservierung erneut lesen',
   admissionWarehouseChanged:
-    'Das ausgewählte Lager steht nicht mehr als aktives Ziel zur Verfügung. Lesen Sie die Daten vor der Prüfung erneut.',
+    'Das ausgewählte Lager steht nicht mehr als aktives Ziel zur Verfügung. Lies die Daten vor der Prüfung erneut.',
   admissionConflict:
-    'Inventory hat die Entscheidung abgelehnt. Auftrag oder Lagerlayout können veraltet sein, Position oder Bestand ungeeignet, oder es besteht bereits eine ältere Reservierung oder andere Zuteilung. Lesen Sie die Daten vor einer erneuten Prüfung.',
+    'Die Entscheidung wurde abgelehnt. Auftrag oder Lagerlayout können veraltet sein, Position oder Bestand ungeeignet, oder es besteht bereits eine ältere Reservierung oder andere Zuteilung. Lies die Daten vor einer erneuten Prüfung.',
   admissionWriteMissing:
-    'Inventory konnte Auftrag, Position, Lager oder Zuteilungsfunktion nicht finden. Prüfen Sie die aktuellen Datensätze und die Dienstversion.',
+    'Das Lager konnte Auftrag, Position, Lager oder Zuteilungsfunktion nicht finden. Prüfe die aktuellen Datensätze und die Dienstversion.',
   admissionUncertain:
-    'Die genaue Anfrage ist weiterhin unbestätigt. Behalten Sie die ursprüngliche Prüfung zur Klärung bei.',
+    'Die genaue Anfrage ist weiterhin unbestätigt. Behalte die ursprüngliche Prüfung zur Klärung bei.',
   orderSettlementTitle: 'Lagerzuteilung abschließen',
   orderSettlementBoundary:
     'Dieser Abschluss ändert nur den Lagerbestand. Er erfasst keinen Versand, storniert keinen Auftrag und bucht keine Fertigungs-Istwerte.',
   orderSettlementOpen: 'Die ursprüngliche Zuteilung ist offen.',
   orderSettlementCurrentRevision: 'Aktuelle Lagerrevision',
   orderSettlementReadOnly:
-    'Sie können diese Zuteilung lesen. Zum Abschließen benötigen Sie die entsprechende Lagerberechtigung.',
+    'Du kannst diese Zuteilung lesen. Zum Abschließen benötigst du die entsprechende Lagerberechtigung.',
   orderSettlementZero:
     'Es wurde kein Bestand gebunden. Die Freigabe schließt die Zuteilung ohne Bestandsänderung.',
   orderSettlementReasonInvalid:
-    'Geben Sie einen Grund mit 1–120 Zeichen ohne Steuerzeichen oder Leerraum am Anfang oder Ende ein.',
+    'Gib einen Grund mit 1–120 Zeichen ohne Steuerzeichen oder Leerraum am Anfang oder Ende ein.',
   orderSettlementMissing:
-    'Das Lager hat keinen Abschluss geliefert. Der Datensatz könnte fehlen oder der Lagerdienst älter sein. Der aktuelle Bindungsstatus ist unbekannt.',
+    'Das Lager hat keinen Abschluss geliefert. Der Datensatz könnte fehlen. Der aktuelle Bindungsstatus ist unbekannt.',
   orderSettlementLegacy:
-    'Für diese Position ist eine frühere Reservierung maßgeblich. Öffnen Sie deren ursprünglichen Ablauf.',
+    'Für diese Position ist eine frühere Reservierung maßgeblich. Öffne deren ursprünglichen Ablauf.',
   orderSettlementReadFailed:
-    'Das Lager hat keinen verwertbaren Abschlussstatus geliefert. Lesen Sie ihn vor der Prüfung erneut.',
+    'Das Lager hat keinen verwertbaren Abschlussstatus geliefert. Lies ihn vor der Prüfung erneut.',
   orderSettlementStale:
-    'Das Lager hat den Abschluss abgelehnt. Lesen und prüfen Sie die aktuelle Revision, bevor Sie einen neuen Abschluss vorbereiten.',
+    'Der Abschluss wurde abgelehnt. Lies und prüfe die aktuelle Revision, bevor du einen neuen Abschluss vorbereitest.',
   orderSettlementOtherDecision:
-    'Der gespeicherte Abschluss weicht von Ihrer geprüften Entscheidung ab. Das Lager hat die Zuteilung bereits abgeschlossen.',
+    'Der gespeicherte Abschluss weicht von deiner geprüften Entscheidung ab. Das Lager hat die Zuteilung bereits abgeschlossen.',
   orderSettlementTime: 'Erfassungszeitpunkt',
   orderSettlementProposedEffects: 'Vorgesehene Bestandsänderungen',
   orderSettlementRecordedEffects: 'Gebuchte Bestandsänderungen',
@@ -335,30 +335,30 @@ export const warehouseDe: typeof warehouseEn = {
   locatedChooseBin: 'Aktiven Lagerplatz wählen',
   locatedNoBins: 'Dieses Lager hat keinen aktiven Lagerplatz zum Reservieren.',
   locatedNoBalance:
-    'Für diesen Artikel ist am Lagerplatz kein Bestand erfasst. Inventory kann den Bedarf dennoch mit seiner Fehlmenge erfassen.',
+    'Für diesen Artikel ist am Lagerplatz kein Bestand erfasst. Das Lager kann den Bedarf dennoch mit seiner Fehlmenge erfassen.',
   locatedQuantity: 'Angeforderte Menge (ganze Stück, EA)',
   locatedReviewReserve: 'Reservierung prüfen',
   locatedSubmit: 'Geprüfte Reservierung senden',
   locatedPartialHint:
-    'Inventory reserviert bei der Buchung höchstens den freien Bestand an diesem Lagerplatz und erfasst die Fehlmenge. Andere Lagerplätze werden nicht herangezogen.',
+    'Das Lager reserviert bei der Buchung höchstens den freien Bestand an diesem Lagerplatz und erfasst die Fehlmenge. Andere Lagerplätze werden nicht herangezogen.',
   locatedId: 'Reservierungsnummer',
   locatedAllocation: 'Erfasste Zuteilung',
   locatedAllocated: 'Ursprünglich zugeteilt',
   locatedHeld: 'Beim Nachlesen gebunden',
   locatedShortage: 'Fehlmenge',
-  locatedRecorded: 'Inventory hat die geprüfte Entscheidung erfasst.',
+  locatedRecorded: 'Das Lager hat die geprüfte Entscheidung erfasst.',
   locatedReplayed:
-    'Inventory hat die ursprüngliche Entscheidung bei identischer Wiederholung bestätigt.',
+    'Die ursprüngliche Entscheidung wurde bei identischer Wiederholung bestätigt.',
   locatedUncertain:
     'Das Ergebnis der ursprünglichen Entscheidung ist noch unbestätigt.',
   locatedReplayHint:
-    'Lassen Sie diese Prüfung im ursprünglichen Unternehmen und in der ursprünglichen Organisation offen, um dieselbe Entscheidung erneut zu senden. Speichern Sie den Link zum späteren Nachlesen. Fehlende Rücklesedaten beweisen keinen Fehlschlag.',
+    'Lass diese Prüfung im ursprünglichen Unternehmen und in der ursprünglichen Organisation offen, um dieselbe Entscheidung erneut zu senden. Speichere den Link zum späteren Nachlesen. Fehlende Rücklesedaten beweisen keinen Fehlschlag.',
   locatedReplay: 'Dieselbe Entscheidung erneut senden',
   locatedOpenCommitment: 'Bestandszusage im zugehörigen Bereich öffnen',
   locatedCheckCommitment: 'Gespeicherte Bestandszusage lesen',
   locatedStartAnother: 'Weitere Reservierung vorbereiten',
   locatedMissing:
-    'Inventory liefert diese Reservierungsfunktion oder diesen Datensatz im gewählten Bereich nicht. Ältere Versionen unterstützen gegebenenfalls nur Bestand, Einlagerung und Bewegungen.',
+    'Das Lager liefert diese Reservierungsfunktion oder diesen Datensatz im gewählten Bereich nicht. Ältere Versionen unterstützen gegebenenfalls nur Bestand, Einlagerung und Bewegungen.',
   locatedNoReadback:
     'Ohne gespeicherte Bestandszusage ist der aktuelle Reservierungsstatus unbekannt.',
   locatedOwnerDetails: 'Reservierungsdetails',
@@ -375,8 +375,8 @@ export const warehouseDe: typeof warehouseEn = {
   locatedPhysicalChange: 'Änderung des physischen Bestands',
   warehouseWorkspace: 'Lagerverwaltung',
   warehouseIntro:
-    'Wählen Sie Firma und Organisation in der Kopfzeile. Öffnen Sie dann ein Lager für Struktur, Bestand und Buchungen.',
-  warehouseSignIn: 'Melden Sie sich an, um die Lager Ihrer Firma zu sehen.',
+    'Wähle Firma und Organisation in der Kopfzeile. Öffne dann ein Lager für Struktur, Bestand und Buchungen.',
+  warehouseSignIn: 'Melde dich an, um die Lager deiner Firma zu sehen.',
   warehouseCatalog: 'Lagerverzeichnis',
   warehouseGoalExample: 'Lager finden',
   warehouseStatus: 'Status',
@@ -389,21 +389,21 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseExactId: 'Lagernummer',
   warehouseId: 'Lager-ID',
   warehouseNoCatalogGrant:
-    'Ihre Rolle darf die Lager nicht auflisten. Bitten Sie die Administration um Zugriff.',
+    'Deine Rolle darf die Lager nicht auflisten. Bitte die Administration um Zugriff.',
   warehouseOpen: 'Lager öffnen',
   warehouseLegacy: 'Keine Lager vorhanden.',
   warehouseNoLayout:
-    'Dieses Lager hat noch keine Lagerplätze. Legen Sie unten den ersten an.',
+    'Dieses Lager hat noch keine Lagerplätze. Lege unten den ersten an.',
   warehouseMissing:
-    'Dieses Lager oder dieser Eintrag wurde nicht gefunden. Prüfen Sie den Code und versuchen Sie es erneut.',
+    'Dieses Lager oder dieser Eintrag wurde nicht gefunden. Prüfe den Code und versuch es erneut.',
   warehouseReadFailed:
-    'Das Lager konnte gerade nicht gelesen werden. Laden Sie die Ansicht neu, um es erneut zu versuchen.',
+    'Das Lager konnte gerade nicht gelesen werden. Lade die Ansicht neu, um es erneut zu versuchen.',
   warehouseInvalid:
-    'Prüfen Sie Kennungen und Felder. Verwenden Sie einen Großbuchstabencode und Namen ohne Leerzeichen am Rand.',
+    'Prüfe Kennungen und Felder. Verwende einen Großbuchstabencode und Namen ohne Leerzeichen am Rand.',
   warehouseConflict:
-    'Jemand hat dieses Lager inzwischen geändert, oder der Code ist schon vergeben. Prüfen Sie die neu geladene Ansicht, bevor Sie es erneut versuchen.',
+    'Jemand hat dieses Lager inzwischen geändert, oder der Code ist schon vergeben. Prüfe die neu geladene Ansicht, bevor du es erneut versuchst.',
   warehouseStale:
-    'Die Lagerstruktur hat sich beim Laden der Plätze geändert. Aktualisieren Sie die Daten vor einer Änderung oder Umbuchung.',
+    'Die Lagerstruktur hat sich beim Laden der Plätze geändert. Aktualisiere die Daten vor einer Änderung oder Umbuchung.',
   warehouseRefresh: 'Ansicht neu laden',
   warehouseNext: 'Nächste Seite',
   warehousePrevious: 'Vorherige Seite',
@@ -418,7 +418,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseAdoptId: 'Vorhandene Lagernummer (optional)',
   warehouseAdoptExisting: 'Vorhandenes Lager verwenden',
   warehouseAdoptHint:
-    'Lassen Sie die Nummer leer, um ein neues Lager anzulegen. Ein neues Lager beginnt ohne Bestand; ein vorhandenes zu verwenden bewegt keinen Bestand.',
+    'Lass die Nummer leer, um ein neues Lager anzulegen. Ein neues Lager beginnt ohne Bestand; ein vorhandenes zu verwenden bewegt keinen Bestand.',
   warehouseAdopted: 'Mit dem vorhandenen Lager verknüpft',
   warehouseParent: 'Übergeordneter Platz',
   warehouseRoot: 'Oberste Ebene',
@@ -431,7 +431,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseSave: 'Strukturänderung speichern',
   warehouseSaved: 'Die Änderung am Lageraufbau ist gespeichert.',
   warehouseLayoutUnconfirmed:
-    'Es ist nicht bestätigt, ob die Änderung am Lageraufbau gespeichert wurde. Laden Sie die Ansicht neu, bevor Sie sie erneut ändern.',
+    'Es ist nicht bestätigt, ob die Änderung am Lageraufbau gespeichert wurde. Lade die Ansicht neu, bevor du sie erneut änderst.',
   warehouseCancel: 'Abbrechen',
   warehouseStockArticle: 'Artikel',
   warehouseStockActions: 'Aktionen',
@@ -442,9 +442,9 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseStockReserve: 'Reservieren',
   warehouseStockMore: 'Mehr anzeigen',
   warehouseStockNoList:
-    'Ihre Rolle darf den Bestand dieses Lagers nicht auflisten. Bitten Sie eine Administratorin oder einen Administrator um Zugriff auf die Bestandsliste.',
+    'Deine Rolle darf den Bestand dieses Lagers nicht auflisten. Bitte eine Administratorin oder einen Administrator um Zugriff auf die Bestandsliste.',
   locatedChooseRow:
-    'Wählen Sie „Reservieren“ in einer Bestandszeile, um von diesem Lagerplatz zu reservieren.',
+    'Wähle „Reservieren“ in einer Bestandszeile, um von diesem Lagerplatz zu reservieren.',
   warehouseStock: 'Erfasster Bestand',
   warehouseStockMeaning:
     'Freier Bestand ohne Lagerplatz kann für Aufträge reserviert werden. Bestand auf Lagerplätzen und erwartete Zugänge zählen nicht dazu.',
@@ -500,9 +500,9 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseQuantity: 'Menge (ganze Stück, EA)',
   warehouseChooseLocation: 'Lagerplatz auswählen',
   warehouseMoveHint:
-    'Prüfen Sie die freie Menge am Ausgangsort, bevor Sie eine Umlagerung prüfen. Der Bestand wird beim Buchen erneut geprüft.',
+    'Prüfe die freie Menge am Ausgangsort, bevor du eine Umlagerung prüfst. Der Bestand wird beim Buchen erneut geprüft.',
   warehouseMoveEvidence:
-    'Wählen Sie zwei verschiedene aktive Lagerplätze, eine Menge und, wo verlangt, eine Referenz oder einen Grund. Am Ausgangsort muss genug freier Bestand sein.',
+    'Wähle zwei verschiedene aktive Lagerplätze, eine Menge und, wo verlangt, eine Referenz oder einen Grund. Am Ausgangsort muss genug freier Bestand sein.',
   warehouseReview: 'Bewegung prüfen',
   warehouseSelectReversal: 'Vollständige Stornierung vorbereiten',
   warehousePost: 'Geprüfte Bewegung buchen',
@@ -511,7 +511,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseReplayed:
     'Die Bewegung war bereits gebucht; nichts wurde doppelt gebucht.',
   warehouseMoveUncertain:
-    'Inventory hat die Buchung nicht bestätigt. Lassen Sie die Prüfung geöffnet und wiederholen Sie exakt dieselbe Bewegung.',
+    'Die Buchung wurde nicht bestätigt. Lass die Prüfung geöffnet und wiederhole exakt dieselbe Bewegung.',
   warehouseReplayHint:
     'Die Wiederholung verwendet dieselbe Bewegungs-ID und dieselben Prüfdaten dieser Sitzung. Ein Bereichs- oder Seitenwechsel verwirft die Prüfung.',
   warehouseReplay: 'Bewegung exakt wiederholen',

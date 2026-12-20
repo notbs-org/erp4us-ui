@@ -85,23 +85,21 @@ export const stockRunEn = {
 export const stockRunDe: typeof stockRunEn = {
   stockRuns: 'Lagerfähige Fertigungsläufe',
   stockRunIntro:
-    'Erfassen Sie die gemessenen Stückzahlen eines eigenständigen Laufs und buchen Sie den Bestand anschließend separat.',
+    'Erfasse die gemessenen Stückzahlen eines eigenständigen Laufs und buche den Bestand anschließend separat.',
   stockRunBrowse: 'Freigegebene Stückliste auswählen',
   stockRunBrowseHint:
-    'Öffnen Sie eine erstellte und freigegebene Revision im Stücklisten-Explorer und wählen Sie „Fertigungs-Istwerte erfassen“. Suchen Sie nach Artikelnummer oder Name über das zentrale Eingabefeld.',
+    'Öffne eine erstellte und freigegebene Revision im Stücklisten-Explorer und wähle „Fertigungs-Istwerte erfassen“. Suche nach Artikelnummer oder Name über das zentrale Eingabefeld.',
   stockRunLookup: 'Erfassten oder begonnenen Lauf wieder öffnen',
   stockRunId: 'Lauf-ID',
   stockRunOpen: 'Lauf öffnen',
-  stockRunSignIn:
-    'Melden Sie sich an, um lagerfähige Fertigungsläufe zu öffnen.',
+  stockRunSignIn: 'Melde dich an, um lagerfähige Fertigungsläufe zu öffnen.',
   stockRunReadDenied:
     'In diesem Bereich fehlt das Leserecht für eigenständige Fertigungsläufe.',
-  stockRunDenied:
-    'Der Fachdienst hat den Vorgang im ausgewählten Bereich verweigert.',
+  stockRunDenied: 'Der Vorgang wurde im ausgewählten Bereich verweigert.',
   stockRunReadOnly:
     'Zum Erfassen sind Rechte für Fertigmeldung, Stücklisten, Bestandseinheiten und Lagerlayout erforderlich.',
   stockRunIneligible:
-    'Wählen Sie für diesen Ablauf eine erstellte, freigegebene Stückliste mit 1–32 direkten Komponenten.',
+    'Wähle für diesen Ablauf eine erstellte, freigegebene Stückliste mit 1–32 direkten Komponenten.',
   stockRunRecord: 'Fertigungs-Istwerte erfassen',
   stockRunBin: 'Fertigungsplatz',
   stockRunWarehouse: 'Fertigungslager',
@@ -110,12 +108,12 @@ export const stockRunDe: typeof stockRunEn = {
   stockRunGood: 'Gemessene Gutmenge (EA)',
   stockRunShortfall: 'Ungeklärte Abweichung der Gutmenge (EA)',
   stockRunShortfallHint:
-    'Geben Sie Plan- minus Gutmenge ausdrücklich ein, auch 0. Die Differenz bezieht sich auf erwartete Stücke und bewirkt keine Bestandsbewegung oder Verwertung.',
+    'Gib Plan- minus Gutmenge ausdrücklich ein, auch 0. Die Differenz bezieht sich auf erwartete Stücke und bewirkt keine Bestandsbewegung oder Verwertung.',
   stockRunExpected: 'Für den Lauf erwartet',
   stockRunMeasured: 'Gemessener Einsatz (EA)',
   stockRunUnrevisioned: 'Ohne Revision',
   stockRunInvalidActuals:
-    'Wählen Sie einen aktiven Lagerplatz. Geben Sie ganze Stückzahlen passend zum Lauf ein und tragen Sie die Differenz zwischen Plan- und Gutmenge ein.',
+    'Wähle einen aktiven Lagerplatz. Gib ganze Stückzahlen passend zum Lauf ein und trage die Differenz zwischen Plan- und Gutmenge ein.',
   stockRunReview: 'Fertigmeldung prüfen',
   stockRunEdit: 'Istwerte bearbeiten',
   stockRunRecordReviewed: 'Geprüfte Fertigmeldung speichern',
@@ -126,46 +124,46 @@ export const stockRunDe: typeof stockRunEn = {
   stockRunCompletion: 'Fertigmeldung',
   stockRunPosting: 'Lagerbuchung',
   stockRunNoCompletion:
-    'Die Fertigung lieferte keine Fertigmeldung. Der Datensatz kann fehlen oder der Fachdienst unterstützt den Abruf nicht.',
+    'Die Fertigung lieferte keine Fertigmeldung. Der Datensatz kann fehlen.',
   stockRunNoPosting:
-    'Der Lagerdienst lieferte keine Buchung für diesen Lauf. Die Bestandsbuchung ist nicht bestätigt.',
+    'Das Lager lieferte keine Buchung für diesen Lauf. Die Bestandsbuchung ist nicht bestätigt.',
   stockRunReadFailed:
-    'Der Fachdienst lieferte keine verwendbaren Daten. Rufen Sie sie erneut ab.',
+    'Es kamen keine verwendbaren Daten zurück. Rufe sie erneut ab.',
   stockRunRecordConflict:
-    'Die Fertigung hat die Stücklistenversion oder Lauf-ID abgelehnt. Rufen Sie den ursprünglichen Lauf und die freigegebene Stückliste ab, bevor Sie einen neuen Lauf vorbereiten.',
+    'Die Stücklistenversion oder Lauf-ID wurde abgelehnt. Rufe den ursprünglichen Lauf und die freigegebene Stückliste ab, bevor du einen neuen Lauf vorbereitest.',
   stockRunRejected:
-    'Die Fertigung hat diese Istwerte abgelehnt. Prüfen Sie Stückliste, Mengen und die Konfiguration für ganze Stück.',
+    'Diese Istwerte wurden abgelehnt. Prüfe Stückliste, Mengen und die Konfiguration für ganze Stück.',
   stockRunUncertain:
-    'Der Schreibvorgang ist unbestätigt. Behalten Sie den ursprünglichen Lauf-Link und rufen Sie ihn ab. Fehlende, verweigerte oder nicht verfügbare Daten klären das Ergebnis nicht.',
+    'Der Schreibvorgang ist unbestätigt. Behalte den ursprünglichen Lauf-Link und rufe ihn ab. Fehlende, verweigerte oder nicht verfügbare Daten klären das Ergebnis nicht.',
   stockRunOtherActuals:
-    'Die gespeicherte Fertigmeldung weicht vom geprüften Versuch ab. Öffnen Sie den gespeicherten Lauf zur Prüfung.',
+    'Die gespeicherte Fertigmeldung weicht vom geprüften Versuch ab. Öffne den gespeicherten Lauf zur Prüfung.',
   stockRunReplay: 'Denselben geprüften Auftrag wiederholen',
   stockRunReadAgain: 'Laufdaten erneut abrufen',
   stockRunPostReview: 'Lagerbuchung prüfen',
   stockRunPost: 'Geprüfte Lagerbuchung ausführen',
   stockRunPostBoundary:
-    'Der Lagerdienst bucht den gemessenen Verbrauch vom freien Bestand ab und die Gutmenge am selben Lagerplatz zu.',
+    'Das Lager bucht den gemessenen Verbrauch vom freien Bestand ab und die Gutmenge am selben Lagerplatz zu.',
   stockRunPostReadOnly:
     'Die Buchung erfordert Lese- und Buchungsrechte im Lager zusätzlich zum Leserecht für Fertigungsläufe.',
   stockRunPostConflict:
-    'Der Lagerdienst hat die Buchung abgelehnt. Bestand kann fehlen oder inkompatibel sein, der Platz kann inaktiv oder der Lauf bereits gebucht sein. Rufen Sie aktuelle Daten ab.',
+    'Die Buchung wurde abgelehnt. Bestand kann fehlen oder inkompatibel sein, der Platz kann inaktiv oder der Lauf bereits gebucht sein. Rufe aktuelle Daten ab.',
   stockRunPostRejected:
-    'Der Lagerdienst konnte die Buchung nicht annehmen. Prüfen Sie die Fertigmeldung sowie Lager und Lagerplatz.',
+    'Das Lager konnte die Buchung nicht annehmen. Prüfe die Fertigmeldung sowie Lager und Lagerplatz.',
   stockRunPostingMismatch:
-    'Die Lagerbuchung passt nicht zur Fertigmeldung. Prüfen Sie die Daten der Fachdienste.',
+    'Die Lagerbuchung passt nicht zur Fertigmeldung. Prüfe Lauf und Lagerbuchung.',
   stockRunCurrentStock: 'Aktueller Lagerplatzbestand',
   stockRunCurrentHint:
     'Der Bestand kann sich nach der Buchung ändern. Diese Bestände stammen aus einem aktuellen Abruf für diesen Lagerplatz.',
   stockRunNoBalance: 'Kein Bestand erfasst',
   stockRunJournal: 'Abruf des Lagerjournals',
   stockRunJournalPending:
-    'Einige Bewegungen konnten in den letzten 250 Journaleinträgen nicht bestätigt werden. Öffnen Sie das vollständige Lagerjournal.',
+    'Einige Bewegungen konnten in den letzten 250 Journaleinträgen nicht bestätigt werden. Öffne das vollständige Lagerjournal.',
   stockRunJournalLink: 'Lagerjournal öffnen',
   stockRunMovement: 'Bewegungs-ID',
   stockRunDelta: 'Physische Änderung (EA)',
   stockRunDebit: 'Verbrauch',
   stockRunCredit: 'Gutmenge',
-  stockRunReferences: 'Referenzen der Fachdienste',
+  stockRunReferences: 'Referenzen',
   stockRunUnitPins: 'Festgehaltene Revisionen der Bestandseinheiten',
   stockRunBinUnknown: 'Lager- oder Lagerplatzname nicht verfügbar',
 };

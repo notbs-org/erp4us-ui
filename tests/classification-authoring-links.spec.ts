@@ -200,9 +200,7 @@ for (const editor of editors) {
     await forgetWorkspaceSignIn(page);
     await page.reload();
     await signInFromEditor(page, target);
-    await expect(main).toContainText(
-      'denen Sie diesen Datensatz öffnen dürfen',
-    );
+    await expect(main).toContainText('denen du diesen Datensatz öffnen darfst');
     await expect(name).toHaveCount(0);
     await picker.selectOption('1');
     await expect(main).toContainText(

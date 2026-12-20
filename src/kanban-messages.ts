@@ -91,7 +91,7 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanRequests: 'Nachschubanforderungen',
   kanbanPoint: 'Nachschubpunkt',
   kanbanSearchInvalid:
-    'Suchen Sie in Kanban nach der ID eines Nachschubpunkts oder verwenden Sie die Filter.',
+    'Suche in Kanban nach der ID eines Nachschubpunkts oder verwende die Filter.',
   kanbanNew: 'Nachschubpunkt einrichten',
   kanbanEdit: 'Nachschubpunkt bearbeiten',
   kanbanPointLink: 'Nachschubpunkt öffnen',
@@ -147,7 +147,7 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanReplay: 'Exakt geprüften Auftrag wiederholen',
   kanbanReadAgain: 'Erneut lesen',
   kanbanDenied:
-    'Inventory hat den Zugriff auf diesen Vorgang im gewählten Bereich verweigert.',
+    'Der Zugriff auf diesen Vorgang wurde im gewählten Bereich verweigert.',
   kanbanMissing:
     'In diesem Unternehmen und dieser Organisation gibt es dazu keinen Kanban-Eintrag.',
   kanbanJournalMissing:
@@ -155,14 +155,14 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanJournalIncomplete:
     'Unter den letzten 250 Einträgen wurde keine passende Buchung gefunden. Ältere Einträge stehen im Lagerjournal.',
   kanbanStale:
-    'Inventory hat den Auftrag abgelehnt. Bedingungen, Layout, Bestand oder Berechtigung können sich geändert haben. Aktuelle Daten vor der nächsten Prüfung lesen.',
+    'Der Auftrag wurde abgelehnt. Bedingungen, Layout, Bestand oder Berechtigung können sich geändert haben. Aktuelle Daten vor der nächsten Prüfung lesen.',
   kanbanUncertain:
     'Der Schreibvorgang ist unbestätigt. Die ursprüngliche Referenz aufbewahren. Fehlende oder verweigerte Lesedaten belegen keinen Fehlschlag.',
   kanbanUseSameSignal:
     'Für denselben leeren Behälter die ursprüngliche Anforderung prüfen oder exakt diese Meldung wiederholen. Erst für eine spätere Leerung eine neue Anforderung anlegen.',
   kanbanAnotherPosting:
-    'Inventory meldet eine gespeicherte Entscheidung, die von der Prüfung abweicht. Die gespeicherten Daten verwenden.',
-  kanbanRecorded: 'Inventory hat die geprüfte Entscheidung bestätigt.',
+    'Das Lager meldet eine gespeicherte Entscheidung, die von der Prüfung abweicht. Die gespeicherten Daten verwenden.',
+  kanbanRecorded: 'Die geprüfte Entscheidung wurde bestätigt.',
   kanbanReadOnly:
     'In diesem Bereich ist die Anforderung lesbar. Zum Auffüllen sind außerdem Rechte für Layout, Bestandslesen und Kanban-Auffüllung erforderlich.',
   kanbanNoLayout:

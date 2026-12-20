@@ -62,7 +62,7 @@ export const runtimeV2De: Record<keyof typeof runtimeV2En, string> = {
     'Dienstcontainer werden in dieser Installation nicht beobachtet.',
   runtimeV2Unavailable: 'Die Dienstcontainer konnten nicht gelesen werden.',
   runtimeV2Denied:
-    'Ihr Konto darf die Dienstcontainer nicht ansehen. Bitten Sie eine Administratorin oder einen Administrator um Zugriff.',
+    'Dein Konto darf die Dienstcontainer nicht ansehen. Bitte eine Administratorin oder einen Administrator um Zugriff.',
   runtimeV2Missing: 'Diese Installation meldet ihre Dienstcontainer nicht.',
   runtimeV2Invalid:
     'Der Laufzeitbericht konnte nicht geprüft werden und wird nicht angezeigt.',

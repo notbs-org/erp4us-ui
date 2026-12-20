@@ -42,18 +42,18 @@ export const goodsReceiptEn = {
 export const goodsReceiptDe: typeof goodsReceiptEn = {
   goodsReceipts: 'Wareneingänge',
   goodsReceiptsIntro:
-    'Bestellungen, deren Ware das Lager erwartet oder erhalten hat. Öffnen Sie eine, um zu sehen, was angekommen ist und wer es gebucht hat.',
+    'Bestellungen, deren Ware das Lager erwartet oder erhalten hat. Öffne eine, um zu sehen, was angekommen ist und wer es gebucht hat.',
   goodsReceiptsEmpty: 'Keine ausgelösten Bestellungen in diesem Bereich.',
   goodsReceiptsExpectedAndReceived: 'Erwartet und erhalten',
   goodsReceiptTitle: 'Wareneingang {number}',
   goodsReceiptUnnumbered: 'Wareneingang',
   goodsReceiptDenied:
-    'Bitten Sie einen Administrator um Leserechte für Bestellungen und Lagerreservierungen.',
+    'Bitte einen Administrator um Leserechte für Bestellungen und Lagerreservierungen.',
   goodsReceiptMissing: 'Diese Bestellung gibt es in dieser Firma nicht.',
   goodsReceiptNotInInventory:
-    'Das Lager erwartet für diese Bestellung noch keine Ware. Lösen Sie die Bestellung zuerst aus.',
+    'Das Lager erwartet für diese Bestellung noch keine Ware. Löse die Bestellung zuerst aus.',
   goodsReceiptUnavailable:
-    'Einkauf oder Lager ist nicht erreichbar. Versuchen Sie es gleich noch einmal.',
+    'Einkauf oder Lager ist nicht erreichbar. Versuch es gleich noch einmal.',
   goodsReceiptRetry: 'Erneut versuchen',
   goodsReceiptOrder: 'Bestellung',
   goodsReceiptSupplier: 'Lieferant',

@@ -44,7 +44,7 @@ export const navigatorEn = {
 };
 
 export const navigatorDe: Record<keyof typeof navigatorEn, string> = {
-  processStageHere: 'Sie sind hier',
+  processStageHere: 'Du bist hier',
   processStageDone: 'als erledigt erfasst',
   processStageCurrent: 'in Arbeit',
   processStageBlocked: 'blockiert',

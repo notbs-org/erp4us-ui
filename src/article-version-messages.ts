@@ -64,11 +64,11 @@ export const articleVersionEn = {
 export const articleVersionDe: Record<keyof typeof articleVersionEn, string> = {
   articleVersionsTab: 'Versionen',
   articleVersionsHelp:
-    'Legen Sie für jede Konstruktionsänderung eine Version an. Neue Bestellungen zeigen die aktuelle Version neben der Artikelnummer.',
+    'Lege für jede Konstruktionsänderung eine Version an. Neue Bestellungen zeigen die aktuelle Version neben der Artikelnummer.',
   articleVersionsUnavailable:
-    'Die Stammdaten konnten die Versionen nicht lesen. Versuchen Sie es erneut.',
+    'Die Stammdaten konnten die Versionen nicht lesen. Versuch es erneut.',
   articleVersionsDenied:
-    'Ihre Rolle darf die Versionen dieses Artikels nicht sehen.',
+    'Deine Rolle darf die Versionen dieses Artikels nicht sehen.',
   articleVersionColumn: 'Version',
   articleVersionStateColumn: 'Status',
   articleVersionReasonColumn: 'Grund',
@@ -88,12 +88,12 @@ export const articleVersionDe: Record<keyof typeof articleVersionEn, string> = {
   articleVersionDrawingLabel: 'Zeichnung',
   articleVersionNoDrawingOption: 'Keine Zeichnung',
   articleVersionNoDrawings:
-    'Dieser Artikel hat noch keine Datei der Art Zeichnung. Laden Sie eine im Reiter Dateien hoch.',
+    'Dieser Artikel hat noch keine Datei der Art Zeichnung. Lade eine im Reiter Dateien hoch.',
   articleVersionSaveDraft: 'Entwurf speichern',
   articleVersionDraftSaved:
-    'Entwurf gespeichert. Geben Sie ihn frei, wenn das neue Teil fertig ist.',
+    'Entwurf gespeichert. Gib ihn frei, wenn das neue Teil fertig ist.',
   articleVersionDraftExists:
-    'Dieser Artikel hat schon einen Entwurf. Geben Sie zuerst diesen frei.',
+    'Dieser Artikel hat schon einen Entwurf. Gib zuerst diesen frei.',
   articleVersionLinkDrawing: 'Zeichnung verknüpfen',
   articleVersionSaveDrawing: 'Zeichnung speichern',
   articleVersionRelease: 'Freigeben…',
@@ -109,20 +109,20 @@ export const articleVersionDe: Record<keyof typeof articleVersionEn, string> = {
   articleVersionReleasedAs:
     'Als {label} freigegeben. Neue Bestellungen verwenden diese Version.',
   articleVersionConflict:
-    'Die Versionen haben sich inzwischen geändert. Sie wurden neu gelesen; prüfen Sie und versuchen Sie es erneut.',
+    'Die Versionen haben sich inzwischen geändert. Sie wurden neu gelesen; prüfe und versuch es erneut.',
   articleVersionWriteFailed:
-    'Die Stammdaten haben nicht gespeichert. Versuchen Sie es erneut.',
+    'Die Stammdaten haben nicht gespeichert. Versuch es erneut.',
   articleVersionWriteDenied:
-    'Ihre Rolle darf die Versionen dieses Artikels nicht ändern.',
+    'Deine Rolle darf die Versionen dieses Artikels nicht ändern.',
   articleVersionInvalid:
-    'Geben Sie ein, was sich geändert hat, höchstens 500 Zeichen.',
+    'Gib ein, was sich geändert hat, höchstens 500 Zeichen.',
   articleVersionAffected: 'Offene Bestellungen auf einer älteren Version',
   articleVersionAffectedHelp:
-    'Informieren Sie diese Lieferanten über {label} oder ändern Sie die Bestellung.',
+    'Informiere diese Lieferanten über {label} oder ändere die Bestellung.',
   articleVersionAffectedNone:
     'Keine offene Bestellung bestellt eine ältere Version.',
   articleVersionAffectedUnavailable:
-    'Der Einkauf konnte die offenen Bestellungen nicht auflisten. Sehen Sie unter Einkauf nach.',
+    'Der Einkauf konnte die offenen Bestellungen nicht auflisten. Sieh unter Einkauf nach.',
   articleVersionAffectedTruncated:
     'Nur die ersten 500 offenen Bestellungen wurden geprüft.',
   articleVersionAffectedReceived: '{received} von {quantity} erhalten',

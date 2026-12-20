@@ -33,7 +33,7 @@ export const serviceLineDe: typeof serviceLineEn = {
   serviceDone: 'Erledigt',
   serviceMarkDone: 'Als erledigt markieren',
   serviceDoneDenied:
-    'Sie können in dieser Firma keine Dienstleistungen als erledigt markieren.',
+    'Du kannst in dieser Firma keine Dienstleistungen als erledigt markieren.',
   serviceDoneRefused:
     'Nur Dienstleistungen eines bestätigten Auftrags können erledigt werden. Bitte den Auftrag neu lesen.',
   serviceDoneFailed:

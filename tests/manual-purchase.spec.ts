@@ -328,7 +328,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   expect(operations).toHaveLength(7);
   await setWorkspaceLanguage(page, 'de');
   await expect(main).toContainText(
-    'in denen Sie diesen Datensatz öffnen dürfen',
+    'in denen du diesen Datensatz öffnen darfst',
   );
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await help.press('Enter');

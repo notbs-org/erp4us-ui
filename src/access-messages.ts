@@ -122,10 +122,10 @@ export const accessDe: typeof accessEn = {
   accessConfirmReset:
     'Ein neues Erstpasswort setzen? Die Person wird abgemeldet und wählt bei der nächsten Anmeldung ein eigenes Passwort.',
   accessConfirmRemove:
-    'Diese Person entfernen? Ihr Konto und ihre Rollen in allen Firmen werden gelöscht.',
-  accessDisabledNow: 'Gesperrt. Ihre Sitzungen sind beendet.',
+    'Diese Person entfernen? Dein Konto und ihre Rollen in allen Firmen werden gelöscht.',
+  accessDisabledNow: 'Gesperrt. Deine Sitzungen sind beendet.',
   accessEnabledNow: 'Entsperrt.',
-  accessResetDone: 'Neues Erstpasswort gesetzt. Ihre Sitzungen sind beendet.',
+  accessResetDone: 'Neues Erstpasswort gesetzt. Deine Sitzungen sind beendet.',
   accessRemoved: '{name} wurde entfernt.',
   accessNewPassword: 'Neues Erstpasswort',
   accessFirstPasswordFor: 'Erstpasswort für',

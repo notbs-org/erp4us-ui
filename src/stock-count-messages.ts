@@ -74,16 +74,16 @@ export const stockCountEn = {
 export const stockCountDe: Record<keyof typeof stockCountEn, string> = {
   stockCounts: 'Inventurzählungen',
   stockCountsIntro:
-    'Zähle, was physisch auf einem Lagerplatz liegt, und vergleiche es mit dem Bestand, den Inventory erwartet. Eine Zählung bucht keinen Bestand; eine Abweichung wird in einem eigenen, geprüften Schritt ausgeglichen.',
+    'Zähle, was physisch auf einem Lagerplatz liegt, und vergleiche es mit dem Bestand, den das Lager erwartet. Eine Zählung bucht keinen Bestand; eine Abweichung wird in einem eigenen, geprüften Schritt ausgeglichen.',
   stockCountsLoading: 'Erfasste Zählungen werden geladen …',
   stockCountsEmpty: 'Für dieses Lager sind noch keine Zählungen erfasst.',
   stockCountsCaption: 'Erfasste Zählungen, älteste zuerst',
   stockCountsNext: 'Weitere Zählungen',
   stockCountsFirst: 'Erste Zählungen',
   stockCountsDenied:
-    'Inventory verweigert in diesem Bereich den Zugriff auf Zählungen.',
+    'Das Lager verweigert in diesem Bereich den Zugriff auf Zählungen.',
   stockCountsUnavailable:
-    'Inventory stellt für dieses Lager keine Zählungen bereit.',
+    'Das Lager stellt für dieses Lager keine Zählungen bereit.',
   stockCountRecordedAt: 'Erfasst',
   stockCountBin: 'Lagerplatz',
   stockCountItem: 'Artikel',
@@ -99,11 +99,11 @@ export const stockCountDe: Record<keyof typeof stockCountEn, string> = {
   stockCountChooseBin: 'Aktiven Lagerplatz wählen',
   stockCountReadExpected: 'Erwarteten Bestand lesen',
   stockCountNoSnapshot:
-    'Inventory hat für diesen Artikel auf diesem Lagerplatz keinen erfassten Bestand, gegen den gezählt werden kann.',
+    'Das Lager hat für diesen Artikel auf diesem Lagerplatz keinen erfassten Bestand, gegen den gezählt werden kann.',
   stockCountUnknownPhysical:
-    'Inventory führt für diesen Artikel auf diesem Lagerplatz keinen physischen Bestand.',
+    'Das Lager führt für diesen Artikel auf diesem Lagerplatz keinen physischen Bestand.',
   stockCountExpectedNote:
-    'Inventory erwartet {physical} EA physisch auf diesem Lagerplatz, davon {reserved} EA reserviert. Zähle möglichst, ohne auf diese Zahl zu schauen.',
+    'Das Lager erwartet {physical} EA physisch auf diesem Lagerplatz, davon {reserved} EA reserviert. Zähle möglichst, ohne auf diese Zahl zu schauen.',
   stockCountObservedInput: 'Gezählte Menge (ganze EA)',
   stockCountObservedHelp: 'Eine ganze Zahl von 0 bis 2147483647.',
   stockCountReason: 'Grund',
@@ -112,23 +112,23 @@ export const stockCountDe: Record<keyof typeof stockCountEn, string> = {
   stockCountReview: 'Zählung prüfen',
   stockCountReviewHeading: 'Zählung vor dem Erfassen prüfen',
   stockCountReviewNote:
-    'Inventory erfasst die Zählung gegen den oben gelesenen Bestand und ermittelt die Abweichung. Es wird kein Bestand gebucht.',
+    'Das Lager erfasst die Zählung gegen den oben gelesenen Bestand und ermittelt die Abweichung. Es wird kein Bestand gebucht.',
   stockCountRecord: 'Zählung erfassen',
   stockCountRetry: 'Dieselbe Zählung erneut senden',
   stockCountInvalid:
     'Gib eine ganze Zahl von 0 bis 2147483647 und einen Grund mit bis zu 120 Zeichen ohne Leerzeichen am Anfang oder Ende ein.',
-  stockCountRecorded: 'Inventory hat die Zählung erfasst.',
+  stockCountRecorded: 'Das Lager hat die Zählung erfasst.',
   stockCountRecordedAgain:
-    'Inventory hatte diese Zählung bereits und hat sie unverändert zurückgegeben.',
+    'Das Lager hatte diese Zählung bereits und hat sie unverändert zurückgegeben.',
   stockCountResult: 'Erfasste Zählung',
   stockCountUncertain:
-    'Das Ergebnis ist unbekannt. Sende dieselbe Zählung erneut; Inventory erfasst sie höchstens einmal.',
+    'Das Ergebnis ist unbekannt. Sende dieselbe Zählung erneut; das Lager erfasst sie höchstens einmal.',
   stockCountStale:
     'Der Bestand auf diesem Lagerplatz hat sich seit dem Lesen geändert. Lies den erwarteten Bestand erneut und zähle noch einmal.',
   stockCountInactive:
     'Dieser Lagerplatz oder dieses Lager ist nicht mehr aktiv.',
   stockCountReplay:
-    'Inventory führt unter dieser Kennung bereits eine andere Zählung. Beginne eine neue Zählung.',
+    'Das Lager führt unter dieser Kennung bereits eine andere Zählung. Beginne eine neue Zählung.',
   stockCountReservationConflict:
     'Die Reservierungen auf diesem Lagerplatz passen nicht mehr zur gezählten Menge. Reservierungen und ursprüngliche Zählung bleiben erhalten.',
   stockCountNoDiscrepancy:
@@ -136,10 +136,10 @@ export const stockCountDe: Record<keyof typeof stockCountEn, string> = {
   stockCountAdjust: 'Bestand ausgleichen',
   stockCountAdjustHeading: 'Bestand für diese Zählung ausgleichen',
   stockCountAdjustNote:
-    'Inventory bucht eine Korrektur von {variance} EA zu den Revisionen, die die Zählung erfasst hat. Reservierungen bleiben bestehen; Bewertung und erwartete Zugänge ändern sich nicht.',
+    'Das Lager bucht eine Korrektur von {variance} EA zu den Revisionen, die die Zählung erfasst hat. Reservierungen bleiben bestehen; Bewertung und erwartete Zugänge ändern sich nicht.',
   stockCountPostAdjustment: 'Korrektur buchen',
   stockCountRetryAdjustment: 'Dieselbe Korrektur erneut senden',
-  stockCountAdjusted: 'Inventory hat die Korrektur gebucht.',
+  stockCountAdjusted: 'Das Lager hat die Korrektur gebucht.',
   stockCountAdjustment: 'Gebuchte Korrektur',
   stockCountBefore: 'Physisch vorher',
   stockCountAfter: 'Physisch nachher',

@@ -98,7 +98,7 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
   unitArticle: 'Artikel',
   unitVersion: 'Ausgelieferte Version',
   unitCustomer: 'Kunde',
-  unitCustomerUnread: 'Erfasst; Sie dürfen Kunden nicht ansehen',
+  unitCustomerUnread: 'Erfasst; du darfst Kunden nicht ansehen',
   unitDeliveredOn: 'Ausgeliefert',
   unitOrder: 'Kundenauftrag',
   unitOpenOrder: 'Kundenauftrag öffnen',
@@ -121,10 +121,10 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
   unitNotFound:
     'Keine ausgelieferte Einheit hat diese Seriennummer in dieser Firma.',
   unitDenied:
-    'Sie dürfen ausgelieferte Einheiten in dieser Firma nicht ansehen.',
+    'Du darfst ausgelieferte Einheiten in dieser Firma nicht ansehen.',
   unitFailed:
-    'Die ausgelieferte Einheit konnte nicht gelesen werden. Versuchen Sie es erneut.',
-  unitSignIn: 'Melden Sie sich an, um ausgelieferte Einheiten zu sehen.',
+    'Die ausgelieferte Einheit konnte nicht gelesen werden. Versuch es erneut.',
+  unitSignIn: 'Melde dich an, um ausgelieferte Einheiten zu sehen.',
   unitRetry: 'Erneut lesen',
   unitServiceRecord: 'Service erfassen',
   unitServiceKind: 'Art',
@@ -140,26 +140,26 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
   unitServiceSerial: 'Seriennummer',
   unitServiceSave: 'Erfassen',
   unitServiceSkuMissing: 'Kein Artikel hat diese Nummer.',
-  unitServiceSkuDenied: 'Sie dürfen diesen Artikel nicht ansehen.',
+  unitServiceSkuDenied: 'Du darfst diesen Artikel nicht ansehen.',
   unitServiceSkuUnavailable:
-    'Der Artikel konnte nicht gelesen werden. Versuchen Sie es erneut.',
-  unitServiceNeedText: 'Beschreiben Sie die ausgeführte Arbeit.',
+    'Der Artikel konnte nicht gelesen werden. Versuch es erneut.',
+  unitServiceNeedText: 'Beschreibe die ausgeführte Arbeit.',
   unitServiceNeedDay:
-    'Geben Sie das Datum der Arbeit an; es darf nicht in der Zukunft liegen.',
-  unitServiceNeedPart: 'Wählen Sie das ausgebaute Teil.',
+    'Gib das Datum der Arbeit an; es darf nicht in der Zukunft liegen.',
+  unitServiceNeedPart: 'Wähle das ausgebaute Teil.',
   unitServiceNeedRemoveQuantity:
-    'Geben Sie die ausgebaute Menge an, höchstens die verbaute.',
+    'Gib die ausgebaute Menge an, höchstens die verbaute.',
   unitServiceNeedInstalled:
-    'Schlagen Sie den eingebauten Artikel nach und wählen Sie seine Version.',
-  unitServiceNeedQuantity: 'Geben Sie die eingebaute Menge an.',
+    'Schlage den eingebauten Artikel nach und wähle seine Version.',
+  unitServiceNeedQuantity: 'Gib die eingebaute Menge an.',
   unitServiceUnknown:
-    'Unklar, ob der Eintrag erfasst wurde. Erfassen Sie erneut; er wird nicht doppelt angelegt.',
+    'Unklar, ob der Eintrag erfasst wurde. Erfasse erneut; er wird nicht doppelt angelegt.',
   unitServiceStale:
-    'Diese Einheit wurde inzwischen geändert. Die Seite zeigt jetzt die aktuellen Teile; prüfen Sie sie und erfassen Sie erneut.',
+    'Diese Einheit wurde inzwischen geändert. Die Seite zeigt jetzt die aktuellen Teile; prüfe sie und erfasse erneut.',
   unitServiceDenied:
-    'Sie dürfen keinen Service an ausgelieferten Einheiten erfassen.',
+    'Du darfst keinen Service an ausgelieferten Einheiten erfassen.',
   unitServiceInvalid:
-    'Der Eintrag wurde nicht angenommen. Prüfen Sie Teile, Mengen und Datum.',
+    'Der Eintrag wurde nicht angenommen. Prüfe Teile, Mengen und Datum.',
   unitServiceRecorded: 'Service erfasst.',
   unitVersionLabel: 'Version',
   unitKindMaintenance: 'Wartung',
@@ -182,9 +182,9 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
     'Keine Maschine wurde mit diesem Artikel ausgeliefert.',
   unitWhereUsedMore: 'Die neuesten {shown} von {total} Maschinen.',
   unitWhereUsedDenied:
-    'Sie dürfen ausgelieferte Einheiten in dieser Firma nicht ansehen.',
+    'Du darfst ausgelieferte Einheiten in dieser Firma nicht ansehen.',
   unitWhereUsedFailed:
-    'Ausgelieferte Maschinen konnten nicht gelesen werden. Versuchen Sie es erneut.',
+    'Ausgelieferte Maschinen konnten nicht gelesen werden. Versuch es erneut.',
   unitGuideDelivery:
     'Jede ausgelieferte Seriennummer behält, was geliefert wurde: Artikel, Version, Kunde, Datum und die bei der Auslieferung erfassten Teile. Dieser Stand ändert sich nie.',
   unitGuideHistory:

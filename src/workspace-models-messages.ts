@@ -142,17 +142,17 @@ export const aiModelsDe: typeof aiModelsEn = {
   aiModelPolicyLoading: 'Assistentenrouten werden geladen …',
   aiModelPolicyDenied: 'Zugriff auf Assistentenrouten verweigert.',
   aiModelPolicyHostManaged:
-    'Ihr Betrieb verwaltet die Assistenten-Einstellungen. Die verwendeten Modelle sehen Sie unten.',
+    'Dein Betrieb verwaltet die Assistenten-Einstellungen. Die verwendeten Modelle siehst du unten.',
   aiModelPolicyUnavailable: 'Assistentenrouten sind nicht verfügbar.',
   aiModelPolicySaving: 'Assistentenrouten werden gespeichert …',
   aiModelPolicySaved: 'Assistentenrouten gespeichert.',
   aiModelPolicyStale:
-    'Die Einstellungen wurden inzwischen geändert. Aktualisieren Sie, bevor Sie sie erneut ändern.',
+    'Die Einstellungen wurden inzwischen geändert. Aktualisiere, bevor du sie erneut änderst.',
   aiModelPolicyWriteDenied: 'Speichern der Assistentenrouten verweigert.',
   aiModelPolicyRejected:
-    'Die Änderung wurde nicht angenommen. Aktualisieren Sie und wählen Sie erneut.',
+    'Die Änderung wurde nicht angenommen. Aktualisiere und wähle erneut.',
   aiModelPolicyUnconfirmed:
-    'Das Speichern wurde nicht bestätigt. Aktualisieren Sie, um zu sehen, was gespeichert ist.',
+    'Das Speichern wurde nicht bestätigt. Aktualisiere, um zu sehen, was gespeichert ist.',
   aiModelsFileNotConfigured: 'Keine Konfigurationsdatei für den Arbeitsbereich',
   aiModelsFileUnchanged: 'Datei entspricht der geladenen Konfiguration',
   aiModelsRestartRequired: 'Datei geändert · Neustart erforderlich',
@@ -191,10 +191,10 @@ export const aiModelsDe: typeof aiModelsEn = {
   aiModelsProbeLoading: 'Verbindung wird getestet…',
   aiModelsProbeResponded: 'Die Verbindung funktioniert.',
   aiModelsProbeUnavailable: 'Die Verbindung kann gerade nicht getestet werden.',
-  aiModelsProbeDenied: 'Sie dürfen die Verbindung nicht testen.',
+  aiModelsProbeDenied: 'Du darfst die Verbindung nicht testen.',
   aiModelsProbeIneligible:
-    'Dieses Modell kann nicht mehr verwendet werden. Prüfen Sie den Modellstatus erneut.',
-  aiModelsProbeBusy: 'Ein Test läuft. Versuchen Sie es gleich noch einmal.',
+    'Dieses Modell kann nicht mehr verwendet werden. Prüfe den Modellstatus erneut.',
+  aiModelsProbeBusy: 'Ein Test läuft. Versuch es gleich noch einmal.',
   aiModelsProbeTimeout: 'Die Verbindung hat nicht rechtzeitig geantwortet.',
   aiModelsProbeRejected: 'Die Testantwort wurde nicht angenommen.',
   aiModelsInvalidLimits: 'die Modellgrenzen sind ungültig',

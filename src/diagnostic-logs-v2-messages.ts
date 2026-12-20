@@ -68,9 +68,9 @@ export const logsV2De: Record<keyof typeof logsV2En, string> = {
   logsV2Earlier: 'Frühere Ereignisse',
   logsV2Newer: 'Neuere Ereignisse',
   logsV2Loading: 'Dienstereignisse werden gelesen…',
-  logsV2Invalid: 'Wählen Sie einen Dienst.',
+  logsV2Invalid: 'Wähle einen Dienst.',
   logsV2Denied:
-    'Ihr Konto darf keine Dienstereignisse lesen. Bitten Sie eine Administratorin oder einen Administrator um Zugriff.',
+    'Dein Konto darf keine Dienstereignisse lesen. Bitte eine Administratorin oder einen Administrator um Zugriff.',
   logsV2UnknownService:
     'Dieser Dienst ist nicht im konfigurierten Dienstkatalog.',
   logsV2CursorGone:
@@ -81,7 +81,7 @@ export const logsV2De: Record<keyof typeof logsV2En, string> = {
     'Der Ereignisbericht konnte nicht geprüft werden und wird nicht angezeigt.',
   logsV2Unavailable: 'Die Dienstereignisse konnten nicht gelesen werden.',
   logsV2Expired:
-    'Der Bericht ist abgelaufen; seine Ereignisse werden nicht mehr angezeigt. Lesen Sie sie erneut.',
+    'Der Bericht ist abgelaufen; seine Ereignisse werden nicht mehr angezeigt. Lies sie erneut.',
   logsV2StateAvailable: 'Ereignisse verfügbar.',
   logsV2StatePending: 'Der Beobachter hat diesen Dienst noch nicht gemeldet.',
   logsV2StateAbsent:

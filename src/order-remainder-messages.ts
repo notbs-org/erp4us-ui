@@ -34,7 +34,7 @@ export const orderRemainderEn = {
 export const orderRemainderDe: typeof orderRemainderEn = {
   remainderCancel: 'Rest stornieren',
   remainderHelp:
-    'Der Kunde behält, was geliefert wurde. Jede Position sinkt auf die gelieferte Menge, außer Sie geben eine andere Menge an. Reservierte Stücke gehen an die nächsten wartenden Aufträge.',
+    'Der Kunde behält, was geliefert wurde. Jede Position sinkt auf die gelieferte Menge, außer du gibst eine andere Menge an. Reservierte Stücke gehen an die nächsten wartenden Aufträge.',
   remainderNothingShipped:
     'Von diesem Auftrag wurde noch nichts geliefert. Bitte mit „Auftrag stornieren“ den ganzen Auftrag stornieren.',
   remainderLine: 'Position',
@@ -51,11 +51,11 @@ export const orderRemainderDe: typeof orderRemainderEn = {
   remainderNothing:
     'Bitte mindestens eine Position verringern, um einen Teil des Rests zu stornieren.',
   remainderRefused:
-    'Sales hat den Rest nicht storniert: Es ist nichts mehr offen, eine Position läge unter der gelieferten Menge oder der ganze Auftrag würde entfallen. Bitte den Auftrag neu lesen.',
+    'Der Rest wurde nicht storniert: Es ist nichts mehr offen, eine Position läge unter der gelieferten Menge oder der ganze Auftrag würde entfallen. Bitte den Auftrag neu lesen.',
   remainderReductions: 'Reduzierungen',
   remainderReducedAt: 'Datum',
   remainderReducedBy: 'Von',
-  remainderYou: 'Ihnen',
+  remainderYou: 'dir',
   remainderRemovedLine: 'Entfernte Position',
   remainderRemovedNamed: '{name} (entfernt)',
   remainderReduced: 'Reduziert',

@@ -316,18 +316,18 @@ export const classificationDe: typeof classificationEn = {
   classCompose: 'Artikelklasse zusammenstellen',
   classComposeNext: 'Nächste Klassenrevision zusammenstellen',
   classComposeIntro:
-    'Verwenden Sie veröffentlichte Definitionen. Die Veröffentlichung legt eine unveränderliche Klassenrevision an. Bestehende Artikelzuordnungen behalten ihre ursprüngliche Revision.',
+    'Verwende veröffentlichte Definitionen. Die Veröffentlichung legt eine unveränderliche Klassenrevision an. Bestehende Artikelzuordnungen behalten ihre ursprüngliche Revision.',
   classSourceRevision: 'Ausgangsrevision öffnen',
   classNoLabelInheritance:
-    'Erfassen Sie Bezeichnungen und Synonyme für diese Revision. Frühere Übersetzungen werden nicht übernommen.',
+    'Erfasse Bezeichnungen und Synonyme für diese Revision. Frühere Übersetzungen werden nicht übernommen.',
   classReadSourceAgain: 'Ausgangsrevision erneut lesen',
   classFindDefinitions: 'Wiederverwendbare Definitionen finden',
   classFindDefinitionsHint:
-    'Geben Sie oben in der Suche einen kanonischen Namen oder ein Synonym ein und fügen Sie dann eine Definition aus den Treffern hinzu.',
+    'Gib oben in der Suche einen kanonischen Namen oder ein Synonym ein und füge dann eine Definition aus den Treffern hinzu.',
   classNoDefinitions:
     'In diesem Bereich wurde keine passende Definition gefunden.',
   classSelectDefinition:
-    'Wählen Sie eine Definition anhand von Bezeichnung und ID aus.',
+    'Wähle eine Definition anhand von Bezeichnung und ID aus.',
   classDuplicateSlot: 'Diese Definition gehört bereits zur Klasse.',
   classSlotLimit:
     'Eine Klassenrevision kann höchstens 16 Attributplätze enthalten.',
@@ -336,24 +336,23 @@ export const classificationDe: typeof classificationEn = {
   classRemoveSlot: 'Attributplatz entfernen',
   classSlots: 'Attributplätze der Klasse',
   classSlotsRequired:
-    'Fügen Sie mindestens eine Definition hinzu, um die Klasse zu prüfen.',
+    'Füge mindestens eine Definition hinzu, um die Klasse zu prüfen.',
   classDetails: 'Klassenname und Übersetzungen',
   classReview: 'Klassenrevision prüfen',
   classReviewHint:
-    'Prüfen Sie vor der Veröffentlichung den Bereich, die UUID, die Revision und alle Attributplätze.',
+    'Prüfe vor der Veröffentlichung den Bereich, die UUID, die Revision und alle Attributplätze.',
   classApply: 'Klassenrevision veröffentlichen',
   classConflict:
-    'Die Stammdatenverwaltung meldet einen Revisionskonflikt. Die vorgeschlagene Revision wurde gezielt gelesen.',
-  classMatching:
-    'Die Stammdatenverwaltung bestätigt die geprüfte Klassenrevision.',
+    'Die Klasse wurde inzwischen geändert. Die vorgeschlagene Revision wurde gezielt gelesen.',
+  classMatching: 'Die geprüfte Klassenrevision ist bestätigt.',
   classDifferent:
-    'Die genaue Revision enthält andere Angaben. Öffnen Sie sie, um die veröffentlichten Angaben zu prüfen.',
+    'Die genaue Revision enthält andere Angaben. Öffne sie, um die veröffentlichten Angaben zu prüfen.',
   classUnknown:
     'Die geprüfte Revision konnte nicht bestätigt werden. Eine erneute Prüfung liest nur diese genaue Revision.',
   classReadDenied:
-    'Die Stammdatenverwaltung hat den Lesezugriff verweigert. Die Veröffentlichung konnte nicht bestätigt werden.',
+    'Der Lesezugriff wurde verweigert. Die Veröffentlichung konnte nicht bestätigt werden.',
   classRejected:
-    'Die Stammdatenverwaltung hat den Entwurf abgelehnt. Prüfen Sie Name, Definitionen, Einschränkungen und Übersetzungen.',
+    'Der Entwurf wurde abgelehnt. Prüfe Name, Definitionen, Einschränkungen und Übersetzungen.',
   classCheckAgain: 'Genaue Klassenrevision erneut prüfen',
   classOpenExact: 'Genaue Klassenrevision öffnen',
   classDraftCleared:
@@ -361,75 +360,74 @@ export const classificationDe: typeof classificationEn = {
   articleClasses: 'Artikelklassen',
   browseArticleClasses: 'Artikelklassen durchsuchen',
   classificationIntro:
-    'Wählen Sie eine veröffentlichte Klasse aus, um ihre genaue Revision und ihre typisierten Attribute anzuzeigen.',
+    'Wähle eine veröffentlichte Klasse aus, um ihre genaue Revision und ihre typisierten Attribute anzuzeigen.',
   classifiedChooseClass:
-    'Wählen Sie eine veröffentlichte Klassenrevision, um ihr aktuell zugeordnete Artikel zu finden.',
+    'Wähle eine veröffentlichte Klassenrevision, um ihr aktuell zugeordnete Artikel zu finden.',
   attributeDefinitions: 'Wiederverwendbare Attributdefinitionen',
   attributeDefinitionsIntro:
-    'Suchen Sie unveränderliche Definitionen, die veröffentlichte Klassen wiederverwenden können.',
+    'Suche unveränderliche Definitionen, die veröffentlichte Klassen wiederverwenden können.',
   attributeCreate: 'Wiederverwendbares Attribut anlegen',
   attributeCreateIntro:
-    'Legen Sie ein Artikelnennattribut an, das Klassen wiederverwenden können. Prüfen Sie die genaue Definition, bevor Sie sie im gewählten Mandanten und in der gewählten Organisation übernehmen.',
+    'Lege ein Artikelnennattribut an, das Klassen wiederverwenden können. Prüfe die genaue Definition, bevor du sie im gewählten Mandanten und in der gewählten Organisation übernimmst.',
   attributeCreateSignIn:
-    'Melden Sie sich über den Arbeitsbereichszugang an, um eine Attributdefinition anzulegen.',
+    'Melde dich über den Arbeitsbereichszugang an, um eine Attributdefinition anzulegen.',
   attributeDefineRequired:
     'Im gewählten Bereich fehlt die Berechtigung, Klassifikationsattribute zu definieren.',
   attributeCanonicalName: 'Kanonischer Name',
   attributeLocaleView:
-    'Bezeichnung und Synonyme werden in der aktuellen Arbeitsbereichssprache angezeigt. Wechseln Sie die Sprache, um die andere Sprachfassung zu sehen.',
+    'Bezeichnung und Synonyme werden in der aktuellen Arbeitsbereichssprache angezeigt. Wechsle die Sprache, um die andere Sprachfassung zu sehen.',
   attributeLabel: 'Bezeichnung (optional)',
   attributeSynonyms: 'Synonyme',
   attributeGerman: 'Deutsch (DE)',
   attributeEnglish: 'Englisch (EN)',
   attributeUnitHint:
-    'Geben Sie den exakten Code einer bereits in diesem Bereich registrierten Einheit ein, zum Beispiel KG. Die Stammdaten prüfen die Registrierung beim Übernehmen.',
+    'Gib den exakten Code einer bereits in diesem Bereich registrierten Einheit ein, zum Beispiel KG. Die Stammdaten prüfen die Registrierung beim Übernehmen.',
   attributeRangeOptional: 'Inklusive Grenzen (optional)',
   attributeRangeMin: 'Untergrenze',
   attributeRangeMax: 'Obergrenze',
   attributeBothBounds:
-    'Geben Sie beide Grenzen ein oder lassen Sie beide Felder leer, wenn keine Grenzen gelten sollen.',
+    'Gib beide Grenzen ein oder lass beide Felder leer, wenn keine Grenzen gelten sollen.',
   attributeIntegerBoundsHint:
-    'Verwenden Sie ganze Zahlen von −2147483648 bis 2147483647.',
+    'Verwende ganze Zahlen von −2147483648 bis 2147483647.',
   attributeDecimalBoundsHint:
-    'Verwenden Sie nichtnegative Werte in der Einheit der Definition, mit bis zu 18 Vorkommastellen und 6 Nachkommastellen, ohne Tausendertrennzeichen.',
+    'Verwende nichtnegative Werte in der Einheit der Definition, mit bis zu 18 Vorkommastellen und 6 Nachkommastellen, ohne Tausendertrennzeichen.',
   attributeInvertedRange:
-    'Die Stammdaten haben die Definition abgelehnt: Die Untergrenze darf nicht größer als die Obergrenze sein.',
+    'Die Definition wurde abgelehnt: Die Untergrenze darf nicht größer als die Obergrenze sein.',
   attributeUnregisteredUnit:
-    'Die Stammdaten haben die Definition abgelehnt: Die Einheit ist in diesem Bereich nicht registriert.',
-  attributeChoicesHint:
-    'Geben Sie 1–16 unterschiedliche Werte ein, einen pro Zeile.',
+    'Die Definition wurde abgelehnt: Die Einheit ist in diesem Bereich nicht registriert.',
+  attributeChoicesHint: 'Gib 1–16 unterschiedliche Werte ein, einen pro Zeile.',
   attributeSynonymsHint:
-    'Optional: bis zu vier unterschiedliche Synonyme, eines pro Zeile. Wenn Sie Synonyme eingeben, ist eine Bezeichnung erforderlich.',
+    'Optional: bis zu vier unterschiedliche Synonyme, eines pro Zeile. Wenn du Synonyme eingibst, ist eine Bezeichnung erforderlich.',
   attributeInvalidUnit:
-    'Verwenden Sie 1–16 Zeichen: zuerst A–Z, danach A–Z, Ziffern oder Bindestriche.',
+    'Verwende 1–16 Zeichen: zuerst A–Z, danach A–Z, Ziffern oder Bindestriche.',
   attributeInvalidChoices:
-    'Geben Sie 1–16 unterschiedliche, nicht leere Werte mit 1–120 Zeichen pro Zeile ohne Steuerzeichen ein.',
+    'Gib 1–16 unterschiedliche, nicht leere Werte mit 1–120 Zeichen pro Zeile ohne Steuerzeichen ein.',
   attributeInvalidLabel:
-    'Geben Sie eine nicht leere Bezeichnung mit 1–120 Zeichen ohne Steuerzeichen ein.',
+    'Gib eine nicht leere Bezeichnung mit 1–120 Zeichen ohne Steuerzeichen ein.',
   attributeInvalidSynonyms:
-    'Geben Sie bis zu vier unterschiedliche, nicht leere Synonyme an, die von der Bezeichnung abweichen: 1–120 Zeichen pro Zeile ohne Steuerzeichen.',
+    'Gib bis zu vier unterschiedliche, nicht leere Synonyme an, die von der Bezeichnung abweichen: 1–120 Zeichen pro Zeile ohne Steuerzeichen.',
   attributeReview: 'Definition prüfen',
   attributeReviewTitle: 'Geprüfte Attributdefinition',
   attributeReviewHint:
-    'Beim Übernehmen wird unter dieser ID eine unveränderliche Definition angelegt. Für eine spätere Änderung legen Sie eine neue Definition an.',
+    'Beim Übernehmen wird unter dieser ID eine unveränderliche Definition angelegt. Für eine spätere Änderung legst du eine neue Definition an.',
   attributePayload: 'Exakter JSON-Anfrageinhalt',
   attributeApply: 'Definition übernehmen',
   attributeCheck: 'Genaue Definition erneut prüfen',
   attributeMatching:
     'Die Stammdaten bestätigen die geprüfte Definition und ihre lokalisierten Werte.',
   attributeDifferent:
-    'Unter dieser ID sind eine andere unveränderliche Definition oder andere lokalisierte Werte gespeichert. Öffnen Sie die gespeicherte Definition zur Prüfung.',
+    'Unter dieser ID sind eine andere unveränderliche Definition oder andere lokalisierte Werte gespeichert. Öffne die gespeicherte Definition zur Prüfung.',
   attributeUnknown:
     'Das Ergebnis ist unbekannt. Die genaue Definition und ihre lokalisierten Werte konnten nicht bestätigt werden. Erneutes Prüfen liest nur.',
   attributeReadDenied:
-    'Die Stammdaten haben den Kontrollabruf verweigert. Das Ergebnis ist unbekannt. Es wurde kein weiterer Schreibvorgang gesendet.',
+    'Der Kontrollabruf wurde verweigert. Das Ergebnis ist unbekannt. Es wurde kein weiterer Schreibvorgang gesendet.',
   attributeRejected:
-    'Die Stammdaten haben die Definition abgelehnt. Prüfen Sie die Werte. Bei exakten Dezimalzahlen muss die Einheit in diesem Bereich registriert sein.',
+    'Die Definition wurde abgelehnt. Prüfe die Werte. Bei exakten Dezimalzahlen muss die Einheit in diesem Bereich registriert sein.',
   attributeOpenExact: 'Genaue Attributdefinition öffnen',
   attributeAnother: 'Weiteres Attribut anlegen',
   classificationDefinition: 'Unveränderliche Attributdefinition',
   classificationDefinitionIntro:
-    'Prüfen Sie den Werttyp und die zulässigen Werte dieser Definition.',
+    'Prüfe den Werttyp und die zulässigen Werte dieser Definition.',
   classificationAttributeLoaded: 'Attributdefinition geladen.',
   classificationRevision: 'Veröffentlichte Klassenrevision',
   classificationRevisionIntro:
@@ -438,22 +436,22 @@ export const classificationDe: typeof classificationEn = {
   classificationAttributeId: 'Attribut-ID',
   classificationTermApplied: 'Gesucht nach:',
   classificationSearchPrompt:
-    'Geben Sie einen exakten Begriff ein, um Treffer in diesem Bereich zu finden.',
+    'Gib einen exakten Begriff ein, um Treffer in diesem Bereich zu finden.',
   classificationNoTerm:
     'Für diesen exakten Begriff gibt es in diesem Bereich keine Treffer.',
   classificationUnique:
-    'Ein exakter Treffer. Öffnen Sie ihn, um die gespeicherte Revision zu prüfen.',
+    'Ein exakter Treffer. Öffne ihn, um die gespeicherte Revision zu prüfen.',
   classificationAmbiguous:
-    'Der Begriff ist mehrdeutig. Zwei Treffer werden angezeigt; weitere sind möglich. Prüfen Sie IDs und Revisionen, bevor Sie einen Treffer öffnen.',
+    'Der Begriff ist mehrdeutig. Zwei Treffer werden angezeigt; weitere sind möglich. Prüfe IDs und Revisionen, bevor du einen Treffer öffnest.',
   classificationDiscoveryUnavailable:
-    'Die exakte Begriffssuche ist bei den Stammdaten nicht verfügbar. Kanonische Namen können Sie separat durchsuchen.',
+    'Die exakte Begriffssuche ist bei den Stammdaten nicht verfügbar. Kanonische Namen kannst du separat durchsuchen.',
   classificationLocalizedUnavailable:
     'Für diesen Datensatz ist der lokalisierte Abruf nicht verfügbar.',
   classificationCanonicalView: 'Kanonische Namen aus den Stammdaten.',
   classificationReadCanonical: 'Diesen Datensatz mit kanonischen Namen abrufen',
   classificationReadLocalized:
     'Diesen Datensatz mit lokalisierten Bezeichnungen abrufen',
-  classificationInvalidName: 'Geben Sie 1–120 Zeichen ohne Steuerzeichen ein.',
+  classificationInvalidName: 'Gib 1–120 Zeichen ohne Steuerzeichen ein.',
   classificationEmpty:
     'Für diese Seite und diesen Filter gibt es keine Einträge.',
   classificationPageLoaded: 'Seite geladen.',
@@ -472,7 +470,7 @@ export const classificationDe: typeof classificationEn = {
   classificationGrantRequired:
     'Im gewählten Bereich fehlt die Leseberechtigung für Klassifikationsdaten.',
   classificationSignIn:
-    'Melden Sie sich über den Arbeitsbereichszugang an, um Klassifikationen anzuzeigen.',
+    'Melde dich über den Arbeitsbereichszugang an, um Klassifikationen anzuzeigen.',
   classificationInvalidLink:
     'Dieser Link bezeichnet keinen exakten Klassifikationsdatensatz mit verifiziertem Bereich.',
   classificationAuthoringInvalidLink:
@@ -493,9 +491,9 @@ export const classificationDe: typeof classificationEn = {
   classificationChoiceIds: 'Zulässige Auswahl-IDs',
   classificationMaxSelections: 'Maximale Anzahl ausgewählter Werte',
   attributeChoiceIdsHint:
-    'Geben Sie 1–16 unterschiedliche IDs ein, eine pro Zeile. Beginnen Sie mit einem ASCII-Kleinbuchstaben und verwenden Sie danach nur ASCII-Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche (insgesamt bis zu 32 Zeichen). IDs bleiben in allen Sprachen gleich.',
+    'Gib 1–16 unterschiedliche IDs ein, eine pro Zeile. Beginne mit einem ASCII-Kleinbuchstaben und verwende danach nur ASCII-Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche (insgesamt bis zu 32 Zeichen). IDs bleiben in allen Sprachen gleich.',
   attributeMaxSelectionsHint:
-    'Geben Sie eine ganze Zahl von 1 bis 8 ein, höchstens so viele wie zulässige IDs.',
+    'Gib eine ganze Zahl von 1 bis 8 ein, höchstens so viele wie zulässige IDs.',
   classificationTrue: 'Ja',
   classificationFalse: 'Nein',
   classificationUnit: 'Einheit',
@@ -503,7 +501,7 @@ export const classificationDe: typeof classificationEn = {
   classificationChoices: 'Zulässige Werte',
   findArticlesByClassification: 'Artikel nach Klassifikation finden',
   classifiedIntro:
-    'Zeigen Sie Artikel an, die aktuell genau dieser Klassenrevision zugeordnet sind, oder filtern Sie nach bis zu vier exakten Werten für verschiedene Attribute. Unbekannte Werte erfüllen keinen exakten Filter. Jede Seite wird unabhängig abgerufen.',
+    'Zeige Artikel an, die aktuell genau dieser Klassenrevision zugeordnet sind, oder filtere nach bis zu vier exakten Werten für verschiedene Attribute. Unbekannte Werte erfüllen keinen exakten Filter. Jede Seite wird unabhängig abgerufen.',
   classifiedFilter: 'Filter',
   classifiedAttribute: 'Attributfilter',
   classifiedNoFilter: 'Alle Artikel dieser Revision',
@@ -515,7 +513,7 @@ export const classificationDe: typeof classificationEn = {
   classifiedContains: 'enthält',
   classifiedChooseValue: 'Wert auswählen',
   classifiedHint:
-    'Beachten Sie Groß- und Kleinschreibung und Leerzeichen, zum Beispiel M8 für eine Gewindebezeichnung.',
+    'Beachte Groß- und Kleinschreibung und Leerzeichen, zum Beispiel M8 für eine Gewindebezeichnung.',
   classifiedApply: 'Filter anwenden',
   classifiedTextApplied: 'Text aus der Suche:',
   classifiedAdd: 'Filter hinzufügen',
@@ -534,9 +532,9 @@ export const classificationDe: typeof classificationEn = {
     'Auswahl-IDs lassen sich nur ohne Textsuche filtern. Lösche den Suchtext oder wähle ein anderes Attribut.',
   classifiedTextUnsupported:
     'Dieser Dienst bietet keine Textsuche mit diesen Filtern. Lösche den Suchtext, um nur nach Klassifikation zu filtern.',
-  classifiedDuplicate: 'Wählen Sie für jeden Filter ein anderes Attribut.',
+  classifiedDuplicate: 'Wähle für jeden Filter ein anderes Attribut.',
   classifiedInvalidValue:
-    'Geben Sie einen gültigen exakten Wert für dieses Attribut ein oder wählen Sie ihn aus.',
+    'Gib einen gültigen exakten Wert für dieses Attribut ein oder wähle ihn aus.',
   classifiedGrantRequired:
     'Für die Artikelsuche nach Klassifikation ist in diesem Bereich auch die Leseberechtigung für Artikel erforderlich.',
   classifiedPageLoaded: 'Artikelkatalogseite geladen.',
@@ -548,7 +546,7 @@ export const classificationDe: typeof classificationEn = {
   classifiedUnsupported:
     'Die Stammdaten unterstützen die angeforderten Filter für den Artikelkatalog nicht.',
   classifiedIncompatible:
-    'Die Stammdaten haben das Attribut oder den Wert für diese Klassenrevision abgelehnt. Wählen Sie einen anderen Filter.',
+    'Das Attribut oder der Wert für diese Klassenrevision wurde abgelehnt. Wähle einen anderen Filter.',
   classifiedRetry: 'Artikelkatalog erneut abrufen',
   classifiedFacets: 'Merkmalszählung',
   classifiedFacetsIntro:
@@ -569,7 +567,7 @@ export const classificationDe: typeof classificationEn = {
   assignmentTitle: 'Nennwerte der Klassifikation',
   assignmentGoal: 'Artikelklassifikation zuordnen',
   assignmentFindArticle:
-    'Suchen Sie in der Arbeitsbereichssuche nach Artikelnummer oder genauem Namen. Öffnen Sie dann die Artikeldetails, um Nennwerte zuzuordnen.',
+    'Suche in der Arbeitsbereichssuche nach Artikelnummer oder genauem Namen. Öffne dann die Artikeldetails, um Nennwerte zuzuordnen.',
   assignmentNone: 'Diesem Artikel wurde keine Klassifikation zugeordnet.',
   assignmentRevisionMissing: 'Diese Zuordnungsrevision wurde nicht gefunden.',
   assignmentInvalidLink:
@@ -580,11 +578,11 @@ export const classificationDe: typeof classificationEn = {
   assignmentKnownNone: 'Nachweislich keine Auswahl',
   assignmentRecordSelection: 'Bekannte Auswahl erfassen',
   assignmentMultiSelectHint:
-    'Ohne Häkchen bleibt der Wert unbekannt. Setzen Sie das Häkchen ohne eine ID auszuwählen, um nachweislich keine Auswahl zu erfassen.',
+    'Ohne Häkchen bleibt der Wert unbekannt. Setze das Häkchen ohne eine ID auszuwählen, um nachweislich keine Auswahl zu erfassen.',
   assignmentSelectionRequired:
-    'Erfassen Sie eine bekannte Auswahl für dieses Pflichtattribut. Eine ausdrücklich leere Auswahl ist zulässig.',
+    'Erfasse eine bekannte Auswahl für dieses Pflichtattribut. Eine ausdrücklich leere Auswahl ist zulässig.',
   assignmentSelectionLimit:
-    'Wählen Sie höchstens so viele IDs aus, wie für dieses Attribut zulässig sind.',
+    'Wähle höchstens so viele IDs aus, wie für dieses Attribut zulässig sind.',
   assignmentStart: 'Nennwerte bearbeiten',
   assignmentChooseClass: 'Veröffentlichte Klassenrevision auswählen',
   assignmentUseClass: 'Klassenrevision verwenden',
@@ -593,10 +591,10 @@ export const classificationDe: typeof classificationEn = {
   assignmentNoClasses:
     'Auf dieser Seite gibt es keine passenden Klassenrevisionen.',
   assignmentInputHint:
-    'Lassen Sie optionale Felder bei unbekannten Werten unbelegt. Null und Nein sind bekannte Werte.',
+    'Lass optionale Felder bei unbekannten Werten unbelegt. Null und Nein sind bekannte Werte.',
   assignmentDecimalHint:
-    'Verwenden Sie bis zu 18 Vorkomma- und 6 Nachkommastellen ohne Gruppierung.',
-  assignmentInvalid: 'Geben Sie einen gültigen Wert für dieses Attribut ein.',
+    'Verwende bis zu 18 Vorkomma- und 6 Nachkommastellen ohne Gruppierung.',
+  assignmentInvalid: 'Gib einen gültigen Wert für dieses Attribut ein.',
   assignmentTooLarge:
     'Diese Werte überschreiten die zulässige Anfragegröße der Stammdaten.',
   assignmentReview: 'Zuordnung prüfen',
@@ -605,11 +603,11 @@ export const classificationDe: typeof classificationEn = {
   assignmentApply: 'Zuordnung übernehmen',
   assignmentBack: 'Zurück zur Bearbeitung',
   assignmentDiscard: 'Bearbeitung verwerfen',
-  assignmentSaved: 'Die Stammdaten haben die Zuordnung gespeichert.',
+  assignmentSaved: 'Die Zuordnung wurde gespeichert.',
   assignmentMatching:
     'Die Stammdaten enthalten die geprüften Werte in der genauen Revision.',
   assignmentDifferent:
-    'Die genaue Revision enthält andere Werte. Rufen Sie die aktuelle Zuordnung vor einer weiteren Änderung ab.',
+    'Die genaue Revision enthält andere Werte. Rufe die aktuelle Zuordnung vor einer weiteren Änderung ab.',
   assignmentUnconfirmed:
     'Die genaue Revision konnte nicht bestätigt werden. Es wurde kein weiterer Schreibvorgang gesendet.',
   assignmentConflictUnconfirmed:
@@ -617,9 +615,9 @@ export const classificationDe: typeof classificationEn = {
   assignmentCheck: 'Genaue Revision erneut prüfen',
   assignmentReload: 'Aktuelle Zuordnung abrufen',
   assignmentRejected:
-    'Die Stammdaten haben die Zuordnung abgelehnt. Prüfen Sie Klasse und Werte vor dem erneuten Übernehmen.',
+    'Die Zuordnung wurde abgelehnt. Prüfe Klasse und Werte vor dem erneuten Übernehmen.',
   assignmentOutsideBounds:
-    'Die Stammdaten haben die Zuordnung abgelehnt: Ein Nennwert liegt außerhalb der Grenzen der Definition.',
+    'Die Zuordnung wurde abgelehnt: Ein Nennwert liegt außerhalb der Grenzen der Definition.',
   assignmentLimit:
     'Die aktuelle Zuordnung hat bereits die höchste Revisionsnummer.',
 };

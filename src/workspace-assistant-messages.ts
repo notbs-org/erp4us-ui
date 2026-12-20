@@ -102,7 +102,7 @@ export const workspaceAssistantDe: Record<
 > = {
   assistantSources: 'Quellen',
   handbookCheckRelease:
-    'Das Handbuch ließ sich dieser Installation nicht eindeutig zuordnen. Prüfen Sie das Release in der Fußzeile und abweichende Dienstversionen.',
+    'Das Handbuch ließ sich dieser Installation nicht eindeutig zuordnen. Prüfe das Release in der Fußzeile und abweichende Dienstversionen.',
   handbookChoose: 'Handbuchversion wählen',
   assistantDocuments: 'Dokumente',
   assistantDocumentUntitled: 'Dokument',
@@ -113,7 +113,7 @@ export const workspaceAssistantDe: Record<
   assistantDocumentOpen: 'Datei öffnen',
   assistantDocumentDetails: 'Dokumentdetails',
   assistantDocumentOpening: 'Datei wird geöffnet …',
-  assistantDocumentDenied: 'Sie dürfen dieses Dokument nicht öffnen.',
+  assistantDocumentDenied: 'Du darfst dieses Dokument nicht öffnen.',
   assistantDocumentFailed:
     'Die Datei konnte nicht geöffnet werden. Erneut versuchen oder die Dokumentdetails öffnen.',
   assistantDocumentsIncomplete:
@@ -143,7 +143,7 @@ export const workspaceAssistantDe: Record<
   assistantPieces: 'Stück',
   assistantProposalShipment: 'Vorbereitet: Lieferung',
   assistantProposalImport: 'Vorbereitet: Import',
-  assistantProposalNotSaved: 'Gespeichert wird erst, wenn Sie bestätigen.',
+  assistantProposalNotSaved: 'Gespeichert wird erst, wenn du bestätigst.',
   assistantProposalValidUntil: 'Bestätigen ist möglich bis',
   assistantProposalConfirm: 'Bestätigen',
   assistantProposalConfirming: 'Wird bestätigt …',
@@ -188,7 +188,7 @@ export const workspaceAssistantDe: Record<
   assistantFactUnitPrice: 'Stückpreis',
   assistantFactNet: 'Netto',
   assistantCandidates:
-    'Mehrere Datensätze passen. Wählen Sie einen, um neu zu fragen:',
+    'Mehrere Datensätze passen. Wähle einen, um neu zu fragen:',
   assistantCandidatePartner: 'Partner',
   assistantCandidateArticle: 'Artikel',
   assistantCustomerInvoice: 'Ausgangsrechnung',

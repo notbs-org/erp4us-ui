@@ -50,15 +50,15 @@ export const releaseUpdateEn = {
 export const releaseUpdateDe: Record<keyof typeof releaseUpdateEn, string> = {
   maintenanceTitle: 'Manuelle Wartung',
   maintenanceHelp:
-    'Pausieren Sie die Arbeit für eine Wiederherstellung oder Datenmigration. Bei Release-Updates beginnt und endet die Wartung automatisch.',
+    'Pausiere die Arbeit für eine Wiederherstellung oder Datenmigration. Bei Release-Updates beginnt und endet die Wartung automatisch.',
   maintenanceReason: 'Grund (für alle sichtbar)',
   maintenanceStart: 'Wartung starten',
   maintenanceEnd: 'Wartung beenden',
   maintenanceActive: 'Wartung läuft:',
   maintenanceKeepInput:
-    'Lassen Sie diesen Tab geöffnet, damit Ihre Eingaben erhalten bleiben.',
+    'Lass diesen Tab geöffnet, damit deine Eingaben erhalten bleiben.',
   maintenanceCheck:
-    'Die Änderung konnte nicht bestätigt werden. Prüfen Sie vor einem erneuten Versuch den aktuellen Stand.',
+    'Die Änderung konnte nicht bestätigt werden. Prüfe vor einem erneuten Versuch den aktuellen Stand.',
   maintenanceStarted: 'Wartung gestartet.',
   maintenanceEnded: 'Zugriff wieder freigegeben.',
   relTitle: 'Release-Update',
@@ -68,7 +68,7 @@ export const releaseUpdateDe: Record<keyof typeof releaseUpdateEn, string> = {
   relWhatsNew: 'Neuerungen',
   relUpdate: 'Auf Release {release} aktualisieren',
   relHelp:
-    'Prüfen Sie zuerst, was sich ändert. Vor Ihrer Bestätigung ändert sich nichts. Der Host-Agent legt eine Sicherung an, aktualisiert alle Dienste und prüft, dass sie bereit melden.',
+    'Prüfe zuerst, was sich ändert. Vor deiner Bestätigung ändert sich nichts. Der Host-Agent legt eine Sicherung an, aktualisiert alle Dienste und prüft, dass sie bereit melden.',
   relChecking: 'Prüfe, was das Update ändert …',
   relPlan: 'Das Update von {from} auf {to} ändert:',
   relImages: 'Dienste mit neuer Version: {images}',
@@ -87,9 +87,9 @@ export const releaseUpdateDe: Record<keyof typeof releaseUpdateEn, string> = {
   relOutcomeRolledBack:
     'Das Update hat nicht funktioniert, daher hat der Host-Agent die Installation auf das vorherige Release zurückgesetzt. Die Sicherung bleibt auf dem Server.',
   relOutcomeRecovery:
-    'Das Update wurde abgebrochen und die Installation konnte nicht vollständig zurückgesetzt werden. Folgen Sie den Wiederherstellungsschritten in der Betriebsanleitung; die Sicherung bleibt auf dem Server.',
+    'Das Update wurde abgebrochen und die Installation konnte nicht vollständig zurückgesetzt werden. Folge den Wiederherstellungsschritten in der Betriebsanleitung; die Sicherung bleibt auf dem Server.',
   relOutcomeSpace:
-    'Auf dem Server ist nicht genug freier Speicherplatz für das Update. Schaffen Sie Platz und prüfen Sie erneut.',
+    'Auf dem Server ist nicht genug freier Speicherplatz für das Update. Schaffe Platz und prüfe erneut.',
   relHostAgent:
     'Der Host-Agent antwortet nicht. Für Updates von hier muss nabsctl agent als systemd-Dienst auf dem Server laufen.',
   relHistory: 'Release-Updates',

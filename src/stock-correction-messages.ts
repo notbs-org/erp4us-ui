@@ -85,7 +85,7 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockGroup: 'Bestand',
   stockImportTitle: 'Bestand importieren',
   stockImportIntro:
-    'Anfangsbestand oder gezählter Bestand aus einer Tabelle. Gebucht wird erst, wenn Sie buchen.',
+    'Anfangsbestand oder gezählter Bestand aus einer Tabelle. Gebucht wird erst, wenn du buchst.',
   stockImportHint:
     'Eine Zeile pro Artikelnummer mit den gezählten Stück. Ohne Grund werden neue Artikel als „Anfangsbestand“ gebucht, andere als „Inventur“.',
   stockImportDropHint:
@@ -95,7 +95,7 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockImportKind: 'Bestand',
   stockImportTemplate: 'Inventur',
   stockImportDenied:
-    'Sie können in dieser Firma und Organisation keinen Bestand buchen.',
+    'Du kannst in dieser Firma und Organisation keinen Bestand buchen.',
   stockImportApply: '{count} Zeilen buchen',
   stockImportNothing:
     'Nichts zu buchen: Jede Zeile ist unverändert oder fehlerhaft.',
@@ -107,7 +107,7 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockWithdrawals:
     'Diese Aufträge geben reservierte Stück zurück und warten wieder',
   stockAllocations: 'Diese Aufträge bekommen Stück',
-  stockOrderHidden: 'Ein Kundenauftrag, den Sie nicht öffnen können',
+  stockOrderHidden: 'Ein Kundenauftrag, den du nicht öffnen kannst',
   stockDelivery: 'Lieferung {date}',
   stockNoWarehouse:
     'Diese Firma hat noch kein Lager. Bitte zuerst eines einrichten.',
@@ -123,7 +123,7 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
     'Der Bestand hat sich seit der Prüfung geändert. Bitte die Datei erneut prüfen.',
   stockCorrectionTitle: 'Bestand korrigieren',
   stockCorrectionIntro:
-    'Buchen Sie, was Sie gezählt haben. Vorher sehen Sie, was sich ändert und welche Aufträge betroffen sind.',
+    'Buche, was du gezählt hast. Vorher siehst du, was sich ändert und welche Aufträge betroffen sind.',
   stockCorrectionSteps: 'Korrekturschritte',
   stockStepCount: 'Zählen',
   stockStepCheck: 'Prüfen',
@@ -131,8 +131,8 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockPhaseCount: 'Zählung',
   stockPhaseBook: 'Buchung',
   stockCorrectionDenied:
-    'Sie können in dieser Firma und Organisation keinen Bestand lesen.',
-  stockCountHeading: 'Was haben Sie gezählt?',
+    'Du kannst in dieser Firma und Organisation keinen Bestand lesen.',
+  stockCountHeading: 'Was hast du gezählt?',
   stockCountedPieces: 'Gezählte Stück (EA)',
   stockReason: 'Grund',
   stockReasonHint: 'Zum Beispiel: Inventur, beim Transport beschädigt.',
@@ -157,7 +157,7 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockChangedSince:
     'Der Bestand hat sich seit der Prüfung geändert. Bitte erneut prüfen.',
   stockNothingToBook: 'Nichts zu buchen: Die Zählung entspricht dem Bestand.',
-  stockBookDenied: 'Sie können Zählungen prüfen, aber nicht buchen.',
+  stockBookDenied: 'Du kannst Zählungen prüfen, aber nicht buchen.',
   stockBookLost:
     'Die Antwort kam nicht an. Bitte erneut buchen: Die Korrektur wird nicht doppelt gebucht.',
   stockAnother: 'Anderen Artikel korrigieren',

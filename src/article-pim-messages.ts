@@ -74,15 +74,14 @@ export const pimDe = {
   pimAny: 'Beliebig',
   pimReview: 'Änderung prüfen',
   pimConfirm: 'Änderung bestätigen',
-  pimWriteDenied: 'Die Stammdaten haben diese Änderung verweigert.',
+  pimWriteDenied: 'Diese Änderung wurde verweigert.',
   pimWriteConflict:
-    'Die Stammdaten melden einen Konflikt. Prüfen Sie die aktuellen Angaben vor einer weiteren Änderung.',
-  pimWriteRejected:
-    'Die Stammdaten haben die Werte oder den Vorgang abgelehnt.',
+    'Die Stammdaten melden einen Konflikt. Prüfe die aktuellen Angaben vor einer weiteren Änderung.',
+  pimWriteRejected: 'Die Werte oder der Vorgang wurden abgelehnt.',
   pimWriteUnavailable:
     'Diese Änderung ist für diesen Artikel beim zuständigen Dienst nicht verfügbar.',
   pimWriteUnconfirmed:
-    'Die Änderung konnte nicht bestätigt werden. Prüfen Sie die aktuellen Angaben vor einer weiteren Änderung.',
+    'Die Änderung konnte nicht bestätigt werden. Prüfe die aktuellen Angaben vor einer weiteren Änderung.',
   pimWriteSaved: 'Änderung gespeichert und durch die Stammdaten bestätigt.',
   pimEditLifecycle: 'Lebenszyklus ändern',
   pimEditPolicy: 'Unternehmensrichtlinie bearbeiten',
@@ -90,9 +89,9 @@ export const pimDe = {
   pimReferences: 'Normreferenzen (eine pro Zeile)',
   pimLifecycleHint:
     'Beim Verlassen von Aktiv entfällt die Bevorzugung. Obsolet ist endgültig. Bestehende Belege bleiben unverändert.',
-  pimInvalid: 'Prüfen Sie die Werte und füllen Sie die Pflichtfelder aus.',
+  pimInvalid: 'Prüfe die Werte und fülle die Pflichtfelder aus.',
   pimMembershipIncompatible:
-    'Setzen Sie Lebenszyklus und Bevorzugung zurück, um nach einer exakten Auswahl-ID zu suchen.',
+    'Setze Lebenszyklus und Bevorzugung zurück, um nach einer exakten Auswahl-ID zu suchen.',
   pimCatalogUnsupported:
     'Diese Stammdaten-Laufzeit unterstützt den kombinierten Katalog nicht.',
   pimGallery: 'Artikelbilder',
@@ -101,7 +100,7 @@ export const pimDe = {
   pimImageDescription: 'Bildbeschreibung',
   pimImageFile: 'Bilddatei, maximal',
   pimImageInvalid:
-    'Wählen Sie ein unterstütztes Bild innerhalb der Größenbegrenzung und geben Sie einen Alternativtext ein.',
+    'Wähle ein unterstütztes Bild innerhalb der Größenbegrenzung und gib einen Alternativtext ein.',
   pimUploadImage: 'Bild hochladen',
   pimDescribeImage: 'Bildbeschreibung bearbeiten',
   pimMakePrimary: 'Als Hauptbild festlegen',
@@ -131,14 +130,14 @@ export const pimDe = {
   pimValidUntil: 'Gültig bis',
   pimReplacementSku: 'Artikelnummer des Ersatzes',
   pimReplacementHint:
-    'Geben Sie die genaue Artikelnummer des Ersatzes oben in der Suche ein.',
+    'Gib die genaue Artikelnummer des Ersatzes oben in der Suche ein.',
   pimReplacementSearched: 'Suche:',
   pimReplacementSkuInvalid:
-    'Geben Sie die exakte Artikelnummer eines anderen Artikels an.',
+    'Gib die exakte Artikelnummer eines anderen Artikels an.',
   pimAddReplacement: 'Ersatz hinzufügen',
   pimEditReplacement: 'Ersatz bearbeiten',
   pimReplacementInvalid:
-    'Geben Sie einen Grund an und prüfen Sie Gültigkeitsdaten und Anwendungsbedingungen.',
+    'Gib einen Grund an und prüfe Gültigkeitsdaten und Anwendungsbedingungen.',
   pimReplacementDenied: 'Der Zugriff auf Artikelersatz wurde verweigert.',
   pimReplacementUnavailable: 'Artikelersatz ist derzeit nicht verfügbar.',
 } satisfies Record<keyof typeof pimEn, string>;

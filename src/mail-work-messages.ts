@@ -205,8 +205,7 @@ export const mailWorkEn = {
 export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mwSection: 'Mail',
   mwSectionEmpty: 'Zu diesem Vorgang gibt es noch keine Mail.',
-  mwUnavailable:
-    'Die Mails konnten nicht geladen werden. Versuchen Sie es erneut.',
+  mwUnavailable: 'Die Mails konnten nicht geladen werden. Versuch es erneut.',
   mwRetry: 'Erneut laden',
   mwThread: 'Gesprächsverlauf',
   mwThreadCount: '{count} Mails',
@@ -222,7 +221,7 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mwAttachmentRemoved: '{name} (beim Löschen der Mail entfernt)',
   mwAttachmentSkipped: '{name} – nicht übernommen: {reason}',
   mwDownloadFailed:
-    'Der Anhang konnte nicht heruntergeladen werden. Versuchen Sie es erneut.',
+    'Der Anhang konnte nicht heruntergeladen werden. Versuch es erneut.',
   mwMatched_thread: 'zugeordnet über Gesprächsverlauf',
   mwMatched_number: 'zugeordnet über Belegnummer',
   mwMatched_sender: 'zugeordnet über Absender',
@@ -250,25 +249,25 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mwDeleted:
     'Gelöscht. Die Mail wurde in den Papierkorb des Postfachs verschoben.',
   mwConflict: 'Die Mail wurde inzwischen geändert und neu geladen.',
-  mwDenied: 'Sie dürfen diese Mail nicht ändern.',
-  mwActionFailed: 'Das hat nicht geklappt. Versuchen Sie es erneut.',
+  mwDenied: 'Du darfst diese Mail nicht ändern.',
+  mwActionFailed: 'Das hat nicht geklappt. Versuch es erneut.',
   mwReplyTitle: 'Antwort an {from}',
   mwReplyHelp:
-    'Die Antwort geht im selben Gesprächsverlauf aus dem Postfach, in dem die Mail ankam. Gesendet wird erst, wenn Sie Antwort senden wählen.',
+    'Die Antwort geht im selben Gesprächsverlauf aus dem Postfach, in dem die Mail ankam. Gesendet wird erst, wenn du Antwort senden wählst.',
   mwReplyTo: 'Empfänger',
   mwReplyNotContact:
-    'Das ist nicht der hinterlegte Kontakt von {partner} ({contact}). Prüfen Sie den Empfänger.',
+    'Das ist nicht der hinterlegte Kontakt von {partner} ({contact}). Prüfe den Empfänger.',
   mwReplySubject: 'Betreff',
   mwReplyText: 'Text',
   mwReplySend: 'Antwort senden',
   mwReplyInvalid:
-    'Geben Sie eine Empfängeradresse, einen Betreff und einen Text ein.',
+    'Gib eine Empfängeradresse, einen Betreff und einen Text ein.',
   mwReplySent: 'Antwort an {to} gesendet.',
   mwReplyFailed: 'Die Antwort konnte nicht gesendet werden: {error}',
   mwReplyUnknown:
-    'Es ist nicht sicher, ob die Antwort gesendet wurde. Prüfen Sie den Gesprächsverlauf, bevor Sie erneut senden.',
+    'Es ist nicht sicher, ob die Antwort gesendet wurde. Prüfe den Gesprächsverlauf, bevor du erneut sendest.',
   mwReplyRefused:
-    'Die Antwort wurde nicht angenommen. Prüfen Sie Empfänger und Text.',
+    'Die Antwort wurde nicht angenommen. Prüfe Empfänger und Text.',
   mwReplyNoMailbox: 'Kein Postfach kann diese Antwort senden.',
   mwDeleteTitle: 'Mail löschen?',
   mwDeleteHelp:
@@ -302,7 +301,7 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mwAgeDay: 'gestern',
   mwAssignTitle: 'Mail zuordnen',
   mwAssignHelp:
-    'Wählen Sie den Vorgang, zu dem die Mail gehört, über seine Nummer, oder den Partner, der sie geschickt hat. Spätere Mails von dieser Adresse gehören dann auch zum Partner.',
+    'Wähle den Vorgang, zu dem die Mail gehört, über seine Nummer, oder den Partner, der sie geschickt hat. Spätere Mails von dieser Adresse gehören dann auch zum Partner.',
   mwAssignNumber: 'Belegnummer',
   mwAssignNumberHint: 'Zum Beispiel SQ-12, SO-7 oder PO-1',
   mwAssignFind: 'Suchen',
@@ -354,11 +353,11 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mbFallbackNone: 'Jeder Zweck hat sein eigenes Postfach.',
   mbCombineTitle: 'Ein Postfach für alles',
   mbCombineHelp:
-    'Mit nur einem Postfach geben Sie ihm alle Zwecke. Mails für Vertrieb, Einkauf, Rechnungen und Service kommen dann alle dort an und gehen von dort aus.',
+    'Mit nur einem Postfach gibst du ihm alle Zwecke. Mails für Vertrieb, Einkauf, Rechnungen und Service kommen dann alle dort an und gehen von dort aus.',
   mbCombine: 'Zu einem Postfach zusammenfassen',
   mbCombined: 'Das Postfach hat jetzt alle Zwecke.',
   mbFileNote:
-    'Diese Postfächer stammen aus der Mail-Datei auf dem Server. Ändern Sie sie dort; hier können Sie sie nur testen.',
+    'Diese Postfächer stammen aus der Mail-Datei auf dem Server. Ändere sie dort; hier kannst du sie nur testen.',
   mbNoKey:
     'Diese Installation kann keine Mail-Passwörter speichern, deshalb lassen sich Postfächer hier nicht ändern.',
   mbEnable: 'Einschalten',
@@ -397,9 +396,9 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mbRefusedSide: '{side}: {error}',
   mbConflict: 'Die Postfächer lassen sich hier nicht ändern: {detail}',
   mbUnavailable:
-    'Die Postfächer konnten nicht geladen werden. Versuchen Sie es erneut.',
+    'Die Postfächer konnten nicht geladen werden. Versuch es erneut.',
   mbInvalid:
-    'Füllen Sie Server, Port, Benutzer und Absenderadresse aus und wählen Sie mindestens einen Zweck.',
+    'Fülle Server, Port, Benutzer und Absenderadresse aus und wähle mindestens einen Zweck.',
   inboxWork: 'Bearbeitung',
   inboxUnassigned: 'nicht zugeordnet',
   inboxAll: 'Alle',

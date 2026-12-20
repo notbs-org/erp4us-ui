@@ -185,11 +185,11 @@ export const quoteEn = {
 
 export const quoteDe: Record<keyof typeof quoteEn, string> = {
   supplierQuoteAssistAmbiguous:
-    'Die Angebotsdaten konnten nicht eindeutig erkannt werden. Präzisieren Sie Menge und Preis oder geben Sie sie manuell ein.',
+    'Die Angebotsdaten konnten nicht eindeutig erkannt werden. Präzisiere Menge und Preis oder gib sie manuell ein.',
   supplierQuoteAssistUnavailable:
-    'Die Modellassistenz für Angebote ist nicht verfügbar. Sie können die Daten manuell eingeben.',
+    'Die Modellassistenz für Angebote ist nicht verfügbar. Du kannst die Daten manuell eingeben.',
   supplierQuoteAssistDisclosure:
-    'Diese Aktion sendet den Zieltext an das konfigurierte Modell. Senden Sie nur die angebotene Menge und den Preis. Wählen Sie die Datensätze und erfassen Sie die Angebotsreferenz im Prüfformular.',
+    'Diese Aktion sendet den Zieltext an das konfigurierte Modell. Sende nur die angebotene Menge und den Preis. Wähle die Datensätze und erfasse die Angebotsreferenz im Prüfformular.',
   supplierQuoteAssistSend: 'Angebotsdaten mit Modellassistenz vorschlagen',
   supplierQuoteAssistExample:
     'Lieferantenangebot prüfen: 2 CASE of 12, EUR .45 per 100 EA',
@@ -198,9 +198,9 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   supplierQuoteAssistMissing: 'Noch zu ergänzen',
   supplierQuoteAssistTransfer: 'Vorgeschlagene Daten in die Prüfung übernehmen',
   supplierQuoteAssistTransferred:
-    'Prüfen und bearbeiten Sie die vorgeschlagenen Daten. Wählen Sie den genauen Artikel und Lieferanten, geben Sie die Angebotsreferenz ein und ergänzen Sie fehlende Einheiten, bevor Sie die Prüfung durch den Einkauf anfordern.',
+    'Prüfe und bearbeite die vorgeschlagenen Daten. Wähle den genauen Artikel und Lieferanten, gib die Angebotsreferenz ein und ergänze fehlende Einheiten, bevor du die Prüfung durch den Einkauf anforderst.',
   supplierQuoteAssistPackConflict:
-    'Die angegebene Packungsgröße stimmt nicht mit der aktuellen Verpackungsregel überein. Prüfen Sie das Originalangebot und die Auswahl von Artikel und Einheit.',
+    'Die angegebene Packungsgröße stimmt nicht mit der aktuellen Verpackungsregel überein. Prüfe das Originalangebot und die Auswahl von Artikel und Einheit.',
   quoteGoal: 'Ein Lieferantenangebot verstehen (synthetisch)',
   quoteTitle: 'Menge und Preisbasis vergleichen',
   quoteIntro:
@@ -324,10 +324,10 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   supplierQuoteStockQuantity: 'Menge in Lagereinheit',
   supplierQuoteRounded: 'Gerundeter Nettopositionsbetrag',
   supplierQuoteRounding: 'Rundungsregel des Einkaufs',
-  supplierQuoteSaved: 'Der Einkauf hat den unverbindlichen Entwurf bestätigt.',
+  supplierQuoteSaved: 'Der unverbindliche Entwurf wurde bestätigt.',
   supplierQuoteOpenSaved: 'Gespeichertes Lieferantenangebot öffnen',
   supplierQuoteSignInRequired:
-    'Melden Sie sich an, um dieses gespeicherte Lieferantenangebot zu öffnen.',
+    'Melde dich an, um dieses gespeicherte Lieferantenangebot zu öffnen.',
   supplierQuoteReadBack:
     'Der Einkauf hat die ursprünglich gespeicherten Nachweise geliefert.',
   supplierQuoteDenied:
@@ -363,7 +363,7 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
   supplierQuoteMissingRoles:
     'Unbekannt: Im gewählten Geltungsbereich wurden keine konfigurierten Einheitentypen für den Artikel gefunden.',
   supplierQuoteConfiguredInvalid:
-    'Der Einkauf hat die Konditionen abgelehnt. Lieferant, Einheitencodes, exakte Schrittweiten und Zahlenbereiche prüfen.',
+    'Die Konditionen wurden abgelehnt. Lieferant, Einheitencodes, exakte Schrittweiten und Zahlenbereiche prüfen.',
   supplierQuoteRoleRevision: 'Revision der Artikeleinheiten',
   supplierQuoteStockIncrement: 'Schrittweite der Lagereinheit',
   supplierQuotePurchaseIncrement: 'Schrittweite der Einkaufseinheit',

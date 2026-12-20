@@ -139,7 +139,7 @@ export const supplierPricesDe: typeof supplierPricesEn = {
   supplierBindingReread:
     'Zuordnungen gespeichert. Die Vorschau wurde mit den aktuellen Zuordnungen neu gelesen.',
   supplierBindingConflict:
-    'Die Stammdaten haben den Stapel abgelehnt: Ein Artikel ist bereits anders zugeordnet. Es wurde nichts gespeichert.',
+    'Der Stapel wurde abgelehnt: Ein Artikel ist bereits anders zugeordnet. Es wurde nichts gespeichert.',
   supplierBindingRejected:
     'Die Stammdaten haben die Zuordnungen als ungültig abgelehnt.',
   supplierBindingNotFound:

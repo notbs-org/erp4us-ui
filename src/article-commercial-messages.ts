@@ -148,11 +148,11 @@ export const articleCommercialDe: Record<
   articleCommercialReplaces:
     'Speichern ersetzt alle Handelsdaten zur geprüften Revision.',
   articleCommercialInvalid:
-    'Diese Angaben wurden nicht angenommen. Prüfen Sie Preise, Lieferant und Lieferzeit.',
+    'Diese Angaben wurden nicht angenommen. Prüfe Preise, Lieferant und Lieferzeit.',
   articleCommercialConflict:
-    'Der Artikel wurde inzwischen geändert. Öffnen Sie ihn erneut, bevor Sie speichern.',
+    'Der Artikel wurde inzwischen geändert. Öffne ihn erneut, bevor du speicherst.',
   articleCommercialDenied:
-    'Die Änderung wurde abgelehnt. Möglicherweise dürfen Sie Preise nicht mehr ändern.',
+    'Die Änderung wurde abgelehnt. Möglicherweise darfst du Preise nicht mehr ändern.',
   articleCommercialSaved: 'Preise und Lieferant gespeichert.',
   articleSalesBreaks: 'Verkaufspreis nach Menge (optional)',
   articlePurchaseBreaks: 'Einkaufspreis nach Menge (optional)',
@@ -172,15 +172,15 @@ export const articleCommercialDe: Record<
   articleBreakHelp:
     'Ab einer Menge kann ein anderer Stückpreis gelten: ganze Mengen über 1, aufsteigend, bis zu 10 je Preis.',
   articleBreaksNeedPrice:
-    'Preise nach Menge brauchen den Preis ab dem ersten Stück. Tragen Sie ihn darüber ein.',
+    'Preise nach Menge brauchen den Preis ab dem ersten Stück. Trage ihn darüber ein.',
   articleBreaksMax: 'Höchstens 10 Preise nach Menge je Preis.',
   articleBreaksSameUnit:
     'Preise nach Menge nutzen Währung und Einheit ihres Preises.',
   articleBreaksAscend:
     'Jede Menge muss über 1 und über der Menge davor liegen.',
-  articleBreakFromInvalid: 'Geben Sie jede Menge als ganze Zahl über 1 ein.',
+  articleBreakFromInvalid: 'Gib jede Menge als ganze Zahl über 1 ein.',
   articleBreakPriceInvalid:
-    'Geben Sie jeden Preis nach Menge in EUR mit bis zu sechs Nachkommastellen ein.',
+    'Gib jeden Preis nach Menge in EUR mit bis zu sechs Nachkommastellen ein.',
   articleCommercialReason: 'Grund',
   linePriceFrom: 'Preis ab {quantity}',
   linePriceManual: 'Preis manuell eingegeben',

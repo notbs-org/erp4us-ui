@@ -102,7 +102,7 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingNoteDenied:
     'Du darfst Lieferscheine dieses Auftrags nicht lesen.',
   orderShippingNoteUnavailable:
-    'Sales konnte den Lieferschein nicht bereitstellen.',
+    'Der Lieferschein konnte nicht bereitgestellt werden.',
   orderShippingStart: 'Versenden…',
   orderShippingPanel: 'Aus reserviertem Bestand versenden',
   orderShippingPanelIntro:
@@ -119,16 +119,16 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingReadDenied:
     'Du darfst den reservierten Bestand dieses Auftrags nicht lesen.',
   orderShippingReadMissing:
-    'Inventory hat keine offenen Positionen dieses Auftrags.',
+    'Das Lager hat keine offenen Positionen dieses Auftrags.',
   orderShippingReadUnavailable:
-    'Inventory konnte nicht melden, was versandbereit ist.',
+    'Das Lager konnte nicht melden, was versandbereit ist.',
   orderShippingWriteDenied: 'Du darfst diesen Auftrag nicht versenden.',
   orderShippingConflict:
-    'Inventory hat abgelehnt: Der Auftrag ist storniert, wartet auf eine Änderung oder eine Position ist durch andere Lagerarbeit gebunden. Die Zahlen wurden neu gelesen.',
+    'Das Lager hat abgelehnt: Der Auftrag ist storniert, wartet auf eine Änderung oder eine Position ist durch andere Lagerarbeit gebunden. Die Zahlen wurden neu gelesen.',
   orderShippingInvalid:
-    'Inventory hat diese Mengen abgelehnt: mehr als reserviert oder eine Position, die nicht mehr im Auftrag steht. Die Zahlen wurden neu gelesen.',
+    'Diese Mengen wurden abgelehnt: mehr als reserviert oder eine Position, die nicht mehr im Auftrag steht. Die Zahlen wurden neu gelesen.',
   orderShippingUnknown:
-    'Die Antwort von Inventory ging verloren. Versende erneut: Dieselbe Sendung wird nicht doppelt erfasst.',
+    'Die Antwort des Lagers ging verloren. Versende erneut: Dieselbe Sendung wird nicht doppelt erfasst.',
   orderShippingRetry: 'Versand neu lesen',
   orderShippingSerials: 'Seriennummern für {line}',
   orderShippingSerialsHelp:
@@ -141,5 +141,5 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingSerialTaken:
     'Seriennummer {serial} wurde für diesen Artikel schon versandt. Prüfe die Nummer.',
   orderShippingSerialRefused:
-    'Inventory hat die Seriennummern abgelehnt: Ein Artikel braucht sie jetzt oder nimmt keine mehr. Die Zahlen wurden neu gelesen.',
+    'Die Seriennummern wurden abgelehnt: Ein Artikel braucht sie jetzt oder nimmt keine mehr. Die Zahlen wurden neu gelesen.',
 };

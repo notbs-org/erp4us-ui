@@ -185,9 +185,9 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoicePaymentConflict:
     'Der offene Betrag hat sich inzwischen geändert oder der Betrag ist höher als der offene Betrag. Die Rechnung wurde neu gelesen; prüfe den Betrag.',
   invoicePaymentRefused:
-    'Sales hat die Zahlung nicht angenommen. Prüfe Betrag, ein Datum bis heute und den Verwendungszweck.',
+    'Die Zahlung wurde nicht angenommen. Prüfe Betrag, ein Datum bis heute und den Verwendungszweck.',
   invoicePaymentUnknown:
-    'Sales hat das Ergebnis nicht bestätigt. Erfasse dieselbe Zahlung erneut; sie wird nicht doppelt gebucht.',
+    'Das Ergebnis ist nicht bestätigt. Erfasse dieselbe Zahlung erneut; sie wird nicht doppelt gebucht.',
   invoicePdfUnavailable: 'Das Rechnungs-PDF konnte nicht gelesen werden.',
   invoiceXmlIncomplete:
     'Die E-Rechnung kann nicht erstellt werden: In den mit der Rechnung gespeicherten Firmendaten fehlt eine Pflichtangabe, etwa die USt-IdNr. Ergänze das Firmenprofil vor der nächsten Rechnung.',
@@ -212,10 +212,10 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoiceIssueDenied:
     'Deine Rolle erlaubt in dieser Organisation nicht, Rechnungen auszustellen.',
   invoiceIssueConflict:
-    'Sales hat die Rechnung nicht ausgestellt: Ein gewählter Lieferschein ist bereits berechnet oder der Auftrag hat sich geändert. Lies den Auftrag neu und prüfe die Lieferscheine.',
+    'Die Rechnung wurde nicht ausgestellt: Ein gewählter Lieferschein ist bereits berechnet oder der Auftrag hat sich geändert. Lies den Auftrag neu und prüfe die Lieferscheine.',
   invoiceIssueRefused:
-    'Sales hat die Rechnung nicht angenommen. Prüfe Lieferscheine und Steuersätze.',
+    'Die Rechnung wurde nicht angenommen. Prüfe Lieferscheine und Steuersätze.',
   invoiceIssueUnknown:
-    'Sales hat das Ergebnis nicht bestätigt. Stelle dieselbe Rechnung erneut aus; sie wird nicht doppelt ausgestellt.',
+    'Das Ergebnis ist nicht bestätigt. Stelle dieselbe Rechnung erneut aus; sie wird nicht doppelt ausgestellt.',
   attentionOverdueInvoices: 'Überfällige Rechnungen',
 };

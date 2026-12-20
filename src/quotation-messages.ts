@@ -156,8 +156,8 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationArticleMissing:
     'Die Stammdaten kennen keinen Artikel mit dieser Artikelnummer.',
   quotationArticleUnpriced:
-    'Dieser Artikel hat in den Stammdaten keinen Verkaufspreis in EUR pro EA oder Stunde, daher kann Sales ihn nicht bepreisen.',
-  quotationArticleDenied: 'Sie dürfen keine Stammdaten-Artikel lesen.',
+    'Dieser Artikel hat in den Stammdaten keinen Verkaufspreis in EUR pro EA oder Stunde, daher kann er nicht bepreist werden.',
+  quotationArticleDenied: 'Du darfst keine Stammdaten-Artikel lesen.',
   quotationArticleUnavailable:
     'Die Stammdaten haben nicht geantwortet. Bitte erneut versuchen.',
   quotationLineDiscountInput: 'Positionsrabatt in % (optional)',
@@ -170,11 +170,11 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
     'Zum Lesen von Angeboten ist die Leseberechtigung für Angebote in der gewählten Firma nötig.',
   quotationSignIn: 'Anmelden, um Angebote zu lesen.',
   quotationWriteDenied:
-    'Sales hat die Änderung abgelehnt. Ihre Berechtigungen für Angebote, Kunden oder Artikel haben sich möglicherweise geändert.',
+    'Die Änderung wurde abgelehnt. Deine Berechtigungen für Angebote, Kunden oder Artikel haben sich möglicherweise geändert.',
   quotationInvalid:
-    'Sales hat dieses Angebot nicht angenommen. Kunde, Artikelrevisionen, Mengen, Preise und Rabatte prüfen.',
+    'Dieses Angebot wurde nicht angenommen. Kunde, Artikelrevisionen, Mengen, Preise und Rabatte prüfen.',
   quotationIdConflict:
-    'Sales führt bereits ein anderes Angebot mit dieser ID. Erneut speichern, um eine neue zu verwenden.',
+    'Es gibt bereits ein anderes Angebot mit dieser ID. Erneut speichern, um eine neue zu verwenden.',
   quotationAnyStatus: 'Alle Status',
   quotationExpiringSoon: 'Läuft in 7 Tagen ab',
   quotationSearchLoaded:
@@ -195,7 +195,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationSubtotal: 'Zwischensumme',
   quotationDocumentDiscount: 'Belegrabatt',
   quotationConvertRefused:
-    'Sales hat die Umwandlung abgelehnt. Prüfe, ob der Liefertermin in der Vergangenheit liegt. Sales-Versionen vor mehrpositionigen Aufträgen wandeln nur eine Position ohne Rabatt um.',
+    'Die Umwandlung wurde abgelehnt. Prüfe, ob der Liefertermin in der Vergangenheit liegt. Ältere Versionen wandeln nur eine Position ohne Rabatt um.',
   quotationConvertDeliveryDate: 'Gewünschter Liefertermin (optional)',
   quotationMoreLines: 'weitere Positionen',
   quotationValidUntil: 'Gültig bis',
@@ -209,13 +209,13 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationDetailIntro: 'Was angeboten wurde und was seitdem geschah.',
   quotationNavigation: 'Angebotsschritte',
   quotationUnavailable: 'Dieses Angebot konnte nicht gelesen werden.',
-  quotationMissing: 'Sales kennt dieses Angebot in der gewählten Firma nicht.',
+  quotationMissing: 'Dieses Angebot gibt es in der gewählten Firma nicht.',
   quotationDraftNote:
     'Ein Entwurf hat noch keine Nummer und keine Gültigkeit. Die Ausgabe friert das Angebot ein und vergibt beides.',
   quotationExpiredNote:
     'Die Gültigkeit ist abgelaufen. Eine Kundenentscheidung lässt sich nicht mehr erfassen.',
   quotationStale:
-    'Sales hat den Schritt abgelehnt, weil sich das Angebot geändert hat oder nicht mehr in diesem Status ist. Vor dem Weitermachen neu lesen.',
+    'Der Schritt wurde abgelehnt, weil sich das Angebot geändert hat oder nicht mehr in diesem Status ist. Vor dem Weitermachen neu lesen.',
   quotationReload: 'Aktuelles Angebot lesen',
   quotationIssue: 'Angebot ausgeben',
   quotationIssueNote:
@@ -223,7 +223,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationIssueConfirm: 'Mit dieser Gültigkeit ausgeben',
   quotationValidThrough: 'Gültig bis einschließlich',
   quotationValidThroughHelp:
-    'Das Angebot bleibt bis zum Ende dieses Tages in Ihrer Zeitzone offen.',
+    'Das Angebot bleibt bis zum Ende dieses Tages in deiner Zeitzone offen.',
   quotationValidityInvalid: 'Ein Gültigkeitsdatum ab heute wählen.',
   quotationAccept: 'Annahme festhalten',
   quotationAcceptNote:
@@ -237,7 +237,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationConvertNote:
     'Legt aus dem angenommenen Angebot einen Auftragsentwurf an. Der Auftrag muss weiterhin eigens bestätigt werden.',
   quotationConvertConfirm: 'Auftragsentwurf jetzt anlegen',
-  quotationByYou: 'von Ihnen',
+  quotationByYou: 'von dir',
   quotationByName: 'von {name}',
   quotationByOtherActor: 'von einer anderen Person',
   quotationGuideLifecycle:

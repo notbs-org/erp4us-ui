@@ -217,7 +217,7 @@ export const supplierConfirmationDe: typeof supplierConfirmationEn = {
   supplierConfirmationInputInvalid:
     'Gib eine gültige Plan-ID und einen nicht leeren Auszug innerhalb der angegebenen Grenzen ein.',
   supplierConfirmationRejected:
-    'Der Einkauf hat die Anfrage abgelehnt. Prüfe den Beleg und öffne die Vorschau erneut.',
+    'Die Anfrage wurde abgelehnt. Prüfe den Beleg und öffne die Vorschau erneut.',
   supplierConfirmationUnavailable:
     'Der Einkauf konnte die Prüfung nicht abschließen. Wiederhole die Vorschau.',
   supplierConfirmationInvalidEvidence:

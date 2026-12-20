@@ -265,11 +265,11 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsMissing:
     'Das Dokument oder seine Verknüpfung ist in diesem Bereich nicht verfügbar.',
   documentsUnavailable:
-    'Dokumente konnten nicht gelesen werden. Der Dokumentendienst oder ein zuständiger Fachdienst ist möglicherweise nicht verfügbar.',
+    'Dokumente konnten nicht gelesen werden. Versuch es gleich noch einmal.',
   documentsKindUnavailable:
     'Für diese Art von Datensatz sind Dokumente noch nicht verfügbar.',
   documentsScopeChanged:
-    'Unternehmen oder Organisation wurden gewechselt. Öffnen Sie den Datensatz erneut, um seine Dokumente zu sehen.',
+    'Unternehmen oder Organisation wurden gewechselt. Öffne den Datensatz erneut, um seine Dokumente zu sehen.',
   documentsEmpty: 'Zu diesem Datensatz gibt es noch keine Dokumente.',
   documentsEmptyPage:
     'Auf dieser Seite sind keine lesbaren Dokumente. Weitere Ergebnisse können folgen.',
@@ -285,7 +285,7 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
     'Kategorien konnten nicht gelesen werden; das Dokument kann ohne Kategorie gespeichert werden.',
   documentsDescription: 'Beschreibung (optional)',
   documentsDescriptionInvalid:
-    'Geben Sie eine Beschreibung mit höchstens 2.000 druckbaren Zeichen ein.',
+    'Gib eine Beschreibung mit höchstens 2.000 druckbaren Zeichen ein.',
   documentsLinkedTo: 'Verknüpft mit',
   documentsSize: 'Größe',
   documentsSizeBytes: 'Byte',
@@ -301,18 +301,18 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsHistoryLimit:
     'Der Dienst liefert die ersten 1.000 Versionen. Liegt die neueste Version außerhalb dieses Bereichs, wird sie zusätzlich angezeigt.',
   documentsHistoryChanged:
-    'Der Versionsverlauf hat sich beim Laden geändert. Aktualisieren Sie das Dokument.',
+    'Der Versionsverlauf hat sich beim Laden geändert. Aktualisiere das Dokument.',
   documentsLatest: 'Neueste',
   documentsReleasedAt: 'Veröffentlicht',
   documentsDownload: 'Herunterladen',
   documentsDownloadLatest: 'Aktuelle Version herunterladen',
   documentsDownloading: 'Datei wird geladen und geprüft…',
   documentsDownloadFailed:
-    'Die Datei konnte nicht geprüft oder heruntergeladen werden. Versuchen Sie es erneut, um einen neuen Download anzufordern.',
+    'Die Datei konnte nicht geprüft oder heruntergeladen werden. Versuch es erneut, um einen neuen Download anzufordern.',
   documentsPreview: 'Vorschau anzeigen',
   documentsPreviewLoading: 'Datei wird für die Vorschau geladen und geprüft…',
   documentsPreviewUnavailable:
-    'Die Vorschau kann nicht angezeigt werden. Laden Sie die Datei stattdessen herunter.',
+    'Die Vorschau kann nicht angezeigt werden. Lade die Datei stattdessen herunter.',
   documentsClosePreview: 'Vorschau schließen',
   documentsOpenDocument: 'Dokument öffnen',
   documentsMailFrom: 'Von',
@@ -321,34 +321,34 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsMailSent: 'Gesendet',
   documentsMailAttachments: 'Anhänge',
   documentsMailNoText:
-    'Diese E-Mail hat keinen reinen Text. Laden Sie sie herunter, um sie im E-Mail-Programm zu lesen.',
+    'Diese E-Mail hat keinen reinen Text. Lade sie herunter, um sie im E-Mail-Programm zu lesen.',
   documentsCsvMore: 'Nur die ersten 20 Zeilen werden angezeigt.',
   documentsNoPreview:
-    'Für diesen Dateityp wird keine Vorschau angezeigt. Laden Sie die Datei herunter, um sie zu öffnen.',
+    'Für diesen Dateityp wird keine Vorschau angezeigt. Lade die Datei herunter, um sie zu öffnen.',
   documentsMailDownloadOnly:
-    'E-Mail-Datei: Laden Sie sie herunter, um sie in Ihrem E-Mail-Programm zu öffnen. Absender, Empfänger, Betreff und Anhänge werden hier erst angezeigt, wenn der Dokumentendienst sie bereitstellt.',
+    'E-Mail-Datei: Lade sie herunter, um sie in deinem E-Mail-Programm zu öffnen. Absender, Empfänger, Betreff und Anhänge werden hier erst angezeigt, wenn der Dokumentendienst sie bereitstellt.',
   documentsEdit: 'Angaben bearbeiten',
-  documentsSaving: 'Wird beim Dokumentendienst gespeichert…',
-  documentsSaved: 'Der Dokumentendienst hat die Angaben gespeichert.',
+  documentsSaving: 'Wird gespeichert…',
+  documentsSaved: 'Die Angaben wurden gespeichert.',
   documentsChangedElsewhere:
-    'Das Dokument wurde inzwischen geändert. Der aktuelle Stand wird angezeigt; prüfen Sie ihn, bevor Sie es erneut ändern.',
+    'Das Dokument wurde inzwischen geändert. Der aktuelle Stand wird angezeigt; prüfe ihn, bevor du es erneut änderst.',
   documentsChangeRejected:
-    'Der Dokumentendienst hat die Änderung abgelehnt. Prüfen Sie die Angaben und die Grenze von 10 verknüpften Datensätzen.',
+    'Die Änderung wurde abgelehnt. Prüfe die Angaben und die Grenze von 10 verknüpften Datensätzen.',
   documentsChangeUnknown:
-    'Die Änderung wurde nicht bestätigt. Aktualisieren Sie das Dokument, um zu prüfen, ob sie übernommen wurde.',
+    'Die Änderung wurde nicht bestätigt. Aktualisiere das Dokument, um zu prüfen, ob sie übernommen wurde.',
   documentsLinkedRecords: 'Verknüpfte Datensätze',
   documentsLinkedAt: 'verknüpft',
   documentsLinkArticle: 'Mit weiterem Artikel verknüpfen',
   documentsLinkHelp:
-    'Dasselbe Dokument, ohne erneuten Upload. Beide Datensätze müssen Ihnen das Anhängen von Dokumenten erlauben.',
+    'Dasselbe Dokument, ohne erneuten Upload. Beide Datensätze müssen dir das Anhängen von Dokumenten erlauben.',
   documentsLinkTo: 'Verknüpfen mit',
   documentsAlreadyLinked:
     'Das Dokument ist bereits mit diesem Datensatz verknüpft.',
-  documentsLinked: 'Der Dokumentendienst hat die Verknüpfung gespeichert.',
+  documentsLinked: 'Die Verknüpfung wurde gespeichert.',
   documentsUnlink: 'Verknüpfung entfernen',
   documentsConfirmUnlink: 'Bestätigen: Verknüpfung entfernen',
   documentsUnlinked:
-    'Der Dokumentendienst hat die Verknüpfung entfernt. Die Datei bleibt unverändert.',
+    'Die Verknüpfung wurde entfernt. Die Datei bleibt unverändert.',
   documentsActivity: 'Aktivität',
   documentsShowActivity: 'Aktivität anzeigen',
   documentsMoreActivity: 'Weitere Aktivität',
@@ -356,7 +356,7 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsActivityUnavailable:
     'Die Aktivität konnte nicht gelesen werden. Dafür ist die Berechtigung für das Dokumentenprotokoll erforderlich.',
   documentsActivityEmpty: 'Keine Aktivität erfasst.',
-  documentsActorYou: 'Sie',
+  documentsActorYou: 'Du',
   documentsActorOther: 'andere Person',
   documentsActorUnknown: 'Person nicht gemeldet',
   documentsAuditRelease: 'Version veröffentlicht',
@@ -385,73 +385,68 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsSelectedFiles: 'Ausgewählte Dateien',
   documentsRemoveFile: 'Aus dem Upload entfernen',
   documentsMoreDetails: 'Kategorie und Beschreibung (optional)',
-  documentsNoFiles: 'Wählen Sie mindestens eine unterstützte Datei.',
-  documentsTitleInvalid:
-    'Geben Sie einen Titel mit 1–200 druckbaren Zeichen ein.',
+  documentsNoFiles: 'Wähle mindestens eine unterstützte Datei.',
+  documentsTitleInvalid: 'Gib einen Titel mit 1–200 druckbaren Zeichen ein.',
   documentsTypeUnsupported:
-    'Dieser Dateityp wird nicht unterstützt. Verwenden Sie PDF, PNG, JPEG, Text, CSV, JSON oder E-Mail (.eml, .msg).',
+    'Dieser Dateityp wird nicht unterstützt. Verwende PDF, PNG, JPEG, Text, CSV, JSON oder E-Mail (.eml, .msg).',
   documentsMailSizeInvalid:
-    'Outlook-E-Mail-Dateien (.msg) dürfen höchstens 4 MiB groß sein. Speichern Sie die Nachricht stattdessen als .eml oder PDF.',
+    'Outlook-E-Mail-Dateien (.msg) dürfen höchstens 4 MiB groß sein. Speichere die Nachricht stattdessen als .eml oder PDF.',
   documentsFileNameInvalid:
-    'Benennen Sie die Datei um: höchstens 120 druckbare Zeichen ohne Schrägstriche oder Anführungszeichen.',
+    'Benenne die Datei um: höchstens 120 druckbare Zeichen ohne Schrägstriche oder Anführungszeichen.',
   documentsFileSizeInvalid: 'Die Datei ist leer oder größer als 64 MiB.',
   documentsFileHelp:
-    'Der Dokumentendienst prüft Typ, Größe und Prüfsumme jeder Datei und lässt jede veröffentlichte Version unverändert. Er wendet seine konfigurierte Größenbegrenzung an (bis zu 64 MiB).',
+    'Beim Hochladen werden Typ, Größe und Prüfsumme jeder Datei geprüft, bis zu 64 MiB. Eine veröffentlichte Version bleibt unverändert.',
   documentsFileRejected:
-    'Der Dienst hat die Datei oder den Upload abgelehnt. Prüfen Sie die Datei und beginnen Sie erneut.',
+    'Die Datei oder der Upload wurde abgelehnt. Prüfe die Datei und beginne erneut.',
   documentsSizeRejected:
-    'Die Datei überschreitet die konfigurierte Upload-Grenze. Wählen Sie eine kleinere Datei.',
+    'Die Datei überschreitet die konfigurierte Upload-Grenze. Wähle eine kleinere Datei.',
   documentsAtCapacity:
-    'Zu viele Uploads laufen gleichzeitig. Versuchen Sie es erneut, sobald Kapazität verfügbar ist.',
+    'Zu viele Uploads laufen gleichzeitig. Versuch es erneut, sobald Kapazität verfügbar ist.',
   documentsUpload: 'Hochladen und veröffentlichen',
   documentsUploadMany: 'Alle hochladen und veröffentlichen',
   documentsUploadVersion: 'Version hochladen und veröffentlichen',
   documentsBaseVersion: 'Basiert auf Version',
   documentsPreparing: 'Die Prüfsumme wird berechnet…',
-  documentsStaging: 'Der Upload wird beim Dokumentendienst angefordert…',
+  documentsStaging: 'Der Upload wird angefordert…',
   documentsUploading: 'Datei wird hochgeladen und geprüft…',
   documentsStored:
-    'Datei gespeichert. Veröffentlichen Sie sie, um sie zum Versionsverlauf hinzuzufügen.',
+    'Datei gespeichert. Veröffentliche sie, um sie zum Versionsverlauf hinzuzufügen.',
   documentsUploadExpires: 'Upload läuft ab',
   documentsPublish: 'Version veröffentlichen',
   documentsPublishing: 'Die unveränderliche Version wird veröffentlicht…',
-  documentsPublished:
-    'Der Dokumentendienst hat die Veröffentlichung bestätigt:',
-  documentsPublishedOne:
-    'Der Dokumentendienst hat die Veröffentlichung bestätigt.',
-  documentsPublishedMany:
-    'Der Dokumentendienst hat die Veröffentlichungen bestätigt.',
-  documentsVersionPublished:
-    'Der Dokumentendienst hat die neue Version bestätigt.',
+  documentsPublished: 'Die Veröffentlichung wurde bestätigt:',
+  documentsPublishedOne: 'Die Veröffentlichung wurde bestätigt.',
+  documentsPublishedMany: 'Die Veröffentlichungen wurden bestätigt.',
+  documentsVersionPublished: 'Die neue Version wurde bestätigt.',
   documentsStageUnknown:
-    'Die Upload-Anfrage wurde nicht bestätigt. Wiederholen Sie dieselbe Anfrage, um den Upload wieder aufzunehmen.',
+    'Die Upload-Anfrage wurde nicht bestätigt. Wiederhole dieselbe Anfrage, um den Upload wieder aufzunehmen.',
   documentsRetryStage: 'Dieselbe Upload-Anfrage wiederholen',
   documentsOutcomeUnknown:
-    'Die letzte Aktion wurde nicht bestätigt. Prüfen Sie den Upload, bevor Sie fortfahren.',
+    'Die letzte Aktion wurde nicht bestätigt. Prüfe den Upload, bevor du fortfährst.',
   documentsTransferConflict:
-    'Dieser Upload läuft bereits oder hat die maximale Anzahl an Übertragungsversuchen erreicht. Prüfen Sie seinen Status, bevor Sie fortfahren.',
-  documentsChecking: 'Der Upload-Status wird beim Dokumentendienst geprüft…',
+    'Dieser Upload läuft bereits oder hat die maximale Anzahl an Übertragungsversuchen erreicht. Prüfe seinen Status, bevor du fortfährst.',
+  documentsChecking: 'Der Upload-Status wird geprüft…',
   documentsCheck: 'Upload-Status prüfen',
   documentsResume: 'Upload fortsetzen',
   documentsStaged:
-    'Der Dienst hat keine gespeicherte Datei für diesen Upload bestätigt. Setzen Sie den Upload mit derselben Datei fort.',
+    'Für diesen Upload ist keine gespeicherte Datei bestätigt. Setze den Upload mit derselben Datei fort.',
   documentsExpired:
-    'Dieser Upload ist abgelaufen. Aktualisieren Sie das Dokument, bevor Sie einen neuen Upload beginnen.',
+    'Dieser Upload ist abgelaufen. Aktualisiere das Dokument, bevor du einen neuen Upload beginnst.',
   documentsStale:
-    'Der Upload steht im Konflikt mit dem aktuellen Dokument. Prüfen Sie den Upload oder schließen Sie ihn und aktualisieren Sie das Dokument.',
+    'Der Upload steht im Konflikt mit dem aktuellen Dokument. Prüfe den Upload oder schließe ihn und aktualisiere das Dokument.',
   documentsConflictClosed:
-    'Dieser Upload wurde nach einem Konflikt abgelehnt. Schließen Sie ihn und prüfen Sie das aktuelle Dokument, bevor Sie erneut beginnen.',
+    'Dieser Upload wurde nach einem Konflikt abgelehnt. Schließe ihn und prüfe das aktuelle Dokument, bevor du erneut beginnst.',
   documentsCloseUpload: 'Upload schließen und aktualisieren',
   documentsDone: 'Fertig',
   documentsUnpublished:
-    'Nicht veröffentlichte Uploads laufen ab. Öffnen Sie nach einer unterbrochenen Veröffentlichung das Dokument erneut und prüfen Sie den Versionsverlauf.',
+    'Nicht veröffentlichte Uploads laufen ab. Öffne nach einer unterbrochenen Veröffentlichung das Dokument erneut und prüfe den Versionsverlauf.',
   documentsDirectory: 'Dokumente',
   documentsDirectoryIntro:
-    'Dokumente dieses Unternehmens und dieser Organisation finden, die Sie lesen dürfen – nach Titel, Dateiname, Kategorie oder Typ.',
+    'Dokumente dieses Unternehmens und dieser Organisation finden, die du lesen darfst – nach Titel, Dateiname, Kategorie oder Typ.',
   documentsDirectoryResults: 'Dokumente in dieser Organisation',
   documentsDetail: 'Dokument',
   documentsGoal: 'Dokumente finden',
-  documentsSignIn: 'Melden Sie sich an, um Dokumente zu sehen.',
+  documentsSignIn: 'Melde dich an, um Dokumente zu sehen.',
   documentsDirectoryDenied:
     'Für die Übersicht aller Dokumente ist die Berechtigung für das Dokumentenverzeichnis erforderlich. Die Dokumente bleiben an ihren Datensätzen verfügbar.',
   documentsAnyCategory: 'Alle Kategorien',
@@ -468,9 +463,9 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsDirectoryNoMatch:
     'Keine lesbaren Dokumente passen zu diesen Filtern.',
   documentsFilterRejected:
-    'Der Dokumentendienst hat diese Suche abgelehnt. Ändern oder entfernen Sie einen Filter und versuchen Sie es erneut.',
+    'Diese Suche wurde abgelehnt. Ändere oder entferne einen Filter und versuch es erneut.',
   documentsQueryInvalid:
-    'Geben Sie bis zu 200 Zeichen ein, darunter mindestens einen Buchstaben oder eine Ziffer.',
+    'Gib bis zu 200 Zeichen ein, darunter mindestens einen Buchstaben oder eine Ziffer.',
   documentTypePdf: 'PDF',
   documentTypePng: 'PNG-Bild',
   documentTypeJpeg: 'JPEG-Bild',
@@ -498,22 +493,22 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsEvidenceOrder: 'Bestellung für den Lieferantentext',
   documentsEvidenceLoading: 'Lieferantentext wird gelesen…',
   documentsEvidenceUntrusted:
-    'Ungeprüfter Text des Lieferanten, als reiner Text angezeigt. Vergleichen Sie ihn mit der Bestellung, bevor Sie handeln; nichts wird automatisch geändert.',
+    'Ungeprüfter Text des Lieferanten, als reiner Text angezeigt. Vergleiche ihn mit der Bestellung, bevor du handelst; nichts wird automatisch geändert.',
   documentsEvidencePart: 'Mail-Teil',
   documentsEvidencePage: 'Seite',
   documentsEvidenceText: 'Text gefunden',
   documentsEvidenceAmbiguous:
-    'Es wurde mehr als ein möglicher Text gefunden; prüfen Sie die Datei manuell.',
+    'Es wurde mehr als ein möglicher Text gefunden; prüfe die Datei manuell.',
   documentsEvidenceMalformed:
     'Die Datei ist beschädigt und kann nicht gelesen werden.',
   documentsEvidenceTooLarge: 'Die Datei ist für die Textauslese zu groß.',
   documentsEvidenceTextTooLarge: 'Der Text ist zu lang, um ihn hier zu zeigen.',
   documentsEvidenceOutlook:
-    'Outlook-Nachrichten (.msg) werden nicht gelesen; prüfen Sie die Datei manuell.',
+    'Outlook-Nachrichten (.msg) werden nicht gelesen; prüfe die Datei manuell.',
   documentsEvidenceUnsupported: 'Dieser Dateityp wird nicht gelesen.',
   documentsEvidenceNoText: 'Die Mail enthält keinen reinen Text.',
   documentsEvidenceScan:
-    'Das PDF enthält keinen lesbaren Text, etwa bei einem Scan; prüfen Sie es manuell.',
+    'Das PDF enthält keinen lesbaren Text, etwa bei einem Scan; prüfe es manuell.',
   documentsEvidenceEncoding:
     'Der Text verwendet eine nicht unterstützte Kodierung.',
   documentsEvidenceBinary:
@@ -521,11 +516,11 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsEvidenceEncrypted:
     'Das PDF ist verschlüsselt und kann nicht gelesen werden.',
   documentsEvidenceDenied:
-    'Sie dürfen diese Version oder die verknüpfte Bestellung nicht lesen.',
+    'Du darfst diese Version oder die verknüpfte Bestellung nicht lesen.',
   documentsEvidenceMissing:
-    'Die Version oder ihre Bestellverknüpfung ist für Sie nicht verfügbar.',
+    'Die Version oder ihre Bestellverknüpfung ist für dich nicht verfügbar.',
   documentsEvidenceUnverified:
     'Der Lieferantentext konnte nicht gelesen oder geprüft werden.',
   documentsEvidenceFailed:
-    'Documents konnte den Lieferantentext nicht lesen. Versuchen Sie es später erneut.',
+    'Der Lieferantentext konnte nicht gelesen werden. Versuch es später erneut.',
 };

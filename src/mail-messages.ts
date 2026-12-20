@@ -139,10 +139,10 @@ export const mailDe: Record<keyof typeof mailEn, string> = {
   mailTestUnconfigured:
     'Es ist kein Postfach eingerichtet, daher gibt es nichts zu testen.',
   mailTestUnavailable:
-    'Der Verbindungstest konnte nicht ausgeführt werden. Versuchen Sie es erneut.',
-  mailDenied: 'Ihre Rolle darf das Firmenpostfach nicht sehen.',
+    'Der Verbindungstest konnte nicht ausgeführt werden. Versuch es erneut.',
+  mailDenied: 'Deine Rolle darf das Firmenpostfach nicht sehen.',
   mailUnavailable:
-    'Der Postfachstatus konnte nicht gelesen werden. Versuchen Sie es erneut.',
+    'Der Postfachstatus konnte nicht gelesen werden. Versuch es erneut.',
   mailRetry: 'Neu lesen',
   mailAddress: 'E-Mail',
   mailAddressNone: 'Keine Mailadresse im Kontakt',
@@ -161,20 +161,20 @@ export const mailDe: Record<keyof typeof mailEn, string> = {
   mailSubject: 'Betreff',
   mailText: 'Text',
   mailSendHelp:
-    'Das PDF wird angehängt. Die Mail geht aus dem Firmenpostfach, wenn Sie Mail senden wählen.',
+    'Das PDF wird angehängt. Die Mail geht aus dem Firmenpostfach, wenn du Mail senden wählst.',
   mailSendConfirm: 'Mail senden',
   mailNoRecipient:
-    'Der Kontakt des Partners enthält keine Mailadresse. Tragen Sie zuerst eine beim Geschäftspartner ein.',
+    'Der Kontakt des Partners enthält keine Mailadresse. Trage zuerst eine beim Geschäftspartner ein.',
   mailPartnerUnavailable:
-    'Der Partner konnte nicht gelesen werden. Versuchen Sie es erneut.',
-  mailSendInvalid: 'Geben Sie einen Betreff und einen Text ein.',
+    'Der Partner konnte nicht gelesen werden. Versuch es erneut.',
+  mailSendInvalid: 'Gib einen Betreff und einen Text ein.',
   mailSendRefused:
-    'Die Mail wurde nicht angenommen: Prüfen Sie Adresse, Betreff und Text, oder der Anhang ist zu groß.',
+    'Die Mail wurde nicht angenommen: Prüfe Adresse, Betreff und Text, oder der Anhang ist zu groß.',
   mailSendConflict:
-    'Es ist kein Postfach eingerichtet, oder diese Mail wird gerade gesendet. Sehen Sie in die gesendete Mail, bevor Sie es erneut versuchen.',
-  mailSendDenied: 'Ihre Rolle darf diese Mail nicht senden.',
+    'Es ist kein Postfach eingerichtet, oder diese Mail wird gerade gesendet. Sieh in die gesendete Mail, bevor du es erneut versuchst.',
+  mailSendDenied: 'Deine Rolle darf diese Mail nicht senden.',
   mailSendUnknown:
-    'Es ist nicht bekannt, ob die Mail gesendet wurde. Senden Sie erneut: Dieselbe Mail geht nicht doppelt hinaus.',
+    'Es ist nicht bekannt, ob die Mail gesendet wurde. Sende erneut: Dieselbe Mail geht nicht doppelt hinaus.',
   mailSentTo: 'An {to} gesendet.',
   mailSendFailed: 'Die Mail konnte nicht gesendet werden: {error}',
   mailHistory: 'Gesendete Mail',
@@ -192,7 +192,7 @@ export const mailDe: Record<keyof typeof mailEn, string> = {
   mailSendDeliveryNote: 'Lieferschein {number} senden',
   mailOpenPdf: 'PDF öffnen',
   mailPdfUnavailable:
-    'Das PDF konnte nicht geöffnet werden. Versuchen Sie es erneut.',
+    'Das PDF konnte nicht geöffnet werden. Versuch es erneut.',
   mailSetup: 'Einstellungen',
   mailSetupHelp:
     'Speichern und testen meldet sich zuerst an beiden Servern an. Gespeichert wird nur, wenn beide funktionieren.',
@@ -201,7 +201,7 @@ export const mailDe: Record<keyof typeof mailEn, string> = {
   mailSetupNotHere:
     'Das Postfach lässt sich auf dieser Installation nicht hier einrichten. Der Betrieb legt es auf dem Server in der Mail-Datei fest.',
   mailSetupUnavailable:
-    'Die Postfach-Einstellungen konnten nicht gelesen werden. Versuchen Sie es erneut.',
+    'Die Postfach-Einstellungen konnten nicht gelesen werden. Versuch es erneut.',
   mailHost: 'Server',
   mailPort: 'Port',
   mailPassword: 'Passwort',
@@ -214,13 +214,12 @@ export const mailDe: Record<keyof typeof mailEn, string> = {
   mailSetupSaved: 'Gespeichert. Beide Verbindungen funktionieren.',
   mailSetupNotSaved:
     'Nicht gespeichert: Eine Verbindung funktioniert nicht. Siehe Ergebnis oben.',
-  mailSetupFix:
-    'Füllen Sie jedes Feld aus. Der Port ist eine Zahl von 1 bis 65535.',
+  mailSetupFix: 'Fülle jedes Feld aus. Der Port ist eine Zahl von 1 bis 65535.',
   mailSetupInvalid: 'Nicht gespeichert:',
   mailSetupConflict: 'Nicht gespeichert:',
-  mailSetupDenied: 'Ihre Rolle darf das Firmenpostfach nicht einrichten.',
+  mailSetupDenied: 'Deine Rolle darf das Firmenpostfach nicht einrichten.',
   mailSetupSaveUnavailable:
-    'Die Einstellungen konnten nicht gespeichert werden. Versuchen Sie es erneut.',
+    'Die Einstellungen konnten nicht gespeichert werden. Versuch es erneut.',
   mailSetupOff: 'Ausschalten',
   mailSetupOffAsk:
     'Postfach ausschalten? Bis es wieder eingerichtet ist, wird keine Mail empfangen oder gesendet. Gespeicherte Mail bleibt.',

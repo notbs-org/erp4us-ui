@@ -124,12 +124,11 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importStepApply: 'Importieren',
   importPhaseCheck: 'Dateiprüfung',
   importDenied:
-    'Sie können in dieser Firma und Organisation keine Stammdaten importieren.',
+    'Du kannst in dieser Firma und Organisation keine Stammdaten importieren.',
   importReading: 'Import wird gelesen…',
-  importMissing:
-    'Diesen Import gibt es nicht mehr. Laden Sie die Datei neu hoch.',
+  importMissing: 'Diesen Import gibt es nicht mehr. Lade die Datei neu hoch.',
   importUnavailable:
-    'Der Import konnte nicht gelesen werden. Versuchen Sie es gleich noch einmal.',
+    'Der Import konnte nicht gelesen werden. Versuch es gleich noch einmal.',
   importRetry: 'Erneut lesen',
   importUploadHeading: 'Tabelle hochladen',
   importDropHint:
@@ -138,15 +137,15 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importChecking: '{name} wird geprüft…',
   importTooLarge:
     'Die Datei ist größer als 1 MB oder hat mehr als 2000 Zeilen.',
-  importWrongType: 'Laden Sie eine CSV- oder Excel-Datei (XLSX) hoch.',
+  importWrongType: 'Lade eine CSV- oder Excel-Datei (XLSX) hoch.',
   importUnreadable: 'Die Datei konnte nicht gelesen werden: {detail}',
   importUploadFailed:
-    'Die Datei konnte nicht geprüft werden. Versuchen Sie es gleich noch einmal.',
+    'Die Datei konnte nicht geprüft werden. Versuch es gleich noch einmal.',
   importTemplates: 'Spaltenvorlagen',
   importTemplatePartners: 'Kunden und Lieferanten',
   importTemplateArticles: 'Artikel',
   importTemplateHint:
-    'Importieren Sie Lieferanten vor den Artikeln, die sie nennen. Dieselbe Datei noch einmal zu importieren legt nichts doppelt an.',
+    'Importiere Lieferanten vor den Artikeln, die sie nennen. Dieselbe Datei noch einmal zu importieren legt nichts doppelt an.',
   importKindPartners: 'Kunden und Lieferanten',
   importKindArticles: 'Artikel',
   importCheckedOn: 'Geprüft {date}',
@@ -171,10 +170,10 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importErrorsSkipped: 'Zeilen mit Fehlern werden übersprungen.',
   importNothing:
     'Nichts zu importieren: Jede Zeile ist unverändert oder hat einen Fehler.',
-  importNoApply: 'Sie können Dateien prüfen, aber nicht importieren.',
-  importBusy: 'Dieser Import läuft gerade. Lesen Sie ihn gleich noch einmal.',
+  importNoApply: 'Du kannst Dateien prüfen, aber nicht importieren.',
+  importBusy: 'Dieser Import läuft gerade. Lies ihn gleich noch einmal.',
   importApplyFailed:
-    'Der Import konnte nicht abgeschlossen werden. Lesen Sie ihn erneut, um zu sehen, was gespeichert wurde.',
+    'Der Import konnte nicht abgeschlossen werden. Lies ihn erneut, um zu sehen, was gespeichert wurde.',
   importAnother: 'Weitere Datei importieren',
   importChangeRoles: 'Rollen',
   importChangeAddress: 'Adresse',

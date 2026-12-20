@@ -133,20 +133,19 @@ export const measuredEn = {
 export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measured: 'Gemessene Materialdefinitionen',
   measuredIntro:
-    'Lesen Sie eine freigegebene KG-Definition über Gutteil und Revision und berechnen Sie den Bruttoeinsatz für eine Zielmenge. Es wird nichts geplant, reserviert oder gebucht.',
+    'Lies eine freigegebene KG-Definition über Gutteil und Revision und berechne den Bruttoeinsatz für eine Zielmenge. Es wird nichts geplant, reserviert oder gebucht.',
   measuredSearchHint:
-    'Suchen Sie oben nach Gutteil und Revision, zum Beispiel NM-GRANULATE R1.',
+    'Suche oben nach Gutteil und Revision, zum Beispiel NM-GRANULATE R1.',
   measuredSearched: 'Suche:',
   measuredLoading: 'Definition wird gelesen…',
   measuredInvalid:
-    'Suchen Sie nach Gutteil und Revision, zum Beispiel NM-GRANULATE R1.',
+    'Suche nach Gutteil und Revision, zum Beispiel NM-GRANULATE R1.',
   measuredMissing:
     'Keine freigegebene Definition mit dieser Artikelnummer und Revision.',
-  measuredDenied: 'Die Fertigung hat die gemessene Definition verweigert.',
+  measuredDenied: 'Die gemessene Definition wurde verweigert.',
   measuredUnverified:
     'Die Antwort passt nicht zur Anfrage und wird nicht angezeigt.',
-  measuredUnavailable:
-    'Die Fertigung ist nicht erreichbar. Versuchen Sie es erneut.',
+  measuredUnavailable: 'Die Fertigung ist nicht erreichbar. Versuch es erneut.',
   measuredMaterials: 'Materialien und eingefrorene Bestandsinkremente',
   measuredRole: 'Rolle',
   measuredMaterial: 'Material',
@@ -159,11 +158,11 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measuredPreview: 'Bruttoeinsatz berechnen',
   measuredPreviewLoading: 'Bruttoeinsatz wird berechnet…',
   measuredTargetInvalid:
-    'Geben Sie eine positive KG-Menge mit höchstens sechs Nachkommastellen ein.',
+    'Gib eine positive KG-Menge mit höchstens sechs Nachkommastellen ein.',
   measuredNoYield:
     'Für diese Definition ist keine geplante Ausbeute hinterlegt; es kann kein Bedarf berechnet werden.',
   measuredRejected:
-    'Die Fertigung hat die Zielmenge abgelehnt: Sie muss ein Vielfaches des Gutteil-Inkrements und im zulässigen Bereich sein.',
+    'Die Zielmenge wurde abgelehnt: Sie muss ein Vielfaches des Gutteil-Inkrements und im zulässigen Bereich sein.',
   measuredResult: 'Direkter Bruttoeinsatz',
   measuredYield: 'Geplante Ausbeute',
   measuredRoundedUp:
@@ -172,21 +171,21 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measuredYieldSet: 'Geplante Ausbeute festlegen',
   measuredYieldLabel: 'Geplante Ausbeute (Gutmenge je Bruttoeinsatz, 0 bis 1)',
   measuredYieldPermanent:
-    'Die geplante Ausbeute ist für diese Definitionsrevision dauerhaft. Für eine Änderung geben Sie später eine neue Revision frei.',
+    'Die geplante Ausbeute ist für diese Definitionsrevision dauerhaft. Für eine Änderung gibst du später eine neue Revision frei.',
   measuredYieldSaving: 'Geplante Ausbeute wird gespeichert…',
   measuredYieldSaved:
-    'Geplante Ausbeute gespeichert. Berechnen Sie den Bruttoeinsatz erneut.',
+    'Geplante Ausbeute gespeichert. Berechne den Bruttoeinsatz erneut.',
   measuredYieldInvalid:
-    'Geben Sie eine Dezimalzahl größer 0 und höchstens 1 mit bis zu sechs Nachkommastellen ein, zum Beispiel 0.7.',
+    'Gib eine Dezimalzahl größer 0 und höchstens 1 mit bis zu sechs Nachkommastellen ein, zum Beispiel 0.7.',
   measuredYieldConflict:
     'Für diese Definition ist bereits eine andere geplante Ausbeute festgelegt.',
   measuredYieldRejected:
-    'Die Fertigung hat die Ausbeute abgelehnt: Die Definition braucht genau einen direkten Einsatz.',
+    'Die Ausbeute wurde abgelehnt: Die Definition braucht genau einen direkten Einsatz.',
   measuredYieldDenied:
     'Zum Festlegen der geplanten Ausbeute ist die Freigabeberechtigung nötig.',
   measuredRun: 'Gemessenen Lauf erfassen',
   measuredRunIntro:
-    'Erfassen Sie die gewogenen Istmengen eines abgeschlossenen Laufs. Jede Menge muss ein Vielfaches des Bestandsinkrements des Materials sein. Die Fertigung speichert die Messwerte; Bestand wird nicht gebucht.',
+    'Erfasse die gewogenen Istmengen eines abgeschlossenen Laufs. Jede Menge muss ein Vielfaches des Bestandsinkrements des Materials sein. Die Fertigung speichert die Messwerte; Bestand wird nicht gebucht.',
   measuredRunWarehouse: 'Lager des Laufs',
   measuredRunQuantity: 'Gemessene Menge (kg)',
   measuredRunVariance: 'Ungeklärte Abweichung',
@@ -197,23 +196,23 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measuredRunRecording: 'Messwerte werden gespeichert…',
   measuredRunRecorded: 'Messwerte gespeichert für Lauf',
   measuredRunMissingValue:
-    'Geben Sie für jedes Material eine positive gemessene Menge ein.',
+    'Gib für jedes Material eine positive gemessene Menge ein.',
   measuredRunIncrement: 'Kein Vielfaches des Bestandsinkrements',
   measuredRunNegative:
-    'Die Ausbringung übersteigt den Gesamteinsatz; prüfen Sie die Messwerte.',
-  measuredRunNoWarehouse: 'Wählen Sie das Lager des Laufs.',
+    'Die Ausbringung übersteigt den Gesamteinsatz; prüfe die Messwerte.',
+  measuredRunNoWarehouse: 'Wähle das Lager des Laufs.',
   measuredRunConflict:
     'Diese Lauf-ID ist bereits mit anderen Messwerten oder von einer anderen Person belegt.',
   measuredRunRejected:
-    'Die Fertigung hat die Messwerte abgelehnt: Prüfen Sie Inkremente, Materialien und Abweichung.',
+    'Die Messwerte wurden abgelehnt: Prüfe Inkremente, Materialien und Abweichung.',
   measuredRunMissing:
     'Die Definition ist in dieser Revision nicht mehr freigegeben.',
   measuredRunDenied:
     'Zum Erfassen gemessener Läufe ist die Abschlussberechtigung nötig.',
   measuredRunUnknown:
-    'Das Ergebnis ist unbekannt. Wiederholen Sie dieselben Messwerte oder lesen Sie den Lauf über seine ID.',
+    'Das Ergebnis ist unbekannt. Wiederhole dieselben Messwerte oder lies den Lauf über seine ID.',
   measuredRunReadId: 'Lauf-ID',
-  measuredRunIdInvalid: 'Geben Sie die Lauf-ID als UUID ein.',
+  measuredRunIdInvalid: 'Gib die Lauf-ID als UUID ein.',
   measuredRunRead: 'Gespeicherten Lauf lesen',
   measuredRunMaterials: 'Gespeicherte Messwerte',
   measuredRunNew: 'Weiteren Lauf erfassen',
@@ -227,12 +226,12 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
     'Das Lager bucht die Einsätze aus dem freien Bestand ab und Gutmenge sowie Reste im Lager des Laufs zu – ausschließlich mit den gespeicherten Messwerten. Reicht der freie Bestand nicht, wird nichts gebucht.',
   measuredPostingPosting: 'Wird in den Bestand gebucht…',
   measuredPostingConflict:
-    'Das Lager hat die Buchung abgelehnt: zu wenig freier Bestand, ein inaktives Lager, unverträglicher Bestand oder eine andere Person hat den Lauf gebucht.',
-  measuredPostingDenied: 'Das Lager hat die Bestandsbuchung verweigert.',
+    'Die Buchung wurde abgelehnt: zu wenig freier Bestand, ein inaktives Lager, unverträglicher Bestand oder eine andere Person hat den Lauf gebucht.',
+  measuredPostingDenied: 'Die Bestandsbuchung wurde verweigert.',
   measuredPostingUnverified:
     'Die Buchung passt nicht zum gespeicherten Lauf und wird nicht angezeigt.',
   measuredPostingUnknown:
-    'Das Ergebnis der Buchung ist unbekannt. Lesen Sie sie erneut, bevor Sie es wiederholen.',
+    'Das Ergebnis der Buchung ist unbekannt. Lies sie erneut, bevor du es wiederholst.',
   measuredPostingMovements: 'Gebuchte Bewegungen',
   measuredDirection: 'Richtung',
   measuredDebit: 'Abgang',
@@ -244,7 +243,7 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measuredBalanceUnavailable: 'Nicht lesbar',
   measuredRelease: 'Neue Definition freigeben',
   measuredReleaseIntro:
-    'Geben Sie diese Artikelnummer und Revision als gemessene Definition frei. Erfassen Sie jeden direkten Einsatz und die lagerfähigen Reste. Die freigegebene Definition ist unveränderlich; für Änderungen nutzen Sie eine neue Revision.',
+    'Gib diese Artikelnummer und Revision als gemessene Definition frei. Erfasse jeden direkten Einsatz und die lagerfähigen Reste. Die freigegebene Definition ist unveränderlich; für Änderungen nutzt du eine neue Revision.',
   measuredReleaseInputs: 'Direkte Einsätze',
   measuredReleaseInputSku: 'Artikelnummer des Einsatzes',
   measuredReleaseInputRevision:
@@ -256,13 +255,13 @@ export const measuredDe: Record<keyof typeof measuredEn, string> = {
   measuredReleaseSubmit: 'Definition freigeben',
   measuredReleasing: 'Definition wird freigegeben…',
   measuredReleaseInvalid:
-    'Geben Sie Artikelnummern in Großbuchstaben, gültige Revisionen und jede Artikelnummer nur einmal ein, auch die des Gutteils.',
+    'Gib Artikelnummern in Großbuchstaben, gültige Revisionen und jede Artikelnummer nur einmal ein, auch die des Gutteils.',
   measuredReleaseConflict:
     'Diese Revision ist bereits mit anderem Inhalt oder von einer anderen Person freigegeben.',
   measuredReleaseRejected:
-    'Die Fertigung hat die Definition abgelehnt: Prüfen Sie Materialien, Revisionen der Einsätze und KG-Bestandseinheiten.',
+    'Die Definition wurde abgelehnt: Prüfe Materialien, Revisionen der Einsätze und KG-Bestandseinheiten.',
   measuredReleaseDenied:
     'Die Freigabe erfordert die Freigabeberechtigung und Artikel-Lesezugriff in dieser Organisation.',
   measuredReleaseUnknown:
-    'Das Ergebnis ist unbekannt. Geben Sie mit demselben Inhalt erneut frei oder lesen Sie die Definition.',
+    'Das Ergebnis ist unbekannt. Gib mit demselben Inhalt erneut frei oder lies die Definition.',
 };

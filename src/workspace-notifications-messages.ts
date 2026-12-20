@@ -42,7 +42,7 @@ export const notificationsDe: typeof notificationsEn = {
   notificationsUnreadCount: '{count} ungelesen',
   notificationsLimitedCount: '{count} ungelesen (letzte 1.000)',
   notificationsPersonalState:
-    'Lesen oder Quittieren ändert nur Ihre Benachrichtigungen. Der Materialengpass bleibt unverändert.',
+    'Lesen oder Quittieren ändert nur deine Benachrichtigungen. Der Materialengpass bleibt unverändert.',
   notificationsRefresh: 'Benachrichtigungen aktualisieren',
   notificationsLoadingPage: 'Benachrichtigungen werden geladen',
   notificationsEmpty:
@@ -62,13 +62,13 @@ export const notificationsDe: typeof notificationsEn = {
   notificationsAcknowledge: 'Quittieren',
   notificationsPrevious: 'Vorherige Seite',
   notificationsNext: 'Nächste Seite',
-  notificationsSaving: 'Ihr Benachrichtigungsstatus wird gespeichert',
-  notificationsReadSaved: 'Für Sie als gelesen markiert.',
-  notificationsAckSaved: 'Für Sie quittiert.',
+  notificationsSaving: 'Dein Benachrichtigungsstatus wird gespeichert',
+  notificationsReadSaved: 'Für dich als gelesen markiert.',
+  notificationsAckSaved: 'Für dich quittiert.',
   notificationsActionDenied:
-    'Sie dürfen diese Benachrichtigung nicht aktualisieren.',
+    'Du darfst diese Benachrichtigung nicht aktualisieren.',
   notificationsActionMissing:
     'Diese Benachrichtigung ist nicht mehr verfügbar.',
   notificationsActionUnconfirmed:
-    'Die Aktualisierung konnte nicht bestätigt werden. Prüfen Sie Ihren Status vor einem erneuten Versuch.',
+    'Die Aktualisierung konnte nicht bestätigt werden. Prüfe deinen Status vor einem erneuten Versuch.',
 };

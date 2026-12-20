@@ -51,16 +51,16 @@ export const pagePatternsDe: typeof pagePatternsEn = {
   moreLinesOne: 'weitere Position',
   importGuide: 'Import',
   importGuidePurpose:
-    'Wählen Sie eine Tabelle, prüfen Sie die Vorschau und importieren Sie. Vor dem Import wird nichts gespeichert; fehlerhafte Zeilen werden mit Grund aufgeführt.',
+    'Wähle eine Tabelle, prüfe die Vorschau und importiere. Vor dem Import wird nichts gespeichert; fehlerhafte Zeilen werden mit Grund aufgeführt.',
   reorderGuide: 'Nachbestellen',
   reorderGuidePurpose:
-    'Artikel, deren Bestand unter den Meldebestand gefallen ist. Wählen Sie die Positionen, die Sie kaufen möchten, und legen Sie eine Bestellung beim Lieferanten an.',
+    'Artikel, deren Bestand unter den Meldebestand gefallen ist. Wähle die Positionen, die du kaufen möchtest, und lege eine Bestellung beim Lieferanten an.',
   documentsGuide: 'Dokumente',
   documentsGuidePurpose:
-    'Alle Dokumente, die Sie in diesem Unternehmen und dieser Organisation lesen dürfen: ausgestellte Belege, empfangene Dateien und Anhänge. Öffnen Sie eines, um den zugehörigen Vorgang zu sehen.',
+    'Alle Dokumente, die du in diesem Unternehmen und dieser Organisation lesen darfst: ausgestellte Belege, empfangene Dateien und Anhänge. Öffne eines, um den zugehörigen Vorgang zu sehen.',
   administrationGuide: 'Administration',
   administrationGuidePurpose:
-    'Legen Sie fest, wer in diesem Unternehmen arbeiten darf, den Briefkopf und das Postfach für versendete Dokumente, den Assistenten und die Installation selbst.',
+    'Lege fest, wer in diesem Unternehmen arbeiten darf, den Briefkopf und das Postfach für versendete Dokumente, den Assistenten und die Installation selbst.',
   administrationGuideWork:
-    'Änderungen gelten, sobald Sie sie speichern. Angemeldete Personen sehen neue Berechtigungen bei der nächsten Anmeldung.',
+    'Änderungen gelten, sobald du sie speicherst. Angemeldete Personen sehen neue Berechtigungen bei der nächsten Anmeldung.',
 };

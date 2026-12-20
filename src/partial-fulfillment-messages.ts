@@ -104,7 +104,7 @@ export const partialFulfillmentDe = {
   partialOrderNew: 'Neuer Auftrag mit Teillieferung',
   partialOrderIntro:
     'Zwei bis acht Positionen, Teillieferung erlaubt. Nach der Bestätigung reserviert und versendet das Lager jede Position einzeln.',
-  partialOrderNoCustomer: 'Suchen und wählen Sie zuerst einen Kunden.',
+  partialOrderNoCustomer: 'Suche und wähle zuerst einen Kunden.',
   partialOrderLine: 'Position',
   partialOrderChooseProduct: 'Artikel wählen',
   partialOrderPieces: 'Menge (EA)',
@@ -120,20 +120,20 @@ export const partialFulfillmentDe = {
   partialOrderConfirming: 'Auftrag wird bestätigt…',
   partialOrderConfirmed: 'Auftrag bestätigt',
   partialOrderNoConfirmGrant:
-    'Zum Bestätigen ist die Berechtigung zur Auftragsbestätigung in Sales nötig.',
+    'Zum Bestätigen brauchst du die Berechtigung zur Auftragsbestätigung.',
   partialOrderInvalid:
-    'Wählen Sie für jede Position einen Artikel und geben Sie ganze EA von 1 bis 1000 ein.',
+    'Wähle für jede Position einen Artikel und gib ganze EA von 1 bis 1000 ein.',
   partialOrderRejected:
-    'Sales hat den Auftrag abgelehnt: Kunde oder eine Position ist nicht zulässig.',
-  partialOrderDenied: 'Sales hat diese Aktion verweigert.',
+    'Der Auftrag wurde abgelehnt: Kunde oder eine Position ist nicht zulässig.',
+  partialOrderDenied: 'Diese Aktion wurde verweigert.',
   partialOrderDisabled:
     'Aufträge mit Teillieferung sind in dieser Installation nicht aktiviert.',
   partialOrderConflict:
-    'Der Auftrag wurde inzwischen geändert. Öffnen Sie ihn, um den aktuellen Stand zu sehen.',
+    'Der Auftrag wurde inzwischen geändert. Öffne ihn, um den aktuellen Stand zu sehen.',
   partialOrderUnavailable:
-    'Sales ist nicht erreichbar. Versuchen Sie es erneut; derselbe Befehl wird wiederverwendet.',
+    'Die Aufträge sind gerade nicht erreichbar. Versuch es erneut; derselbe Befehl wird wiederverwendet.',
   partialOrderUnverified:
-    'Die Antwort von Sales passt nicht zur Anfrage und wird nicht angezeigt.',
+    'Die Antwort passt nicht zur Anfrage und wird nicht angezeigt.',
   partialOrderNoProducts:
     'Es konnten keine bestellbaren Artikel geladen werden.',
   partialDelivery: 'Teillieferung',
@@ -152,17 +152,17 @@ export const partialFulfillmentDe = {
   partialOtherClaim:
     'Die Lagerverwaltung meldet eine Belegung durch einen anderen Reservierungsprozess.',
   partialStale:
-    'Der Nachweis ist veraltet oder der Dienst hat die geprüfte Änderung abgelehnt. Rufen Sie den aktuellen Stand vor einer erneuten Prüfung ab.',
+    'Der Nachweis ist veraltet oder der Dienst hat die geprüfte Änderung abgelehnt. Rufe den aktuellen Stand vor einer erneuten Prüfung ab.',
   partialRefresh: 'Nachweise aktualisieren',
   partialCheckOutcome: 'Gebuchtes Ergebnis prüfen',
   partialRefreshJournal: 'Journalbeleg aktualisieren',
   partialEntryMissing:
     'Keine passende Buchung abrufbar. Das Ergebnis ist weiterhin unbekannt.',
   partialReadOnly:
-    'Im aktuellen Bereich haben Sie für diese Position nur Leserechte.',
+    'Im aktuellen Bereich hast du für diese Position nur Leserechte.',
   partialChooseWarehouse: 'Lager für diese Position wählen',
   partialAdmissionMeaning:
-    'Wählen Sie das Lager für die Zuteilung des verfügbaren Bestands. Die Fehlmenge bleibt offen. Dabei erfolgt kein Versand.',
+    'Wähle das Lager für die Zuteilung des verfügbaren Bestands. Die Fehlmenge bleibt offen. Dabei erfolgt kein Versand.',
   partialApplyAdmission: 'Verfügbaren Bestand zuteilen',
   partialReviewDispatch: 'Versand prüfen',
   partialApplyDispatch: 'Geprüften Versand buchen',
@@ -193,13 +193,13 @@ export const partialFulfillmentDe = {
   partialDestinationBin: 'Empfangsplatz',
   partialTransferQuantity: 'Stück zum Empfang',
   partialInvalidTransfer:
-    'Wählen Sie beide Lagerplätze und geben Sie eine ganze Stückzahl bis zur Rückstandsmenge ein.',
+    'Wähle beide Lagerplätze und gib eine ganze Stückzahl bis zur Rückstandsmenge ein.',
   partialReviewReceipt: 'Internen Wareneingang prüfen',
   partialApplyReceipt: 'Geprüfte Umlagerung buchen',
   partialReceiptPosted: 'Wareneingang gebucht',
   partialReceiptEntry: 'Journalbeleg zur Umlagerung',
   partialReceiptNext:
-    'Kehren Sie zur Position zurück, um den Bestand zuzuteilen. Durch den Eingang wurde kein Bestand zugeteilt oder versandt.',
+    'Kehre zur Position zurück, um den Bestand zuzuteilen. Durch den Eingang wurde kein Bestand zugeteilt oder versandt.',
   partialReceiptJournal: 'Journal des Empfangslagers öffnen',
   partialReturnToLine: 'Zurück zu dieser Auftragsposition',
 } satisfies Record<keyof typeof partialFulfillmentEn, string>;

@@ -49,15 +49,15 @@ export const classificationHelpEn = {
 export const classificationHelpDe: typeof classificationHelpEn = {
   classificationGuide: 'Hilfe zur Artikelklassifikation',
   classificationBrowseHelp:
-    'In der Artikelklasse sehen Sie, wie eine Art von Artikeln beschrieben wird. In der wiederverwendbaren Attributdefinition sehen Sie, welche Werte ein Merkmal erlaubt. Suchen Sie nach einem exakten Namen, einer Bezeichnung oder einem Synonym, etwa Antriebsmotor oder Nennmasse, und öffnen Sie den passenden Eintrag.',
+    'In der Artikelklasse siehst du, wie eine Art von Artikeln beschrieben wird. In der wiederverwendbaren Attributdefinition siehst du, welche Werte ein Merkmal erlaubt. Suche nach einem exakten Namen, einer Bezeichnung oder einem Synonym, etwa Antriebsmotor oder Nennmasse, und öffne den passenden Eintrag.',
   classificationAuthorHelp:
-    'Legen Sie für ein neues Merkmal eine wiederverwendbare Definition an. Wählen Sie den Werttyp und die erlaubten Werte, prüfen Sie die Definition und übernehmen Sie sie. Eine gespeicherte Definition lässt sich nicht bearbeiten. Legen Sie für Änderungen eine neue Definition an.',
+    'Lege für ein neues Merkmal eine wiederverwendbare Definition an. Wähle den Werttyp und die erlaubten Werte, prüfe die Definition und übernimm sie. Eine gespeicherte Definition lässt sich nicht bearbeiten. Lege für Änderungen eine neue Definition an.',
   classificationComposeHelp:
-    'Wählen Sie für eine Klasse vorhandene Definitionen aus, markieren Sie die Pflichtangaben und geben Sie der Klasse einen Namen. Die Prüfung zeigt Ihren Entwurf. Die Veröffentlichung speichert eine neue Klassenrevision. Geben Sie gewünschte Übersetzungen und Synonyme für die nächste Revision erneut ein.',
+    'Wähle für eine Klasse vorhandene Definitionen aus, markiere die Pflichtangaben und gib der Klasse einen Namen. Die Prüfung zeigt deinen Entwurf. Die Veröffentlichung speichert eine neue Klassenrevision. Gib gewünschte Übersetzungen und Synonyme für die nächste Revision erneut ein.',
   classificationFilterHelp:
-    'Öffnen Sie eine veröffentlichte Klassenrevision und wählen Sie Artikel nach Klassifikation finden. Lassen Sie den Filter leer, um aktuelle Zuordnungen zu dieser Revision zu finden. Alternativ geben Sie bis zu vier exakte Werte ein. Ein Artikel muss alle Filter erfüllen. Die Suche ändert keine Datensätze.',
+    'Öffne eine veröffentlichte Klassenrevision und wähle Artikel nach Klassifikation finden. Lass den Filter leer, um aktuelle Zuordnungen zu dieser Revision zu finden. Alternativ gibst du bis zu vier exakte Werte ein. Ein Artikel muss alle Filter erfüllen. Die Suche ändert keine Datensätze.',
   classificationAssignmentHelp:
-    'Öffnen Sie den Artikel über die Artikelnummer oder den Namen, um seine gespeicherte Klassifikation zu sehen. Wählen Sie zum Bearbeiten eine veröffentlichte Klassenrevision und geben Sie die Nennwerte des Artikels ein. Die Prüfung zeigt alle Werte. Beim Übernehmen werden sie als neue Zuordnungsrevision gespeichert. Verwenden Sie bei einer Korrektur dieselbe Klasse in derselben oder einer neueren veröffentlichten Revision.',
+    'Öffne den Artikel über die Artikelnummer oder den Namen, um seine gespeicherte Klassifikation zu sehen. Wähle zum Bearbeiten eine veröffentlichte Klassenrevision und gib die Nennwerte des Artikels ein. Die Prüfung zeigt alle Werte. Beim Übernehmen werden sie als neue Zuordnungsrevision gespeichert. Verwende bei einer Korrektur dieselbe Klasse in derselben oder einer neueren veröffentlichten Revision.',
   classificationAttributeTerm: 'Wiederverwendbare Attributdefinition',
   classificationAttributeMeaning:
     'Eine wiederverwendbare Attributdefinition benennt ein Merkmal und legt seine erlaubten Werte fest. Sie enthält keine Werte für einzelne Artikel.',
@@ -75,21 +75,21 @@ export const classificationHelpDe: typeof classificationHelpEn = {
     'Beispiel: MOTOR-42 der Klasse Antriebsmotor, Revision 1, zuordnen und 2 Polpaare angeben. Die Veröffentlichung von Revision 2 ändert die Zuordnung dieses Artikels nicht.',
   classificationRequiredOptional: 'Pflichtangaben und optionale Werte',
   classificationRequirementMeaning:
-    'Geben Sie für jedes Pflichtmerkmal einen Wert ein. Lassen Sie einen optionalen Wert leer oder wählen Sie Unbekannt, wenn er nicht bekannt ist. Null und Nein (falsch) sind konkrete Werte; ein unbekannter Wert passt zu keinem der beiden exakten Filter.',
+    'Gib für jedes Pflichtmerkmal einen Wert ein. Lass einen optionalen Wert leer oder wähle Unbekannt, wenn er nicht bekannt ist. Null und Nein (falsch) sind konkrete Werte; ein unbekannter Wert passt zu keinem der beiden exakten Filter.',
   classificationRequirementExample:
     'Beispiel: Nein bei Verzinkt hält fest, dass der Artikel nicht verzinkt ist. Unbekannt bedeutet, dass hierzu keine Angabe vorliegt.',
   classificationMultiSelectMeaning:
     'Eine Mehrfachauswahl definiert feste Auswahl-IDs und begrenzt, wie viele davon erfasst werden können. Die übersetzte Bezeichnung benennt das Attribut; die IDs bleiben gleich. Eine ausdrücklich leere Auswahl erfüllt ein Pflichtattribut. Bei optionalen Attributen darf der Wert unbekannt bleiben.',
   classificationMultiSelectExample:
-    'Beispiel: Suchen Sie nach oiled, um Artikel zu finden, deren Oberflächenbehandlung genau diese ID enthält, auch wenn sanded ebenfalls erfasst wurde. Verwenden Sie dies als einzigen Filter. Unbekannt und nachweislich keine Auswahl ergeben keinen Treffer.',
+    'Beispiel: Suche nach oiled, um Artikel zu finden, deren Oberflächenbehandlung genau diese ID enthält, auch wenn sanded ebenfalls erfasst wurde. Verwende dies als einzigen Filter. Unbekannt und nachweislich keine Auswahl ergeben keinen Treffer.',
   classificationHistoryTerm: 'Klassen- und Zuordnungsrevisionen',
   classificationHistoryMeaning:
     'Eine Klassenrevision bewahrt eine veröffentlichte Vorlage. Eine Zuordnungsrevision bewahrt alle gespeicherten Nennwerte und die verwendete Klassenrevision. Spätere Revisionen lassen diese früheren Datensätze unverändert.',
   classificationHistoryExample:
-    'Beispiel: Öffnen Sie eine bestimmte Zuordnungsrevision, um deren Werte und die beim Speichern verwendete Klasse zu sehen.',
+    'Beispiel: Öffne eine bestimmte Zuordnungsrevision, um deren Werte und die beim Speichern verwendete Klasse zu sehen.',
   classificationBoundsTerm: 'Exakte Zahlen, Einheiten und Grenzen',
   classificationBoundsMeaning:
-    'Eine ganze Zahl hat keine Nachkommastellen. Geben Sie für eine exakte Dezimalzahl nur eine nichtnegative Zahl in der registrierten Einheit der Definition ein: mit Punkt oder Komma als Dezimaltrennzeichen und ohne Tausendertrennzeichen. Der Wert wird weder gerundet noch umgerechnet. Geben Sie für einen Zahlenbereich beide Grenzen ein oder lassen Sie beide leer. Die Grenzwerte selbst sind erlaubt.',
+    'Eine ganze Zahl hat keine Nachkommastellen. Gib für eine exakte Dezimalzahl nur eine nichtnegative Zahl in der registrierten Einheit der Definition ein: mit Punkt oder Komma als Dezimaltrennzeichen und ohne Tausendertrennzeichen. Der Wert wird weder gerundet noch umgerechnet. Gib für einen Zahlenbereich beide Grenzen ein oder lass beide leer. Die Grenzwerte selbst sind erlaubt.',
   classificationBoundsExample:
-    'Beispiel: Bei 0–10 KG sind 0, 2,5 (oder 2.5) und 10 in KG erlaubt. Null ist ein Wert und kann auch eine Grenze sein. Geben Sie für 2,5 KG nicht 2500 ein.',
+    'Beispiel: Bei 0–10 KG sind 0, 2,5 (oder 2.5) und 10 in KG erlaubt. Null ist ein Wert und kann auch eine Grenze sein. Gib für 2,5 KG nicht 2500 ein.',
 };

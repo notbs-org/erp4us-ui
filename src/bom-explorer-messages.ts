@@ -95,9 +95,9 @@ export const bomExplorerEn = {
 export const bomExplorerDe: typeof bomExplorerEn = {
   bomExplorer: 'Stücklisten-Explorer',
   bomExplorerIntro:
-    'Finden Sie Aufbau, Revision und Materialbedarf einer Baugruppe.',
+    'Finde Aufbau, Revision und Materialbedarf einer Baugruppe.',
   bomExplorerSignIn:
-    'Melden Sie sich an, um Stücklisten im bestätigten Unternehmen und in der bestätigten Organisation zu durchsuchen.',
+    'Melde dich an, um Stücklisten im bestätigten Unternehmen und in der bestätigten Organisation zu durchsuchen.',
   bomDirectory: 'Stücklistenverzeichnis',
   materialNeeds: 'Materialbedarf',
   bomFindGoal: 'Stücklisten finden',
@@ -120,7 +120,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomTopLevel: 'Oberste Ebene',
   bomSubassembly: 'Unterbaugruppe',
   bomStale:
-    'Die Entwurfsversion wurde geändert. Rufen Sie die aktuelle Revision ab, bevor Sie eine weitere Änderung vorbereiten.',
+    'Die Entwurfsversion wurde geändert. Rufe die aktuelle Revision ab, bevor du eine weitere Änderung vorbereitest.',
   bomDesignBasis:
     'Die Teile, die in ein Stück eingehen. Bestand und Aufträge sind nicht enthalten.',
   bomReadAgain: 'Erneut versuchen',
@@ -130,7 +130,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomVersion: 'Version',
   bomLines: 'Komponentenpositionen',
   bomImmutable:
-    'Eine freigegebene Revision kann nicht geändert werden; legen Sie stattdessen einen neuen Entwurf an.',
+    'Eine freigegebene Revision kann nicht geändert werden; lege stattdessen einen neuen Entwurf an.',
   bomNoLines: 'Dieser Entwurf enthält keine Komponentenpositionen.',
   bomNote: 'Revisionsnotiz',
   bomBasedOn: 'Kopiert aus Revision',
@@ -142,9 +142,9 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomUsageIndirect: 'Indirekt',
   bomReadUsage: 'Verwendung suchen',
   bomCalculateGross: 'Bruttobedarf berechnen',
-  bomPiecesRange: 'Geben Sie eine ganze Menge zwischen 1 und 1.000.000 EA ein.',
+  bomPiecesRange: 'Gib eine ganze Menge zwischen 1 und 1.000.000 EA ein.',
   bomAmbiguous:
-    'Mehrere freigegebene Revisionen sind gültig. Wählen Sie eine genaue Revision.',
+    'Mehrere freigegebene Revisionen sind gültig. Wähle eine genaue Revision.',
   bomUsageIncomplete:
     'Die Fertigung hat eine Suchgrenze erreicht. Diese Ergebnisse sind unvollständig.',
   bomUsageEmpty: 'Keine freigegebene Verwendung entspricht dieser Auswahl.',
@@ -166,7 +166,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomValidationPassed:
     'Die Fertigung hat für diese Entwurfsversion keine blockierenden Probleme gefunden.',
   bomValidationBlocked:
-    'Die Fertigung hat blockierende Probleme gefunden. Prüfen Sie diese vor der Freigabe.',
+    'Die Fertigung hat blockierende Probleme gefunden. Prüfe diese vor der Freigabe.',
   bomRelease: 'Revision freigeben',
   bomReviewRelease: 'Freigabe prüfen',
   bomConfirmRelease:
@@ -183,7 +183,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomMissingRevision:
     'Die Fertigung hat keine Stücklistenrevision für diese Auswahl gefunden.',
   bomInvalidNewDraft:
-    'Wählen Sie einen Ausgabeartikel und geben Sie einen gültigen neuen Revisionscode ein.',
+    'Wähle einen Ausgabeartikel und gib einen gültigen neuen Revisionscode ein.',
   bomGrossAssemblies: 'Bruttobedarf an Baugruppen',
   bomValidationUnavailable:
     'Die Fertigung konnte keinen Validierungsbericht liefern. Die Validierung hat den Entwurf nicht geändert.',

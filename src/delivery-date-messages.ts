@@ -63,7 +63,7 @@ export const deliveryDateDe: typeof deliveryDateEn = {
     '{quantity} per Neubestellung bei {supplier}, {days} Tage Lieferzeit ({date})',
   deliveryPoDraft: 'einem Bestellentwurf',
   deliveryDenied:
-    'Sie sehen in dieser Firma Bestand und Einkauf nicht, daher kann kein Termin vorgeschlagen werden.',
+    'Du siehst in dieser Firma Bestand und Einkauf nicht, daher kann kein Termin vorgeschlagen werden.',
   deliveryMissing: 'Für diesen Auftrag ist noch kein Einkauf geplant.',
   deliveryFailed:
     'Der Liefertermin konnte nicht geprüft werden. Bitte erneut versuchen.',

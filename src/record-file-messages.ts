@@ -117,7 +117,7 @@ export const recordFileDe: Record<keyof typeof recordFileEn, string> = {
   recordAttachment: '{name} öffnen',
   recordAttachmentFailed: 'Die Datei konnte nicht gelesen werden.',
   recordIncomplete:
-    'Einige Teile konnten nicht gelesen werden ({parts}). Ihre Einträge fehlen und werden nicht geschätzt.',
+    'Einige Teile konnten nicht gelesen werden ({parts}). Deine Einträge fehlen und werden nicht geschätzt.',
   recordBoardView: 'Ansicht',
   recordBoardBoard: 'Board',
   recordBoardList: 'Liste',
@@ -159,7 +159,7 @@ export const recordFileDe: Record<keyof typeof recordFileEn, string> = {
   salesOrderBoardDenied:
     'Diese Organisation erlaubt dir nicht, Aufträge zu lesen.',
   salesOrderBoardUnavailable:
-    'Sales hat nicht geantwortet. Versuche es später erneut.',
+    'Die Aufträge haben nicht geantwortet. Versuche es später erneut.',
   salesOrderBoardRetry: 'Board erneut lesen',
   salesOrderFile: 'Auftragsakte',
   salesOrderFileTitle: 'Auftragsakte {number}',
@@ -178,7 +178,7 @@ export const recordFileDe: Record<keyof typeof recordFileEn, string> = {
   salesOrderFileCancelled:
     'Der Auftrag ist storniert; er hat keine Prozessstufe.',
   salesOrderFileUnavailable:
-    'Sales hat nicht geantwortet. Versuche es später erneut.',
+    'Die Aufträge haben nicht geantwortet. Versuche es später erneut.',
   salesOrderFileRetry: 'Auftragsakte erneut lesen',
   salesOrderProgressParts: 'Teile bereit',
   salesOrderBoardDue: 'Liefertermin',

@@ -71,12 +71,11 @@ export const companyProfileDe: typeof companyProfileEn = {
   companyProfileNone:
     'Es ist noch kein Briefkopf eingerichtet. Belege werden ohne Briefkopf gedruckt.',
   companyProfileDenied:
-    'Sie können den Briefkopf in dieser Firma und Organisation nicht lesen.',
+    'Du kannst den Briefkopf in dieser Firma und Organisation nicht lesen.',
   companyProfileUnavailable:
-    'Der Briefkopf konnte nicht gelesen werden. Versuchen Sie es gleich noch einmal.',
+    'Der Briefkopf konnte nicht gelesen werden. Versuch es gleich noch einmal.',
   companyProfileRetry: 'Erneut lesen',
-  companyProfileReadOnly:
-    'Sie können den Briefkopf ansehen, aber nicht ändern.',
+  companyProfileReadOnly: 'Du kannst den Briefkopf ansehen, aber nicht ändern.',
   companyProfileCompany: 'Firma',
   companyProfileLegalName: 'Firmenname',
   companyProfileStreet: 'Straße und Hausnummer',
@@ -104,22 +103,22 @@ export const companyProfileDe: typeof companyProfileEn = {
   companyProfileLogoChoose: 'Logo auswählen',
   companyProfileLogoRemove: 'Logo entfernen',
   companyProfileLogoFirst:
-    'Speichern Sie den Briefkopf einmal, um ein Logo hinzuzufügen.',
+    'Speichere den Briefkopf einmal, um ein Logo hinzuzufügen.',
   companyProfileLogoNew:
     'Neues Logo: {name}. Es wird beim Speichern übernommen.',
   companyProfileLogoUploading: 'Logo wird hochgeladen…',
   companyProfileLogoFailed:
-    'Das Logo konnte nicht hochgeladen werden. Verwenden Sie PNG oder JPEG bis 5 MB.',
+    'Das Logo konnte nicht hochgeladen werden. Verwende PNG oder JPEG bis 5 MB.',
   companyProfileLogoRemoved: 'Das Logo wird beim Speichern entfernt.',
   companyProfileSave: 'Briefkopf speichern',
   companyProfileSaving: 'Wird gespeichert…',
   companyProfileSaved: 'Gespeichert. Neue Belege drucken diesen Briefkopf.',
   companyProfileConflict:
-    'Der Briefkopf wurde inzwischen geändert. Lesen Sie ihn erneut und wiederholen Sie Ihre Änderungen.',
+    'Der Briefkopf wurde inzwischen geändert. Lies ihn erneut und wiederhole deine Änderungen.',
   companyProfileInvalid:
-    'Der Briefkopf wurde nicht angenommen. Prüfen Sie die markierten Felder.',
+    'Der Briefkopf wurde nicht angenommen. Prüfe die markierten Felder.',
   companyProfileSaveFailed:
-    'Speichern fehlgeschlagen. Ihre Eingaben sind noch da; versuchen Sie es erneut.',
+    'Speichern fehlgeschlagen. Deine Eingaben sind noch da; versuch es erneut.',
   companyProfileFix: 'Bitte prüfen.',
   companyProfilePreview: 'Vorschau',
   companyProfilePreviewHint: 'Erste Seite eines Angebots mit Beispielinhalt.',

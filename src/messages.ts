@@ -1528,7 +1528,7 @@ const de: typeof en = {
   bomTitle: 'Stücklistenrevision anlegen und prüfen',
   bomGoal: 'Stücklistenrevision anlegen',
   bomIntro:
-    'Speichern Sie eine neue Baugruppe mit ihren Teilen, öffnen Sie die gespeicherte Revision und sehen Sie den Materialbedarf.',
+    'Speichere eine neue Baugruppe mit ihren Teilen, öffne die gespeicherte Revision und sieh den Materialbedarf.',
   bomUnsupported:
     'Stücklistenrevisionen sind in dieser Laufzeit nicht verfügbar. Der Ablauf erfordert das eigens aktivierte Fertigungsprofil.',
   bomReadGrant:
@@ -1539,10 +1539,10 @@ const de: typeof en = {
     'Zum Anlegen sind im selben Bereich zusätzlich manufacturing.bom-revision.create und master-data.article.read erforderlich.',
   bomFind: 'Artikel anhand der Artikelnummer finden',
   bomFindHelp:
-    'Geben Sie die Artikelnummer der Baugruppe oder einer Komponente oben in der Suche ein.',
+    'Gib die Artikelnummer der Baugruppe oder einer Komponente oben in der Suche ein.',
   bomSearched: 'Suche:',
   bomArticleSelected:
-    'Artikel ausgewählt. Sie können die nächste Artikelnummer suchen.',
+    'Artikel ausgewählt. Du kannst die nächste Artikelnummer suchen.',
   bomSkuInvalid:
     'Die genaue Artikelnummer eingeben (1–32 Großbuchstaben, Ziffern oder Bindestriche).',
   bomOutput: 'Artikel der Baugruppe',
@@ -1569,15 +1569,14 @@ const de: typeof en = {
   bomDuplicate:
     'Artikelnummer und Revision sind bereits belegt. Die bestehende Definition wurde nicht verändert.',
   bomRejected:
-    'Die Fertigung hat die Definition abgelehnt. Artikel, exakte Revisionen, Mengen und mögliche Zyklen prüfen.',
+    'Die Definition wurde abgelehnt. Artikel, exakte Revisionen, Mengen und mögliche Zyklen prüfen.',
   bomUnknown:
     'Das Speicherergebnis ist unbekannt. Vor einem weiteren Speicherversuch die exakte Artikelnummer und Revision prüfen.',
   bomReadbackPending:
     'Der Speichervorgang wurde bestätigt. Die exakte Revision lesen, um die gespeicherte Definition zu überprüfen.',
   bomStillMissing:
     'Die exakte Revision ist noch nicht sichtbar. Das Speicherergebnis bleibt ungeprüft; erneut lesen, ohne erneut zu speichern.',
-  bomSaved:
-    'Die Fertigung hat die gespeicherte Revision durch erneutes Lesen bestätigt.',
+  bomSaved: 'Die gespeicherte Revision wurde durch erneutes Lesen bestätigt.',
   bomRecovered:
     'Die exakte Revision enthält die übermittelte Definition. Die ursprüngliche Speicherantwort war nicht verfügbar.',
   bomDifferent:
@@ -1603,13 +1602,13 @@ const de: typeof en = {
   quoteGuideReview:
     'Ein Lieferantenangebot beschreibt, was der Lieferant anbietet. Die Vorschau prüft die eingegebenen Konditionen und zeigt eine unterstützte Umrechnung in die Lagereinheit. Sie speichert keinen Entwurf.',
   quoteGuideSave:
-    'Wenn Speichern verfügbar ist, erfasst eine separate Bestätigung das geprüfte Angebot als unverbindlichen Entwurf. Beim Lesen eines gespeicherten Angebots sehen Sie die ursprünglichen Belege. Keine dieser Aktionen gibt Ausgaben frei, erstellt eine Bestellung oder ändert den Bestand.',
+    'Wenn Speichern verfügbar ist, erfasst eine separate Bestätigung das geprüfte Angebot als unverbindlichen Entwurf. Beim Lesen eines gespeicherten Angebots siehst du die ursprünglichen Belege. Keine dieser Aktionen gibt Ausgaben frei, erstellt eine Bestellung oder ändert den Bestand.',
   priceBasisMeaning:
     'Die Preisbasis gibt an, für wie viele Einheiten der angegebene Preis gilt. Diese Anzahl kann von der Einkaufsmenge abweichen.',
   priceBasisExample:
-    'Beispiel: Bei 45 EUR je 100 Stück geben Sie 45 als Preisbetrag, EUR als Währung, 100 als Preisbasis und EA als Preiseinheit ein.',
+    'Beispiel: Bei 45 EUR je 100 Stück gibst du 45 als Preisbetrag, EUR als Währung, 100 als Preisbasis und EA als Preiseinheit ein.',
   quoteCurrencyMeaning:
-    'Verwenden Sie die Währung des Lieferantenangebots. Bei der Angebotsprüfung werden keine Währungen umgerechnet.',
+    'Verwende die Währung des Lieferantenangebots. Bei der Angebotsprüfung werden keine Währungen umgerechnet.',
   quoteCurrencyExample: 'Beispiel: EUR steht für Euro, USD für US-Dollar.',
   manualPurchaseGuide: 'Hilfe zum manuellen Einkaufsentwurf',
   manualPurchaseGuidePreview:
@@ -1620,11 +1619,11 @@ const de: typeof en = {
   plannedPurchaseGuideDraft:
     'Die Übergabe der Materialfehlmengen an den Einkauf fordert einen internen Entwurf an. Sofern gespeicherte Angebote verfügbar sind, lesen Suche und Prüfung nur Belege zur gewählten Artikelnummer und Materialrevision. Die Bestätigung einer Angebotsauswahl oder das Speichern von Einkaufskonditionen erstellt eine neue Revision, ohne eine Bestellung auszulösen.',
   plannedPurchaseGuideApproval:
-    'Die Freigabe gilt für die genaue gespeicherte Revision. Ändern sich die Konditionen oder wird ein Angebot neu ausgewählt, prüfen Sie die neue Revision und holen Sie alle erforderlichen Freigaben erneut ein. Ein Angebot, das nur zur Prüfung vorliegt, kann in dieser Revision weder freigegeben noch bestellt werden.',
+    'Die Freigabe gilt für die genaue gespeicherte Revision. Ändern sich die Konditionen oder wird ein Angebot neu ausgewählt, prüfe die neue Revision und hole alle erforderlichen Freigaben erneut ein. Ein Angebot, das nur zur Prüfung vorliegt, kann in dieser Revision weder freigegeben noch bestellt werden.',
   plannedPurchaseGuideIssue:
-    'Bei der Prüfung der Bestellauslösung sehen Sie, welche Bestellungen Sie erfassen würden. Erst die separate Bestätigung erfasst die freigegebenen Bestellungen lokal. Sie sendet dem Lieferanten nichts und bucht keinen Wareneingang.',
+    'Bei der Prüfung der Bestellauslösung siehst du, welche Bestellungen du erfassen würdest. Erst die separate Bestätigung erfasst die freigegebenen Bestellungen lokal. Sie sendet dem Lieferanten nichts und bucht keinen Wareneingang.',
   plannedPurchaseGuideReceipt:
-    'Wenn der Wareneingang verfügbar ist, wählen Sie die genaue ausgestellte Bestellposition und zählen Sie die tatsächlich in dieser Lieferung eingegangenen Stücke. Die Vorbereitung erfasst den Vorgang ohne Bestandsbewegung. Erst „Wareneingang bestätigen und buchen“ bucht diese Lieferung im Lager. Wenn das Ergebnis unbekannt ist, prüfen Sie den aktuellen Empfangsvorgang, bevor Sie eine weitere Lieferung erfassen.',
+    'Wenn der Wareneingang verfügbar ist, wähle die genaue ausgestellte Bestellposition und zähle die tatsächlich in dieser Lieferung eingegangenen Stücke. Die Vorbereitung erfasst den Vorgang ohne Bestandsbewegung. Erst „Wareneingang bestätigen und buchen“ bucht diese Lieferung im Lager. Wenn das Ergebnis unbekannt ist, prüfe den aktuellen Empfangsvorgang, bevor du eine weitere Lieferung erfasst.',
   purchaseSupplyGuide: 'Hilfe zu Materialfehlmengen und erwartetem Zulauf',
   purchaseSupplyGuideRead:
     'Wenn Einkaufsbelege verfügbar sind, zeigt die Abfrage die ursprünglich bestellte Menge und einen gegebenenfalls erfassten Liefertermin zur gewählten Fehlmenge. Erwarteter Zulauf ist kein tatsächlich eingegangener Bestand. Er verringert weder eine Fehlmenge noch belegt er die aktuell offene Bestellmenge. Ohne bestätigten Wareneingangsbeleg bleibt die eingegangene Menge unbekannt.',
@@ -1634,17 +1633,17 @@ const de: typeof en = {
   supplierConfirmationGuideSave:
     'Sofern die Erfassung erlaubt ist, speichert die Bestätigung den geprüften Lieferantentermin zur passenden Bestellposition. Die ursprünglich bestellte Menge bleibt unverändert und es wird kein Wareneingang gebucht.',
   supplierConfirmationPiecesHint:
-    'Geben Sie die Menge ein, die der Lieferant für diese Position bestätigt hat. Sie gibt nicht die Zahl der eingegangenen Stücke an.',
+    'Gib die Menge ein, die der Lieferant für diese Position bestätigt hat. Sie gibt nicht die Zahl der eingegangenen Stücke an.',
   quoteQuantityUnitHint:
-    'Verwenden Sie die Einheit aus dem Lieferantenangebot, zum Beispiel CASE für Karton.',
+    'Verwende die Einheit aus dem Lieferantenangebot, zum Beispiel CASE für Karton.',
   quoteReferenceHint:
-    'Geben Sie die Referenz aus dem Lieferantenangebot ein. Die gespeicherte Entwurfs-ID ist davon unabhängig.',
+    'Gib die Referenz aus dem Lieferantenangebot ein. Die gespeicherte Entwurfs-ID ist davon unabhängig.',
   manualPurchasePiecesHint:
-    'Geben Sie einzelne Stücke (EA) als ganze Zahl von 1 bis 999.999 ein.',
+    'Gib einzelne Stücke (EA) als ganze Zahl von 1 bis 999.999 ein.',
   plannedPurchasePriceHint:
-    'Geben Sie den Preis in EUR für 1 Stück (EA) ein, zum Beispiel 12.50 mit Dezimalpunkt. Dieses Feld nimmt keinen Packungspreis oder Preis je 100 Stück an.',
+    'Gib den Preis in EUR für 1 Stück (EA) ein, zum Beispiel 12.50 mit Dezimalpunkt. Dieses Feld nimmt keinen Packungspreis oder Preis je 100 Stück an.',
   plannedQuoteLineHint:
-    'Wählen Sie die zur geplanten Fehlmenge passende Artikelnummer und Materialrevision.',
+    'Wähle die zur geplanten Fehlmenge passende Artikelnummer und Materialrevision.',
   ...plannedQuoteDe,
   ...supplierConfirmationDe,
   ...supplierPricesDe,
@@ -1779,7 +1778,7 @@ const de: typeof en = {
   modelStatusLoading: 'Modellstatus wird geprüft…',
   modelStatusDenied: 'Zugriff auf den Modellstatus verweigert.',
   modelStatusUnavailable:
-    'Der Modellstatus ist derzeit nicht verfügbar. Prüfen Sie ihn später erneut.',
+    'Der Modellstatus ist derzeit nicht verfügbar. Prüfe ihn später erneut.',
   modelChat: 'Chat (schnelle Route)',
   modelWorkspaceAssistant: 'Arbeitsbereich-Assistenz',
   modelEmbedding: 'Einbettung',
@@ -2038,20 +2037,19 @@ const de: typeof en = {
     'Gib ein Kalenderdatum ein, zum Beispiel den 12. März 2027. Lass das Feld leer, um den gespeicherten Wunsch beizubehalten oder weiterhin keinen Termin zu hinterlegen.',
   purchaseTermsDateNotRecorded: 'Kein gewünschter Termin erfasst',
   purchaseTermsDateActor: 'Erfasst von',
-  recordedByYou: 'Ihnen',
+  recordedByYou: 'dir',
   recordedByOther: 'einer anderen Person',
   stepByName: 'von {name}',
-  stepByYou: 'von Ihnen',
+  stepByYou: 'von dir',
   stepByOther: 'von einer anderen Person',
   purchaseTermsDateSourceRevision: 'Konditionsrevision des Terminwunsches',
-  purchaseTermsDenied:
-    'Der Einkauf hat den Zugriff auf den Entwurf verweigert.',
+  purchaseTermsDenied: 'Der Zugriff auf den Entwurf wurde verweigert.',
   purchaseTermsUnavailable:
     'Verifizierte Einkaufskonditionen sind nicht verfügbar. Lade den Entwurf vor der Bearbeitung neu.',
   purchaseTermsOutcomeUnknown:
     'Das Speicherergebnis ist unbekannt. Wiederhole denselben Speichervorgang, um das Ergebnis zu prüfen.',
   purchaseTermsSavedUnverified:
-    'Der Einkauf hat das Speichern bestätigt. Prüfe die gespeicherte Revision, bevor du fortfährst.',
+    'Das Speichern wurde bestätigt. Prüfe die gespeicherte Revision, bevor du fortfährst.',
   purchaseTermsRetrySave: 'Denselben Speichervorgang wiederholen',
   purchaseTermsVerifySave: 'Gespeicherte Einkaufskonditionen prüfen',
   purchaseTermsTotal: 'Entwurfssumme',
@@ -2127,13 +2125,13 @@ const de: typeof en = {
   receiptReview: 'Wareneingang prüfen',
   receiptConfirmTitle: 'Physischen Wareneingang bestätigen',
   receiptConfirmHelp:
-    'Bestätigen Sie Position und Menge nur, wenn diese Lieferung tatsächlich vorliegt und noch nicht erfasst wurde. Ungeklärte Lieferungen nach Neuladen oder Abmelden nicht erneut erfassen; bitten Sie den Betrieb um Klärung.',
+    'Bestätige Position und Menge nur, wenn diese Lieferung tatsächlich vorliegt und noch nicht erfasst wurde. Ungeklärte Lieferungen nach Neuladen oder Abmelden nicht erneut erfassen; bitte den Betrieb um Klärung.',
   receiptCancel: 'Wareneingangsprüfung abbrechen',
   receiptPendingHelp:
-    'Das Lager hat das Ergebnis dieser Lieferung nicht bestätigt. Die aktuelle Zuordnung kann andere Wareneingänge enthalten. Nur denselben Wareneingang erneut versuchen, die Lieferung nicht neu erfassen. Bleiben Sie in diesem Tab angemeldet oder bitten Sie den Betrieb um Klärung.',
+    'Das Ergebnis dieser Lieferung wurde nicht bestätigt. Die aktuelle Zuordnung kann andere Wareneingänge enthalten. Nur denselben Wareneingang erneut versuchen, die Lieferung nicht neu erfassen. Bleibe in diesem Tab angemeldet oder bitte den Betrieb um Klärung.',
   receiptId: 'Wareneingangs-ID',
   receiptChanged:
-    'Diese Wareneingangs-ID passt nicht zur ursprünglichen Position oder Menge. Buchen Sie diese Lieferung nicht erneut; bitten Sie den Betrieb um Klärung.',
+    'Diese Wareneingangs-ID passt nicht zur ursprünglichen Position oder Menge. Buche diese Lieferung nicht erneut; bitte den Betrieb um Klärung.',
   purchaseReviewRetry: 'Erneute Bestellauslösung prüfen',
   purchaseRetry: 'Dieselbe Bestellauslösung erneut versuchen',
   salesInvalid:
@@ -2267,9 +2265,9 @@ const de: typeof en = {
   scope: 'Kein Mandant ausgewählt',
   returnToRequestedView: 'Zur angeforderten Ansicht zurückkehren',
   recordScopeSelect:
-    'Wählen Sie das Unternehmen und die Organisation aus dem Link in der Kopfzeile aus, um den Datensatz zu öffnen.',
+    'Wähle das Unternehmen und die Organisation aus dem Link in der Kopfzeile aus, um den Datensatz zu öffnen.',
   recordScopeDenied:
-    'Der Link verweist nicht auf ein Unternehmen und eine Organisation, in denen Sie diesen Datensatz öffnen dürfen.',
+    'Der Link verweist nicht auf ein Unternehmen und eine Organisation, in denen du diesen Datensatz öffnen darfst.',
   shellSettings: 'Persönliche Einstellungen',
   accountAccess: 'Dein Zugriff hier',
   termExplain: 'Begriff erklären',
@@ -2523,7 +2521,7 @@ const de: typeof en = {
   workspaceHistoryAssistAnswered: 'Die Assistenz hat ein Ergebnis geliefert.',
   workspaceHistoryAssistIncomplete:
     'Die Assistenz hat kein Ergebnis geliefert.',
-  articleIdentityMismatch: 'Der Dienst hat einen anderen Artikel geliefert.',
+  articleIdentityMismatch: 'Es kam ein anderer Artikel zurück.',
   workspaceAiUnavailable:
     'In diesem Bereich ist keine KI-Assistenz verfügbar. Suche und direkte Navigation bleiben verfügbar.',
   workspaceAiUnverified:
@@ -2573,7 +2571,7 @@ const de: typeof en = {
     'Aus den Daten ließ sich keine Antwort bestätigen. Prüfe unten die Quellen.',
   assistantEvidenceMissing:
     'Die Stammdaten haben für diese Abfrage nichts geliefert.',
-  assistantEvidenceRejected: 'Die Stammdaten haben diese Abfrage abgelehnt.',
+  assistantEvidenceRejected: 'Diese Abfrage wurde abgelehnt.',
   assistantEvidenceLimited: 'Die Ergebnisse werden nur teilweise angezeigt.',
   assistantNoMatch: 'Keine passenden Einträge gefunden.',
   assistantClassic: 'Artikel ohne KI durchsuchen',
@@ -2610,8 +2608,7 @@ const de: typeof en = {
   searchPartial:
     'Die Ergebnisse können unvollständig sein. Prüfe Verfügbarkeit und Einschränkungen je Objekttyp.',
   catalogResults: 'Ergebnisse im Artikelkatalog',
-  catalogInvalid:
-    'Die Stammdaten haben diese Suche oder Filterkombination nicht akzeptiert.',
+  catalogInvalid: 'Diese Suche oder Filterkombination wurde nicht akzeptiert.',
   catalogTruncated:
     'Das Ergebnis ist begrenzt. Die Suche verfeinern, um weitere Treffer zu sehen.',
   catalogEmpty: 'Keine passenden Artikel im ausgewählten Bereich.',
@@ -2620,7 +2617,7 @@ const de: typeof en = {
   catalogDenied:
     'Kein Zugriff auf die Artikelliste oder Artikelsuche in diesem Bereich.',
   catalogUnavailable:
-    'Der Dienst konnte keine Artikeldaten liefern. Versuche es erneut.',
+    'Die Artikeldaten konnten nicht gelesen werden. Versuch es erneut.',
   catalogSort: 'Sortieren nach',
   columnSort: 'Spaltensortierung',
   moreActions: 'Weitere Aktionen',
@@ -2689,10 +2686,10 @@ const de: typeof en = {
     'Zeigt den erfassten verfügbaren Bestand für ein ausgewähltes Lager. Artikel ohne erfassten Bestand zählen nicht als null.',
   stockFilters: 'Bestandsfilter',
   stockWarehouse: 'Lager',
-  stockChooseWarehouse: 'Wählen Sie das konfigurierte Lager aus.',
+  stockChooseWarehouse: 'Wähle das konfigurierte Lager aus.',
   stockExclusiveThreshold: 'Verfügbare Stückzahl kleiner als',
   stockThresholdHint:
-    'Geben Sie eine ganze Zahl von 1 bis 1.000.000 ohne Trennzeichen ein.',
+    'Gib eine ganze Zahl von 1 bis 1.000.000 ohne Trennzeichen ein.',
   stockRead: 'Verfügbaren Bestand prüfen',
   stockAnswer: 'Bestandsnachweis',
   stockUnit: 'Einheit',
@@ -2714,13 +2711,13 @@ const de: typeof en = {
   stockDenied:
     'Die Bestandsführung hat den Zugriff auf das gewählte Lager in dieser Organisation verweigert.',
   stockFailed:
-    'Es liegt keine vollständige Antwort der Bestandsführung vor. Prüfen Sie den verfügbaren Bestand erneut.',
+    'Es liegt keine vollständige Antwort der Bestandsführung vor. Prüfe den verfügbaren Bestand erneut.',
   stockOversize:
     'Die Prüfung war nicht möglich, weil das Lager mehr als 256 Bestände in dieser Einheit hat. Es gibt kein Teilergebnis.',
   stockStale:
-    'Dieser Bestandsnachweis ist nicht mehr aktuell. Prüfen Sie den verfügbaren Bestand erneut.',
+    'Dieser Bestandsnachweis ist nicht mehr aktuell. Prüfe den verfügbaren Bestand erneut.',
   stockOwnerUnavailable:
-    'Die Bestandsführung konnte keinen aktuellen, konsistenten Stand bestätigen. Versuchen Sie es später erneut.',
+    'Die Bestandsführung konnte keinen aktuellen, konsistenten Stand bestätigen. Versuch es später erneut.',
   stockLoading: 'Bestand wird geprüft…',
   stockNotEnabled:
     'Die Bestandsprüfung erfordert ein konfiguriertes Lager und eine bestätigte Bestandsberechtigung in der ausgewählten Organisation.',
@@ -2803,7 +2800,7 @@ const de: typeof en = {
   purchaseSupplyLineMissing:
     'Die genaue Bestellposition ist in diesem Bereich nicht verfügbar.',
   purchaseSupplyLineStale:
-    'Der Liefernachweis ist veraltet. Rufen Sie den Bestellnachweis erneut ab.',
+    'Der Liefernachweis ist veraltet. Rufe den Bestellnachweis erneut ab.',
   purchaseSupplyDatesUnavailable:
     'Der Einkauf konnte die Liefertermine nicht verifizieren.',
   purchaseSupplyDateUnavailable: 'Nicht verfügbar',
@@ -2835,7 +2832,7 @@ const de: typeof en = {
   guideRegister:
     'Gib eine interne Artikelnummer und eine verständliche Bezeichnung ein. „Artikel speichern“ legt den Artikel in den Stammdaten an. Dabei werden keine Einheiten festgelegt und keine Bestände gebucht.',
   glossary: 'Glossar',
-  skuMeaning: 'Ihre interne Nummer für diesen Artikel.',
+  skuMeaning: 'Deine interne Nummer für diesen Artikel.',
   skuExample: 'Beispiel: BOLT-08.',
   stockUnitMeaning:
     'Die Bestandseinheit ist die Basiseinheit für Bestandsmengen. Wenn die Artikeleinheiten aktiviert sind, legst du dort die Einheit und Schrittweite fest. Das Speichern dieser Einstellungen bucht keinen Bestand.',
@@ -2892,12 +2889,12 @@ const de: typeof en = {
   pimRegular: 'Reguläres Teil',
   pimStandard: 'Normteil',
   pimCompanyStandard: 'Unternehmensnormteil',
-  pimDocumentUse: 'Vorgabe des Fachdienstes für neue Belege',
+  pimDocumentUse: 'Vorgabe für neue Belege',
   pimUseAllowed: 'Zulässig',
   pimUseDiscouraged: 'Nicht empfohlen',
   pimUseDenied: 'Nicht zulässig',
   pimRevisionChanged:
-    'Die Verwaltungsdaten gehören zu einer anderen Artikelrevision. Laden Sie den Artikel erneut, bevor Sie die Daten verwenden.',
+    'Die Verwaltungsdaten gehören zu einer anderen Artikelrevision. Lade den Artikel erneut, bevor du die Daten verwendest.',
   pimPolicyDenied: 'Zugriff auf Artikelverwaltungsdaten verweigert.',
   pimPolicyUnavailable:
     'Artikelverwaltungsdaten sind im Stammdatendienst nicht verfügbar.',
