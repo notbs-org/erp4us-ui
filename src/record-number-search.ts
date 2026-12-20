@@ -103,7 +103,7 @@ export async function readRecordHits(
               kind: query.kind,
               number,
               detail: item.offer.customer.name,
-              route: [salesQuotationsRoute, item.id],
+              route: [salesQuotationsRoute, number ?? item.id],
               query: scope,
             });
         }
@@ -126,7 +126,10 @@ export async function readRecordHits(
               kind: query.kind,
               number,
               detail: row.order.customer.name,
-              route: [salesOrdersRoute, row.order.id],
+              route: [
+                salesOrdersRoute,
+                row.kind === 'partial-delivery' ? row.order.id : number,
+              ],
               query:
                 read.source === 'combined' || row.kind === 'partial-delivery'
                   ? { ...scope, kind: row.kind }

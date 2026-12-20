@@ -56,6 +56,7 @@ import {
   recordScopeStatus,
 } from './record-links';
 import {
+  isOrderNumber,
   readSalesOrderDetail,
   salesAllocationSegment,
   salesArticle,
@@ -811,6 +812,15 @@ export class SalesOrderDetail {
   );
   private readonly scope = computed(() => {
     const kind = this.orderKind();
+    // A bare order number (a bookmark, core#855) opens in the selected company.
+    const grant = this.api.grant();
+    if (!this.query().keys.length && isOrderNumber(this.path()[2]?.path))
+      return grant
+        ? {
+            tenant_id: grant.tenant_id.toLowerCase(),
+            organization_id: grant.organization_id.toLowerCase(),
+          }
+        : null;
     return kind !== 'invalid' && this.query().keys.length === (kind ? 3 : 2)
       ? recordLinkScope(this.query())
       : 'invalid';
@@ -821,11 +831,14 @@ export class SalesOrderDetail {
   });
   private readonly access = computed(() => {
     const id = this.path()[2]?.path;
+    // A link may name the order number instead of the ID (core#855).
+    const byNumber = isOrderNumber(id);
     const scope = this.scope();
     const kind = this.orderKind();
     if (
       !id ||
-      !isArticleId(id) ||
+      (!isArticleId(id) && !byNumber) ||
+      (byNumber && kind === 'partial-delivery') ||
       !scope ||
       scope === 'invalid' ||
       kind === 'invalid' ||
@@ -841,7 +854,12 @@ export class SalesOrderDetail {
       salesOrderRead,
     );
     if (error) return { error };
-    return { id: id.toLowerCase(), kind, context: this.api.scopedContext() };
+    const reference: string = id;
+    return {
+      id: byNumber ? reference : reference.toLowerCase(),
+      kind: byNumber ? ('legacy' as SalesOrderKind) : kind,
+      context: this.api.scopedContext(),
+    };
   });
   private readonly retry = signal(0);
   private readonly result = linkedSignal<
@@ -1549,7 +1567,7 @@ export class SalesOrderDetail {
       return order
         ? {
             area: 'salesOrders',
-            route: [salesOrdersRoute, order.id],
+            route: [salesOrdersRoute, this.order()?.orderNumber ?? order.id],
             kind: this.partialOrder() ? 'partial-delivery' : 'legacy',
             label: this.orderReference(),
           }

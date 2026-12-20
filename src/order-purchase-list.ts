@@ -258,7 +258,7 @@ export class OrderPurchaseList {
           link: (order) =>
             receipts && order.number && order.state !== 'cancelled'
               ? {
-                  route: [goodsReceiptRoute, order.id],
+                  route: [goodsReceiptRoute, order.number],
                   queryParams: scope ?? undefined,
                 }
               : null,

@@ -20,6 +20,7 @@ import { ArticleApi, isArticleId } from './article-api';
 import { BusinessDocuments } from './business-documents';
 import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
+import { refusalText, type Refusal } from './refusal';
 import { Preferences } from './preferences';
 import { statuses, Values } from './values';
 import { ProcessStrip } from './process-strip';
@@ -42,6 +43,7 @@ import {
   convertQuotation,
   decideQuotation,
   issueQuotation,
+  isQuotationNumber,
   quotationGrants,
   readQuotationPdf,
   quotationOpen,
@@ -426,7 +428,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
         @if (actionMessage(); as notice) {
           <erp-feedback
             [tone]="notice === 'busy' ? 'neutral' : 'error'"
-            [message]="t()(notice)"
+            [message]="actionNotice()"
           />
           @if (notice === 'quotationStale') {
             <button
@@ -521,9 +523,21 @@ export class SalesQuotationDetail {
   private readonly query = toSignal(this.route.queryParamMap, {
     requireSync: true,
   });
-  private readonly scope = computed(() =>
-    this.query().keys.length === 2 ? recordLinkScope(this.query()) : 'invalid',
-  );
+  private readonly scope = computed(() => {
+    // A bare quotation number (a bookmark, core#855) opens in the selected
+    // company.
+    const grant = this.api.grant();
+    if (!this.query().keys.length && isQuotationNumber(this.path()[2]?.path))
+      return grant
+        ? {
+            tenant_id: grant.tenant_id.toLowerCase(),
+            organization_id: grant.organization_id.toLowerCase(),
+          }
+        : null;
+    return this.query().keys.length === 2
+      ? recordLinkScope(this.query())
+      : 'invalid';
+  });
   protected readonly scopeLabel = computed(() => {
     const scope = this.scope();
     return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;
@@ -533,7 +547,7 @@ export class SalesQuotationDetail {
     const scope = this.scope();
     if (
       !id ||
-      !isArticleId(id) ||
+      (!isArticleId(id) && !isQuotationNumber(id)) ||
       !scope ||
       scope === 'invalid' ||
       this.path().some((segment) => Object.keys(segment.parameters).length > 0)
@@ -548,7 +562,11 @@ export class SalesQuotationDetail {
       quotationGrants.read,
     );
     if (error) return { error };
-    return { id: id.toLowerCase(), context: this.api.scopedContext() };
+    const reference: string = id;
+    return {
+      id: isQuotationNumber(reference) ? reference : reference.toLowerCase(),
+      context: this.api.scopedContext(),
+    };
   });
   private readonly retry = signal(0);
   private readonly result = linkedSignal<
@@ -564,6 +582,16 @@ export class SalesQuotationDetail {
   protected readonly busy = signal(false);
   protected readonly actionMessage = signal<Message | null>(null);
   protected readonly formMessage = signal<Message | null>(null);
+  // Why Sales refused the last step; a new message clears it.
+  private readonly actionRefusal = linkedSignal<Message | null, Refusal | null>(
+    { source: this.actionMessage, computation: () => null },
+  );
+  protected readonly actionNotice = computed(() => {
+    const message = this.actionMessage();
+    return message
+      ? (refusalText(this.t(), this.actionRefusal()) ?? this.t()(message))
+      : '';
+  });
   protected readonly pdfBusy = signal(false);
   protected readonly pdfMessage = signal<Message | null>(null);
   protected readonly issueForm = new FormGroup({
@@ -864,7 +892,7 @@ export class SalesQuotationDetail {
       return saved
         ? {
             area: 'salesQuotations',
-            route: [salesQuotationsRoute, saved.id],
+            route: [salesQuotationsRoute, saved.issuance?.number ?? saved.id],
             label: `${this.reference()} · ${saved.offer.customer.name}`,
           }
         : null;
@@ -958,6 +986,7 @@ export class SalesQuotationDetail {
       return;
     }
     report.set(this.failure(result.kind));
+    if (target === 'action') this.actionRefusal.set(result.refusal ?? null);
   }
 
   private failure(
@@ -1060,6 +1089,7 @@ export class SalesQuotationDetail {
         ? 'quotationConvertRefused'
         : this.failure(result.kind),
     );
+    this.actionRefusal.set(result.refusal ?? null);
   }
 
   // The PDF is read with the session's credentials and shown from memory;

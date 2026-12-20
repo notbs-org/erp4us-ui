@@ -23,6 +23,7 @@ import { ActionIcon } from './action-icon';
 import { ArticleApi, isArticleId } from './article-api';
 import { DocumentTitle } from './document-title';
 import type { Message } from './messages';
+import { refusalText, type Refusal } from './refusal';
 import type { OwnerFailure, OwnerWrite } from './owner-client';
 import { partnerRead, partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
@@ -736,11 +737,12 @@ export class SalesInvoiceDetail {
     key: Message;
     tone: 'neutral' | 'success' | 'error';
     amount?: string;
+    refusal?: Refusal | null;
   } | null>(null);
   protected readonly paymentText = computed(() => {
     const notice = this.paymentNotice();
     if (!notice) return '';
-    const text = this.t()(notice.key);
+    const text = refusalText(this.t(), notice.refusal) ?? this.t()(notice.key);
     return notice.amount
       ? text.replace('{amount}', this.format().money(notice.amount))
       : text;
@@ -879,6 +881,7 @@ export class SalesInvoiceDetail {
       this.paymentNotice.set({
         key: paymentFailures[result.kind],
         tone: 'error',
+        refusal: result.refusal,
       });
       // A changed balance is read again before the person retries.
       if (result.kind === 'conflict')

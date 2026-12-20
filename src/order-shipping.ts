@@ -2,6 +2,7 @@ import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
+  linkedSignal,
   DestroyRef,
   effect,
   inject,
@@ -18,6 +19,7 @@ import { ArticleApi } from './article-api';
 import { deliveredUnitRead, deliveredUnitsRoute } from './delivered-unit-api';
 import { recordScopeQuery } from './record-links';
 import type { Message } from './messages';
+import { refusalText, type Refusal } from './refusal';
 import {
   orderShippingGrants as grants,
   isSerialNumber,
@@ -398,7 +400,8 @@ const maxSerials = 200;
               "
               [message]="
                 panelMessage()
-                  ? t()(panelMessage()!).replace('{serial}', takenSerial())
+                  ? (panelRefusal() ??
+                    t()(panelMessage()!).replace('{serial}', takenSerial()))
                   : ''
               "
             />
@@ -591,6 +594,14 @@ export class OrderShipping {
   protected readonly panelOpen = signal(false);
   protected readonly shippable = signal<OrderShipments | null>(null);
   protected readonly panelMessage = signal<Message | null>(null);
+  // Why Inventory refused the shipment; a new message clears it.
+  private readonly refusal = linkedSignal<Message | null, Refusal | null>({
+    source: this.panelMessage,
+    computation: () => null,
+  });
+  protected readonly panelRefusal = computed(() =>
+    refusalText(this.t(), this.refusal()),
+  );
   protected readonly readFailed = signal(false);
   protected readonly busy = signal(false);
   protected readonly noteBusy = signal<string | null>(null);
@@ -788,7 +799,9 @@ export class OrderShipping {
     }
     // Refused or stale: show Inventory's current figures with the reason.
     await this.load();
-    if (!signal.aborted) this.panelMessage.set(writeFailures[result.kind]);
+    if (signal.aborted) return;
+    this.panelMessage.set(writeFailures[result.kind]);
+    if ('refusal' in result) this.refusal.set(result.refusal ?? null);
   }
 
   protected async openNote(shipment: Shipment) {

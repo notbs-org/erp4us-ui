@@ -7,6 +7,8 @@ import {
 } from './workspace-assistant-table';
 import { partnerRead, partnersRoute } from './partner-api';
 import { ownerRecordRoute } from './record-links';
+import { isOrderNumber } from './sales-api';
+import { isQuotationNumber } from './sales-quotation-api';
 import {
   decodeCandidates,
   decodeProposal,
@@ -121,7 +123,8 @@ const evidenceTools = new Set([
 // for example `master-data article_search`. Its table carries the result.
 const typedEvidence =
   /^(?:registry|master-data|inventory|sales|procurement|manufacturing|documents) ([a-z][a-z_]{0,63})$/;
-const sourceRoutes = /^\/(products|partners|sales\/orders)\/([0-9a-f-]{36})$/;
+const sourceRoutes =
+  /^\/(products|partners|sales\/orders|sales\/quotations)\/([0-9a-f-]{36})$/;
 const articleSearch = '/v1/articles:search';
 const partnerSearch = '/v1/partners:search';
 const clarifications: Readonly<Record<string, Message | undefined>> = {
@@ -429,9 +432,18 @@ function decodeSources(
     )
       return null;
     const route = typeof ui === 'string' ? sourceRoutes.exec(ui) : null;
+    // Orders and quotations open by the number they are cited with (core#855).
+    const number =
+      typeof label === 'string' &&
+      ((route?.[1] === 'sales/orders' &&
+        resource === 'sales_order' &&
+        isOrderNumber(label)) ||
+        (route?.[1] === 'sales/quotations' && isQuotationNumber(label)))
+        ? label
+        : null;
     const link =
       route && isArticleId(route[2])
-        ? ([`/${route[1]}`, route[2]] as const)
+        ? ([`/${route[1]}`, number ?? route[2]] as const)
         : typeof ui === 'string'
           ? null
           : ownerRecordRoute(api);

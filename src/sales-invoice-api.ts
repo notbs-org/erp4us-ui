@@ -480,11 +480,16 @@ export function issueInvoice(
     {
       command_id: commandId,
       expected_revision: input.revision,
-      shipment_ids: input.shipmentIds,
-      vat_rates: input.vatRates.map(({ lineId, percent }) => ({
-        line_id: lineId,
-        percent,
-      })),
+      // Without notes Sales bills every note not billed yet (core#855).
+      ...(input.shipmentIds.length
+        ? {
+            shipment_ids: input.shipmentIds,
+            vat_rates: input.vatRates.map(({ lineId, percent }) => ({
+              line_id: lineId,
+              percent,
+            })),
+          }
+        : {}),
       ...(input.paymentDays === undefined
         ? {}
         : { payment_days: input.paymentDays }),

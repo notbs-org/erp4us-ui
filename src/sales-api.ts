@@ -297,9 +297,13 @@ export type SalesLine = NonNullable<ReturnType<typeof decodeLine>>;
 // `lines` since core#657 and earlier versions one `line`; `line` stays set
 // only for an order with exactly one line, so single-line work (allocation,
 // reservation) never acts on one line of several.
-function decodeOrder(value: unknown, orderNumber?: string | null) {
+function decodeOrder(value: unknown, listed?: string | null) {
   if (!isObject(value)) return null;
   const { id, status, customer, currency, revision } = value;
+  // Sales carries the number on every read since core#855.
+  const own = value['order_number'];
+  if (own !== undefined && !isOrderNumber(own)) return null;
+  const orderNumber = isOrderNumber(own) ? own : listed;
   const total = salesMoney(value['total']);
   const wire = value['lines'];
   const many = wire !== undefined;
@@ -491,7 +495,7 @@ export function decodeSalesRow(
     !customer.id ||
     identified.length !== order.lines.length ||
     revision === undefined ||
-    (orderNumber && order.status === 'draft')
+    (order.orderNumber && order.status === 'draft')
   )
     return null;
   return {
@@ -651,29 +655,36 @@ export async function confirmSalesOrder(
     signal,
     { command_id: commandId, expected_revision: order.revision },
   );
-  const number = response.headers.get('Sales-Order-Number');
   const row = decodeSalesRow(
     await readBoundedJson(response, 16 * 1024),
-    isOrderNumber(number) ? number : undefined,
+    undefined,
   );
   if (row?.id !== order.id || row.status !== 'confirmed')
     throw new Error('Unverified Sales confirmation');
   return row;
 }
 
+/** One order by its ID or, since core#855, by its order number. */
 export async function readSalesOrder(
-  id: string,
+  reference: string,
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
+  const byNumber = isOrderNumber(reference);
   try {
     const body = await fetchSalesJson<unknown>(
-      `${ordersPath}/${encodeURIComponent(id)}`,
+      byNumber
+        ? `${ordersPath}/by-number/${encodeURIComponent(reference)}`
+        : `${ordersPath}/${encodeURIComponent(reference)}`,
       headers,
       signal,
     );
     const order = decodeOrder(body);
-    if (!order || order.id !== id) return { kind: 'unavailable' } as const;
+    if (
+      !order ||
+      (byNumber ? order.orderNumber !== reference : order.id !== reference)
+    )
+      return { kind: 'unavailable' } as const;
     return { kind: 'found', order } as const;
   } catch (error) {
     if (error instanceof SalesHttpError) {
@@ -690,6 +701,7 @@ export async function readSalesOrderDetail(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): ReturnType<typeof readSalesOrder> {
+  if (isOrderNumber(id)) return readSalesOrder(id, headers, signal);
   // The directory entry contains the full Sales snapshot and its reference.
   const directory = await listSalesOrders(headers, signal, {
     field: 'order_id',

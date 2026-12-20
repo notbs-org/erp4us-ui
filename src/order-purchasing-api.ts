@@ -811,18 +811,22 @@ export function readReceipts(
   );
 }
 
-/** One purchase order raised for a Sales order or for stock. */
+/** One purchase order raised for a Sales order or for stock, by its ID or,
+ * since core#855, by its PO number. */
 export function readOrderPurchaseOrder(
-  id: string,
+  reference: string,
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
+  const byNumber = /^PO-\d{8,19}$/.test(reference);
   return ownerRead(
-    `${root}/order-purchase-orders/${encodeURIComponent(id)}`,
+    `${root}/order-purchase-orders/${byNumber ? 'by-number/' : ''}${encodeURIComponent(reference)}`,
     { headers, signal },
     (body) => {
       const order = decodeOrderPurchaseOrder(body);
-      return order?.id === id ? order : null;
+      return (byNumber ? order?.number : order?.id) === reference
+        ? order
+        : null;
     },
   );
 }

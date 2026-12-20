@@ -8,6 +8,7 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -22,6 +23,7 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
+import { refusalText, type Refusal } from './refusal';
 import type { OwnerFailure, OwnerWrite } from './owner-client';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -56,10 +58,10 @@ export function canIssueInvoices(permissions: readonly string[]) {
   return invoiceIssueGrants.every((grant) => permissions.includes(grant));
 }
 
-// Issue a partial or final invoice from whole delivery notes of a shipped
-// order (core#768). Sales prices the delivered quantities, refuses notes
-// already billed and decides whether the invoice is final; the page sends
-// the person's confirmed choice once and opens the issued invoice.
+// Issue an invoice for a shipped order (core#768). Sales bills every
+// delivery note not billed yet (core#855), or the notes the person chose for
+// a partial invoice, prices the delivered quantities, takes each article's
+// VAT rate unless one is chosen and decides whether the invoice is final.
 @Component({
   selector: 'erp-order-invoicing',
   imports: [
@@ -106,58 +108,6 @@ export function canIssueInvoices(permissions: readonly string[]) {
           <p class="m-0" id="order-invoicing-help">
             {{ t()('invoiceCreateHelp') }}
           </p>
-          <fieldset class="grid gap-2">
-            <legend class="mb-1 font-medium">
-              {{ t()('invoiceChooseNotes') }}
-            </legend>
-            @for (shipment of shipments(); track shipment.id) {
-              <label hlmLabel class="font-normal">
-                <hlm-checkbox
-                  [checked]="chosen().includes(shipment.id)"
-                  [disabled]="busy()"
-                  (checkedChange)="choose(shipment.id, $event)"
-                />
-                <span
-                  ><strong>{{ shipment.note }}</strong> ·
-                  {{
-                    t()('invoiceShippedOn').replace(
-                      '{date}',
-                      format().instant(shipment.shippedAt)
-                    )
-                  }}</span
-                >
-              </label>
-            }
-          </fieldset>
-          @if (billedLines().length) {
-            <fieldset class="grid gap-2">
-              <legend class="mb-1 font-medium">
-                {{ t()('invoiceVatRates') }}
-              </legend>
-              @for (line of billedLines(); track line.id) {
-                <div
-                  class="grid items-center gap-1 sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-3"
-                >
-                  <label hlmLabel class="font-normal" [for]="'vat-' + line.id"
-                    >{{ line.name }}
-                    <span class="font-mono text-muted-foreground">{{
-                      line.sku
-                    }}</span></label
-                  >
-                  <hlm-native-select
-                    [selectId]="'vat-' + line.id"
-                    [formControl]="vat(line.id)"
-                  >
-                    @for (rate of rates; track rate) {
-                      <option hlmNativeSelectOption [value]="rate">
-                        {{ format().percent(rate) }}
-                      </option>
-                    }
-                  </hlm-native-select>
-                </div>
-              }
-            </fieldset>
-          }
           <div class="grid max-w-xs gap-1">
             <label hlmLabel for="order-invoicing-days">{{
               t()('invoicePaymentDaysInput')
@@ -177,6 +127,70 @@ export function canIssueInvoices(permissions: readonly string[]) {
               >{{ t()('invoicePaymentDaysHint') }}</small
             >
           </div>
+          @if (shipments().length > 1) {
+            <!-- Sales bills every note not billed yet (core#855); choosing
+                 notes is only for a partial invoice. -->
+            <details class="grid gap-2">
+              <summary class="w-fit cursor-pointer">
+                {{ t()('invoiceChooseNotes') }}
+              </summary>
+              <fieldset class="mt-2 grid gap-2">
+                <legend class="sr-only">
+                  {{ t()('invoiceChooseNotes') }}
+                </legend>
+                @for (shipment of shipments(); track shipment.id) {
+                  <label hlmLabel class="font-normal">
+                    <hlm-checkbox
+                      [checked]="chosen().includes(shipment.id)"
+                      [disabled]="busy()"
+                      (checkedChange)="choose(shipment.id, $event)"
+                    />
+                    <span
+                      ><strong>{{ shipment.note }}</strong> ·
+                      {{
+                        t()('invoiceShippedOn').replace(
+                          '{date}',
+                          format().instant(shipment.shippedAt)
+                        )
+                      }}</span
+                    >
+                  </label>
+                }
+              </fieldset>
+              @if (billedLines().length) {
+                <fieldset class="mt-2 grid gap-2">
+                  <legend class="mb-1 font-medium">
+                    {{ t()('invoiceVatRates') }}
+                  </legend>
+                  @for (line of billedLines(); track line.id) {
+                    <div
+                      class="grid items-center gap-1 sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-3"
+                    >
+                      <label
+                        hlmLabel
+                        class="font-normal"
+                        [for]="'vat-' + line.id"
+                        >{{ line.name }}
+                        <span class="font-mono text-muted-foreground">{{
+                          line.sku
+                        }}</span></label
+                      >
+                      <hlm-native-select
+                        [selectId]="'vat-' + line.id"
+                        [formControl]="vat(line.id)"
+                      >
+                        @for (rate of rates; track rate) {
+                          <option hlmNativeSelectOption [value]="rate">
+                            {{ format().percent(rate) }}
+                          </option>
+                        }
+                      </hlm-native-select>
+                    </div>
+                  }
+                </fieldset>
+              }
+            </details>
+          }
           <div class="flex flex-wrap gap-2">
             <button
               hlmBtn
@@ -202,7 +216,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
       }
       <erp-feedback
         [tone]="message() === 'busy' ? 'neutral' : 'error'"
-        [message]="message() ? t()(message()!) : ''"
+        [message]="notice()"
       />
     </section>
   `,
@@ -221,6 +235,17 @@ export class OrderInvoicing {
   protected readonly open = signal(false);
   protected readonly busy = signal(false);
   protected readonly message = signal<Message | null>(null);
+  // Why the owner refused the last command; a new message clears it.
+  private readonly refusal = linkedSignal<Message | null, Refusal | null>({
+    source: this.message,
+    computation: () => null,
+  });
+  protected readonly notice = computed(() => {
+    const message = this.message();
+    return message
+      ? (refusalText(this.t(), this.refusal()) ?? this.t()(message))
+      : '';
+  });
   protected readonly shipments = computed(
     () => this.order().fulfillment?.shipments ?? [],
   );
@@ -262,13 +287,8 @@ export class OrderInvoicing {
         this.lifetime = new AbortController();
         this.busy.set(false);
         this.message.set(null);
-        // Sales does not report on the order which notes are billed: the
-        // person chooses, and Sales refuses a note billed before.
-        this.chosen.set(
-          order.fulfillment?.shipments.length === 1
-            ? [order.fulfillment.shipments[0].id]
-            : [],
-        );
+        // Without a choice Sales bills every note not billed yet.
+        this.chosen.set([]);
       });
     });
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
@@ -307,10 +327,7 @@ export class OrderInvoicing {
     const shipmentIds = this.shipments()
       .map((shipment) => shipment.id)
       .filter((id) => this.chosen().includes(id));
-    if (
-      !shipmentIds.length ||
-      (days && (!/^\d{1,3}$/.test(days) || Number(days) > 365))
-    ) {
+    if (days && (!/^\d{1,3}$/.test(days) || Number(days) > 365)) {
       this.message.set('invoiceIssueInvalid');
       return;
     }
@@ -342,6 +359,7 @@ export class OrderInvoicing {
     if (result.kind !== 'ok') {
       if (result.kind !== 'unknown') this.command = null;
       this.message.set(failures[result.kind]);
+      this.refusal.set(result.refusal ?? null);
       return;
     }
     this.command = null;

@@ -1,4 +1,5 @@
 import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
+import { refusalDe, refusalEn } from './refusal-messages';
 import { stockRunDe, stockRunEn } from './stock-run-messages';
 import { assemblyDe, assemblyEn } from './assembly-order-messages';
 import { pimDe, pimEn } from './article-pim-messages';
@@ -95,6 +96,7 @@ import {
 } from './partial-fulfillment-messages';
 
 const en = {
+  ...refusalEn,
   ...pagePatternsEn,
   ...bomExplorerEn,
   ...stockRunEn,
@@ -1477,6 +1479,7 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  ...refusalDe,
   ...pagePatternsDe,
   ...bomExplorerDe,
   ...stockRunDe,

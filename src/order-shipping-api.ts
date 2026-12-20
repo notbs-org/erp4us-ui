@@ -1,5 +1,6 @@
 import { actorName } from './actor-name';
 import { readBoundedJson } from './bounded-json';
+import { refusalOf, type Refusal } from './refusal';
 import { readOwnerPdf } from './owner-pdf';
 
 // Shipping a confirmed Sales order from its reservations (core#641,
@@ -382,6 +383,8 @@ export type ShippingWrite =
   | { kind: 'ok'; value: Shipment }
   | {
       kind: 'denied' | 'missing' | 'conflict' | 'invalid' | 'unknown';
+      /** Why Inventory refused, when it says so (core#855). */
+      refusal?: Refusal | null;
     }
   /** A serial number already shipped for the same article. */
   | { kind: 'serialTaken'; serial: string }
@@ -453,7 +456,7 @@ export async function shipOrder(
     if (response.status === 404) return { kind: 'missing' };
     if (response.status === 409 || response.status === 422) {
       // Inventory names serial number refusals in the problem detail.
-      const detail = await problemDetail(response);
+      const { type, detail } = await problemOf(response);
       const taken =
         /^Serial number (.+) was already shipped for this article$/.exec(
           detail,
@@ -466,7 +469,10 @@ export async function shipOrder(
           detail === 'This article has no serial numbers')
       )
         return { kind: 'serialRefused' };
-      return { kind: response.status === 409 ? 'conflict' : 'invalid' };
+      return {
+        kind: response.status === 409 ? 'conflict' : 'invalid',
+        refusal: refusalOf(type, detail),
+      };
     }
     if (response.status === 400) return { kind: 'invalid' };
     if (response.status !== 200 && response.status !== 201)
@@ -488,14 +494,21 @@ export async function shipOrder(
   }
 }
 
-async function problemDetail(response: Response) {
+async function problemOf(response: Response) {
   try {
     const body = await readBoundedJson(response, 16 * 1024);
-    return object(body) && typeof body['detail'] === 'string'
-      ? body['detail']
-      : '';
+    return {
+      type:
+        object(body) && typeof body['type'] === 'string'
+          ? body['type']
+          : undefined,
+      detail:
+        object(body) && typeof body['detail'] === 'string'
+          ? body['detail']
+          : '',
+    };
   } catch {
-    return '';
+    return { type: undefined, detail: '' };
   }
 }
 

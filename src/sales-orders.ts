@@ -393,7 +393,12 @@ class SalesDirectoryHistory {
               @let scope = directoryOrderScope(row);
               @if (scope) {
                 <a
-                  [routerLink]="[salesOrdersRoute, order.id]"
+                  [routerLink]="[
+                    salesOrdersRoute,
+                    row.kind === 'partial-delivery'
+                      ? order.id
+                      : (order.orderNumber ?? order.id),
+                  ]"
                   [queryParams]="scope"
                   (click)="rememberDirectory()"
                   >{{ orderReference(order) }}</a
@@ -568,7 +573,7 @@ class SalesDirectoryHistory {
         />
         @if (orderScope(); as scope) {
           <a
-            [routerLink]="[salesOrdersRoute, order.id]"
+            [routerLink]="[salesOrdersRoute, order.orderNumber ?? order.id]"
             [queryParams]="scope"
             >{{ t()('salesOpenConfirmedOrder') }}</a
           >

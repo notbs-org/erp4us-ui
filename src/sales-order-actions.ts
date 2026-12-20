@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -22,6 +23,7 @@ import {
 } from '@angular/forms';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
+import { refusalText, type Refusal } from './refusal';
 import { Preferences } from './preferences';
 import {
   cancelSalesOrder,
@@ -297,7 +299,7 @@ const maxReason = 500;
     }
     <erp-feedback
       [tone]="message() === 'busy' ? 'neutral' : 'error'"
-      [message]="message() ? t()(message()!) : ''"
+      [message]="notice()"
     />
     @if (message() === 'salesOrderCommandStale') {
       <button hlmBtn variant="outline" type="button" (click)="saved.emit()">
@@ -364,6 +366,17 @@ export class SalesOrderActions {
   );
   readonly mode = signal<'change' | 'cancel' | null>(null);
   protected readonly message = signal<Message | null>(null);
+  // Why Sales refused the last command; a new message clears it.
+  private readonly refusal = linkedSignal<Message | null, Refusal | null>({
+    source: this.message,
+    computation: () => null,
+  });
+  protected readonly notice = computed(() => {
+    const message = this.message();
+    return message
+      ? (refusalText(this.t(), this.refusal()) ?? this.t()(message))
+      : '';
+  });
   readonly busy = computed(() => this.message() === 'busy');
   protected readonly deliveryDate = new FormControl('', { nonNullable: true });
   protected readonly quantities = new FormRecord<FormControl<string>>({});
@@ -598,5 +611,6 @@ export class SalesOrderActions {
     // A stale or refused command is final for this revision.
     if (result.kind !== 'unavailable') this.retry = null;
     this.message.set(failures[result.kind]);
+    this.refusal.set(result.refusal ?? null);
   }
 }

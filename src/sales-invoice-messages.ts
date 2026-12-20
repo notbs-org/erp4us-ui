@@ -90,15 +90,14 @@ export const salesInvoiceEn = {
   taskPayment: 'Payment',
   invoiceCreate: 'Create invoice',
   invoiceCreateHelp:
-    'Choose the delivery notes to bill. The delivered quantities are billed at the order’s prices; delivery notes that are already billed are refused. When everything is billed, the invoice is the final invoice.',
-  invoiceChooseNotes: 'Delivery notes to bill',
+    'The invoice bills every delivery note not billed yet, at the order’s prices and each article’s VAT rate. When everything is billed, it is the final invoice.',
+  invoiceChooseNotes: 'Bill only some delivery notes',
   invoiceShippedOn: 'shipped {date}',
   invoiceVatRates: 'VAT per line',
   invoicePaymentDaysInput: 'Payment terms in days',
   invoicePaymentDaysHint: 'Leave empty to use the customer’s payment terms.',
   invoiceIssueConfirm: 'Issue invoice',
-  invoiceIssueInvalid:
-    'Choose at least one delivery note and enter payment terms from 0 to 365 days.',
+  invoiceIssueInvalid: 'Enter payment terms from 0 to 365 days.',
   invoiceIssueDenied:
     'Your role does not include issuing invoices in this organization.',
   invoiceIssueConflict:
@@ -202,15 +201,14 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   taskPayment: 'Zahlungseingang',
   invoiceCreate: 'Rechnung erstellen',
   invoiceCreateHelp:
-    'Wähle die Lieferscheine, die berechnet werden. Die gelieferten Mengen werden zu den Preisen des Auftrags berechnet; bereits berechnete Lieferscheine werden abgelehnt. Ist danach alles berechnet, ist die Rechnung die Schlussrechnung.',
-  invoiceChooseNotes: 'Zu berechnende Lieferscheine',
+    'Die Rechnung berechnet alle noch nicht berechneten Lieferscheine zu den Preisen des Auftrags und dem USt.-Satz des Artikels. Ist danach alles berechnet, ist sie die Schlussrechnung.',
+  invoiceChooseNotes: 'Nur einzelne Lieferscheine berechnen',
   invoiceShippedOn: 'versendet am {date}',
   invoiceVatRates: 'USt. je Position',
   invoicePaymentDaysInput: 'Zahlungsziel in Tagen',
   invoicePaymentDaysHint: 'Leer lassen für das Zahlungsziel des Kunden.',
   invoiceIssueConfirm: 'Rechnung ausstellen',
-  invoiceIssueInvalid:
-    'Wähle mindestens einen Lieferschein und ein Zahlungsziel von 0 bis 365 Tagen.',
+  invoiceIssueInvalid: 'Gib ein Zahlungsziel von 0 bis 365 Tagen an.',
   invoiceIssueDenied:
     'Deine Rolle erlaubt in dieser Organisation nicht, Rechnungen auszustellen.',
   invoiceIssueConflict:

@@ -6,6 +6,7 @@ import {
   type SalesOrder,
 } from './sales-api';
 import type { QuotationLineInput } from './sales-quotation-api';
+import { readRefusal, type Refusal } from './refusal';
 
 export const salesOrderChangeGrant = 'sales.order.change';
 export const salesOrderCancelGrant = 'sales.order.cancel';
@@ -25,6 +26,8 @@ export type OrderCommandResult =
   | {
       kind:
         'denied' | 'missing' | 'stale' | 'refused' | 'invalid' | 'unavailable';
+      /** Why Sales refused, when it says so (core#855). */
+      refusal?: Refusal | null;
     };
 
 /** Change or cancel a draft or confirmed Sales order (core#657). The
@@ -49,8 +52,10 @@ async function sendOrderCommand(
     if (response.status === 401 || response.status === 403)
       return { kind: 'denied' };
     if (response.status === 404) return { kind: 'missing' };
-    if (response.status === 409) return { kind: 'stale' };
-    if (response.status === 422) return { kind: 'refused' };
+    if (response.status === 409)
+      return { kind: 'stale', refusal: await readRefusal(response) };
+    if (response.status === 422)
+      return { kind: 'refused', refusal: await readRefusal(response) };
     if (response.status === 400 || response.status === 413)
       return { kind: 'invalid' };
     if (!response.ok) return { kind: 'unavailable' };

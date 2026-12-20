@@ -24,6 +24,7 @@ import {
 } from './purchase-directory-api';
 import { receiptId } from './purchase-receipt-api';
 import {
+  isOrderNumber,
   salesAllocationSegment,
   salesOrderKindParam,
   salesOrdersRoute,
@@ -241,7 +242,7 @@ export function recordReturnTarget(value: unknown): string | null {
   const salesOrder =
     segments.length === 4 &&
     path.startsWith(`${salesOrdersRoute}/`) &&
-    isArticleId(segments[3]);
+    (isArticleId(segments[3]) || isOrderNumber(segments[3]));
   const salesAllocation =
     segments.length === 6 &&
     path.startsWith(`${salesOrdersRoute}/`) &&

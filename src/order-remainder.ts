@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -17,6 +18,7 @@ import { RecordList, RecordCell } from './record-list';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
+import { refusalText, type Refusal } from './refusal';
 import { Preferences } from './preferences';
 import { isServiceHours, type LineUnit, type SalesOrder } from './sales-api';
 import {
@@ -218,7 +220,7 @@ interface RemainderRow {
       }
       <erp-feedback
         [tone]="message() === 'busy' ? 'neutral' : 'error'"
-        [message]="message() ? t()(message()!) : ''"
+        [message]="notice()"
       />
     }
     @if (reductions().length) {
@@ -263,6 +265,17 @@ export class OrderRemainder {
   readonly saved = output<void>();
   protected readonly maxReason = maxReason;
   protected readonly message = signal<Message | null>(null);
+  // Why the owner refused the last command; a new message clears it.
+  private readonly refusal = linkedSignal<Message | null, Refusal | null>({
+    source: this.message,
+    computation: () => null,
+  });
+  protected readonly notice = computed(() => {
+    const message = this.message();
+    return message
+      ? (refusalText(this.t(), this.refusal()) ?? this.t()(message))
+      : '';
+  });
   protected readonly busy = computed(() => this.message() === 'busy');
   protected readonly reason = new FormControl('', { nonNullable: true });
   protected readonly quantities = signal<Record<string, string>>({});
@@ -447,5 +460,6 @@ export class OrderRemainder {
     }
     if (result.kind !== 'unavailable') this.retry = null;
     this.message.set(failures[result.kind]);
+    this.refusal.set(result.refusal ?? null);
   }
 }

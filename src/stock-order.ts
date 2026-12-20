@@ -1,5 +1,12 @@
 import { ActionIcon } from './action-icon';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import {
@@ -10,6 +17,7 @@ import {
 } from '@angular/forms';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
+import { refusalText, type Refusal } from './refusal';
 import {
   createStockPurchaseOrder,
   orderPurchasingGrants as grants,
@@ -177,7 +185,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
           ? 'neutral'
           : 'error'
       "
-      [message]="message() ? t()(message()!) : ''"
+      [message]="notice()"
     />
     @if (created().length) {
       <section
@@ -218,6 +226,17 @@ export class StockOrder {
   protected readonly supplier = signal<Supplier | null>(null);
   protected readonly busy = signal(false);
   protected readonly message = signal<Message | null>(null);
+  // Why the owner refused the last command; a new message clears it.
+  private readonly refusal = linkedSignal<Message | null, Refusal | null>({
+    source: this.message,
+    computation: () => null,
+  });
+  protected readonly notice = computed(() => {
+    const message = this.message();
+    return message
+      ? (refusalText(this.t(), this.refusal()) ?? this.t()(message))
+      : '';
+  });
   protected readonly created = signal<OrderPurchaseOrder[]>([]);
   protected readonly canDraft = computed(() => {
     const held = this.api.grant()?.permissions ?? [];
@@ -301,5 +320,6 @@ export class StockOrder {
           ? 'orderPurchasingInvalid'
           : 'stockOrderRefused',
     );
+    this.refusal.set(result.refusal ?? null);
   }
 }

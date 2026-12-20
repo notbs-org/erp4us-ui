@@ -515,6 +515,8 @@ export class ArticleApi {
       Authorization: this.credentialStillCurrent()
         ? `Bearer ${this.credential()}`
         : '',
+      // Owners answer labels, categories and assistant tables in this language.
+      'Accept-Language': this.preferences.locale(),
     };
   }
   private async readGrants(token: string): Promise<boolean> {

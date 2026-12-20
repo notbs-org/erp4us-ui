@@ -529,7 +529,7 @@ export class GoodsReceipt {
           value: (order) => order.number ?? '',
           sort: (order) => order.number ?? '',
           link: (order) => ({
-            route: [goodsReceiptRoute, order.id],
+            route: [goodsReceiptRoute, order.number ?? order.id],
             queryParams: scope ?? undefined,
           }),
         },
@@ -562,7 +562,7 @@ export class GoodsReceipt {
       return saved?.number
         ? {
             area: 'goodsReceipts',
-            route: [goodsReceiptRoute, saved.id],
+            route: [goodsReceiptRoute, saved.number],
             label: saved.number,
           }
         : null;
@@ -593,15 +593,15 @@ export class GoodsReceipt {
 
   private async read(id: string, signal: AbortSignal) {
     const headers = this.api.requestHeaders();
-    const [order, receipts] = await Promise.all([
-      readOrderPurchaseOrder(id, headers, signal),
-      readReceipts(id, headers, signal),
-    ]);
+    // A link may name the PO number (core#855); receipts need the ID.
+    const order = await readOrderPurchaseOrder(id, headers, signal);
     if (signal.aborted) return;
     if (order.kind !== 'ok') {
       this.message.set(readFailures[order.kind]);
       return;
     }
+    const receipts = await readReceipts(order.value.id, headers, signal);
+    if (signal.aborted) return;
     if (receipts.kind !== 'ok') {
       this.message.set(
         receipts.kind === 'missing'

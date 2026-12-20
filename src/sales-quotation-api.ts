@@ -1,5 +1,6 @@
 import { priceBreakFrom } from './price-breaks';
 import { ownerRead, ownerRequest, ownerWrite } from './owner-client';
+import type { Refusal } from './refusal';
 import { readBoundedJson } from './bounded-json';
 import { readOwnerPdf } from './owner-pdf';
 import { actorName } from './actor-name';
@@ -131,10 +132,16 @@ export type QuotationPage =
   | { kind: 'denied' | 'unavailable' };
 export type QuotationCommand =
   | { kind: 'saved'; quotation: Quotation }
-  | { kind: 'missing' | 'conflict' | 'invalid' | 'denied' | 'unavailable' };
+  | {
+      kind: 'missing' | 'conflict' | 'invalid' | 'denied' | 'unavailable';
+      refusal?: Refusal;
+    };
 export type QuotationConversion =
   | { kind: 'converted'; orderId: string }
-  | { kind: 'missing' | 'conflict' | 'invalid' | 'denied' | 'unavailable' };
+  | {
+      kind: 'missing' | 'conflict' | 'invalid' | 'denied' | 'unavailable';
+      refusal?: Refusal;
+    };
 export type QuotationPdf =
   | { kind: 'ready'; pdf: Blob }
   | { kind: 'draft' | 'missing' | 'denied' | 'unavailable' };
@@ -501,12 +508,22 @@ export async function readQuotation(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<QuotationRead> {
+  // A link may name the quotation number instead of the ID (core#855).
+  const byNumber = isQuotationNumber(id);
   const read = await ownerRead(
-    `${quotationsPath}/${encodeURIComponent(id)}`,
+    byNumber
+      ? `${quotationsPath}/by-number/${encodeURIComponent(id)}`
+      : `${quotationsPath}/${encodeURIComponent(id)}`,
     call(headers, signal),
     (body) => {
       const quotation = decodeQuotation(body);
-      return quotation?.id === id.toLowerCase() ? quotation : null;
+      return (
+        byNumber
+          ? quotation?.issuance?.number === id
+          : quotation?.id === id.toLowerCase()
+      )
+        ? quotation
+        : null;
     },
   );
   return read.kind === 'ok'
@@ -533,7 +550,7 @@ async function command(
   );
   return write.kind === 'ok'
     ? { kind: 'saved', quotation: write.value }
-    : { kind: unknownAsUnavailable(write.kind) };
+    : { kind: unknownAsUnavailable(write.kind), refusal: write.refusal };
 }
 
 export function createQuotation(
@@ -624,7 +641,7 @@ export async function convertQuotation(
   );
   return write.kind === 'ok'
     ? { kind: 'converted', orderId: write.value }
-    : { kind: unknownAsUnavailable(write.kind) };
+    : { kind: unknownAsUnavailable(write.kind), refusal: write.refusal };
 }
 
 /** The printable A4 quotation Sales renders from the issued snapshot. */

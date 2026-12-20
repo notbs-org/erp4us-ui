@@ -801,10 +801,7 @@ export class WorkspaceAssistant {
       result = await askWorkspaceAssistant(
         question,
         context.grant,
-        {
-          ...this.api.requestHeaders(),
-          'Accept-Language': this.preferences.locale(),
-        },
+        this.api.requestHeaders(),
         controller.signal,
         isCurrent,
         upload?.value.id,

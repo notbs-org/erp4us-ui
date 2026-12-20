@@ -413,9 +413,8 @@ export function createInvoiceScenario(customer, actor, actorName) {
     if (orderPath[1] !== orderId) return fail(404, 'not_found');
     if (
       typeof body?.command_id !== 'string' ||
-      !Array.isArray(body.shipment_ids) ||
-      !body.shipment_ids.length ||
-      !Array.isArray(body.vat_rates)
+      (body.shipment_ids !== undefined && !Array.isArray(body.shipment_ids)) ||
+      (body.vat_rates !== undefined && !Array.isArray(body.vat_rates))
     )
       return fail(400, 'invalid_command');
     const replay = commands.get(body.command_id);
@@ -425,25 +424,33 @@ export function createInvoiceScenario(customer, actor, actorName) {
         : fail(409, 'command_reused');
     if (body.expected_revision !== order.revision)
       return fail(409, 'stale_revision');
-    const chosen = order.fulfillment.shipments.filter((item) =>
-      body.shipment_ids.includes(item.shipment_id),
-    );
-    if (chosen.length !== body.shipment_ids.length)
-      return fail(422, 'unknown_delivery');
     const taken = new Set(
       invoices.flatMap((invoice) =>
         invoice.delivery_notes.map((item) => item.shipment_id),
       ),
     );
+    // Without notes Sales bills every note not billed yet (core#855).
+    const wanted = body.shipment_ids?.length
+      ? body.shipment_ids
+      : order.fulfillment.shipments
+          .map((item) => item.shipment_id)
+          .filter((id) => !taken.has(id));
+    if (!wanted.length) return fail(422, 'nothing_to_bill');
+    const chosen = order.fulfillment.shipments.filter((item) =>
+      wanted.includes(item.shipment_id),
+    );
+    if (chosen.length !== wanted.length) return fail(422, 'unknown_delivery');
     if (chosen.some((item) => taken.has(item.shipment_id)))
       return fail(409, 'already_billed');
     const lineIds = [
       ...new Set(chosen.flatMap((item) => item.lines.map((l) => l.line_id))),
     ];
+    const rates = body.vat_rates ?? [];
+    // A line without a rate takes the article's rate.
     const rate = (lineId) =>
-      body.vat_rates.find((item) => item.line_id === lineId)?.percent;
+      rates.find((item) => item.line_id === lineId)?.percent ?? '19';
     if (
-      body.vat_rates.length !== lineIds.length ||
+      rates.some((item) => !lineIds.includes(item.line_id)) ||
       lineIds.some(
         (lineId) => !/^(?:100|[1-9]?[0-9])$/.test(rate(lineId) ?? ''),
       )

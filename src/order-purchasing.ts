@@ -3,6 +3,7 @@ import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
+  linkedSignal,
   DestroyRef,
   effect,
   inject,
@@ -18,6 +19,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
+import { refusalText, type Refusal } from './refusal';
 import {
   cancelOrderPurchaseOrder,
   confirmOrderPurchaseOrder,
@@ -263,7 +265,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
       @if (writeMessage(); as notice) {
         <erp-feedback
           [tone]="notice === 'orderPurchasingCreating' ? 'neutral' : 'error'"
-          [message]="t()(notice)"
+          [message]="writeRefusal() ?? t()(notice)"
         />
       }
       <h3 id="order-purchasing-orders">{{ t()('orderPurchasingOrders') }}</h3>
@@ -330,7 +332,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 </ul>
                 @if (canReadReceipts()) {
                   <a
-                    [routerLink]="[goodsReceiptRoute, order.id]"
+                    [routerLink]="[goodsReceiptRoute, order.number ?? order.id]"
                     [queryParams]="scopeQuery()"
                     >{{ t()('goodsReceiptOpenFromOrder') }}</a
                   >
@@ -790,6 +792,14 @@ export class OrderPurchasing {
   });
   protected readonly ordersMessage = signal<Message | null>(null);
   protected readonly writeMessage = signal<Message | null>(null);
+  // Why the owner refused the last command; a new message clears it.
+  private readonly refusal = linkedSignal<Message | null, Refusal | null>({
+    source: this.writeMessage,
+    computation: () => null,
+  });
+  protected readonly writeRefusal = computed(() =>
+    refusalText(this.t(), this.refusal()),
+  );
   protected readonly busy = signal(false);
   protected readonly pending = signal<{
     order: OrderPurchaseOrder;
@@ -899,6 +909,7 @@ export class OrderPurchasing {
     if (result.kind !== 'unknown') this.retry = null;
     if (result.kind === 'conflict') await this.loadProposal();
     this.writeMessage.set(writeFailures[result.kind]);
+    this.refusal.set(result.refusal ?? null);
   }
 
   /** Issued or partly received: the supplier can confirm and goods arrive. */
@@ -1017,7 +1028,7 @@ export class OrderPurchasing {
     this.pending.set(null);
     await this.refresh(this.orderId());
     if (result.kind === 'ok') this.receipt.set(result.value);
-    else
+    else {
       this.writeMessage.set(
         result.kind === 'conflict'
           ? 'orderPurchasingStale'
@@ -1027,6 +1038,8 @@ export class OrderPurchasing {
               ? 'orderPurchasingReceiveTooMuch'
               : writeFailures[result.kind],
       );
+      this.refusal.set(result.refusal ?? null);
+    }
   }
 
   protected issue(order: OrderPurchaseOrder) {
@@ -1077,12 +1090,14 @@ export class OrderPurchasing {
     this.pending.set(null);
     // Saved, stale or refused: read the owner's figures again.
     await this.refresh(this.orderId());
-    if (result.kind !== 'ok')
+    if (result.kind !== 'ok') {
       this.writeMessage.set(
         result.kind === 'conflict'
           ? 'orderPurchasingStale'
           : writeFailures[result.kind],
       );
+      this.refusal.set(result.refusal ?? null);
+    }
   }
 
   protected reasonLabel(reason: UnresolvedReason): Message {

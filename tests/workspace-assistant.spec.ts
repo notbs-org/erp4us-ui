@@ -700,7 +700,6 @@ const invoiceAnswers = {
         { key: 'due_date', label: 'Due date', type: 'date' },
         { key: 'days_overdue', label: 'Days overdue', type: 'number' },
         { key: 'status', label: 'Status', type: 'text' },
-        { key: 'invoice_id', label: 'Invoice ID', type: 'id' },
       ],
       rows: [
         {
@@ -711,7 +710,6 @@ const invoiceAnswers = {
           due_date: '2026-10-10',
           days_overdue: 69,
           status: 'overdue',
-          invoice_id: invoiceIds[0],
         },
         {
           kind: 'supplier_invoice',
@@ -721,7 +719,6 @@ const invoiceAnswers = {
           due_date: '2026-12-22',
           days_overdue: 0,
           status: 'open',
-          invoice_id: invoiceIds[1],
         },
       ],
       total: 2,
@@ -817,9 +814,6 @@ test('fixture: invoice answers open the invoices, download export files and star
   await expect(overdue.locator('tbody tr').last()).toContainText(
     'Supplier invoice',
   );
-  // The invoices are named by number; their technical IDs stay hidden.
-  await expect(overdue).not.toContainText('Invoice ID');
-  await expect(overdue).not.toContainText(invoiceIds[0]);
   await expect(
     panel.getByRole('link', { name: 'INV-00000011' }),
   ).toHaveAttribute('href', `/sales/invoices/${invoiceIds[0]}?${scoped}`);

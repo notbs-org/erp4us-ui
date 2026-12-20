@@ -295,8 +295,9 @@ test('fixture: a shipped order issues an invoice for a chosen delivery note', as
   ).toContainText('Invoice');
   await main.getByRole('button', { name: 'Create invoice' }).first().click();
   const form = main.locator('#order-invoicing-form');
-  await form.getByRole('button', { name: 'Issue invoice' }).click();
-  await expect(main).toContainText('Choose at least one delivery note');
+  // Without a choice Sales bills every note not billed yet; a partial
+  // invoice chooses its notes.
+  await form.getByText('Bill only some delivery notes').click();
   await form.getByRole('checkbox', { name: /DN-00000042/ }).click();
   await form.getByLabel(/Sensor kit/).selectOption('7');
   await form.getByRole('button', { name: 'Issue invoice' }).click();
@@ -311,6 +312,34 @@ test('fixture: a shipped order issues an invoice for a chosen delivery note', as
         expected_revision: 2,
         shipment_ids: [shipments[1][0]],
         vat_rates: [{ line_id: lines[1][0], percent: '7' }],
+      },
+    },
+  ]);
+});
+
+test('fixture: an invoice bills every unbilled delivery note without a choice', async ({
+  page,
+  baseURL,
+}) => {
+  const { posted } = await serve(page, baseURL, [
+    'sales.order.read',
+    'sales.invoice.read',
+    'sales.invoice.issue',
+    'master-data.company-profile.read',
+  ]);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/orders/${orderId}?${query}`);
+  await main.getByRole('button', { name: 'Create invoice' }).first().click();
+  const form = main.locator('#order-invoicing-form');
+  await expect(form.getByRole('checkbox')).toHaveCount(0);
+  await form.getByRole('button', { name: 'Issue invoice' }).click();
+  await expect(page).toHaveURL(/\/sales\/invoices\/[0-9a-f-]{36}\?/);
+  expect(posted).toEqual([
+    {
+      path: `/v1/sales/orders/${orderId}/invoices`,
+      body: {
+        command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        expected_revision: 2,
       },
     },
   ]);

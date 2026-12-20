@@ -1,0 +1,118 @@
+// Why Sales, Procurement or Inventory refused a command, by the stable code
+// of its problem type (core#855). Plain words: what to change, no service.
+export const refusalEn = {
+  refusalSalesQuotationIdInUse:
+    'This quotation ID is already taken. Create the quotation again.',
+  refusalSalesQuotationLines:
+    'The customer, an article or a quantity cannot be quoted. The customer must be active, every article sellable with a sales price in EUR and every quantity between 1 and 1000.',
+  refusalSalesQuotationNotEditable:
+    'Only a draft quotation at its current revision can be changed. Reload it; an issued quotation stays as it is.',
+  refusalSalesQuotationNotIssuable:
+    'The quotation is no longer a draft or was changed meanwhile. Reload it and issue its current revision.',
+  refusalSalesQuotationValidUntil: 'The validity date must lie in the future.',
+  refusalSalesQuotationNotOpen:
+    'Only an issued quotation that is still valid can be accepted or declined. Reload the quotation to see its status.',
+  refusalSalesQuotationExpired:
+    'The quotation has expired. Give the customer a new quotation if needed.',
+  refusalSalesQuotationNotConvertible:
+    'Only an accepted quotation becomes an order, once. Reload it: the order may exist already.',
+  refusalSalesDeliveryDatePast:
+    'The delivery date lies in the past. Choose today or a later date.',
+  refusalSalesOrderNotConfirmable:
+    'The order was changed, confirmed or cancelled meanwhile. Reload it and confirm its current revision.',
+  refusalSalesOrderChanged:
+    'The order was changed meanwhile. Reload it and try again.',
+  refusalSalesOrderNotChangeable:
+    'This change is not possible: goods have shipped, the order is cancelled, the delivery date lies in the past or a line or quantity is not valid. After shipping, cancel the open rest instead.',
+  refusalSalesOrderNotCancellable:
+    'Goods of this order have shipped or it is already cancelled. Cancel the open rest instead.',
+  refusalSalesOrderNoOpenRest:
+    'Only a confirmed order with an open rest can shrink, each line to at least what shipped. If nothing shipped yet, cancel the order.',
+  refusalSalesInvoiceNotIssuable:
+    'The order is not confirmed, was changed meanwhile or a delivery note is billed already. Reload the order.',
+  refusalSalesInvoiceInvalid:
+    'Nothing is left to bill, a delivery note does not belong to this order or the payment terms are not between 0 and 365 days.',
+  refusalSalesPaymentExceedsBalance:
+    'The payment is more than the open balance. Reload the invoice and record at most its balance.',
+  refusalSalesPaymentInvalid:
+    'A payment needs an amount other than zero in the invoice currency, a payment date no later than today and a reference.',
+  refusalProcurementPurchaseDraftsChanged:
+    'The order’s purchase orders changed meanwhile. Nothing was saved: create the drafts again.',
+  refusalProcurementPurchaseOrderLines:
+    'An article is unknown, discontinued or has no purchase price per piece, the lines use more than one currency, or the partner is not a supplier. Correct the article or supplier in the master data, or enter a price.',
+  refusalProcurementPurchaseOrderNotIssuable:
+    'Only a draft purchase order at its current revision, to a partner that is still a supplier, can be issued. Reload it: it may be issued or cancelled already.',
+  refusalProcurementPurchaseOrderNotCancellable:
+    'A fully received or already cancelled purchase order cannot be cancelled. Reload it.',
+  refusalProcurementConfirmationRefused:
+    'Only an issued or partly received purchase order takes a supplier confirmation, and a line with a receipt keeps its quantity. Reload the purchase order.',
+  refusalProcurementReorderChanged:
+    'What is on order for an article changed meanwhile. Nothing was saved: create the purchase orders again.',
+  refusalInventoryReceiptRefused:
+    'The purchase order is cancelled, an article version is not verified or the stock is ambiguous. Reload the purchase order and book the receipt again.',
+  refusalInventoryOverReceipt:
+    'A line receives more than is still open, or is not on the purchase order. Book at most the open quantity.',
+  refusalInventoryShipmentRefused:
+    'The order is cancelled or waits for a change, or a line is held by other warehouse work. Reload the order and try again.',
+  refusalInventoryOverShipment:
+    'A line ships more than is reserved, or is no longer on the order. Ship at most the reserved quantity; missing goods must be received first.',
+};
+
+export const refusalDe: typeof refusalEn = {
+  refusalSalesQuotationIdInUse:
+    'Diese Angebots-ID ist schon vergeben. Lege das Angebot neu an.',
+  refusalSalesQuotationLines:
+    'Kunde, Artikel oder Menge lassen sich nicht anbieten. Der Kunde muss aktiv sein, jeder Artikel verkaufbar mit Verkaufspreis in EUR und jede Menge zwischen 1 und 1000.',
+  refusalSalesQuotationNotEditable:
+    'Nur ein Angebotsentwurf in seiner aktuellen Fassung lässt sich ändern. Lade ihn neu; ein ausgegebenes Angebot bleibt, wie es ist.',
+  refusalSalesQuotationNotIssuable:
+    'Das Angebot ist kein Entwurf mehr oder wurde inzwischen geändert. Lade es neu und gib die aktuelle Fassung aus.',
+  refusalSalesQuotationValidUntil:
+    'Das Gültigkeitsdatum muss in der Zukunft liegen.',
+  refusalSalesQuotationNotOpen:
+    'Nur ein ausgegebenes, noch gültiges Angebot lässt sich annehmen oder ablehnen. Lade das Angebot neu, um seinen Status zu sehen.',
+  refusalSalesQuotationExpired:
+    'Das Angebot ist abgelaufen. Gib dem Kunden bei Bedarf ein neues Angebot.',
+  refusalSalesQuotationNotConvertible:
+    'Nur ein angenommenes Angebot wird zum Auftrag, und das nur einmal. Lade es neu: Vielleicht gibt es den Auftrag schon.',
+  refusalSalesDeliveryDatePast:
+    'Der Liefertermin liegt in der Vergangenheit. Wähle heute oder ein späteres Datum.',
+  refusalSalesOrderNotConfirmable:
+    'Der Auftrag wurde inzwischen geändert, bestätigt oder storniert. Lade ihn neu und bestätige die aktuelle Fassung.',
+  refusalSalesOrderChanged:
+    'Der Auftrag wurde inzwischen geändert. Lade ihn neu und versuche es noch einmal.',
+  refusalSalesOrderNotChangeable:
+    'Diese Änderung geht nicht: Ware ist versendet, der Auftrag ist storniert, der Liefertermin liegt in der Vergangenheit oder eine Position oder Menge ist ungültig. Nach dem Versand storniere stattdessen den offenen Rest.',
+  refusalSalesOrderNotCancellable:
+    'Ware dieses Auftrags ist versendet oder er ist schon storniert. Storniere stattdessen den offenen Rest.',
+  refusalSalesOrderNoOpenRest:
+    'Nur ein bestätigter Auftrag mit offenem Rest lässt sich kürzen, jede Position höchstens bis zur gelieferten Menge. Ist noch nichts versendet, storniere den Auftrag.',
+  refusalSalesInvoiceNotIssuable:
+    'Der Auftrag ist nicht bestätigt, wurde inzwischen geändert oder ein Lieferschein ist schon berechnet. Lade den Auftrag neu.',
+  refusalSalesInvoiceInvalid:
+    'Es ist nichts mehr zu berechnen, ein Lieferschein gehört nicht zu diesem Auftrag oder das Zahlungsziel liegt nicht zwischen 0 und 365 Tagen.',
+  refusalSalesPaymentExceedsBalance:
+    'Die Zahlung ist höher als der offene Betrag. Lade die Rechnung neu und erfasse höchstens den offenen Betrag.',
+  refusalSalesPaymentInvalid:
+    'Eine Zahlung braucht einen Betrag ungleich null in Rechnungswährung, ein Zahlungsdatum bis heute und einen Verwendungszweck.',
+  refusalProcurementPurchaseDraftsChanged:
+    'Die Bestellungen des Auftrags haben sich inzwischen geändert. Es wurde nichts gespeichert: Lege die Entwürfe noch einmal an.',
+  refusalProcurementPurchaseOrderLines:
+    'Ein Artikel ist unbekannt, ausgelaufen oder hat keinen Einkaufspreis je Stück, die Positionen haben mehrere Währungen oder der Partner ist kein Lieferant. Korrigiere Artikel oder Lieferant in den Stammdaten oder gib einen Preis an.',
+  refusalProcurementPurchaseOrderNotIssuable:
+    'Nur ein Bestellentwurf in seiner aktuellen Fassung an einen aktiven Lieferanten lässt sich auslösen. Lade die Bestellung neu: Vielleicht ist sie schon ausgelöst oder storniert.',
+  refusalProcurementPurchaseOrderNotCancellable:
+    'Eine vollständig eingegangene oder schon stornierte Bestellung lässt sich nicht stornieren. Lade sie neu.',
+  refusalProcurementConfirmationRefused:
+    'Nur eine ausgelöste oder teilweise eingegangene Bestellung nimmt eine Lieferantenbestätigung an, und eine Position mit Wareneingang behält ihre Menge. Lade die Bestellung neu.',
+  refusalProcurementReorderChanged:
+    'Der Bestellbestand eines Artikels hat sich inzwischen geändert. Es wurde nichts gespeichert: Lege die Bestellungen noch einmal an.',
+  refusalInventoryReceiptRefused:
+    'Die Bestellung ist storniert, eine Artikelversion ist nicht geprüft oder der Bestand ist nicht eindeutig. Lade die Bestellung neu und buche den Wareneingang noch einmal.',
+  refusalInventoryOverReceipt:
+    'Eine Position erhält mehr als noch offen ist oder gehört nicht zur Bestellung. Buche höchstens die offene Menge.',
+  refusalInventoryShipmentRefused:
+    'Der Auftrag ist storniert oder wartet auf eine Änderung, oder eine Position ist durch andere Lagerarbeit gebunden. Lade den Auftrag neu und versuche es noch einmal.',
+  refusalInventoryOverShipment:
+    'Eine Position versendet mehr als reserviert ist oder steht nicht mehr im Auftrag. Versende höchstens die reservierte Menge; fehlende Ware muss erst eingehen.',
+};

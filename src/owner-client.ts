@@ -1,5 +1,6 @@
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
+import { refusalOf, type Refusal } from './refusal';
 
 /** A read from an owner API. `denied` covers 401 and 403; `unavailable` covers
  * 503, other failures, timeouts and answers that do not decode. */
@@ -15,6 +16,8 @@ export type OwnerWrite<T> =
   | {
       kind: 'denied' | 'missing' | 'conflict' | 'invalid' | 'unknown';
       problem?: string;
+      /** Why the owner refused, when it says so (core#855). */
+      refusal?: Refusal;
     };
 
 export type OwnerFailure<R extends { kind: string }> = Exclude<R['kind'], 'ok'>;
@@ -62,21 +65,33 @@ export function ownerRequest(
   });
 }
 
-/** The machine-readable `code` (or `type`) of a problem+json answer. */
-async function problemCode(response: Response): Promise<string | undefined> {
+/** The machine-readable `code` (or `type`) of a problem+json answer, and
+ * the refusal it explains. */
+async function problemOf(
+  response: Response,
+): Promise<{ problem?: string; refusal?: Refusal }> {
   const type = response.headers.get('Content-Type')?.split(';')[0]?.trim();
   if (type !== 'application/problem+json') {
     void response.body?.cancel().catch(() => undefined);
-    return undefined;
+    return {};
   }
   const body = await readBoundedJson(response, 4096).catch(() => null);
-  if (body === null || typeof body !== 'object') return undefined;
-  const { code, type: problemType } = body as Record<string, unknown>;
-  return typeof code === 'string'
-    ? code
-    : typeof problemType === 'string' && problemType !== 'about:blank'
-      ? problemType
-      : undefined;
+  if (body === null || typeof body !== 'object') return {};
+  const { code, type: problemType, detail } = body as Record<string, unknown>;
+  const problem =
+    typeof code === 'string'
+      ? code
+      : typeof problemType === 'string' && problemType !== 'about:blank'
+        ? problemType
+        : undefined;
+  const refusal = refusalOf(
+    typeof problemType === 'string' ? problemType : undefined,
+    typeof detail === 'string' ? detail : null,
+  );
+  return {
+    ...(problem ? { problem } : {}),
+    ...(refusal ? { refusal } : {}),
+  };
 }
 
 export async function ownerRead<T>(
@@ -93,7 +108,7 @@ export async function ownerRead<T>(
           : response.status === 404
             ? 'missing'
             : 'unavailable';
-      const problem = await problemCode(response);
+      const { problem } = await problemOf(response);
       return problem ? { kind, problem } : { kind };
     }
     const value = decode(await readBoundedJson(response, call.limit ?? 524288));
@@ -122,8 +137,7 @@ export async function ownerWrite<T>(
               : response.status === 400 || response.status === 422
                 ? 'invalid'
                 : 'unknown';
-      const problem = await problemCode(response);
-      return problem ? { kind, problem } : { kind };
+      return { kind, ...(await problemOf(response)) };
     }
     const value = decode(await readBoundedJson(response, call.limit ?? 524288));
     return value === null ? { kind: 'unknown' } : { kind: 'ok', value };
