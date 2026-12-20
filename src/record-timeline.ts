@@ -71,6 +71,13 @@ export interface TimelineItem {
   readonly kind?: string;
   /** The record's state as a word with its tone. */
   readonly status?: { readonly label: string; readonly tone: Tone };
+  /** Where the entry's own record opens: its title becomes the link. */
+  readonly link?: {
+    readonly route: readonly string[];
+    readonly queryParams?: Params;
+  };
+  /** A fact known by day only: no time of day is shown. */
+  readonly dateOnly?: boolean;
 }
 
 export const sourceNames: Record<TimelineSource, Message> = {
@@ -190,7 +197,7 @@ interface Day {
                 hlmTraceDescription
                 class="time text-sm"
                 [attr.datetime]="item.at"
-                >{{ time(item.at) }}</time
+                >{{ item.dateOnly ? '' : time(item.at) }}</time
               >
               <span
                 hlmTraceIcon
@@ -205,9 +212,19 @@ interface Day {
               </span>
               <div class="body min-w-0">
                 <p class="m-0 font-semibold text-foreground">
-                  <span hlmTraceTitle class="whitespace-normal">{{
-                    item.title
-                  }}</span>
+                  @if (item.link; as link) {
+                    <a
+                      hlmTraceTitle
+                      class="whitespace-normal"
+                      [routerLink]="link.route"
+                      [queryParams]="link.queryParams"
+                      >{{ item.title }}</a
+                    >
+                  } @else {
+                    <span hlmTraceTitle class="whitespace-normal">{{
+                      item.title
+                    }}</span>
+                  }
                   @if (item.severity !== 'info') {
                     <span class="sr-only">
                       ·
@@ -369,7 +386,10 @@ export class RecordTimeline {
     const long = new Intl.DateTimeFormat(locale, { dateStyle: 'long' });
     const days: { key: string; label: string; items: TimelineItem[] }[] = [];
     for (const item of this.items()) {
-      const date = new Date(item.at);
+      // A day-only fact stays on its day, whatever the reader's zone.
+      const date = item.dateOnly
+        ? new Date(`${item.at.slice(0, 10)}T00:00:00`)
+        : new Date(item.at);
       const day = key(date);
       let group = days.at(-1);
       if (group?.key !== day) {

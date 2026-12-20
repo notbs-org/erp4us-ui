@@ -8,6 +8,7 @@ const customerId = '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
 const orderId = '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e50';
 const invoiceId = '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e51';
 const quotationId = '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e52';
+const mailId = '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e53';
 const order = { kind: 'sales-order', id: orderId, number: 'SO-00000021' };
 const invoice = { kind: 'sales-invoice', id: invoiceId, number: 'SI-00000009' };
 const quotation = {
@@ -76,6 +77,20 @@ const file = {
         text: 'Remind the customer of invoice SI-00000009.',
       },
       due: '2026-12-01',
+    },
+    {
+      severity: 'warning',
+      record: { kind: 'mail', id: mailId },
+      title: {
+        key: 'partner-file.mail-unanswered',
+        params: { subject: 'Delivery in January?', received: '2026-12-18' },
+        text: 'Mail not answered yet: Delivery in January?',
+      },
+      next: {
+        key: 'partner-file.next.answer-mail',
+        params: {},
+        text: 'Answer the mail.',
+      },
     },
   ],
   entries: [
@@ -171,8 +186,21 @@ test('fixture: the customer file shows figures, what to do first and the timelin
     'You may not read these, so they are left out: quotations.',
   );
 
+  await expect(todo.getByRole('link', { name: 'Open mail' })).toHaveAttribute(
+    'href',
+    new RegExp(`^/documents/mail/${mailId}\\?`),
+  );
+
   const timeline = main.getByRole('tabpanel');
-  await expect(timeline).toContainText('Invoice SI-00000009');
+  // The title opens the record; its number is not repeated, and a day-only
+  // invoice shows no time of day.
+  await expect(
+    timeline.getByRole('link', { name: 'Invoice SI-00000009' }),
+  ).toBeVisible();
+  await expect(
+    timeline.getByRole('link', { name: 'SI-00000009', exact: true }),
+  ).toHaveCount(0);
+  await expect(timeline.locator('time').first()).toHaveText('');
   await expect(timeline).toContainText('Overdue');
   await expect(timeline).toContainText('Order SO-00000021');
   await expect(timeline).not.toContainText('Quotation SQ-00000014');

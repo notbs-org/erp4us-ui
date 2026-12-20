@@ -8,6 +8,7 @@ import {
 import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { ArticleApi, isArticleId } from './article-api';
+import { inboundMailRoute } from './mail-api';
 import { mailRecordLink } from './mail-work-links';
 import type { Message } from './messages';
 import { partnerRead, partnersRoute } from './partner-api';
@@ -60,6 +61,12 @@ const statusKinds: Record<string, readonly StatusKind[]> = {
   'partner-file.goods-receipt': ['purchaseOrder'],
   'partner-file.supplier-invoice': ['supplierInvoice'],
 };
+
+/** Invoices are dated by day; the workspace puts them at the day's start. */
+const dayOnly = new Set([
+  'partner-file.sales-invoice',
+  'partner-file.supplier-invoice',
+]);
 
 type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
 
@@ -157,33 +164,29 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
                   }
                   <div class="grid min-w-0 gap-0.5">
                     <p class="m-0 font-semibold">{{ item.text }}</p>
-                    <p
-                      class="m-0 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground"
-                    >
-                      @if (item.label) {
-                        <span class="inline-flex items-center gap-1">
-                          <erp-record-icon [kind]="item.kind" />
-                          @if (item.link; as link) {
-                            <a
-                              class="font-mono text-xs"
-                              [routerLink]="link.route"
-                              [queryParams]="link.queryParams"
-                              >{{ item.label }}</a
-                            >
-                          } @else {
-                            <span class="font-mono text-xs">{{
-                              item.label
-                            }}</span>
-                          }
-                        </span>
-                      }
-                      @if (item.next) {
-                        @if (item.label) {
-                          <span aria-hidden="true">·</span>
+                    @if (item.next) {
+                      <p class="m-0 text-sm text-muted-foreground">
+                        {{ item.next }}
+                      </p>
+                    }
+                    @if (item.label) {
+                      <p class="m-0 inline-flex items-center gap-1 text-sm">
+                        <erp-record-icon [kind]="item.kind" />
+                        @if (item.link; as link) {
+                          <a
+                            [class.font-mono]="item.number"
+                            [class.text-xs]="item.number"
+                            [routerLink]="link.route"
+                            [queryParams]="link.queryParams"
+                            >{{ item.label }}</a
+                          >
+                        } @else {
+                          <span class="font-mono text-xs">{{
+                            item.label
+                          }}</span>
                         }
-                        <span>{{ item.next }}</span>
-                      }
-                    </p>
+                      </p>
+                    }
                   </div>
                 </li>
               }
@@ -336,11 +339,19 @@ export class PartnerFile {
         : []),
     ];
   });
+  /** Received mail opens in the inbox; other records on their own pages. */
   private readonly recordRoute = (record: RecordRef) =>
-    mailRecordLink(
-      { ...record, number: record.number ?? null },
-      this.scopeQuery(),
-    );
+    record.kind === 'mail'
+      ? this.scopeQuery()
+        ? {
+            route: [inboundMailRoute, record.id],
+            queryParams: this.scopeQuery() ?? {},
+          }
+        : null
+      : mailRecordLink(
+          { ...record, number: record.number ?? null },
+          this.scopeQuery(),
+        );
 
   protected readonly facts = computed((): FileFact[] => {
     const file = this.file();
@@ -398,8 +409,13 @@ export class PartnerFile {
     const t = this.t();
     const format = this.format();
     return file.exceptions.map((item) => {
-      const subject = item.record.kind === 'mail';
-      const label = subject ? undefined : item.record.number;
+      const mail = item.record.kind === 'mail';
+      const link = this.recordRoute(item.record);
+      const label = mail
+        ? link
+          ? t('partnerFileOpenMail')
+          : undefined
+        : item.record.number;
       const due =
         item.due && !item.title.params['due_date']
           ? t('partnerFileDue').replace('{date}', format.date(item.due))
@@ -410,7 +426,8 @@ export class PartnerFile {
         text: [recordTitle(locale, item.title), due].filter(Boolean).join(', '),
         ...(item.next ? { next: recordTitle(locale, item.next) } : {}),
         ...(label ? { label } : {}),
-        link: this.recordRoute(item.record),
+        number: !mail,
+        link,
       };
     });
   });
@@ -467,8 +484,18 @@ export class PartnerFile {
     return items.map((item, index) => {
       const entry = file.entries[index];
       const status = this.status(entry);
+      const link = this.recordRoute(entry.record);
+      const own = `${entry.record.kind}:${entry.record.id}`;
       return {
         ...item,
+        // The title opens the entry's record; its number is not repeated.
+        ...(link
+          ? {
+              link,
+              refs: item.refs.filter((ref) => ref.key !== own),
+            }
+          : {}),
+        dateOnly: dayOnly.has(entry.title.key),
         kind:
           entry.title.key === 'partner-file.delivery'
             ? 'shipment'
