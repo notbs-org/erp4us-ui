@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal, untracked } from '@angular/core';
 import { browserFixtureAccess } from './browser-fixture-profile';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -515,8 +515,10 @@ export class ArticleApi {
       Authorization: this.credentialStillCurrent()
         ? `Bearer ${this.credential()}`
         : '',
-      // Owners answer labels, categories and assistant tables in this language.
-      'Accept-Language': this.preferences.locale(),
+      // Owners answer labels, categories and assistant tables in this
+      // language. Untracked: switching the language must not re-run reads
+      // and drop what the person is editing.
+      'Accept-Language': untracked(() => this.preferences.locale()),
     };
   }
   private async readGrants(token: string): Promise<boolean> {

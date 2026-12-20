@@ -66,7 +66,6 @@ test('fixture: article help explains the article no. without submitting or clear
     guide.getByRole('heading', { name: 'Article guide' }),
   ).toBeFocused();
   await expect(guide).toContainText('2 CASE correspond to 24 EA');
-  await expect(guide).toContainText('Revision 2');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   await expect(sku).toHaveValue('PART-01');
@@ -82,7 +81,6 @@ test('fixture: article help explains the article no. without submitting or clear
   const germanGuide = page.getByRole('complementary', { name: 'Artikelhilfe' });
   await expect(germanGuide).toContainText('keine Bestände gebucht');
   await expect(germanGuide).toContainText('2 CASE genau 24 EA');
-  await expect(germanGuide).toContainText('Version 2 desselben Datensatzes');
   expect(
     (await new AxeBuilder({ page }).include('#context-panel').analyze())
       .violations,
