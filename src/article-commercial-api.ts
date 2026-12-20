@@ -11,6 +11,8 @@ import { isDirectoryId } from './sales-api';
 // replacement with the revision it reviewed.
 export const articleCommercialWrite = 'master-data.article-commercial.write';
 export const articleKinds = [
+  // Trading goods of any trade, bought and sold as they are (core#860).
+  'goods',
   'machine',
   'spare_part',
   'bought_in_part',

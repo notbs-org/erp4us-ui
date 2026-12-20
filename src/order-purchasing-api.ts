@@ -836,7 +836,7 @@ export function readOrderPurchaseOrder(
 export function receiveGoods(
   purchaseOrderId: string,
   commandId: string,
-  lines: { lineId: string; pieces: string }[],
+  lines: { lineId: string; pieces: string; shelf?: string | null }[],
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
@@ -847,6 +847,8 @@ export function receiveGoods(
       lines: lines.map((line) => ({
         line_id: line.lineId,
         quantity: { value: line.pieces, unit: 'EA' },
+        // The shelf the pieces go onto (core#860); none leaves them unshelved.
+        ...(line.shelf ? { location_id: line.shelf } : {}),
       })),
     },
     { headers, signal },

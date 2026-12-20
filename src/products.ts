@@ -43,6 +43,7 @@ import { bomExplorerRoute } from './bom-explorer-api';
 import { validSku } from './bom-revision-api';
 import { ArticleManagement } from './article-management';
 import { BusinessDocuments, documentFragment } from './business-documents';
+import { ArticleShelfStock } from './article-shelves';
 import { ArticleFacts } from './article-facts';
 import { ArticleHistory } from './article-history';
 import { PageTabs } from './page-tabs';
@@ -334,6 +335,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     ActionGroup,
     NgTemplateOutlet,
     ArticleCommercialFacts,
+    ArticleShelfStock,
     Term,
     Feedback,
     PageHeading,
@@ -481,6 +483,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             }
           </erp-section>
           @if (record.id.toLowerCase() === id().toLowerCase()) {
+            <erp-article-shelves [sku]="record.sku" />
             <erp-article-commercial
               [article]="record"
               (refreshedArticle)="acceptManagementReadback($event)"

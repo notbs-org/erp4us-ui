@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { FormArray, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
@@ -39,6 +40,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import type { MailRecord, MailReference } from './mail-api';
 import { RecordMail, type DeliveryNoteMail } from './record-mail';
 import { Preferences } from './preferences';
+import {
+  fullestShelf,
+  readAllShelves,
+  shelfGrants,
+  shelvesHolding,
+  type ShelfPieces,
+} from './shelf-api';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { statuses, Values } from './values';
 import { Feedback, StatusLabel } from './ui';
@@ -84,6 +92,7 @@ const maxSerials = 200;
     ActionIcon,
     HlmInputImports,
     HlmButtonImports,
+    HlmNativeSelectImports,
     Feedback,
     ReactiveFormsModule,
     StatusLabel,
@@ -317,6 +326,39 @@ const maxSerials = 200;
                     [readonly]="line.ready === '0' || busy()"
                   />
                 </ng-template>
+                <ng-template
+                  [erpCellOf]="current.lines"
+                  erpCell="shelf"
+                  let-line
+                >
+                  @let index = current.lines.indexOf(line);
+                  @if (shelfChoices()[index]?.length) {
+                    <label
+                      class="sr-only"
+                      [for]="'order-shipping-shelf-' + index"
+                      >{{
+                        t()('shelfLineFrom').replace(
+                          '{line}',
+                          lineName(line.lineId)
+                        )
+                      }}</label
+                    >
+                    <hlm-native-select
+                      class="min-w-0 max-w-full"
+                      [selectId]="'order-shipping-shelf-' + index"
+                      [formControl]="shelves.at(index)"
+                    >
+                      <option hlmNativeSelectOption value="">
+                        {{ t()('shelfUnnamed') }}
+                      </option>
+                      @for (shelf of shelfChoices()[index]; track shelf.id) {
+                        <option hlmNativeSelectOption [value]="shelf.id">
+                          {{ shelf.code }} ({{ shelf.pieces }})
+                        </option>
+                      }
+                    </hlm-native-select>
+                  }
+                </ng-template>
               </erp-record-list>
               @for (line of current.lines; track line.lineId; let i = $index) {
                 @if (line.serialNumbered && serials.at(i).length) {
@@ -512,6 +554,9 @@ export class OrderShipping {
             return value ? Number(value) : null;
           },
         },
+        ...(this.anyShelf()
+          ? [{ key: 'shelf', label: this.t()('shelfFrom') }]
+          : []),
       ];
     },
   );
@@ -610,6 +655,12 @@ export class OrderShipping {
   protected readonly noteBusy = signal<string | null>(null);
   protected readonly noteMessage = signal<Message | null>(null);
   protected readonly quantities = new FormArray<FormControl<string>>([]);
+  /** Per shippable line: the shelf the pieces are taken from (core#860). */
+  protected readonly shelves = new FormArray<FormControl<string>>([]);
+  protected readonly shelfChoices = signal<ShelfPieces[][]>([]);
+  protected readonly anyShelf = computed(() =>
+    this.shelfChoices().some((choices) => choices.length > 0),
+  );
   /** Per shippable line: one field per unit of a serial-numbered article. */
   protected readonly serials = new FormArray<FormArray<FormControl<string>>>(
     [],
@@ -691,9 +742,38 @@ export class OrderShipping {
       this.serials.push(new FormArray<FormControl<string>>([]), {
         emitEvent: false,
       });
+    this.shelves.clear({ emitEvent: false });
+    for (const _ of result.value.lines)
+      this.shelves.push(new FormControl('', { nonNullable: true }), {
+        emitEvent: false,
+      });
+    this.shelfChoices.set([]);
     this.shippable.set(result.value);
     this.syncSerials();
     this.panelMessage.set(null);
+    void this.loadShelves(result.value);
+  }
+
+  // Offer the shelves that hold each article; the fullest is proposed.
+  private async loadShelves(current: OrderShipments) {
+    const held = this.api.grant()?.permissions ?? [];
+    if (!held.includes(shelfGrants.shelves)) return;
+    const signal = this.lifetime.signal;
+    const read = await readAllShelves({
+      headers: this.api.requestHeaders(),
+      signal,
+    });
+    if (signal.aborted || read.kind !== 'ok' || this.shippable() !== current)
+      return;
+    this.shelfChoices.set(
+      current.lines.map((line) =>
+        shelvesHolding(read.value, line.sku, line.revision),
+      ),
+    );
+    for (const [index, line] of current.lines.entries())
+      this.shelves
+        .at(index)
+        ?.setValue(fullestShelf(read.value, line.sku, line.revision) ?? '');
   }
 
   /** One serial number field per unit to ship of a serial-numbered line. */
@@ -721,13 +801,20 @@ export class OrderShipping {
   }
 
   private chosen():
-    { lineId: string; quantity: string; serialNumbers?: string[] }[] | Message {
+    | {
+        lineId: string;
+        quantity: string;
+        serialNumbers?: string[];
+        shelf?: string;
+      }[]
+    | Message {
     const current = this.shippable();
     if (!current) return 'orderShippingInvalidQuantity';
     const lines: {
       lineId: string;
       quantity: string;
       serialNumbers?: string[];
+      shelf?: string;
     }[] = [];
     const seen = new Set<string>();
     for (const [index, line] of current.lines.entries()) {
@@ -735,8 +822,9 @@ export class OrderShipping {
       if (!/^(?:0|[1-9]\d{0,6})$/.test(value) || +value > +line.ready)
         return 'orderShippingInvalidQuantity';
       if (value === '0') continue;
+      const shelf = this.shelves.at(index)?.value || undefined;
       if (!line.serialNumbered) {
-        lines.push({ lineId: line.lineId, quantity: value });
+        lines.push({ lineId: line.lineId, quantity: value, shelf });
         continue;
       }
       const numbers = this.serials
@@ -756,6 +844,7 @@ export class OrderShipping {
         lineId: line.lineId,
         quantity: value,
         serialNumbers: numbers,
+        shelf,
       });
     }
     return lines.length ? lines : 'orderShippingInvalidQuantity';

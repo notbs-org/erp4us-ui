@@ -425,7 +425,13 @@ export async function readOrderShipments(
 export async function shipOrder(
   orderId: string,
   commandId: string,
-  lines: { lineId: string; quantity: string; serialNumbers?: string[] }[],
+  lines: {
+    lineId: string;
+    quantity: string;
+    serialNumbers?: string[];
+    /** The shelf the pieces are taken from (core#860). */
+    shelf?: string;
+  }[],
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<ShippingWrite> {
@@ -445,6 +451,7 @@ export async function shipOrder(
           ...(line.serialNumbers?.length
             ? { serial_numbers: line.serialNumbers }
             : {}),
+          ...(line.shelf ? { location_id: line.shelf } : {}),
         })),
       }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),

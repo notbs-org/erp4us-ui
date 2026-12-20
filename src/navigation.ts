@@ -71,22 +71,25 @@ export function visibleModules(
   manifests: readonly ModuleManifest[],
   access: Access,
 ): ModuleManifest[] {
-  return manifests
-    .filter(
-      (module) =>
-        access.installed.has(module.id) &&
-        access.enabled.has(module.id) &&
-        permits(access, module),
+  return manifests.flatMap((module) => {
+    if (
+      !access.installed.has(module.id) ||
+      !access.enabled.has(module.id) ||
+      !permits(access, module)
     )
-    .map((module) => ({
-      ...module,
-      groups: module.groups
-        .map((group) => ({
-          ...group,
-          entries: visibleEntries(group.entries, access),
-        }))
-        .filter((group) => group.entries.length),
-    }));
+      return [];
+    const groups = module.groups
+      .map((group) => ({
+        ...group,
+        entries: visibleEntries(group.entries, access),
+      }))
+      .filter((group) => group.entries.length);
+    // A module whose sub-areas are all hidden (own assembly switched off,
+    // say) is not shown; a module without sub-areas stays.
+    return groups.length || !module.groups.length
+      ? [{ ...module, groups }]
+      : [];
+  });
 }
 
 /** The route part of the breadcrumb bar: the current page's module, then its

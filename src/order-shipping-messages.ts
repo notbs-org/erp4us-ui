@@ -82,7 +82,7 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingOpen: 'Offen',
   orderShippingReady: 'Versandbereit',
   orderShippingWaiting: 'Wartet auf Bestand',
-  orderShippingNow: 'Jetzt versenden',
+  orderShippingNow: 'Jetzt',
   orderShippingShipments: 'Sendungen',
   orderShippingVersions: 'Versandte Versionen',
   orderShippingHistoryDenied:
@@ -103,15 +103,15 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
     'Du darfst Lieferscheine dieses Auftrags nicht lesen.',
   orderShippingNoteUnavailable:
     'Der Lieferschein konnte nicht bereitgestellt werden.',
-  orderShippingStart: 'Versenden…',
-  orderShippingPanel: 'Aus reserviertem Bestand versenden',
+  orderShippingStart: 'Ausliefern…',
+  orderShippingPanel: 'Aus reserviertem Bestand ausliefern',
   orderShippingPanelIntro:
-    'Gib ein, was jetzt das Lager verlässt. Positionen mit 0 werden nicht versandt.',
+    'Gib ein, was jetzt das Lager verlässt, per Versand oder an der Theke. Positionen mit 0 bleiben im Lager.',
   orderShippingQuantity: 'Menge für {line}',
   orderShippingNothingReady: 'Kein reservierter Bestand ist versandbereit.',
   orderShippingInvalidQuantity:
     'Gib ganze Stück von 0 bis zur versandbereiten Menge ein, insgesamt mindestens ein Stück.',
-  orderShippingConfirm: 'Jetzt versenden ({count} EA)',
+  orderShippingConfirm: 'Jetzt ausliefern ({count} EA)',
   orderShippingCancel: 'Schließen',
   orderShippingSending: 'Sendung wird erfasst …',
   orderShippingRecorded:

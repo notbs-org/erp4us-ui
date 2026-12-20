@@ -3,7 +3,7 @@ import { ActionIcon } from './action-icon';
 import { WorkspaceRecords } from './workspace-records';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideCalendarCheck } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { stepBy } from './actor-name';
@@ -22,6 +22,7 @@ import { Preferences } from './preferences';
 import { purchaseDefinitions, purchaseProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
+import { ReceiveGoods } from './receive-goods';
 import { RecordLayout } from './record-layout';
 import { recordScopeQuery } from './record-links';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
@@ -53,8 +54,8 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
 /**
  * A purchase order's goods receipt: what was expected, each receipt as
  * Inventory booked it and by whom, and ordered against received per line.
- * Without an ID, the purchase orders to receive. Reads only; booking stays
- * on the purchase order.
+ * Without an ID, the purchase orders to receive. A permitted person books
+ * what arrived here, onto shelves.
  */
 @Component({
   imports: [
@@ -65,6 +66,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
     ListPanel,
     PageHeading,
     ProcessStrip,
+    ReceiveGoods,
     RecordCell,
     RecordLayout,
     RecordList,
@@ -250,6 +252,15 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
               {{ format().quantity(line.open, 'EA') }}
             </ng-template>
           </erp-record-list>
+          @if (order.state === 'issued' || order.state === 'partly_received') {
+            <erp-receive-goods
+              class="mt-3 block"
+              [orderId]="order.id"
+              [lines]="status.lines"
+              [names]="names()"
+              (received)="booked(order, $event)"
+            />
+          }
         </section>
 
         <section
@@ -345,6 +356,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
 })
 export class GoodsReceipt {
   private readonly api = inject(ArticleApi);
+  private readonly router = inject(Router);
   protected readonly t = inject(Preferences).t;
   protected readonly format = inject(Values).format;
   protected readonly purchaseStatus = statuses.purchaseOrder;
@@ -591,6 +603,15 @@ export class GoodsReceipt {
 
   protected retry() {
     this.attempt.update((attempt) => attempt + 1);
+  }
+
+  // Show the receipt just booked; the page reads the order again.
+  protected booked(order: OrderPurchaseOrder, receipt: string) {
+    void this.router
+      .navigate([goodsReceiptRoute, order.number ?? order.id, receipt], {
+        queryParams: this.scopeQuery() ?? undefined,
+      })
+      .then(() => this.retry());
   }
 
   private async read(id: string, signal: AbortSignal) {

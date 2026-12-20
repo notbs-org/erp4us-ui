@@ -1,0 +1,285 @@
+import { expect, test, type Route } from '@playwright/test';
+import { openFixtureWorkspace, scope } from './support/fixture';
+
+// Shelves (Inventory 1.26, core#860) with synthetic records: a small shop's
+// warehouse whose layout locations are its shelves. Inventory owns every
+// figure; the page shows them and sends explicit commands.
+const warehouseId = '00000000-0000-4000-8000-000000000861';
+const shelf = (id: string, code: string, name: string) => ({
+  location_id: `00000000-0000-4000-8000-0000000008${id}`,
+  code,
+  name,
+});
+const novels = shelf('71', 'VR-ROMANE', 'Verkaufsraum · Romane');
+const till = shelf('72', 'VR-KASSE', 'Verkaufsraum · Kasse');
+const back = shelf('73', 'LAGER', 'Lager hinten');
+const ea = (value: string) => ({ value, unit: 'EA' });
+const query = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+const visit = (page: import('@playwright/test').Page, path: string) =>
+  page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+
+function shelves(route: Route, path: string, contents: Record<string, number>) {
+  if (path === '/v1/inventory/warehouses')
+    return route.fulfill({
+      json: {
+        rows: [
+          {
+            id: warehouseId,
+            code: 'LADEN',
+            name: 'Laden',
+            active: true,
+            revision: 6,
+            linked_existing: false,
+          },
+        ],
+        next_after: null,
+      },
+    });
+  if (path === `/v1/inventory/warehouses/${warehouseId}/shelves`)
+    return route.fulfill({
+      json: {
+        warehouse_id: warehouseId,
+        shelves: [back, till, novels].map((row) => ({
+          ...row,
+          articles: contents[row.code]
+            ? [
+                {
+                  sku: 'BUCH-1001',
+                  product_revision: null,
+                  quantity: ea(String(contents[row.code])),
+                },
+              ]
+            : [],
+        })),
+      },
+    });
+  return undefined;
+}
+
+test('An article shows its stock shelf by shelf and moves pieces between shelves', async ({
+  page,
+  baseURL,
+}) => {
+  const articleId = '00000000-0000-4000-8000-000000000862';
+  let placed: Record<string, number> = { LAGER: 2, 'VR-ROMANE': 3 };
+  const moves: Record<string, unknown>[] = [];
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      'master-data.article.read',
+      'inventory.reservation.read',
+      'inventory.warehouse.read',
+      'inventory.warehouse-stock.read',
+      'inventory.warehouse-stock.place',
+    ],
+    (route, url) => {
+      const method = route.request().method();
+      const path = url.pathname;
+      if (method === 'GET' && path === `/v1/articles/${articleId}`)
+        return route.fulfill({
+          json: {
+            ...scope,
+            id: articleId,
+            sku: 'BUCH-1001',
+            name: 'Der stille Hafen',
+            revision: 3,
+          },
+        });
+      if (method === 'GET' && path === '/v1/inventory/article-stock')
+        return route.fulfill({
+          json: {
+            sku: 'BUCH-1001',
+            product_revision: null,
+            warehouses: [
+              {
+                warehouse_id: warehouseId,
+                in_stock: ea('6'),
+                available: ea('4'),
+                reserved: ea('2'),
+                outstanding: ea('0'),
+                on_order: ea('0'),
+                orders: [],
+                shelves: [back, novels]
+                  .filter((row) => placed[row.code])
+                  .map((row) => ({
+                    ...row,
+                    quantity: ea(String(placed[row.code])),
+                  })),
+                unshelved: ea('1'),
+              },
+            ],
+          },
+        });
+      if (method === 'POST' && path === '/v1/inventory/shelf-moves') {
+        const body = route.request().postDataJSON();
+        moves.push(body);
+        placed = { 'VR-ROMANE': 5 };
+        return route.fulfill({
+          status: 201,
+          json: { sku: 'BUCH-1001', product_revision: null },
+        });
+      }
+      if (method === 'GET') return shelves(route, path, placed);
+      return undefined;
+    },
+  );
+  await visit(page, `/products/${articleId}?${query}`);
+  const section = page.locator('#article-shelves');
+  await expect(section).toContainText(
+    '6 EA in stock · 2 reserved · 4 available',
+  );
+  await expect(section.getByRole('row', { name: /LAGER/ })).toContainText('2');
+  await expect(section.getByRole('row', { name: /On no shelf/ })).toContainText(
+    '1',
+  );
+  await section.getByRole('button', { name: 'Move 2 EA from LAGER' }).click();
+  await section.getByLabel('To shelf').selectOption(novels.location_id);
+  await section.getByRole('button', { name: 'Move', exact: true }).click();
+  await expect(section).toContainText('Moved 2 EA to VR-ROMANE.');
+  await expect(section.getByRole('row', { name: /VR-ROMANE/ })).toContainText(
+    '5',
+  );
+  expect(moves).toHaveLength(1);
+  expect(moves[0]).toMatchObject({
+    sku: 'BUCH-1001',
+    product_revision: null,
+    warehouse_id: warehouseId,
+    from_location_id: back.location_id,
+    to_location_id: novels.location_id,
+    quantity: ea('2'),
+  });
+});
+
+test('A goods receipt is booked with the open quantity onto the shelf where the article lies', async ({
+  page,
+  baseURL,
+}) => {
+  const orderId = '00000000-0000-4000-8000-000000000863';
+  const lineId = '00000000-0000-4000-8000-000000000864';
+  const receiptId = '00000000-0000-4000-8000-000000000865';
+  const posts: Record<string, unknown>[] = [];
+  let received = false;
+  const line = {
+    line_id: lineId,
+    sku: 'BUCH-1001',
+    product_revision: null,
+  };
+  const order = () => ({
+    purchase_order_id: orderId,
+    purchase_order_number: 'PO-00000086',
+    sales_order_id: null,
+    revision: 2,
+    state: received ? 'received' : 'issued',
+    supplier: {
+      id: '00000000-0000-4000-8000-000000000866',
+      code: 'L-20001',
+      name: 'Buchgroßhandel Musterlieferant GmbH',
+    },
+    issued_by: '00000000-0000-4000-8000-000000000867',
+    currency: 'EUR',
+    total: { amount: '39.60', currency: 'EUR' },
+    expected_date: '2027-01-06',
+    overdue: false,
+    lines: [
+      {
+        ...line,
+        name: 'Der stille Hafen',
+        quantity: ea('3'),
+        unit_price: { amount: '13.2', currency: 'EUR', per: ea('1') },
+        net: { amount: '39.60', currency: 'EUR' },
+        lead_time_days: 2,
+      },
+    ],
+    created_at: '2026-12-18T07:00:00Z',
+    issued_at: '2026-12-18T08:00:00Z',
+    confirmation: null,
+    cancellation: null,
+  });
+  const receipt = {
+    receipt_id: receiptId,
+    purchase_order_id: orderId,
+    purchase_order_number: 'PO-00000086',
+    recorded_at: '2026-12-19T09:00:00Z',
+    lines: [
+      { ...line, quantity: ea('3'), received_total: ea('3'), ordered: ea('3') },
+    ],
+    allocations: [],
+  };
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      'procurement.purchase-order.read',
+      'inventory.reservation.read',
+      'inventory.purchase-receipt.write',
+      'inventory.warehouse.read',
+      'inventory.warehouse-stock.read',
+    ],
+    (route, url) => {
+      const method = route.request().method();
+      const path = url.pathname;
+      if (
+        method === 'GET' &&
+        path === '/v1/procurement/order-purchase-orders/by-number/PO-00000086'
+      )
+        return route.fulfill({ json: order() });
+      const receipts = `/v1/inventory/purchase-orders/${orderId}/receipts`;
+      if (method === 'GET' && path === receipts)
+        return route.fulfill({
+          json: {
+            purchase_order_id: orderId,
+            purchase_order_number: 'PO-00000086',
+            state: received ? 'received' : 'open',
+            expected_date: '2027-01-06',
+            lines: [
+              {
+                ...line,
+                ordered: ea('3'),
+                received: ea(received ? '3' : '0'),
+                open: ea(received ? '0' : '3'),
+              },
+            ],
+            receipts: received ? [receipt] : [],
+          },
+        });
+      if (method === 'POST' && path === receipts) {
+        posts.push(route.request().postDataJSON());
+        received = true;
+        return route.fulfill({
+          status: 201,
+          json: {
+            ...receipt,
+            receipt_id: (posts[0] as { command_id: string }).command_id,
+          },
+        });
+      }
+      if (method === 'GET') return shelves(route, path, { 'VR-ROMANE': 1 });
+      return undefined;
+    },
+  );
+  await visit(page, `/goods-receipts/PO-00000086?${query}`);
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Book goods receipt' }).click();
+  await expect(main.getByLabel('Received now of Der stille Hafen')).toHaveValue(
+    '3',
+  );
+  await expect(main.getByLabel('Onto shelf for Der stille Hafen')).toHaveValue(
+    novels.location_id,
+  );
+  await main.getByRole('button', { name: 'Book receipt' }).click();
+  await expect(main.getByText('Nothing received yet.')).toHaveCount(0);
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).toMatchObject({
+    lines: [
+      {
+        line_id: lineId,
+        quantity: ea('3'),
+        location_id: novels.location_id,
+      },
+    ],
+  });
+});

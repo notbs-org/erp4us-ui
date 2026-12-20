@@ -28,6 +28,11 @@ export const goodsReceiptEn = {
   goodsReceiptThisReceipt: 'This receipt',
   goodsReceiptBookings: 'Receipts',
   goodsReceiptNoBookings: 'Nothing received yet.',
+  goodsReceiptBook: 'Book goods receipt',
+  goodsReceiptBookHelp:
+    'The open quantity and the shelf where the article already lies are proposed. Change what arrived differently.',
+  goodsReceiptBookQuantity: 'Received now of {line}',
+  goodsReceiptBookSave: 'Book receipt',
   goodsReceiptBookedAt: 'Booked {date}',
   goodsReceiptOpenBooking: 'Show this receipt',
   goodsReceiptStepExpected: 'Goods expected',
@@ -69,6 +74,11 @@ export const goodsReceiptDe: typeof goodsReceiptEn = {
   goodsReceiptThisReceipt: 'Dieser Eingang',
   goodsReceiptBookings: 'Eingänge',
   goodsReceiptNoBookings: 'Noch nichts erhalten.',
+  goodsReceiptBook: 'Wareneingang buchen',
+  goodsReceiptBookHelp:
+    'Vorgeschlagen sind die offene Menge und das Regal, in dem der Artikel schon liegt. Nur ändern, was anders angekommen ist.',
+  goodsReceiptBookQuantity: 'Jetzt erhalten von {line}',
+  goodsReceiptBookSave: 'Eingang buchen',
   goodsReceiptBookedAt: 'Gebucht am {date}',
   goodsReceiptOpenBooking: 'Diesen Eingang zeigen',
   goodsReceiptStepExpected: 'Ware erwartet',

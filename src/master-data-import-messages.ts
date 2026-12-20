@@ -92,7 +92,7 @@ export const masterDataImportEn = {
   importErrorName: 'Name missing or too long',
   importErrorRoles: 'Role must be customer, supplier or both',
   importErrorKind:
-    'Kind must be machine, spare_part, bought_in_part or service',
+    'Kind must be goods, machine, spare_part, bought_in_part or service',
   importErrorPricePer:
     'Price per and unit: a positive number per unit such as EA',
   importErrorPrice:
@@ -213,7 +213,7 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importErrorName: 'Name fehlt oder ist zu lang',
   importErrorRoles: 'Rolle muss customer, supplier oder both sein',
   importErrorKind:
-    'Art muss machine, spare_part, bought_in_part oder service sein',
+    'Art muss goods, machine, spare_part, bought_in_part oder service sein',
   importErrorPricePer:
     'Preis pro und Einheit: eine positive Zahl je Einheit, etwa EA',
   importErrorPrice:

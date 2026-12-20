@@ -4,6 +4,7 @@ export const articleCommercialEn = {
   articleCommercialIntro:
     'What kind of article this is, its sales and purchase price and the preferred supplier.',
   articleKind: 'Article kind',
+  articleKindGoods: 'Trading goods',
   articleKindMachine: 'Machine',
   articleKindSparePart: 'Spare part',
   articleKindBoughtInPart: 'Bought-in part',
@@ -101,6 +102,7 @@ export const articleCommercialDe: Record<
   articleCommercialIntro:
     'Art des Artikels, Verkaufs- und Einkaufspreis und bevorzugter Lieferant.',
   articleKind: 'Artikelart',
+  articleKindGoods: 'Handelsware',
   articleKindMachine: 'Maschine',
   articleKindSparePart: 'Ersatzteil',
   articleKindBoughtInPart: 'Zukaufteil',

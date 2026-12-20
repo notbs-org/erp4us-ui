@@ -43,6 +43,8 @@ const known: Readonly<Record<string, Message>> = {
   'inventory-over-receipt': 'refusalInventoryOverReceipt',
   'inventory-shipment-refused': 'refusalInventoryShipmentRefused',
   'inventory-over-shipment': 'refusalInventoryOverShipment',
+  'inventory-unknown-shelf': 'refusalInventoryUnknownShelf',
+  'inventory-shelf-short': 'refusalInventoryShelfShort',
 };
 
 /** The refusal named by a problem type and detail, if it is one. */

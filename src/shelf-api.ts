@@ -1,0 +1,259 @@
+import {
+  ownerRead,
+  ownerWrite,
+  type OwnerCall,
+  type OwnerRead,
+} from './owner-client';
+import { receiptId } from './purchase-receipt-api';
+import { warehouseGrants, warehousesPath } from './warehouse-api';
+
+// Shelves (Inventory 1.26, core#860): the locations of a warehouse layout
+// that hold no other location. They break down the physical stock of an
+// article; the warehouse total stays Inventory's single figure.
+
+export const shelfGrants = {
+  /** The article's stock in its warehouses, with pieces per shelf. */
+  articleStock: 'inventory.reservation.read',
+  shelves: warehouseGrants.stock,
+  move: warehouseGrants.place,
+} as const;
+
+export interface Shelf {
+  id: string;
+  code: string;
+  name: string;
+}
+export interface ShelfPieces extends Shelf {
+  pieces: number;
+}
+export interface WarehouseShelves {
+  warehouseId: string;
+  shelves: (Shelf & {
+    articles: { sku: string; revision: string | null; pieces: number }[];
+  })[];
+}
+export interface ArticleShelves {
+  warehouseId: string;
+  physical: number;
+  reserved: number;
+  available: number;
+  shelves: ShelfPieces[];
+  unshelved: number;
+}
+
+const object = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+const text = (value: unknown, max: number): value is string =>
+  typeof value === 'string' && value.length > 0 && value.length <= max;
+const sku = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Z0-9-]{1,64}$/.test(value);
+const revision = (value: unknown): value is string | null =>
+  value === null || (typeof value === 'string' && value.length <= 32);
+
+/** Whole pieces of a `{value, unit: 'EA'}` quantity, else null. */
+function pieces(value: unknown) {
+  if (!object(value) || value['unit'] !== 'EA') return null;
+  const raw = value['value'];
+  return typeof raw === 'string' && /^(?:0|[1-9]\d{0,9})$/.test(raw)
+    ? Number(raw)
+    : null;
+}
+
+function shelf(value: unknown): Shelf | null {
+  if (!object(value)) return null;
+  const { location_id: id, code, name } = value;
+  return receiptId(id) && text(code, 32) && text(name, 120)
+    ? { id, code, name }
+    : null;
+}
+
+function decodeShelves(raw: unknown, warehouseId: string) {
+  if (
+    !object(raw) ||
+    raw['warehouse_id'] !== warehouseId ||
+    !Array.isArray(raw['shelves']) ||
+    raw['shelves'].length > 500
+  )
+    return null;
+  const shelves: WarehouseShelves['shelves'] = [];
+  for (const row of raw['shelves']) {
+    const found = shelf(row);
+    if (!found || !object(row) || !Array.isArray(row['articles'])) return null;
+    const articles = [];
+    for (const article of row['articles']) {
+      if (!object(article)) return null;
+      const count = pieces(article['quantity']);
+      if (
+        !sku(article['sku']) ||
+        !revision(article['product_revision']) ||
+        count === null
+      )
+        return null;
+      articles.push({
+        sku: article['sku'],
+        revision: article['product_revision'],
+        pieces: count,
+      });
+    }
+    shelves.push({ ...found, articles });
+  }
+  return { warehouseId, shelves };
+}
+
+/** Every shelf of the company's warehouses (at most ten), with what lies on
+ * each. A shop has one warehouse; the shelves of all are offered. */
+export async function readAllShelves(
+  call: OwnerCall,
+): Promise<OwnerRead<WarehouseShelves[]>> {
+  const list = await ownerRead(`${warehousesPath}?limit=10`, call, (raw) =>
+    object(raw) && Array.isArray(raw['rows'])
+      ? raw['rows'].flatMap((row) =>
+          object(row) && receiptId(row['id']) && row['active'] !== false
+            ? [row['id']]
+            : [],
+        )
+      : null,
+  );
+  if (list.kind !== 'ok') return list;
+  const all: WarehouseShelves[] = [];
+  for (const id of list.value) {
+    const read = await ownerRead(
+      `${warehousesPath}/${encodeURIComponent(id)}/shelves`,
+      call,
+      (raw) => decodeShelves(raw, id),
+    );
+    if (read.kind !== 'ok') return read;
+    all.push(read.value);
+  }
+  return { kind: 'ok', value: all };
+}
+
+/** The shelf holding the most pieces of an article, to propose it. */
+export function fullestShelf(
+  warehouses: WarehouseShelves[],
+  article: string,
+  articleRevision: string | null,
+): string | null {
+  let best: { id: string; pieces: number } | null = null;
+  for (const warehouse of warehouses)
+    for (const row of warehouse.shelves)
+      for (const item of row.articles)
+        if (
+          item.sku === article &&
+          item.revision === articleRevision &&
+          item.pieces > (best?.pieces ?? 0)
+        )
+          best = { id: row.id, pieces: item.pieces };
+  return best?.id ?? null;
+}
+
+/** The pieces of an article on each shelf, for a choice of where they come
+ * from. */
+export function shelvesHolding(
+  warehouses: WarehouseShelves[],
+  article: string,
+  articleRevision: string | null,
+): ShelfPieces[] {
+  return warehouses.flatMap((warehouse) =>
+    warehouse.shelves.flatMap((row) => {
+      const item = row.articles.find(
+        (entry) => entry.sku === article && entry.revision === articleRevision,
+      );
+      return item ? [{ ...row, pieces: item.pieces }] : [];
+    }),
+  );
+}
+
+function articleWarehouse(raw: unknown): ArticleShelves | null {
+  if (!object(raw) || !receiptId(raw['warehouse_id'])) return null;
+  const physical = pieces(raw['in_stock']);
+  const available = pieces(raw['available']);
+  const reserved = pieces(raw['reserved']);
+  const unshelved = pieces(raw['unshelved']);
+  if (
+    physical === null ||
+    available === null ||
+    reserved === null ||
+    unshelved === null ||
+    !Array.isArray(raw['shelves'])
+  )
+    return null;
+  const shelves: ShelfPieces[] = [];
+  for (const row of raw['shelves']) {
+    const found = shelf(row);
+    const count = object(row) ? pieces(row['quantity']) : null;
+    if (!found || count === null) return null;
+    shelves.push({ ...found, pieces: count });
+  }
+  // The shelves and "no shelf" add up to the physical stock.
+  return shelves.reduce((sum, row) => sum + row.pieces, unshelved) === physical
+    ? {
+        warehouseId: raw['warehouse_id'],
+        physical,
+        reserved,
+        available,
+        shelves,
+        unshelved,
+      }
+    : null;
+}
+
+/** The article's stock per warehouse with its pieces per shelf. An article
+ * never received has no stock (`missing`). */
+export function readArticleShelves(
+  article: string,
+  articleRevision: string | null,
+  call: OwnerCall,
+) {
+  const query = new URLSearchParams({ sku: article });
+  if (articleRevision) query.set('product_revision', articleRevision);
+  return ownerRead(`/v1/inventory/article-stock?${query}`, call, (raw) => {
+    if (
+      !object(raw) ||
+      raw['sku'] !== article ||
+      raw['product_revision'] !== articleRevision ||
+      !Array.isArray(raw['warehouses']) ||
+      raw['warehouses'].length > 10
+    )
+      return null;
+    const rows = raw['warehouses'].map(articleWarehouse);
+    return rows.every((row) => row !== null)
+      ? (rows as ArticleShelves[])
+      : null;
+  });
+}
+
+export interface ShelfMove {
+  sku: string;
+  revision: string | null;
+  warehouseId: string;
+  /** null: pieces that lie on no shelf yet. */
+  from: string | null;
+  to: string;
+  pieces: number;
+}
+
+/** Move pieces between shelves. The command ID makes a repeat after a lost
+ * answer return the recorded move. */
+export function moveOnShelves(
+  commandId: string,
+  move: ShelfMove,
+  call: OwnerCall,
+) {
+  return ownerWrite(
+    '/v1/inventory/shelf-moves',
+    {
+      command_id: commandId,
+      sku: move.sku,
+      product_revision: move.revision,
+      warehouse_id: move.warehouseId,
+      ...(move.from ? { from_location_id: move.from } : {}),
+      to_location_id: move.to,
+      quantity: { value: String(move.pieces), unit: 'EA' },
+    },
+    call,
+    // The answer is the article's shelves after the move; the page reads
+    // the stock again for the figures.
+    (raw) => (object(raw) && raw['sku'] === move.sku ? true : null),
+  );
+}

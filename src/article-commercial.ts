@@ -73,6 +73,7 @@ const breakDetails: Record<string, Message> = {
   'Price breaks start above one unit and ascend': 'articleBreaksAscend',
 };
 const kindLabels: Record<ArticleKind, Message> = {
+  goods: 'articleKindGoods',
   machine: 'articleKindMachine',
   spare_part: 'articleKindSparePart',
   bought_in_part: 'articleKindBoughtInPart',
@@ -688,7 +689,7 @@ export class ArticleCommercialFacts {
     purchasePrice: CommercialPrice | null;
   }>({ salesPrice: null, purchasePrice: null });
   protected readonly form = new FormGroup({
-    kind: new FormControl<ArticleKind>('machine', { nonNullable: true }),
+    kind: new FormControl<ArticleKind>('goods', { nonNullable: true }),
     salesPrice: new FormControl('', { nonNullable: true }),
     purchasePrice: new FormControl('', { nonNullable: true }),
     leadTime: new FormControl('', { nonNullable: true }),
@@ -800,7 +801,7 @@ export class ArticleCommercialFacts {
       purchasePrice: foreign(facts?.purchasePrice),
     });
     this.form.reset({
-      kind: facts?.kind ?? 'machine',
+      kind: facts?.kind ?? 'goods',
       salesPrice: editable(facts?.salesPrice),
       purchasePrice: editable(facts?.purchasePrice),
       leadTime:
