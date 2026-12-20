@@ -513,6 +513,12 @@ type ReadResult =
                 "
                 [message]="t()(notice)"
               />
+              <!-- A new date is news for the customer: the mail is the next step. -->
+              @if (notice === 'deliverySaved' && mailer?.canSend()) {
+                <erp-action-group class="mt-3">
+                  <ng-container [ngTemplateOutlet]="mail" />
+                </erp-action-group>
+              }
             }
           }
           @if (!reserve && allocationLink(); as allocation) {
