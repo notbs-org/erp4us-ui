@@ -43,8 +43,12 @@ export function quotationPermission(method, path, body) {
   if (path === productsPath)
     return method === 'GET' ? ['manufacturing.plan.read'] : null;
   if (path !== root && !path.startsWith(`${root}/`)) return null;
-  const action = path.slice(root.length + 1).split('/')[1];
-  if (method === 'GET' && (!action || action === 'pdf')) return [grants.read];
+  const [first, action] = path.slice(root.length + 1).split('/');
+  if (
+    method === 'GET' &&
+    (!action || action === 'pdf' || first === 'by-number')
+  )
+    return [grants.read];
   // Catalog articles need no planning read (ui#515); Sales checks
   // a manufacturing product under the actor's own grants.
   if (method === 'POST' && path === root)
@@ -409,6 +413,15 @@ export function createQuotationScenario(
       records.set(row.id, row);
       commands.set(row.id, { actor, offer: body.offer });
       return result(201, row);
+    }
+    // Issued quotations read by business number (core#855).
+    if (method === 'GET' && id === 'by-number') {
+      const found = empty
+        ? undefined
+        : [...records.values()].find(
+            (candidate) => view(candidate).quotation_number === action,
+          );
+      return found ? ok(view(found)) : fail(404, 'quotation_missing');
     }
     const row = empty ? undefined : records.get(id?.toLowerCase());
     if (!row) return fail(404, 'quotation_missing');

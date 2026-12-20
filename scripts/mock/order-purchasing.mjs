@@ -358,10 +358,15 @@ export function createOrderPurchasingScenario(
     };
   };
   const find = (path) =>
-    purchaseOrders.find((entry) =>
-      path.startsWith(
-        `${root}/order-purchase-orders/${entry.purchase_order_id}`,
-      ),
+    purchaseOrders.find(
+      (entry) =>
+        path.startsWith(
+          `${root}/order-purchase-orders/${entry.purchase_order_id}`,
+        ) ||
+        // Issued orders read by business number (core#855).
+        (!!entry.purchase_order_number &&
+          path ===
+            `${root}/order-purchase-orders/by-number/${entry.purchase_order_number}`),
     );
 
   // Reorder to the minimum stock (core#717/#720): one sensor below its

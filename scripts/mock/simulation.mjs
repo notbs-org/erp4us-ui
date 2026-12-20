@@ -1659,6 +1659,25 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               : stock.filter(({ available }) => +available < +threshold),
         });
       });
+    // Orders by business number carry their number in the body (core#855).
+    const orderByNumber =
+      /^\/v1\/sales\/orders\/by-number\/(SO-\d{8,19})$/.exec(path);
+    if (get && orderByNumber && activeMode !== 'empty')
+      return scoped(['sales.order.read'], () => {
+        const entry = [
+          { order_number: orderNumber, order: salesOrder },
+          ...extraOrders,
+          activeScenario.services.entry,
+          activeScenario.remainder.entry,
+          activeScenario.serialShipping.entry,
+          ...(activeScenario.assembly ? [activeScenario.assembly.entry] : []),
+          activeScenario.invoices.entry,
+          activeScenario.fulfilledOrder.entry,
+          ...activeScenario.orderBoard.entries,
+        ].find(({ order_number }) => order_number === orderByNumber[1]);
+        if (!entry) return send(response, 404, { code: 'not_found' });
+        return reply({ ...entry.order, order_number: entry.order_number });
+      });
     if (
       get &&
       [
