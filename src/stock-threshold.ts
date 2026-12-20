@@ -131,18 +131,14 @@ export class StockThreshold {
     const { warehouse } = context;
     const threshold = this.threshold.value;
     if (!warehouse || !this.api.credentialStillCurrent()) return;
-    // Empty required fields are marked and counted by the form.
-    if (blank(this.warehouse.value) || blank(threshold)) {
-      this.invalid.set(null);
-      return;
-    }
     if (this.warehouse.value !== warehouse) {
-      this.invalid.set('warehouse');
+      // An empty required field is marked and counted by the form.
+      this.invalid.set(blank(this.warehouse.value) ? null : 'warehouse');
       this.warehouseInput()?.nativeElement.focus();
       return;
     }
     if (!stockThresholdValue(threshold)) {
-      this.invalid.set('threshold');
+      this.invalid.set(blank(threshold) ? null : 'threshold');
       this.thresholdInput()?.nativeElement.focus();
       return;
     }

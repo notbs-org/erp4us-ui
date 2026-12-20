@@ -243,23 +243,19 @@ export class SupplierPrices {
     const context = this.context();
     if (context !== this.inputContext) return;
     const { supplier, csv } = this.form.getRawValue();
-    // Empty required fields are marked and counted by the form.
-    if (blank(supplier) || blank(csv)) {
-      this.invalid.set(null);
-      return;
-    }
     const page = this.supplierPage();
     if (
       page?.kind !== 'ready' ||
       !page.items.some((item) => item.id === supplier)
     ) {
-      this.invalid.set('supplier');
+      // An empty required field is marked and counted by the form.
+      this.invalid.set(blank(supplier) ? null : 'supplier');
       supplierInput.focus();
       return;
     }
     const request = supplierPriceRequest(supplier, csv);
     if (!request) {
-      this.invalid.set('csv');
+      this.invalid.set(blank(csv) ? null : 'csv');
       csvInput.focus();
       return;
     }

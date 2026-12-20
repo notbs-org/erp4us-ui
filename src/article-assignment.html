@@ -193,7 +193,8 @@
                   @let invalid =
                     field.control.invalid &&
                     field.control.touched &&
-                    !field.control.hasError('required');
+                    (field.kind === 'multi_select' ||
+                      !field.control.hasError('required'));
                   @if (field.kind === 'multi_select') {
                     <fieldset [attr.aria-describedby]="id + '-hint'">
                       <legend>{{ field.name }}</legend>

@@ -218,7 +218,9 @@ test('definition review rejects duplicate, malformed and oversized inputs withou
   await name.fill('   ');
   await review.press('Enter');
   await expect(name).toBeFocused();
-  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  // Empty is missing (orange), not wrong (red).
+  await expect(name).toHaveClass(/required-missing/);
+  await expect(name).not.toHaveAttribute('aria-invalid', 'true');
   await name.fill('Mass');
   await type.selectOption('decimal');
   const unit = page.getByLabel('Unit', { exact: true });

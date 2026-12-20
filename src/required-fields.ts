@@ -172,9 +172,15 @@ function requiredFields(form: HTMLFormElement): Field[] {
   );
 }
 
-/** Whether a required field of the form is still empty. */
-export function missingIn(form: HTMLFormElement): boolean {
-  return requiredFields(form).some(isEmpty);
+/** Whether the element is a required field that is still empty. */
+export function missingField(element: Element): boolean {
+  return (
+    (element instanceof HTMLInputElement ||
+      element instanceof HTMLSelectElement ||
+      element instanceof HTMLTextAreaElement) &&
+    element.required &&
+    isEmpty(element)
+  );
 }
 
 function isEmpty(field: Field) {
@@ -185,6 +191,13 @@ function isEmpty(field: Field) {
         `input[type="radio"][name="${CSS.escape(field.name)}"]:checked`,
       );
   }
+  // A disabled placeholder ("Choose …") or Angular's `[ngValue]="null"`.
+  if (field instanceof HTMLSelectElement)
+    return (
+      !field.value ||
+      !!field.selectedOptions[0]?.disabled ||
+      /^\d+: null$/.test(field.value)
+    );
   return !field.value.trim();
 }
 

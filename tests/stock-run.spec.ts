@@ -116,8 +116,12 @@ test('fixture: review whole pieces, replay original actuals, and recover a stock
   await expect(main.getByLabel('Planned output (EA)')).toBeFocused();
   await main.getByLabel('Unexplained good-output shortfall (EA)').fill('');
   await main.getByRole('button', { name: 'Review completion' }).click();
+  // The empty field is marked and counted; no extra message.
   await expect(
-    main.getByText('Select an active bin.', { exact: false }),
+    main.getByLabel('Unexplained good-output shortfall (EA)'),
+  ).toHaveClass(/required-missing/);
+  await expect(
+    main.getByRole('button', { name: '1 field still missing' }),
   ).toBeVisible();
   expect(writes).toHaveLength(0);
   await main.getByLabel('Unexplained good-output shortfall (EA)').fill('3');

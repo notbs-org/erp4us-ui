@@ -232,7 +232,11 @@ test('fixture: partial-delivery orders keep invalid, rejected, disabled and unve
     });
   });
   await form.getByRole('button', { name: 'Save draft' }).click();
-  await expect(form).toContainText('Choose an article for every line');
+  // Lines without an article are marked and counted, without a message.
+  await expect(
+    form.getByRole('button', { name: '2 fields still missing' }),
+  ).toBeVisible();
+  await expect(form).not.toContainText('Choose an article for every line');
   expect(requests).toBe(0);
 
   await fillLines(form);
