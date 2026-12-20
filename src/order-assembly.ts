@@ -43,6 +43,9 @@ export type AssemblyLine = {
   toBuild: number;
   /** The person may create an assembly order for this line. */
   canCreate: boolean;
+  /** Released BOM revisions to choose from, newest first; empty when the
+   * line was sold at a revision, which is then built. */
+  revisions: readonly string[];
 };
 export type AssemblyNotice = {
   text: string;
@@ -57,6 +60,7 @@ type OrderLine = {
   name: string | null;
   unit: string;
   pieces: string;
+  product_revision?: string | null;
 };
 
 /** What assembly applies to an order: lines whose article has a released
@@ -88,7 +92,8 @@ export async function readOrderAssembly(
     headers,
     signal,
   );
-  const assemblable = answer.kind === 'ok' ? answer.value : new Set<string>();
+  const assemblable =
+    answer.kind === 'ok' ? answer.value : new Map<string, readonly string[]>();
   const shipments = mayCreate
     ? await readOrderShipments(orderId.toLowerCase(), headers, signal)
     : null;
@@ -118,6 +123,7 @@ export async function readOrderAssembly(
       assemblies: own,
       toBuild,
       canCreate: mayCreate && assemblable.has(line.sku) && !!stock,
+      revisions: line.product_revision ? [] : (assemblable.get(line.sku) ?? []),
     });
   }
   return result.length ? { kind: 'ok', lines: result } : null;
@@ -261,6 +267,34 @@ export function assemblySummary(
               [formControl]="quantity"
             />
           </div>
+          @if (choices().length > 1) {
+            <div class="grid gap-1.5 sm:max-w-48">
+              <label hlmLabel for="order-assembly-revision">{{
+                t()('assemblyCreateRevision')
+              }}</label>
+              <select
+                id="order-assembly-revision"
+                class="h-9 rounded-md border bg-background px-2"
+                [formControl]="revision"
+              >
+                @for (choice of choices(); track choice; let newest = $first) {
+                  <option [value]="choice">
+                    {{
+                      newest
+                        ? t()('assemblyRevisionNewest').replace(
+                            '{revision}',
+                            choice
+                          )
+                        : choice
+                    }}
+                  </option>
+                }
+              </select>
+              <small class="text-muted-foreground">{{
+                t()('assemblyRevisionHelp')
+              }}</small>
+            </div>
+          }
           <erp-feedback
             [tone]="dialogNotice() ? 'error' : 'neutral'"
             [message]="dialogNotice() ?? (busy() ? t()('busy') : '')"
@@ -312,6 +346,8 @@ export class OrderAssembly {
   );
   private readonly dialog = viewChild<HlmDialog>('dialog');
   protected readonly quantity = new FormControl('', { nonNullable: true });
+  protected readonly revision = new FormControl('', { nonNullable: true });
+  protected readonly choices = computed(() => this.target()?.revisions ?? []);
   protected readonly busy = signal(false);
   protected readonly dialogNotice = signal<string | null>(null);
   private readonly target = signal<AssemblyLine | null>(null);
@@ -354,6 +390,8 @@ export class OrderAssembly {
     if (!line) return;
     this.target.set(line);
     this.quantity.setValue(String(line.toBuild));
+    // The newest released revision is preselected.
+    this.revision.setValue(line.revisions[0] ?? '');
     this.dialogNotice.set(null);
     this.dialog()?.open();
   }
@@ -376,7 +414,9 @@ export class OrderAssembly {
       );
       return;
     }
-    const key = JSON.stringify([line.lineId, count]);
+    const bomRevision =
+      line.revisions.length > 1 ? this.revision.value : undefined;
+    const key = JSON.stringify([line.lineId, count, bomRevision]);
     if (this.command?.key !== key)
       this.command = { key, id: crypto.randomUUID() };
     this.busy.set(true);
@@ -387,6 +427,7 @@ export class OrderAssembly {
         salesOrderId: this.orderId(),
         lineId: line.lineId,
         quantity: count,
+        bomRevision,
       },
       this.api.requestHeaders(),
       this.abort.signal,
@@ -406,6 +447,11 @@ export class OrderAssembly {
       return;
     }
     if (result.kind !== 'unknown') this.command = null;
+    if (result.kind === 'conflict' && result.problem === 'assembly_off') {
+      this.dialog()?.close();
+      this.changed.emit({ text: this.t()('assemblyOff'), tone: 'error' });
+      return;
+    }
     if (
       result.kind === 'conflict' &&
       result.problem !== 'assembly_order_exists'

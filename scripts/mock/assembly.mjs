@@ -100,11 +100,13 @@ const day = (offset) => {
 
 /** With `late`, the assembly order exists and waits for one motor that the
  * supplier confirmed two days late (core: late supplier part). With
- * `assembly: false` the company has not switched own assembly on. */
+ * `assembly: false` the company has not switched own assembly on. With
+ * `revisions` (newest first) several BOM revisions are released and the
+ * line names none, so the person chooses. */
 export function createAssemblyScenario(
   actor,
   actorName,
-  { late = false, assembly: on = true } = {},
+  { late = false, assembly: on = true, revisions = ['A'] } = {},
 ) {
   const settings = { revision: 1, assembly: on, released_boms: true };
   const order = {
@@ -119,7 +121,7 @@ export function createAssemblyScenario(
         id: assemblyLineId,
         name: machine.name,
         sku: machine.sku,
-        product_revision: 'A',
+        ...(revisions.length > 1 ? {} : { product_revision: 'A' }),
         quantity: ea(ordered),
         unit_price: { ...eur('38500'), per: ea(1) },
         net: eur('77000.00'),
@@ -186,7 +188,7 @@ export function createAssemblyScenario(
       line_id: assemblyLineId,
       sku: machine.sku,
       article_name: machine.name,
-      bom_revision: 'A',
+      bom_revision: assembly.revision ?? 'A',
       bom_version: 1,
       quantity: ea(assembly.quantity),
       completed: ea(assembly.completed),
@@ -266,6 +268,12 @@ export function createAssemblyScenario(
         'invalid_assembly_order',
         'Check the order line and the pieces',
       );
+    if (revisions.length > 1 && !revisions.includes(body.bom_revision))
+      return problem(
+        409,
+        'ambiguous_revision',
+        'Several released revisions apply; choose one',
+      );
     const left = ordered - assigned() - shipped;
     if (count > left)
       return problem(
@@ -276,6 +284,7 @@ export function createAssemblyScenario(
     const assembly = {
       id: body.id,
       number: `AO-${String(assemblies.length + 1).padStart(8, '0')}`,
+      revision: body.bom_revision ?? 'A',
       quantity: count,
       completed: 0,
       completions: [],
@@ -600,6 +609,8 @@ export function createAssemblyScenario(
             .map((sku) => ({
               sku,
               assemblable: settings.assembly && sku === bom.sku,
+              revisions:
+                settings.assembly && sku === bom.sku ? [...revisions] : [],
             })),
         },
       };

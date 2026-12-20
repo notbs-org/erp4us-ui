@@ -363,6 +363,9 @@ export function createAssemblyOrder(
     salesOrderId: string;
     lineId: string;
     quantity: number;
+    /** The BOM revision the person chose; none lets Manufacturing take the
+     * line's revision or the one effective today. */
+    bomRevision?: string;
   },
   headers: Headers,
   signal: AbortSignal,
@@ -374,6 +377,7 @@ export function createAssemblyOrder(
       sales_order_id: command.salesOrderId,
       line_id: command.lineId,
       quantity: ea(command.quantity),
+      ...(command.bomRevision ? { bom_revision: command.bomRevision } : {}),
     },
     { headers, signal },
     decodeAssemblyOrder,
@@ -442,12 +446,13 @@ export async function completeAssemblyOrder(
 }
 
 /** Which of up to 50 SKUs have a released BOM, so their lines are
- * assembled, not bought (manufacturing 1.8). Needs only the assembly read. */
+ * assembled, not bought, with the released revisions effective today,
+ * newest first (manufacturing 1.11). Needs only the assembly read. */
 export function assemblableArticles(
   skus: readonly string[],
   headers: Headers,
   signal: AbortSignal,
-): Promise<OwnerRead<ReadonlySet<string>>> {
+): Promise<OwnerRead<ReadonlyMap<string, readonly string[]>>> {
   const asked = [...new Set(skus)].slice(0, 50);
   const query = new URLSearchParams({ skus: asked.join(',') });
   return ownerRead(
@@ -462,13 +467,20 @@ export function assemblableArticles(
           (item) =>
             typeof item['sku'] !== 'string' ||
             !asked.includes(item['sku']) ||
-            typeof item['assemblable'] !== 'boolean',
+            typeof item['assemblable'] !== 'boolean' ||
+            !Array.isArray(item['revisions']) ||
+            item['revisions'].some(
+              (revision) =>
+                typeof revision !== 'string' || !revisionPattern.test(revision),
+            ),
         )
       )
         return null;
-      return new Set(
+      return new Map(
         items.flatMap((item) =>
-          item['assemblable'] ? [item['sku'] as string] : [],
+          item['assemblable']
+            ? [[item['sku'] as string, item['revisions'] as string[]] as const]
+            : [],
         ),
       );
     },

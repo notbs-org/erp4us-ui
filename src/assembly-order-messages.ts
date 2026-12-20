@@ -85,6 +85,12 @@ export const assemblyEn = {
   assemblyCreateHelp:
     'Assemble {article} for order {order}. Inventory reserves the components; what is missing shows under "What is missing".',
   assemblyCreateQuantity: 'Pieces to assemble',
+  assemblyCreateRevision: 'Bill of materials',
+  assemblyRevisionNewest: 'Revision {revision} (newest)',
+  assemblyRevisionHelp:
+    'Several revisions are released. The newest is chosen; change it if the customer ordered another.',
+  assemblyOff:
+    'Own assembly is switched off for this company. An administrator switches it on under Administration → Companies.',
   assemblyCreated: 'Assembly order {number} created.',
   assemblyNoBom:
     'This article has no released BOM; it is bought, not assembled.',
@@ -190,6 +196,12 @@ export const assemblyDe: Record<keyof typeof assemblyEn, string> = {
   assemblyCreateHelp:
     '{article} für Auftrag {order} montieren. Das Lager reserviert die Komponenten; was fehlt, steht unter „Was fehlt“.',
   assemblyCreateQuantity: 'Zu montierende Stück',
+  assemblyCreateRevision: 'Stückliste',
+  assemblyRevisionNewest: 'Revision {revision} (neueste)',
+  assemblyRevisionHelp:
+    'Mehrere Revisionen sind freigegeben. Die neueste ist gewählt; ändere sie, wenn der Kunde eine andere bestellt hat.',
+  assemblyOff:
+    'Eigene Montage ist für diese Firma ausgeschaltet. Eine Administratorin oder ein Administrator schaltet sie unter Administration → Firmen ein.',
   assemblyCreated: 'Montageauftrag {number} angelegt.',
   assemblyNoBom:
     'Dieser Artikel hat keine freigegebene Stückliste; er wird gekauft, nicht montiert.',
