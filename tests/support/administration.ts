@@ -18,7 +18,7 @@ export async function openAdministrationArea(page: Page, name: string) {
     // Navigation removes the drawer tree. The breadcrumb stays on screen.
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await expect(
-      page.locator('erp-breadcrumb-bar [aria-current="page"]'),
+      page.locator('nabs-breadcrumb-bar [aria-current="page"]'),
     ).toHaveText(name);
   } else {
     await expect(link).toHaveAttribute('aria-current', 'page');

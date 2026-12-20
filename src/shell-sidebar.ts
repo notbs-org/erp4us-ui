@@ -26,7 +26,7 @@ import { Preferences } from './preferences';
  * same tree in a modal drawer over the content.
  */
 @Component({
-  selector: 'erp-shell-sidebar',
+  selector: 'nabs-shell-sidebar',
   imports: [
     LucideMenu,
     LucidePanelLeftClose,

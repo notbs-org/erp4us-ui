@@ -36,7 +36,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
 };
 
 @Component({
-  selector: 'erp-workspace-notification-inbox',
+  selector: 'nabs-workspace-notification-inbox',
   imports: [ActionIcon, RouterLink, Feedback, StatusLabel],
   template: `
     @if (access().kind === 'disabled') {
@@ -54,11 +54,11 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
         [attr.aria-disabled]="busy() || null"
         (click)="reload()"
       >
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('notificationsRefresh') }}
       </button>
-      <erp-feedback [message]="actionMessage()" />
-      <erp-feedback [message]="pageMessage()" />
+      <nabs-feedback [message]="actionMessage()" />
+      <nabs-feedback [message]="pageMessage()" />
       @let current = result();
       @if (current?.kind === 'page' && current?.items?.length) {
         <ul class="alerts">
@@ -73,12 +73,12 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                 <code>{{ item.evidence.plan }}</code>
               </p>
               <p class="controls">
-                <erp-status-label
+                <nabs-status-label
                   [tone]="item.state === 'unread' ? 'warning' : 'neutral'"
                   [icon]="null"
                 >
                   {{ t()(stateLabels[item.state]) }}
-                </erp-status-label>
+                </nabs-status-label>
                 <time [attr.datetime]="item.occurredAt">{{
                   dateLabel(item.occurredAt)
                 }}</time>
@@ -89,7 +89,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                 [queryParams]="scopeQuery()"
                 [attr.aria-describedby]="'notification-' + item.id"
                 (click)="followEvidence($event)"
-                ><erp-action-icon action="review" />
+                ><nabs-action-icon action="review" />
                 {{ t()('notificationsEvidence') }}
               </a>
               @if (item.state !== 'acknowledged') {
@@ -101,7 +101,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                       [attr.aria-describedby]="'notification-' + item.id"
                       (click)="advance(item, 'read', refresh)"
                     >
-                      <erp-action-icon action="check" />
+                      <nabs-action-icon action="check" />
                       {{ t()('notificationsMarkRead') }}
                     </button>
                   }
@@ -111,7 +111,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                     [attr.aria-describedby]="'notification-' + item.id"
                     (click)="advance(item, 'acknowledged', refresh)"
                   >
-                    <erp-action-icon action="check" />
+                    <nabs-action-icon action="check" />
                     {{ t()('notificationsAcknowledge') }}
                   </button>
                 </div>
@@ -128,7 +128,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
               [attr.aria-disabled]="busy() || null"
               (click)="previous(refresh)"
             >
-              <erp-action-icon action="back" />
+              <nabs-action-icon action="back" />
               {{ t()('notificationsPrevious') }}
             </button>
           }
@@ -138,7 +138,7 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
               [attr.aria-disabled]="busy() || null"
               (click)="next(cursor, refresh)"
             >
-              <erp-action-icon action="next" />
+              <nabs-action-icon action="next" />
               {{ t()('notificationsNext') }}
             </button>
           }

@@ -20,7 +20,7 @@ import { Preferences } from './preferences';
 import { Feedback } from './ui';
 
 @Component({
-  selector: 'erp-bom-article-picker',
+  selector: 'nabs-bom-article-picker',
   imports: [BusinessReferenceChoices, Feedback, LucidePackagePlus],
   template: `
     <button
@@ -34,13 +34,13 @@ import { Feedback } from './ui';
       {{ t()('bomChooseArticle') }}
     </button>
     <ng-template #results>
-      <erp-business-reference-choices
+      <nabs-business-reference-choices
         [options]="choices()"
         [disabled]="disabled()"
         (selected)="choose($event.article)"
       />
       @if (message(); as status) {
-        <erp-feedback [message]="t()(status)" />
+        <nabs-feedback [message]="t()(status)" />
       }
     </ng-template>
   `,

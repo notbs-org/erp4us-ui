@@ -63,7 +63,7 @@ export class TableSort {
 }
 
 @Component({
-  selector: 'erp-sort-heading',
+  selector: 'nabs-sort-heading',
   imports: [LucideArrowUp, LucideArrowDown, LucideArrowUpDown],
   template: `<button type="button" (click)="order().toggle(column())">
     <ng-content />

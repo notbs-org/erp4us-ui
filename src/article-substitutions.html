@@ -4,9 +4,9 @@
   </h2>
   @if (editor.value(); as evidence) {
     @if (evidence.needsReplacement) {
-      <erp-status-label tone="warning">{{
+      <nabs-status-label tone="warning">{{
         t()('pimNeedsReplacement')
-      }}</erp-status-label>
+      }}</nabs-status-label>
     }
     @if (evidence.recommendation; as recommendation) {
       <p>
@@ -47,17 +47,17 @@
                   >{{ relation.article.sku }} · {{ relation.article.name }}</bdi
                 >
               </a>
-              <erp-status-label>{{
+              <nabs-status-label>{{
                 t()(
                   relation.status === 'approved'
                     ? 'pimApproved'
                     : 'pimWithdrawn'
                 )
-              }}</erp-status-label>
+              }}</nabs-status-label>
               @if (relation.preferred) {
-                <erp-status-label>{{
+                <nabs-status-label>{{
                   t()('pimPreferredReplacement')
-                }}</erp-status-label>
+                }}</nabs-status-label>
               }
               <p>
                 {{ t()(relation.usable ? 'pimUsableNow' : 'pimNotUsableNow') }}
@@ -93,7 +93,7 @@
                   type="button"
                   (click)="edit(relation.article, relation)"
                 >
-                  <erp-action-icon action="edit" />
+                  <nabs-action-icon action="edit" />
                   {{ t()('pimEditReplacement') }}
                   <bdi>{{ relation.article.sku }}</bdi>
                 </button>
@@ -106,13 +106,13 @@
       }
     }
     @if (evidence.incomingTruncated) {
-      <erp-feedback [message]="t()('pimMoreIncoming')" />
+      <nabs-feedback [message]="t()('pimMoreIncoming')" />
     }
     @if (evidence.outgoingAtLimit) {
-      <erp-feedback [message]="t()('pimOutgoingAtLimit')" />
+      <nabs-feedback [message]="t()('pimOutgoingAtLimit')" />
     }
     @if (editor.draft(); as draft) {
-      <erp-article-pim-review
+      <nabs-article-pim-review
         [label]="draft.label"
         [details]="draft.details"
         (confirm)="save(heading)"
@@ -183,11 +183,11 @@
           </div>
           <div class="actions">
             <button type="submit">
-              <erp-action-icon action="review" />
+              <nabs-action-icon action="review" />
               {{ t()('pimReview') }}
             </button>
             <button type="button" (click)="cancel(heading)">
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           </div>
@@ -201,13 +201,13 @@
         }
         <div class="actions">
           <button type="button" (click)="cancel(heading)">
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         </div>
       } @else {
         <button type="button" (click)="add()">
-          <erp-action-icon action="create" />
+          <nabs-action-icon action="create" />
           {{ t()('pimAddReplacement') }}
         </button>
       }
@@ -215,24 +215,24 @@
   } @else {
     @switch (editor.result()?.kind) {
       @case ('denied') {
-        <erp-feedback [message]="t()('pimReplacementDenied')" />
+        <nabs-feedback [message]="t()('pimReplacementDenied')" />
       }
       @case ('unavailable') {
-        <erp-feedback [message]="t()('pimReplacementUnavailable')" />
+        <nabs-feedback [message]="t()('pimReplacementUnavailable')" />
         <button type="button" (click)="editor.refresh()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('retryArticle') }}
         </button>
       }
       @default {
-        <erp-feedback [message]="t()('busy')" />
+        <nabs-feedback [message]="t()('busy')" />
       }
     }
   }
   @if (notice(); as message) {
-    <erp-feedback [message]="t()(message)" />
+    <nabs-feedback [message]="t()(message)" />
   }
   @if (editor.outcome(); as message) {
-    <erp-feedback [message]="t()(message)" />
+    <nabs-feedback [message]="t()(message)" />
   }
 </section>

@@ -59,7 +59,7 @@ export type MailPartner = { name: string; contact: string | null };
 // to the sender by default, with a warning when that is not the partner's
 // stored contact. Nothing leaves before the person selects Send reply.
 @Component({
-  selector: 'erp-mail-reply-dialog',
+  selector: 'nabs-mail-reply-dialog',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -137,7 +137,7 @@ export type MailPartner = { name: string; contact: string | null };
               [formControl]="text"
             ></textarea>
           </div>
-          <erp-feedback
+          <nabs-feedback
             [tone]="notice()?.tone === 'error' ? 'error' : 'neutral'"
             [message]="noticeText(t(), notice())"
           />
@@ -150,7 +150,7 @@ export type MailPartner = { name: string; contact: string | null };
             [disabled]="busy()"
             (click)="ctx.close()"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
           <button
@@ -159,7 +159,7 @@ export type MailPartner = { name: string; contact: string | null };
             form="mail-reply-form"
             [disabled]="busy()"
           >
-            <erp-action-icon action="send" />
+            <nabs-action-icon action="send" />
             {{ t()('mwReplySend') }}
           </button>
         </hlm-dialog-footer>
@@ -274,7 +274,7 @@ export class MailReplyDialog {
 // Delete moves the mail to the mailbox's trash folder; a mail a record was
 // created from can only be marked done, which the dialog then offers.
 @Component({
-  selector: 'erp-mail-delete-dialog',
+  selector: 'nabs-mail-delete-dialog',
   imports: [
     ActionIcon,
     Feedback,
@@ -308,7 +308,7 @@ export class MailReplyDialog {
             <p hlmAlertDescription>{{ t()('mwDeleteBlocked') }}</p>
           </div>
         }
-        <erp-feedback
+        <nabs-feedback
           [tone]="notice()?.tone === 'error' ? 'error' : 'neutral'"
           [message]="noticeText(t(), notice())"
         />
@@ -320,12 +320,12 @@ export class MailReplyDialog {
             [disabled]="busy()"
             (click)="ctx.close()"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
           @if (blocked()) {
             <button hlmBtn type="button" [disabled]="busy()" (click)="done()">
-              <erp-action-icon action="check" />
+              <nabs-action-icon action="check" />
               {{ t()('mwDone') }}
             </button>
           } @else {
@@ -336,7 +336,7 @@ export class MailReplyDialog {
               [disabled]="busy()"
               (click)="remove()"
             >
-              <erp-action-icon action="delete" />
+              <nabs-action-icon action="delete" />
               {{ t()('mwDeleteConfirm') }}
             </button>
           }
@@ -432,7 +432,7 @@ type Choice = {
 // Assign a mail by hand: a record by its number (SQ-, SO-, PO-) or the
 // partner who sent it. Documents records the person as the source.
 @Component({
-  selector: 'erp-mail-assign-dialog',
+  selector: 'nabs-mail-assign-dialog',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -482,7 +482,7 @@ type Choice = {
               [formControl]="number"
             />
             <button hlmBtn variant="outline" type="submit" [disabled]="busy()">
-              <erp-action-icon action="search" />
+              <nabs-action-icon action="search" />
               {{ t()('mwAssignFind') }}
             </button>
           </div>
@@ -504,7 +504,7 @@ type Choice = {
               [formControl]="partner"
             />
             <button hlmBtn variant="outline" type="submit" [disabled]="busy()">
-              <erp-action-icon action="search" />
+              <nabs-action-icon action="search" />
               {{ t()('mwAssignFind') }}
             </button>
           </div>
@@ -540,7 +540,7 @@ type Choice = {
                       "
                       (click)="choose(choice)"
                     >
-                      <erp-action-icon action="link" />
+                      <nabs-action-icon action="link" />
                       {{ t()('mwAssign') }}
                     </button>
                   </div>
@@ -549,7 +549,7 @@ type Choice = {
             }
           </ul>
         }
-        <erp-feedback
+        <nabs-feedback
           [tone]="notice()?.tone === 'error' ? 'error' : 'neutral'"
           [message]="noticeText(t(), notice())"
         />
@@ -561,7 +561,7 @@ type Choice = {
             [disabled]="busy()"
             (click)="ctx.close()"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         </hlm-dialog-footer>

@@ -18,19 +18,19 @@ import { warehouseRoute } from './warehouse-api';
 @Component({
   imports: [Feedback, PageHeading, KanbanBoard],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('kanbanTitle')"
       [description]="t()('kanbanIntro')"
       [crumbs]="crumbs()"
     />
     @if (access(); as error) {
-      <erp-feedback [message]="t()(error)" />
+      <nabs-feedback [message]="t()(error)" />
       @if (error === 'recordScopeSelect' && linkedLabel()) {
         <p>{{ linkedLabel() }}</p>
       }
     } @else {
       @for (start of boards(); track start) {
-        <erp-kanban-board [view]="start" />
+        <nabs-kanban-board [view]="start" />
       }
     }
   `,

@@ -73,7 +73,7 @@ const text = () => new FormControl('', { nonNullable: true });
 // against what Inventory expects, the orders that get or give back pieces,
 // then one explicit booking guarded by the expected stock.
 @Component({
-  selector: 'erp-stock-correction',
+  selector: 'nabs-stock-correction',
   host: { class: 'block' },
   imports: [
     RequiredFields,
@@ -92,12 +92,12 @@ const text = () => new FormControl('', { nonNullable: true });
     TaskNavigator,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('stockCorrectionTitle')"
       [description]="t()('stockCorrectionIntro')"
     />
-    <erp-record-layout>
-      <erp-task-navigator
+    <nabs-record-layout>
+      <nabs-task-navigator
         aside
         id="correction-steps"
         [label]="t()('stockCorrectionSteps')"
@@ -106,7 +106,7 @@ const text = () => new FormControl('', { nonNullable: true });
         [expanded]="wide()"
       />
       @if (!canRead()) {
-        <erp-feedback tone="error" [message]="t()('stockCorrectionDenied')" />
+        <nabs-feedback tone="error" [message]="t()('stockCorrectionDenied')" />
       } @else {
         <section class="${cardClass}" aria-labelledby="count-heading">
           <h2 id="count-heading" class="${headingClass}">
@@ -221,7 +221,7 @@ const text = () => new FormControl('', { nonNullable: true });
                 type="submit"
                 [disabled]="preview().kind === 'checking' || busy()"
               >
-                <erp-action-icon action="review" />
+                <nabs-action-icon action="review" />
                 {{
                   t()(
                     preview().kind === 'checking'
@@ -237,7 +237,7 @@ const text = () => new FormControl('', { nonNullable: true });
                   class="px-0 no-underline"
                   [routerLink]="stockImportRoute"
                   [queryParams]="scopeQuery()"
-                  ><erp-action-icon action="upload" />{{
+                  ><nabs-action-icon action="upload" />{{
                     t()('stockImportLink')
                   }}</a
                 >
@@ -248,16 +248,16 @@ const text = () => new FormControl('', { nonNullable: true });
         @let state = preview();
         @switch (state.kind) {
           @case ('denied') {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="t()('stockCorrectionDenied')"
             />
           }
           @case ('refused') {
-            <erp-feedback tone="error" [message]="t()('stockRefused')" />
+            <nabs-feedback tone="error" [message]="t()('stockRefused')" />
           }
           @case ('unavailable') {
-            <erp-feedback tone="error" [message]="t()('stockPreviewFailed')" />
+            <nabs-feedback tone="error" [message]="t()('stockPreviewFailed')" />
           }
           @case ('ok') {
             @let outcome = booked() ?? state.value;
@@ -337,7 +337,7 @@ const text = () => new FormControl('', { nonNullable: true });
               }
               <div class="mt-4 grid gap-3">
                 @if (booked(); as done) {
-                  <erp-feedback tone="success" [message]="bookedNote(done)" />
+                  <nabs-feedback tone="success" [message]="bookedNote(done)" />
                   <div>
                     <button
                       hlmBtn
@@ -345,7 +345,7 @@ const text = () => new FormControl('', { nonNullable: true });
                       type="button"
                       (click)="another()"
                     >
-                      <erp-action-icon action="create" />
+                      <nabs-action-icon action="create" />
                       {{ t()('stockAnother') }}
                     </button>
                   </div>
@@ -355,7 +355,7 @@ const text = () => new FormControl('', { nonNullable: true });
                   <p class="m-0 text-sm">{{ t()('stockBookDenied') }}</p>
                 } @else {
                   @if (bookError(); as error) {
-                    <erp-feedback tone="error" [message]="t()(error)" />
+                    <nabs-feedback tone="error" [message]="t()(error)" />
                   }
                   @if (bookError() !== 'stockChangedSince') {
                     <div>
@@ -365,7 +365,7 @@ const text = () => new FormControl('', { nonNullable: true });
                         [disabled]="busy()"
                         (click)="book(state)"
                       >
-                        <erp-action-icon action="confirm" />
+                        <nabs-action-icon action="confirm" />
                         {{ t()(busy() ? 'stockBooking' : 'stockBook') }}
                       </button>
                     </div>
@@ -377,7 +377,7 @@ const text = () => new FormControl('', { nonNullable: true });
         }
         @let past = history();
         @if (past.kind === 'failed') {
-          <erp-feedback tone="error" [message]="t()('stockHistoryFailed')" />
+          <nabs-feedback tone="error" [message]="t()('stockHistoryFailed')" />
         } @else if (past.kind === 'ok') {
           <section class="${cardClass}" aria-labelledby="history-heading">
             <h2 id="history-heading" class="${headingClass}">
@@ -388,25 +388,25 @@ const text = () => new FormControl('', { nonNullable: true });
                 {{ t()('stockHistoryEmpty') }}
               </p>
             } @else {
-              <erp-record-list
+              <nabs-record-list
                 key="id"
                 [caption]="t()('stockHistory') + ': ' + past.sku"
                 [hideCaption]="true"
                 [rows]="past.items"
               >
                 <ng-template
-                  [erpCellOf]="past.items"
+                  [nabsCellOf]="past.items"
                   [sortValue]="(item) => item.recordedAt"
-                  erpCell="stockDate"
+                  nabsCell="stockDate"
                   [label]="t()('stockDate')"
                   let-item
                 >
                   {{ instant(item.recordedAt) }}
                 </ng-template>
                 <ng-template
-                  [erpCellOf]="past.items"
+                  [nabsCellOf]="past.items"
                   [sortValue]="(item) => +item.difference"
-                  erpCell="stockChange"
+                  nabsCell="stockChange"
                   [label]="t()('stockChange')"
                   let-item
                   numeric
@@ -424,18 +424,18 @@ const text = () => new FormControl('', { nonNullable: true });
                   }
                 </ng-template>
                 <ng-template
-                  [erpCellOf]="past.items"
+                  [nabsCellOf]="past.items"
                   [sortValue]="(item) => item.reason"
-                  erpCell="stockReason"
+                  nabsCell="stockReason"
                   [label]="t()('stockReason')"
                   let-item
                 >
                   {{ item.reason }}
                 </ng-template>
                 <ng-template
-                  [erpCellOf]="past.items"
+                  [nabsCellOf]="past.items"
                   [sortValue]="(item) => lines(item).length"
-                  erpCell="stockOrders"
+                  nabsCell="stockOrders"
                   [label]="t()('stockOrders')"
                   let-item
                 >
@@ -446,12 +446,12 @@ const text = () => new FormControl('', { nonNullable: true });
                     "
                   />
                 </ng-template>
-              </erp-record-list>
+              </nabs-record-list>
             }
           </section>
         }
       }
-    </erp-record-layout>
+    </nabs-record-layout>
     <ng-template #orders let-lines>
       @if (lines.length) {
         <ul class="m-0 grid list-none gap-1 p-0 text-sm">

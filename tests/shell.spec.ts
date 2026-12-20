@@ -207,7 +207,7 @@ for (const design of designs) {
       await expect(menuDrawer).toBeHidden();
       await expect(menu).toBeFocused();
       // The fixed breadcrumb names the module without another navigation row.
-      await expect(page.locator('erp-breadcrumb-bar')).toContainText(
+      await expect(page.locator('nabs-breadcrumb-bar')).toContainText(
         'Master data',
       );
       expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
@@ -608,7 +608,7 @@ test('a long verified display name stays plain text and usable in the mobile set
   await expect(scope.locator('option').last()).toHaveText('Company (2)');
   // The start page has its own search field; other pages use the header's.
   await openProductsPage(page);
-  const search = header.locator('erp-workspace-goal .search-trigger');
+  const search = header.locator('nabs-workspace-goal .search-trigger');
   await expect(search).toHaveCount(1);
   for (const viewport of [320, 390, 901, 1440]) {
     await page.setViewportSize({ width: viewport, height: 844 });

@@ -57,7 +57,7 @@ const dueDays: Record<Exclude<Due, 'all'>, number> = {
  * order file; state changes stay actions on the order (ui#520).
  */
 @Component({
-  selector: 'erp-sales-order-board',
+  selector: 'nabs-sales-order-board',
   imports: [
     ActionIcon,
     Feedback,
@@ -68,17 +68,17 @@ const dueDays: Record<Exclude<Due, 'all'>, number> = {
     RecordBoard,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('salesOrderBoard')"
       [crumbs]="crumbs"
       [subtitle]="subtitle()"
     />
     @let state = read();
     @if (problem(); as message) {
-      <erp-feedback [message]="t()(message)" />
+      <nabs-feedback [message]="t()(message)" />
       @if (message === 'salesOrderBoardUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retry()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('salesOrderBoardRetry') }}
         </button>
       }
@@ -90,9 +90,9 @@ const dueDays: Record<Exclude<Due, 'all'>, number> = {
       </div>
     } @else if (state !== 'denied' && state !== 'failed') {
       @if (state.incomplete.length || state.truncated) {
-        <erp-feedback [message]="notice(state)" />
+        <nabs-feedback [message]="notice(state)" />
       }
-      <erp-board
+      <nabs-board
         [label]="t()('salesOrderBoard')"
         [columns]="columns()"
         [cards]="cards()"
@@ -133,7 +133,7 @@ const dueDays: Record<Exclude<Due, 'all'>, number> = {
             }
           </hlm-native-select>
         </div>
-      </erp-board>
+      </nabs-board>
     }
   `,
 })

@@ -60,7 +60,7 @@ const roles = {
 } as const satisfies Record<MaterialRole, Message>;
 
 @Component({
-  selector: 'erp-measured-definition',
+  selector: 'nabs-measured-definition',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -82,27 +82,27 @@ const roles = {
           {{ t()('measuredSearchHint') }}
         }
       </p>
-      <erp-feedback
+      <nabs-feedback
         [tone]="tone(definitionMessage())"
         [message]="text(definitionMessage())"
       />
       @if (releaseKey(); as key) {
-        <erp-measured-release
+        <nabs-measured-release
           [sku]="key.sku"
           [revision]="key.revision"
           (released)="released($event)"
         />
       }
       @if (definition(); as found) {
-        <erp-record-list
+        <nabs-record-list
           key="sku"
           [caption]="t()('measuredMaterials')"
           [rows]="found.materials"
         >
           <ng-template
-            [erpCellOf]="found.materials"
+            [nabsCellOf]="found.materials"
             [sortValue]="(pin) => pin.sku"
-            erpCell="measuredMaterial"
+            nabsCell="measuredMaterial"
             [label]="t()('measuredMaterial')"
             let-pin
           >
@@ -110,25 +110,25 @@ const roles = {
             ({{ pin.revision ?? t()('measuredUnversioned') }})
           </ng-template>
           <ng-template
-            [erpCellOf]="found.materials"
+            [nabsCellOf]="found.materials"
             [sortValue]="(pin) => t()(roles[pin.role])"
-            erpCell="measuredRole"
+            nabsCell="measuredRole"
             [label]="t()('measuredRole')"
             let-pin
           >
             {{ t()(roles[pin.role]) }}
           </ng-template>
           <ng-template
-            [erpCellOf]="found.materials"
+            [nabsCellOf]="found.materials"
             [sortValue]="(pin) => +pin.increment"
-            erpCell="measuredIncrement"
+            nabsCell="measuredIncrement"
             [label]="t()('measuredIncrement')"
             let-pin
             numeric
           >
             {{ pin.increment }} kg
           </ng-template>
-        </erp-record-list>
+        </nabs-record-list>
         <form
           class="measured-form"
           (submit)="$event.preventDefault(); preview()"
@@ -144,11 +144,11 @@ const roles = {
             />
           </div>
           <button type="submit" [disabled]="busy()">
-            <erp-action-icon action="preview" />
+            <nabs-action-icon action="preview" />
             {{ t()('measuredPreview') }}
           </button>
         </form>
-        <erp-feedback
+        <nabs-feedback
           [tone]="tone(previewMessage())"
           [message]="text(previewMessage())"
         />
@@ -187,7 +187,7 @@ const roles = {
               />
             </div>
             <button type="submit" class="primary" [disabled]="busy()">
-              <erp-action-icon action="save" />
+              <nabs-action-icon action="save" />
               {{ t()('measuredYieldSet') }}
             </button>
             <p id="measured-yield-permanent">
@@ -195,7 +195,7 @@ const roles = {
             </p>
           </form>
         }
-        <erp-feedback
+        <nabs-feedback
           [tone]="
             yieldMessage() === 'measuredYieldSaved'
               ? 'success'
@@ -203,7 +203,7 @@ const roles = {
           "
           [message]="text(yieldMessage())"
         />
-        <erp-measured-run [definition]="found" />
+        <nabs-measured-run [definition]="found" />
       }
     </section>
   `,

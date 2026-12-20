@@ -48,9 +48,9 @@ const stateLabels = {
     StatusLabel,
   ],
   template: `
-    <erp-page-heading [title]="t()('assemblyOrders')" />
+    <nabs-page-heading [title]="t()('assemblyOrders')" />
     @if (!canRead()) {
-      <erp-feedback
+      <nabs-feedback
         [message]="
           t()(api.freshCredential() ? 'assemblyReadDenied' : 'assemblySignIn')
         "
@@ -58,12 +58,12 @@ const stateLabels = {
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="assembly-order-results"
         [showTitle]="false"
         [title]="t()('assemblyOrders')"
       >
-        <erp-filter-bar
+        <nabs-filter-bar
           [chipsOnly]="true"
           [facets]="facets()"
           [active]="activeFilters()"
@@ -73,23 +73,26 @@ const stateLabels = {
         />
         @switch (loaded().kind) {
           @case ('loading') {
-            <erp-feedback [message]="t()('busy')" />
+            <nabs-feedback [message]="t()('busy')" />
           }
           @case ('denied') {
-            <erp-feedback tone="error" [message]="t()('assemblyReadDenied')" />
+            <nabs-feedback tone="error" [message]="t()('assemblyReadDenied')" />
           }
           @case ('ok') {}
           @default {
-            <erp-feedback tone="error" [message]="t()('assemblyUnavailable')" />
+            <nabs-feedback
+              tone="error"
+              [message]="t()('assemblyUnavailable')"
+            />
             <button hlmBtn variant="outline" type="button" (click)="reload()">
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('assemblyRetry') }}
             </button>
           }
         }
         @if (rows(); as items) {
           @if (items.length) {
-            <erp-record-list
+            <nabs-record-list
               listId="manufacturing.assembly-orders"
               [caption]="t()('assemblyOrders')"
               [hideCaption]="true"
@@ -97,16 +100,16 @@ const stateLabels = {
               [rows]="items"
               [key]="key"
             >
-              <ng-template [erpCellOf]="items" erpCell="state" let-item>
-                <erp-status-label
+              <ng-template [nabsCellOf]="items" nabsCell="state" let-item>
+                <nabs-status-label
                   [tone]="item.state === 'completed' ? 'success' : 'neutral'"
                   [icon]="assemblyIcon(item.state)"
-                  >{{ t()(stateLabels[item.state]) }}</erp-status-label
+                  >{{ t()(stateLabels[item.state]) }}</nabs-status-label
                 >
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
           } @else {
-            <erp-feedback
+            <nabs-feedback
               [message]="
                 t()(filtered() ? 'assemblyNoMatches' : 'assemblyEmpty')
               "
@@ -120,7 +123,7 @@ const stateLabels = {
               [disabled]="loadingMore()"
               (click)="more()"
             >
-              <erp-action-icon action="expand" />
+              <nabs-action-icon action="expand" />
               {{ t()('assemblyLoadMore') }}
             </button>
           }

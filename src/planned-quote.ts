@@ -62,7 +62,7 @@ interface PendingSelection {
 }
 
 @Component({
-  selector: 'erp-planned-quote',
+  selector: 'nabs-planned-quote',
   imports: [
     RequiredFields,
     ActionIcon,

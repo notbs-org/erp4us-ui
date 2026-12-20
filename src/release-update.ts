@@ -35,7 +35,7 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
 // then the agent backs up, updates and checks health; on failure it returns
 // the installation itself. The history shows progress and the result.
 @Component({
-  selector: 'erp-release-update',
+  selector: 'nabs-release-update',
   imports: [ActionIcon, HlmButtonImports],
   template: `
     @if (view(); as current) {
@@ -105,7 +105,7 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
                       </ul>
                       <div class="actions">
                         <button hlmBtn type="button" (click)="confirm()">
-                          <erp-action-icon action="confirm" />
+                          <nabs-action-icon action="confirm" />
                           {{ t()('relConfirm') }}
                         </button>
                         <button
@@ -114,7 +114,7 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
                           type="button"
                           (click)="cancel()"
                         >
-                          <erp-action-icon action="cancel" />
+                          <nabs-action-icon action="cancel" />
                           {{ t()('relCancel') }}
                         </button>
                       </div>
@@ -130,7 +130,7 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
                 @default {
                   <div class="actions">
                     <button hlmBtn type="button" (click)="check(newer)">
-                      <erp-action-icon action="review" />
+                      <nabs-action-icon action="review" />
                       {{ t()('relUpdate').replace('{release}', newer) }}
                     </button>
                   </div>

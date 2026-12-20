@@ -327,7 +327,7 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
   await expectDatasheetDownload(page, 1, 'A');
   expect(page.context().pages()).toHaveLength(1);
   const audit = await new AxeBuilder({ page })
-    .include('erp-business-documents')
+    .include('nabs-business-documents')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze();
   expect(audit.violations).toEqual([]);

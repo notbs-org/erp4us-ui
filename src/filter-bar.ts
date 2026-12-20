@@ -32,7 +32,7 @@ export interface ListFacet {
 }
 
 @Component({
-  selector: 'erp-filter-bar',
+  selector: 'nabs-filter-bar',
   styleUrl: './filter-bar-compact.css',
   imports: [
     RequiredFields,
@@ -81,7 +81,7 @@ export interface ListFacet {
                   (input)="invalid.set(null)"
               /></label>
               <button hlmBtn type="submit" [disabled]="disabled()">
-                <erp-action-icon action="filter" />{{ t()('applyFilters') }}
+                <nabs-action-icon action="filter" />{{ t()('applyFilters') }}
               </button>
               @if (invalid() === facet.key) {
                 <span role="alert">{{ t()('classifiedInvalidInterval') }}</span>
@@ -123,7 +123,7 @@ export interface ListFacet {
             type="submit"
             [disabled]="disabled()"
           >
-            <erp-action-icon action="filter" />
+            <nabs-action-icon action="filter" />
             {{ t()(applyLabel()) }}
           </button>
           <button
@@ -134,7 +134,7 @@ export interface ListFacet {
             [disabled]="disabled()"
             (click)="cleared.emit()"
           >
-            <erp-action-icon action="reset" />
+            <nabs-action-icon action="reset" />
             {{ t()(clearLabel()) }}
           </button>
         </div>
@@ -174,7 +174,7 @@ export interface ListFacet {
               [disabled]="disabled()"
               (click)="clearChips()"
             >
-              <erp-action-icon action="reset" />
+              <nabs-action-icon action="reset" />
               {{ t()(clearLabel()) }}
             </button>
           </li>

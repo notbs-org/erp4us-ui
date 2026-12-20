@@ -1,15 +1,15 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()(draftId() ? 'manualPurchaseSavedTitle' : 'manualPurchaseTitle')"
   [description]="t()('manualPurchaseIntro')"
 />
 @if (accessError(); as error) {
-  <erp-feedback [message]="t()(error)" />
+  <nabs-feedback [message]="t()(error)" />
   @if (error === 'recordScopeSelect' && linkedScopeLabel(); as label) {
     <p>{{ label }}</p>
   }
 } @else {
   @let reviewStatus = preview()?.status;
-  <erp-feedback [message]="t()(notice() ?? 'manualPurchaseEmpty')" />
+  <nabs-feedback [message]="t()(notice() ?? 'manualPurchaseEmpty')" />
   @if (preview(); as result) {
     <section
       class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] form-width review-card"
@@ -86,7 +86,7 @@
             [disabled]="busy()"
             (click)="save(result)"
           >
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             @if (uncertain()) {
               {{ t()('manualPurchaseRetrySave') }}
             } @else {
@@ -163,17 +163,17 @@
               hlmBtn
               [routerLink]="[route, draft.id]"
               [queryParams]="scopeQuery()"
-              ><erp-action-icon action="open" />
+              ><nabs-action-icon action="open" />
               {{ t()('manualPurchaseReopen') }}
             </a>
           }
           <button hlmBtn variant="outline" type="button" (click)="startNew()">
-            <erp-action-icon action="create" />
+            <nabs-action-icon action="create" />
             {{ t()('manualPurchaseNew') }}
           </button>
         } @else if (canWrite()) {
           <a hlmBtn variant="outline" [routerLink]="route"
-            ><erp-action-icon action="create" />
+            ><nabs-action-icon action="create" />
             {{ t()('manualPurchaseNew') }}
           </a>
         }
@@ -239,7 +239,7 @@
                   : 'outline'
               "
             >
-              <erp-action-icon action="preview" />
+              <nabs-action-icon action="preview" />
               {{ t()('manualPurchasePreview') }}
             </button>
           </div>
@@ -253,13 +253,13 @@
       notice() === 'manualPurchaseScopeChanged')
   ) {
     <button hlmBtn type="button" (click)="reopen()">
-      <erp-action-icon action="retry" />
+      <nabs-action-icon action="retry" />
       {{ t()('manualPurchaseRetryOpen') }}
     </button>
   }
   @if (canWrite() && draftId() && !saved()) {
     <a hlmBtn variant="outline" [routerLink]="route"
-      ><erp-action-icon action="create" />
+      ><nabs-action-icon action="create" />
       {{ t()('manualPurchaseNew') }}
     </a>
   }

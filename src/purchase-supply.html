@@ -5,11 +5,11 @@
   [attr.aria-disabled]="busy() || null"
   (click)="read()"
 >
-  <erp-action-icon action="open" /> {{ t()('purchaseSupplyRead') }} ·
+  <nabs-action-icon action="open" /> {{ t()('purchaseSupplyRead') }} ·
   {{ sku() }}
 </button>
 @if (notice(); as message) {
-  <erp-feedback [message]="t()(message)" />
+  <nabs-feedback [message]="t()(message)" />
 }
 @if (observed(); as evidence) {
   @if (evidence.lines.length && evidence.hasRevisionedLines) {
@@ -95,7 +95,7 @@
                 [attr.aria-disabled]="dates?.kind === 'busy' || null"
                 (click)="readLineDates(line)"
               >
-                <erp-action-icon action="open" />
+                <nabs-action-icon action="open" />
                 {{ t()('purchaseSupplyReadDates') }}
               </button>
               <a
@@ -107,12 +107,12 @@
                   order: line.purchase_order_id,
                   line: line.purchase_line_id,
                 }"
-                ><erp-action-icon action="open" />
+                ><nabs-action-icon action="open" />
                 {{ t()('supplierConfirmationLineEntry') }}
               </a>
             </div>
             @if (dates && dates.kind !== 'verified') {
-              <erp-feedback [message]="t()(lineNotices[dates.kind])" />
+              <nabs-feedback [message]="t()(lineNotices[dates.kind])" />
             }
           </details>
         </li>

@@ -33,7 +33,7 @@ type ManagementFacts = {
 
 // Key facts of one Article from their owners; each tile needs its own grant.
 @Component({
-  selector: 'erp-article-facts',
+  selector: 'nabs-article-facts',
   imports: [RouterLink, StatusLabel],
   template: `
     <ul class="facts" role="list" [attr.aria-label]="t()('articleFacts')">
@@ -41,9 +41,9 @@ type ManagementFacts = {
         <li>
           <span class="label">{{ t()('pimLifecycle') }}</span>
           <span class="value">
-            <erp-status-label [tone]="tone(facts.lifecycle)">{{
+            <nabs-status-label [tone]="tone(facts.lifecycle)">{{
               t()(lifecycleLabels[facts.lifecycle])
-            }}</erp-status-label>
+            }}</nabs-status-label>
             @if (facts.preferred) {
               <span class="badge">{{ t()('pimPreferred') }}</span>
             }

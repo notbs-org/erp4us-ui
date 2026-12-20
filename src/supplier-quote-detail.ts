@@ -29,19 +29,19 @@ type QuoteReadResult = Awaited<
     SupplierQuoteEvidenceDetails,
   ],
   template: `
-    <erp-page-heading [title]="t()('supplierQuoteOpenSaved')" />
+    <nabs-page-heading [title]="t()('supplierQuoteOpenSaved')" />
     @if (message(); as status) {
-      <erp-feedback [message]="t()(status)" />
+      <nabs-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
         <p>{{ label }}</p>
       }
     }
     @if (calculation(); as evidence) {
-      <erp-section [title]="t()('supplierQuotePolicySnapshot')">
-        <erp-supplier-quote-evidence [evidence]="evidence" [savedId]="id()" />
-      </erp-section>
+      <nabs-section [title]="t()('supplierQuotePolicySnapshot')">
+        <nabs-supplier-quote-evidence [evidence]="evidence" [savedId]="id()" />
+      </nabs-section>
       @if (canReadDocuments() && id(); as draftId) {
-        <erp-business-documents
+        <nabs-business-documents
           kind="supplier-quotation"
           [entityId]="draftId"
           [scope]="documentScope()"

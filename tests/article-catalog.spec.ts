@@ -329,7 +329,7 @@ for (const viewport of [
       .selectOption('name');
     await closeWorkspaceSearch(page);
     await expect(main.getByRole('row').nth(1)).toContainText('Bracket 02');
-    await expect(main.locator('erp-page-stepper')).not.toContainText('of');
+    await expect(main.locator('nabs-page-stepper')).not.toContainText('of');
     // A paged owner response cannot tell us how many matches exist overall.
     await expect(statusFilter.locator('option[value="active"]')).toHaveText(
       'Active',
@@ -395,7 +395,7 @@ for (const viewport of [
     await expect(table.getByRole('link')).toHaveCount(20);
     // A table that overflows becomes a focusable, named scroll region.
     const scroller = main
-      .locator('erp-table-scroll')
+      .locator('nabs-table-scroll')
       .getByRole('region', { name: 'Article catalog' });
     if (await scroller.count())
       await expect(scroller).toHaveAttribute('tabindex', '0');

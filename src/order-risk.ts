@@ -66,7 +66,7 @@ const areaLabels: Record<string, Message> = {
  * The actions of the page go in as content.
  */
 @Component({
-  selector: 'erp-order-risk',
+  selector: 'nabs-order-risk',
   imports: [
     HlmBadge,
     LucideOctagonExclamationPoint,

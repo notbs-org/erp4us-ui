@@ -24,7 +24,7 @@
       </select>
       <small>{{ t()('classifiedSortHint') }}</small>
     </div>
-    <erp-article-pim-filters [form]="form.controls.pim" />
+    <nabs-article-pim-filters [form]="form.controls.pim" />
     @for (row of filters.controls; track row; let index = $index) {
       @let attribute = attributes()[index] ?? '';
       @let selected = constraint(attribute);
@@ -168,11 +168,11 @@
           }
         }
         @if (unsupported()[index]; as message) {
-          <erp-feedback [message]="t()(message)" />
+          <nabs-feedback [message]="t()(message)" />
         }
         @if (attribute || filters.length > 1) {
           <button type="button" (click)="removeFilter(searchForm, index)">
-            <erp-action-icon action="remove" />
+            <nabs-action-icon action="remove" />
             {{ t()('classifiedRemove') }}
             {{ index + 1 }}
           </button>
@@ -181,7 +181,7 @@
     }
     <div class="catalog-actions">
       <button type="submit" [disabled]="hasUnsupported()">
-        <erp-action-icon action="confirm" />
+        <nabs-action-icon action="confirm" />
         {{ t()('classifiedApply') }}
       </button>
       <button
@@ -189,18 +189,18 @@
         [disabled]="!canAdd()"
         (click)="addFilter(searchForm)"
       >
-        <erp-action-icon action="create" />
+        <nabs-action-icon action="create" />
         {{ t()('classifiedAdd') }}
       </button>
       <button type="button" (click)="resetFilters(searchForm)">
-        <erp-action-icon action="reset" />
+        <nabs-action-icon action="reset" />
         {{ t()('classifiedReset') }}
       </button>
     </div>
   </form>
 
   @let error = invalid();
-  <erp-feedback
+  <nabs-feedback
     id="classified-validation"
     tone="error"
     [message]="error ? t()(error.message) : ''"
@@ -254,7 +254,7 @@
     </div>
   }
   @let message = feedback();
-  <erp-feedback [message]="message ? t()(message) : ''" />
+  <nabs-feedback [message]="message ? t()(message) : ''" />
   @if (selection(); as lookup) {
     @if (page()?.items?.length) {
       <ul>
@@ -291,7 +291,7 @@
       </ul>
     }
     <div class="catalog-actions">
-      <erp-page-stepper
+      <nabs-page-stepper
         [page]="lookup.previous.length + 1"
         [pageSize]="pageSize()"
         [complete]="!!page()?.items?.length && !page()?.truncated"
@@ -302,7 +302,7 @@
       />
       @if (canRetry()) {
         <button type="button" (click)="retry()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('classifiedRetry') }}
         </button>
       }
@@ -311,7 +311,7 @@
       <h4 id="classified-facets-heading">{{ t()('classifiedFacets') }}</h4>
       @let facetMessage = facetNotice();
       @if (facetMessage) {
-        <erp-feedback [message]="t()(facetMessage)" />
+        <nabs-feedback [message]="t()(facetMessage)" />
       }
       @if (facets(); as read) {
         @if (read.kind === 'ready') {

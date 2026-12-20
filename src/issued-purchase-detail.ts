@@ -29,18 +29,18 @@ type ReadResult = Awaited<ReturnType<typeof readPurchaseBatch>>;
     PurchaseBatchEvidence,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('purchaseIssued')"
       [description]="t()('purchaseLocalOnly')"
     />
     @if (message(); as status) {
-      <erp-feedback [message]="t()(status)" />
+      <nabs-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
         <p>{{ label }}</p>
       }
       @if (status === 'purchaseReviewUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retryRead()">
-          <erp-action-icon action="review" />
+          <nabs-action-icon action="review" />
           {{ t()('purchaseCheckBatch') }}
         </button>
       }
@@ -50,7 +50,7 @@ type ReadResult = Awaited<ReturnType<typeof readPurchaseBatch>>;
         class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
       >
         <p>{{ t()('shortagesPlanId') }}: {{ issued.plan_id }}</p>
-        <erp-purchase-batch-evidence [batch]="issued" />
+        <nabs-purchase-batch-evidence [batch]="issued" />
       </section>
     }
   `,

@@ -1,6 +1,6 @@
 @if (canRead()) {
   <ng-template #columnSettings>
-    <erp-column-chooser
+    <nabs-column-chooser
       [choices]="columnChoices()"
       [loading]="columns.loading() || traits.columns.loading()"
       [notice]="columns.notice() ?? traits.columns.notice()"
@@ -11,7 +11,7 @@
   </ng-template>
 }
 <section
-  erpListPanel
+  nabsListPanel
   headingId="catalog-heading"
   [showTitle]="!!search()"
   [title]="t()(search() ? 'searchArticles' : 'articleCatalog')"
@@ -45,34 +45,34 @@
     </div>
   </ng-template>
   <ng-template #searchFilters>
-    <erp-article-pim-filters field="lifecycle" [form]="form" />
-    <erp-article-pim-filters field="preferred" [form]="form" />
+    <nabs-article-pim-filters field="lifecycle" [form]="form" />
+    <nabs-article-pim-filters field="preferred" [form]="form" />
     <ng-container [ngTemplateOutlet]="catalogOrder" />
   </ng-template>
   @if (canRead()) {
     @if (search()) {
       <form (submit)="$event.preventDefault(); apply()">
-        <erp-filter-bar
+        <nabs-filter-bar
           [additional]="true"
           [active]="activeFilters()"
           (cleared)="clear()"
           (removed)="remove($event)"
         >
-          <erp-article-pim-filters
+          <nabs-article-pim-filters
             primary-filters
             field="lifecycle"
             [form]="form"
           />
-          <erp-article-pim-filters
+          <nabs-article-pim-filters
             additional-filters
             field="preferred"
             [form]="form"
           />
           <ng-container list-options [ngTemplateOutlet]="catalogOrder" />
-        </erp-filter-bar>
+        </nabs-filter-bar>
       </form>
     } @else {
-      <erp-filter-bar
+      <nabs-filter-bar
         [chipsOnly]="true"
         [facets]="facets()"
         (chosen)="choose($event)"
@@ -85,19 +85,19 @@
   }
   @let message = status();
   @if (traits.discoveryFailed()) {
-    <erp-feedback [message]="t()('catalogCategoriesUnavailable')" />
+    <nabs-feedback [message]="t()('catalogCategoriesUnavailable')" />
   }
   @if (traits.unavailable()) {
-    <erp-feedback [message]="t()('classifiedFacetsUnavailable')" />
+    <nabs-feedback [message]="t()('classifiedFacetsUnavailable')" />
   }
   <div class="contents">
-    <erp-feedback
+    <nabs-feedback
       [tone]="loadFailed() ? 'error' : 'neutral'"
       [message]="message ? t()(message) : ''"
     />
     @if (loadFailed()) {
       <button type="button" (click)="retry()">
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('retryArticle') }}
       </button>
     }
@@ -107,7 +107,7 @@
       <p>{{ t()('catalogLegacySearch') }}</p>
     }
     @if (result.items.length) {
-      <erp-record-list
+      <nabs-record-list
         [caption]="t()(search() ? 'searchArticles' : 'articleCatalog')"
         [hideCaption]="true"
         [key]="rowKey"
@@ -115,28 +115,28 @@
         [pageOnly]="!!result.next || result.truncated || pageNumber() > 1"
         [columns]="tableColumns()"
       >
-        <ng-template erpColumnHeading="sku"
-          ><erp-term term="sku"
+        <ng-template nabsColumnHeading="sku"
+          ><nabs-term term="sku"
         /></ng-template>
-        <ng-template erpColumnHeading="stock">
+        <ng-template nabsColumnHeading="stock">
           <span class="fact" [title]="t()('insightAvailable')">
             <svg lucideWarehouse aria-hidden="true"></svg>
             <span class="caption">{{ t()('insightAvailable') }}</span>
           </span>
         </ng-template>
-        <ng-template erpColumnHeading="ordered">
+        <ng-template nabsColumnHeading="ordered">
           <span class="fact" [title]="t()('insightOrdered')">
             <svg lucideShoppingCart aria-hidden="true"></svg>
             <span class="caption">{{ t()('insightOrdered') }}</span>
           </span>
         </ng-template>
-        <ng-template erpColumnHeading="price">
+        <ng-template nabsColumnHeading="price">
           <span class="fact" [title]="t()('insightLastPrice')">
             <svg lucideTag aria-hidden="true"></svg>
             <span class="caption">{{ t()('insightLastPrice') }}</span>
           </span>
         </ng-template>
-        <ng-template [erpCellOf]="result.items" erpCell="sku" let-article>
+        <ng-template [nabsCellOf]="result.items" nabsCell="sku" let-article>
           <span class="reference">
             <a
               [routerLink]="['/products', article.id]"
@@ -151,16 +151,16 @@
             }
           </span>
         </ng-template>
-        <ng-template [erpCellOf]="result.items" erpCell="status" let-article>
+        <ng-template [nabsCellOf]="result.items" nabsCell="status" let-article>
           @if (article.management; as management) {
-            <erp-status-label [tone]="lifecycleTone(management.lifecycle)">{{
+            <nabs-status-label [tone]="lifecycleTone(management.lifecycle)">{{
               lifecycleLabel(management.lifecycle)
-            }}</erp-status-label>
+            }}</nabs-status-label>
           } @else {
             {{ t()('svcUnknown') }}
           }
         </ng-template>
-        <ng-template [erpCellOf]="result.items" erpCell="stock" let-article>
+        <ng-template [nabsCellOf]="result.items" nabsCell="stock" let-article>
           @let part = stock().get(article.sku);
           @if (part?.state === 'known') {
             {{ count(part.value.available) }}
@@ -168,7 +168,7 @@
             {{ part?.state === 'loading' ? '…' : t()('svcUnknown') }}
           }
         </ng-template>
-        <ng-template [erpCellOf]="result.items" erpCell="ordered" let-article>
+        <ng-template [nabsCellOf]="result.items" nabsCell="ordered" let-article>
           @let part = orders().get(article.sku);
           @if (part?.state === 'known') {
             @if (part.value.orders) {
@@ -188,7 +188,7 @@
             {{ part?.state === 'loading' ? '…' : t()('svcUnknown') }}
           }
         </ng-template>
-        <ng-template [erpCellOf]="result.items" erpCell="price" let-article>
+        <ng-template [nabsCellOf]="result.items" nabsCell="price" let-article>
           @let part = orders().get(article.sku);
           @if (part?.state === 'known') {
             @if (part.value.lastPrice; as price) {
@@ -200,11 +200,11 @@
             {{ part?.state === 'loading' ? '…' : t()('svcUnknown') }}
           }
         </ng-template>
-      </erp-record-list>
+      </nabs-record-list>
     }
   }
   @if (canRead() && !page()?.legacy) {
-    <erp-page-stepper
+    <nabs-page-stepper
       [page]="pageNumber()"
       [pageSize]="pageSize()"
       [totalPages]="totalPages()"

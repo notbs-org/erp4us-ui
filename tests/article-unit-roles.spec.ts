@@ -291,7 +291,7 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
   const violations = await new AxeBuilder({ page })
-    .include('erp-article-unit-roles')
+    .include('nabs-article-unit-roles')
     .analyze();
   expect(violations.violations).toEqual([]);
   await page.getByRole('button', { name: 'Hilfe zum Bereich' }).press('Enter');

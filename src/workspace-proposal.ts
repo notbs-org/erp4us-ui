@@ -104,7 +104,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
 /** One prepared command: what it does, its facts and the person's decision.
  * Nothing is written until Confirm; the owner then checks its own grants. */
 @Component({
-  selector: 'erp-workspace-proposal',
+  selector: 'nabs-workspace-proposal',
   imports: [
     ActionIcon,
     FirstPassword,
@@ -123,7 +123,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
     >
       <h4 [id]="headingId">{{ t()(commandTitles[item.command]) }}</h4>
       @if (process(); as bar) {
-        <erp-process-strip
+        <nabs-process-strip
           [label]="bar.label"
           [parent]="bar.parent"
           [stages]="bar.stages"
@@ -159,7 +159,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
         </dl>
       }
       @for (comparison of item.comparisons; track $index) {
-        <erp-supplier-terms-table [comparison]="comparison" />
+        <nabs-supplier-terms-table [comparison]="comparison" />
       }
       @for (group of item.groups; track $index) {
         @if (group.party || group.expected || group.total) {
@@ -211,7 +211,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
             }
           </p>
           @if (current.outcome.firstPassword; as password) {
-            <erp-first-password
+            <nabs-first-password
               [password]="password"
               [label]="t()('accessNewPassword')"
             />
@@ -222,7 +222,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               [routerLink]="link"
               [queryParams]="scopeQuery()"
               (click)="checkLink($event)"
-              ><erp-action-icon action="open" />
+              ><nabs-action-icon action="open" />
               {{ t()(outcomeLinks[link[0]]) }}
             </a>
           }
@@ -263,7 +263,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               [disabled]="current.kind === 'working'"
               (click)="confirm()"
             >
-              <erp-action-icon action="confirm" />
+              <nabs-action-icon action="confirm" />
               {{
                 t()(
                   current.kind === 'working' && current.action === 'confirm'
@@ -281,7 +281,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               [disabled]="current.kind === 'working'"
               (click)="cancel()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{
                 t()(
                   decisions[item.command]?.cancel ?? 'assistantProposalCancel'

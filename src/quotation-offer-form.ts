@@ -100,7 +100,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
 // quantities and optional prices and discounts. Sales resolves the customer
 // profile and catalog prices and computes every amount itself.
 @Component({
-  selector: 'erp-quotation-offer-form',
+  selector: 'nabs-quotation-offer-form',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -302,7 +302,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 [attr.aria-label]="remove"
                 [title]="remove"
               >
-                <erp-action-icon action="remove" />
+                <nabs-action-icon action="remove" />
                 <span class="@2xl:sr-only">{{
                   t()('quotationRemoveLine')
                 }}</span>
@@ -333,7 +333,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
             lines.length >= maxLines ? headingId() + '-line-limit' : null
           "
         >
-          <erp-action-icon action="create" />
+          <nabs-action-icon action="create" />
           {{ t()('quotationAddLine') }}
         </button>
         @if (lines.length >= maxLines) {
@@ -377,7 +377,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
       </div>
       <div class="flex flex-wrap gap-2">
         <button hlmBtn type="submit" [disabled]="busy()">
-          <erp-action-icon action="save" />
+          <nabs-action-icon action="save" />
           {{ submitLabel() }}
         </button>
         <button
@@ -387,11 +387,11 @@ const lineForm = (line?: QuotationLine): LineForm =>
           (click)="cancelled.emit()"
           [disabled]="busy()"
         >
-          <erp-action-icon action="cancel" />
+          <nabs-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
       </div>
-      <erp-feedback
+      <nabs-feedback
         [tone]="message() === 'busy' ? 'neutral' : 'error'"
         [message]="notice()"
       />

@@ -62,9 +62,9 @@ const viewLabels = {
     StatusLabel,
   ],
   template: `
-    <erp-page-heading [title]="t()('salesInvoiceList')" />
+    <nabs-page-heading [title]="t()('salesInvoiceList')" />
     @if (!canRead()) {
-      <erp-feedback
+      <nabs-feedback
         [message]="
           t()(api.freshCredential() ? 'invoiceReadRequired' : 'invoiceSignIn')
         "
@@ -72,12 +72,12 @@ const viewLabels = {
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="sales-invoice-results"
         [showTitle]="false"
         [title]="t()('salesInvoiceList')"
       >
-        <erp-filter-bar
+        <nabs-filter-bar
           [chipsOnly]="true"
           [facets]="facets()"
           [active]="activeFilters()"
@@ -87,25 +87,34 @@ const viewLabels = {
         />
         @switch (loaded().kind) {
           @case ('loading') {
-            <erp-feedback [message]="t()('busy')" />
+            <nabs-feedback [message]="t()('busy')" />
           }
           @case ('denied') {
-            <erp-feedback tone="error" [message]="t()('invoiceReadRequired')" />
+            <nabs-feedback
+              tone="error"
+              [message]="t()('invoiceReadRequired')"
+            />
           }
           @case ('missing') {
-            <erp-feedback tone="error" [message]="t()('invoicesUnavailable')" />
+            <nabs-feedback
+              tone="error"
+              [message]="t()('invoicesUnavailable')"
+            />
           }
           @case ('unavailable') {
-            <erp-feedback tone="error" [message]="t()('invoicesUnavailable')" />
+            <nabs-feedback
+              tone="error"
+              [message]="t()('invoicesUnavailable')"
+            />
             <button hlmBtn variant="outline" type="button" (click)="reload()">
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('invoiceListRetry') }}
             </button>
           }
         }
         @if (rows(); as items) {
           @if (items.length) {
-            <erp-record-list
+            <nabs-record-list
               [caption]="t()('salesInvoiceList')"
               [hideCaption]="true"
               [columns]="columns()"
@@ -113,20 +122,20 @@ const viewLabels = {
               [pageOnly]="!!nextCursor() || pageCount() > 1"
               [key]="invoiceKey"
             >
-              <ng-template [erpCellOf]="items" erpCell="status" let-item>
+              <ng-template [nabsCellOf]="items" nabsCell="status" let-item>
                 @let state = invoiceStatus(item.status);
-                <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
+                <nabs-status-label [tone]="state.tone" [icon]="state.icon">{{
                   t()(state.label)
-                }}</erp-status-label>
+                }}</nabs-status-label>
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
           } @else if (!loadingMore()) {
-            <erp-feedback
+            <nabs-feedback
               [message]="t()(filtered() ? 'invoiceNoMatches' : 'invoicesEmpty')"
             />
           }
           @if (nextCursor() || items.length > 10 || page() > 1) {
-            <erp-page-stepper
+            <nabs-page-stepper
               [page]="page()"
               [pageSize]="size()"
               (pageSizeChange)="size.set($event)"
@@ -451,7 +460,7 @@ export class SalesInvoices {
 }
 
 @Component({
-  selector: 'erp-sales-invoice-guide',
+  selector: 'nabs-sales-invoice-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('invoiceGuideIntro') }}</p>

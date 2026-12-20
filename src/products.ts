@@ -88,7 +88,7 @@ const classifiedProductGlossary = [
 ];
 
 @Component({
-  selector: 'erp-product-guide',
+  selector: 'nabs-product-guide',
   imports: [MasterDataGlossary],
   template: `<p>{{ t()('scopeMeaning') }}</p>
     @if (assignment()) {
@@ -109,7 +109,7 @@ const classifiedProductGlossary = [
       }}
     </p>
     <p>{{ t()('guideRegister') }}</p>
-    <erp-master-data-glossary [entries]="entries()" />
+    <nabs-master-data-glossary [entries]="entries()" />
     @if (identity.available()?.articleUnitRoles) {
       <h3>{{ t()('unitRoles') }}</h3>
       <p>{{ t()('unitRolesHelp') }}</p>
@@ -126,16 +126,16 @@ export class ProductGuide {
 }
 
 @Component({
-  selector: 'erp-classified-product-guide',
+  selector: 'nabs-classified-product-guide',
   imports: [ProductGuide],
-  template: `<erp-product-guide [assignment]="true" />`,
+  template: `<nabs-product-guide [assignment]="true" />`,
 })
 export class ClassifiedProductGuide {}
 
 @Component({
   imports: [ActionIcon, PageHeading, RouterLink, ArticleCatalog],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('products')"
       [showTitle]="false"
       [settings]="catalog.columnSettings()"
@@ -144,11 +144,11 @@ export class ClassifiedProductGuide {}
     >
       @if (api.canRegisterArticles()) {
         <a class="button primary" routerLink="/products/new"
-          ><erp-action-icon action="create" />{{ t()('register') }}</a
+          ><nabs-action-icon action="create" />{{ t()('register') }}</a
         >
       }
-    </erp-page-heading>
-    <erp-article-catalog #catalog />
+    </nabs-page-heading>
+    <nabs-article-catalog #catalog />
   `,
 })
 export class Products {
@@ -166,7 +166,7 @@ export class Products {
     RouterLink,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('register')"
       [description]="t()('registerIntro')"
       [crumbs]="crumbs"
@@ -213,15 +213,15 @@ export class Products {
         <small id="product-name-hint">{{ t()('articleNameHint') }}</small>
         <div class="actions">
           <button type="submit" class="primary">
-            <erp-action-icon action="save" />
+            <nabs-action-icon action="save" />
             {{ t()('save') }}
           </button>
           <a class="button" routerLink="/products"
-            ><erp-action-icon action="cancel" />{{ t()('cancel') }}</a
+            ><nabs-action-icon action="cancel" />{{ t()('cancel') }}</a
           >
         </div>
       </fieldset>
-      <erp-feedback
+      <nabs-feedback
         id="product-feedback"
         [tone]="busy() ? 'neutral' : 'error'"
         [message]="status() ? t()(status()!) : ''"
@@ -354,16 +354,16 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     DeliveredUnitWhereUsed,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="resultArticle()?.name ?? t()('details')"
       [subtitle]="headingSku()"
       [crumbs]="crumbs"
     >
       @if (resultArticle(); as record) {
-        <erp-action-group>
+        <nabs-action-group>
           @if (canRename() && !editing()) {
             <button type="button" class="primary" (click)="startRename(record)">
-              <erp-action-icon action="edit" />
+              <nabs-action-icon action="edit" />
               {{ t()('articleEdit') }}
             </button>
           }
@@ -378,7 +378,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                   organization: scope.organization,
                   sku: record.sku,
                 }"
-                ><erp-action-icon action="open" />{{ t()('bomDirectory') }}</a
+                ><nabs-action-icon action="open" />{{ t()('bomDirectory') }}</a
               >
             </ng-template>
             @if (canRename()) {
@@ -393,15 +393,17 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                 class="button"
                 [routerLink]="[bomExplorer, 'where-used', record.sku]"
                 [queryParams]="scope"
-                ><erp-action-icon action="search" />{{ t()('bomWhereUsed') }}</a
+                ><nabs-action-icon action="search" />{{
+                  t()('bomWhereUsed')
+                }}</a
               >
             </ng-template>
           }
-        </erp-action-group>
+        </nabs-action-group>
       }
-    </erp-page-heading>
+    </nabs-page-heading>
     <div #statusArea id="article-status" tabindex="-1">
-      <erp-feedback
+      <nabs-feedback
         [tone]="tone()"
         [message]="status() === 'loaded' ? '' : t()(status())"
       />
@@ -411,13 +413,13 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     </div>
     @if (resultArticle(); as record) {
       @if (record.id.toLowerCase() === id().toLowerCase()) {
-        <erp-article-facts
+        <nabs-article-facts
           [articleId]="record.id"
           [sku]="record.sku"
           [revision]="record.revision"
         />
       }
-      <erp-page-tabs
+      <nabs-page-tabs
         id="article-tasks"
         [label]="t()('articleSections')"
         [route]="['/products', id()]"
@@ -430,9 +432,9 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
         class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start max-[761px]:min-h-[calc(var(--shell-scroll-height)-var(--control)-2*var(--section-gap))]"
       >
         <div [id]="'article-' + 'overview'" [hidden]="section() !== 'overview'">
-          <erp-section [title]="t()('general')" [divided]="true">
+          <nabs-section [title]="t()('general')" [divided]="true">
             <dl class="entity-details">
-              <dt><erp-term term="sku" /></dt>
+              <dt><nabs-term term="sku" /></dt>
               <dd>{{ record.sku }}</dd>
               <!-- The version (v1.0) in the heading names the article; the
                    record's change counter is not shown (BOMs pin their own
@@ -454,7 +456,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                 <div class="actions">
                   @if (renameRequiresRead()) {
                     <button type="button" (click)="reloadRecord()">
-                      <erp-action-icon action="retry" />
+                      <nabs-action-icon action="retry" />
                       {{ t()('retryArticle') }}
                     </button>
                   } @else {
@@ -463,7 +465,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                       class="primary"
                       [disabled]="renameBusy()"
                     >
-                      <erp-action-icon action="save" />
+                      <nabs-action-icon action="save" />
                       {{ t()('save') }}
                     </button>
                     <button
@@ -471,20 +473,20 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                       [disabled]="renameBusy()"
                       (click)="editing.set(false)"
                     >
-                      <erp-action-icon action="cancel" />
+                      <nabs-action-icon action="cancel" />
                       {{ t()('cancel') }}
                     </button>
                   }
                 </div>
                 @if (renameStatus(); as message) {
-                  <erp-feedback [message]="t()(message)" />
+                  <nabs-feedback [message]="t()(message)" />
                 }
               </form>
             }
-          </erp-section>
+          </nabs-section>
           @if (record.id.toLowerCase() === id().toLowerCase()) {
-            <erp-article-shelves [sku]="record.sku" />
-            <erp-article-commercial
+            <nabs-article-shelves [sku]="record.sku" />
+            <nabs-article-commercial
               [article]="record"
               (refreshedArticle)="acceptManagementReadback($event)"
             />
@@ -497,7 +499,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             [id]="'article-' + 'management'"
             [hidden]="section() !== 'management'"
           >
-            <erp-article-management
+            <nabs-article-management
               [article]="record"
               (reloadArticle)="reloadRecord()"
               (refreshedArticle)="acceptManagementReadback($event)"
@@ -513,14 +515,14 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
               [id]="'article-' + 'classification'"
               [hidden]="section() !== 'classification'"
             >
-              <erp-article-assignment [articleId]="article.id" />
+              <nabs-article-assignment [articleId]="article.id" />
             </div>
           }
         }
         @if (identity.available()?.articleUnitRoles) {
           @for (article of [record]; track article.id) {
             <div [id]="'article-' + 'units'" [hidden]="section() !== 'units'">
-              <erp-article-unit-roles [articleId]="article.id" />
+              <nabs-article-unit-roles [articleId]="article.id" />
             </div>
           }
         }
@@ -533,7 +535,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             [id]="'article-' + 'versions'"
             [hidden]="section() !== 'versions'"
           >
-            <erp-article-versions
+            <nabs-article-versions
               [articleId]="record.id"
               [active]="section() === 'versions'"
               [sku]="record.sku"
@@ -546,7 +548,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           section() === 'history' &&
           record.id.toLowerCase() === id().toLowerCase()
         ) {
-          <erp-article-history id="history" [articleId]="record.id" />
+          <nabs-article-history id="history" [articleId]="record.id" />
         }
         @if (
           section() === 'delivered' &&
@@ -554,7 +556,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           record.id.toLowerCase() === id().toLowerCase()
         ) {
           <div [id]="'article-' + 'delivered'">
-            <erp-delivered-unit-where-used [articleId]="record.id" />
+            <nabs-delivered-unit-where-used [articleId]="record.id" />
           </div>
         }
         @if (
@@ -565,7 +567,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
               [id]="'article-' + 'documents'"
               [hidden]="section() !== 'documents'"
             >
-              <erp-business-documents
+              <nabs-business-documents
                 kind="article"
                 [active]="section() === 'documents'"
                 [entityId]="article.id"
@@ -581,7 +583,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           @for (article of [record]; track article.id) {
             <div [id]="'article-' + 'bom'" [hidden]="section() !== 'bom'">
               @if (section() === 'bom') {
-                <erp-article-bom [sku]="article.sku" />
+                <nabs-article-bom [sku]="article.sku" />
               }
             </div>
           }
@@ -593,7 +595,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           status() === 'unavailable' || status() === 'articleContextChanged'
         ) {
           <button type="button" (click)="retry()">
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('retryArticle') }}
           </button>
         }
@@ -605,13 +607,13 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             class="button"
             routerLink="/local-access"
             [queryParams]="accessQuery()"
-            ><erp-action-icon action="login" />{{
+            ><nabs-action-icon action="login" />{{
               t()(loopback ? 'access' : 'workspaceAccess')
             }}</a
           >
         } @else {
           <a class="button" routerLink="/products"
-            ><erp-action-icon action="back" />{{ t()('backToProducts') }}</a
+            ><nabs-action-icon action="back" />{{ t()('backToProducts') }}</a
           >
         }
       </div>

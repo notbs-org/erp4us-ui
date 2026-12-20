@@ -254,7 +254,7 @@ export function decodeAnswerTable(
 }
 
 @Component({
-  selector: 'erp-assistant-table',
+  selector: 'nabs-assistant-table',
   imports: [
     ActionIcon,
     Feedback,
@@ -265,7 +265,7 @@ export function decodeAnswerTable(
   ],
   template: `
     @let data = table();
-    <erp-record-list
+    <nabs-record-list
       [caption]="caption()"
       [hideCaption]="true"
       [emptyText]="caption()"
@@ -274,7 +274,7 @@ export function decodeAnswerTable(
       [pageOnly]="data.total > data.rows.length"
     >
       @for (column of columns(); track column.key) {
-        <ng-template [erpCell]="column.key" [erpCellOf]="data.rows" let-row>
+        <ng-template [nabsCell]="column.key" [nabsCellOf]="data.rows" let-row>
           @if (column.index < 0) {
             <span class="inline-flex gap-1.5">
               @for (action of rowActions(row); track $index) {
@@ -289,7 +289,7 @@ export function decodeAnswerTable(
                     [attr.aria-label]="actionLabel(action)"
                     (click)="download(action)"
                   >
-                    <erp-action-icon action="download" />
+                    <nabs-action-icon action="download" />
                     {{ t()(fileLabels[action.file]) }}
                   </button>
                 } @else {
@@ -303,7 +303,7 @@ export function decodeAnswerTable(
                     [attr.aria-label]="actionLabel(action)"
                     (click)="linkClick.emit($event)"
                   >
-                    <erp-action-icon action="create" />
+                    <nabs-action-icon action="create" />
                     {{ t()('assistantStartExport') }}
                   </a>
                 }
@@ -314,11 +314,11 @@ export function decodeAnswerTable(
           }
         </ng-template>
       }
-    </erp-record-list>
+    </nabs-record-list>
     @if (data.total > data.rows.length) {
       <p class="note">{{ shown() }}</p>
     }
-    <erp-feedback
+    <nabs-feedback
       tone="error"
       [message]="failed() ? t()('taxExportDownloadFailed') : ''"
     />

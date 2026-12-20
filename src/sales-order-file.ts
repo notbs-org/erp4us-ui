@@ -70,7 +70,7 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
  * records), the order's stage and the saved order for facts and lines.
  */
 @Component({
-  selector: 'erp-sales-order-file',
+  selector: 'nabs-sales-order-file',
   imports: [
     ActionIcon,
     Feedback,
@@ -83,10 +83,10 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
   template: `
     @let file = timeline();
     @if (problem(); as message) {
-      <erp-feedback [message]="t()(message)" />
+      <nabs-feedback [message]="t()(message)" />
       @if (message === 'salesOrderFileUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retry()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('salesOrderFileRetry') }}
         </button>
       }
@@ -97,7 +97,7 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
         <div class="h-96 animate-pulse rounded-lg bg-muted"></div>
       </div>
     } @else if (typeof file === 'object') {
-      <erp-record-file
+      <nabs-record-file
         [title]="title()"
         [subtitle]="subtitle()"
         [crumbs]="crumbs"
@@ -126,12 +126,12 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
           {{ t()('salesOrderFileOrder') }}
         </a>
         @if (pdfProblem(); as message) {
-          <erp-feedback notice tone="error" [message]="t()(message)" />
+          <nabs-feedback notice tone="error" [message]="t()(message)" />
         }
         @if (stageNotice(); as message) {
-          <erp-feedback notice [message]="t()(message)" />
+          <nabs-feedback notice [message]="t()(message)" />
         }
-      </erp-record-file>
+      </nabs-record-file>
     }
     <ng-template #lines>
       @let saved = order();

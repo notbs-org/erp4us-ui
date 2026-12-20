@@ -72,26 +72,29 @@ function readable(name: string) {
 }
 
 @Component({
-  selector: 'erp-admin-databases',
+  selector: 'nabs-admin-databases',
   imports: [Feedback, ListPanel, StatusLabel, RecordList, RecordCell],
   styles: [ADMINISTRATION_DETAILS_STYLE, SHARED_STYLE],
   template: `
     <section
-      erpListPanel
+      nabsListPanel
       headingId="admin-databases-title"
       [title]="t()('dbTitle')"
     >
       <p class="observed" role="status">{{ observed() }}</p>
       @if (notice(); as message) {
-        <erp-feedback [message]="t()(message)" />
+        <nabs-feedback [message]="t()(message)" />
       }
       @if (report(); as value) {
         <dl class="entity-details">
           <dt>{{ t()('dbServer') }}</dt>
           <dd>
-            <erp-status-label [tone]="readiness(value.server.readiness).tone">{{
-              t()(readiness(value.server.readiness).label)
-            }}</erp-status-label>
+            <nabs-status-label
+              [tone]="readiness(value.server.readiness).tone"
+              >{{
+                t()(readiness(value.server.readiness).label)
+              }}</nabs-status-label
+            >
           </dd>
           <dt>{{ t()('svcVersion') }}</dt>
           <dd [class.unknown]="!value.server.version">
@@ -99,7 +102,7 @@ function readable(name: string) {
           </dd>
         </dl>
         @if (rows().length) {
-          <erp-record-list
+          <nabs-record-list
             listId="admin.databases"
             [caption]="t()('dbTitle')"
             [hideCaption]="true"
@@ -107,17 +110,17 @@ function readable(name: string) {
             key="key"
           >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.label"
-              erpCell="dbCollection"
+              nabsCell="dbCollection"
               [label]="t()('dbCollection')"
               let-row
               ><span [title]="row.key">{{ row.label }}</span></ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.owner"
-              erpCell="dbOwner"
+              nabsCell="dbOwner"
               [label]="t()('dbOwner')"
               let-row
               ><span [class.unknown]="!row.owner">
@@ -125,19 +128,19 @@ function readable(name: string) {
               </span></ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => t()(row.state)"
-              erpCell="dbState"
+              nabsCell="dbState"
               [label]="t()('dbState')"
               let-row
-              ><erp-status-label [tone]="row.tone">{{
+              ><nabs-status-label [tone]="row.tone">{{
                 t()(row.state)
-              }}</erp-status-label></ng-template
+              }}</nabs-status-label></ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.collection.documents"
-              erpCell="dbDocuments"
+              nabsCell="dbDocuments"
               [label]="t()('dbDocuments')"
               let-row
               numeric
@@ -146,9 +149,9 @@ function readable(name: string) {
               </span></ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.collection.dataBytes"
-              erpCell="dbData"
+              nabsCell="dbData"
               [label]="t()('dbData')"
               let-row
               numeric
@@ -157,9 +160,9 @@ function readable(name: string) {
               </span></ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.collection.storageBytes"
-              erpCell="dbStorage"
+              nabsCell="dbStorage"
               [label]="t()('dbStorage')"
               let-row
               numeric
@@ -168,9 +171,9 @@ function readable(name: string) {
               </span></ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.collection.indexes"
-              erpCell="dbIndexes"
+              nabsCell="dbIndexes"
               [label]="t()('dbIndexes')"
               let-row
               numeric
@@ -178,7 +181,7 @@ function readable(name: string) {
                 {{ row.indexes ?? t()('svcUnknown') }}
               </span></ng-template
             >
-          </erp-record-list>
+          </nabs-record-list>
           <p class="observed">{{ t()('dbEstimate') }}</p>
         }
       }
@@ -249,24 +252,24 @@ export class AdminDatabases {
 }
 
 @Component({
-  selector: 'erp-admin-nats',
+  selector: 'nabs-admin-nats',
   imports: [Feedback, ListPanel, StatusLabel, RecordList, RecordCell],
   styles: [ADMINISTRATION_DETAILS_STYLE, SHARED_STYLE],
   template: `
     <section
-      erpListPanel
+      nabsListPanel
       headingId="admin-nats-title"
       [title]="t()('natsTitle')"
     >
       <p class="observed" role="status">{{ observed() }}</p>
       @if (notice(); as message) {
-        <erp-feedback [message]="t()(message)" />
+        <nabs-feedback [message]="t()(message)" />
       }
       @if (report(); as value) {
         <dl class="entity-details">
           <dt>{{ t()('natsServer') }}</dt>
           <dd>
-            <erp-status-label
+            <nabs-status-label
               [tone]="value.serverState === 'reachable' ? 'success' : 'error'"
               >{{
                 t()(
@@ -274,16 +277,16 @@ export class AdminDatabases {
                     ? 'natsReachable'
                     : 'svcUnavailable'
                 )
-              }}</erp-status-label
+              }}</nabs-status-label
             >
           </dd>
           <dt>JetStream</dt>
           <dd>
-            <erp-status-label
+            <nabs-status-label
               [tone]="readiness(value.jetstreamReadiness).tone"
               >{{
                 t()(readiness(value.jetstreamReadiness).label)
-              }}</erp-status-label
+              }}</nabs-status-label
             >
           </dd>
           @if (value.stream; as stream) {
@@ -304,7 +307,7 @@ export class AdminDatabases {
           </dd>
         </dl>
         @if (value.consumers.length) {
-          <erp-record-list
+          <nabs-record-list
             listId="admin.messaging"
             [caption]="t()('natsTitle')"
             [hideCaption]="true"
@@ -312,17 +315,17 @@ export class AdminDatabases {
             key="name"
           >
             <ng-template
-              [erpCellOf]="value.consumers"
+              [nabsCellOf]="value.consumers"
               [sortValue]="(consumer) => consumer.name"
-              erpCell="natsConsumer"
+              nabsCell="natsConsumer"
               [label]="t()('natsConsumer')"
               let-consumer
               >{{ consumer.name }}</ng-template
             >
             <ng-template
-              [erpCellOf]="value.consumers"
+              [nabsCellOf]="value.consumers"
               [sortValue]="(consumer) => consumer.metrics?.pending"
-              erpCell="natsPending"
+              nabsCell="natsPending"
               [label]="t()('natsPending')"
               let-consumer
               numeric
@@ -334,9 +337,9 @@ export class AdminDatabases {
               }
             </ng-template>
             <ng-template
-              [erpCellOf]="value.consumers"
+              [nabsCellOf]="value.consumers"
               [sortValue]="(consumer) => consumer.metrics?.ackPending"
-              erpCell="natsAckPending"
+              nabsCell="natsAckPending"
               [label]="t()('natsAckPending')"
               let-consumer
               numeric
@@ -348,9 +351,9 @@ export class AdminDatabases {
               }
             </ng-template>
             <ng-template
-              [erpCellOf]="value.consumers"
+              [nabsCellOf]="value.consumers"
               [sortValue]="(consumer) => consumer.metrics?.redelivered"
-              erpCell="natsRedelivered"
+              nabsCell="natsRedelivered"
               [label]="t()('natsRedelivered')"
               let-consumer
               numeric
@@ -361,7 +364,7 @@ export class AdminDatabases {
                 {{ t()('svcUnknown') }}
               }
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
         }
       }
     </section>

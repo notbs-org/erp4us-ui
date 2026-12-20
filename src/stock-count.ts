@@ -71,7 +71,7 @@ const conflictMessages = {
 type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
 
 @Component({
-  selector: 'erp-stock-count',
+  selector: 'nabs-stock-count',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -87,7 +87,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
         <p role="status">{{ t()('stockCountsLoading') }}</p>
       } @else if (result.kind === 'ok') {
         @if (result.value.rows.length) {
-          <erp-record-list
+          <nabs-record-list
             listId="stock-counts"
             [pageOnly]="!!after() || !!result.value.next_after"
             [caption]="t()('stockCountsCaption')"
@@ -95,9 +95,9 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
             key="count_id"
           >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => row.recorded_at"
-              erpCell="stockCountRecordedAt"
+              nabsCell="stockCountRecordedAt"
               [label]="t()('stockCountRecordedAt')"
               let-row
               ><time [attr.datetime]="row.recorded_at">{{
@@ -105,53 +105,53 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               }}</time></ng-template
             >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => binName(row.location_id)"
-              erpCell="stockCountBin"
+              nabsCell="stockCountBin"
               [label]="t()('stockCountBin')"
               let-row
               >{{ binName(row.location_id) }}</ng-template
             >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => row.sku"
-              erpCell="stockCountItem"
+              nabsCell="stockCountItem"
               [label]="t()('stockCountItem')"
               let-row
               ><bdi>{{ row.sku }}</bdi> ·
               {{ row.revision ?? t()('stockNoRevision') }}</ng-template
             >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => +row.expected_physical"
-              erpCell="stockCountExpected"
+              nabsCell="stockCountExpected"
               [label]="t()('stockCountExpected')"
               let-row
               numeric
               >{{ row.expected_physical }}</ng-template
             >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => +row.observed_physical"
-              erpCell="stockCountObserved"
+              nabsCell="stockCountObserved"
               [label]="t()('stockCountObserved')"
               let-row
               numeric
               >{{ row.observed_physical }}</ng-template
             >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => +row.variance"
-              erpCell="stockCountVariance"
+              nabsCell="stockCountVariance"
               [label]="t()('stockCountVariance')"
               let-row
               numeric
               >{{ signed(row.variance) }}</ng-template
             >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => t()(statusLabel[row.status])"
-              erpCell="stockCountStatus"
+              nabsCell="stockCountStatus"
               [label]="t()('stockCountStatus')"
               let-row
               >{{ t()(statusLabel[row.status]) }}
@@ -164,12 +164,12 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                   [disabled]="busy()"
                   (click)="startAdjustment(row)"
                 >
-                  <erp-action-icon action="edit" />
+                  <nabs-action-icon action="edit" />
                   {{ t()('stockCountAdjust') }}
                 </button>
               }
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
         } @else {
           <p>{{ t()('stockCountsEmpty') }}</p>
         }
@@ -181,7 +181,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="readPage(null)"
             >
-              <erp-action-icon action="back" />
+              <nabs-action-icon action="back" />
               {{ t()('stockCountsFirst') }}
             </button>
           }
@@ -192,7 +192,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="readPage(next)"
             >
-              <erp-action-icon action="next" />
+              <nabs-action-icon action="next" />
               {{ t()('stockCountsNext') }}
             </button>
           }
@@ -202,12 +202,12 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
             [disabled]="busy()"
             (click)="readPage(after())"
           >
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('warehouseRefresh') }}
           </button>
         </div>
       } @else {
-        <erp-feedback tone="error" [message]="t()(readErrors[result.kind])" />
+        <nabs-feedback tone="error" [message]="t()(readErrors[result.kind])" />
       }
     }
 
@@ -245,7 +245,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
           </dl>
           <div class="warehouse-toolbar">
             <button type="button" (click)="closeAdjustment()">
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('close') }}
             </button>
           </div>
@@ -270,7 +270,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="postAdjustment()"
             >
-              <erp-action-icon action="confirm" />
+              <nabs-action-icon action="confirm" />
               {{
                 t()(
                   adjust.body
@@ -284,7 +284,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="closeAdjustment()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           </div>
@@ -326,12 +326,12 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 [disabled]="busy() || !!adjusting()"
                 (click)="startAdjustment(recorded)"
               >
-                <erp-action-icon action="edit" />
+                <nabs-action-icon action="edit" />
                 {{ t()('stockCountAdjust') }}
               </button>
             }
             <button type="button" [disabled]="busy()" (click)="newCount()">
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('stockCountStart') }}
             </button>
           </div>
@@ -364,11 +364,11 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 [disabled]="busy()"
                 (click)="recordCount()"
               >
-                <erp-action-icon action="save" />
+                <nabs-action-icon action="save" />
                 {{ t()(uncertain() ? 'stockCountRetry' : 'stockCountRecord') }}
               </button>
               <button type="button" [disabled]="busy()" (click)="editCount()">
-                <erp-action-icon action="cancel" />
+                <nabs-action-icon action="cancel" />
                 {{ t()('cancel') }}
               </button>
             </div>
@@ -407,7 +407,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 [placeholder]="t()('stockNoRevision')"
             /></label>
             <button type="submit" [disabled]="busy()">
-              <erp-action-icon action="open" />
+              <nabs-action-icon action="open" />
               {{ t()('stockCountReadExpected') }}
             </button>
           </form>
@@ -454,7 +454,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                   }}</small>
                 </label>
                 <button type="submit" class="primary" [disabled]="busy()">
-                  <erp-action-icon action="review" />
+                  <nabs-action-icon action="review" />
                   {{ t()('stockCountReview') }}
                 </button>
               </form>
@@ -466,7 +466,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
       </details>
     }
     @if (notice(); as shown) {
-      <erp-feedback [tone]="shown.tone" [message]="t()(shown.message)" />
+      <nabs-feedback [tone]="shown.tone" [message]="t()(shown.message)" />
     }
   `,
   styleUrl: './warehouse-workspace.css',

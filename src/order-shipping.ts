@@ -87,7 +87,7 @@ const maxSerials = 200;
 // shipment, and an explicit shipment from Inventory's reserved stock. The page
 // ships only on the actor's confirmation and never computes a figure itself.
 @Component({
-  selector: 'erp-order-shipping',
+  selector: 'nabs-order-shipping',
   imports: [
     ActionIcon,
     HlmInputImports,
@@ -111,7 +111,7 @@ const maxSerials = 200;
         [disabled]="noteBusy() === shipment.id"
         (click)="openNote(shipment)"
       >
-        <erp-action-icon action="file" />
+        <nabs-action-icon action="file" />
         {{ t()('orderShippingOpenNote').replace('{note}', shipment.note) }}
       </button>
     </ng-template>
@@ -122,15 +122,15 @@ const maxSerials = 200;
       <h2 class="mt-0 mb-3 text-base font-semibold" id="order-shipping">
         {{ t()('orderShipping') }}
         @if (order().fulfillment; as fulfillment) {
-          <erp-status-label
+          <nabs-status-label
             [tone]="tone(fulfillment.status)"
             [icon]="shippingStatus[fulfillment.status].icon"
-            >{{ t()(statusLabel(fulfillment.status)) }}</erp-status-label
+            >{{ t()(statusLabel(fulfillment.status)) }}</nabs-status-label
           >
         }
       </h2>
       @if (order().fulfillment; as fulfillment) {
-        <erp-record-list
+        <nabs-record-list
           [caption]="t()('orderShipping')"
           [hideCaption]="true"
           [columns]="lineColumns()"
@@ -198,7 +198,7 @@ const maxSerials = 200;
                 @let mail = noteMail().get(shipment.id);
                 @if (mail) {
                   <!-- The delivery note goes to the customer's contact. -->
-                  <erp-record-mail
+                  <nabs-record-mail
                     [record]="mail.record"
                     [number]="shipment.note"
                     [partnerId]="mail.customer"
@@ -218,7 +218,7 @@ const maxSerials = 200;
                       [ngTemplateOutlet]="openNoteButton"
                       [ngTemplateOutletContext]="{ $implicit: shipment }"
                     />
-                  </erp-record-mail>
+                  </nabs-record-mail>
                 } @else {
                   <ng-container
                     [ngTemplateOutlet]="openNoteButton"
@@ -229,7 +229,7 @@ const maxSerials = 200;
             }
           </ul>
           @if (historyMessage(); as message) {
-            <erp-feedback
+            <nabs-feedback
               [tone]="message === 'busy' ? 'neutral' : 'error'"
               [message]="t()(message)"
             />
@@ -242,7 +242,7 @@ const maxSerials = 200;
                 type="button"
                 (click)="retryHistory.emit()"
               >
-                <erp-action-icon action="retry" />
+                <nabs-action-icon action="retry" />
                 {{ t()('orderShippingRetry') }}
               </button>
             }
@@ -253,7 +253,7 @@ const maxSerials = 200;
       } @else {
         <p>{{ t()('orderShippingNoFulfillment') }}</p>
       }
-      <erp-feedback
+      <nabs-feedback
         [tone]="noteMessage() === 'busy' ? 'neutral' : 'error'"
         [message]="noteMessage() ? t()(noteMessage()!) : ''"
       />
@@ -268,13 +268,13 @@ const maxSerials = 200;
             aria-controls="order-shipping-panel"
             (click)="toggle()"
           >
-            <erp-action-icon action="dispatch" />
+            <nabs-action-icon action="dispatch" />
             {{ t()('orderShippingStart') }}
           </button>
         </div>
       }
       @if (recorded(); as shipment) {
-        <erp-feedback
+        <nabs-feedback
           tone="success"
           [message]="
             t()('orderShippingRecorded').replace('{note}', shipment.note)
@@ -304,14 +304,18 @@ const maxSerials = 200;
           <p>{{ t()('orderShippingPanelIntro') }}</p>
           @if (shippable(); as current) {
             @if (anyReady()) {
-              <erp-record-list
+              <nabs-record-list
                 [caption]="t()('orderShippingPanel')"
                 [hideCaption]="true"
                 [columns]="shipColumns()"
                 [rows]="current.lines"
                 [key]="lineKey"
               >
-                <ng-template [erpCellOf]="current.lines" erpCell="now" let-line>
+                <ng-template
+                  [nabsCellOf]="current.lines"
+                  nabsCell="now"
+                  let-line
+                >
                   <input
                     hlmInput
                     inputmode="numeric"
@@ -327,8 +331,8 @@ const maxSerials = 200;
                   />
                 </ng-template>
                 <ng-template
-                  [erpCellOf]="current.lines"
-                  erpCell="shelf"
+                  [nabsCellOf]="current.lines"
+                  nabsCell="shelf"
                   let-line
                 >
                   @let index = current.lines.indexOf(line);
@@ -359,7 +363,7 @@ const maxSerials = 200;
                     </hlm-native-select>
                   }
                 </ng-template>
-              </erp-record-list>
+              </nabs-record-list>
               @for (line of current.lines; track line.lineId; let i = $index) {
                 @if (line.serialNumbered && serials.at(i).length) {
                   <fieldset class="serials">
@@ -403,7 +407,7 @@ const maxSerials = 200;
                   [disabled]="busy()"
                   (click)="ship()"
                 >
-                  <erp-action-icon action="dispatch" />
+                  <nabs-action-icon action="dispatch" />
                   {{
                     t()('orderShippingConfirm').replace(
                       '{count}',
@@ -418,7 +422,7 @@ const maxSerials = 200;
                   [disabled]="busy()"
                   (click)="toggle()"
                 >
-                  <erp-action-icon action="cancel" />
+                  <nabs-action-icon action="cancel" />
                   {{ t()('orderShippingCancel') }}
                 </button>
               </div>
@@ -427,7 +431,7 @@ const maxSerials = 200;
             }
           }
           @if (panelMessage() === 'busy' && !shippable()) {
-            <erp-record-list
+            <nabs-record-list
               [caption]="t()('orderShippingPanel')"
               [hideCaption]="true"
               [columns]="shipColumns()"
@@ -435,7 +439,7 @@ const maxSerials = 200;
               [key]="lineKey"
             />
           } @else {
-            <erp-feedback
+            <nabs-feedback
               [tone]="
                 panelMessage() === 'busy' ||
                 panelMessage() === 'orderShippingSending'
@@ -452,7 +456,7 @@ const maxSerials = 200;
           }
           @if (readFailed()) {
             <button hlmBtn variant="outline" type="button" (click)="load()">
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('orderShippingRetry') }}
             </button>
           }

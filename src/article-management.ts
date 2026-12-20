@@ -45,7 +45,7 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
 };
 
 @Component({
-  selector: 'erp-article-management',
+  selector: 'nabs-article-management',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -69,7 +69,7 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
               <dl class="entity-details">
                 <dt>{{ t()('pimLifecycle') }}</dt>
                 <dd>
-                  <erp-status-label
+                  <nabs-status-label
                     [tone]="
                       facts.documentUse === 'denied'
                         ? 'error'
@@ -79,7 +79,7 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                     "
                   >
                     {{ t()(lifecycleLabels[facts.lifecycle]) }}
-                  </erp-status-label>
+                  </nabs-status-label>
                   @if (facts.reason) {
                     <small
                       ><bdi>{{ facts.reason }}</bdi></small
@@ -105,7 +105,7 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                 <dd>{{ t()(useLabels[facts.documentUse]) }}</dd>
               </dl>
               @if (editor.draft(); as draft) {
-                <erp-article-pim-review
+                <nabs-article-pim-review
                   [label]="draft.label"
                   [details]="draft.details"
                   (confirm)="save(heading)"
@@ -178,16 +178,16 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                     ></textarea>
                     <div class="actions">
                       <button type="submit">
-                        <erp-action-icon action="review" />
+                        <nabs-action-icon action="review" />
                         {{ t()('pimReview') }}
                       </button>
                       <button type="button" (click)="cancelEdit(heading)">
-                        <erp-action-icon action="cancel" />
+                        <nabs-action-icon action="cancel" />
                         {{ t()('cancel') }}
                       </button>
                     </div>
                     @if (invalid()) {
-                      <erp-feedback
+                      <nabs-feedback
                         tone="error"
                         [message]="t()('pimInvalid')"
                       />
@@ -197,13 +197,13 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                   <div class="actions">
                     @if (canLifecycle() && facts.lifecycle !== 'obsolete') {
                       <button type="button" (click)="edit('lifecycle')">
-                        <erp-action-icon action="edit" />
+                        <nabs-action-icon action="edit" />
                         {{ t()('pimEditLifecycle') }}
                       </button>
                     }
                     @if (canPolicy()) {
                       <button type="button" (click)="edit('policy')">
-                        <erp-action-icon action="edit" />
+                        <nabs-action-icon action="edit" />
                         {{ t()('pimEditPolicy') }}
                       </button>
                     }
@@ -211,25 +211,25 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                 }
               }
             } @else {
-              <erp-feedback [message]="t()(policyMessage())" />
+              <nabs-feedback [message]="t()(policyMessage())" />
               @if (policyMessage() === 'pimRevisionChanged') {
                 <button type="button" (click)="reloadArticle.emit()">
-                  <erp-action-icon action="retry" />
+                  <nabs-action-icon action="retry" />
                   {{ t()('retryArticle') }}
                 </button>
               } @else if (policyMessage() === 'pimPolicyUnavailable') {
                 <button type="button" (click)="editor.refresh()">
-                  <erp-action-icon action="retry" />
+                  <nabs-action-icon action="retry" />
                   {{ t()('retryArticle') }}
                 </button>
               }
             }
             @if (editor.outcome(); as message) {
-              <erp-feedback [message]="t()(message)" />
+              <nabs-feedback [message]="t()(message)" />
             }
           </section>
-          <erp-article-gallery [article]="article()" />
-          <erp-article-substitutions [article]="article()" />
+          <nabs-article-gallery [article]="article()" />
+          <nabs-article-substitutions [article]="article()" />
         </div>
       }
     </details>
@@ -250,11 +250,11 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
       gap: var(--content-gap);
       margin-block-start: var(--section-gap);
     }
-    .pim-facts > :is(section, erp-article-gallery) {
+    .pim-facts > :is(section, nabs-article-gallery) {
       flex: 1 1 19rem;
       min-inline-size: 0;
     }
-    .pim-facts > erp-article-substitutions {
+    .pim-facts > nabs-article-substitutions {
       flex: 0 0 100%;
       min-inline-size: 0;
     }

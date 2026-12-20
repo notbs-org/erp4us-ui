@@ -94,32 +94,32 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     TaskNavigator,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="reference()"
       [crumbs]="crumbs()"
       [subtitle]="quotation()?.offer?.customer?.name"
       [description]="t()('quotationDetailIntro')"
     />
-    <erp-process-strip
+    <nabs-process-strip
       [label]="t()('quotationNavigation')"
       [stages]="stages()"
       current="quotation"
     />
     @if (message(); as status) {
-      <erp-feedback [message]="t()(status)" />
+      <nabs-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
         <p>{{ label }}</p>
       }
       @if (status === 'quotationUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retryRead()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('quotationRetry') }}
         </button>
       }
     }
     @if (quotation(); as saved) {
-      <erp-record-layout>
-        <erp-task-navigator
+      <nabs-record-layout>
+        <nabs-task-navigator
           aside
           id="quotation-tasks"
           [label]="t()('recordTasks')"
@@ -155,7 +155,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 <p class="my-1">{{ t()('quotationIssueNote') }}</p>
                 <div class="flex flex-wrap gap-2">
                   <button hlmBtn type="submit" [disabled]="busy()">
-                    <erp-action-icon action="confirm" />
+                    <nabs-action-icon action="confirm" />
                     {{ t()('quotationIssueConfirm') }}
                   </button>
                   <button
@@ -165,7 +165,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                     (click)="pending.set(null)"
                     [disabled]="busy()"
                   >
-                    <erp-action-icon action="cancel" />
+                    <nabs-action-icon action="cancel" />
                     {{ t()('cancel') }}
                   </button>
                 </div>
@@ -180,7 +180,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="decide(saved, 'accept')"
                   [disabled]="busy()"
                 >
-                  <erp-action-icon action="confirm" />
+                  <nabs-action-icon action="confirm" />
                   {{ t()('quotationAcceptConfirm') }}
                 </button>
                 <button
@@ -190,7 +190,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="pending.set(null)"
                   [disabled]="busy()"
                 >
-                  <erp-action-icon action="cancel" />
+                  <nabs-action-icon action="cancel" />
                   {{ t()('cancel') }}
                 </button>
               </div>
@@ -204,7 +204,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="decide(saved, 'decline')"
                   [disabled]="busy()"
                 >
-                  <erp-action-icon action="stop" />
+                  <nabs-action-icon action="stop" />
                   {{ t()('quotationDeclineConfirm') }}
                 </button>
                 <button
@@ -214,7 +214,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="pending.set(null)"
                   [disabled]="busy()"
                 >
-                  <erp-action-icon action="cancel" />
+                  <nabs-action-icon action="cancel" />
                   {{ t()('cancel') }}
                 </button>
               </div>
@@ -246,7 +246,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="convert(saved)"
                   [disabled]="busy()"
                 >
-                  <erp-action-icon action="confirm" />
+                  <nabs-action-icon action="confirm" />
                   {{ t()('quotationConvertConfirm') }}
                 </button>
                 <button
@@ -256,13 +256,13 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="pending.set(null)"
                   [disabled]="busy()"
                 >
-                  <erp-action-icon action="cancel" />
+                  <nabs-action-icon action="cancel" />
                   {{ t()('cancel') }}
                 </button>
               </div>
             }
           }
-        </erp-task-navigator>
+        </nabs-task-navigator>
         <section
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
           id="quotation-offer"
@@ -273,10 +273,10 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             class="mt-0 mb-3 text-base font-semibold flex items-center gap-2"
           >
             {{ t()('salesOrderStatus') }}:
-            <erp-status-label
+            <nabs-status-label
               [tone]="quotations[saved.status].tone"
               [icon]="quotations[saved.status].icon"
-              >{{ t()(quotations[saved.status].label) }}</erp-status-label
+              >{{ t()(quotations[saved.status].label) }}</nabs-status-label
             >
           </h2>
           <dl
@@ -332,7 +332,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             </p>
           }
           @if (saved.issuance) {
-            <erp-record-mail
+            <nabs-record-mail
               class="mt-3 block"
               [record]="{ kind: 'sales-quotation', id: saved.id }"
               [number]="saved.issuance.number"
@@ -346,11 +346,11 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 (click)="openPdf(saved)"
                 [disabled]="pdfBusy()"
               >
-                <erp-action-icon action="file" />
+                <nabs-action-icon action="file" />
                 {{ t()('quotationOpenPdf') }}
               </button>
-            </erp-record-mail>
-            <erp-feedback
+            </nabs-record-mail>
+            <nabs-feedback
               [tone]="pdfMessage() === 'busy' ? 'neutral' : 'error'"
               [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
             />
@@ -363,7 +363,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           <h2 id="quotation-lines" class="mt-0 mb-3 text-base font-semibold">
             {{ t()('quotationLines') }}
           </h2>
-          <erp-record-list
+          <nabs-record-list
             listId="sales-quotations.lines"
             [caption]="t()('quotationLines')"
             [hideCaption]="true"
@@ -372,8 +372,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             [key]="lineKey"
           >
             <ng-template
-              [erpCellOf]="saved.offer.lines"
-              erpCell="product"
+              [nabsCellOf]="saved.offer.lines"
+              nabsCell="product"
               let-line
             >
               {{ line.name }}
@@ -382,8 +382,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               }}</span>
             </ng-template>
             <ng-template
-              [erpCellOf]="saved.offer.lines"
-              erpCell="price"
+              [nabsCellOf]="saved.offer.lines"
+              nabsCell="price"
               let-line
             >
               {{
@@ -394,13 +394,13 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   saved.offer.currency
                 )
               }}
-              <erp-price-break-note
+              <nabs-price-break-note
                 [from]="line.price_break_from"
                 [unit]="line.unit"
                 [manual]="line.manual_price"
               />
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
           <dl
             class="mt-3 mb-0 ml-auto grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-end"
           >
@@ -433,12 +433,12 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 [attr.aria-expanded]="deliveryOpen()"
                 (click)="deliveryOpen.set(!deliveryOpen())"
               >
-                <erp-action-icon action="search" />
+                <nabs-action-icon action="search" />
                 {{ t()('deliveryAsk') }}
               </button>
             </div>
             @if (deliveryOpen()) {
-              <erp-delivery-date-proposal
+              <nabs-delivery-date-proposal
                 [question]="{ kind: 'lines', lines }"
               />
             }
@@ -446,7 +446,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
         </section>
 
         @if (actionMessage(); as notice) {
-          <erp-feedback
+          <nabs-feedback
             [tone]="notice === 'busy' ? 'neutral' : 'error'"
             [message]="actionNotice()"
           />
@@ -457,14 +457,14 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               type="button"
               (click)="retryRead()"
             >
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('quotationReload') }}
             </button>
           }
         }
 
         @if (editing()) {
-          <erp-quotation-offer-form
+          <nabs-quotation-offer-form
             headingId="quotation-edit"
             [title]="t()('quotationEdit')"
             [submitLabel]="t()('quotationSaveChanges')"
@@ -477,21 +477,21 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           />
         }
 
-        <erp-mail-conversation
+        <nabs-mail-conversation
           id="quotation-mail"
           sectionId="quotation-mail"
           [reference]="{ kind: 'sales-quotation', id: saved.id }"
           [partnerId]="saved.offer.customer.id"
         />
         @if (canReadDocuments()) {
-          <erp-business-documents
+          <nabs-business-documents
             id="quotation-documents"
             kind="sales-quotation"
             [entityId]="saved.id"
             [scope]="documentScope()"
           />
         }
-      </erp-record-layout>
+      </nabs-record-layout>
     }
   `,
 })

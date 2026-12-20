@@ -11,11 +11,11 @@
   }
   <div #status tabindex="-1">
     @if (message(); as notice) {
-      <erp-feedback tone="error" [message]="t()(notice)" />
+      <nabs-feedback tone="error" [message]="t()(notice)" />
     }
   </div>
   @if (!started()) {
-    <erp-document-drop-zone
+    <nabs-document-drop-zone
       fieldId="document-upload-files"
       [multiple]="!document"
       [hint]="document ? 'documentsDropVersionHint' : 'documentsDropHint'"
@@ -41,7 +41,7 @@
               >
             </div>
             @if (item.unsupported; as reason) {
-              <erp-feedback tone="error" [message]="t()(reason)" />
+              <nabs-feedback tone="error" [message]="t()(reason)" />
             } @else if (!document && state.kind === 'ready') {
               <label [for]="'upload-title-' + item.key">{{
                 t()('documentsTitle')
@@ -66,9 +66,9 @@
               } @else {
                 <progress [attr.aria-label]="t()(state.message)"></progress>
               }
-              <erp-feedback [message]="t()(state.message)" />
+              <nabs-feedback [message]="t()(state.message)" />
             } @else if (state.kind === 'done') {
-              <erp-feedback
+              <nabs-feedback
                 tone="success"
                 [message]="
                   t()('documentsPublished') +
@@ -80,7 +80,7 @@
                 "
               />
             } @else if (state.kind !== 'ready') {
-              <erp-feedback
+              <nabs-feedback
                 [tone]="state.kind === 'stopped' ? 'error' : 'neutral'"
                 [message]="t()(state.message)"
               />
@@ -102,7 +102,7 @@
                       class="primary"
                       (click)="run(item.task.retryStage())"
                     >
-                      <erp-action-icon action="retry" />
+                      <nabs-action-icon action="retry" />
                       {{ t()('documentsRetryStage') }}
                     </button>
                   }
@@ -112,7 +112,7 @@
                       class="primary"
                       (click)="run(item.task.resume())"
                     >
-                      <erp-action-icon action="next" />
+                      <nabs-action-icon action="next" />
                       {{ t()('documentsResume') }}
                     </button>
                   }
@@ -122,7 +122,7 @@
                       class="primary"
                       (click)="run(item.task.check())"
                     >
-                      <erp-action-icon action="review" />
+                      <nabs-action-icon action="review" />
                       {{ t()('documentsCheck') }}
                     </button>
                   }
@@ -132,7 +132,7 @@
                       class="primary"
                       (click)="run(item.task.publishStored())"
                     >
-                      <erp-action-icon action="publish" />
+                      <nabs-action-icon action="publish" />
                       {{ t()('documentsPublish') }}
                     </button>
                   }
@@ -148,7 +148,7 @@
                     t()('documentsRemoveFile') + ' · ' + item.task.file.name
                   "
                 >
-                  <erp-action-icon action="delete" />
+                  <nabs-action-icon action="delete" />
                   {{ t()('documentsRemoveFile') }}
                 </button>
               </div>
@@ -202,7 +202,7 @@
     <div class="actions">
       @if (!started()) {
         <button type="submit" class="primary" [disabled]="!uploadable()">
-          <erp-action-icon action="upload" />
+          <nabs-action-icon action="upload" />
           {{
             t()(
               document
@@ -215,7 +215,7 @@
         </button>
       }
       <button type="button" [disabled]="busy()" (click)="finish()">
-        <erp-action-icon action="cancel" />
+        <nabs-action-icon action="cancel" />
         {{
           t()(
             !started()

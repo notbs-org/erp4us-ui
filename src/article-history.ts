@@ -84,22 +84,22 @@ function entry(value: unknown): HistoryEntry | null {
 
 // Lifecycle and policy changes of one Article, newest first, from Master Data.
 @Component({
-  selector: 'erp-article-history',
+  selector: 'nabs-article-history',
   imports: [ActionIcon, Feedback, RecordList, RecordCell],
   template: `
     <section class="card" aria-labelledby="article-history-title">
       <h2 id="article-history-title">{{ t()('articleHistory') }}</h2>
       <p class="muted">{{ t()('articleHistoryIntro') }}</p>
       @if (state() === 'loading') {
-        <erp-feedback [message]="t()('busy')" />
+        <nabs-feedback [message]="t()('busy')" />
       } @else if (state() === 'denied') {
-        <erp-feedback [message]="t()('svcNotPermittedRead')" />
+        <nabs-feedback [message]="t()('svcNotPermittedRead')" />
       } @else if (state() === 'unavailable') {
-        <erp-feedback tone="error" [message]="t()('svcReadUnavailable')" />
+        <nabs-feedback tone="error" [message]="t()('svcReadUnavailable')" />
       } @else if (!entries().length) {
         <p>{{ t()('articleHistoryEmpty') }}</p>
       } @else {
-        <erp-record-list
+        <nabs-record-list
           listId="article-history"
           [pageOnly]="next() !== null"
           [caption]="t()('articleHistory')"
@@ -108,9 +108,9 @@ function entry(value: unknown): HistoryEntry | null {
           key="revision"
         >
           <ng-template
-            [erpCellOf]="entries()"
+            [nabsCellOf]="entries()"
             [sortValue]="(item) => item.at"
-            erpCell="articleHistoryWhen"
+            nabsCell="articleHistoryWhen"
             [label]="t()('articleHistoryWhen')"
             let-item
             ><time [attr.datetime]="item.at">{{
@@ -118,18 +118,18 @@ function entry(value: unknown): HistoryEntry | null {
             }}</time></ng-template
           >
           <ng-template
-            [erpCellOf]="entries()"
+            [nabsCellOf]="entries()"
             [sortValue]="(item) => item.revision"
-            erpCell="revision"
+            nabsCell="revision"
             [label]="t()('revision')"
             let-item
             numeric
             >{{ item.revision }}</ng-template
           >
           <ng-template
-            [erpCellOf]="entries()"
+            [nabsCellOf]="entries()"
             [sortValue]="(item) => changes(item).join(' ')"
-            erpCell="articleHistoryChange"
+            nabsCell="articleHistoryChange"
             [label]="t()('articleHistoryChange')"
             let-item
           >
@@ -138,19 +138,19 @@ function entry(value: unknown): HistoryEntry | null {
             }
           </ng-template>
           <ng-template
-            [erpCellOf]="entries()"
+            [nabsCellOf]="entries()"
             [sortValue]="(item) => item.reason"
-            erpCell="articleHistoryReason"
+            nabsCell="articleHistoryReason"
             [label]="t()('articleHistoryReason')"
             let-item
             ><span [class.muted]="!item.reason">{{
               item.reason ?? '—'
             }}</span></ng-template
           >
-        </erp-record-list>
+        </nabs-record-list>
         @if (next() !== null) {
           <button type="button" (click)="more()">
-            <erp-action-icon action="history" />
+            <nabs-action-icon action="history" />
             {{ t()('articleHistoryMore') }}
           </button>
         }

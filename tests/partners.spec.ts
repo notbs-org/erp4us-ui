@@ -352,7 +352,7 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
     page.getByRole('combobox', { name: /^Spaltensortierung:/ }),
   ).toBeFocused();
   await page.keyboard.press('Tab');
-  const scrollport = page.locator('erp-table-scroll').getByRole('region');
+  const scrollport = page.locator('nabs-table-scroll').getByRole('region');
   if (await scrollport.count()) {
     await expect(scrollport).toBeFocused();
     await page.keyboard.press('Tab');

@@ -1,4 +1,4 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="detail()?.name || t()('bomExplorer')"
   [subtitle]="detail()?.identifier"
   [crumbs]="crumbs()"
@@ -11,29 +11,29 @@
       {{ t()('stockRunRecord') }}
     </a>
   }
-</erp-page-heading>
+</nabs-page-heading>
 @if (notice(); as message) {
-  <erp-feedback [message]="t()(message)" />
+  <nabs-feedback [message]="t()(message)" />
   @if (message === 'bomExplorerSignIn') {
     <a routerLink="/local-access" [queryParams]="access.returnQuery()">{{
       t()('access')
     }}</a>
   } @else if (!access.error() && message !== 'busy') {
     <button type="button" (click)="retry()">
-      <erp-action-icon action="retry" />
+      <nabs-action-icon action="retry" />
       {{ t()('bomReadAgain') }}
     </button>
   }
 }
 @if (!access.error() && detail(); as item) {
-  <erp-bom-process
+  <nabs-bom-process
     [subject]="item"
     [scope]="access.scopeQuery()"
     current="revision"
     [released]="item.status === 'released'"
   />
   <div class="facts">
-    <erp-section [title]="t()('bomRevision') + ' · ' + item.identifier">
+    <nabs-section [title]="t()('bomRevision') + ' · ' + item.identifier">
       <p>{{ t()('bomDesignBasis') }}</p>
       @if (access.canPick()) {
         <p>
@@ -47,7 +47,7 @@
       <dl class="entity-details">
         <dt>{{ t()('bomStatusFilter') }}</dt>
         <dd>
-          <erp-status-label
+          <nabs-status-label
             [tone]="item.status === 'released' ? 'success' : 'neutral'"
             >{{
               t()(
@@ -55,7 +55,7 @@
                   ? 'bomReleasedStatus'
                   : 'bomDraftStatus'
               )
-            }}</erp-status-label
+            }}</nabs-status-label
           >
         </dd>
         <dt>{{ t()('bomVersion') }}</dt>
@@ -95,7 +95,7 @@
         @if (access.canDraft() && access.canPick()) {
           <details>
             <summary>{{ t()('bomCreateDraft') }}</summary>
-            <erp-bom-draft-create
+            <nabs-bom-draft-create
               [connect]="connectEditor"
               [scope]="access.scopeQuery()"
               [source]="item"
@@ -103,8 +103,8 @@
           </details>
         }
       }
-    </erp-section>
-    <erp-section [title]="t()('bomLines')">
+    </nabs-section>
+    <nabs-section [title]="t()('bomLines')">
       @if (!item.lines.length) {
         <p>{{ t()('bomNoLines') }}</p>
       }
@@ -138,9 +138,9 @@
           </li>
         }
       </ul>
-    </erp-section>
+    </nabs-section>
     @if (item.revisions?.length) {
-      <erp-section [title]="t()('bomHistory')">
+      <nabs-section [title]="t()('bomHistory')">
         <ul>
           @for (revision of item.revisions; track revision.identifier) {
             <li>
@@ -164,10 +164,10 @@
             </li>
           }
         </ul>
-      </erp-section>
+      </nabs-section>
     }
     @if (item.status === 'draft' && access.canDraft()) {
-      <erp-bom-draft-editor
+      <nabs-bom-draft-editor
         [draft]="item"
         [connect]="connectEditor"
         [canPick]="access.canPick()"

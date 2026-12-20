@@ -143,7 +143,7 @@ export class WorkspaceTasksFeed {
 /** "Abwesend bis …" for oneself (account menu) or, by an administrator, for
  * a member (user administration). The day is optional. */
 @Component({
-  selector: 'erp-absence-dialog',
+  selector: 'nabs-absence-dialog',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -196,7 +196,10 @@ export class WorkspaceTasksFeed {
             t()('absenceUntilHint')
           }}</small>
         </form>
-        <erp-feedback tone="error" [message]="notice() ? t()(notice()!) : ''" />
+        <nabs-feedback
+          tone="error"
+          [message]="notice() ? t()(notice()!) : ''"
+        />
         <hlm-dialog-footer>
           <button hlmBtn variant="outline" type="button" (click)="ctx.close()">
             {{ t()('absenceCancel') }}
@@ -209,12 +212,12 @@ export class WorkspaceTasksFeed {
               [disabled]="busy()"
               (click)="save(false, ctx)"
             >
-              <erp-action-icon action="undo" />
+              <nabs-action-icon action="undo" />
               {{ t()(person() ? 'absenceBackFor' : 'absenceBack') }}
             </button>
           }
           <button hlmBtn type="submit" form="absence-form" [disabled]="busy()">
-            <erp-action-icon action="absent" />
+            <nabs-action-icon action="absent" />
             {{ t()('absenceSet') }}
           </button>
         </hlm-dialog-footer>
@@ -278,7 +281,7 @@ export class AbsenceDialog {
 
 /** The account menu entry: only where someone else works the same area. */
 @Component({
-  selector: 'erp-absence-entry',
+  selector: 'nabs-absence-entry',
   imports: [ActionIcon, AbsenceDialog, HlmButtonImports],
   template: `
     @let me = feed.me();
@@ -291,11 +294,11 @@ export class AbsenceDialog {
         class="mb-3 w-full justify-start"
         (click)="opened.emit(); dialog.open(me)"
       >
-        <erp-action-icon action="absent" />
+        <nabs-action-icon action="absent" />
         {{ label(me) }}
       </button>
     }
-    <erp-absence-dialog #dialog (saved)="feed.reload()" />
+    <nabs-absence-dialog #dialog (saved)="feed.reload()" />
   `,
 })
 export class AbsenceEntry {
@@ -320,7 +323,7 @@ type Mode = 'mine' | 'unowned' | 'others';
 /** "Meine Aufgaben" on the start page. With one person in an area there is
  * nothing to take over: everything is simply mine. */
 @Component({
-  selector: 'erp-workspace-tasks',
+  selector: 'nabs-workspace-tasks',
   imports: [
     ActionIcon,
     Feedback,
@@ -351,7 +354,7 @@ type Mode = 'mine' | 'unowned' | 'others';
         </h2>
         @if (list) {
           @if (list.me.absent) {
-            <erp-feedback [message]="absentText(list.me)" />
+            <nabs-feedback [message]="absentText(list.me)" />
           }
           @if (list.mine.length) {
             <ng-container
@@ -366,9 +369,9 @@ type Mode = 'mine' | 'unowned' | 'others';
             </p>
           }
         } @else if (feed.loading()) {
-          <erp-feedback [message]="t()('busy')" />
+          <nabs-feedback [message]="t()('busy')" />
         } @else if (feed.read()?.kind === 'unavailable') {
-          <erp-feedback tone="error" [message]="t()('tasksFailed')" />
+          <nabs-feedback tone="error" [message]="t()('tasksFailed')" />
           <button
             hlmBtn
             variant="outline"
@@ -377,7 +380,7 @@ type Mode = 'mine' | 'unowned' | 'others';
             class="justify-self-start"
             (click)="feed.reload()"
           >
-            <erp-action-icon action="retry" />{{ t()('tasksRetry') }}
+            <nabs-action-icon action="retry" />{{ t()('tasksRetry') }}
           </button>
         }
       </section>
@@ -439,7 +442,7 @@ type Mode = 'mine' | 'unowned' | 'others';
           {{ t()('tasksIncomplete').replace('{sources}', sources) }}
         </p>
       }
-      <erp-feedback
+      <nabs-feedback
         [tone]="notice() === 'tasksActionFailed' ? 'error' : 'neutral'"
         [message]="notice() ? t()(notice()!) : ''"
       />
@@ -494,7 +497,7 @@ type Mode = 'mine' | 'unowned' | 'others';
                   "
                   (click)="takeOver(task)"
                 >
-                  <erp-action-icon action="takeOver" />
+                  <nabs-action-icon action="takeOver" />
                   {{ t()('tasksTakeOver') }}
                 </button>
               } @else if (mode === 'mine' && task.shared && task.takenOverBy) {
@@ -510,7 +513,7 @@ type Mode = 'mine' | 'unowned' | 'others';
                   [attr.aria-label]="releaseLabel"
                   (click)="release(task)"
                 >
-                  <erp-action-icon action="undo" />
+                  <nabs-action-icon action="undo" />
                 </button>
               }
             </div>
@@ -547,7 +550,7 @@ type Mode = 'mine' | 'unowned' | 'others';
                       [queryParams]="target.queryParams"
                       fragment="sales-order-delivery-date"
                     >
-                      <erp-action-icon action="deliveryDate" />
+                      <nabs-action-icon action="deliveryDate" />
                       {{ t()('orderRiskPropose') }}
                     </a>
                   }
@@ -560,7 +563,7 @@ type Mode = 'mine' | 'unowned' | 'others';
                       [routerLink]="target.route"
                       [queryParams]="target.queryParams"
                     >
-                      <erp-action-icon action="open" />
+                      <nabs-action-icon action="open" />
                       {{ t()('orderRiskOpenPurchase') }}
                     </a>
                   }
@@ -590,12 +593,12 @@ type Mode = 'mine' | 'unowned' | 'others';
       <!-- The record's type; the title says what is wrong with it. -->
       <span hlmItemMedia>
         @if (recordKind(asTask(task).record.kind)) {
-          <erp-record-icon
+          <nabs-record-icon
             [class]="tones[asTask(task).severity]"
             [kind]="asTask(task).record.kind"
           />
         } @else {
-          <erp-action-icon
+          <nabs-action-icon
             [class]="tones[asTask(task).severity]"
             [action]="icon(asTask(task).kind)"
           />

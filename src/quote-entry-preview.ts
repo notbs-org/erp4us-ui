@@ -66,7 +66,7 @@ const emptyQuote: QuoteEntry = {
 };
 
 @Component({
-  selector: 'erp-quote-entry-preview',
+  selector: 'nabs-quote-entry-preview',
   imports: [
     RequiredFields,
     ActionIcon,

@@ -65,7 +65,7 @@ const tabStyles = `
 `;
 
 @Component({
-  selector: 'erp-page-tabs',
+  selector: 'nabs-page-tabs',
   imports: [RouterLink],
   template: `
     <nav [attr.aria-label]="label()">
@@ -125,7 +125,7 @@ export interface RecordTab {
 
 /** Text tabs for 2–4 views of one record, each on its own route. */
 @Component({
-  selector: 'erp-record-tabs',
+  selector: 'nabs-record-tabs',
   imports: [RouterLink],
   template: `
     <nav [attr.aria-label]="label()">

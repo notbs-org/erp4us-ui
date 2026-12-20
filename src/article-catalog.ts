@@ -83,7 +83,7 @@ const browse: CatalogFilter = { kind: 'browse', skuPrefix: '', name: '' };
 type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 
 @Component({
-  selector: 'erp-article-catalog',
+  selector: 'nabs-article-catalog',
   imports: [
     RequiredFields,
     ActionIcon,

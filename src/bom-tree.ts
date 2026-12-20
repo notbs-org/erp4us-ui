@@ -69,7 +69,7 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
 // a drawing mark. Keyboard use follows a file tree: arrows move and open,
 // Home and End jump, Enter opens the article.
 @Component({
-  selector: 'erp-bom-tree',
+  selector: 'nabs-bom-tree',
   imports: [
     ActionIcon,
     RouterLink,
@@ -82,11 +82,11 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
   template: `
     <div class="tools">
       <button type="button" (click)="expandAll()">
-        <erp-action-icon action="expand" />
+        <nabs-action-icon action="expand" />
         {{ t()('bomTreeExpandAll') }}
       </button>
       <button type="button" (click)="collapseAll()">
-        <erp-action-icon action="collapse" />
+        <nabs-action-icon action="collapse" />
         {{ t()('bomTreeCollapseAll') }}
       </button>
     </div>
@@ -199,9 +199,9 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
           <span class="cell unit">{{ node.unit }}</span>
           <span class="cell">
             @if (node.kind === 'component' && fact?.status; as status) {
-              <erp-status-label [tone]="tone[status]">{{
+              <nabs-status-label [tone]="tone[status]">{{
                 t()(labels[status])
-              }}</erp-status-label>
+              }}</nabs-status-label>
             }
           </span>
           <span class="cell drawing">

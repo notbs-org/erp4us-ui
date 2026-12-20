@@ -1,9 +1,9 @@
-<erp-section [title]="t()('bomDraftStatus') + ' · ' + draft().identifier">
+<nabs-section [title]="t()('bomDraftStatus') + ' · ' + draft().identifier">
   @if (busy()) {
-    <erp-feedback [message]="t()('busy')" />
+    <nabs-feedback [message]="t()('busy')" />
   }
   @if (notice(); as message) {
-    <erp-feedback [message]="t()(message)" />
+    <nabs-feedback [message]="t()(message)" />
   }
   @if (issueCode(); as code) {
     <p>
@@ -30,7 +30,7 @@
   }
   @if (needsRead()) {
     <button type="button" (click)="readCurrent.emit()">
-      <erp-action-icon action="retry" />
+      <nabs-action-icon action="retry" />
       {{ t()('bomReadAgain') }}
     </button>
   }
@@ -41,7 +41,7 @@
         [disabled]="busy() || needsRead()"
         (click)="validate()"
       >
-        <erp-action-icon action="review" />
+        <nabs-action-icon action="review" />
         {{ t()('bomValidateDraft') }}
       </button>
     }
@@ -51,7 +51,7 @@
         [disabled]="busy() || needsRead()"
         (click)="review.set({ kind: 'release' })"
       >
-        <erp-action-icon action="review" />
+        <nabs-action-icon action="review" />
         {{ t()('bomReviewRelease') }}
       </button>
     }
@@ -60,7 +60,7 @@
       [disabled]="busy() || needsRead()"
       (click)="review.set({ kind: 'discard' })"
     >
-      <erp-action-icon action="undo" />
+      <nabs-action-icon action="undo" />
       {{ t()('bomReviewDiscard') }}
     </button>
   </div>
@@ -85,18 +85,18 @@
           (click)="change(decision)"
           [disabled]="busy() || needsRead()"
         >
-          <erp-action-icon action="confirm" />
+          <nabs-action-icon action="confirm" />
           {{ t()(decision.kind === 'release' ? 'bomRelease' : 'bomDiscard') }}
         </button>
         <button type="button" (click)="review.set(null)">
-          <erp-action-icon action="cancel" />
+          <nabs-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
       </div>
     </div>
   }
-</erp-section>
-<erp-section [title]="t()('bomSaveProperties')">
+</nabs-section>
+<nabs-section [title]="t()('bomSaveProperties')">
   <form class="form-width" (submit)="$event.preventDefault(); saveProperties()">
     <label for="draft-valid-from">{{ t()('bomValidFrom') }}</label>
     <input id="draft-valid-from" type="date" [formControl]="from" />
@@ -106,13 +106,13 @@
     <textarea id="draft-note" [formControl]="note"></textarea>
     <div class="actions">
       <button type="submit" [disabled]="busy() || needsRead()">
-        <erp-action-icon action="save" />
+        <nabs-action-icon action="save" />
         {{ t()('bomSaveProperties') }}
       </button>
     </div>
   </form>
-</erp-section>
-<erp-section [title]="t()('bomSaveLine')">
+</nabs-section>
+<nabs-section [title]="t()('bomSaveLine')">
   @if (draft().lines.length) {
     <ul>
       @for (line of draft().lines; track line.position) {
@@ -125,7 +125,7 @@
                 (click)="edit(line, quantity)"
                 [disabled]="busy() || needsRead()"
               >
-                <erp-action-icon action="edit" /> {{ t()('bomEditLine') }} ·
+                <nabs-action-icon action="edit" /> {{ t()('bomEditLine') }} ·
                 {{ line.sku }}
               </button>
             }
@@ -134,7 +134,7 @@
               (click)="change({ kind: 'remove', sku: line.sku })"
               [disabled]="busy() || needsRead()"
             >
-              <erp-action-icon action="remove" /> {{ t()('bomRemoveLine') }} ·
+              <nabs-action-icon action="remove" /> {{ t()('bomRemoveLine') }} ·
               {{ line.sku }}
             </button>
           </div>
@@ -143,7 +143,7 @@
     </ul>
   }
   @if (canPick()) {
-    <erp-bom-article-picker
+    <nabs-bom-article-picker
       fieldId="draft-component"
       [connect]="connect()"
       [disabled]="busy() || needsRead()"
@@ -175,9 +175,9 @@
         class="primary"
         [disabled]="!component() || busy() || needsRead()"
       >
-        <erp-action-icon action="save" />
+        <nabs-action-icon action="save" />
         {{ t()('bomSaveLine') }}
       </button>
     </div>
   </form>
-</erp-section>
+</nabs-section>

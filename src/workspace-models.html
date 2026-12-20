@@ -1,20 +1,20 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()('adminModels')"
   [description]="t()('aiModelsIntro')"
   [crumbs]="crumbs"
 />
 <div class="model-settings">
   @if (permitted()) {
-    <erp-workspace-model-policy
+    <nabs-workspace-model-policy
       [statusPending]="actionPending()"
       (statusChanged)="refreshAfterPolicy()"
     />
   }
   @let result = status();
   @if (!signedIn()) {
-    <erp-feedback [message]="t()('aiModelsSignIn')" />
+    <nabs-feedback [message]="t()('aiModelsSignIn')" />
   } @else if (!permitted() || result?.kind === 'denied') {
-    <erp-feedback
+    <nabs-feedback
       [message]="
         probe()?.result?.kind === 'denied'
           ? probeMessage()
@@ -22,14 +22,14 @@
       "
     />
   } @else if (!result || result.kind === 'loading') {
-    <erp-feedback [message]="t()('modelStatusLoading')" />
+    <nabs-feedback [message]="t()('modelStatusLoading')" />
   } @else if (result.kind === 'unavailable') {
-    <erp-feedback [message]="t()('modelStatusUnavailable')" />
+    <nabs-feedback [message]="t()('modelStatusUnavailable')" />
   } @else if (result.kind === 'observed') {
     <div class="summary">
       <section class="card">
         <h2>{{ t()('aiModelsConfiguration') }}</h2>
-        <erp-status-label
+        <nabs-status-label
           [tone]="
             result.status.configurationFile === 'restart_required'
               ? 'warning'
@@ -37,7 +37,7 @@
           "
         >
           {{ t()(fileLabels[result.status.configurationFile]) }}
-        </erp-status-label>
+        </nabs-status-label>
         @if (result.status.effective; as effective) {
           <p>
             {{
@@ -56,9 +56,9 @@
           @let budget = effective.budget;
           @if (budget.state === 'known' && budget.warning) {
             <p>
-              <erp-status-label tone="warning">{{
+              <nabs-status-label tone="warning">{{
                 t()('aiModelsBudgetWarning')
-              }}</erp-status-label>
+              }}</nabs-status-label>
             </p>
           }
           <dl class="entity-details">
@@ -113,7 +113,7 @@
                 }
               </div>
               <div>
-                <erp-status-label
+                <nabs-status-label
                   [tone]="profile.usable ? 'success' : 'neutral'"
                 >
                   {{
@@ -125,7 +125,7 @@
                           : 'modelNotConfigured'
                     )
                   }}
-                </erp-status-label>
+                </nabs-status-label>
                 @if (profile.reason; as reason) {
                   <p>{{ t()(profileReasons[reason]) }}</p>
                 }
@@ -139,10 +139,10 @@
                     [attr.aria-disabled]="actionPending() || null"
                     (click)="runConnectionTest(profile.role)"
                   >
-                    <erp-action-icon action="review" />
+                    <nabs-action-icon action="review" />
                     {{ t()('aiModelsProbe') }}
                   </button>
-                  <erp-feedback
+                  <nabs-feedback
                     [message]="
                       probe()?.role === profile.role ? probeMessage() : ''
                     "
@@ -194,7 +194,7 @@
   }
   @if (health.allowed()) {
     @for (context of [diagnostics()]; track context) {
-      <erp-model-capability-status />
+      <nabs-model-capability-status />
     }
   }
 </div>

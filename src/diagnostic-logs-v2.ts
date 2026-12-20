@@ -75,7 +75,7 @@ const failures = {
 } as const satisfies Record<Exclude<LogRead['kind'], 'ok'>, Message>;
 
 @Component({
-  selector: 'erp-diagnostic-logs-v2',
+  selector: 'nabs-diagnostic-logs-v2',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -93,7 +93,7 @@ const failures = {
   ],
   template: `
     <section
-      erpListPanel
+      nabsListPanel
       headingId="logs-v2-title"
       aria-labelledby="logs-v2-title"
       [title]="t()('logsV2')"
@@ -117,14 +117,14 @@ const failures = {
           }
         </hlm-native-select>
         <button hlmBtn type="submit" [disabled]="busy()">
-          <erp-action-icon action="history" />
+          <nabs-action-icon action="history" />
           {{ t()('logsV2Read') }}
         </button>
       </form>
       @if (!catalog().length) {
         <p>{{ t()('logsV2NoServices') }}</p>
       }
-      <erp-feedback [tone]="feedback().tone" [message]="feedback().message" />
+      <nabs-feedback [tone]="feedback().tone" [message]="feedback().message" />
       @if (report(); as current) {
         <p role="status" class="text-muted-foreground">
           {{ serviceName(current.id) }} · {{ t()(states[current.state]) }}
@@ -160,7 +160,7 @@ const failures = {
                       level.set(level() === item.level ? null : item.level)
                     "
                   >
-                    <erp-metric
+                    <nabs-metric
                       [label]="t()(severities[item.level])"
                       [tone]="tones[item.level]"
                       [value]="item.count"
@@ -170,13 +170,13 @@ const failures = {
                 }
               </div>
             </div>
-            <erp-filter-bar
+            <nabs-filter-bar
               [chipsOnly]="true"
               [active]="chips()"
               (removed)="level.set(null)"
               (cleared)="level.set(null)"
             />
-            <erp-record-list
+            <nabs-record-list
               listId="admin.logs"
               [pageOnly]="true"
               [hideCaption]="true"
@@ -184,9 +184,9 @@ const failures = {
               [rows]="rows()"
             >
               <ng-template
-                [erpCellOf]="rows()"
+                [nabsCellOf]="rows()"
                 [sortValue]="(row) => row.observedAt"
-                erpCell="logsV2Time"
+                nabsCell="logsV2Time"
                 [label]="t()('logsV2Time')"
                 let-row
                 ><time [attr.datetime]="row.time.iso">{{
@@ -194,47 +194,47 @@ const failures = {
                 }}</time></ng-template
               >
               <ng-template
-                [erpCellOf]="rows()"
+                [nabsCellOf]="rows()"
                 [sortValue]="(row) => row.replica"
-                erpCell="logsV2Replica"
+                nabsCell="logsV2Replica"
                 [label]="t()('logsV2Replica')"
                 let-row
                 >{{ row.replica }}</ng-template
               >
               <ng-template
-                [erpCellOf]="rows()"
+                [nabsCellOf]="rows()"
                 [sortValue]="(row) => levels.indexOf(row.severity)"
-                erpCell="logsV2Severity"
+                nabsCell="logsV2Severity"
                 [label]="t()('logsV2Severity')"
                 let-row
-                ><erp-status-label
+                ><nabs-status-label
                   [tone]="
                     row.severity === 'error' || row.severity === 'warning'
                       ? row.severity
                       : 'neutral'
                   "
-                  >{{ t()(severities[row.severity]) }}</erp-status-label
+                  >{{ t()(severities[row.severity]) }}</nabs-status-label
                 ></ng-template
               >
               <ng-template
-                [erpCellOf]="rows()"
+                [nabsCellOf]="rows()"
                 [sortValue]="(row) => row.code"
-                erpCell="logsV2Code"
+                nabsCell="logsV2Code"
                 [label]="t()('logsV2Code')"
                 let-row
                 ><span class="technical">{{ row.code }}</span></ng-template
               >
               <ng-template
-                [erpCellOf]="rows()"
+                [nabsCellOf]="rows()"
                 [sortValue]="(row) => row.correlationId"
-                erpCell="logsV2Correlation"
+                nabsCell="logsV2Correlation"
                 [label]="t()('logsV2Correlation')"
                 let-row
                 ><span class="technical">{{
                   row.correlationId ?? ''
                 }}</span></ng-template
               >
-            </erp-record-list>
+            </nabs-record-list>
           } @else {
             <p>{{ t()('logsV2Empty') }}</p>
           }
@@ -255,7 +255,7 @@ const failures = {
                 [disabled]="busy()"
                 (click)="load(current.id, before)"
               >
-                <erp-action-icon action="back" />
+                <nabs-action-icon action="back" />
                 {{ t()('logsV2Earlier') }}
               </button>
             }
@@ -266,7 +266,7 @@ const failures = {
               [disabled]="busy()"
               (click)="load(current.id, page.after)"
             >
-              <erp-action-icon action="next" />
+              <nabs-action-icon action="next" />
               {{ t()('logsV2Newer') }}
             </button>
           </div>
@@ -279,7 +279,7 @@ const failures = {
             [disabled]="busy()"
             (click)="load(current.id, null)"
           >
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('logsV2Refresh') }}
           </button>
         }

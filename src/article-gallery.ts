@@ -28,7 +28,7 @@ import { Preferences } from './preferences';
 import { Feedback, StatusLabel } from './ui';
 
 @Component({
-  selector: 'erp-article-gallery',
+  selector: 'nabs-article-gallery',
   imports: [
     RequiredFields,
     ActionIcon,

@@ -72,25 +72,28 @@ export const supplierInvoiceViewLabels = {
     SupplierInvoiceUpload,
   ],
   template: `
-    <erp-page-heading [title]="t()('supplierInvoiceList')">
+    <nabs-page-heading [title]="t()('supplierInvoiceList')">
       @if (canRead() && canReceive()) {
-        <erp-supplier-invoice-upload />
+        <nabs-supplier-invoice-upload />
       }
-    </erp-page-heading>
+    </nabs-page-heading>
     @if (!canRead()) {
-      <erp-feedback
+      <nabs-feedback
         [message]="t()(api.freshCredential() ? 'siReadRequired' : 'siSignIn')"
       />
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
-      <erp-mail-new class="mb-(--section-gap) block" step="supplier-invoices" />
+      <nabs-mail-new
+        class="mb-(--section-gap) block"
+        step="supplier-invoices"
+      />
       <section
-        erpListPanel
+        nabsListPanel
         headingId="supplier-invoice-results"
         [showTitle]="false"
         [title]="t()('supplierInvoiceList')"
       >
-        <erp-filter-bar
+        <nabs-filter-bar
           [chipsOnly]="true"
           [facets]="facets()"
           [active]="activeFilters()"
@@ -100,25 +103,25 @@ export const supplierInvoiceViewLabels = {
         />
         @switch (loaded().kind) {
           @case ('loading') {
-            <erp-feedback [message]="t()('busy')" />
+            <nabs-feedback [message]="t()('busy')" />
           }
           @case ('denied') {
-            <erp-feedback tone="error" [message]="t()('siReadRequired')" />
+            <nabs-feedback tone="error" [message]="t()('siReadRequired')" />
           }
           @case ('missing') {
-            <erp-feedback tone="error" [message]="t()('siUnavailable')" />
+            <nabs-feedback tone="error" [message]="t()('siUnavailable')" />
           }
           @case ('unavailable') {
-            <erp-feedback tone="error" [message]="t()('siUnavailable')" />
+            <nabs-feedback tone="error" [message]="t()('siUnavailable')" />
             <button hlmBtn variant="outline" type="button" (click)="reload()">
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('siRetry') }}
             </button>
           }
         }
         @if (rows(); as items) {
           @if (items.length) {
-            <erp-record-list
+            <nabs-record-list
               [caption]="t()('supplierInvoiceList')"
               [hideCaption]="true"
               [columns]="columns()"
@@ -126,27 +129,27 @@ export const supplierInvoiceViewLabels = {
               [pageOnly]="!!nextCursor() || pageCount() > 1"
               [key]="invoiceKey"
             >
-              <ng-template [erpCellOf]="items" erpCell="status" let-item>
+              <ng-template [nabsCellOf]="items" nabsCell="status" let-item>
                 <span class="inline-flex flex-wrap gap-1">
                   @let state = invoiceStatus(item.status);
-                  <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
+                  <nabs-status-label [tone]="state.tone" [icon]="state.icon">{{
                     t()(state.label)
-                  }}</erp-status-label>
+                  }}</nabs-status-label>
                   @if (item.overdue) {
-                    <erp-status-label tone="error">{{
+                    <nabs-status-label tone="error">{{
                       t()('siOverdue')
-                    }}</erp-status-label>
+                    }}</nabs-status-label>
                   }
                 </span>
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
           } @else if (!loadingMore()) {
-            <erp-feedback
+            <nabs-feedback
               [message]="t()(filtered() ? 'siNoMatches' : 'siEmpty')"
             />
           }
           @if (nextCursor() || items.length > 10 || page() > 1) {
-            <erp-page-stepper
+            <nabs-page-stepper
               [page]="page()"
               [pageSize]="size()"
               (pageSizeChange)="size.set($event)"
@@ -461,7 +464,7 @@ export class SupplierInvoices {
 }
 
 @Component({
-  selector: 'erp-supplier-invoice-guide',
+  selector: 'nabs-supplier-invoice-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('siGuideIntro') }}</p>

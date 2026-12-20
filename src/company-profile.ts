@@ -141,7 +141,7 @@ const countryCodes: readonly string[] = [
 // with a live first-page preview. Master Data checks and stores it; the
 // form only mirrors its rules so mistakes show before saving.
 @Component({
-  selector: 'erp-company-profile',
+  selector: 'nabs-company-profile',
   host: { class: 'block @container' },
   imports: [
     RequiredFields,
@@ -156,25 +156,25 @@ const countryCodes: readonly string[] = [
     ReactiveFormsModule,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('adminLetterhead')"
       [description]="t()('companyProfileIntro')"
     />
     @let state = loaded();
     @switch (state.kind) {
       @case ('loading') {
-        <erp-feedback [message]="t()('companyProfileLoading')" />
+        <nabs-feedback [message]="t()('companyProfileLoading')" />
       }
       @case ('denied') {
-        <erp-feedback tone="error" [message]="t()('companyProfileDenied')" />
+        <nabs-feedback tone="error" [message]="t()('companyProfileDenied')" />
       }
       @case ('unavailable') {
-        <erp-feedback
+        <nabs-feedback
           tone="error"
           [message]="t()('companyProfileUnavailable')"
         />
         <button hlmBtn variant="outline" type="button" (click)="reload()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('companyProfileRetry') }}
         </button>
       }
@@ -523,7 +523,7 @@ const countryCodes: readonly string[] = [
                         aria-describedby="company-logo-hint"
                         (click)="logoFile.click()"
                       >
-                        <erp-action-icon action="upload" />
+                        <nabs-action-icon action="upload" />
                         {{ t()('companyProfileLogoChoose') }}
                       </button>
                       <input
@@ -542,7 +542,7 @@ const countryCodes: readonly string[] = [
                         type="button"
                         (click)="removeLogo()"
                       >
-                        <erp-action-icon action="remove" />
+                        <nabs-action-icon action="remove" />
                         {{ t()('companyProfileLogoRemove') }}
                       </button>
                     }
@@ -557,7 +557,7 @@ const countryCodes: readonly string[] = [
 
           <div role="status">
             @if (message(); as note) {
-              <erp-feedback
+              <nabs-feedback
                 [tone]="
                   note === 'companyProfileSaved'
                     ? 'success'
@@ -573,7 +573,7 @@ const countryCodes: readonly string[] = [
           @if (canWrite()) {
             <div class="flex flex-wrap gap-2">
               <button hlmBtn type="submit" [disabled]="busy()">
-                <erp-action-icon action="save" />
+                <nabs-action-icon action="save" />
                 {{ t()('companyProfileSave') }}
               </button>
               @if (message() === 'companyProfileConflict') {
@@ -583,7 +583,7 @@ const countryCodes: readonly string[] = [
                   type="button"
                   (click)="reload()"
                 >
-                  <erp-action-icon action="retry" />
+                  <nabs-action-icon action="retry" />
                   {{ t()('companyProfileRetry') }}
                 </button>
               }

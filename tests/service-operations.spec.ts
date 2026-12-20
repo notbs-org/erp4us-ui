@@ -284,7 +284,7 @@ test('a release update shows what changes, runs after confirmation and reports a
   const reason = page.getByLabel('Reason shown to everyone');
   await reason.fill('Restore');
   await reason.press('Enter');
-  await expect(page.locator('erp-system-banner')).toContainText('Restore');
+  await expect(page.locator('nabs-system-banner')).toContainText('Restore');
   await page.getByRole('button', { name: 'End maintenance' }).click();
   await expect(reason).toHaveValue('');
   expect(posts.slice(2)).toEqual([

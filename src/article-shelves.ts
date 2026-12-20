@@ -43,7 +43,7 @@ type Moving = {
  * between shelves here; Inventory checks and books the move.
  */
 @Component({
-  selector: 'erp-article-shelves',
+  selector: 'nabs-article-shelves',
   imports: [
     ActionIcon,
     Feedback,
@@ -58,22 +58,22 @@ type Moving = {
   ],
   template: `
     @if (allowed()) {
-      <erp-section
+      <nabs-section
         id="article-shelves"
         [title]="t()('shelfStock')"
         [divided]="true"
       >
         @switch (state()) {
           @case ('loading') {
-            <erp-feedback [message]="t()('busy')" />
+            <nabs-feedback [message]="t()('busy')" />
           }
           @case ('none') {
             <p class="m-0 text-muted-foreground">{{ t()('shelfNoStock') }}</p>
           }
           @case ('unavailable') {
-            <erp-feedback tone="error" [message]="t()('shelfUnavailable')" />
+            <nabs-feedback tone="error" [message]="t()('shelfUnavailable')" />
             <button hlmBtn variant="outline" type="button" (click)="reload()">
-              <erp-action-icon action="retry" />{{ t()('shelfRetry') }}
+              <nabs-action-icon action="retry" />{{ t()('shelfRetry') }}
             </button>
           }
         }
@@ -118,7 +118,7 @@ type Moving = {
                           "
                           (click)="start(warehouse, row, row.pieces)"
                         >
-                          <erp-action-icon action="move" />{{
+                          <nabs-action-icon action="move" />{{
                             t()('shelfMove')
                           }}
                         </button>
@@ -149,7 +149,7 @@ type Moving = {
                         "
                         (click)="start(warehouse, null, warehouse.unshelved)"
                       >
-                        <erp-action-icon action="move" />{{ t()('shelfMove') }}
+                        <nabs-action-icon action="move" />{{ t()('shelfMove') }}
                       </button>
                     </td>
                   }
@@ -201,7 +201,7 @@ type Moving = {
             </div>
             <div class="flex flex-wrap gap-2">
               <button hlmBtn type="submit" [disabled]="busy()">
-                <erp-action-icon action="move" />{{ t()('shelfMoveSave') }}
+                <nabs-action-icon action="move" />{{ t()('shelfMoveSave') }}
               </button>
               <button
                 hlmBtn
@@ -210,18 +210,18 @@ type Moving = {
                 [disabled]="busy()"
                 (click)="moving.set(null)"
               >
-                <erp-action-icon action="cancel" />{{ t()('cancel') }}
+                <nabs-action-icon action="cancel" />{{ t()('cancel') }}
               </button>
             </div>
           </form>
         }
         @if (notice(); as message) {
-          <erp-feedback
+          <nabs-feedback
             [tone]="message.tone"
             [message]="refusal() ?? message.text"
           />
         }
-      </erp-section>
+      </nabs-section>
     }
   `,
 })

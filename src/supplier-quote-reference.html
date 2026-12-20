@@ -2,11 +2,11 @@
   <legend>{{ t()(article() ? 'quoteLookupArticle' : 'supplier') }}</legend>
   @if (allowed()) {
     <button type="button" aria-haspopup="dialog" (click)="open()">
-      <erp-action-icon action="search" />
+      <nabs-action-icon action="search" />
       {{ t()(article() ? 'bomChooseArticle' : 'chooseSupplier') }}
     </button>
   } @else {
-    <erp-feedback [message]="t()('quoteLookupDenied')" />
+    <nabs-feedback [message]="t()('quoteLookupDenied')" />
   }
   <ng-template #results>
     <div class="reference-fields">
@@ -33,15 +33,15 @@
           [attr.aria-disabled]="busy() || null"
           (click)="search(cursor)"
         >
-          <erp-action-icon action="next" />
+          <nabs-action-icon action="next" />
           {{ t()('quoteLookupNext') }}
         </button>
       }
     </div>
     @let message = allowed() ? notice() : 'quoteLookupDenied';
-    <erp-feedback [message]="message ? t()(message) : ''" />
+    <nabs-feedback [message]="message ? t()(message) : ''" />
     @if (matches().length) {
-      <erp-business-reference-select
+      <nabs-business-reference-select
         [fieldId]="'quote-' + kind() + '-selection'"
         [label]="
           t()(
@@ -58,7 +58,7 @@
           [attr.aria-disabled]="!choice.value || busy() || null"
           (click)="useChoice()"
         >
-          <erp-action-icon action="choose" />
+          <nabs-action-icon action="choose" />
           {{ t()('quoteLookupUse') }}
         </button>
       </div>
@@ -69,7 +69,7 @@
       {{ t()('quoteLookupSelected') }}: {{ record.code }} · {{ record.name }}
     </p>
     <button type="button" (click)="clearChoice()">
-      <erp-action-icon action="cancel" />
+      <nabs-action-icon action="cancel" />
       {{ t()('quoteLookupClear') }}
     </button>
   } @else if (allowManualId()) {

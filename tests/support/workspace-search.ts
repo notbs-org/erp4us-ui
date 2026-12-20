@@ -19,7 +19,7 @@ export function workspaceGoal(page: Page) {
 export function workspaceSearchTrigger(page: Page) {
   return page
     .locator(
-      'erp-workspace-goal .search-trigger:visible, .search-home-input:visible',
+      'nabs-workspace-goal .search-trigger:visible, .search-home-input:visible',
     )
     .first();
 }

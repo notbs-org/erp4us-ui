@@ -1,4 +1,4 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()('admissionTitle')"
   [description]="t()('admissionIntro')"
 />
@@ -15,13 +15,13 @@
   }
 </p>
 @if (accessMessage(); as message) {
-  <erp-feedback [message]="t()(message)" />
+  <nabs-feedback [message]="t()(message)" />
   @if (message === 'recordScopeSelect' && scopeLabel(); as label) {
     <p>{{ label }}</p>
   }
 } @else {
   @if (salesMessage(); as message) {
-    <erp-feedback [message]="t()(message)" />
+    <nabs-feedback [message]="t()(message)" />
   } @else if (order(); as order) {
     <section class="card" aria-labelledby="allocation-line">
       <h2 id="allocation-line">{{ t()('admissionLine') }}</h2>
@@ -102,10 +102,10 @@
         <h2 id="order-settlement">{{ t()('orderSettlementTitle') }}</h2>
         <p>{{ t()('orderSettlementBoundary') }}</p>
         @if (settlementMessage(); as message) {
-          <erp-feedback [message]="t()(message)" />
+          <nabs-feedback [message]="t()(message)" />
         }
         @if (state().settlementNotice; as notice) {
-          <erp-feedback [message]="t()(notice)" />
+          <nabs-feedback [message]="t()(notice)" />
         }
         @let terminal = lifecycle()?.settlement;
         @let review = state().settlementReview;
@@ -166,7 +166,7 @@
                 [disabled]="!canReviewSettlement()"
                 (click)="prepareSettlement('release')"
               >
-                <erp-action-icon action="review" />
+                <nabs-action-icon action="review" />
                 {{ t()('locatedReviewRelease') }}
               </button>
               @if (result.allocated !== '0') {
@@ -175,7 +175,7 @@
                   [disabled]="!canReviewSettlement()"
                   (click)="prepareSettlement('consume')"
                 >
-                  <erp-action-icon action="review" />
+                  <nabs-action-icon action="review" />
                   {{ t()('locatedReviewConsume') }}
                 </button>
               }
@@ -261,7 +261,7 @@
               [disabled]="!canSubmitSettlement()"
               (click)="submitSettlement()"
             >
-              <erp-action-icon action="confirm" />
+              <nabs-action-icon action="confirm" />
               {{
                 t()(
                   review.phase === 'uncertain'
@@ -276,7 +276,7 @@
                 [disabled]="state().busy"
                 (click)="cancelSettlement()"
               >
-                <erp-action-icon action="cancel" />
+                <nabs-action-icon action="cancel" />
                 {{ t()('warehouseCancel') }}
               </button>
             }
@@ -284,7 +284,7 @@
         }
       </section>
     } @else if (outcomeMessage(); as message) {
-      <erp-feedback [message]="t()(message)" />
+      <nabs-feedback [message]="t()(message)" />
       @if (message === 'orderSettlementLegacy' && key(); as line) {
         <p>
           <a
@@ -295,7 +295,7 @@
               line.line,
             ]"
             [queryParams]="scopeQuery()"
-            ><erp-action-icon action="reservation" />{{
+            ><nabs-action-icon action="reservation" />{{
               t()('reservationLink')
             }}</a
           >
@@ -304,7 +304,7 @@
     }
 
     @if (state().notice; as notice) {
-      <erp-feedback [message]="t()(notice)" />
+      <nabs-feedback [message]="t()(notice)" />
     }
     @if (state().review; as review) {
       <section class="card" aria-labelledby="allocation-review">
@@ -329,7 +329,7 @@
         }
         <div class="actions">
           <button type="button" [disabled]="!maySubmit()" (click)="submit()">
-            <erp-action-icon action="confirm" />
+            <nabs-action-icon action="confirm" />
             {{ t()(state().uncertain ? 'locatedReplay' : 'admissionSubmit') }}
           </button>
           @if (!state().uncertain) {
@@ -338,7 +338,7 @@
               [disabled]="state().busy"
               (click)="cancelReview()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('warehouseCancel') }}
             </button>
           }
@@ -370,7 +370,7 @@
                   [disabled]="state().busy || !selectedWarehouse()"
                   (click)="prepare()"
                 >
-                  <erp-action-icon action="review" />
+                  <nabs-action-icon action="review" />
                   {{ t()('admissionReview') }}
                 </button>
                 @if (pages().length > 1) {
@@ -379,7 +379,7 @@
                     [disabled]="state().busy"
                     (click)="changePage(false)"
                   >
-                    <erp-action-icon action="back" />
+                    <nabs-action-icon action="back" />
                     {{ t()('warehousePrevious') }}
                   </button>
                 }
@@ -389,23 +389,23 @@
                     [disabled]="state().busy"
                     (click)="changePage(true)"
                   >
-                    <erp-action-icon action="next" />
+                    <nabs-action-icon action="next" />
                     {{ t()('warehouseNext') }}
                   </button>
                 }
               </div>
             }
             @case ('denied') {
-              <erp-feedback [message]="t()('stockDenied')" />
+              <nabs-feedback [message]="t()('stockDenied')" />
             }
             @case ('missing') {
-              <erp-feedback [message]="t()('warehouseLegacy')" />
+              <nabs-feedback [message]="t()('warehouseLegacy')" />
             }
             @case (undefined) {
-              <erp-feedback [message]="t()('busy')" />
+              <nabs-feedback [message]="t()('busy')" />
             }
             @default {
-              <erp-feedback [message]="t()('warehouseReadFailed')" />
+              <nabs-feedback [message]="t()('warehouseReadFailed')" />
             }
           }
         </section>
@@ -416,7 +416,7 @@
   }
   <p>
     <button type="button" [disabled]="state().busy" (click)="refresh()">
-      <erp-action-icon action="retry" />
+      <nabs-action-icon action="retry" />
       {{ t()('admissionRefresh') }}
     </button>
   </p>

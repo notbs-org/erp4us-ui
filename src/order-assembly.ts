@@ -145,7 +145,7 @@ export function assemblySummary(
 // orders, and "Create assembly" for what is still to build. Manufacturing
 // and Inventory decide again when the person confirms.
 @Component({
-  selector: 'erp-order-assembly',
+  selector: 'nabs-order-assembly',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -168,7 +168,7 @@ export function assemblySummary(
       </h2>
       @if (info(); as current) {
         @if (current.kind === 'failed') {
-          <erp-feedback
+          <nabs-feedback
             tone="error"
             [message]="t()('assemblyOrdersUnavailable')"
           />
@@ -178,7 +178,7 @@ export function assemblySummary(
             type="button"
             (click)="changed.emit(null)"
           >
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('assemblyRetry') }}
           </button>
         } @else {
@@ -198,12 +198,12 @@ export function assemblySummary(
                       [queryParams]="scopeQuery()"
                       >{{ order.number }}</a
                     >
-                    <erp-status-label
+                    <nabs-status-label
                       [tone]="
                         order.state === 'completed' ? 'success' : 'neutral'
                       "
                       [icon]="assemblyIcon(order.state)"
-                      >{{ t()(state(order)) }}</erp-status-label
+                      >{{ t()(state(order)) }}</nabs-status-label
                     >
                     <span>{{ progress(order) }}</span>
                   </span>
@@ -224,7 +224,7 @@ export function assemblySummary(
                         aria-haspopup="dialog"
                         (click)="create(line.lineId)"
                       >
-                        <erp-action-icon action="assemble" />
+                        <nabs-action-icon action="assemble" />
                         {{ t()('assemblyCreate') }}
                       </button>
                     }
@@ -235,7 +235,7 @@ export function assemblySummary(
           </ul>
         }
       }
-      <erp-feedback
+      <nabs-feedback
         [tone]="notice()?.tone ?? 'neutral'"
         [message]="notice()?.text ?? ''"
       />
@@ -295,7 +295,7 @@ export function assemblySummary(
               }}</small>
             </div>
           }
-          <erp-feedback
+          <nabs-feedback
             [tone]="dialogNotice() ? 'error' : 'neutral'"
             [message]="dialogNotice() ?? (busy() ? t()('busy') : '')"
           />
@@ -308,7 +308,7 @@ export function assemblySummary(
             [disabled]="busy()"
             (click)="ctx.close()"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
           <button
@@ -317,7 +317,7 @@ export function assemblySummary(
             form="order-assembly-create"
             [disabled]="busy()"
           >
-            <erp-action-icon action="assemble" />
+            <nabs-action-icon action="assemble" />
             {{ t()('assemblyCreate') }}
           </button>
         </hlm-dialog-footer>

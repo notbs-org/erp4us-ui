@@ -1,7 +1,7 @@
 @let shown = view();
 <div #status tabindex="-1">
   @if (shown.kind === 'loading' || shown.kind === 'error') {
-    <erp-feedback
+    <nabs-feedback
       [tone]="shown.kind === 'error' ? 'error' : 'neutral'"
       [message]="
         t()(shown.kind === 'error' ? shown.message : 'documentsLoading')
@@ -9,13 +9,13 @@
     />
   }
   @if (notice(); as current) {
-    <erp-feedback [tone]="current.tone" [message]="t()(current.message)" />
+    <nabs-feedback [tone]="current.tone" [message]="t()(current.message)" />
   }
 </div>
 @if (shown.kind === 'error') {
   <div class="actions">
     <button type="button" (click)="refresh()">
-      <erp-action-icon action="retry" />
+      <nabs-action-icon action="retry" />
       {{ t()('documentsRefresh') }}
     </button>
   </div>
@@ -75,11 +75,11 @@
       ></textarea>
       <div class="actions">
         <button type="submit" class="primary" [disabled]="working()">
-          <erp-action-icon action="save" />
+          <nabs-action-icon action="save" />
           {{ t()('save') }}
         </button>
         <button type="button" [disabled]="working()" (click)="mode.set('view')">
-          <erp-action-icon action="cancel" />
+          <nabs-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
       </div>
@@ -124,7 +124,7 @@
       <p>{{ t()('documentsNoPreview') }}</p>
     }
     @if (mode() === 'view') {
-      <erp-action-group>
+      <nabs-action-group>
         @if (canDownload()) {
           <button
             type="button"
@@ -132,7 +132,7 @@
             [attr.aria-disabled]="downloading() !== null"
             (click)="download(shown.versions[0])"
           >
-            <erp-action-icon action="download" />
+            <nabs-action-icon action="download" />
             {{ t()('documentsDownloadLatest') }}
           </button>
         }
@@ -140,13 +140,13 @@
           <ng-template #secondary>
             @if (previewable(document)) {
               <button type="button" (click)="showPreview(shown.versions[0])">
-                <erp-action-icon action="preview" />
+                <nabs-action-icon action="preview" />
                 {{ t()('documentsPreview') }}
               </button>
             }
             @if (canEdit()) {
               <button type="button" (click)="startEdit(document)">
-                <erp-action-icon action="edit" />
+                <nabs-action-icon action="edit" />
                 {{ t()('documentsEdit') }}
               </button>
             }
@@ -155,7 +155,7 @@
         <ng-template #more>
           @if (canAddVersion()) {
             <button type="button" (click)="mode.set('version')">
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('documentsNewVersion') }}
             </button>
           }
@@ -164,21 +164,21 @@
             [disabled]="working() || downloading() !== null"
             (click)="refresh()"
           >
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('documentsRefresh') }}
           </button>
         </ng-template>
-      </erp-action-group>
+      </nabs-action-group>
     }
   }
   @if (preview(); as current) {
     <section class="preview" [attr.aria-label]="t()('documentsPreview')">
       @switch (current.kind) {
         @case ('loading') {
-          <erp-feedback [message]="t()('documentsPreviewLoading')" />
+          <nabs-feedback [message]="t()('documentsPreviewLoading')" />
         }
         @case ('unavailable') {
-          <erp-feedback
+          <nabs-feedback
             tone="error"
             [message]="t()('documentsPreviewUnavailable')"
           />
@@ -191,13 +191,13 @@
         }
       }
       <button type="button" (click)="closePreview()">
-        <erp-action-icon action="cancel" />
+        <nabs-action-icon action="cancel" />
         {{ t()('documentsClosePreview') }}
       </button>
     </section>
   }
   @if (mode() === 'version') {
-    <erp-document-upload
+    <nabs-document-upload
       [subject]="subject()"
       [target]="document"
       (closed)="closeVersion()"
@@ -216,7 +216,7 @@
         <div>
           <strong>{{ label }}</strong>
           @if (version.version === document.current.version) {
-            <erp-status-label>{{ t()('documentsLatest') }}</erp-status-label>
+            <nabs-status-label>{{ t()('documentsLatest') }}</nabs-status-label>
           }
           <small
             >{{ version.file_name }} ·
@@ -247,10 +247,10 @@
               version.file_name
             "
           >
-            <erp-action-icon action="download" />
+            <nabs-action-icon action="download" />
             {{ t()('documentsDownload') }}
           </button>
-          <erp-document-evidence
+          <nabs-document-evidence
             [version]="version"
             [purchaseOrders]="purchaseOrderLinks()"
             [label]="label"
@@ -289,11 +289,11 @@
                 [disabled]="working()"
                 (click)="unlink(document, entry)"
               >
-                <erp-action-icon action="unlink" />
+                <nabs-action-icon action="unlink" />
                 {{ t()('documentsConfirmUnlink') }}
               </button>
               <button type="button" (click)="confirmUnlink.set(null)">
-                <erp-action-icon action="cancel" />
+                <nabs-action-icon action="cancel" />
                 {{ t()('cancel') }}
               </button>
             </div>
@@ -306,7 +306,7 @@
               "
               (click)="confirmUnlink.set(entry)"
             >
-              <erp-action-icon action="unlink" />
+              <nabs-action-icon action="unlink" />
               {{ t()('documentsUnlink') }}
             </button>
           }
@@ -318,7 +318,7 @@
     @if (mode() === 'link') {
       <div class="form-width">
         <p>{{ t()('documentsLinkHelp') }}</p>
-        <erp-bom-article-picker
+        <nabs-bom-article-picker
           fieldId="document-link-article"
           [connect]="articleOwner"
           [read]="findArticle"
@@ -333,7 +333,7 @@
               [disabled]="working()"
               (click)="link(document, article)"
             >
-              <erp-action-icon action="link" /> {{ t()('documentsLinkTo') }}
+              <nabs-action-icon action="link" /> {{ t()('documentsLinkTo') }}
               {{ article.sku }}
             </button>
           }
@@ -342,7 +342,7 @@
             [disabled]="working()"
             (click)="mode.set('view')"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         </div>
@@ -350,7 +350,7 @@
     } @else if (mode() === 'view') {
       <div class="actions">
         <button type="button" (click)="mode.set('link')">
-          <erp-action-icon action="link" />
+          <nabs-action-icon action="link" />
           {{ t()('documentsLinkArticle') }}
         </button>
       </div>
@@ -363,20 +363,20 @@
     @switch (log.kind) {
       @case ('closed') {
         <button type="button" (click)="openActivity()">
-          <erp-action-icon action="open" />
+          <nabs-action-icon action="open" />
           {{ t()('documentsShowActivity') }}
         </button>
       }
       @case ('loading') {
-        <erp-feedback [message]="t()('documentsActivityLoading')" />
+        <nabs-feedback [message]="t()('documentsActivityLoading')" />
       }
       @case ('unavailable') {
-        <erp-feedback
+        <nabs-feedback
           tone="error"
           [message]="t()('documentsActivityUnavailable')"
         />
         <button type="button" (click)="openActivity()">
-          <erp-action-icon action="open" />
+          <nabs-action-icon action="open" />
           {{ t()('documentsShowActivity') }}
         </button>
       }
@@ -400,9 +400,9 @@
                     }
                   </small>
                 </div>
-                <erp-status-label
+                <nabs-status-label
                   [tone]="entry.outcome === 'denied' ? 'warning' : 'neutral'"
-                  >{{ auditLabel(entry.outcome, true) }}</erp-status-label
+                  >{{ auditLabel(entry.outcome, true) }}</nabs-status-label
                 >
               </li>
             }
@@ -412,7 +412,7 @@
         }
         @if (log.page.nextCursor; as cursor) {
           <button type="button" (click)="openActivity(cursor)">
-            <erp-action-icon action="next" />
+            <nabs-action-icon action="next" />
             {{ t()('documentsMoreActivity') }}
           </button>
         }

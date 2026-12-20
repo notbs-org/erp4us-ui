@@ -54,14 +54,14 @@ const stateText: Record<StageState, Message> = {
  * Horizontal bar = the coarse business flow (quotation, order, purchase,
  * receipt, shipment): where in the company's flow this record stands; a step
  * links to its related record when that link is known. The vertical
- * erp-task-navigator holds the work steps within the page (ui#401).
+ * nabs-task-navigator holds the work steps within the page (ui#401).
  *
  * Compact horizontal process navigator (core#512): icon nodes on a thin
  * line, the location label in full and the others as tooltips and accessible
  * names. The location (`current`) and the owner's recorded state are separate.
  */
 @Component({
-  selector: 'erp-process-strip',
+  selector: 'nabs-process-strip',
   imports: [
     HlmButton,
     LucideChevronDown,
@@ -129,7 +129,7 @@ const stateText: Record<StageState, Message> = {
       </ol>
     </nav>
     <ng-template #node let-stage>
-      <erp-process-marker
+      <nabs-process-marker
         [icon]="stage.icon"
         [state]="stage.state"
         [here]="stage.id === current()"
@@ -238,7 +238,7 @@ const stateText: Record<StageState, Message> = {
       text-decoration: none;
       border-radius: 999px;
     }
-    a.node:hover erp-process-marker {
+    a.node:hover nabs-process-marker {
       border-color: var(--accent);
     }
     a.node:hover .caption {

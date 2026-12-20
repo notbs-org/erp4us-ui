@@ -1,4 +1,4 @@
-<erp-page-heading [title]="t()('bomTitle')" [description]="t()('bomIntro')" />
+<nabs-page-heading [title]="t()('bomTitle')" [description]="t()('bomIntro')" />
 @if (!supported()) {
   <p>{{ t()('bomUnsupported') }}</p>
 } @else if (expired()) {
@@ -21,7 +21,7 @@
             <strong>{{ article.sku }} — {{ article.name }}</strong>
           </p>
           <button type="button" (click)="chooseOutput()">
-            <erp-action-icon action="choose" />
+            <nabs-action-icon action="choose" />
             {{ t()('bomUseOutput') }}
           </button>
           <label for="bom-component-kind">{{ t()('bomComponentType') }}</label>
@@ -52,14 +52,14 @@
           />
           <div class="actions">
             <button type="button" (click)="addComponent()">
-              <erp-action-icon action="choose" />
+              <nabs-action-icon action="choose" />
               {{ t()('bomUseComponent') }}
             </button>
           </div>
         }
       </fieldset>
       @let articleMessage = searchNotice();
-      <erp-feedback [message]="articleMessage ? t()(articleMessage) : ''" />
+      <nabs-feedback [message]="articleMessage ? t()(articleMessage) : ''" />
       <fieldset [disabled]="busy() || !!attempt()">
         @if (output(); as article) {
           <p>
@@ -80,7 +80,7 @@
                   (click)="removeComponent(part.sku)"
                   [attr.aria-label]="t()('bomRemove') + ': ' + part.sku"
                 >
-                  <erp-action-icon action="remove" />
+                  <nabs-action-icon action="remove" />
                   {{ t()('bomRemove') }}
                 </button>
               </li>
@@ -98,7 +98,7 @@
         />
         <div class="actions">
           <button type="button" class="primary" (click)="save()">
-            <erp-action-icon action="save" />
+            <nabs-action-icon action="save" />
             {{ t()('bomSave') }}
           </button>
         </div>
@@ -131,14 +131,14 @@
         />
         <div class="actions">
           <button type="submit">
-            <erp-action-icon action="save" />
+            <nabs-action-icon action="save" />
             {{ t()(attempt() ? 'bomCheckSave' : 'bomOpen') }}
           </button>
         </div>
       </fieldset>
     </form>
     @let readMessage = notice();
-    <erp-feedback [message]="readMessage ? t()(readMessage) : ''" />
+    <nabs-feedback [message]="readMessage ? t()(readMessage) : ''" />
   </section>
   @if (saved(); as definition) {
     <section class="card form-width" aria-labelledby="bom-stored-heading">
@@ -167,14 +167,14 @@
           />
           <div class="actions">
             <button type="submit" class="primary">
-              <erp-action-icon action="preview" />
+              <nabs-action-icon action="preview" />
               {{ t()('bomPreview') }}
             </button>
           </div>
         </fieldset>
       </form>
       @let previewMessage = previewNotice();
-      <erp-feedback [message]="previewMessage ? t()(previewMessage) : ''" />
+      <nabs-feedback [message]="previewMessage ? t()(previewMessage) : ''" />
       @if (preview(); as result) {
         <h3>
           {{ t()('grossMaterials') }} · {{ result.sku }} /

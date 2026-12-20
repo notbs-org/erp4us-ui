@@ -65,7 +65,7 @@ export async function findPartners(
 }
 
 @Component({
-  selector: 'erp-sales-customer-search',
+  selector: 'nabs-sales-customer-search',
   imports: [ActionIcon, BusinessReferenceChoices, Feedback, NgTemplateOutlet],
   template: `
     @if (api.freshCredential() && api.canReadPartners()) {
@@ -80,15 +80,15 @@ export async function findPartners(
             (click)="open()"
             [disabled]="disabled()"
           >
-            <erp-action-icon action="search" />
+            <nabs-action-icon action="search" />
             {{
               t()(role() === 'supplier' ? 'chooseSupplier' : 'chooseCustomer')
             }}
           </button>
         }
         <ng-template #choices>
-          <erp-feedback [message]="message() ? t()(message()!) : ''" />
-          <erp-business-reference-choices
+          <nabs-feedback [message]="message() ? t()(message()!) : ''" />
+          <nabs-business-reference-choices
             [options]="results()"
             [disabled]="disabled()"
             (selected)="choose($event)"

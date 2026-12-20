@@ -26,7 +26,7 @@ export interface PointReview {
 }
 
 @Component({
-  selector: 'erp-kanban-point-editor',
+  selector: 'nabs-kanban-point-editor',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -69,7 +69,7 @@ export interface PointReview {
             @if (initialSource(); as bin) {
               <p>{{ t()('kanbanCurrentBin') }}: {{ bin.label }}</p>
             }
-            <erp-warehouse-bin-picker
+            <nabs-warehouse-bin-picker
               [headers]="headers()"
               warehouseLabel="kanbanSourceWarehouse"
               binLabel="kanbanSource"
@@ -81,7 +81,7 @@ export interface PointReview {
             @if (initialDestination(); as bin) {
               <p>{{ t()('kanbanCurrentBin') }}: {{ bin.label }}</p>
             }
-            <erp-warehouse-bin-picker
+            <nabs-warehouse-bin-picker
               [headers]="headers()"
               warehouseLabel="kanbanDestinationWarehouse"
               binLabel="kanbanDestination"
@@ -93,18 +93,18 @@ export interface PointReview {
       </fieldset>
       <div class="actions">
         <button type="submit" #reviewTrigger>
-          <erp-action-icon action="review" />
+          <nabs-action-icon action="review" />
           {{ t()('kanbanReviewPoint') }}
         </button>
         @if (point()) {
           <button type="button" class="secondary" (click)="dismissed.emit()">
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         }
       </div>
       @if (invalid()) {
-        <erp-feedback [message]="t()('warehouseInvalid')" />
+        <nabs-feedback [message]="t()('warehouseInvalid')" />
       }
     </form>
   `,

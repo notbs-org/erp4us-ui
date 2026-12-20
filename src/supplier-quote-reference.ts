@@ -34,7 +34,7 @@ type Candidate = {
 const maxCandidates = 5;
 
 @Component({
-  selector: 'erp-supplier-quote-reference',
+  selector: 'nabs-supplier-quote-reference',
   imports: [ActionIcon, BusinessReferenceSelect, Feedback, ReactiveFormsModule],
   templateUrl: './supplier-quote-reference.html',
   styles: `

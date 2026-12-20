@@ -41,7 +41,7 @@ import { Values } from './values';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
 
 @Component({
-  selector: 'erp-purchase-order-evidence',
+  selector: 'nabs-purchase-order-evidence',
   imports: [
     MailConversation,
     ActionIcon,

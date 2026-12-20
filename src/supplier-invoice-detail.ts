@@ -125,19 +125,19 @@ const marks: Record<string, readonly string[]> = {
     StatusLabel,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="invoice()?.invoice?.number ?? t()('siDetail')"
       [crumbs]="crumbs()"
       [subtitle]="invoice()?.invoice?.seller?.name"
     />
     @if (message(); as notice) {
-      <erp-feedback
+      <nabs-feedback
         [tone]="notice === 'busy' ? 'neutral' : 'error'"
         [message]="t()(notice)"
       />
       @if (notice === 'siUnavailableOne') {
         <button hlmBtn variant="outline" type="button" (click)="retry()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('siRetryOne') }}
         </button>
       }
@@ -157,17 +157,17 @@ const marks: Record<string, readonly string[]> = {
           >
             {{ t()('siStatus') }}:
             @let state = invoiceStatus(saved.status);
-            <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
+            <nabs-status-label [tone]="state.tone" [icon]="state.icon">{{
               t()(state.label)
-            }}</erp-status-label>
+            }}</nabs-status-label>
             @if (saved.overdue) {
-              <erp-status-label tone="error">{{
+              <nabs-status-label tone="error">{{
                 t()('siOverdue')
-              }}</erp-status-label>
+              }}</nabs-status-label>
             }
           </h2>
           @if (saved.overdue && bill.dueDate) {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="
                 t()('siOverdueHint').replace(
@@ -308,13 +308,13 @@ const marks: Record<string, readonly string[]> = {
             @if (canDecide()) {
               @if (approvable()) {
                 <button hlmBtn type="button" (click)="start('approve', saved)">
-                  <erp-action-icon action="confirm" />
+                  <nabs-action-icon action="confirm" />
                   {{ t()('siApprove') }}
                 </button>
               }
               @if (payable()) {
                 <button hlmBtn type="button" (click)="start('pay', saved)">
-                  <erp-action-icon action="payment" />
+                  <nabs-action-icon action="payment" />
                   {{ t()('siMarkPaid') }}
                 </button>
               }
@@ -325,7 +325,7 @@ const marks: Record<string, readonly string[]> = {
                   type="button"
                   (click)="start('dispute', saved)"
                 >
-                  <erp-action-icon action="dispute" />
+                  <nabs-action-icon action="dispute" />
                   {{ t()('siDispute') }}
                 </button>
               }
@@ -337,11 +337,11 @@ const marks: Record<string, readonly string[]> = {
               [disabled]="downloadBusy()"
               (click)="download(saved)"
             >
-              <erp-action-icon action="download" />
+              <nabs-action-icon action="download" />
               {{ t()('siDownload') }}
             </button>
           </div>
-          <erp-feedback
+          <nabs-feedback
             [tone]="pageNotice()?.tone ?? 'neutral'"
             [message]="noticeText(pageNotice())"
           />
@@ -368,11 +368,11 @@ const marks: Record<string, readonly string[]> = {
               </ul>
             </div>
           } @else {
-            <erp-feedback tone="success" [message]="t()('siCheckOk')" />
+            <nabs-feedback tone="success" [message]="t()('siCheckOk')" />
           }
           <h3 class="mt-4 mb-2 text-sm font-semibold">{{ t()('siLines') }}</h3>
           @let rows = lineRows();
-          <erp-record-list
+          <nabs-record-list
             [caption]="t()('siLines')"
             [hideCaption]="true"
             [columns]="lineColumns()"
@@ -380,7 +380,7 @@ const marks: Record<string, readonly string[]> = {
             [phoneSort]="false"
             key="id"
           >
-            <ng-template [erpCellOf]="rows" erpCell="article" let-row>
+            <ng-template [nabsCellOf]="rows" nabsCell="article" let-row>
               <span class="grid" [class]="mark(row, 'article')"
                 >{{ row.name }}
                 @if (row.article) {
@@ -390,29 +390,29 @@ const marks: Record<string, readonly string[]> = {
                 }
               </span>
             </ng-template>
-            <ng-template [erpCellOf]="rows" erpCell="quantity" let-row>
+            <ng-template [nabsCellOf]="rows" nabsCell="quantity" let-row>
               <span [class]="mark(row, 'quantity')">{{
                 format().quantity(row.quantity, row.unit)
               }}</span>
             </ng-template>
-            <ng-template [erpCellOf]="rows" erpCell="ordered" let-row>
+            <ng-template [nabsCellOf]="rows" nabsCell="ordered" let-row>
               <span [class]="mark(row, 'ordered')">{{
                 row.check?.ordered ?? '–'
               }}</span>
             </ng-template>
-            <ng-template [erpCellOf]="rows" erpCell="received" let-row>
+            <ng-template [nabsCellOf]="rows" nabsCell="received" let-row>
               <span [class]="mark(row, 'received')">{{
                 row.check?.received ?? '–'
               }}</span>
             </ng-template>
-            <ng-template [erpCellOf]="rows" erpCell="invoicedBefore" let-row>
+            <ng-template [nabsCellOf]="rows" nabsCell="invoicedBefore" let-row>
               <span [class]="mark(row, 'invoicedBefore')">{{
                 row.check?.invoicedBefore
                   ? format().decimal(row.check!.invoicedBefore!)
                   : '–'
               }}</span>
             </ng-template>
-            <ng-template [erpCellOf]="rows" erpCell="price" let-row>
+            <ng-template [nabsCellOf]="rows" nabsCell="price" let-row>
               <span [class]="mark(row, 'price')">{{
                 format().unitPrice(
                   row.unitPrice,
@@ -422,26 +422,26 @@ const marks: Record<string, readonly string[]> = {
                 )
               }}</span>
             </ng-template>
-            <ng-template [erpCellOf]="rows" erpCell="orderedPrice" let-row>
+            <ng-template [nabsCellOf]="rows" nabsCell="orderedPrice" let-row>
               <span [class]="mark(row, 'orderedPrice')">{{
                 row.check?.orderedPrice
                   ? format().money(row.check!.orderedPrice!, currency)
                   : '–'
               }}</span>
             </ng-template>
-            <ng-template [erpCellOf]="rows" erpCell="net" let-row>
+            <ng-template [nabsCellOf]="rows" nabsCell="net" let-row>
               <span [class]="mark(row, 'net')">{{
                 format().money(row.net, currency)
               }}</span>
             </ng-template>
-            <ng-template [erpCellOf]="rows" erpCell="check" let-row>
+            <ng-template [nabsCellOf]="rows" nabsCell="check" let-row>
               @if (row.deviations.length) {
                 <span class="grid gap-0.5 font-medium text-destructive">
                   @for (deviation of row.deviations; track $index) {
                     <span
                       class="inline-flex items-center gap-1 whitespace-nowrap"
                       [title]="deviation.message"
-                      ><erp-action-icon action="warning" />{{
+                      ><nabs-action-icon action="warning" />{{
                         codeLabel(deviation)
                       }}</span
                     >
@@ -449,13 +449,13 @@ const marks: Record<string, readonly string[]> = {
                 </span>
               } @else {
                 <span class="inline-flex items-center gap-1 text-success"
-                  ><erp-action-icon action="choose" />{{
+                  ><nabs-action-icon action="choose" />{{
                     t()('siLineOk')
                   }}</span
                 >
               }
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
           <dl
             class="ms-auto mt-3 grid max-w-sm grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:text-end [&_dd]:tabular-nums [&_dt]:text-muted-foreground"
           >
@@ -505,7 +505,7 @@ const marks: Record<string, readonly string[]> = {
             </dd>
           </dl>
         </section>
-        <erp-mail-conversation
+        <nabs-mail-conversation
           id="supplier-invoice-mail"
           sectionId="supplier-invoice-mail"
           [reference]="{ kind: 'supplier-invoice', id: saved.id }"
@@ -579,7 +579,7 @@ const marks: Record<string, readonly string[]> = {
                 />
               </div>
             }
-            <erp-feedback
+            <nabs-feedback
               [tone]="dialogNotice()?.tone ?? 'neutral'"
               [message]="noticeText(dialogNotice())"
             />
@@ -592,7 +592,7 @@ const marks: Record<string, readonly string[]> = {
               [disabled]="busy()"
               (click)="ctx.close()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
             <button
@@ -602,7 +602,7 @@ const marks: Record<string, readonly string[]> = {
               [variant]="decision() === 'dispute' ? 'destructive' : 'default'"
               [disabled]="busy()"
             >
-              <erp-action-icon
+              <nabs-action-icon
                 [action]="
                   decision() === 'dispute'
                     ? 'dispute'

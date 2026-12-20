@@ -11,11 +11,11 @@ import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 @Component({
   imports: [Feedback, PageHeading, QuoteEntryPreview],
   template: `
-    <erp-page-heading [title]="t()('supplierQuoteTitle')" />
+    <nabs-page-heading [title]="t()('supplierQuoteTitle')" />
     @if (enabled()) {
-      <erp-quote-entry-preview [authorized]="true" [proposal]="proposal()" />
+      <nabs-quote-entry-preview [authorized]="true" [proposal]="proposal()" />
     } @else {
-      <erp-feedback [message]="t()('supplierQuoteDisabled')" />
+      <nabs-feedback [message]="t()('supplierQuoteDisabled')" />
     }
   `,
 })

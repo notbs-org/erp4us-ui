@@ -131,7 +131,7 @@ export function rephrase(
 }
 
 @Component({
-  selector: 'erp-assistant-steps',
+  selector: 'nabs-assistant-steps',
   imports: [HlmTraceImports, HlmSpinner, LucideCheck],
   template: `
     <ol hlmTrace class="m-0 list-none gap-2 p-0 text-sm">
@@ -169,7 +169,7 @@ class AssistantSteps {
 }
 
 @Component({
-  selector: 'erp-workspace-assistant',
+  selector: 'nabs-workspace-assistant',
   imports: [
     AssistantSteps,
     HlmButton,
@@ -240,13 +240,13 @@ class AssistantSteps {
                         <hlm-trace-collapsible-content
                           contentInnerClasses="py-2 ps-2"
                         >
-                          <erp-assistant-steps [steps]="turn.steps" />
+                          <nabs-assistant-steps [steps]="turn.steps" />
                         </hlm-trace-collapsible-content>
                       </hlm-trace-collapsible>
                     }
                     @let result = turn.result;
                     @if (result.kind === 'handbook') {
-                      <erp-handbook-answer [answer]="result" />
+                      <nabs-handbook-answer [answer]="result" />
                     } @else if (result.kind === 'notice') {
                       <p>{{ t()(result.message) }}</p>
                       @if (result.examples; as examples) {
@@ -279,7 +279,7 @@ class AssistantSteps {
                           {{ result.answer ?? t()('assistantWithheld') }}
                         </p>
                         @if (result.table; as table) {
-                          <erp-assistant-table
+                          <nabs-assistant-table
                             [table]="table"
                             [linkQuery]="scopeQuery()"
                             (linkClick)="checkLink($event)"
@@ -319,7 +319,7 @@ class AssistantSteps {
                           </p>
                         }
                         @if (result.proposal; as proposal) {
-                          <erp-workspace-proposal
+                          <nabs-workspace-proposal
                             [proposal]="proposal"
                             [answer]="result.answer"
                           />
@@ -363,7 +363,7 @@ class AssistantSteps {
                         @if (
                           result.documents.length || result.documentsIncomplete
                         ) {
-                          <erp-workspace-document-sources
+                          <nabs-workspace-document-sources
                             [citations]="result.documents"
                             [incomplete]="result.documentsIncomplete"
                             [headingId]="'assistant-documents-' + $index"
@@ -406,13 +406,13 @@ class AssistantSteps {
                                 [queryParams]="scopeQuery()"
                                 [attr.title]="source.label"
                                 (click)="checkLink($event)"
-                                ><erp-record-icon [kind]="source.kind" /><bdi>{{
-                                  source.text
-                                }}</bdi></a
+                                ><nabs-record-icon
+                                  [kind]="source.kind"
+                                /><bdi>{{ source.text }}</bdi></a
                               >
                             } @else {
                               <span class="inline-flex items-center gap-1"
-                                ><erp-record-icon [kind]="source.kind" /><bdi
+                                ><nabs-record-icon [kind]="source.kind" /><bdi
                                   [attr.title]="source.label"
                                   >{{ source.text }}</bdi
                                 ></span
@@ -450,7 +450,7 @@ class AssistantSteps {
               <p class="slow">{{ t()('assistantSlow') }}</p>
             }
             @if (steps().length) {
-              <erp-assistant-steps class="mt-2 block" [steps]="steps()" />
+              <nabs-assistant-steps class="mt-2 block" [steps]="steps()" />
             }
             <button
               hlmBtn
@@ -514,7 +514,7 @@ class AssistantSteps {
       white-space: pre-line;
     }
 
-    .answer:has(+ erp-workspace-proposal) {
+    .answer:has(+ nabs-workspace-proposal) {
       max-inline-size: none;
     }
 

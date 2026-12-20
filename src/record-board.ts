@@ -89,7 +89,7 @@ const initials = (name: string) =>
  * adapters pass columns, cards and icons.
  */
 @Component({
-  selector: 'erp-board',
+  selector: 'nabs-board',
   imports: [
     HlmAvatarImports,
     HlmBadge,
@@ -377,7 +377,7 @@ const initials = (name: string) =>
                             *hlmHoverCardPortal
                             class="w-96"
                           >
-                            <erp-timeline-peek [path]="path" />
+                            <nabs-timeline-peek [path]="path" />
                           </hlm-hover-card-content>
                         }
                       </hlm-hover-card>

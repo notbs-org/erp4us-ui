@@ -72,7 +72,7 @@ function capabilityStatus(value: unknown): CapabilityStatus {
 
 @Component({
   imports: [ActionIcon, HlmButton],
-  selector: 'erp-model-capability-status',
+  selector: 'nabs-model-capability-status',
   template: `
     <section class="card" aria-labelledby="model-capabilities-title">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -86,7 +86,7 @@ function capabilityStatus(value: unknown): CapabilityStatus {
           [attr.aria-disabled]="status().kind === 'loading' ? 'true' : null"
           (click)="checkStatus()"
         >
-          <erp-action-icon action="review" />
+          <nabs-action-icon action="review" />
           {{ t()('modelCheckStatus') }}
         </button>
       </div>

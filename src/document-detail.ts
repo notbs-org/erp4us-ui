@@ -94,7 +94,7 @@ const auditOutcomes: Record<string, Message> = {
 // and activity. Writes go to Documents with the read revision; a conflict
 // always rereads before anything else can change.
 @Component({
-  selector: 'erp-document-detail',
+  selector: 'nabs-document-detail',
   imports: [
     RequiredFields,
     ActionIcon,

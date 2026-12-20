@@ -30,7 +30,7 @@ interface Tile {
 }
 
 @Component({
-  selector: 'erp-administration-overview',
+  selector: 'nabs-administration-overview',
   imports: [HlmCard, Metric, StatusLabel],
   template: `
     @if (tiles().length) {
@@ -51,16 +51,16 @@ interface Tile {
                   <p class="note">{{ status(tile) }}</p>
                 } @else {
                   <p>
-                    <erp-status-label [tone]="tile.tone">{{
+                    <nabs-status-label [tone]="tile.tone">{{
                       status(tile)
-                    }}</erp-status-label>
+                    }}</nabs-status-label>
                   </p>
                 }
               </div>
               @if (tile.counts.length) {
                 <div class="metrics">
                   @for (item of tile.counts; track item.label) {
-                    <erp-metric
+                    <nabs-metric
                       [label]="t()(item.label)"
                       [value]="item.value"
                       [total]="tile.total"
@@ -213,7 +213,7 @@ export class AdministrationOverview {
 
 /** Readiness of each application check, for Diagnostics. */
 @Component({
-  selector: 'erp-application-checks',
+  selector: 'nabs-application-checks',
   imports: [Feedback, StatusLabel, RecordList, RecordCell],
   template: `
     @if (health.allowed()) {
@@ -221,7 +221,7 @@ export class AdministrationOverview {
         <h2 id="application-health" tabindex="-1">
           {{ t()('applicationHealth') }}
         </h2>
-        <erp-feedback [message]="notice()" />
+        <nabs-feedback [message]="notice()" />
         @if (observed(); as time) {
           <p>
             {{ t()('healthObservedAt') }}:
@@ -229,7 +229,7 @@ export class AdministrationOverview {
           </p>
         }
         @if (current(); as latest) {
-          <erp-record-list
+          <nabs-record-list
             key="service"
             listId="admin.health"
             [caption]="t()('applicationHealth')"
@@ -237,9 +237,9 @@ export class AdministrationOverview {
             [rows]="latest.application_checks"
           >
             <ng-template
-              [erpCellOf]="latest.application_checks"
+              [nabsCellOf]="latest.application_checks"
               [sortValue]="(row) => serviceName(row.service)"
-              erpCell="healthService"
+              nabsCell="healthService"
               [label]="t()('healthService')"
               let-row
               let-i="index"
@@ -249,17 +249,17 @@ export class AdministrationOverview {
               }}</span>
             </ng-template>
             <ng-template
-              [erpCellOf]="latest.application_checks"
+              [nabsCellOf]="latest.application_checks"
               [sortValue]="(row) => t()(readinessLabels[row.readiness])"
-              erpCell="healthReadiness"
+              nabsCell="healthReadiness"
               [label]="t()('healthReadiness')"
               let-row
             >
-              <erp-status-label [tone]="readinessTone(row.readiness)">{{
+              <nabs-status-label [tone]="readinessTone(row.readiness)">{{
                 t()(readinessLabels[row.readiness])
-              }}</erp-status-label>
+              }}</nabs-status-label>
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
         }
       </section>
     }

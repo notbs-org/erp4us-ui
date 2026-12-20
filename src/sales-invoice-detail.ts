@@ -95,18 +95,18 @@ const today = () => new Date().toISOString().slice(0, 10);
     TaskNavigator,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="invoice()?.number ?? t()('invoiceDetail')"
       [crumbs]="crumbs()"
       [subtitle]="invoice()?.customer?.name"
     />
-    <erp-process-strip
+    <nabs-process-strip
       [label]="t()('salesNavigation')"
       [stages]="stages()"
       current="invoice"
     />
     @if (message(); as notice) {
-      <erp-feedback
+      <nabs-feedback
         [tone]="notice === 'busy' ? 'neutral' : 'error'"
         [message]="t()(notice)"
       />
@@ -115,15 +115,15 @@ const today = () => new Date().toISOString().slice(0, 10);
       }
       @if (notice === 'invoiceUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retry()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('invoiceRetry') }}
         </button>
       }
     }
     @if (invoice(); as saved) {
       @let item = balance()?.item;
-      <erp-record-layout>
-        <erp-task-navigator
+      <nabs-record-layout>
+        <nabs-task-navigator
           aside
           id="sales-invoice-tasks"
           [label]="t()('recordTasks')"
@@ -143,13 +143,13 @@ const today = () => new Date().toISOString().slice(0, 10);
             {{ t()('salesOrderStatus') }}:
             @if (item) {
               @let state = invoiceStatus(item.status);
-              <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
+              <nabs-status-label [tone]="state.tone" [icon]="state.icon">{{
                 t()(state.label)
-              }}</erp-status-label>
+              }}</nabs-status-label>
             }
           </h2>
           @if (item?.status === 'overdue') {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="
                 t()('invoiceOverdueHint')
@@ -225,7 +225,7 @@ const today = () => new Date().toISOString().slice(0, 10);
               </dd>
             }
           </dl>
-          <erp-record-mail
+          <nabs-record-mail
             class="mt-3 block"
             [record]="{ kind: 'sales-invoice', id: saved.id }"
             [number]="saved.number"
@@ -243,7 +243,7 @@ const today = () => new Date().toISOString().slice(0, 10);
                 [attr.aria-expanded]="paying()"
                 (click)="togglePayment()"
               >
-                <erp-action-icon action="payment" />
+                <nabs-action-icon action="payment" />
                 {{ t()('invoiceRecordPayment') }}
               </button>
             }
@@ -254,11 +254,11 @@ const today = () => new Date().toISOString().slice(0, 10);
               [disabled]="xmlBusy()"
               (click)="downloadXml(saved)"
             >
-              <erp-action-icon action="eInvoice" />
+              <nabs-action-icon action="eInvoice" />
               {{ t()('invoiceDownloadXml') }}
             </button>
-          </erp-record-mail>
-          <erp-feedback
+          </nabs-record-mail>
+          <nabs-feedback
             [tone]="xmlMessage() === 'busy' ? 'neutral' : 'error'"
             [message]="xmlMessage() ? t()(xmlMessage()!) : ''"
           />
@@ -332,7 +332,7 @@ const today = () => new Date().toISOString().slice(0, 10);
                   aria-describedby="sales-invoice-payment-help"
                   [disabled]="paymentBusy()"
                 >
-                  <erp-action-icon action="confirm" />
+                  <nabs-action-icon action="confirm" />
                   {{ t()('invoicePaymentConfirm') }}
                 </button>
                 <button
@@ -342,13 +342,13 @@ const today = () => new Date().toISOString().slice(0, 10);
                   [disabled]="paymentBusy()"
                   (click)="paying.set(false)"
                 >
-                  <erp-action-icon action="cancel" />
+                  <nabs-action-icon action="cancel" />
                   {{ t()('cancel') }}
                 </button>
               </div>
             </form>
           }
-          <erp-feedback
+          <nabs-feedback
             [tone]="paymentNotice()?.tone ?? 'neutral'"
             [message]="paymentText()"
           />
@@ -364,7 +364,7 @@ const today = () => new Date().toISOString().slice(0, 10);
           >
             {{ t()('invoiceLines') }}
           </h2>
-          <erp-record-list
+          <nabs-record-list
             [caption]="t()('invoiceLines')"
             [hideCaption]="true"
             [columns]="lineColumns()"
@@ -415,7 +415,7 @@ const today = () => new Date().toISOString().slice(0, 10);
           </h2>
           @if (balance(); as current) {
             @if (current.payments.length) {
-              <erp-record-list
+              <nabs-record-list
                 [caption]="t()('invoicePayments')"
                 [hideCaption]="true"
                 [columns]="paymentColumns()"
@@ -428,19 +428,19 @@ const today = () => new Date().toISOString().slice(0, 10);
               </p>
             }
           } @else if (paymentsMessage(); as notice) {
-            <erp-feedback
+            <nabs-feedback
               [tone]="notice === 'busy' ? 'neutral' : 'error'"
               [message]="t()(notice)"
             />
           }
         </section>
-        <erp-mail-conversation
+        <nabs-mail-conversation
           id="sales-invoice-mail"
           sectionId="sales-invoice-mail"
           [reference]="{ kind: 'sales-invoice', id: saved.id }"
           [partnerId]="saved.customer.id"
         />
-      </erp-record-layout>
+      </nabs-record-layout>
     }
   `,
 })

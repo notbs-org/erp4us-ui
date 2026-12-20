@@ -1,11 +1,11 @@
 <section
-  erpListPanel
+  nabsListPanel
   headingId="partial-lines"
   [title]="t()('partialDelivery')"
 >
   <p>{{ t()('partialEvidenceIntro') }}</p>
 
-  <erp-record-list
+  <nabs-record-list
     key="id"
     listId="sales-orders.fulfillment"
     [caption]="t()('partialDelivery')"
@@ -13,9 +13,9 @@
     [rows]="order().lines"
   >
     <ng-template
-      [erpCellOf]="order().lines"
+      [nabsCellOf]="order().lines"
       [sortValue]="(line) => line.sku"
-      erpCell="sku"
+      nabsCell="sku"
       [label]="t()('sku')"
       let-line
     >
@@ -34,9 +34,9 @@
       }
     </ng-template>
     <ng-template
-      [erpCellOf]="order().lines"
+      [nabsCellOf]="order().lines"
       [sortValue]="(line) => +line.pieces"
-      erpCell="partialRequested"
+      nabsCell="partialRequested"
       [label]="t()('partialRequested')"
       let-line
       numeric
@@ -44,9 +44,9 @@
       {{ line.pieces }} {{ line.unit }}
     </ng-template>
     <ng-template
-      [erpCellOf]="order().lines"
+      [nabsCellOf]="order().lines"
       [sortValue]="(line) => positionValue(line.id, 'held')"
-      erpCell="partialHeld"
+      nabsCell="partialHeld"
       [label]="t()('partialHeld')"
       let-line
       numeric
@@ -58,9 +58,9 @@
       }
     </ng-template>
     <ng-template
-      [erpCellOf]="order().lines"
+      [nabsCellOf]="order().lines"
       [sortValue]="(line) => positionValue(line.id, 'shipped')"
-      erpCell="partialDispatched"
+      nabsCell="partialDispatched"
       [label]="t()('partialDispatched')"
       let-line
       numeric
@@ -72,9 +72,9 @@
       }
     </ng-template>
     <ng-template
-      [erpCellOf]="order().lines"
+      [nabsCellOf]="order().lines"
       [sortValue]="(line) => positionValue(line.id, 'remaining')"
-      erpCell="partialRemaining"
+      nabsCell="partialRemaining"
       [label]="t()('partialRemaining')"
       let-line
       numeric
@@ -87,30 +87,30 @@
       }
     </ng-template>
     <ng-template
-      [erpCellOf]="order().lines"
+      [nabsCellOf]="order().lines"
       [sortValue]="(line) => positionValue(line.id, 'backordered')"
-      erpCell="partialBackordered"
+      nabsCell="partialBackordered"
       [label]="t()('partialBackordered')"
       let-line
       numeric
     >
       @if (state().rows.get(line.id); as row) {
         @if (row.kind === 'ok') {
-          <erp-status-label
+          <nabs-status-label
             [tone]="
               row.value.position.backordered === '0' ? 'neutral' : 'warning'
             "
           >
             {{ row.value.position.backordered }} {{ line.unit }}
-          </erp-status-label>
+          </nabs-status-label>
         }
       }
     </ng-template>
-  </erp-record-list>
+  </nabs-record-list>
   @if (canRead() && !state().receipt && !state().review) {
     <div class="actions">
       <button type="button" [disabled]="state().busy" (click)="refresh()">
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('partialRefresh') }}
       </button>
     </div>
@@ -125,10 +125,10 @@
     {{ line.product_revision }}
   </h2>
   @if (state().notice; as notice) {
-    <erp-feedback [message]="t()(notice)" />
+    <nabs-feedback [message]="t()(notice)" />
   }
   @if (state().busy) {
-    <erp-feedback [message]="t()('busy')" />
+    <nabs-feedback [message]="t()('busy')" />
   }
   @if (state().review; as review) {
     <section aria-labelledby="partial-review">
@@ -201,7 +201,7 @@
       }
       <div class="actions">
         <button type="button" [disabled]="state().busy" (click)="submit()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           @if (state().uncertain) {
             {{ t()('partialRetryExact') }}
           } @else if (review.kind === 'admit') {
@@ -218,12 +218,12 @@
         </button>
         @if (state().uncertain) {
           <button type="button" [disabled]="state().busy" (click)="refresh()">
-            <erp-action-icon action="review" />
+            <nabs-action-icon action="review" />
             {{ t()('partialCheckOutcome') }}
           </button>
         } @else {
           <button type="button" [disabled]="state().busy" (click)="cancel()">
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         }
@@ -240,7 +240,7 @@
       </a>
     }
     @if (state().receipt && canReceive() && order().orderNumber; as reference) {
-      <erp-partial-replenishment
+      <nabs-partial-replenishment
         [destinationId]="current.admission.warehouse_id"
         [line]="line"
         [backordered]="current.position.backordered"
@@ -260,7 +260,7 @@
             [disabled]="state().busy || !dispatchQuantity()"
             (click)="reviewPosting('dispatch')"
           >
-            <erp-action-icon action="review" />
+            <nabs-action-icon action="review" />
             {{ t()('partialReviewDispatch') }}
           </button>
         }
@@ -270,7 +270,7 @@
             [disabled]="state().busy"
             (click)="reviewPosting('allocate')"
           >
-            <erp-action-icon action="review" />
+            <nabs-action-icon action="review" />
             {{ t()('partialReviewAllocate') }}
           </button>
         }
@@ -280,7 +280,7 @@
             [disabled]="state().busy"
             (click)="showReceipt()"
           >
-            <erp-action-icon action="receive" />
+            <nabs-action-icon action="receive" />
             {{ t()('partialReceive') }}
           </button>
         }
@@ -321,7 +321,7 @@
   ) {
     <p>{{ t()('partialAdmissionMeaning') }}</p>
     @if (state().picker) {
-      <erp-partial-warehouse-picker
+      <nabs-partial-warehouse-picker
         [headers]="headers()"
         [label]="t()('admissionChoose')"
         [disabled]="!!state().busy"
@@ -332,12 +332,12 @@
         [disabled]="state().busy || !state().warehouse"
         (click)="reviewAdmission()"
       >
-        <erp-action-icon action="review" />
+        <nabs-action-icon action="review" />
         {{ t()('admissionReview') }}
       </button>
     } @else {
       <button type="button" [disabled]="state().busy" (click)="showPicker()">
-        <erp-action-icon action="choose" />
+        <nabs-action-icon action="choose" />
         {{ t()('partialChooseWarehouse') }}
       </button>
     }
@@ -380,7 +380,7 @@
         {{ t()('partialReceiptEntry') }}: {{ ref.line.sku }}
       </h2>
       @if (receiptJournalMessage(); as message) {
-        <erp-feedback [message]="t()(message)" />
+        <nabs-feedback [message]="t()(message)" />
       } @else if (receiptJournal.value(); as evidence) {
         @if (evidence.kind === 'ok') {
           @let entry = evidence.value;
@@ -411,7 +411,7 @@
             [disabled]="receiptJournal.isLoading()"
             (click)="receiptJournal.reload()"
           >
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('partialRefreshJournal') }}
           </button>
         }
@@ -426,9 +426,9 @@
         {{ t()('partialJournal') }}: {{ ref.line.sku }}
       </h2>
       @if (!canRead()) {
-        <erp-feedback [message]="t()('stockDenied')" />
+        <nabs-feedback [message]="t()('stockDenied')" />
       } @else if (journal.isLoading()) {
-        <erp-feedback [message]="t()('busy')" />
+        <nabs-feedback [message]="t()('busy')" />
       } @else if (journal.value(); as evidence) {
         @if (evidence.kind === 'ok') {
           @let entry = evidence.value;
@@ -467,7 +467,7 @@
             </ul>
           </details>
         } @else {
-          <erp-feedback
+          <nabs-feedback
             [message]="
               t()(
                 evidence.kind === 'missing'
@@ -485,7 +485,7 @@
             [disabled]="journal.isLoading()"
             (click)="journal.reload()"
           >
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('partialRefreshJournal') }}
           </button>
         }

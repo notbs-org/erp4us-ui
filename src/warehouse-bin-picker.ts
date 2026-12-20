@@ -20,17 +20,17 @@ export interface WarehouseBinChoice {
 }
 
 @Component({
-  selector: 'erp-warehouse-bin-picker',
+  selector: 'nabs-warehouse-bin-picker',
   imports: [Feedback, PartialWarehousePicker, ReactiveFormsModule],
   template: `
-    <erp-partial-warehouse-picker
+    <nabs-partial-warehouse-picker
       [headers]="headers()"
       [label]="t()(warehouseLabel())"
       [disabled]="disabled()"
       (selected)="chooseWarehouse($event)"
     />
     @if (layout.isLoading()) {
-      <erp-feedback [message]="t()('stockLoading')" />
+      <nabs-feedback [message]="t()('stockLoading')" />
     } @else if (layout.value(); as result) {
       @if (
         result.kind === 'ok' && result.value.warehouse.active && bins().length
@@ -49,7 +49,7 @@ export interface WarehouseBinChoice {
           </select>
         </label>
       } @else {
-        <erp-feedback
+        <nabs-feedback
           [message]="
             t()(result.kind === 'ok' ? 'locatedNoBins' : notices[result.kind])
           "

@@ -45,7 +45,7 @@ import { recordReturnTarget } from './record-links';
           aria-haspopup="dialog"
           (click)="search.open()"
         >
-          <erp-action-icon action="search" />
+          <nabs-action-icon action="search" />
           <span>{{ t()('workspaceGoalPlaceholder') }}</span>
           <kbd>/</kbd>
         </button>
@@ -71,16 +71,16 @@ import { recordReturnTarget } from './record-links';
         }
       </section>
     } @else {
-      <erp-page-heading [title]="t()('workspace')" />
+      <nabs-page-heading [title]="t()('workspace')" />
       <a hlmBtn routerLink="/local-access"
-        ><erp-action-icon action="login" />
+        ><nabs-action-icon action="login" />
         {{ t()('access') }}
       </a>
     }
     @if (api.freshCredential() && api.grant()) {
       <div class="goal-home">
-        <erp-workspace-tasks />
-        <erp-workspace-attention />
+        <nabs-workspace-tasks />
+        <nabs-workspace-attention />
         @for (group of records.groups(); track group.label) {
           @if (group.items.length) {
             <section [attr.aria-labelledby]="group.label">
@@ -106,7 +106,7 @@ import { recordReturnTarget } from './record-links';
                       [attr.aria-label]="action + ' · ' + entry.label"
                       (click)="records.toggle(entry.key)"
                     >
-                      <erp-action-icon action="star" />
+                      <nabs-action-icon action="star" />
                     </button>
                   </li>
                 }
@@ -266,7 +266,7 @@ export class Workspace {
     RouterLink,
   ],
   template: `
-    <erp-page-heading [title]="t()('workspaceAccess')" />
+    <nabs-page-heading [title]="t()('workspaceAccess')" />
     <section
       class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-w-2xl"
     >
@@ -281,7 +281,7 @@ export class Workspace {
             aria-describedby="workspace-sign-in-hint"
             (click)="signIn()"
           >
-            <erp-action-icon action="login" />
+            <nabs-action-icon action="login" />
             {{ t()('signIn') }}
           </button>
           @if (api.hasCredential()) {
@@ -291,7 +291,7 @@ export class Workspace {
               type="button"
               (click)="identity.signOut()"
             >
-              <erp-action-icon action="logout" />
+              <nabs-action-icon action="logout" />
               {{ t()('signOut') }}
             </button>
           }
@@ -315,7 +315,7 @@ export class Workspace {
           }}</small>
           <div class="mt-3 flex flex-wrap items-center gap-2">
             <button hlmBtn type="submit">
-              <erp-action-icon action="login" />
+              <nabs-action-icon action="login" />
               {{ t()('useCredential') }}
             </button>
             <button
@@ -325,17 +325,17 @@ export class Workspace {
               [disabled]="!api.hasCredential()"
               (click)="clear()"
             >
-              <erp-action-icon action="logout" />
+              <nabs-action-icon action="logout" />
               {{ t()('clearCredential') }}
             </button>
           </div>
         </form>
       } @else {
-        <erp-feedback
+        <nabs-feedback
           [message]="t()(loading() ? 'busy' : 'signInUnavailable')"
         />
       }
-      <erp-feedback [message]="notice() ? t()(notice()!) : ''" />
+      <nabs-feedback [message]="notice() ? t()(notice()!) : ''" />
       @if (api.freshCredential() && returnLink(); as target) {
         <p>
           <a [routerLink]="target">{{ t()('returnToRequestedView') }}</a>

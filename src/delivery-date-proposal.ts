@@ -47,7 +47,7 @@ export type DeliveryQuestion =
  * reasons (core#714). Asking reserves and orders nothing. For an order the
  * person can take the date over with "Use this date"; the page saves it. */
 @Component({
-  selector: 'erp-delivery-date-proposal',
+  selector: 'nabs-delivery-date-proposal',
   imports: [ActionIcon, Feedback, HlmButtonImports],
   template: `
     <section
@@ -62,12 +62,12 @@ export type DeliveryQuestion =
       </p>
       @switch (state().kind) {
         @case ('loading') {
-          <erp-feedback tone="neutral" [message]="t()('deliveryLoading')" />
+          <nabs-feedback tone="neutral" [message]="t()('deliveryLoading')" />
         }
         @case ('failed') {
-          <erp-feedback tone="error" [message]="t()(failure())" />
+          <nabs-feedback tone="error" [message]="t()(failure())" />
           <button hlmBtn variant="outline" type="button" (click)="load()">
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('deliveryRetry') }}
           </button>
         }
@@ -83,7 +83,10 @@ export type DeliveryQuestion =
               }
             </p>
             @if (result.blocked) {
-              <erp-feedback tone="neutral" [message]="t()('deliveryBlocked')" />
+              <nabs-feedback
+                tone="neutral"
+                [message]="t()('deliveryBlocked')"
+              />
             }
             <ul
               class="m-0 grid w-full list-none gap-2 p-0"
@@ -132,7 +135,7 @@ export type DeliveryQuestion =
                 [disabled]="saving()"
                 (click)="use.emit(date)"
               >
-                <erp-action-icon action="choose" />
+                <nabs-action-icon action="choose" />
                 {{ t()('deliveryUse') }}
               </button>
             }

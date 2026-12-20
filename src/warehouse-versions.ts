@@ -19,7 +19,7 @@ import { Feedback } from './ui';
 import type { Stock } from './warehouse-api';
 
 @Component({
-  selector: 'erp-warehouse-versions',
+  selector: 'nabs-warehouse-versions',
   styles: `
     :host:not(:empty) {
       display: grid;
@@ -41,29 +41,29 @@ import type { Stock } from './warehouse-api';
         [attr.aria-expanded]="expanded()"
         (click)="toggle()"
       >
-        <erp-action-icon [action]="expanded() ? 'collapse' : 'expand'" />
+        <nabs-action-icon [action]="expanded() ? 'collapse' : 'expand'" />
         {{ t()('warehouseVersionStock') }}
       </button>
       @if (expanded()) {
         @if (response(); as result) {
           @if (result.kind === 'ok') {
-            <erp-record-list
+            <nabs-record-list
               [caption]="t()('warehouseVersionPool') + ' · EA'"
               [rows]="result.rows"
               [phoneSort]="false"
               key="id"
             >
               <ng-template
-                [erpCellOf]="result.rows"
-                erpCell="version"
+                [nabsCellOf]="result.rows"
+                nabsCell="version"
                 [label]="t()('articleVersionColumn')"
                 [sortValue]="(row) => row.label"
                 let-row
                 >{{ row.label }}</ng-template
               >
               <ng-template
-                [erpCellOf]="result.rows"
-                erpCell="physical"
+                [nabsCellOf]="result.rows"
+                nabsCell="physical"
                 [label]="t()('stockPhysical')"
                 [sortValue]="(row) => row.physical"
                 numeric
@@ -75,8 +75,8 @@ import type { Stock } from './warehouse-api';
                 }}
               </ng-template>
               <ng-template
-                [erpCellOf]="result.rows"
-                erpCell="available"
+                [nabsCellOf]="result.rows"
+                nabsCell="available"
                 [label]="t()('warehouseFree')"
                 [sortValue]="(row) => row.available"
                 numeric
@@ -84,9 +84,9 @@ import type { Stock } from './warehouse-api';
               >
                 {{ row.available.toLocaleString(locale()) }}
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
           } @else {
-            <erp-feedback [message]="t()(result.message)" />
+            <nabs-feedback [message]="t()(result.message)" />
             @if (result.message === 'warehouseVersionsFailed') {
               <button
                 hlmBtn
@@ -95,14 +95,14 @@ import type { Stock } from './warehouse-api';
                 size="sm"
                 (click)="retry()"
               >
-                <erp-action-icon action="retry" />{{
+                <nabs-action-icon action="retry" />{{
                   t()('warehouseVersionRetry')
                 }}
               </button>
             }
           }
         } @else {
-          <erp-feedback [message]="t()('busy')" />
+          <nabs-feedback [message]="t()('busy')" />
         }
       }
     }

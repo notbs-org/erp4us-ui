@@ -6,7 +6,7 @@ import { Preferences } from './preferences';
 import { SearchRanking } from './search-ranking';
 
 @Component({
-  selector: 'erp-search-ranking-settings',
+  selector: 'nabs-search-ranking-settings',
   imports: [HlmButton, HlmNativeSelectImports, LucideRefreshCw, LucideSave],
   template: `
     @if (session(); as ranking) {

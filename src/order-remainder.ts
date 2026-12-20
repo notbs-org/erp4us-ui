@@ -61,7 +61,7 @@ interface RemainderRow {
  * line can go down to what was delivered, with a reason. Lists the saved
  * reductions below. */
 @Component({
-  selector: 'erp-order-remainder',
+  selector: 'nabs-order-remainder',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -85,7 +85,7 @@ interface RemainderRow {
           [disabled]="busy()"
           (click)="opened.set(!opened())"
         >
-          <erp-action-icon action="stop" />
+          <nabs-action-icon action="stop" />
           {{ t()('remainderCancel') }}
         </button>
       </div>
@@ -106,16 +106,16 @@ interface RemainderRow {
               {{ t()('remainderHelp') }}
             </p>
 
-            <erp-record-list
+            <nabs-record-list
               key="id"
               [caption]="t()('remainderCancel')"
               [hideCaption]="true"
               [rows]="rows()"
             >
               <ng-template
-                [erpCellOf]="rows()"
+                [nabsCellOf]="rows()"
                 [sortValue]="(row) => row.name"
-                erpCell="remainderLine"
+                nabsCell="remainderLine"
                 [label]="t()('remainderLine')"
                 let-row
               >
@@ -125,9 +125,9 @@ interface RemainderRow {
                 }}</span>
               </ng-template>
               <ng-template
-                [erpCellOf]="rows()"
+                [nabsCellOf]="rows()"
                 [sortValue]="(row) => +row.ordered"
-                erpCell="remainderOrdered"
+                nabsCell="remainderOrdered"
                 [label]="t()('remainderOrdered')"
                 let-row
                 numeric
@@ -135,9 +135,9 @@ interface RemainderRow {
                 {{ format().quantity(row.ordered, row.unit) }}
               </ng-template>
               <ng-template
-                [erpCellOf]="rows()"
+                [nabsCellOf]="rows()"
                 [sortValue]="(row) => +row.delivered"
-                erpCell="remainderDelivered"
+                nabsCell="remainderDelivered"
                 [label]="t()('remainderDelivered')"
                 let-row
                 numeric
@@ -145,9 +145,9 @@ interface RemainderRow {
                 {{ format().quantity(row.delivered, row.unit) }}
               </ng-template>
               <ng-template
-                [erpCellOf]="rows()"
+                [nabsCellOf]="rows()"
                 [sortValue]="(row) => +row.open"
-                erpCell="remainderOpen"
+                nabsCell="remainderOpen"
                 [label]="t()('remainderOpen')"
                 let-row
                 numeric
@@ -155,8 +155,8 @@ interface RemainderRow {
                 {{ format().quantity(row.open, row.unit) }}
               </ng-template>
               <ng-template
-                [erpCellOf]="rows()"
-                erpCell="remainderNewQuantity"
+                [nabsCellOf]="rows()"
+                nabsCell="remainderNewQuantity"
                 [sortValue]="(row) => editedQuantity(row)"
                 [label]="t()('remainderNewQuantity')"
                 let-row
@@ -185,7 +185,7 @@ interface RemainderRow {
                   }}</span>
                 }
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
             <label class="grid w-full max-w-xl gap-1">
               {{ t()('remainderReason') }}
               <textarea
@@ -203,7 +203,7 @@ interface RemainderRow {
                 aria-describedby="sales-order-remainder-help"
                 [disabled]="busy()"
               >
-                <erp-action-icon action="confirm" />
+                <nabs-action-icon action="confirm" />
                 {{ t()('remainderConfirm') }}
               </button>
               <button
@@ -213,14 +213,14 @@ interface RemainderRow {
                 [disabled]="busy()"
                 (click)="opened.set(false)"
               >
-                <erp-action-icon action="undo" />
+                <nabs-action-icon action="undo" />
                 {{ t()('remainderKeep') }}
               </button>
             </div>
           }
         </form>
       }
-      <erp-feedback
+      <nabs-feedback
         [tone]="message() === 'busy' ? 'neutral' : 'error'"
         [message]="notice()"
       />

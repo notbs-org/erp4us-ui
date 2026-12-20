@@ -4,7 +4,7 @@ import { Preferences } from './preferences';
 import type { StockRunActuals } from './stock-run-api';
 
 @Component({
-  selector: 'erp-stock-run-actuals',
+  selector: 'nabs-stock-run-actuals',
   styles: `
     @media (max-width: 40rem) {
       .entity-details {

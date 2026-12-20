@@ -1,4 +1,4 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()('stockRunRecord')"
   [subtitle]="bom()?.name"
   [crumbs]="crumbs()"
@@ -9,13 +9,13 @@
   >
     {{ t()('bomRevision') }} · {{ pin().sku }}/{{ pin().revision }}
   </a>
-</erp-page-heading>
+</nabs-page-heading>
 
 @if (bom(); as item) {
   <div [hidden]="!!review()">
     <section class="card">
       <form class="run-form" (submit)="$event.preventDefault(); prepare()">
-        <erp-warehouse-bin-picker
+        <nabs-warehouse-bin-picker
           [headers]="headers()"
           warehouseLabel="stockRunWarehouse"
           binLabel="stockRunBin"
@@ -80,7 +80,7 @@
         </fieldset>
         <div class="actions">
           <button type="submit">
-            <erp-action-icon action="review" />
+            <nabs-action-icon action="review" />
             {{ t()('stockRunReview') }}
           </button>
         </div>
@@ -92,7 +92,7 @@
       <h2 tabindex="-1" #reviewTitle>{{ t()('stockRunReview') }}</h2>
       <p>{{ t()('stockRunRecordBoundary') }}</p>
       <p>{{ attempt.label }}</p>
-      <erp-stock-run-actuals [actuals]="attempt.actuals" [bom]="item" />
+      <nabs-stock-run-actuals [actuals]="attempt.actuals" [bom]="item" />
       <p>
         {{ t()('stockRunId') }}:
         <a [routerLink]="[runs, attempt.id]" [queryParams]="scope()">{{
@@ -100,24 +100,24 @@
         }}</a>
       </p>
       @if (uncertain() && !different()) {
-        <erp-feedback [message]="t()('stockRunUncertain')" />
+        <nabs-feedback [message]="t()('stockRunUncertain')" />
       }
       <div class="actions">
         @if (!locked()) {
           <button type="button" [disabled]="busy()" (click)="edit()">
-            <erp-action-icon action="edit" />
+            <nabs-action-icon action="edit" />
             {{ t()('stockRunEdit') }}
           </button>
         }
         @if ((!locked() || uncertain()) && !different()) {
           <button type="button" [disabled]="busy()" (click)="submit(true)">
-            <erp-action-icon action="save" />
+            <nabs-action-icon action="save" />
             {{ t()(uncertain() ? 'stockRunReplay' : 'stockRunRecordReviewed') }}
           </button>
         }
         @if (notice() && !different()) {
           <button type="button" [disabled]="busy()" (click)="submit(false)">
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('stockRunReadAgain') }}
           </button>
         }
@@ -125,18 +125,18 @@
     </section>
   }
   @if (busy() || notice()) {
-    <erp-feedback
+    <nabs-feedback
       [message]="t()(busy() ? 'busy' : (notice() ?? 'stockRunReadFailed'))"
     />
   }
 } @else if (basis.isLoading()) {
-  <erp-feedback [message]="t()('busy')" />
+  <nabs-feedback [message]="t()('busy')" />
 } @else if (basis.value(); as result) {
-  <erp-feedback
+  <nabs-feedback
     [message]="t()('message' in result ? result.message : 'stockRunIneligible')"
   />
   <button type="button" (click)="basis.reload()">
-    <erp-action-icon action="retry" />
+    <nabs-action-icon action="retry" />
     {{ t()('bomReadAgain') }}
   </button>
 }

@@ -6,7 +6,7 @@ import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 
 @Component({
-  selector: 'erp-article-search-evidence',
+  selector: 'nabs-article-search-evidence',
   imports: [RouterLink],
   template: `
     @if (matches().length) {

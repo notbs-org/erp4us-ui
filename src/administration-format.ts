@@ -52,7 +52,7 @@ export const ADMINISTRATION_DETAILS_STYLE = `
   .workspace-table :is(th, td) {
     overflow-wrap: normal;
   }
-  erp-status-label {
+  nabs-status-label {
     white-space: nowrap;
   }
 `;

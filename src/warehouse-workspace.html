@@ -1,4 +1,4 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="warehouse()?.name ?? t()('warehouseWorkspace')"
   [subtitle]="
     warehouse()?.code !== warehouse()?.name ? warehouse()?.code : undefined
@@ -13,18 +13,18 @@
       [disabled]="busy() || !!editor() || !!command()"
       (click)="refresh()"
     >
-      <erp-action-icon action="retry" />
+      <nabs-action-icon action="retry" />
       {{ t()('warehouseRefresh') }}
     </button>
   }
-</erp-page-heading>
+</nabs-page-heading>
 @if (access(); as error) {
-  <erp-feedback [message]="t()(error)" />
+  <nabs-feedback [message]="t()(error)" />
   @if (error === 'recordScopeSelect') {
     <p>{{ linkedScopeLabel() }}</p>
   } @else if (error === 'warehouseSignIn') {
     <a class="button" routerLink="/local-access" [queryParams]="signInQuery()"
-      ><erp-action-icon action="login" />
+      ><nabs-action-icon action="login" />
       {{ t()('workspaceAccess') }}
     </a>
   }
@@ -46,7 +46,7 @@
   </div>
   @if (!warehouseId()) {
     <section
-      erpListPanel
+      nabsListPanel
       class="warehouse-section"
       headingId="warehouses-list"
       [showTitle]="false"
@@ -63,13 +63,13 @@
               class="button tertiary"
               [routerLink]="warehouseRoute"
               [queryParams]="scopeQuery()"
-              ><erp-action-icon action="reset" />
+              ><nabs-action-icon action="reset" />
               {{ t()('catalogClear') }}
             </a>
           </div>
         }
         @if (name.value) {
-          <erp-filter-bar
+          <nabs-filter-bar
             [chipsOnly]="true"
             [active]="[{ key: 'name', label: '“' + name.value + '”' }]"
             (cleared)="name.reset()"
@@ -79,7 +79,7 @@
         @if (catalog(); as result) {
           @if (result.kind === 'ok') {
             @if (rows().length) {
-              <erp-record-list
+              <nabs-record-list
                 listId="warehouses"
                 [pageOnly]="
                   catalogStarts().length > 0 || !!result.value.next_after
@@ -101,7 +101,7 @@
                 }}
               </p>
             }
-            <erp-page-stepper
+            <nabs-page-stepper
               [page]="catalogStarts().length + 1"
               [pageSize]="catalogSize()"
               (pageSizeChange)="resizeCatalog($event)"
@@ -117,7 +117,7 @@
                 [disabled]="busy()"
                 (click)="openEditor('create')"
               >
-                <erp-action-icon action="create" />
+                <nabs-action-icon action="create" />
                 {{ t()('warehouseCreate') }}
               </button>
             }
@@ -125,7 +125,7 @@
             <!-- A plain empty state, not a request to the operator. -->
             <p class="text-muted-foreground">{{ t()('warehouseLegacy') }}</p>
           } @else {
-            <erp-feedback [message]="t()(notices[result.kind])" />
+            <nabs-feedback [message]="t()(notices[result.kind])" />
           }
         }
         @if (savedWarehouseLink(); as saved) {
@@ -153,7 +153,7 @@
   } @else if (reservationId()) {
     <ng-container [ngTemplateOutlet]="locatedReservation" />
   } @else {
-    <erp-page-tabs
+    <nabs-page-tabs
       [label]="t()('warehouseWorkspace')"
       [route]="[warehouseRoute, warehouseId() ?? '']"
       [queryParams]="scopeQuery()"
@@ -161,7 +161,7 @@
       [current]="section()"
     />
     @if (sectionDenied()) {
-      <erp-feedback [message]="t()('stockDenied')" />
+      <nabs-feedback [message]="t()('stockDenied')" />
     }
     @if (can('layout')) {
       <section
@@ -190,7 +190,7 @@
                   [disabled]="busy() || !!command()"
                   (click)="openEditor('warehouse')"
                 >
-                  <erp-action-icon action="edit" />
+                  <nabs-action-icon action="edit" />
                   {{ t()('warehouseEdit') }}
                 </button>
                 @if (result.value.warehouse.active) {
@@ -200,7 +200,7 @@
                     [disabled]="busy() || !!command()"
                     (click)="openEditor('location')"
                   >
-                    <erp-action-icon action="create" />
+                    <nabs-action-icon action="create" />
                     {{ t()('warehouseAddLocation') }}
                   </button>
                 }
@@ -211,7 +211,7 @@
             }
             @if (binUsage(); as usage) {
               @if (usage.kind !== 'ok') {
-                <erp-feedback [message]="t()(notices[usage.kind])" />
+                <nabs-feedback [message]="t()(notices[usage.kind])" />
               }
             }
             <ul class="warehouse-list">
@@ -252,7 +252,7 @@
                       "
                       (click)="openEditor('location', location)"
                     >
-                      <erp-action-icon action="edit" />
+                      <nabs-action-icon action="edit" />
                       {{ t()('warehouseEditLocation') }}
                     </button>
                   }
@@ -260,7 +260,7 @@
               }
             </ul>
           } @else {
-            <erp-feedback
+            <nabs-feedback
               [message]="
                 t()(
                   result.kind === 'missing'
@@ -287,7 +287,7 @@
         @if (can('directory')) {
           @if (stockRows(); as list) {
             @if (list.kind === 'ok' || list.kind === 'loading') {
-              <erp-record-list
+              <nabs-record-list
                 listId="warehouse-stock"
                 [pageOnly]="list.kind === 'ok' && !!list.value.next"
                 [caption]="t()('warehouseStock')"
@@ -305,8 +305,8 @@
                 "
               >
                 <ng-template
-                  [erpCellOf]="list.kind === 'ok' ? list.value.rows : null"
-                  erpCell="actions"
+                  [nabsCellOf]="list.kind === 'ok' ? list.value.rows : null"
+                  nabsCell="actions"
                   let-row
                 >
                   <span class="flex flex-wrap gap-2">
@@ -318,7 +318,7 @@
                       [disabled]="busy() || !!command() || !!editor()"
                       (click)="openStockRow(row)"
                     >
-                      <erp-action-icon action="open" />
+                      <nabs-action-icon action="open" />
                       {{ t()('warehouseStockShow') }}
                     </button>
                     @if (
@@ -331,13 +331,13 @@
                         [disabled]="busy() || !!command() || !!editor()"
                         (click)="reserveStockRow(row)"
                       >
-                        <erp-action-icon action="reserve" />
+                        <nabs-action-icon action="reserve" />
                         {{ t()('warehouseStockReserve') }}
                       </button>
                     }
                   </span>
                 </ng-template>
-              </erp-record-list>
+              </nabs-record-list>
               @if (list.kind === 'ok' && list.value.next) {
                 <button
                   hlmBtn
@@ -346,12 +346,12 @@
                   [disabled]="busy()"
                   (click)="moreStockRows()"
                 >
-                  <erp-action-icon action="next" />
+                  <nabs-action-icon action="next" />
                   {{ t()('warehouseStockMore') }}
                 </button>
               }
             } @else {
-              <erp-feedback [message]="t()(notices[list.kind])" />
+              <nabs-feedback [message]="t()(notices[list.kind])" />
             }
           }
         } @else {
@@ -372,14 +372,14 @@
               }}
             </p>
             @if (result.value.total; as total) {
-              <erp-record-list
+              <nabs-record-list
                 listId="warehouse-balances"
                 [caption]="t()('warehouseStock') + ' · EA'"
                 [rows]="balances()"
               >
                 <ng-template
-                  [erpCellOf]="balances()"
-                  erpCell="warehouseLocation"
+                  [nabsCellOf]="balances()"
+                  nabsCell="warehouseLocation"
                   [label]="t()('warehouseLocation')"
                   [sortValue]="(row) => row.name"
                   let-row
@@ -387,9 +387,9 @@
                   {{ row.name }}
                 </ng-template>
                 <ng-template
-                  [erpCellOf]="balances()"
+                  [nabsCellOf]="balances()"
                   [sortValue]="(row) => row.physical"
-                  erpCell="stockPhysical"
+                  nabsCell="stockPhysical"
                   [label]="t()('stockPhysical')"
                   let-row
                   numeric
@@ -397,9 +397,9 @@
                   {{ row.physical ?? t()('stockNotEvidenced') }}
                 </ng-template>
                 <ng-template
-                  [erpCellOf]="balances()"
+                  [nabsCellOf]="balances()"
                   [sortValue]="(row) => row.reserved"
-                  erpCell="stockHeld"
+                  nabsCell="stockHeld"
                   [label]="t()('stockHeld')"
                   let-row
                   numeric
@@ -407,18 +407,18 @@
                   {{ row.reserved ?? t()('stockNotEvidenced') }}
                 </ng-template>
                 <ng-template
-                  [erpCellOf]="balances()"
+                  [nabsCellOf]="balances()"
                   [sortValue]="(row) => row.available"
-                  erpCell="warehouseFree"
+                  nabsCell="warehouseFree"
                   [label]="t()('warehouseFree')"
                   let-row
                   numeric
                 >
                   {{ row.available }}
                 </ng-template>
-              </erp-record-list>
+              </nabs-record-list>
               @if (warehouseId(); as id) {
-                <erp-warehouse-versions
+                <nabs-warehouse-versions
                   [stock]="result.value"
                   [warehouse]="id"
                 />
@@ -427,7 +427,7 @@
               <p role="status">{{ t()('warehouseNoBalance') }}</p>
             }
           } @else {
-            <erp-feedback
+            <nabs-feedback
               [message]="
                 t()(
                   result.kind === 'missing'
@@ -503,7 +503,7 @@
             </dl>
             <div class="warehouse-toolbar">
               <button type="button" [disabled]="busy()" (click)="applyMove()">
-                <erp-action-icon action="confirm" />
+                <nabs-action-icon action="confirm" />
                 {{ t()(uncertain() ? 'warehouseReplay' : 'warehousePost') }}
               </button>
               @if (!uncertain()) {
@@ -513,7 +513,7 @@
                   [disabled]="busy()"
                   (click)="cancel()"
                 >
-                  <erp-action-icon action="cancel" />
+                  <nabs-action-icon action="cancel" />
                   {{ t()('warehouseCancel') }}
                 </button>
               }
@@ -537,7 +537,7 @@
                     aria-controls="warehouse-movement-form"
                     (click)="movementFormOpen.update((open) => !open)"
                   >
-                    <erp-action-icon action="review" />
+                    <nabs-action-icon action="review" />
                     {{ t()('warehousePrepare') }}
                   </button>
                 }
@@ -554,7 +554,7 @@
                       organization: scopeQuery()?.organization,
                     }"
                   >
-                    <erp-action-icon action="edit" />
+                    <nabs-action-icon action="edit" />
                     {{ t()('stockCorrect') }}
                   </a>
                 }
@@ -657,7 +657,7 @@
                 type="submit"
                 [disabled]="busy() || stock()?.kind !== 'ok'"
               >
-                <erp-action-icon action="review" />
+                <nabs-action-icon action="review" />
                 {{ t()('warehouseReview') }}
               </button>
               @if (reversal()) {
@@ -667,7 +667,7 @@
                   [disabled]="busy()"
                   (click)="cancel()"
                 >
-                  <erp-action-icon action="cancel" />
+                  <nabs-action-icon action="cancel" />
                   {{ t()('warehouseCancel') }}
                 </button>
               }
@@ -775,7 +775,7 @@
                       [disabled]="busy() || !!command() || !!editor()"
                       (click)="startReversal(row)"
                     >
-                      <erp-action-icon action="undo" />
+                      <nabs-action-icon action="undo" />
                       {{ t()('warehouseSelectReversal') }}
                     </button>
                   }
@@ -792,7 +792,7 @@
                   [disabled]="busy()"
                   (click)="journalPage(false)"
                 >
-                  <erp-action-icon action="back" />
+                  <nabs-action-icon action="back" />
                   {{ t()('warehousePrevious') }}
                 </button>
               }
@@ -803,13 +803,13 @@
                   [disabled]="busy()"
                   (click)="journalPage(true)"
                 >
-                  <erp-action-icon action="next" />
+                  <nabs-action-icon action="next" />
                   {{ t()('warehouseNext') }}
                 </button>
               }
             </div>
           } @else {
-            <erp-feedback [message]="t()(notices[result.kind])" />
+            <nabs-feedback [message]="t()(notices[result.kind])" />
           }
         }
       </section>
@@ -822,7 +822,7 @@
         tabindex="-1"
       >
         <h2 id="counts-heading">{{ t()('stockCounts') }}</h2>
-        <erp-stock-count
+        <nabs-stock-count
           [warehouseId]="id"
           [warehouse]="warehouse()"
           [locations]="locations()"
@@ -852,7 +852,7 @@
 
 <ng-template #locatedReservation>
   @if (warehouseId(); as id) {
-    <erp-warehouse-reservation
+    <nabs-warehouse-reservation
       [warehouseId]="id"
       [warehouse]="warehouse()"
       [locations]="locations()"
@@ -946,7 +946,7 @@
           >
         }
         <button hlmBtn size="sm" type="submit" [disabled]="busy()">
-          <erp-action-icon action="save" />
+          <nabs-action-icon action="save" />
           {{ t()('warehouseSave') }}
         </button>
         <button
@@ -957,7 +957,7 @@
           [disabled]="busy()"
           (click)="cancel()"
         >
-          <erp-action-icon action="cancel" />
+          <nabs-action-icon action="cancel" />
           {{ t()('warehouseCancel') }}
         </button>
       </div>

@@ -121,7 +121,7 @@ function decodePurchasing(body: unknown): Record<string, number> | null {
 }
 
 @Component({
-  selector: 'erp-workspace-attention',
+  selector: 'nabs-workspace-attention',
   imports: [
     RouterLink,
     ActionIcon,
@@ -159,7 +159,7 @@ function decodePurchasing(body: unknown): Record<string, number> | null {
                   [queryParams]="item.query"
                 >
                   <span hlmItemMedia
-                    ><erp-action-icon
+                    ><nabs-action-icon
                       [class]="tones[item.tone]"
                       [action]="item.icon"
                   /></span>
@@ -186,19 +186,19 @@ function decodePurchasing(body: unknown): Record<string, number> | null {
                     }
                   </div>
                   <span hlmItemActions class="text-primary"
-                    ><erp-action-icon action="next"
+                    ><nabs-action-icon action="next"
                   /></span>
                 </a>
               </li>
             }
           </ul>
         } @else if (today.loading) {
-          <erp-feedback [message]="t()('busy')" />
+          <nabs-feedback [message]="t()('busy')" />
         } @else if (today.quiet) {
-          <erp-feedback [message]="t()('attentionNothing')" />
+          <nabs-feedback [message]="t()('attentionNothing')" />
         }
         @if (today.failed && !today.loading) {
-          <erp-feedback tone="error" [message]="t()('attentionFailed')" />
+          <nabs-feedback tone="error" [message]="t()('attentionFailed')" />
           <button
             hlmBtn
             variant="outline"
@@ -206,7 +206,7 @@ function decodePurchasing(body: unknown): Record<string, number> | null {
             type="button"
             (click)="feed.retry.update(increment)"
           >
-            <erp-action-icon action="retry" />{{ t()('attentionRetry') }}
+            <nabs-action-icon action="retry" />{{ t()('attentionRetry') }}
           </button>
         }
       </section>

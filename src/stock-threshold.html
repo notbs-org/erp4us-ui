@@ -1,4 +1,4 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()('stockThresholdTitle')"
   [description]="t()('stockThresholdIntro')"
 />
@@ -46,15 +46,15 @@
           class="primary"
           [disabled]="current()?.state?.kind === 'loading'"
         >
-          <erp-action-icon action="open" />
+          <nabs-action-icon action="open" />
           {{ t()('stockRead') }}
         </button>
       </div>
     </form>
   </section>
-  <erp-feedback [message]="notice()" />
+  <nabs-feedback [message]="notice()" />
   @if (current(); as query) {
-    <erp-stock-threshold-evidence
+    <nabs-stock-threshold-evidence
       headingId="stock-answer"
       [warehouse]="query.warehouse"
       [threshold]="query.threshold"
@@ -62,5 +62,5 @@
     />
   }
 } @else {
-  <erp-feedback [message]="t()('stockNotEnabled')" />
+  <nabs-feedback [message]="t()('stockNotEnabled')" />
 }

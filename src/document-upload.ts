@@ -56,7 +56,7 @@ function defaultTitle(name: string): string {
 }
 
 @Component({
-  selector: 'erp-document-upload',
+  selector: 'nabs-document-upload',
   imports: [
     RequiredFields,
     ActionIcon,

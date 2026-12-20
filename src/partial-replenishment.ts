@@ -50,7 +50,7 @@ type Review = {
 type Receipt = NonNullable<ReturnType<typeof decodeReplenishment>>;
 
 @Component({
-  selector: 'erp-partial-replenishment',
+  selector: 'nabs-partial-replenishment',
   imports: [
     RequiredFields,
     ActionIcon,

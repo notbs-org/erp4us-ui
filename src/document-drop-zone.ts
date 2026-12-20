@@ -16,7 +16,7 @@ import { Preferences } from './preferences';
 // the picker button keeps the zone fully usable by keyboard.
 @Component({
   imports: [ActionIcon],
-  selector: 'erp-document-drop-zone',
+  selector: 'nabs-document-drop-zone',
   template: `
     <div
       class="drop-zone"
@@ -45,7 +45,7 @@ import { Preferences } from './preferences';
         [attr.aria-describedby]="fieldId() + '-hint'"
         (click)="picker.click()"
       >
-        <erp-action-icon action="upload" />
+        <nabs-action-icon action="upload" />
         {{ t()(action()) }}
       </button>
     </div>

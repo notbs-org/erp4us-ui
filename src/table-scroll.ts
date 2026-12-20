@@ -11,7 +11,7 @@ import {
 import { Preferences } from './preferences';
 
 @Component({
-  selector: 'erp-table-scroll',
+  selector: 'nabs-table-scroll',
   template: `
     <!-- Screen readers name the scrolling region with it; sighted people see
          the scroll bar and need no extra line above the table. -->

@@ -50,7 +50,7 @@ type State =
 // Reads untrusted supplier text from one mail or PDF version for manual
 // review against a linked purchase order. Never changes the order.
 @Component({
-  selector: 'erp-document-evidence',
+  selector: 'nabs-document-evidence',
   imports: [ActionIcon, Feedback, ReactiveFormsModule],
   template: `
     @if (kind()) {
@@ -69,15 +69,15 @@ type State =
           [attr.aria-label]="t()('documentsEvidenceRead') + ' · ' + label()"
           (click)="read()"
         >
-          <erp-action-icon action="review" />
+          <nabs-action-icon action="review" />
           {{ t()('documentsEvidenceRead') }}
         </button>
         @switch (state()?.kind) {
           @case ('busy') {
-            <erp-feedback [message]="t()('documentsEvidenceLoading')" />
+            <nabs-feedback [message]="t()('documentsEvidenceLoading')" />
           }
           @case ('failed') {
-            <erp-feedback tone="error" [message]="t()(failure())" />
+            <nabs-feedback tone="error" [message]="t()(failure())" />
           }
         }
         @if (evidence(); as found) {

@@ -26,7 +26,7 @@ import { statuses, Values } from './values';
 // Purchase orders for stock just drafted on this page, with their lines and
 // the explicit Issue command. Every figure is Procurement's answer.
 @Component({
-  selector: 'erp-stock-purchase-orders',
+  selector: 'nabs-stock-purchase-orders',
   imports: [
     ActionIcon,
     HlmButtonImports,
@@ -42,10 +42,10 @@ import { statuses, Values } from './values';
           <p class="m-0">
             <strong>{{ order.number ?? t()('orderPurchasingDraft') }}</strong>
             · <bdi>{{ order.supplier.name }}</bdi> ·
-            <erp-status-label
+            <nabs-status-label
               [tone]="purchaseStatus[order.state].tone"
               [icon]="purchaseStatus[order.state].icon"
-              >{{ t()(purchaseStatus[order.state].label) }}</erp-status-label
+              >{{ t()(purchaseStatus[order.state].label) }}</nabs-status-label
             >
             · {{ t()('orderPurchasingExpected') }}
             {{ format().date(order.expectedDate) }} ·
@@ -75,7 +75,7 @@ import { statuses, Values } from './values';
                     order.currency
                   )
                 }}
-                <erp-price-break-note
+                <nabs-price-break-note
                   [from]="line.priceBreakFrom"
                   [cheaper]="line.cheaperBreak"
                   [quantity]="line.quantity"
@@ -86,7 +86,7 @@ import { statuses, Values } from './values';
             }
           </ul>
           @if (order.number && order.state !== 'draft') {
-            <erp-record-mail
+            <nabs-record-mail
               [record]="{ kind: 'order-purchase-order', id: order.id }"
               [number]="order.number"
               [partnerId]="order.supplier.id"
@@ -105,7 +105,7 @@ import { statuses, Values } from './values';
               [disabled]="busy()"
               (click)="issue(order)"
             >
-              <erp-action-icon action="publish" />
+              <nabs-action-icon action="publish" />
               {{ t()('orderPurchasingIssue') }}
             </button>
           }
@@ -117,7 +117,7 @@ import { statuses, Values } from './values';
         {{ t()('orderPurchasingIssueHelp') }}
       </p>
     }
-    <erp-feedback
+    <nabs-feedback
       [tone]="message() === 'stockOrderIssued' ? 'neutral' : 'error'"
       [message]="message() ? t()(message()!) : ''"
     />

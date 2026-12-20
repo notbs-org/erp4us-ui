@@ -95,40 +95,40 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
     StatusLabel,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="order()?.number ?? t()('assemblyOrder')"
       [subtitle]="articleName()"
       [crumbs]="crumbs()"
     >
       @if (order(); as saved) {
-        <erp-status-label
+        <nabs-status-label
           headingStatus
           [tone]="saved.state === 'completed' ? 'success' : 'neutral'"
           [icon]="assemblyIcon(saved.state)"
-          >{{ t()(stateLabel(saved)) }}</erp-status-label
+          >{{ t()(stateLabel(saved)) }}</nabs-status-label
         >
       }
-    </erp-page-heading>
-    <erp-process-strip
+    </nabs-page-heading>
+    <nabs-process-strip
       [label]="t()('salesNavigation')"
       [stages]="stages()"
       current="assembly"
     />
     @if (message(); as text) {
-      <erp-feedback
+      <nabs-feedback
         [tone]="text === 'busy' ? 'neutral' : 'error'"
         [message]="t()(text)"
       />
       @if (text === 'assemblyUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="reload()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('assemblyRetry') }}
         </button>
       }
     }
     @if (order(); as saved) {
       <div class="grid min-w-0 gap-(--section-gap)">
-        <erp-order-risk
+        <nabs-order-risk
           [orderId]="saved.salesOrderId"
           [assemblyOrderId]="saved.id"
           (found)="stageItem.set($event)"
@@ -141,7 +141,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
               [queryParams]="scopeQuery()"
               fragment="sales-order-delivery-date"
             >
-              <erp-action-icon action="deliveryDate" />
+              <nabs-action-icon action="deliveryDate" />
               {{ t()('orderRiskPropose') }}
             </a>
           }
@@ -153,11 +153,11 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
               [routerLink]="purchase.route"
               [queryParams]="purchase.queryParams"
             >
-              <erp-action-icon action="open" />
+              <nabs-action-icon action="open" />
               {{ t()('orderRiskOpenPurchase') }}
             </a>
           }
-        </erp-order-risk>
+        </nabs-order-risk>
         <section
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
           aria-labelledby="assembly-order-facts"
@@ -218,7 +218,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
           @if (saved.state === 'cancelled') {
             <p class="mt-3 mb-0">{{ t()('assemblyCancelledNote') }}</p>
           }
-          <erp-action-group class="mt-3 empty:hidden">
+          <nabs-action-group class="mt-3 empty:hidden">
             @if (canFinish()) {
               <button
                 hlmBtn
@@ -226,7 +226,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
                 aria-haspopup="dialog"
                 (click)="openFinish()"
               >
-                <erp-action-icon action="finish" />
+                <nabs-action-icon action="finish" />
                 {{ t()('assemblyFinish') }}
               </button>
             }
@@ -240,13 +240,13 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
                   [queryParams]="scopeQuery()"
                   fragment="order-purchasing"
                 >
-                  <erp-action-icon action="reorder" />
+                  <nabs-action-icon action="reorder" />
                   {{ t()('assemblyBuyMissing') }}
                 </a>
               </ng-template>
             }
-          </erp-action-group>
-          <erp-feedback
+          </nabs-action-group>
+          <nabs-feedback
             [tone]="notice()?.tone ?? 'neutral'"
             [message]="notice()?.text ?? ''"
           />
@@ -264,7 +264,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
           @if (outstandingText(); as text) {
             <p class="mt-0">{{ text }}</p>
           }
-          <erp-record-list
+          <nabs-record-list
             [caption]="t()('assemblyComponents')"
             [hideCaption]="true"
             [columns]="componentColumns()"
@@ -272,11 +272,11 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
             [key]="componentKey"
           />
           @if (stockMessage(); as text) {
-            <erp-feedback tone="error" [message]="t()(text)" />
+            <nabs-feedback tone="error" [message]="t()(text)" />
           }
         </section>
         @if (saved.completions.length) {
-          <erp-section [title]="t()('assemblyCompletions')">
+          <nabs-section [title]="t()('assemblyCompletions')">
             <ul class="m-0 grid list-none gap-2 p-0">
               @for (done of saved.completions; track done.commandId) {
                 <li>
@@ -291,7 +291,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
                 </li>
               }
             </ul>
-          </erp-section>
+          </nabs-section>
         }
       </div>
       <hlm-dialog #finishDialog (closed)="closed()">
@@ -348,7 +348,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
                 {{ t()('assemblySerialsHelp') }}
               </p>
             </div>
-            <erp-feedback
+            <nabs-feedback
               [tone]="dialogNotice() ? 'error' : 'neutral'"
               [message]="dialogNotice() ?? (busy() ? t()('busy') : '')"
             />
@@ -361,7 +361,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="ctx.close()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
             <button
@@ -370,7 +370,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
               form="assembly-order-finish"
               [disabled]="busy()"
             >
-              <erp-action-icon action="finish" />
+              <nabs-action-icon action="finish" />
               {{ t()('assemblyFinish') }}
             </button>
           </hlm-dialog-footer>

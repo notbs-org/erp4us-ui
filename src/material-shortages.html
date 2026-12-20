@@ -1,16 +1,16 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()('materialShortages')"
   [crumbs]="crumbs()"
   [description]="t()('shortagesIntro')"
 />
-<erp-process-strip
+<nabs-process-strip
   [label]="t()('purchaseFlow')"
   [stages]="stages()"
   current="need"
 />
 
 @if (notice(); as message) {
-  <erp-feedback [message]="t()(message)" />
+  <nabs-feedback [message]="t()(message)" />
   @if (message === 'recordScopeSelect' && linkedScopeLabel(); as label) {
     <p>{{ label }}</p>
   }
@@ -21,7 +21,7 @@
       type="button"
       (click)="open(request.selection)"
     >
-      <erp-action-icon action="retry" />
+      <nabs-action-icon action="retry" />
       {{ t()('shortagesRead') }}
     </button>
   }
@@ -75,7 +75,7 @@
                 </div>
               </dl>
               @if (row.parent_paths; as paths) {
-                <erp-shortage-paths [sku]="row.sku" [paths]="paths" />
+                <nabs-shortage-paths [sku]="row.sku" [paths]="paths" />
               } @else {
                 <p>{{ t()('shortagesPathsMissing') }}</p>
               }
@@ -91,7 +91,7 @@
         class="no-underline"
         [routerLink]="link"
         [queryParams]="reservationScope()"
-        ><erp-action-icon action="open" />
+        ><nabs-action-icon action="open" />
         @if (canFindOffers() && evidence.shortages.length) {
           {{ t()('plannedQuoteOpenReservation') }}
         } @else {
@@ -114,7 +114,7 @@
             <p>{{ t()(message) }}</p>
           } @else {
             @for (row of evidence.shortages; track row.sku) {
-              <erp-purchase-supply
+              <nabs-purchase-supply
                 [selection]="request.selection"
                 [sku]="row.sku"
                 [nettedAt]="evidence.createdAt"
@@ -161,7 +161,7 @@
         class="no-underline"
         [routerLink]="link"
         [queryParams]="reservationScope()"
-        ><erp-action-icon action="open" />
+        ><nabs-action-icon action="open" />
         {{ t()('shortagesOpenSource') }}
       </a>
     }

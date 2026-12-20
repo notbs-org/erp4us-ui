@@ -29,7 +29,7 @@ type Plan =
  * the line status page, which holds the plan, purchase hand-off and receipts.
  */
 @Component({
-  selector: 'erp-order-supply',
+  selector: 'nabs-order-supply',
   imports: [Feedback, RouterLink, StatusLabel],
   template: `
     <section
@@ -42,16 +42,16 @@ type Plan =
       @let state = reservation();
       @switch (state.kind) {
         @case ('loading') {
-          <erp-feedback [message]="t()('busy')" />
+          <nabs-feedback [message]="t()('busy')" />
         }
         @case ('missing') {
           <p>{{ t()('supplyNoReservation') }}</p>
         }
         @case ('denied') {
-          <erp-feedback [message]="t()('reservationDenied')" />
+          <nabs-feedback [message]="t()('reservationDenied')" />
         }
         @case ('unavailable') {
-          <erp-feedback tone="error" [message]="t()('supplyUnavailable')" />
+          <nabs-feedback tone="error" [message]="t()('supplyUnavailable')" />
         }
         @case ('found') {
           @if (state.kind === 'found') {
@@ -59,17 +59,17 @@ type Plan =
             @let sold = quantities(row);
             <p class="summary">
               @if (fulfilled(row)) {
-                <erp-status-label tone="success">{{
+                <nabs-status-label tone="success">{{
                   t()('supplyFulfilled')
-                }}</erp-status-label>
+                }}</nabs-status-label>
               } @else if (row.outstanding === '0') {
-                <erp-status-label tone="success">{{
+                <nabs-status-label tone="success">{{
                   t()('supplyReserved')
-                }}</erp-status-label>
+                }}</nabs-status-label>
               } @else {
-                <erp-status-label tone="warning"
+                <nabs-status-label tone="warning"
                   >{{ number(row.outstanding) }} {{ row.unit }}
-                  {{ t()('supplyMissing') }}</erp-status-label
+                  {{ t()('supplyMissing') }}</nabs-status-label
                 >
               }
             </p>
@@ -112,14 +112,14 @@ type Plan =
           @if (materials.kind === 'found') {
             <p>
               @if (materials.short) {
-                <erp-status-label tone="warning"
+                <nabs-status-label tone="warning"
                   >{{ materials.short }} / {{ materials.total }}
-                  {{ t()('supplyMaterialsShort') }}</erp-status-label
+                  {{ t()('supplyMaterialsShort') }}</nabs-status-label
                 >
               } @else {
-                <erp-status-label tone="success">{{
+                <nabs-status-label tone="success">{{
                   t()('supplyMaterialsCovered')
-                }}</erp-status-label>
+                }}</nabs-status-label>
               }
             </p>
           }
@@ -128,7 +128,10 @@ type Plan =
           <p>{{ t()('supplyNoPlan') }}</p>
         }
         @case ('unavailable') {
-          <erp-feedback tone="error" [message]="t()('supplyPlanUnavailable')" />
+          <nabs-feedback
+            tone="error"
+            [message]="t()('supplyPlanUnavailable')"
+          />
         }
       }
       @if (state.kind !== 'denied' && state.kind !== 'loading') {

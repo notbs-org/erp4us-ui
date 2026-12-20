@@ -6,11 +6,11 @@ import { Preferences } from './preferences';
 import { RecordTabs, type RecordTab } from './page-tabs';
 
 @Component({
-  selector: 'erp-bom-process',
+  selector: 'nabs-bom-process',
   imports: [RecordTabs],
   // Views of one BOM as text tabs; the directory is the breadcrumb above.
   template: `
-    <erp-record-tabs
+    <nabs-record-tabs
       [label]="t()('bomExplorer')"
       [tabs]="destinations()"
       [current]="current()"

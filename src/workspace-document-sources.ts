@@ -27,7 +27,7 @@ const pdf = 'application/pdf';
 // snippet and can open the cited file version through a fresh download
 // grant. Titles and snippets are untrusted file text: plain text only.
 @Component({
-  selector: 'erp-workspace-document-sources',
+  selector: 'nabs-workspace-document-sources',
   imports: [Feedback, RouterLink],
   template: `
     @if (citations().length) {
@@ -71,7 +71,7 @@ const pdf = 'application/pdf';
                     >{{ t()('assistantDocumentDetails') }}</a
                   >
                 </div>
-                <erp-feedback
+                <nabs-feedback
                   [tone]="
                     notice() === 'assistantDocumentOpening'
                       ? 'neutral'

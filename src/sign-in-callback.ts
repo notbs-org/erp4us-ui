@@ -8,8 +8,8 @@ import { Feedback, PageHeading } from './ui';
 @Component({
   imports: [Feedback, PageHeading, RouterLink],
   template: `
-    <erp-page-heading [title]="t()('signIn')" />
-    <erp-feedback [message]="failed() ? t()('signInFailed') : t()('busy')" />
+    <nabs-page-heading [title]="t()('signIn')" />
+    <nabs-feedback [message]="failed() ? t()('signInFailed') : t()('busy')" />
     @if (failed()) {
       <a routerLink="/local-access">{{
         t()(loopback ? 'access' : 'workspaceAccess')

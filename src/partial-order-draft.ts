@@ -71,7 +71,7 @@ const newLine = () =>
   });
 
 @Component({
-  selector: 'erp-partial-order-draft',
+  selector: 'nabs-partial-order-draft',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -98,7 +98,7 @@ const newLine = () =>
       </h2>
       <p>{{ t()('partialOrderIntro') }}</p>
       @if (!draft()) {
-        <erp-sales-customer-search
+        <nabs-sales-customer-search
           fieldId="partial-order-customer-query"
           [disabled]="busy()"
           (selected)="customer.set($event)"
@@ -154,7 +154,7 @@ const newLine = () =>
                   [disabled]="busy()"
                   (click)="removeLine(i)"
                 >
-                  <erp-action-icon action="remove" />
+                  <nabs-action-icon action="remove" />
                   {{ t()('partialOrderRemoveLine') }} {{ i + 1 }}
                 </button>
               }
@@ -169,7 +169,7 @@ const newLine = () =>
                 [disabled]="busy()"
                 (click)="addLine()"
               >
-                <erp-action-icon action="create" />
+                <nabs-action-icon action="create" />
                 {{ t()('partialOrderAddLine') }}
               </button>
             }
@@ -178,7 +178,7 @@ const newLine = () =>
               type="submit"
               [disabled]="busy() || !customer() || !products().length"
             >
-              <erp-action-icon action="save" />
+              <nabs-action-icon action="save" />
               {{ t()('salesSaveDraft') }}
             </button>
             <button
@@ -188,7 +188,7 @@ const newLine = () =>
               [disabled]="busy()"
               (click)="closed.emit()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('partialOrderClose') }}
             </button>
           </div>
@@ -198,15 +198,15 @@ const newLine = () =>
           {{ t()('customer') }}:
           <strong>{{ order.customer.code }} · {{ order.customer.name }}</strong>
         </p>
-        <erp-record-list
+        <nabs-record-list
           key="id"
           [caption]="t()('partialOrderSavedLines')"
           [rows]="order.lines"
         >
           <ng-template
-            [erpCellOf]="order.lines"
+            [nabsCellOf]="order.lines"
             [sortValue]="(line) => line.sku"
-            erpCell="planningProduct"
+            nabsCell="planningProduct"
             [label]="t()('planningProduct')"
             let-line
           >
@@ -215,16 +215,16 @@ const newLine = () =>
             }})
           </ng-template>
           <ng-template
-            [erpCellOf]="order.lines"
+            [nabsCellOf]="order.lines"
             [sortValue]="(line) => +line.pieces"
-            erpCell="partialOrderPieces"
+            nabsCell="partialOrderPieces"
             [label]="t()('partialOrderPieces')"
             let-line
             numeric
           >
             {{ line.pieces }}
           </ng-template>
-        </erp-record-list>
+        </nabs-record-list>
         @if (order.status === 'confirmed') {
           <p role="status">
             {{ t()('partialOrderConfirmed') }}:
@@ -243,7 +243,7 @@ const newLine = () =>
               [disabled]="busy()"
               (click)="confirm(order)"
             >
-              <erp-action-icon action="confirm" />
+              <nabs-action-icon action="confirm" />
               {{ t()('partialOrderConfirm') }}
             </button>
           } @else {
@@ -265,7 +265,7 @@ const newLine = () =>
             [disabled]="busy()"
             (click)="restart()"
           >
-            <erp-action-icon action="create" />
+            <nabs-action-icon action="create" />
             {{ t()('partialOrderNew') }}
           </button>
           <button
@@ -275,12 +275,12 @@ const newLine = () =>
             [disabled]="busy()"
             (click)="closed.emit()"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('partialOrderClose') }}
           </button>
         </div>
       }
-      <erp-feedback [tone]="feedback().tone" [message]="feedback().message" />
+      <nabs-feedback [tone]="feedback().tone" [message]="feedback().message" />
     </section>
   `,
   styles: `

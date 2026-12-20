@@ -3,13 +3,13 @@ import { MasterDataGlossary } from './master-data-glossary';
 import { Preferences } from './preferences';
 
 @Component({
-  selector: 'erp-supplier-quote-guide',
+  selector: 'nabs-supplier-quote-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('supplierQuoteIntro') }}</p>
     <p>{{ t()('quoteGuideReview') }}</p>
     <p>{{ t()('quoteGuideSave') }}</p>
-    <erp-master-data-glossary
+    <nabs-master-data-glossary
       [entries]="['stockUnit', 'purchaseUnit', 'priceBasis', 'quoteCurrency']"
     />
   `,
@@ -19,7 +19,7 @@ export class SupplierQuoteGuide {
 }
 
 @Component({
-  selector: 'erp-manual-purchase-guide',
+  selector: 'nabs-manual-purchase-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('manualPurchaseGuidePreview') }}</p>
@@ -31,7 +31,7 @@ export class ManualPurchaseGuide {
 }
 
 @Component({
-  selector: 'erp-planned-purchase-guide',
+  selector: 'nabs-planned-purchase-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <h3>{{ t()('procurementDraft') }}</h3>
@@ -49,7 +49,7 @@ export class PlannedPurchaseGuide {
 }
 
 @Component({
-  selector: 'erp-purchase-supply-guide',
+  selector: 'nabs-purchase-supply-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('purchaseSupplyGuideRead') }}</p>
@@ -60,7 +60,7 @@ export class PurchaseSupplyGuide {
 }
 
 @Component({
-  selector: 'erp-supplier-confirmation-guide',
+  selector: 'nabs-supplier-confirmation-guide',
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('supplierConfirmationGuideReview') }}</p>

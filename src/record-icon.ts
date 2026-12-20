@@ -98,7 +98,7 @@ export function recordKind(
 /** The record type's symbol beside its text. Decorative: the text names the
  * type or the record. An unknown type shows a plain page. */
 @Component({
-  selector: 'erp-record-icon',
+  selector: 'nabs-record-icon',
   host: { 'aria-hidden': 'true' },
   imports: [NgComponentOutlet],
   template: `<ng-container *ngComponentOutlet="icon()" />`,

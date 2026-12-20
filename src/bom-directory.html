@@ -1,4 +1,4 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()('bomExplorer')"
   [description]="t()('bomExplorerIntro')"
 />
@@ -9,14 +9,14 @@
     }}</a>
   }
   @if (notice(); as message) {
-    <erp-feedback [message]="t()(message)" />
+    <nabs-feedback [message]="t()(message)" />
   }
 } @else {
   @if (access.canDraft() && access.canPick()) {
     @for (context of [access.context()]; track context) {
       <details class="card">
         <summary>{{ t()('bomCreateDraft') }}</summary>
-        <erp-bom-draft-create
+        <nabs-bom-draft-create
           [connect]="access.owner"
           [scope]="access.scopeQuery()"
         />
@@ -24,7 +24,7 @@
     }
   }
   <section
-    erpListPanel
+    nabsListPanel
     headingId="bom-directory-heading"
     [showTitle]="false"
     [title]="t()('bomDirectory')"
@@ -65,7 +65,7 @@
         </select>
       </div>
     </ng-template>
-    <erp-filter-bar
+    <nabs-filter-bar
       [chipsOnly]="true"
       [facets]="facets()"
       (chosen)="choose($event)"
@@ -74,16 +74,16 @@
       (removed)="removeFilter($event)"
     />
     @if (notice(); as message) {
-      <erp-feedback [message]="t()(message)" />
+      <nabs-feedback [message]="t()(message)" />
       @if (message !== 'busy' && message !== 'bomNoRevisions') {
         <button type="button" (click)="retry()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('bomReadAgain') }}
         </button>
       }
     }
     @if (page()?.items?.length || notice() === 'busy') {
-      <erp-record-list
+      <nabs-record-list
         listId="bom-revisions"
         [pageOnly]="cursors().length > 1 || !!page()?.next_after"
         [caption]="t()('bomDirectory')"
@@ -92,26 +92,26 @@
         [rows]="page()?.items ?? null"
         [key]="rowKey"
       >
-        <ng-template erpColumnHeading="effectivity"
-          ><erp-term term="effectivity"
+        <ng-template nabsColumnHeading="effectivity"
+          ><nabs-term term="effectivity"
         /></ng-template>
         <ng-template
-          [erpCellOf]="page()?.items ?? null"
-          erpCell="status"
+          [nabsCellOf]="page()?.items ?? null"
+          nabsCell="status"
           let-row
         >
-          <erp-status-label
+          <nabs-status-label
             [tone]="row.status === 'released' ? 'success' : 'neutral'"
             >{{
               t()(
                 row.status === 'draft' ? 'bomDraftStatus' : 'bomReleasedStatus'
               )
-            }}</erp-status-label
+            }}</nabs-status-label
           >
         </ng-template>
         <ng-template
-          [erpCellOf]="page()?.items ?? null"
-          erpCell="effectivity"
+          [nabsCellOf]="page()?.items ?? null"
+          nabsCell="effectivity"
           let-row
         >
           @if (row.valid_from; as from) {
@@ -131,10 +131,10 @@
             <span aria-hidden="true">—</span>
           }
         </ng-template>
-      </erp-record-list>
+      </nabs-record-list>
     }
     @if (page() || notice() === 'busy') {
-      <erp-page-stepper
+      <nabs-page-stepper
         [page]="cursors().length"
         [pageSize]="pageSize()"
         (pageSizeChange)="pageSize.set($event)"

@@ -4,7 +4,7 @@
   <div class="policy-heading">
     <h2 id="policy-title">{{ t()('aiModelPolicyTitle') }}</h2>
     @if (current) {
-      <erp-status-label
+      <nabs-status-label
         [tone]="
           current.state === 'review_required'
             ? 'warning'
@@ -12,13 +12,13 @@
               ? 'success'
               : 'neutral'
         "
-        >{{ t()(policyLabels[current.state]) }}</erp-status-label
+        >{{ t()(policyLabels[current.state]) }}</nabs-status-label
       >
     }
     <div class="actions">
       @if (current && canEdit() && !editing()) {
         <button #editButton hlmBtn type="button" (click)="edit()">
-          <erp-action-icon action="edit" />{{ t()('aiModelPolicyEdit') }}
+          <nabs-action-icon action="edit" />{{ t()('aiModelPolicyEdit') }}
         </button>
       }
       <button
@@ -29,32 +29,32 @@
         [attr.aria-disabled]="reloadBlocked() || null"
         (click)="reload()"
       >
-        <erp-action-icon action="retry" />{{ t()('aiModelPolicyReload') }}
+        <nabs-action-icon action="retry" />{{ t()('aiModelPolicyReload') }}
       </button>
     </div>
   </div>
   @if (current) {
     @if (current.state === 'review_required') {
-      <erp-feedback [message]="t()('aiModelPolicyHostDrift')" />
+      <nabs-feedback [message]="t()('aiModelPolicyHostDrift')" />
     }
-    <erp-record-list
+    <nabs-record-list
       [caption]="t()('aiModelPolicySummary')"
       [hideCaption]="true"
       [rows]="roles"
     >
       <ng-template
-        [erpCellOf]="roles"
+        [nabsCellOf]="roles"
         [sortValue]="(role) => t()(roleLabels[role])"
-        erpCell="aiModelPolicyTask"
+        nabsCell="aiModelPolicyTask"
         [label]="t()('aiModelPolicyTask')"
         let-role
       >
         {{ t()(roleLabels[role]) }}
       </ng-template>
       <ng-template
-        [erpCellOf]="roles"
+        [nabsCellOf]="roles"
         [sortValue]="(role) => current.saved?.routes?.[role]"
-        erpCell="aiModelPolicySavedProfile"
+        nabsCell="aiModelPolicySavedProfile"
         [label]="t()('aiModelPolicySavedProfile')"
         let-role
       >
@@ -63,15 +63,15 @@
         }}</bdi>
       </ng-template>
       <ng-template
-        [erpCellOf]="roles"
+        [nabsCellOf]="roles"
         [sortValue]="(role) => current.active[role]"
-        erpCell="aiModelPolicyActiveProfile"
+        nabsCell="aiModelPolicyActiveProfile"
         [label]="t()('aiModelPolicyActiveProfile')"
         let-role
       >
         <bdi>{{ current.active[role] ?? t()('aiModelPolicyNone') }}</bdi>
       </ng-template>
-    </erp-record-list>
+    </nabs-record-list>
     <details class="policy-revision">
       <summary>{{ t()('aiModelPolicyRevision') }}</summary>
       <p>
@@ -130,7 +130,7 @@
       }
       <div class="actions">
         <button hlmBtn type="submit" [attr.aria-disabled]="!canSave() || null">
-          <erp-action-icon action="save" />
+          <nabs-action-icon action="save" />
           {{ t()('aiModelPolicySave') }}
         </button>
         <button
@@ -140,7 +140,7 @@
           [disabled]="saving()"
           (click)="cancel()"
         >
-          <erp-action-icon action="cancel" />{{ t()('cancel') }}
+          <nabs-action-icon action="cancel" />{{ t()('cancel') }}
         </button>
       </div>
     </form>
@@ -148,10 +148,10 @@
     <p>{{ t()('aiModelPolicyReadOnly') }}</p>
   }
   @if (notice(); as message) {
-    <erp-feedback [message]="t()(writeLabels[message])" />
+    <nabs-feedback [message]="t()(writeLabels[message])" />
   } @else if (!reading) {
-    <erp-feedback [message]="t()('aiModelPolicyLoading')" />
+    <nabs-feedback [message]="t()('aiModelPolicyLoading')" />
   } @else if (reading.kind !== 'observed') {
-    <erp-feedback [message]="t()(readLabels[reading.kind])" />
+    <nabs-feedback [message]="t()(readLabels[reading.kind])" />
   }
 </section>

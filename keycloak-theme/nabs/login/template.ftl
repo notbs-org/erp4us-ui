@@ -159,7 +159,7 @@
 <div class="${properties.kcLogin!}">
   <div class="${properties.kcLoginContainer!}">
     <#-- NABS: brand panel with escaped installation settings instead of realm HTML. -->
-    <header id="kc-header" class="pf-v5-c-login__header erp-brand">
+    <header id="kc-header" class="pf-v5-c-login__header nabs-brand">
       <@brand.header/>
     </header>
     <main class="${properties.kcLoginMain!}">
@@ -167,7 +167,7 @@
         <h1 class="${properties.kcLoginMainTitle!}" id="kc-page-title"><#nested "header"></h1>
         <#-- NABS: short guidance on the first sign-in step. -->
         <#if pageId == "login" || pageId == "login-username">
-        <p class="pf-v5-c-login__main-header-desc erp-page-desc">${msg("nabsSignInDescription")}</p>
+        <p class="pf-v5-c-login__main-header-desc nabs-page-desc">${msg("nabsSignInDescription")}</p>
         </#if>
         <#if realm.internationalizationEnabled  && locale.supported?size gt 1>
         <div class="${properties.kcLoginMainHeaderUtilities!}">

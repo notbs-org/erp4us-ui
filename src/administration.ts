@@ -40,12 +40,12 @@ const crumbs: readonly Crumb[] = [
 @Component({
   imports: [AdministrationUsers, PageHeading],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('adminUsers')"
       [description]="t()('adminUsersIntro')"
       [crumbs]="crumbs"
     />
-    <erp-administration-users />
+    <nabs-administration-users />
   `,
   styles: `
     :host {
@@ -62,12 +62,12 @@ export class AdministrationUsersPage {
 @Component({
   imports: [AdministrationRoles, PageHeading],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('adminRoles')"
       [description]="t()('adminRolesIntro')"
       [crumbs]="crumbs"
     />
-    <erp-administration-roles />
+    <nabs-administration-roles />
   `,
   styles: `
     :host {
@@ -85,13 +85,13 @@ export class AdministrationRolesPage {
 @Component({
   imports: [AdministrationOrganizations, AssemblySettingCard, PageHeading],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('adminOrganizations')"
       [description]="t()('adminCompaniesIntro')"
       [crumbs]="crumbs"
     />
-    <erp-assembly-setting class="block empty:hidden" />
-    <erp-administration-organizations />
+    <nabs-assembly-setting class="block empty:hidden" />
+    <nabs-administration-organizations />
   `,
   styles: `
     :host {
@@ -125,7 +125,7 @@ export class AdministrationCompaniesPage {
     MaintenanceControl,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('adminSystem')"
       [description]="t()('adminSystemIntro')"
       [crumbs]="crumbs"
@@ -134,7 +134,7 @@ export class AdministrationCompaniesPage {
       <p class="card">{{ t()('adminSystemDenied') }}</p>
     } @else {
       @for (context of [api.diagnosticsContext()]; track context) {
-        <erp-administration-overview />
+        <nabs-administration-overview />
         <div class="flex flex-wrap gap-2">
           @if (api.canReadLogs() || api.canReadHealth()) {
             <a
@@ -144,7 +144,7 @@ export class AdministrationCompaniesPage {
               fragment="logs"
               (click)="showSection('logs')"
             >
-              <erp-action-icon action="history" />{{ t()('adminLogs') }}
+              <nabs-action-icon action="history" />{{ t()('adminLogs') }}
             </a>
           }
           @if (
@@ -159,7 +159,7 @@ export class AdministrationCompaniesPage {
               fragment="services"
               (click)="showSection('services')"
             >
-              <erp-action-icon action="open" />{{ t()('adminServices') }}
+              <nabs-action-icon action="open" />{{ t()('adminServices') }}
             </a>
           }
           @if (
@@ -174,12 +174,12 @@ export class AdministrationCompaniesPage {
               fragment="data"
               (click)="showSection('data')"
             >
-              <erp-action-icon action="open" />{{ t()('adminData') }}
+              <nabs-action-icon action="open" />{{ t()('adminData') }}
             </a>
           }
         </div>
-        <erp-release-update />
-        <erp-maintenance />
+        <nabs-release-update />
+        <nabs-maintenance />
         <!-- Services, logs, database and messaging are for the operator:
              one disclosure at the bottom, opened by a direct link. -->
         <details
@@ -194,7 +194,7 @@ export class AdministrationCompaniesPage {
             tabindex="-1"
             [attr.aria-label]="t()('adminServices')"
           >
-            <erp-admin-services (viewLogs)="openLogs($event)" />
+            <nabs-admin-services (viewLogs)="openLogs($event)" />
           </section>
           <section
             id="logs"
@@ -206,10 +206,10 @@ export class AdministrationCompaniesPage {
               {{ t()('adminLogs') }}
             </h2>
             @if (api.canReadLogs()) {
-              <erp-diagnostic-logs-v2 />
+              <nabs-diagnostic-logs-v2 />
             }
             @if (api.canReadHealth()) {
-              <erp-application-checks />
+              <nabs-application-checks />
             }
           </section>
           <section
@@ -222,11 +222,11 @@ export class AdministrationCompaniesPage {
               {{ t()('adminData') }}
             </h2>
             <div id="database" tabindex="-1">
-              <erp-admin-databases />
+              <nabs-admin-databases />
             </div>
             <div id="messaging" class="area" tabindex="-1">
-              <erp-admin-nats />
-              <erp-administration-messaging />
+              <nabs-admin-nats />
+              <nabs-administration-messaging />
             </div>
           </section>
         </details>

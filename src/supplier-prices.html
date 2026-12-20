@@ -1,19 +1,19 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()('supplierPricesGoal')"
   [description]="t()('supplierPricesIntro')"
 />
 @if (!enabled()) {
-  <erp-feedback [message]="t()('supplierPricesDisabled')" />
+  <nabs-feedback [message]="t()('supplierPricesDisabled')" />
 } @else if (!allowed()) {
-  <erp-feedback [message]="t()('supplierPricesDenied')" tone="error" />
+  <nabs-feedback [message]="t()('supplierPricesDenied')" tone="error" />
 } @else {
   <section class="card form-width" aria-labelledby="supplier-prices-input">
     <h2 id="supplier-prices-input">{{ t()('supplierPricesInput') }}</h2>
     @let suppliers = supplierPage();
     @if (!suppliers) {
-      <erp-feedback [message]="t()('supplierPricesSuppliersLoading')" />
+      <nabs-feedback [message]="t()('supplierPricesSuppliersLoading')" />
     } @else if (suppliers.kind !== 'ready') {
-      <erp-feedback
+      <nabs-feedback
         [message]="
           t()(
             suppliers.kind === 'denied'
@@ -27,18 +27,18 @@
         type="button"
         (click)="loadSuppliers(supplierCursor()); supplierInput.focus()"
       >
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('supplierPricesRetry') }}
       </button>
     } @else if (suppliers.items.length === 0) {
-      <erp-feedback [message]="t()('supplierPricesEmpty')" />
+      <nabs-feedback [message]="t()('supplierPricesEmpty')" />
     }
     <form
       [formGroup]="form"
       novalidate
       (ngSubmit)="submit(supplierInput, csvInput)"
     >
-      <erp-business-reference-select
+      <nabs-business-reference-select
         #supplierInput
         fieldId="price-supplier"
         [label]="t()('supplier')"
@@ -63,7 +63,7 @@
               type="button"
               (click)="loadSuppliers(null); supplierInput.focus()"
             >
-              <erp-action-icon action="back" />
+              <nabs-action-icon action="back" />
               {{ t()('supplierPricesFirstPage') }}
             </button>
           }
@@ -72,7 +72,7 @@
               type="button"
               (click)="loadSuppliers(next); supplierInput.focus()"
             >
-              <erp-action-icon action="next" />
+              <nabs-action-icon action="next" />
               {{ t()('nextPage') }}
             </button>
           }
@@ -113,14 +113,14 @@
           [disabled]="suppliers?.kind !== 'ready' || !suppliers.items.length"
           [attr.aria-disabled]="state()?.kind === 'loading' ? 'true' : null"
         >
-          <erp-action-icon action="review" />
+          <nabs-action-icon action="review" />
           {{ t()('supplierPricesSubmit') }}
         </button>
       </div>
     </form>
   </section>
   @let preview = state();
-  <erp-feedback
+  <nabs-feedback
     [message]="notice()"
     [tone]="
       preview && preview.kind !== 'ready' && preview.kind !== 'loading'
@@ -132,7 +132,7 @@
     <section class="card" aria-labelledby="supplier-price-results">
       <h2 id="supplier-price-results">{{ t()('supplierPricesResults') }}</h2>
 
-      <erp-record-list
+      <nabs-record-list
         key="sourceLine"
         listId="supplier-prices"
         [caption]="t()('supplierPricesResults')"
@@ -140,27 +140,27 @@
         [rows]="preview.rows"
       >
         <ng-template
-          [erpCellOf]="preview.rows"
+          [nabsCellOf]="preview.rows"
           [sortValue]="(row) => row.sourceLine"
-          erpCell="supplierPricesLine"
+          nabsCell="supplierPricesLine"
           [label]="t()('supplierPricesLine')"
           let-row
         >
           {{ row.sourceLine }}
         </ng-template>
         <ng-template
-          [erpCellOf]="preview.rows"
+          [nabsCellOf]="preview.rows"
           [sortValue]="(row) => row.source"
-          erpCell="supplierPricesSource"
+          nabsCell="supplierPricesSource"
           [label]="t()('supplierPricesSource')"
           let-row
         >
           <code>{{ row.source }}</code>
         </ng-template>
         <ng-template
-          [erpCellOf]="preview.rows"
+          [nabsCellOf]="preview.rows"
           [sortValue]="(row) => row.proposed?.supplierItemId"
-          erpCell="supplierPricesProposal"
+          nabsCell="supplierPricesProposal"
           [label]="t()('supplierPricesProposal')"
           let-row
         >
@@ -178,9 +178,9 @@
           }
         </ng-template>
         <ng-template
-          [erpCellOf]="preview.rows"
+          [nabsCellOf]="preview.rows"
           [sortValue]="(row) => t()(outcomeMessages[row.outcome.status])"
-          erpCell="supplierPricesOutcome"
+          nabsCell="supplierPricesOutcome"
           [label]="t()('supplierPricesOutcome')"
           let-row
         >
@@ -194,13 +194,13 @@
             >
           }
         </ng-template>
-      </erp-record-list>
+      </nabs-record-list>
     </section>
     @if (bindingRecorded()) {
-      <erp-feedback [message]="t()('supplierBindingReread')" />
+      <nabs-feedback [message]="t()('supplierBindingReread')" />
     }
     @if (canBind() && unbound(); as open) {
-      <erp-supplier-catalog-binding
+      <nabs-supplier-catalog-binding
         [supplierId]="open.supplier"
         [items]="open.items"
         (recorded)="rerun()"

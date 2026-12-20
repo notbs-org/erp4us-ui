@@ -10,7 +10,7 @@ import {
 /** Both process bars use the same symbol. The fill marks the location;
  * the separate badge reflects only the recorded state. */
 @Component({
-  selector: 'erp-process-marker',
+  selector: 'nabs-process-marker',
   imports: [
     LucideCheck,
     LucideLock,

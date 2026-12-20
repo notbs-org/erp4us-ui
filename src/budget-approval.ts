@@ -41,13 +41,13 @@ interface Access {
 const stageKey = /^[a-z][a-z0-9-]{0,31}(?![\s\S])/;
 
 @Component({
-  selector: 'erp-budget-approval',
+  selector: 'nabs-budget-approval',
   imports: [ActionIcon, Feedback],
   template: `
     <section [attr.aria-labelledby]="'budget-approval-' + planId()">
       <h4 [id]="'budget-approval-' + planId()">{{ t()('budgetApproval') }}</h4>
       <p>{{ t()('budgetApprovalIntro') }}</p>
-      <erp-feedback [message]="message() ? t()(message()!) : ''" />
+      <nabs-feedback [message]="message() ? t()(message()!) : ''" />
       @if (current(); as approval) {
         <p>
           {{ t()('budgetApprovalBasis') }}: {{ approval.currency }}
@@ -77,7 +77,7 @@ const stageKey = /^[a-z][a-z0-9-]{0,31}(?![\s\S])/;
               (click)="approve()"
               [disabled]="busy() || stale()"
             >
-              <erp-action-icon action="confirm" />
+              <nabs-action-icon action="confirm" />
               {{ t()('budgetApproveStage') }}: {{ name(stage.key) }}
             </button>
           }
@@ -88,7 +88,7 @@ const stageKey = /^[a-z][a-z0-9-]{0,31}(?![\s\S])/;
         (click)="reload.update((n) => n + 1)"
         [disabled]="busy()"
       >
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('budgetRefresh') }}
       </button>
     </section>

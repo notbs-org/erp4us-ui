@@ -47,15 +47,15 @@ interface Continuation {
     ArticleSearchEvidence,
   ],
   template: `
-    <erp-page-heading [title]="t()(searchLabel)" />
+    <nabs-page-heading [title]="t()(searchLabel)" />
     @if (allowed()) {
       @if (assignment) {
         <p>{{ t()('assignmentFindArticle') }}</p>
       }
       <section class="card form-width">
         <h2 #resultHeading tabindex="-1">{{ t()('articleSearchResults') }}</h2>
-        <erp-feedback [message]="t()(notice())" />
-        <erp-article-search-evidence
+        <nabs-feedback [message]="t()(notice())" />
+        <nabs-article-search-evidence
           [matches]="matches()"
           [hasMore]="hasMore()"
           [filter]="interpreted()"
@@ -86,7 +86,7 @@ interface Continuation {
               }}</small>
               <div class="actions">
                 <button type="submit">
-                  <erp-action-icon action="confirm" />
+                  <nabs-action-icon action="confirm" />
                   {{ t()('articleFollowUpSubmit') }}
                 </button>
               </div>
@@ -103,11 +103,11 @@ interface Continuation {
               </select>
               <div class="actions">
                 <button type="submit" [disabled]="!selection.value">
-                  <erp-action-icon action="choose" />
+                  <nabs-action-icon action="choose" />
                   {{ t()('articleSelectionSubmit') }}
                 </button>
                 <button type="button" (click)="clearContinuation()">
-                  <erp-action-icon action="reset" />
+                  <nabs-action-icon action="reset" />
                   {{ t()('articleContinuationClear') }}
                 </button>
               </div>

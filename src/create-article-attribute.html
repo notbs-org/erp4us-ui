@@ -1,15 +1,15 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()('attributeCreate')"
   [description]="t()('attributeCreateIntro')"
 >
   <a class="button" [routerLink]="attributesRoute"
-    ><erp-action-icon action="open" />
+    ><nabs-action-icon action="open" />
     {{ t()('attributeDefinitions') }}
   </a>
-</erp-page-heading>
+</nabs-page-heading>
 
 @if (accessError(); as denied) {
-  <erp-feedback [message]="t()(denied)" />
+  <nabs-feedback [message]="t()(denied)" />
   @if (denied === 'recordScopeSelect' && linkedScopeLabel(); as label) {
     <p>{{ label }}</p>
   }
@@ -28,16 +28,16 @@
       </p>
       <p>{{ t()('attributePayload') }}</p>
       <pre><code>{{ reviewed.proposal.body }}</code></pre>
-      <erp-feedback [message]="t()(feedback[reviewed.state])" />
+      <nabs-feedback [message]="t()(feedback[reviewed.state])" />
       <div class="actions">
         @switch (reviewed.state) {
           @case ('review') {
             <button type="button" (click)="applyOrCheck()">
-              <erp-action-icon action="confirm" />
+              <nabs-action-icon action="confirm" />
               {{ t()('attributeApply') }}
             </button>
             <button type="button" (click)="edit(false)">
-              <erp-action-icon action="back" />
+              <nabs-action-icon action="back" />
               {{ t()('assignmentBack') }}
             </button>
           }
@@ -45,25 +45,25 @@
           @case ('invertedRange')
           @case ('unregisteredUnit') {
             <button type="button" (click)="edit(false)">
-              <erp-action-icon action="back" />
+              <nabs-action-icon action="back" />
               {{ t()('assignmentBack') }}
             </button>
           }
           @case ('matching') {
             <button type="button" (click)="edit(true)">
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('attributeAnother') }}
             </button>
           }
           @case ('unknown') {
             <button type="button" (click)="applyOrCheck()">
-              <erp-action-icon action="review" />
+              <nabs-action-icon action="review" />
               {{ t()('attributeCheck') }}
             </button>
           }
           @case ('readDenied') {
             <button type="button" (click)="applyOrCheck()">
-              <erp-action-icon action="review" />
+              <nabs-action-icon action="review" />
               {{ t()('attributeCheck') }}
             </button>
           }
@@ -83,7 +83,7 @@
               1,
             ]"
             [queryParams]="scopeQuery()"
-            ><erp-action-icon action="open" />
+            ><nabs-action-icon action="open" />
             {{ t()('attributeOpenExact') }}
           </a>
         }
@@ -261,7 +261,7 @@
             </div>
           </fieldset>
         }
-        <erp-feedback
+        <nabs-feedback
           id="attribute-error"
           tone="error"
           [message]="issue ? t()(issue.message) : ''"
@@ -272,7 +272,7 @@
             id="attribute-review"
             aria-describedby="attribute-error"
           >
-            <erp-action-icon action="review" />
+            <nabs-action-icon action="review" />
             {{ t()('attributeReview') }}
           </button>
         </div>

@@ -28,7 +28,7 @@ function difference(before: string, after: string) {
 }
 
 @Component({
-  selector: 'erp-supplier-terms-table',
+  selector: 'nabs-supplier-terms-table',
   imports: [HlmTableImports],
   template: `
     <table

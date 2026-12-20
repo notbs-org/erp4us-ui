@@ -165,7 +165,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
 // or book it. The import is kept in the URL so a reload or a link from the
 // assistant opens the same check.
 @Component({
-  selector: 'erp-master-data-import',
+  selector: 'nabs-master-data-import',
   host: { class: 'block' },
   imports: [
     ActionIcon,
@@ -182,13 +182,13 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
     TaskNavigator,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()(config.title)"
       [description]="t()(config.intro)"
     />
     @let state = loaded();
-    <erp-record-layout>
-      <erp-task-navigator
+    <nabs-record-layout>
+      <nabs-task-navigator
         aside
         id="import-steps"
         [label]="t()('importSteps')"
@@ -198,10 +198,10 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
       />
       @switch (state.kind) {
         @case ('loading') {
-          <erp-feedback [message]="t()('importReading')" />
+          <nabs-feedback [message]="t()('importReading')" />
         }
         @case ('denied') {
-          <erp-feedback
+          <nabs-feedback
             tone="error"
             [message]="
               t()(source === 'stock' ? 'stockImportDenied' : 'importDenied')
@@ -209,19 +209,19 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
           />
         }
         @case ('missing') {
-          <erp-feedback tone="error" [message]="t()('importMissing')" />
+          <nabs-feedback tone="error" [message]="t()('importMissing')" />
           <div>
             <button hlmBtn variant="outline" type="button" (click)="restart()">
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('importAnother') }}
             </button>
           </div>
         }
         @case ('unavailable') {
-          <erp-feedback tone="error" [message]="t()('importUnavailable')" />
+          <nabs-feedback tone="error" [message]="t()('importUnavailable')" />
           <div>
             <button hlmBtn variant="outline" type="button" (click)="reload()">
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('importRetry') }}
             </button>
           </div>
@@ -231,7 +231,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
             <h2 id="import-upload" class="${headingClass}">
               {{ t()('importUploadHeading') }}
             </h2>
-            <erp-document-drop-zone
+            <nabs-document-drop-zone
               fieldId="import-file"
               [hint]="config.dropHint"
               action="importChooseFile"
@@ -240,7 +240,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
               [disabled]="busy()"
               (files)="upload($event[0])"
             />
-            <erp-feedback
+            <nabs-feedback
               [tone]="uploadError() ? 'error' : 'neutral'"
               [message]="uploadNote()"
             />
@@ -258,7 +258,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     class="justify-self-start no-underline"
                     [href]="templates[kind]"
                     [attr.download]="kind + '.csv'"
-                    ><erp-action-icon action="download" />
+                    ><nabs-action-icon action="download" />
                     {{ t()(templateText[kind]) }}
                   </a>
                   <code class="text-xs text-muted-foreground">{{
@@ -309,25 +309,25 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
               }
             </div>
             @if (rows().length) {
-              <erp-record-list
+              <nabs-record-list
                 key="row"
                 [caption]="t()(kindText[item.kind])"
                 [hideCaption]="true"
                 [rows]="shown()"
               >
                 <ng-template
-                  [erpCellOf]="shown()"
+                  [nabsCellOf]="shown()"
                   [sortValue]="(row) => row.row"
-                  erpCell="importRow"
+                  nabsCell="importRow"
                   [label]="t()('importRow')"
                   let-row
                 >
                   {{ row.row }}
                 </ng-template>
                 <ng-template
-                  [erpCellOf]="shown()"
+                  [nabsCellOf]="shown()"
                   [sortValue]="(row) => row.key"
-                  erpCell="code"
+                  nabsCell="code"
                   [label]="t()(item.kind === 'partners' ? 'importCode' : 'sku')"
                   let-row
                 >
@@ -340,9 +340,9 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                 </ng-template>
                 @if (item.kind === 'stock') {
                   <ng-template
-                    [erpCellOf]="shown()"
+                    [nabsCellOf]="shown()"
                     [sortValue]="(row) => row.counted"
-                    erpCell="stockChange"
+                    nabsCell="stockChange"
                     [label]="t()('stockChange')"
                     let-row
                     numeric
@@ -353,9 +353,9 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                   </ng-template>
                 }
                 <ng-template
-                  [erpCellOf]="shown()"
+                  [nabsCellOf]="shown()"
                   [sortValue]="(row) => statusLabel(row.status)"
-                  erpCell="importStatus"
+                  nabsCell="importStatus"
                   [label]="t()('importStatus')"
                   let-row
                 >
@@ -364,9 +364,9 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                   </span>
                 </ng-template>
                 <ng-template
-                  [erpCellOf]="shown()"
+                  [nabsCellOf]="shown()"
                   [sortValue]="(row) => row.errors.length"
-                  erpCell="importDetails"
+                  nabsCell="importDetails"
                   [label]="t()('importDetails')"
                   let-row
                 >
@@ -374,7 +374,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     *ngTemplateOutlet="details; context: { $implicit: row }"
                   />
                 </ng-template>
-              </erp-record-list>
+              </nabs-record-list>
               @if (rows().length > shown().length) {
                 <button
                   hlmBtn
@@ -384,7 +384,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                   class="mt-2"
                   (click)="all.set(true)"
                 >
-                  <erp-action-icon action="expand" />
+                  <nabs-action-icon action="expand" />
                   {{ more() }}
                 </button>
               }
@@ -425,7 +425,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
               @if (applyNote(); as note) {
                 <p class="mt-0 mb-3 text-sm">{{ t()(note) }}</p>
               }
-              <erp-feedback
+              <nabs-feedback
                 [tone]="applyError() ? 'error' : 'neutral'"
                 [message]="
                   applyError()
@@ -443,7 +443,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     [disabled]="busy()"
                     (click)="apply(item)"
                   >
-                    <erp-action-icon action="confirm" />
+                    <nabs-action-icon action="confirm" />
                     @if (source === 'stock') {
                     } @else {}
                     {{ applyLabel(item) }}
@@ -456,7 +456,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     type="button"
                     (click)="reload()"
                   >
-                    <erp-action-icon action="retry" />
+                    <nabs-action-icon action="retry" />
                     {{ t()('importRetry') }}
                   </button>
                 }
@@ -467,7 +467,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                   [disabled]="busy()"
                   (click)="restart()"
                 >
-                  <erp-action-icon action="create" />
+                  <nabs-action-icon action="create" />
                   {{ t()('importAnother') }}
                 </button>
               </div>
@@ -480,14 +480,14 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                 type="button"
                 (click)="restart()"
               >
-                <erp-action-icon action="create" />
+                <nabs-action-icon action="create" />
                 {{ t()('importAnother') }}
               </button>
             </div>
           }
         }
       }
-    </erp-record-layout>
+    </nabs-record-layout>
     <ng-template #details let-row>
       @if (row.errors.length) {
         <ul class="m-0 list-none p-0 text-destructive">

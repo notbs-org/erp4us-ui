@@ -3,7 +3,7 @@ import { HlmProgressImports } from '@spartan-ng/helm/progress';
 
 /** Counts stay readable independently of the optional share of a known total. */
 @Component({
-  selector: 'erp-metric',
+  selector: 'nabs-metric',
   imports: [HlmProgressImports],
   host: { '[attr.data-tone]': 'tone()' },
   template: `

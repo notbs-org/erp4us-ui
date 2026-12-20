@@ -70,7 +70,10 @@ type Row = {
     StatusLabel,
   ],
   template: `
-    <erp-page-heading [title]="t()('mailSettings')" [subtitle]="t()('mbIntro')">
+    <nabs-page-heading
+      [title]="t()('mailSettings')"
+      [subtitle]="t()('mbIntro')"
+    >
       @if (editable()) {
         <button
           hlmBtn
@@ -78,19 +81,19 @@ type Row = {
           aria-haspopup="dialog"
           (click)="editor.open(null, !rows().length)"
         >
-          <erp-action-icon action="create" />
+          <nabs-action-icon action="create" />
           {{ t()('mbAdd') }}
         </button>
       }
-    </erp-page-heading>
+    </nabs-page-heading>
     @if (readNotice(); as notice) {
-      <erp-feedback
+      <nabs-feedback
         [tone]="notice === 'busy' ? 'neutral' : 'error'"
         [message]="t()(notice)"
       />
       @if (notice === 'mbUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="load()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('mailRetry') }}
         </button>
       }
@@ -109,12 +112,12 @@ type Row = {
           </div>
         }
         <section
-          erpListPanel
+          nabsListPanel
           headingId="mailboxes-heading"
           [title]="t()('mbTitle')"
         >
           @let list = rows();
-          <erp-record-list
+          <nabs-record-list
             [caption]="t()('mbTitle')"
             [hideCaption]="true"
             [columns]="columns()"
@@ -123,7 +126,7 @@ type Row = {
             [emptyText]="t()('mbNone')"
             key="id"
           >
-            <ng-template [erpCellOf]="list" erpCell="name" let-row>
+            <ng-template [nabsCellOf]="list" nabsCell="name" let-row>
               <span class="grid">
                 <span class="font-medium"
                   ><bdi>{{ row.name }}</bdi></span
@@ -135,7 +138,7 @@ type Row = {
                 }
               </span>
             </ng-template>
-            <ng-template [erpCellOf]="list" erpCell="purposes" let-row>
+            <ng-template [nabsCellOf]="list" nabsCell="purposes" let-row>
               <span class="flex flex-wrap gap-1">
                 @for (purpose of row.purposes; track purpose) {
                   <span hlmBadge variant="secondary">{{
@@ -144,19 +147,19 @@ type Row = {
                 }
               </span>
             </ng-template>
-            <ng-template [erpCellOf]="list" erpCell="enabled" let-row>
-              <erp-status-label [tone]="row.enabled ? 'success' : 'neutral'">{{
+            <ng-template [nabsCellOf]="list" nabsCell="enabled" let-row>
+              <nabs-status-label [tone]="row.enabled ? 'success' : 'neutral'">{{
                 t()(row.enabled ? 'mbOn' : 'mbOff')
-              }}</erp-status-label>
+              }}</nabs-status-label>
             </ng-template>
-            <ng-template [erpCellOf]="list" erpCell="error" let-row>
+            <ng-template [nabsCellOf]="list" nabsCell="error" let-row>
               @if (row.lastError) {
                 <span class="text-destructive">{{ row.lastError }}</span>
               } @else {
                 <span class="text-muted-foreground">–</span>
               }
             </ng-template>
-            <ng-template [erpCellOf]="list" erpCell="trash" let-row>
+            <ng-template [nabsCellOf]="list" nabsCell="trash" let-row>
               <span
                 [title]="t()('mbTrashFailuresHelp')"
                 [class]="
@@ -168,8 +171,8 @@ type Row = {
               >
             </ng-template>
             <ng-template
-              [erpCellOf]="list"
-              erpCell="actions"
+              [nabsCellOf]="list"
+              nabsCell="actions"
               [hiddenLabel]="true"
               let-row
             >
@@ -185,7 +188,7 @@ type Row = {
                     [title]="t()('mbTest')"
                     (click)="test(row)"
                   >
-                    <erp-action-icon action="check" />
+                    <nabs-action-icon action="check" />
                   </button>
                 }
                 @if (editable() && row.entry) {
@@ -200,7 +203,7 @@ type Row = {
                     [title]="t()('mbEdit')"
                     (click)="editor.open(row.entry)"
                   >
-                    <erp-action-icon action="edit" />
+                    <nabs-action-icon action="edit" />
                   </button>
                   <button
                     hlmBtn
@@ -216,7 +219,7 @@ type Row = {
                     [title]="t()(row.enabled ? 'mbDisable' : 'mbEnable')"
                     (click)="toggle(row)"
                   >
-                    <erp-action-icon action="power" />
+                    <nabs-action-icon action="power" />
                   </button>
                   <button
                     hlmBtn
@@ -229,13 +232,13 @@ type Row = {
                     [title]="t()('mbDelete')"
                     (click)="confirmRemove(row)"
                   >
-                    <erp-action-icon action="delete" />
+                    <nabs-action-icon action="delete" />
                   </button>
                 }
               </span>
             </ng-template>
-          </erp-record-list>
-          <erp-feedback
+          </nabs-record-list>
+          <nabs-feedback
             [tone]="notice()?.tone === 'error' ? 'error' : 'neutral'"
             [message]="noticeText()"
           />
@@ -271,14 +274,14 @@ type Row = {
               [disabled]="busy()"
               (click)="combine(single)"
             >
-              <erp-action-icon action="link" />
+              <nabs-action-icon action="link" />
               {{ t()('mbCombine') }}
             </button>
           </section>
         }
       </div>
     }
-    <erp-mailbox-dialog #editor (saved)="saved()" />
+    <nabs-mailbox-dialog #editor (saved)="saved()" />
     <hlm-dialog #removal>
       <hlm-dialog-content
         *hlmDialogPortal="let ctx"
@@ -299,7 +302,7 @@ type Row = {
             [disabled]="busy()"
             (click)="ctx.close()"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
           <button
@@ -309,7 +312,7 @@ type Row = {
             [disabled]="busy()"
             (click)="remove()"
           >
-            <erp-action-icon action="delete" />
+            <nabs-action-icon action="delete" />
             {{ t()('mbDelete') }}
           </button>
         </hlm-dialog-footer>

@@ -4,10 +4,10 @@
   </h3>
   <p>{{ t()('partialReceiptMeaning') }}</p>
   @if (notice(); as message) {
-    <erp-feedback [message]="t()(message)" />
+    <nabs-feedback [message]="t()(message)" />
   }
   @if (busy() || layouts.isLoading()) {
-    <erp-feedback [message]="t()('busy')" />
+    <nabs-feedback [message]="t()('busy')" />
   }
   @if (receipt(); as saved) {
     <h4 #postedReceipt tabindex="-1">
@@ -74,23 +74,23 @@
     }
     <div class="actions">
       <button type="button" [disabled]="busy()" (click)="settle(true)">
-        <erp-action-icon action="confirm" />
+        <nabs-action-icon action="confirm" />
         {{ t()(uncertain() ? 'partialRetryExact' : 'partialApplyReceipt') }}
       </button>
       @if (uncertain()) {
         <button type="button" [disabled]="busy()" (click)="settle(false)">
-          <erp-action-icon action="review" />
+          <nabs-action-icon action="review" />
           {{ t()('partialCheckOutcome') }}
         </button>
       } @else {
         <button type="button" [disabled]="busy()" (click)="cancelReview()">
-          <erp-action-icon action="cancel" />
+          <nabs-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
       }
     </div>
   } @else {
-    <erp-partial-warehouse-picker
+    <nabs-partial-warehouse-picker
       [headers]="headers()"
       [label]="t()('partialSourceWarehouse')"
       [excluded]="destinationId()"
@@ -137,12 +137,12 @@
             />
           </label>
           <button type="submit" [disabled]="busy()">
-            <erp-action-icon action="review" />
+            <nabs-action-icon action="review" />
             {{ t()('partialReviewReceipt') }}
           </button>
         </form>
       } @else if (evidence.kind !== 'ok') {
-        <erp-feedback
+        <nabs-feedback
           [message]="
             t()(
               evidence.kind === 'denied'
@@ -154,7 +154,7 @@
           "
         />
         <button type="button" [disabled]="busy()" (click)="reloadLayouts()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('partialRefresh') }}
         </button>
       }
@@ -163,7 +163,7 @@
   @if (!review()) {
     <div class="actions">
       <button type="button" [disabled]="busy()" (click)="close()">
-        <erp-action-icon action="back" />
+        <nabs-action-icon action="back" />
         {{ t()('partialReturnToLine') }}
       </button>
     </div>

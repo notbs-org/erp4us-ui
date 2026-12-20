@@ -5,13 +5,13 @@ import { Preferences } from './preferences';
 // Short, task-first help for the views that had none; terms come from the shared glossary.
 
 @Component({
-  selector: 'erp-warehouse-guide',
+  selector: 'nabs-warehouse-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('warehouseGuidePurpose') }}</p>
     <p>{{ t()('warehouseGuideWork') }}</p>
-    <erp-master-data-glossary
+    <nabs-master-data-glossary
       [entries]="['location', 'reservation', 'kanban', 'stockUnit']"
     />
   `,
@@ -21,12 +21,12 @@ export class WarehouseGuide {
 }
 
 @Component({
-  selector: 'erp-kanban-guide',
+  selector: 'nabs-kanban-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('kanbanGuidePurpose') }}</p>
     <p>{{ t()('kanbanGuideWork') }}</p>
-    <erp-master-data-glossary [entries]="['kanban', 'location']" />
+    <nabs-master-data-glossary [entries]="['kanban', 'location']" />
   `,
 })
 export class KanbanGuide {
@@ -34,12 +34,12 @@ export class KanbanGuide {
 }
 
 @Component({
-  selector: 'erp-bom-guide',
+  selector: 'nabs-bom-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('bomGuidePurpose') }}</p>
     <p>{{ t()('bomGuideWork') }}</p>
-    <erp-master-data-glossary
+    <nabs-master-data-glossary
       [entries]="['bom', 'revision', 'effectivity', 'sku']"
     />
   `,
@@ -49,12 +49,12 @@ export class BomGuide {
 }
 
 @Component({
-  selector: 'erp-manufacturing-guide',
+  selector: 'nabs-manufacturing-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('manufacturingGuidePurpose') }}</p>
     <p>{{ t()('manufacturingGuideWork') }}</p>
-    <erp-master-data-glossary
+    <nabs-master-data-glossary
       [entries]="['grossRequirement', 'bom', 'stockUnit']"
     />
   `,
@@ -64,13 +64,13 @@ export class ManufacturingGuide {
 }
 
 @Component({
-  selector: 'erp-purchase-directory-guide',
+  selector: 'nabs-purchase-directory-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('purchaseDirectoryGuidePurpose') }}</p>
     <p>{{ t()('purchaseDirectoryGuideWork') }}</p>
-    <erp-master-data-glossary
+    <nabs-master-data-glossary
       [entries]="['issuedOrder', 'sku', 'purchaseUnit']"
     />
   `,
@@ -80,13 +80,13 @@ export class PurchaseDirectoryGuide {
 }
 
 @Component({
-  selector: 'erp-sales-list-guide',
+  selector: 'nabs-sales-list-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('salesListGuidePurpose') }}</p>
     <p>{{ t()('salesListGuideWork') }}</p>
-    <erp-master-data-glossary
+    <nabs-master-data-glossary
       [entries]="['reservation', 'shortage', 'sku', 'revision']"
     />
   `,
@@ -96,11 +96,11 @@ export class SalesListGuide {
 }
 
 @Component({
-  selector: 'erp-stock-guide',
+  selector: 'nabs-stock-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('stockGuidePurpose') }}</p>
-    <erp-master-data-glossary [entries]="['location', 'stockUnit']" />
+    <nabs-master-data-glossary [entries]="['location', 'stockUnit']" />
   `,
 })
 export class StockGuide {
@@ -108,12 +108,12 @@ export class StockGuide {
 }
 
 @Component({
-  selector: 'erp-supplier-prices-guide',
+  selector: 'nabs-supplier-prices-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('supplierPricesGuidePurpose') }}</p>
     <p>{{ t()('supplierPricesGuideWork') }}</p>
-    <erp-master-data-glossary
+    <nabs-master-data-glossary
       [entries]="['priceBasis', 'quoteCurrency', 'purchaseUnit']"
     />
   `,
@@ -123,7 +123,7 @@ export class SupplierPricesGuide {
 }
 
 @Component({
-  selector: 'erp-import-guide',
+  selector: 'nabs-import-guide',
   template: `<p>{{ t()('importGuidePurpose') }}</p>`,
 })
 export class ImportGuide {
@@ -131,7 +131,7 @@ export class ImportGuide {
 }
 
 @Component({
-  selector: 'erp-reorder-guide',
+  selector: 'nabs-reorder-guide',
   template: `<p>{{ t()('reorderGuidePurpose') }}</p>`,
 })
 export class ReorderGuide {
@@ -139,7 +139,7 @@ export class ReorderGuide {
 }
 
 @Component({
-  selector: 'erp-documents-guide',
+  selector: 'nabs-documents-guide',
   template: `<p>{{ t()('documentsGuidePurpose') }}</p>
     <p>{{ t()('documentsDirectoryFilterNote') }}</p>`,
 })
@@ -148,7 +148,7 @@ export class DocumentsGuide {
 }
 
 @Component({
-  selector: 'erp-administration-guide',
+  selector: 'nabs-administration-guide',
   template: `
     <p>{{ t()('administrationGuidePurpose') }}</p>
     <p>{{ t()('administrationGuideWork') }}</p>
@@ -159,7 +159,7 @@ export class AdministrationGuide {
 }
 
 @Component({
-  selector: 'erp-roles-guide',
+  selector: 'nabs-roles-guide',
   template: `
     <p>{{ t()('accessMatrixIntro') }}</p>
     <p>{{ t()('accessDefaultWarning') }}</p>
@@ -170,7 +170,7 @@ export class RolesGuide {
 }
 
 @Component({
-  selector: 'erp-service-guide',
+  selector: 'nabs-service-guide',
   template: `
     <p>{{ t()('svcCheckIntro') }}</p>
     <h3>{{ t()('svcActionUpdate') }}</h3>
@@ -184,7 +184,7 @@ export class ServiceGuide {
 }
 
 @Component({
-  selector: 'erp-models-guide',
+  selector: 'nabs-models-guide',
   template: `
     <h3>{{ t()('aiModelPolicyTitle') }}</h3>
     <p>{{ t()('aiModelPolicyIntro') }}</p>
@@ -201,7 +201,7 @@ export class ModelsGuide {
 }
 
 @Component({
-  selector: 'erp-system-guide',
+  selector: 'nabs-system-guide',
   template: `
     <h3>{{ t()('adminLogs') }}</h3>
     <p>{{ t()('logsV2Intro') }}</p>

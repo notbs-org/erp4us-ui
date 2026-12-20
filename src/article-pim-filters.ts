@@ -26,7 +26,7 @@ export function selectedPimFilters(
 }
 
 @Component({
-  selector: 'erp-article-pim-filters',
+  selector: 'nabs-article-pim-filters',
   imports: [HlmLabel, HlmNativeSelectImports, ReactiveFormsModule],
   template: `
     <div [formGroup]="form()" class="filter-bar">

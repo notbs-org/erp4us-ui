@@ -10,7 +10,7 @@ import { Values } from './values';
 // line; these only explain it.
 
 @Component({
-  selector: 'erp-price-break-note',
+  selector: 'nabs-price-break-note',
   imports: [ActionIcon],
   template: `
     @if (from(); as quantity) {
@@ -26,7 +26,7 @@ import { Values } from './values';
     }
     @if (hint(); as text) {
       <span class="note hint"
-        ><erp-action-icon action="info" /><span>{{ text }}</span></span
+        ><nabs-action-icon action="info" /><span>{{ text }}</span></span
       >
     }
   `,
@@ -45,7 +45,7 @@ import { Values } from './values';
       gap: var(--space-1);
       color: var(--ink);
     }
-    .hint erp-action-icon {
+    .hint nabs-action-icon {
       margin-block-start: 0.1rem;
     }
   `,

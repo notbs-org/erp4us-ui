@@ -691,7 +691,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   expect(
     (
       await new AxeBuilder({ page })
-        .include('#located-stock-heading, erp-warehouse-reservation')
+        .include('#located-stock-heading, nabs-warehouse-reservation')
         .analyze()
     ).violations,
   ).toEqual([]);

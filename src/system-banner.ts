@@ -16,7 +16,7 @@ import { ServiceReleases } from './service-releases-api';
  * and later events use the page, toasts and notifications instead.
  */
 @Component({
-  selector: 'erp-system-banner',
+  selector: 'nabs-system-banner',
   imports: [HlmAlertImports, RouterLink],
   template: `
     @if (message(); as text) {

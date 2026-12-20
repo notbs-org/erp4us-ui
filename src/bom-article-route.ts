@@ -12,11 +12,11 @@ import { Feedback, PageHeading } from './ui';
 @Component({
   imports: [Feedback, PageHeading, RouterLink],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('bomOpenArticle')"
       [subtitle]="sku() ?? undefined"
     />
-    <erp-feedback [message]="t()(access.error() ?? message())" />
+    <nabs-feedback [message]="t()(access.error() ?? message())" />
     @if (access.error() === 'bomExplorerSignIn') {
       <a routerLink="/local-access" [queryParams]="access.returnQuery()">{{
         t()('access')

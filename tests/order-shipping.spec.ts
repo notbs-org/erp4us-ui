@@ -287,7 +287,7 @@ test('fixture: Sales shows shipped and open quantities and opens each delivery n
   expect(noteRequests).toBe(1);
   await expect(section).not.toContainText('Sales has not received');
   expect(
-    (await new AxeBuilder({ page }).include('erp-order-shipping').analyze())
+    (await new AxeBuilder({ page }).include('nabs-order-shipping').analyze())
       .violations,
   ).toEqual([]);
   expect(unexpected).toEqual([]);
@@ -356,7 +356,7 @@ test('fixture: released quantities belong to the exact delivery, not the cumulat
     answer(valid),
   );
   await visit(page, detail);
-  const shipping = page.locator('erp-order-shipping');
+  const shipping = page.locator('nabs-order-shipping');
   await expect(shipping).toContainText('do not match the warehouse records');
   const retry = shipping.getByRole('button', { name: 'Read deliveries again' });
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -396,7 +396,7 @@ test('fixture: denied warehouse history leaves the Sales delivery note readable'
   );
   state.inventoryAnswers.push((route) => route.fulfill({ status: 403 }));
   await visit(page, detail);
-  const shipping = page.locator('erp-order-shipping');
+  const shipping = page.locator('nabs-order-shipping');
   await expect(shipping).toContainText('You may not read delivered versions');
   await expect(
     shipping.getByRole('button', { name: 'Open delivery note DN-00000007' }),
@@ -608,7 +608,7 @@ test('fixture: a serial-numbered line asks one serial number per unit and shows 
   ]);
   await expect(section).toContainText('S/N: M-3, M-2');
   expect(
-    (await new AxeBuilder({ page }).include('erp-order-shipping').analyze())
+    (await new AxeBuilder({ page }).include('nabs-order-shipping').analyze())
       .violations,
   ).toEqual([]);
   expect(unexpected).toEqual([]);

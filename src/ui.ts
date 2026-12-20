@@ -47,7 +47,7 @@ export interface ListPage<Row> {
 }
 
 @Component({
-  selector: 'erp-page-heading',
+  selector: 'nabs-page-heading',
   template: `
     <div
       class="flex flex-wrap items-center justify-between gap-(--section-gap) has-[a,button]:mb-(--section-gap)"
@@ -139,7 +139,7 @@ export class PageHeading implements OnInit {
 }
 
 @Component({
-  selector: 'erp-section',
+  selector: 'nabs-section',
   template: `<section
     class="min-w-0"
     [class]="
@@ -160,7 +160,7 @@ export class Section {
 }
 
 @Component({
-  selector: 'section[erpListPanel]',
+  selector: 'section[nabsListPanel]',
   host: {
     class:
       'grid min-w-0 gap-(--section-gap) rounded-lg border bg-card px-4 py-(--section-gap) text-card-foreground',
@@ -205,7 +205,7 @@ const toneIcons: Record<Tone, StatusIcon | null> = {
  * the tone colours it and the symbol (aria-hidden) repeats it at a glance.
  * The same symbol means the same in every list (see `StatusIcon`). */
 @Component({
-  selector: 'erp-status-label',
+  selector: 'nabs-status-label',
   imports: [HlmBadge, NgComponentOutlet],
   host: { '[attr.data-tone]': 'tone()' },
   template: `<span hlmBadge variant="outline" class="bg-muted">
@@ -249,12 +249,12 @@ export class StatusLabel {
 
 @Component({
   imports: [ActionIcon],
-  selector: 'section[erpContextPanel]',
+  selector: 'section[nabsContextPanel]',
   host: { '[attr.aria-labelledby]': 'headingId()' },
   template: `<div class="panel-heading">
       <h2 [id]="headingId()">{{ title() }}</h2>
       <button type="button" (click)="dismissed.emit()">
-        <erp-action-icon action="cancel" />
+        <nabs-action-icon action="cancel" />
         {{ closeLabel() }}
       </button>
     </div>
@@ -273,7 +273,7 @@ export class ContextPanel {
 }
 
 @Component({
-  selector: 'erp-feedback',
+  selector: 'nabs-feedback',
   // Empty, it leaves the layout flow (no gap) but stays in the a11y tree.
   host: { '[class.absolute]': '!message()' },
   template: `<div

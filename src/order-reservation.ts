@@ -65,28 +65,28 @@ interface Access {
     MaterialPlanQuantities,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('reservationLink')"
       [crumbs]="crumbs()"
       [description]="t()('reservationIntro')"
     />
-    <erp-process-strip
+    <nabs-process-strip
       [label]="t()('salesNavigation')"
       [stages]="stages()"
       current="reservation"
     />
     @if (accessError(); as error) {
-      <erp-feedback tone="error" [message]="t()(error)" />
+      <nabs-feedback tone="error" [message]="t()(error)" />
       @if (error === 'recordScopeSelect' && selectionLabel(); as label) {
         <p>{{ label }}</p>
       }
     } @else {
-      <erp-fact-grid>
+      <nabs-fact-grid>
         <section
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
           aria-labelledby="reservation-heading"
         >
-          <erp-feedback [message]="message() ? t()(message()!) : ''" />
+          <nabs-feedback [message]="message() ? t()(message()!) : ''" />
           @if (reservation(); as row) {
             <h2 id="reservation-heading">
               {{ row.sku
@@ -94,17 +94,17 @@ interface Access {
             </h2>
             <p>
               @if (fulfilled(row)) {
-                <erp-status-label tone="success">{{
+                <nabs-status-label tone="success">{{
                   t()('supplyFulfilled')
-                }}</erp-status-label>
+                }}</nabs-status-label>
               } @else if (row.outstanding === '0') {
-                <erp-status-label tone="success">{{
+                <nabs-status-label tone="success">{{
                   t()('supplyReserved')
-                }}</erp-status-label>
+                }}</nabs-status-label>
               } @else {
-                <erp-status-label tone="warning"
+                <nabs-status-label tone="warning"
                   >{{ number(row.outstanding) }} {{ row.unit }}
-                  {{ t()('supplyMissing') }}</erp-status-label
+                  {{ t()('supplyMissing') }}</nabs-status-label
                 >
               }
             </p>
@@ -149,11 +149,11 @@ interface Access {
             (click)="refresh.update((n) => n + 1)"
             [disabled]="message() === 'busy'"
           >
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('reservationRefresh') }}
           </button>
         </section>
-      </erp-fact-grid>
+      </nabs-fact-grid>
       @if (reservation() && api.canReadMaterialPlan()) {
         <section
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] material-plan"
@@ -162,11 +162,11 @@ interface Access {
             {{ t()('materialPlan') }}
           </h2>
           <p>{{ t()('materialPlanIntro') }}</p>
-          <erp-feedback [message]="planMessage() ? t()(planMessage()!) : ''" />
+          <nabs-feedback [message]="planMessage() ? t()(planMessage()!) : ''" />
           @if (
             goals.savedOffersGoal() && !plan() && !planBusy() && !planMessage()
           ) {
-            <erp-feedback [message]="t()('workspaceSavedOffersNoDraft')" />
+            <nabs-feedback [message]="t()('workspaceSavedOffersNoDraft')" />
           }
           @if (plan(); as stored) {
             @if (savedPlanLink(); as link) {
@@ -175,7 +175,7 @@ interface Access {
                 variant="outline"
                 [routerLink]="link.path"
                 [queryParams]="link.scope"
-                ><erp-action-icon action="open" />
+                ><nabs-action-icon action="open" />
                 {{ t()('materialPlanOpen') }}
               </a>
             }
@@ -189,13 +189,13 @@ interface Access {
                   selection.line,
                   selection.plan,
                 ]"
-                ><erp-action-icon action="review" />
+                ><nabs-action-icon action="review" />
                 {{ t()('materialShortages') }}
               </a>
             }
-            <erp-material-plan-quantities [plan]="stored" />
+            <nabs-material-plan-quantities [plan]="stored" />
             @if (reservation(); as row) {
-              <erp-procurement-handoff
+              <nabs-procurement-handoff
                 [orderId]="row.order_id"
                 [lineId]="row.line_id"
                 [planId]="stored.id"
@@ -211,7 +211,7 @@ interface Access {
               (click)="planMaterials()"
               [disabled]="planBusy()"
             >
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('materialPlanCreate') }}
             </button>
           }

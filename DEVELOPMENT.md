@@ -153,7 +153,7 @@ It collects browser screenshots in `article-catalog-browser-*`. For a PIM-capabl
 
 ### Business documents
 
-`erp-business-documents` is one component for every business record that the
+`nabs-business-documents` is one component for every business record that the
 Documents owner can reference. The host passes only the record's kind, its ID
 and the verified company and organization; the component reads, publishes,
 versions and links through the owner. A kind is enabled in
@@ -340,7 +340,7 @@ Sales assigns the `SO-` number at confirmation. Both kinds share the same series
 
 **Sales → Order flow** (`/sales/order-board`) reads `GET /v1/sales/board/sales-order` and shows each open order in the stage Sales reports; the columns, their order and counts come from Sales (record-stage-v1), empty ones collapse. **At risk** and **blocked** narrow the board, **List** shows the same orders as a table, and a card's hover card reads its latest three timeline entries when it opens. A card opens the order file (`/sales/orders/:id/file`): `GET /v1/sales/orders/{id}/file` (the merged timeline, record-timeline-v1), `GET /v1/sales/stage/sales-order/{id}` (process bar, reasons) and the saved order (facts, lines). The order page links to its file and back. Owner keys are translated in `src/record-texts.ts`; an unknown key or source shows the owner's text.
 
-The building blocks are generic: `erp-board` (`src/record-board.ts`), `erp-timeline` (`src/record-timeline.ts`) and `erp-record-file` (`src/record-file.ts`) with the contract decoders in `src/record-file-api.ts`. Another area (production, purchase orders, quotations, complaints, service orders, article files) adds an adapter like `src/sales-order-flow.ts` and its keys, not new components. In the mock sandbox, **Order flow** shows twelve synthetic orders of a company with its own production; `SO-00000142` is blocked and `SO-00000144` and `SO-00000147` are at risk.
+The building blocks are generic: `nabs-board` (`src/record-board.ts`), `nabs-timeline` (`src/record-timeline.ts`) and `nabs-record-file` (`src/record-file.ts`) with the contract decoders in `src/record-file-api.ts`. Another area (production, purchase orders, quotations, complaints, service orders, article files) adds an adapter like `src/sales-order-flow.ts` and its keys, not new components. In the mock sandbox, **Order flow** shows twelve synthetic orders of a company with its own production; `SO-00000142` is blocked and `SO-00000144` and `SO-00000147` are at risk.
 
 #### Partial delivery and backorders
 
@@ -798,12 +798,12 @@ Follow [Spartan first](docs/design/README.md#spartan-first) for new and changed 
 
 | Pattern                        | Example                            | Usage                                                                                                                                                                                                                                               |
 | ------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Page frame                     | `/products`                        | Use `erp-page-heading` with translated title, summary and typed breadcrumb keys (shown in the breadcrumb bar). Project toolbar links and buttons.                                                                                                   |
+| Page frame                     | `/products`                        | Use `nabs-page-heading` with translated title, summary and typed breadcrumb keys (shown in the breadcrumb bar). Project toolbar links and buttons.                                                                                                  |
 | Buttons, controls and fields   | `/sales/quotations`                | Use `hlmBtn` on native buttons and action links, default for the primary action and `variant="outline"` for secondary actions. Use Helm fields with labels, required state and error descriptions. Hide decorative icons from assistive technology. |
-| Forms and sections             | `/products/new`                    | Use typed Reactive Forms, explicit fieldsets and legends. `erp-feedback` provides a text status; return focus to the invalid field and preserve form data on service errors.                                                                        |
-| Lookup, empty and error states | `/products` and `/products/:id`    | Use `erp-section` and `erp-feedback`. Treat unsupported lists differently from real empty results. `ListQuery` and `ListPage` are extension contracts, not an implemented data grid.                                                                |
-| Dense tables                   | `/sales/orders`                    | Use `erp-record-list` with Helm Table, named column headers, sorting and responsive rows. For special table structures use Helm Table in `erp-table-scroll` with an accessible name and row and column headers.                                     |
-| Entity details                 | `/products/:id`                    | Use the page frame and an `erp-section` with a definition list for read-only properties. Keep revision separate from the business identifier. Do not invent lifecycle or tabs when no service data supports them.                                   |
+| Forms and sections             | `/products/new`                    | Use typed Reactive Forms, explicit fieldsets and legends. `nabs-feedback` provides a text status; return focus to the invalid field and preserve form data on service errors.                                                                       |
+| Lookup, empty and error states | `/products` and `/products/:id`    | Use `nabs-section` and `nabs-feedback`. Treat unsupported lists differently from real empty results. `ListQuery` and `ListPage` are extension contracts, not an implemented data grid.                                                              |
+| Dense tables                   | `/sales/orders`                    | Use `nabs-record-list` with Helm Table, named column headers, sorting and responsive rows. For special table structures use Helm Table in `nabs-table-scroll` with an accessible name and row and column headers.                                   |
+| Entity details                 | `/products/:id`                    | Use the page frame and an `nabs-section` with a definition list for read-only properties. Keep revision separate from the business identifier. Do not invent lifecycle or tabs when no service data supports them.                                  |
 | Contextual panel               | **View help** in the Products area | Register an ID, localized title and approved component; choose it through route metadata. Add permission requirements when the service/session interface exists. The panel stacks instead of overlaying small screens.                              |
 
 ## Design and locale

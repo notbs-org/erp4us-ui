@@ -184,7 +184,7 @@ test('fixture: review whole pieces, replay original actuals, and recover a stock
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBe(390);
-  const bomValue = main.locator('erp-stock-run-actuals dd').first();
+  const bomValue = main.locator('nabs-stock-run-actuals dd').first();
   await expect
     .poll(async () => (await bomValue.boundingBox())?.width ?? 0)
     .toBeGreaterThan(140);

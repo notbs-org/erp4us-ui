@@ -84,7 +84,7 @@ const kindLabels: Record<ArticleKind, Message> = {
 // an actor with the commercial write grant replace them at the reviewed
 // revision. Nothing is derived: prices and supplier come from the owner.
 @Component({
-  selector: 'erp-article-commercial',
+  selector: 'nabs-article-commercial',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -101,7 +101,7 @@ const kindLabels: Record<ArticleKind, Message> = {
     Section,
   ],
   template: `
-    <erp-section
+    <nabs-section
       id="article-commercial"
       [title]="t()('articleCommercial')"
       [divided]="true"
@@ -109,13 +109,13 @@ const kindLabels: Record<ArticleKind, Message> = {
       <p>{{ t()('articleCommercialIntro') }}</p>
       @switch (state()) {
         @case ('loading') {
-          <erp-feedback tone="neutral" [message]="t()('busy')" />
+          <nabs-feedback tone="neutral" [message]="t()('busy')" />
         }
         @case ('unavailable') {
-          <erp-feedback [message]="t()('articleCommercialUnavailable')" />
+          <nabs-feedback [message]="t()('articleCommercialUnavailable')" />
         }
         @case ('invalid') {
-          <erp-feedback [message]="t()('articleCommercialUnreadable')" />
+          <nabs-feedback [message]="t()('articleCommercialUnreadable')" />
         }
         @case ('none') {
           <p>{{ t()('articleCommercialNone') }}</p>
@@ -199,7 +199,7 @@ const kindLabels: Record<ArticleKind, Message> = {
                 >
                   {{ t()(list.title) }}
                 </h3>
-                <erp-record-list
+                <nabs-record-list
                   [caption]="t()(list.title)"
                   [hideCaption]="true"
                   [phoneSort]="false"
@@ -221,7 +221,7 @@ const kindLabels: Record<ArticleKind, Message> = {
               type="button"
               (click)="startEdit()"
             >
-              <erp-action-icon action="edit" />
+              <nabs-action-icon action="edit" />
               {{ t()('articleCommercialEdit') }}
             </button>
           </div>
@@ -361,7 +361,7 @@ const kindLabels: Record<ArticleKind, Message> = {
                                 [disabled]="busy()"
                                 (click)="removeBreak(field.control, i)"
                               >
-                                <erp-action-icon action="delete" />
+                                <nabs-action-icon action="delete" />
                                 <span class="max-sm:sr-only">{{
                                   t()('articleBreakRemove')
                                 }}</span>
@@ -381,7 +381,7 @@ const kindLabels: Record<ArticleKind, Message> = {
                       [disabled]="busy() || rows.length >= maxBreaks"
                       (click)="addBreak(field.control)"
                     >
-                      <erp-action-icon action="create" />
+                      <nabs-action-icon action="create" />
                       {{ t()('articleBreakAdd') }}
                     </button>
                   </div>
@@ -408,7 +408,7 @@ const kindLabels: Record<ArticleKind, Message> = {
                 {{ t()('articleSupplierChoose') }}
               }
             </p>
-            <erp-sales-customer-search
+            <nabs-sales-customer-search
               fieldId="article-commercial-supplier"
               role="supplier"
               [disabled]="busy()"
@@ -423,7 +423,7 @@ const kindLabels: Record<ArticleKind, Message> = {
                   type="button"
                   (click)="removeSupplier()"
                 >
-                  <erp-action-icon action="remove" />
+                  <nabs-action-icon action="remove" />
                   {{ t()('articleSupplierRemove') }}
                 </button>
               </div>
@@ -500,7 +500,7 @@ const kindLabels: Record<ArticleKind, Message> = {
           <p class="m-0">{{ t()('articleCommercialReplaces') }}</p>
           <div class="flex flex-wrap gap-2">
             <button hlmBtn type="submit" [disabled]="busy()">
-              <erp-action-icon action="save" />
+              <nabs-action-icon action="save" />
               {{ t()('articleCommercialSave') }}
             </button>
             <button
@@ -510,13 +510,13 @@ const kindLabels: Record<ArticleKind, Message> = {
               (click)="cancel()"
               [disabled]="busy()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           </div>
         </form>
       }
-      <erp-feedback
+      <nabs-feedback
         [tone]="
           message() === 'busy' || message() === 'articleCommercialSaved'
             ? 'neutral'
@@ -524,7 +524,7 @@ const kindLabels: Record<ArticleKind, Message> = {
         "
         [message]="feedback()"
       />
-    </erp-section>
+    </nabs-section>
   `,
   styles: `
     .field {

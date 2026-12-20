@@ -32,7 +32,7 @@ const failures: Record<
 // The order's service lines (core#684): hours sold, never reserved or
 // shipped; someone marks each one done once the work is finished.
 @Component({
-  selector: 'erp-order-services',
+  selector: 'nabs-order-services',
   imports: [
     ActionIcon,
     Feedback,
@@ -53,16 +53,16 @@ const failures: Record<
         {{ t()('orderServices') }}
       </h2>
 
-      <erp-record-list
+      <nabs-record-list
         key="lineId"
         [caption]="t()('orderServices')"
         [hideCaption]="true"
         [rows]="rows()"
       >
         <ng-template
-          [erpCellOf]="rows()"
+          [nabsCellOf]="rows()"
           [sortValue]="(row) => row.name"
-          erpCell="serviceName"
+          nabsCell="serviceName"
           [label]="t()('serviceName')"
           let-row
         >
@@ -72,9 +72,9 @@ const failures: Record<
           }}</span>
         </ng-template>
         <ng-template
-          [erpCellOf]="rows()"
+          [nabsCellOf]="rows()"
           [sortValue]="(row) => +row.hours"
-          erpCell="serviceHours"
+          nabsCell="serviceHours"
           [label]="t()('serviceHours')"
           let-row
           numeric
@@ -82,9 +82,9 @@ const failures: Record<
           {{ format().quantity(row.hours, 'H') }}
         </ng-template>
         <ng-template
-          [erpCellOf]="rows()"
+          [nabsCellOf]="rows()"
           [sortValue]="(row) => t()(row.done ? 'serviceDone' : 'serviceOpen')"
-          erpCell="serviceStatus"
+          nabsCell="serviceStatus"
           [label]="t()('serviceStatus')"
           let-row
         >
@@ -111,16 +111,16 @@ const failures: Record<
                   (click)="markDone(row.lineId)"
                   [attr.aria-label]="t()('serviceMarkDone') + ': ' + row.name"
                 >
-                  <erp-action-icon action="confirm" />
+                  <nabs-action-icon action="confirm" />
                   {{ t()('serviceMarkDone') }}
                 </button>
               }
             </span>
           }
         </ng-template>
-      </erp-record-list>
+      </nabs-record-list>
       @if (failure(); as message) {
-        <erp-feedback
+        <nabs-feedback
           class="mt-3 block"
           tone="error"
           [message]="t()(message)"

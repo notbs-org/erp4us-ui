@@ -1076,7 +1076,7 @@ test('fixture: a reader cannot act on a user proposal returned without the manag
   await expect(panel).toContainText(
     'The assistant did not return a usable answer.',
   );
-  await expect(panel.locator('erp-workspace-proposal')).toHaveCount(0);
+  await expect(panel.locator('nabs-workspace-proposal')).toHaveCount(0);
 });
 
 test('fixture: account confirmation shows the first password only on the original answer', async ({
@@ -1118,10 +1118,10 @@ test('fixture: account confirmation shows the first password only on the origina
   await ask(prompt, question);
   const confirm = panel.getByRole('button', { name: 'Confirm', exact: true });
   await expect(panel).toContainText('Purchasing');
-  await expect(panel.locator('erp-first-password')).toHaveCount(0);
+  await expect(panel.locator('nabs-first-password')).toHaveCount(0);
   expect(calls).toHaveLength(0);
   await confirm.click();
-  await expect(panel.locator('erp-first-password')).toContainText(
+  await expect(panel.locator('nabs-first-password')).toContainText(
     'synthetic-once',
   );
   await ask(prompt, question);
@@ -1129,7 +1129,7 @@ test('fixture: account confirmation shows the first password only on the origina
   await expect(
     panel.getByText('Already confirmed', { exact: false }),
   ).toBeVisible();
-  await expect(panel.locator('erp-first-password')).toHaveCount(1);
+  await expect(panel.locator('nabs-first-password')).toHaveCount(1);
 });
 
 test('fixture: compare a supplier confirmation before accepting the changes', async ({

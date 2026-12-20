@@ -76,13 +76,13 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
   ],
   host: { class: 'grid min-w-0 gap-(--section-gap)' },
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="title()"
       [description]="orderId() ? undefined : t()('goodsReceiptsIntro')"
       [crumbs]="crumbs()"
     />
     @if (orderId()) {
-      <erp-process-strip
+      <nabs-process-strip
         [label]="t()('purchaseFlow')"
         [parent]="salesParent()"
         [stages]="stages()"
@@ -91,12 +91,12 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
     }
     @if (message(); as notice) {
       @if (notice === 'busy') {
-        <erp-feedback [message]="t()('busy')" />
+        <nabs-feedback [message]="t()('busy')" />
       } @else {
-        <erp-feedback tone="error" [message]="t()(notice)" />
+        <nabs-feedback tone="error" [message]="t()(notice)" />
         @if (notice === 'goodsReceiptUnavailable') {
           <button hlmBtn variant="outline" type="button" (click)="retry()">
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('goodsReceiptRetry') }}
           </button>
         }
@@ -105,8 +105,8 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
     @if (loaded(); as saved) {
       @let order = saved.order;
       @let status = saved.receipts;
-      <erp-record-layout>
-        <erp-task-navigator
+      <nabs-record-layout>
+        <nabs-task-navigator
           aside
           id="goods-receipt-tasks"
           [label]="t()('recordTasks')"
@@ -124,10 +124,10 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
             id="goods-receipt-status"
           >
             {{ t()('salesOrderStatus') }}:
-            <erp-status-label
+            <nabs-status-label
               [tone]="purchaseStatus[order.state].tone"
               [icon]="purchaseStatus[order.state].icon"
-              >{{ t()(purchaseStatus[order.state].label) }}</erp-status-label
+              >{{ t()(purchaseStatus[order.state].label) }}</nabs-status-label
             >
           </h2>
           @if (order.state === 'cancelled') {
@@ -178,11 +178,11 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
 
         <section
           id="goods-receipt-lines"
-          erpListPanel
+          nabsListPanel
           headingId="goods-receipt-lines-heading"
           [title]="t()('goodsReceiptLines')"
         >
-          <erp-record-list
+          <nabs-record-list
             listId="goods-receipt.lines"
             [caption]="t()('goodsReceiptLines')"
             [hideCaption]="true"
@@ -190,9 +190,9 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
             key="lineId"
           >
             <ng-template
-              [erpCellOf]="lines()"
+              [nabsCellOf]="lines()"
               [sortValue]="(line) => line.name"
-              erpCell="goodsReceiptArticle"
+              nabsCell="goodsReceiptArticle"
               [label]="t()('goodsReceiptArticle')"
               let-line
             >
@@ -208,9 +208,9 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
               </span>
             </ng-template>
             <ng-template
-              [erpCellOf]="lines()"
+              [nabsCellOf]="lines()"
               [sortValue]="(line) => +line.ordered"
-              erpCell="goodsReceiptOrdered"
+              nabsCell="goodsReceiptOrdered"
               [label]="t()('goodsReceiptOrdered')"
               let-line
               numeric
@@ -219,9 +219,9 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
             </ng-template>
             @if (selected()) {
               <ng-template
-                [erpCellOf]="lines()"
+                [nabsCellOf]="lines()"
                 [sortValue]="(line) => +line.now"
-                erpCell="goodsReceiptThisReceipt"
+                nabsCell="goodsReceiptThisReceipt"
                 [label]="t()('goodsReceiptThisReceipt')"
                 let-line
                 numeric
@@ -232,9 +232,9 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
               </ng-template>
             }
             <ng-template
-              [erpCellOf]="lines()"
+              [nabsCellOf]="lines()"
               [sortValue]="(line) => +line.received"
-              erpCell="goodsReceiptReceived"
+              nabsCell="goodsReceiptReceived"
               [label]="t()('goodsReceiptReceived')"
               let-line
               numeric
@@ -242,18 +242,18 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
               {{ format().quantity(line.received, 'EA') }}
             </ng-template>
             <ng-template
-              [erpCellOf]="lines()"
+              [nabsCellOf]="lines()"
               [sortValue]="(line) => +line.open"
-              erpCell="goodsReceiptOpen"
+              nabsCell="goodsReceiptOpen"
               [label]="t()('goodsReceiptOpen')"
               let-line
               numeric
             >
               {{ format().quantity(line.open, 'EA') }}
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
           @if (order.state === 'issued' || order.state === 'partly_received') {
-            <erp-receive-goods
+            <nabs-receive-goods
               class="mt-3 block"
               [orderId]="order.id"
               [lines]="status.lines"
@@ -265,7 +265,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
 
         <section
           id="goods-receipt-bookings"
-          erpListPanel
+          nabsListPanel
           headingId="goods-receipt-bookings-heading"
           [title]="t()('goodsReceiptBookings')"
         >
@@ -316,7 +316,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
                     class="-ms-2 mt-1"
                     [routerLink]="[route, order.id, receipt.id]"
                     [queryParams]="scopeQuery()"
-                    ><erp-action-icon action="open" />{{
+                    ><nabs-action-icon action="open" />{{
                       t()('goodsReceiptOpenBooking')
                     }}</a
                   >
@@ -325,16 +325,16 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
             }
           </ol>
         </section>
-      </erp-record-layout>
+      </nabs-record-layout>
     }
     @if (!orderId()) {
-      <erp-mail-new class="mb-(--section-gap) block" step="goods-receipts" />
+      <nabs-mail-new class="mb-(--section-gap) block" step="goods-receipts" />
       <section
-        erpListPanel
+        nabsListPanel
         headingId="goods-receipt-list"
         [title]="t()('goodsReceiptsExpectedAndReceived')"
       >
-        <erp-record-list
+        <nabs-record-list
           listId="goods-receipt"
           [caption]="t()('goodsReceipts')"
           [hideCaption]="true"
@@ -343,13 +343,13 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
           [key]="orderKey"
           [emptyText]="t()('goodsReceiptsEmpty')"
         >
-          <ng-template [erpCellOf]="list()" erpCell="state" let-order>
+          <ng-template [nabsCellOf]="list()" nabsCell="state" let-order>
             @let state = stateOf(order.state);
-            <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
+            <nabs-status-label [tone]="state.tone" [icon]="state.icon">{{
               t()(state.label)
-            }}</erp-status-label>
+            }}</nabs-status-label>
           </ng-template>
-        </erp-record-list>
+        </nabs-record-list>
       </section>
     }
   `,

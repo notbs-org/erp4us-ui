@@ -109,7 +109,7 @@ type Overlap = 'skip_exported' | 'repeat';
 // owner logs its run; a period exported before needs the person's choice
 // between only new invoices and all again.
 @Component({
-  selector: 'erp-tax-advisor-export-dialog',
+  selector: 'nabs-tax-advisor-export-dialog',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -267,7 +267,7 @@ type Overlap = 'skip_exported' | 'repeat';
               }
             </fieldset>
           }
-          <erp-feedback
+          <nabs-feedback
             [tone]="invalid() ? 'error' : 'neutral'"
             [message]="
               invalid() ? t()(invalid()!) : busy() ? t()('taxExportBusy') : ''
@@ -292,7 +292,7 @@ type Overlap = 'skip_exported' | 'repeat';
                     [attr.aria-label]="fileLabel(run, 'archive')"
                     (click)="downloaded.emit({ run, file: 'archive' })"
                   >
-                    <erp-action-icon action="download" />
+                    <nabs-action-icon action="download" />
                     {{ t()('taxExportZip') }}
                   </button>
                   <button
@@ -303,20 +303,20 @@ type Overlap = 'skip_exported' | 'repeat';
                     [attr.aria-label]="fileLabel(run, 'booking-batch')"
                     (click)="downloaded.emit({ run, file: 'booking-batch' })"
                   >
-                    <erp-action-icon action="download" />
+                    <nabs-action-icon action="download" />
                     {{ t()('taxExportCsv') }}
                   </button>
                 </span>
               </div>
             } @else if (failure(side); as message) {
-              <erp-feedback tone="error" [message]="sideText(message, side)" />
+              <nabs-feedback tone="error" [message]="sideText(message, side)" />
             }
           }
         </form>
         <hlm-dialog-footer>
           @if (finished()) {
             <button hlmBtn type="button" (click)="ctx.close()">
-              <erp-action-icon action="choose" />
+              <nabs-action-icon action="choose" />
               {{ t()('taxExportClose') }}
             </button>
           } @else {
@@ -327,7 +327,7 @@ type Overlap = 'skip_exported' | 'repeat';
               [disabled]="busy()"
               (click)="ctx.close()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
             <button
@@ -336,7 +336,7 @@ type Overlap = 'skip_exported' | 'repeat';
               form="tax-export-form"
               [disabled]="busy()"
             >
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('taxExportStart') }}
             </button>
           }

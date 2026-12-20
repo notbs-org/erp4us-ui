@@ -42,7 +42,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
 // here. Without new mail, or without the right to work on mail, the block
 // is not shown.
 @Component({
-  selector: 'erp-mail-new',
+  selector: 'nabs-mail-new',
   imports: [
     ActionIcon,
     Feedback,
@@ -65,7 +65,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
           class="m-0 flex flex-wrap items-center gap-2 text-base font-semibold"
           [id]="headingId()"
         >
-          <erp-action-icon action="mail" />
+          <nabs-action-icon action="mail" />
           {{ t()('newByMail') }} · {{ t()(stepTitle()) }}
           @if (items().length) {
             <span hlmBadge>{{
@@ -79,7 +79,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
           }
         </h2>
         @if (failed()) {
-          <erp-feedback tone="error" [message]="t()('mwUnavailable')" />
+          <nabs-feedback tone="error" [message]="t()('mwUnavailable')" />
           <button
             hlmBtn
             variant="outline"
@@ -88,17 +88,17 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
             class="w-fit"
             (click)="reload()"
           >
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('mwRetry') }}
           </button>
         }
-        <erp-feedback
+        <nabs-feedback
           [tone]="notice()?.tone === 'error' ? 'error' : 'neutral'"
           [message]="noticeText()"
         />
         @let rows = items();
         @if (rows.length) {
-          <erp-record-list
+          <nabs-record-list
             [caption]="t()('newByMail') + ' · ' + t()(stepTitle())"
             [hideCaption]="true"
             [columns]="columns()"
@@ -106,22 +106,22 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
             [phoneSort]="false"
             key="id"
           >
-            <ng-template [erpCellOf]="rows" erpCell="sender" let-mail>
+            <ng-template [nabsCellOf]="rows" nabsCell="sender" let-mail>
               <span class="grid justify-items-start gap-0.5">
                 <bdi>{{ mail.from }}</bdi>
                 @if (mail.senderKnown === false) {
-                  <erp-status-label tone="warning">{{
+                  <nabs-status-label tone="warning">{{
                     t()('mwSenderUnknown')
-                  }}</erp-status-label>
+                  }}</nabs-status-label>
                 }
               </span>
             </ng-template>
-            <ng-template [erpCellOf]="rows" erpCell="priority" let-mail>
+            <ng-template [nabsCellOf]="rows" nabsCell="priority" let-mail>
               @if (mail.work; as work) {
                 @if (work.priority === 'high') {
-                  <erp-status-label tone="error">{{
+                  <nabs-status-label tone="error">{{
                     t()(priorityLabel[work.priority])
-                  }}</erp-status-label>
+                  }}</nabs-status-label>
                 } @else {
                   <span class="text-muted-foreground">{{
                     t()(priorityLabel[work.priority])
@@ -129,7 +129,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
                 }
               }
             </ng-template>
-            <ng-template [erpCellOf]="rows" erpCell="record" let-mail>
+            <ng-template [nabsCellOf]="rows" nabsCell="record" let-mail>
               @let records = recordsOf(mail);
               @if (records.length) {
                 <span class="grid gap-0.5">
@@ -172,15 +172,15 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
                     [attr.aria-label]="t()('mwAssign') + ': ' + mail.subject"
                     (click)="assign.open(mail)"
                   >
-                    <erp-action-icon action="link" />
+                    <nabs-action-icon action="link" />
                     {{ t()('mwAssign') }}
                   </button>
                 </span>
               }
             </ng-template>
             <ng-template
-              [erpCellOf]="rows"
-              erpCell="actions"
+              [nabsCellOf]="rows"
+              nabsCell="actions"
               [hiddenLabel]="true"
               let-mail
             >
@@ -195,7 +195,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
                     [title]="t()('mwPrepareHint')"
                     (click)="prepares.prepare(mail)"
                   >
-                    <erp-action-icon action="prepare" />
+                    <nabs-action-icon action="prepare" />
                   </button>
                 }
                 <button
@@ -208,7 +208,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
                   [title]="t()('mwDone')"
                   (click)="done(mail)"
                 >
-                  <erp-action-icon action="check" />
+                  <nabs-action-icon action="check" />
                 </button>
                 <button
                   hlmBtn
@@ -221,15 +221,15 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
                   [title]="t()('mwDelete')"
                   (click)="remove.open(mail)"
                 >
-                  <erp-action-icon action="delete" />
+                  <nabs-action-icon action="delete" />
                 </button>
               </span>
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
         }
       </section>
-      <erp-mail-assign-dialog #assign (assigned)="assigned($event)" />
-      <erp-mail-delete-dialog #remove (changed)="removed($event)" />
+      <nabs-mail-assign-dialog #assign (assigned)="assigned($event)" />
+      <nabs-mail-delete-dialog #remove (changed)="removed($event)" />
     }
   `,
 })

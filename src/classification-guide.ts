@@ -6,7 +6,7 @@ import {
 import { Preferences } from './preferences';
 
 @Component({
-  selector: 'erp-classification-guide',
+  selector: 'nabs-classification-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
@@ -17,7 +17,7 @@ import { Preferences } from './preferences';
     <p>{{ t()('classificationComposeHelp') }}</p>
     <h3>{{ t()('findArticlesByClassification') }}</h3>
     <p>{{ t()('classificationFilterHelp') }}</p>
-    <erp-master-data-glossary [entries]="entries" />
+    <nabs-master-data-glossary [entries]="entries" />
   `,
 })
 export class ClassificationGuide {

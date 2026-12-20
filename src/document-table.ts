@@ -16,10 +16,10 @@ export interface DocumentLink {
 // A compact, read-only list of documents. Technical IDs stay out of view;
 // each title opens the document's own bookmarkable detail.
 @Component({
-  selector: 'erp-document-table',
+  selector: 'nabs-document-table',
   imports: [RouterLink, RecordList, RecordCell, LucideDownload],
   template: `
-    <erp-record-list
+    <nabs-record-list
       listId="documents"
       [pageOnly]="pageOnly()"
       [columns]="columns()"
@@ -28,7 +28,7 @@ export interface DocumentLink {
       [caption]="t()('documentsDirectoryResults')"
       [hideCaption]="true"
     >
-      <ng-template [erpCellOf]="rows()" erpCell="title" let-document>
+      <ng-template [nabsCellOf]="rows()" nabsCell="title" let-document>
         @let target = link()(document);
         <a
           class="document-title"
@@ -40,12 +40,12 @@ export interface DocumentLink {
         </a>
         <small>{{ document.current.file_name }}</small>
       </ng-template>
-      <ng-template [erpCellOf]="rows()" erpCell="updated" let-document>
+      <ng-template [nabsCellOf]="rows()" nabsCell="updated" let-document>
         <time [attr.datetime]="document.updated_at">{{
           documents.date(document.updated_at)
         }}</time>
       </ng-template>
-      <ng-template [erpCellOf]="rows()" erpCell="download" let-document>
+      <ng-template [nabsCellOf]="rows()" nabsCell="download" let-document>
         <button
           type="button"
           [title]="t()('documentsDownload')"
@@ -58,7 +58,7 @@ export interface DocumentLink {
           <svg lucideDownload aria-hidden="true"></svg>
         </button>
       </ng-template>
-    </erp-record-list>
+    </nabs-record-list>
   `,
   styles: `
     /* As a grid item the table must not widen its card; it scrolls instead. */

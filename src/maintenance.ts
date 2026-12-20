@@ -72,7 +72,7 @@ export class Maintenance {
 }
 
 @Component({
-  selector: 'erp-maintenance',
+  selector: 'nabs-maintenance',
   imports: [
     RequiredFields,
     ReactiveFormsModule,

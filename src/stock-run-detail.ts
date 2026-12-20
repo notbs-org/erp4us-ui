@@ -47,7 +47,7 @@ import {
 } from './warehouse-api';
 
 @Component({
-  selector: 'erp-stock-run-detail',
+  selector: 'nabs-stock-run-detail',
   imports: [
     ActionIcon,
     BusinessDocuments,

@@ -41,7 +41,7 @@ let dialogCount = 0;
 // The footer names the running release and opens the brand and release dialog;
 // administrators also see its builds and news.
 @Component({
-  selector: 'erp-build-details',
+  selector: 'nabs-build-details',
   imports: [ActionIcon, LucideX, RouterLink, SortHeading],
   template: `
     <button
@@ -51,7 +51,7 @@ let dialogCount = 0;
       [title]="t()('buildDetails')"
       (click)="open()"
     >
-      <erp-action-icon action="info" />
+      <nabs-action-icon action="info" />
       @if (release(); as name) {
         {{ t()('versionRelease') }} <b>{{ name }}</b>
       } @else {
@@ -110,19 +110,19 @@ let dialogCount = 0;
           <thead>
             <tr>
               <th scope="col" [attr.aria-sort]="order.direction('name')">
-                <erp-sort-heading [order]="order" column="name">{{
+                <nabs-sort-heading [order]="order" column="name">{{
                   t()('versionComponent')
-                }}</erp-sort-heading>
+                }}</nabs-sort-heading>
               </th>
               <th scope="col" [attr.aria-sort]="order.direction('commit')">
-                <erp-sort-heading [order]="order" column="commit">{{
+                <nabs-sort-heading [order]="order" column="commit">{{
                   t()('buildCommit')
-                }}</erp-sort-heading>
+                }}</nabs-sort-heading>
               </th>
               <th scope="col" [attr.aria-sort]="order.direction('time')">
-                <erp-sort-heading [order]="order" column="time">{{
+                <nabs-sort-heading [order]="order" column="time">{{
                   t()('buildTime')
-                }}</erp-sort-heading>
+                }}</nabs-sort-heading>
               </th>
             </tr>
           </thead>

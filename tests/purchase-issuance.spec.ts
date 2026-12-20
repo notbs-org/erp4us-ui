@@ -1212,7 +1212,7 @@ test('fixture: the English Workspace question sends only the selected scoped fil
   await panel
     .getByText('Filter by supplier (optional)', { exact: true })
     .click();
-  const lookup = panel.locator('erp-supplier-quote-reference');
+  const lookup = panel.locator('nabs-supplier-quote-reference');
   await lookup.getByRole('button', { name: 'Choose supplier' }).click();
   await page.getByRole('dialog').getByLabel('Supplier code').fill('SUP-MOTORS');
   await page
@@ -1395,7 +1395,7 @@ test('fixture: an explicit exact-line selection gates approval and issuance usin
   await page.setViewportSize({ width: 320, height: 800 });
   await expect(offers).toBeVisible();
   expect(
-    (await new AxeBuilder({ page }).include('erp-planned-quote').analyze())
+    (await new AxeBuilder({ page }).include('nabs-planned-quote').analyze())
       .violations,
   ).toEqual([]);
   await packOffer
@@ -1437,7 +1437,7 @@ test('fixture: an explicit exact-line selection gates approval and issuance usin
   ).toBeVisible();
   await expect(page.getByText('EUR 0,0875', { exact: true })).toBeVisible();
   expect(
-    (await new AxeBuilder({ page }).include('erp-planned-quote').analyze())
+    (await new AxeBuilder({ page }).include('nabs-planned-quote').analyze())
       .violations,
   ).toEqual([]);
   await setWorkspaceLanguage(page, 'en');
@@ -1520,7 +1520,7 @@ test('fixture: filters saved offers by an explicitly chosen supplier and disting
   await panel
     .getByText('Filter by supplier (optional)', { exact: true })
     .click();
-  const picker = panel.locator('erp-supplier-quote-reference');
+  const picker = panel.locator('nabs-supplier-quote-reference');
   await picker.getByRole('button', { name: 'Choose supplier' }).click();
   await page.getByRole('dialog').getByLabel('Supplier code').fill('sup-motors');
   await page

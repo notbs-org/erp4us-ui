@@ -190,7 +190,7 @@ function requestedArticleTerm(text: string) {
 }
 
 @Component({
-  selector: 'erp-workspace-goal',
+  selector: 'nabs-workspace-goal',
   imports: [
     RequiredFields,
     HlmButton,
@@ -434,7 +434,7 @@ function requestedArticleTerm(text: string) {
               {{ t()('workspaceConversation') }}
             </h2>
             @if (assistantEnabled()) {
-              <erp-workspace-assistant
+              <nabs-workspace-assistant
                 [open]="expanded()"
                 (focusPrompt)="focusInput()"
                 (draft)="input.setValue($event); focusInput()"
@@ -450,7 +450,7 @@ function requestedArticleTerm(text: string) {
                 <h3 id="workspace-article-results">
                   {{ t()('articleSearchResults') }}
                 </h3>
-                <erp-article-search-evidence
+                <nabs-article-search-evidence
                   [matches]="answer.matches"
                   [hasMore]="false"
                   [filter]="null"
@@ -520,13 +520,13 @@ function requestedArticleTerm(text: string) {
                             <svg lucideSearch></svg>
                           }
                           @case ('article') {
-                            <erp-record-icon kind="article" />
+                            <nabs-record-icon kind="article" />
                           }
                           @case ('partner') {
-                            <erp-record-icon kind="partner" />
+                            <nabs-record-icon kind="partner" />
                           }
                           @case ('record') {
-                            <erp-record-icon [kind]="recordRoute(item)" />
+                            <nabs-record-icon [kind]="recordRoute(item)" />
                           }
                           @case ('task') {
                             <svg lucideListChecks></svg>

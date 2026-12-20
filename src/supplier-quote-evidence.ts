@@ -4,7 +4,7 @@ import type { SupplierQuoteEvidence } from './supplier-quote-api';
 import { formatSupplierQuoteNet } from './supplier-quote-format';
 
 @Component({
-  selector: 'erp-supplier-quote-evidence',
+  selector: 'nabs-supplier-quote-evidence',
   templateUrl: './supplier-quote-evidence.html',
   styles: `
     dd {

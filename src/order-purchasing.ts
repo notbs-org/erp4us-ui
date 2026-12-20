@@ -79,7 +79,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 // preferred supplier and the purchase orders raised for it. Every figure is
 // Procurement's; the page writes only on an explicit command.
 @Component({
-  selector: 'erp-order-purchasing',
+  selector: 'nabs-order-purchasing',
   imports: [
     ActionIcon,
     PriceBreakNote,
@@ -103,7 +103,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
       <h2 class="mt-0 mb-3 text-base font-semibold" id="order-purchasing">
         {{ t()('orderPurchasing') }}
       </h2>
-      <erp-process-strip
+      <nabs-process-strip
         [label]="t()('purchaseFlow')"
         [stages]="stages()"
         current="need"
@@ -119,17 +119,21 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
           <p>{{ t()('orderPurchasingCancelled') }}</p>
         }
         @if (current.parts.length) {
-          <erp-record-list
+          <nabs-record-list
             [caption]="t()('orderPurchasing')"
             [hideCaption]="true"
             [columns]="partColumns()"
             [rows]="current.parts"
             [key]="partKey"
           >
-            <ng-template [erpCellOf]="current.parts" erpCell="missing" let-part>
+            <ng-template
+              [nabsCellOf]="current.parts"
+              nabsCell="missing"
+              let-part
+            >
               <strong>{{ format().quantity(part.missing) }}</strong>
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
         }
         @if (!anyMissing()) {
           <p>{{ t()('orderPurchasingNothingMissing') }}</p>
@@ -143,7 +147,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
               [disabled]="busy()"
               (click)="propose()"
             >
-              <erp-action-icon action="review" />
+              <nabs-action-icon action="review" />
               {{ t()('orderPurchasingPropose') }}
             </button>
           </div>
@@ -153,7 +157,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
       }
       @if (readMessage(); as notice) {
         @if (notice === 'busy') {
-          <erp-record-list
+          <nabs-record-list
             [caption]="t()('orderPurchasing')"
             [hideCaption]="true"
             [columns]="partColumns()"
@@ -164,7 +168,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
           <!-- Nothing planned yet is a plain empty state, not an error. -->
           <p class="text-muted-foreground">{{ t()(notice) }}</p>
         } @else {
-          <erp-feedback tone="error" [message]="t()(notice)" />
+          <nabs-feedback tone="error" [message]="t()(notice)" />
         }
       }
       @if (proposalOpen()) {
@@ -216,7 +220,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       {{ format().money(line.net, order.currency) }} ·
                       {{ t()('orderPurchasingLeadTime') }}
                       {{ line.leadTimeDays }} {{ t()('orderPurchasingDays') }}
-                      <erp-price-break-note
+                      <nabs-price-break-note
                         [from]="line.priceBreakFrom"
                         [cheaper]="line.cheaperBreak"
                         [quantity]="line.quantity"
@@ -254,7 +258,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   [disabled]="busy()"
                   (click)="create()"
                 >
-                  <erp-action-icon action="create" />
+                  <nabs-action-icon action="create" />
                   {{ t()('orderPurchasingCreate') }}
                 </button>
               </div>
@@ -263,7 +267,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         </div>
       }
       @if (writeMessage(); as notice) {
-        <erp-feedback
+        <nabs-feedback
           [tone]="notice === 'orderPurchasingCreating' ? 'neutral' : 'error'"
           [message]="writeRefusal() ?? t()(notice)"
         />
@@ -278,18 +282,18 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             <li>
               <strong>{{ order.number ?? t()('orderPurchasingDraft') }}</strong>
               · {{ order.supplier.name }} ·
-              <erp-status-label
+              <nabs-status-label
                 [tone]="purchaseStatus[order.state].tone"
                 [icon]="purchaseStatus[order.state].icon"
-                >{{ t()(purchaseStatus[order.state].label) }}</erp-status-label
+                >{{ t()(purchaseStatus[order.state].label) }}</nabs-status-label
               >
               @if (order.state !== 'cancelled' && by(order); as issuer) {
                 {{ issuer }}
               }
               @if (order.overdue) {
-                <erp-status-label tone="error">{{
+                <nabs-status-label tone="error">{{
                   t()('orderPurchasingOverdue')
-                }}</erp-status-label>
+                }}</nabs-status-label>
               }
               · {{ t()('orderPurchasingExpected') }}
               {{ format().date(order.expectedDate) }} ·
@@ -341,7 +345,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 }
               }
               @if (order.number && order.state !== 'draft') {
-                <erp-record-mail
+                <nabs-record-mail
                   [record]="{ kind: 'order-purchase-order', id: order.id }"
                   [number]="order.number"
                   [partnerId]="order.supplier.id"
@@ -361,7 +365,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="toggle(order, 'confirm')"
                     >
-                      <erp-action-icon action="confirm" />
+                      <nabs-action-icon action="confirm" />
                       {{ t()('orderPurchasingConfirm') }}
                     </button>
                   }
@@ -373,7 +377,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="toggle(order, 'receive')"
                     >
-                      <erp-action-icon action="receive" />
+                      <nabs-action-icon action="receive" />
                       {{ t()('orderPurchasingReceive') }}
                     </button>
                   }
@@ -393,7 +397,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="toggle(order, 'issue')"
                     >
-                      <erp-action-icon action="publish" />
+                      <nabs-action-icon action="publish" />
                       {{ t()('orderPurchasingIssue') }}
                     </button>
                   }
@@ -404,7 +408,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     [disabled]="busy()"
                     (click)="toggle(order, 'cancel')"
                   >
-                    <erp-action-icon action="stop" />
+                    <nabs-action-icon action="stop" />
                     {{ t()('orderPurchasingCancel') }}
                   </button>
                 </span>
@@ -438,7 +442,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="confirm(order)"
                     >
-                      <erp-action-icon action="save" />
+                      <nabs-action-icon action="save" />
                       {{ t()('orderPurchasingConfirmSave') }}
                     </button>
                   </div>
@@ -477,7 +481,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                           [disabled]="busy()"
                           (click)="receive(order)"
                         >
-                          <erp-action-icon action="save" />
+                          <nabs-action-icon action="save" />
                           {{ t()('orderPurchasingReceiveSave') }}
                         </button>
                       } @else {
@@ -497,7 +501,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="issue(order)"
                     >
-                      <erp-action-icon action="confirm" />
+                      <nabs-action-icon action="confirm" />
                       {{ t()('orderPurchasingIssueConfirm') }}
                     </button>
                   </div>
@@ -518,7 +522,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="cancel(order)"
                     >
-                      <erp-action-icon action="stop" />
+                      <nabs-action-icon action="stop" />
                       {{ t()('orderPurchasingCancelConfirm') }}
                     </button>
                   </div>
@@ -580,7 +584,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         } @else if (notice === 'orderPurchasingMissingOrder') {
           <p class="text-muted-foreground">{{ t()(notice) }}</p>
         } @else {
-          <erp-feedback tone="error" [message]="t()(notice)" />
+          <nabs-feedback tone="error" [message]="t()(notice)" />
         }
       }
     </section>
@@ -589,10 +593,10 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     .card {
       overflow-wrap: anywhere;
     }
-    erp-record-list {
+    nabs-record-list {
       margin-block-end: var(--space-3);
     }
-    erp-status-label + erp-status-label {
+    nabs-status-label + nabs-status-label {
       margin-inline-start: var(--space-1);
     }
     .notice {

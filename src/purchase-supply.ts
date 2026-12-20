@@ -49,7 +49,7 @@ const notices: Record<Exclude<ReadState['kind'], 'observed'>, Message> = {
   incomplete: 'purchaseSupplyIncomplete',
 };
 @Component({
-  selector: 'erp-purchase-supply',
+  selector: 'nabs-purchase-supply',
   imports: [ActionIcon, HlmButtonImports, Feedback, RouterLink],
   templateUrl: './purchase-supply.html',
   styles: `

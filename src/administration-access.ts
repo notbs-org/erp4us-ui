@@ -82,7 +82,7 @@ function reloadLater(api: ArticleApi, seconds: number | null) {
 
 /** The first password, shown once with a copy button. */
 @Component({
-  selector: 'erp-first-password',
+  selector: 'nabs-first-password',
   imports: [ActionIcon, HlmButtonImports],
   template: `
     <div class="first-password" role="group" [attr.aria-label]="label()">
@@ -96,7 +96,7 @@ function reloadLater(api: ArticleApi, seconds: number | null) {
           type="button"
           (click)="copy()"
         >
-          <erp-action-icon action="copy" />
+          <nabs-action-icon action="copy" />
           {{ t()(copied() ? 'accessCopied' : 'accessCopy') }}
         </button>
       </p>
@@ -151,7 +151,7 @@ function userName(user: AccessUser) {
 }
 
 @Component({
-  selector: 'erp-administration-users',
+  selector: 'nabs-administration-users',
   imports: [
     RequiredFields,
     AbsenceDialog,
@@ -172,15 +172,15 @@ function userName(user: AccessUser) {
       <p class="card">{{ t()('accessNoGrant') }}</p>
     } @else {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="access-users-title"
         aria-labelledby="access-users-title"
         [title]="t()('accessPeople')"
       >
         @if (loadError(); as error) {
-          <erp-feedback tone="error" [message]="error" />
+          <nabs-feedback tone="error" [message]="error" />
         } @else if (!users()) {
-          <erp-feedback [message]="t()('busy')" />
+          <nabs-feedback [message]="t()('busy')" />
         } @else {
           @if (query()) {
             <p>
@@ -188,7 +188,7 @@ function userName(user: AccessUser) {
             </p>
           }
           @if (shown().length) {
-            <erp-record-list
+            <nabs-record-list
               listId="admin.users"
               [caption]="t()('accessPeople')"
               [hideCaption]="true"
@@ -197,9 +197,9 @@ function userName(user: AccessUser) {
               [expandedKey]="open()"
             >
               <ng-template
-                [erpCellOf]="shown()"
+                [nabsCellOf]="shown()"
                 [sortValue]="(user) => name(user)"
-                erpCell="accessName"
+                nabsCell="accessName"
                 [label]="t()('accessName')"
                 let-user
               >
@@ -211,16 +211,16 @@ function userName(user: AccessUser) {
                 }
               </ng-template>
               <ng-template
-                [erpCellOf]="shown()"
+                [nabsCellOf]="shown()"
                 [sortValue]="(user) => roleNames(user.roles)"
-                erpCell="accessRoles"
+                nabsCell="accessRoles"
                 [label]="t()('accessRoles')"
                 let-user
               >
                 {{ roleNames(user.roles) || t()('accessNoRoles') }}
               </ng-template>
               <ng-template
-                [erpCellOf]="shown()"
+                [nabsCellOf]="shown()"
                 [sortValue]="
                   (user) =>
                     t()(
@@ -229,11 +229,11 @@ function userName(user: AccessUser) {
                         : 'adminAccountDisabled'
                     )
                 "
-                erpCell="adminAccountStatus"
+                nabsCell="adminAccountStatus"
                 [label]="t()('adminAccountStatus')"
                 let-user
               >
-                <erp-status-label
+                <nabs-status-label
                   [tone]="user.enabled ? 'success' : 'neutral'"
                   >{{
                     t()(
@@ -241,26 +241,29 @@ function userName(user: AccessUser) {
                         ? 'adminAccountEnabled'
                         : 'adminAccountDisabled'
                     )
-                  }}</erp-status-label
+                  }}</nabs-status-label
                 >
                 @if (absentText(user); as away) {
-                  <erp-status-label tone="warning" [icon]="null" class="ms-1">{{
-                    away
-                  }}</erp-status-label>
+                  <nabs-status-label
+                    tone="warning"
+                    [icon]="null"
+                    class="ms-1"
+                    >{{ away }}</nabs-status-label
+                  >
                 }
               </ng-template>
               <ng-template
-                [erpCellOf]="shown()"
+                [nabsCellOf]="shown()"
                 [sortValue]="(user) => user.lastSignIn"
-                erpCell="accessLastSignIn"
+                nabsCell="accessLastSignIn"
                 [label]="t()('accessLastSignIn')"
                 let-user
               >
                 {{ signedIn(user.lastSignIn) }}
               </ng-template>
               <ng-template
-                [erpCellOf]="shown()"
-                erpCell="accessManage"
+                [nabsCellOf]="shown()"
+                nabsCell="accessManage"
                 [label]="t()('accessManage')"
                 let-user
                 hiddenLabel
@@ -274,7 +277,7 @@ function userName(user: AccessUser) {
                   [attr.aria-label]="t()('accessManage') + ' ' + name(user)"
                   (click)="toggle(user)"
                 >
-                  <erp-action-icon action="edit" />
+                  <nabs-action-icon action="edit" />
                   {{ t()('accessManage') }}
                 </button>
                 @if (absenceAvailable()) {
@@ -289,11 +292,11 @@ function userName(user: AccessUser) {
                     [attr.aria-label]="away + ' ' + name(user)"
                     (click)="openAbsence(user)"
                   >
-                    <erp-action-icon action="absent" />
+                    <nabs-action-icon action="absent" />
                   </button>
                 }
               </ng-template>
-              <ng-template [erpCellOf]="shown()" erpCell="detail" let-user>
+              <ng-template [nabsCellOf]="shown()" nabsCell="detail" let-user>
                 <div class="editor" role="group" [attr.aria-label]="name(user)">
                   <fieldset [disabled]="busy()">
                     <legend>{{ t()('accessRoles') }}</legend>
@@ -316,7 +319,7 @@ function userName(user: AccessUser) {
                         [disabled]="!rolesChanged(user)"
                         (click)="saveRoles(user)"
                       >
-                        <erp-action-icon action="save" />
+                        <nabs-action-icon action="save" />
                         {{ t()('accessSaveRoles') }}
                       </button>
                     </div>
@@ -336,7 +339,7 @@ function userName(user: AccessUser) {
                           [disabled]="busy()"
                           (click)="run(user, step)"
                         >
-                          <erp-action-icon action="confirm" />
+                          <nabs-action-icon action="confirm" />
                           {{ t()(confirmAction[step]) }}
                         </button>
                         <button
@@ -345,7 +348,7 @@ function userName(user: AccessUser) {
                           type="button"
                           (click)="confirming.set(null)"
                         >
-                          <erp-action-icon action="cancel" />
+                          <nabs-action-icon action="cancel" />
                           {{ t()('accessCancel') }}
                         </button>
                       </div>
@@ -361,7 +364,7 @@ function userName(user: AccessUser) {
                           confirming.set(user.enabled ? 'disable' : 'enable')
                         "
                       >
-                        <erp-action-icon action="power" />
+                        <nabs-action-icon action="power" />
                         {{
                           t()(user.enabled ? 'accessDisable' : 'accessEnable')
                         }}
@@ -373,7 +376,7 @@ function userName(user: AccessUser) {
                         [disabled]="busy()"
                         (click)="confirming.set('reset')"
                       >
-                        <erp-action-icon action="lock" />
+                        <nabs-action-icon action="lock" />
                         {{ t()('accessResetPassword') }}
                       </button>
                       <button
@@ -384,32 +387,32 @@ function userName(user: AccessUser) {
                         [disabled]="busy()"
                         (click)="confirming.set('remove')"
                       >
-                        <erp-action-icon action="delete" />
+                        <nabs-action-icon action="delete" />
                         {{ t()('accessRemove') }}
                       </button>
                     </div>
                   }
                   @if (password(); as secret) {
-                    <erp-first-password
+                    <nabs-first-password
                       [password]="secret"
                       [label]="t()('accessNewPassword')"
                     />
                   }
                   @if (notice(); as note) {
-                    <erp-feedback [tone]="note.tone" [message]="note.text" />
+                    <nabs-feedback [tone]="note.tone" [message]="note.text" />
                   }
                 </div> </ng-template
-            ></erp-record-list>
+            ></nabs-record-list>
           } @else {
             <p>{{ t()('accessNoUsers') }}</p>
           }
           @if (open() === null && notice(); as note) {
-            <erp-feedback [tone]="note.tone" [message]="note.text" />
+            <nabs-feedback [tone]="note.tone" [message]="note.text" />
           }
         }
       </section>
       <section
-        erpListPanel
+        nabsListPanel
         headingId="access-add-title"
         aria-labelledby="access-add-title"
         [title]="t()('accessAddUser')"
@@ -478,23 +481,23 @@ function userName(user: AccessUser) {
           </fieldset>
           <div class="actions">
             <button hlmBtn type="submit" [disabled]="adding()">
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('accessAdd') }}
             </button>
           </div>
         </form>
         @if (created(); as result) {
-          <erp-first-password
+          <nabs-first-password
             [password]="result.password"
             [label]="t()('accessFirstPasswordFor') + ' ' + result.name"
           />
         }
         @if (addNotice(); as note) {
-          <erp-feedback [tone]="note.tone" [message]="note.text" />
+          <nabs-feedback [tone]="note.tone" [message]="note.text" />
         }
       </section>
     }
-    <erp-absence-dialog #absence (saved)="absenceSaved($event)" />
+    <nabs-absence-dialog #absence (saved)="absenceSaved($event)" />
   `,
   styles: [
     ADMINISTRATION_DETAILS_STYLE,
@@ -925,7 +928,7 @@ export class AdministrationUsers {
 }
 
 @Component({
-  selector: 'erp-administration-roles',
+  selector: 'nabs-administration-roles',
   imports: [
     RequiredFields,
     HlmNativeSelectImports,
@@ -947,12 +950,12 @@ export class AdministrationUsers {
     @if (!context().granted) {
       <p class="card">{{ t()('accessNoGrant') }}</p>
     } @else if (loadError(); as error) {
-      <erp-feedback tone="error" [message]="error" />
+      <nabs-feedback tone="error" [message]="error" />
     } @else if (!areas()) {
-      <erp-feedback [message]="t()('busy')" />
+      <nabs-feedback [message]="t()('busy')" />
     } @else {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="access-matrix-title"
         aria-labelledby="access-matrix-title"
         [title]="t()('accessMatrix')"
@@ -987,7 +990,7 @@ export class AdministrationUsers {
               [disabled]="!dirty().length || saving()"
               (click)="save()"
             >
-              <erp-action-icon action="save" />
+              <nabs-action-icon action="save" />
               {{ t()('accessSaveChanges') }}
             </button>
             <button
@@ -997,15 +1000,15 @@ export class AdministrationUsers {
               [disabled]="!dirty().length || saving()"
               (click)="discard()"
             >
-              <erp-action-icon action="undo" />
+              <nabs-action-icon action="undo" />
               {{ t()('accessDiscard') }}
             </button>
           </span>
         </div>
         @if (notice(); as note) {
-          <erp-feedback [tone]="note.tone" [message]="note.text" />
+          <nabs-feedback [tone]="note.tone" [message]="note.text" />
         }
-        <erp-table-scroll labelledBy="access-matrix-title">
+        <nabs-table-scroll labelledBy="access-matrix-title">
           <table hlmTable class="matrix" aria-labelledby="access-matrix-title">
             <thead hlmTHead class="bg-muted">
               <tr hlmTr>
@@ -1014,9 +1017,11 @@ export class AdministrationUsers {
                   scope="col"
                   [attr.aria-sort]="matrixOrder.direction('permission')"
                 >
-                  <erp-sort-heading [order]="matrixOrder" column="permission">{{
-                    t()('accessPermission')
-                  }}</erp-sort-heading>
+                  <nabs-sort-heading
+                    [order]="matrixOrder"
+                    column="permission"
+                    >{{ t()('accessPermission') }}</nabs-sort-heading
+                  >
                 </th>
                 @for (role of roles(); track role.id) {
                   <th
@@ -1025,10 +1030,10 @@ export class AdministrationUsers {
                     class="role"
                     [attr.aria-sort]="matrixOrder.direction(role.id)"
                   >
-                    <erp-sort-heading
+                    <nabs-sort-heading
                       [order]="matrixOrder"
                       [column]="role.id"
-                      >{{ role.name }}</erp-sort-heading
+                      >{{ role.name }}</nabs-sort-heading
                     >
                     @if (dirtyIds().has(role.id)) {
                       <small class="changed">{{ t()('accessChanged') }}</small>
@@ -1074,16 +1079,16 @@ export class AdministrationUsers {
               </tbody>
             }
           </table>
-        </erp-table-scroll>
+        </nabs-table-scroll>
       </section>
       <section
-        erpListPanel
+        nabsListPanel
         headingId="access-roles-title"
         [showTitle]="false"
         aria-labelledby="access-roles-title"
         [title]="t()('accessRoleList')"
       >
-        <erp-record-list
+        <nabs-record-list
           listId="admin.roles"
           [caption]="t()('accessRoleList')"
           [hideCaption]="true"
@@ -1091,9 +1096,9 @@ export class AdministrationUsers {
           key="id"
         >
           <ng-template
-            [erpCellOf]="roles()"
+            [nabsCellOf]="roles()"
             [sortValue]="(role) => role.name"
-            erpCell="accessRoleName"
+            nabsCell="accessRoleName"
             [label]="t()('accessRoleName')"
             let-role
           >
@@ -1111,23 +1116,23 @@ export class AdministrationUsers {
             }
           </ng-template>
           <ng-template
-            [erpCellOf]="roles()"
+            [nabsCellOf]="roles()"
             [sortValue]="(role) => t()(kind(role))"
-            erpCell="accessRoleKind"
+            nabsCell="accessRoleKind"
             [label]="t()('accessRoleKind')"
             let-role
-            ><erp-status-label
+            ><nabs-status-label
               [tone]="role.modified ? 'warning' : 'neutral'"
               [icon]="null"
-              >{{ t()(kind(role)) }}</erp-status-label
+              >{{ t()(kind(role)) }}</nabs-status-label
             ></ng-template
           >
           <ng-template
-            [erpCellOf]="roles()"
+            [nabsCellOf]="roles()"
             [sortValue]="
               (role) => (draft().get(role.id) ?? role.permissions).length
             "
-            erpCell="accessPermissionCount"
+            nabsCell="accessPermissionCount"
             [label]="t()('accessPermissionCount')"
             let-role
             numeric
@@ -1136,8 +1141,8 @@ export class AdministrationUsers {
             }}</ng-template
           >
           <ng-template
-            [erpCellOf]="roles()"
-            erpCell="accessManage"
+            [nabsCellOf]="roles()"
+            nabsCell="accessManage"
             [label]="t()('accessManage')"
             let-role
             hiddenLabel
@@ -1150,7 +1155,7 @@ export class AdministrationUsers {
                   [disabled]="saving()"
                   (click)="rename(role)"
                 >
-                  <erp-action-icon action="save" />
+                  <nabs-action-icon action="save" />
                   {{ t()('accessSave') }}
                 </button>
                 <button
@@ -1160,7 +1165,7 @@ export class AdministrationUsers {
                   type="button"
                   (click)="renaming.set(null)"
                 >
-                  <erp-action-icon action="cancel" />
+                  <nabs-action-icon action="cancel" />
                   {{ t()('accessCancel') }}
                 </button>
               } @else if (deleting() === role.id) {
@@ -1173,7 +1178,7 @@ export class AdministrationUsers {
                   [disabled]="saving()"
                   (click)="remove(role)"
                 >
-                  <erp-action-icon action="delete" />
+                  <nabs-action-icon action="delete" />
                   {{ t()('accessDelete') }}
                 </button>
                 <button
@@ -1183,7 +1188,7 @@ export class AdministrationUsers {
                   type="button"
                   (click)="deleting.set(null)"
                 >
-                  <erp-action-icon action="cancel" />
+                  <nabs-action-icon action="cancel" />
                   {{ t()('accessCancel') }}
                 </button>
               } @else {
@@ -1195,7 +1200,7 @@ export class AdministrationUsers {
                   [attr.aria-label]="t()('accessRename') + ' ' + role.name"
                   (click)="startRename(role)"
                 >
-                  <erp-action-icon action="edit" />
+                  <nabs-action-icon action="edit" />
                   {{ t()('accessRename') }}
                 </button>
                 @if (!role.predefined) {
@@ -1207,20 +1212,20 @@ export class AdministrationUsers {
                     [attr.aria-label]="t()('accessDelete') + ' ' + role.name"
                     (click)="deleting.set(role.id)"
                   >
-                    <erp-action-icon action="delete" />
+                    <nabs-action-icon action="delete" />
                     {{ t()('accessDelete') }}
                   </button>
                 }
               }
             </span></ng-template
           >
-        </erp-record-list>
+        </nabs-record-list>
         @if (roleNotice(); as note) {
-          <erp-feedback [tone]="note.tone" [message]="note.text" />
+          <nabs-feedback [tone]="note.tone" [message]="note.text" />
         }
       </section>
       <section
-        erpListPanel
+        nabsListPanel
         headingId="access-new-role-title"
         aria-labelledby="access-new-role-title"
         [title]="t()('accessNewRole')"
@@ -1259,13 +1264,13 @@ export class AdministrationUsers {
           </div>
           <div class="actions">
             <button hlmBtn type="submit" [disabled]="saving()">
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('accessCreateRole') }}
             </button>
           </div>
         </form>
         @if (createNotice(); as note) {
-          <erp-feedback [tone]="note.tone" [message]="note.text" />
+          <nabs-feedback [tone]="note.tone" [message]="note.text" />
         }
       </section>
     }

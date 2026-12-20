@@ -1,7 +1,7 @@
 @let saved = order();
 @let detail = reference();
 @let notice = message();
-<erp-page-heading
+<nabs-page-heading
   [title]="
     detail
       ? saved
@@ -14,25 +14,25 @@
 />
 
 @if (detail || !allowed()) {
-  <erp-feedback [message]="notice ? t()(notice) : ''" />
+  <nabs-feedback [message]="notice ? t()(notice) : ''" />
 }
 @if (notice === 'recordScopeSelect' && scopeLabel(); as label) {
   <p>{{ label }}</p>
 }
 @if (notice === 'purchaseDirectoryUnavailable') {
   <button hlmBtn variant="outline" type="button" (click)="retry()">
-    <erp-action-icon action="retry" />
+    <nabs-action-icon action="retry" />
     {{ t()('purchaseDirectoryRetry') }}
   </button>
 }
 
 @if (saved) {
-  <erp-purchase-order-evidence [entry]="saved" />
+  <nabs-purchase-order-evidence [entry]="saved" />
 } @else if (!detail && allowed()) {
   @let view = mode();
-  <erp-mail-new class="mb-(--section-gap) block" step="purchase-orders" />
+  <nabs-mail-new class="mb-(--section-gap) block" step="purchase-orders" />
   <section
-    erpListPanel
+    nabsListPanel
     headingId="purchase-directory-results"
     [showTitle]="false"
     [title]="t()(listTitles[mode()])"
@@ -52,7 +52,7 @@
         </select>
       </div>
     </ng-template>
-    <erp-filter-bar
+    <nabs-filter-bar
       [chipsOnly]="true"
       [facets]="facets()"
       (chosen)="changeMode($event.value)"
@@ -62,16 +62,16 @@
     />
     @if (view === 'issued') {
       @if (invalid()) {
-        <erp-feedback
+        <nabs-feedback
           tone="error"
           [message]="t()('purchaseDirectoryInvalid')"
         />
       }
       @if (notice !== 'busy') {
-        <erp-feedback [message]="notice ? t()(notice) : ''" />
+        <nabs-feedback [message]="notice ? t()(notice) : ''" />
       }
       @if (notice === 'busy' || page()?.items?.length) {
-        <erp-record-list
+        <nabs-record-list
           listId="purchase-orders.issued"
           [pageOnly]="pageNumber() > 1 || !!page()?.nextCursor"
           [caption]="t()('purchaseIssued')"
@@ -80,16 +80,16 @@
           [rows]="rows()"
           [key]="orderKey"
         >
-          <ng-template [erpCellOf]="rows()" erpCell="state" let-item>
+          <ng-template [nabsCellOf]="rows()" nabsCell="state" let-item>
             @let status = state(item);
-            <erp-status-label [tone]="status.tone" [icon]="status.icon">{{
+            <nabs-status-label [tone]="status.tone" [icon]="status.icon">{{
               t()(status.label)
-            }}</erp-status-label>
+            }}</nabs-status-label>
           </ng-template>
-        </erp-record-list>
+        </nabs-record-list>
       }
       @if (page() || notice === 'busy') {
-        <erp-page-stepper
+        <nabs-page-stepper
           [page]="pageNumber()"
           [pageSize]="pageSize()"
           (pageSizeChange)="resize($event)"
@@ -101,7 +101,7 @@
         />
       }
     } @else {
-      <erp-order-purchase-list
+      <nabs-order-purchase-list
         [caption]="t()(listTitles[mode()])"
         [view]="view"
       />

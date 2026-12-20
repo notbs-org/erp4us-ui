@@ -41,7 +41,7 @@ type Group =
  * only with that owner's read grant.
  */
 @Component({
-  selector: 'erp-partner-related',
+  selector: 'nabs-partner-related',
   imports: [Feedback, RouterLink, StatusLabel],
   template: `
     <section class="card" [attr.aria-labelledby]="headingId">
@@ -54,13 +54,13 @@ type Group =
         @let state = group.state();
         @switch (state.kind) {
           @case ('loading') {
-            <erp-feedback [message]="t()('busy')" />
+            <nabs-feedback [message]="t()('busy')" />
           }
           @case ('denied') {
-            <erp-feedback [message]="t()(group.denied)" />
+            <nabs-feedback [message]="t()(group.denied)" />
           }
           @case ('unavailable') {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="t()('partnerRelatedUnavailable')"
             />
@@ -75,7 +75,7 @@ type Group =
                     </a>
                     <span>{{ row.detail }}</span>
                     @if (row.status) {
-                      <erp-status-label>{{ row.status }}</erp-status-label>
+                      <nabs-status-label>{{ row.status }}</nabs-status-label>
                     }
                   </li>
                 }

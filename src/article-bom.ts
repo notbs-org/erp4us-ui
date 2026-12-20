@@ -41,7 +41,7 @@ type Structure =
 // The bill of materials of an assembly and where an article is used, on the
 // article page. Changes stay in the BOM editor; this view only reads.
 @Component({
-  selector: 'erp-article-bom',
+  selector: 'nabs-article-bom',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -54,13 +54,13 @@ type Structure =
   template: `
     @let shown = structure();
     @if (shown.kind !== 'none') {
-      <erp-section [title]="t()('articleBom')">
+      <nabs-section [title]="t()('articleBom')">
         @switch (shown.kind) {
           @case ('loading') {
-            <erp-feedback [message]="t()('articleBomLoading')" />
+            <nabs-feedback [message]="t()('articleBomLoading')" />
           }
           @case ('error') {
-            <erp-feedback tone="error" [message]="t()(shown.message)" />
+            <nabs-feedback tone="error" [message]="t()(shown.message)" />
           }
           @case ('tree') {
             <div class="summary">
@@ -99,19 +99,19 @@ type Structure =
                 "
               />
               <button type="submit">
-                <erp-action-icon action="calculate" />{{
+                <nabs-action-icon action="calculate" />{{
                   t()('articleBomCalculate')
                 }}
               </button>
             </form>
             @if (invalid()) {
-              <erp-feedback
+              <nabs-feedback
                 id="article-bom-pieces-error"
                 tone="error"
                 [message]="t()('articleBomPiecesInvalid')"
               />
             }
-            <erp-bom-tree
+            <nabs-bom-tree
               [nodes]="shown.value.tree"
               [label]="t()('articleBom') + ' · ' + sku()"
               [pieces]="pieces()"
@@ -123,10 +123,10 @@ type Structure =
             }
           }
         }
-      </erp-section>
+      </nabs-section>
     }
     @if (usedIn(); as usage) {
-      <erp-section [title]="usageText(usage)">
+      <nabs-section [title]="usageText(usage)">
         @if (usage.parents.length) {
           <ul class="used-in">
             @for (parent of usage.parents; track parent.identifier) {
@@ -147,11 +147,11 @@ type Structure =
             }
           </ul>
         }
-      </erp-section>
+      </nabs-section>
     } @else if (shown.kind === 'none') {
-      <erp-section [title]="t()('articleBom')">
+      <nabs-section [title]="t()('articleBom')">
         <p>{{ t()('articleBomNone') }}</p>
-      </erp-section>
+      </nabs-section>
     }
   `,
   styles: `

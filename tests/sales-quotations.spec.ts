@@ -1404,8 +1404,8 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
 
   // The breadcrumb bar and the process bar stay in place while the body
   // scrolls, and an anchor stops below the bars.
-  const crumbs = page.locator('erp-breadcrumb-bar');
-  const strip = page.locator('erp-process-strip');
+  const crumbs = page.locator('nabs-breadcrumb-bar');
+  const strip = page.locator('nabs-process-strip');
   const scroller = page.locator('.shell-scroll');
   await page.setViewportSize({ width: 1280, height: 480 });
   await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));

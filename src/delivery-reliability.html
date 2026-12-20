@@ -10,7 +10,7 @@
     [attr.aria-disabled]="busy()"
     (click)="read()"
   >
-    <erp-action-icon action="open" />
+    <nabs-action-icon action="open" />
     {{
       t()(
         mode() === 'joined'
@@ -20,7 +20,7 @@
     }}
   </button>
   @let message = notice();
-  <erp-feedback [message]="message ? t()(message) : ''" />
+  <nabs-feedback [message]="message ? t()(message) : ''" />
   @if (evidence(); as recorded) {
     <p>{{ t()('deliveryReliabilityMissingSources') }}</p>
     <dl class="review-summary">

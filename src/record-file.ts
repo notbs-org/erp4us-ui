@@ -78,7 +78,7 @@ const initials = (name: string) =>
  * supply only an adapter: stages, facts, links, extra tabs and actions.
  */
 @Component({
-  selector: 'erp-record-file',
+  selector: 'nabs-record-file',
   imports: [
     HlmAvatarImports,
     HlmBadge,
@@ -94,7 +94,7 @@ const initials = (name: string) =>
     RouterLink,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [forceTitle]="true"
       [title]="title()"
       [crumbs]="crumbs()"
@@ -118,9 +118,9 @@ const initials = (name: string) =>
         </span>
       }
       <ng-content select="[actions]" />
-    </erp-page-heading>
+    </nabs-page-heading>
     @if (stages().length) {
-      <erp-process-strip
+      <nabs-process-strip
         [label]="processLabel()"
         [stages]="stages()"
         [current]="current()"
@@ -213,7 +213,7 @@ const initials = (name: string) =>
                 {{ incompleteText() }}
               </p>
             }
-            <erp-timeline
+            <nabs-timeline
               [items]="items()"
               (attachment)="attachment.emit($event)"
             />

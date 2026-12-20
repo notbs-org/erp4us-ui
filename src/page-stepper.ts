@@ -9,7 +9,7 @@ export type PageSize = (typeof sizes)[number];
 
 // Keep focus on the button even at the end of a list. The list owns its cursors.
 @Component({
-  selector: 'erp-page-stepper',
+  selector: 'nabs-page-stepper',
   imports: [
     HlmButton,
     HlmNativeSelectImports,

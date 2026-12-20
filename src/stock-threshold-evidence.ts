@@ -7,7 +7,7 @@ import { RecordList, RecordCell } from './record-list';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 @Component({
-  selector: 'erp-stock-threshold-evidence',
+  selector: 'nabs-stock-threshold-evidence',
   imports: [ActionIcon, RecordList, RecordCell],
   template: `
     <section class="card" [attr.aria-labelledby]="headingId()">
@@ -30,40 +30,40 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
       </dl>
       @let result = answer();
       @if (result && result.rows.length) {
-        <erp-record-list
+        <nabs-record-list
           listId="stock-threshold"
           [caption]="t()('stockAnswer')"
           [hideCaption]="true"
           [rows]="result.rows"
         >
           <ng-template
-            [erpCellOf]="result.rows"
+            [nabsCellOf]="result.rows"
             [sortValue]="(row) => row.sku"
-            erpCell="sku"
+            nabsCell="sku"
             [label]="t()('sku')"
             let-row
           >
             {{ row.sku }}
             @if (canLookUp(row.sku)) {
               <button type="button" (click)="lookUp(row.sku)">
-                <erp-action-icon action="search" /> {{ t()('stockLookUp') }}
+                <nabs-action-icon action="search" /> {{ t()('stockLookUp') }}
                 {{ row.sku }}
               </button>
             }
           </ng-template>
           <ng-template
-            [erpCellOf]="result.rows"
+            [nabsCellOf]="result.rows"
             [sortValue]="(row) => row.revision"
-            erpCell="stockRevision"
+            nabsCell="stockRevision"
             [label]="t()('stockRevision')"
             let-row
           >
             {{ row.revision ?? t()('stockNoRevision') }}
           </ng-template>
           <ng-template
-            [erpCellOf]="result.rows"
+            [nabsCellOf]="result.rows"
             [sortValue]="(row) => row.available"
-            erpCell="stockAvailable"
+            nabsCell="stockAvailable"
             [label]="t()('stockAvailable')"
             let-row
             numeric
@@ -71,9 +71,9 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
             {{ numberFormat().format(row.available) }}
           </ng-template>
           <ng-template
-            [erpCellOf]="result.rows"
+            [nabsCellOf]="result.rows"
             [sortValue]="(row) => row.onHand?.physical"
-            erpCell="stockPhysical"
+            nabsCell="stockPhysical"
             [label]="t()('stockPhysical')"
             let-row
             numeric
@@ -85,9 +85,9 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
             }}
           </ng-template>
           <ng-template
-            [erpCellOf]="result.rows"
+            [nabsCellOf]="result.rows"
             [sortValue]="(row) => row.onHand?.held"
-            erpCell="stockHeld"
+            nabsCell="stockHeld"
             [label]="t()('stockHeld')"
             let-row
             numeric
@@ -98,7 +98,7 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
                 : t()('stockNotEvidenced')
             }}
           </ng-template>
-        </erp-record-list>
+        </nabs-record-list>
       }
     </section>
   `,

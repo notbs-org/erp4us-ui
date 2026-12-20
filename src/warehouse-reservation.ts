@@ -99,7 +99,7 @@ function sameAllocation(left: StockAllocation, right: StockAllocation) {
 }
 
 @Component({
-  selector: 'erp-warehouse-reservation',
+  selector: 'nabs-warehouse-reservation',
   imports: [RequiredFields, ActionIcon, ReactiveFormsModule, RouterLink],
   templateUrl: './warehouse-reservation.html',
   styleUrl: './warehouse-workspace.css',

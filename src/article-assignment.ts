@@ -81,7 +81,7 @@ function reference({
 }
 
 @Component({
-  selector: 'erp-article-assignment',
+  selector: 'nabs-article-assignment',
   imports: [
     RequiredFields,
     ActionIcon,

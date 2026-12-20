@@ -13,7 +13,7 @@ import { Preferences } from './preferences';
 import { Feedback } from './ui';
 
 @Component({
-  selector: 'erp-bom-draft-create',
+  selector: 'nabs-bom-draft-create',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -26,7 +26,7 @@ import { Feedback } from './ui';
     @if (source(); as pin) {
       <p>{{ t()('bomBasedOn') }}: {{ pin.sku }}/{{ pin.revision }}</p>
     } @else {
-      <erp-bom-article-picker
+      <nabs-bom-article-picker
         fieldId="draft-output"
         [connect]="connect()"
         [disabled]="busy()"
@@ -51,13 +51,13 @@ import { Feedback } from './ui';
           class="primary"
           [disabled]="busy() || !!attempt() || (!source() && !article())"
         >
-          <erp-action-icon action="create" />
+          <nabs-action-icon action="create" />
           {{ t()('bomCreateDraft') }}
         </button>
       </div>
     </form>
     @if (notice(); as message) {
-      <erp-feedback [message]="t()(message)" />
+      <nabs-feedback [message]="t()(message)" />
     }
     @if (attempt(); as pin) {
       <a [routerLink]="[base, pin.sku, pin.revision]" [queryParams]="scope()"

@@ -81,9 +81,9 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
     StatusLabel,
   ],
   template: `
-    <erp-page-heading [title]="t()('openItemsTitle')" />
+    <nabs-page-heading [title]="t()('openItemsTitle')" />
     @if (!sides().length) {
-      <erp-feedback
+      <nabs-feedback
         [message]="
           t()(
             api.freshCredential() ? 'openItemsReadRequired' : 'openItemsSignIn'
@@ -136,35 +136,35 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
             [routerLink]="exportRoute"
             [queryParams]="scopeQuery()"
           >
-            <erp-action-icon action="download" />
+            <nabs-action-icon action="download" />
             {{ t()('taxExportTitle') }}
           </a>
         }
       </div>
       <section
-        erpListPanel
+        nabsListPanel
         headingId="open-item-results"
         [showTitle]="false"
         [title]="t()(sideLabels[side()])"
       >
         @switch (loaded().kind) {
           @case ('loading') {
-            <erp-feedback [message]="t()('busy')" />
+            <nabs-feedback [message]="t()('busy')" />
           }
           @case ('denied') {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="t()('openItemsReadRequired')"
             />
           }
           @case ('missing') {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="t()('openItemsUnavailable')"
             />
           }
           @case ('unavailable') {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="t()('openItemsUnavailable')"
             />
@@ -175,7 +175,7 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
               class="justify-self-start"
               (click)="reload()"
             >
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('openItemsRetry') }}
             </button>
           }
@@ -228,10 +228,10 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
             }
           </div>
           @if (value.truncated) {
-            <erp-feedback [message]="t()('openItemsTruncated')" />
+            <nabs-feedback [message]="t()('openItemsTruncated')" />
           }
           @if (value.items.length) {
-            <erp-filter-bar
+            <nabs-filter-bar
               [chipsOnly]="true"
               [facets]="facets()"
               [active]="activeFilters()"
@@ -241,14 +241,14 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
             />
           }
           @if (rows().length) {
-            <erp-record-list
+            <nabs-record-list
               [caption]="t()(sideLabels[side()])"
               [hideCaption]="true"
               [columns]="columns()"
               [rows]="rows()"
               [key]="itemKey"
             >
-              <ng-template [erpCellOf]="rows()" erpCell="number" let-item>
+              <ng-template [nabsCellOf]="rows()" nabsCell="number" let-item>
                 <a
                   class="whitespace-nowrap"
                   [routerLink]="route(item)"
@@ -261,11 +261,11 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
                   }}</span>
                 }
               </ng-template>
-              <ng-template [erpCellOf]="rows()" erpCell="overdue" let-item>
+              <ng-template [nabsCellOf]="rows()" nabsCell="overdue" let-item>
                 @if (item.overdueDays > 0) {
-                  <erp-status-label
+                  <nabs-status-label
                     [tone]="item.overdueDays > 30 ? 'error' : 'warning'"
-                    >{{ days(item.overdueDays) }}</erp-status-label
+                    >{{ days(item.overdueDays) }}</nabs-status-label
                   >
                 } @else {
                   <span class="text-muted-foreground">{{
@@ -273,9 +273,9 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
                   }}</span>
                 }
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
           } @else {
-            <erp-feedback
+            <nabs-feedback
               [message]="
                 t()(
                   value.items.length
@@ -596,7 +596,7 @@ export class OpenItems {
 }
 
 @Component({
-  selector: 'erp-open-items-guide',
+  selector: 'nabs-open-items-guide',
   template: `
     <p>{{ t()('openItemsGuideIntro') }}</p>
     <p>{{ t()('openItemsGuideNoLedger') }}</p>

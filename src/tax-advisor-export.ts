@@ -56,16 +56,16 @@ type Log =
     TaxAdvisorExportDialog,
   ],
   template: `
-    <erp-page-heading [title]="t()('taxExportTitle')">
+    <nabs-page-heading [title]="t()('taxExportTitle')">
       @if (sides().length) {
         <button hlmBtn type="button" (click)="dialog()?.open()">
-          <erp-action-icon action="create" />
+          <nabs-action-icon action="create" />
           {{ t()('taxExportCreate') }}
         </button>
       }
-    </erp-page-heading>
+    </nabs-page-heading>
     @if (!sides().length) {
-      <erp-feedback
+      <nabs-feedback
         [message]="
           t()(
             api.freshCredential() ? 'taxExportReadRequired' : 'taxExportSignIn'
@@ -75,22 +75,22 @@ type Log =
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="tax-export-runs"
         [title]="t()('taxExportRuns')"
       >
         @if (log(); as current) {
           @if (current.kind === 'loading') {
-            <erp-feedback [message]="t()('busy')" />
+            <nabs-feedback [message]="t()('busy')" />
           } @else {
             @if (current.denied) {
-              <erp-feedback
+              <nabs-feedback
                 tone="error"
                 [message]="t()('taxExportReadRequired')"
               />
             }
             @if (current.failed.length) {
-              <erp-feedback
+              <nabs-feedback
                 tone="error"
                 [message]="t()('taxExportUnavailable')"
               />
@@ -101,19 +101,23 @@ type Log =
                 class="justify-self-start"
                 (click)="reload()"
               >
-                <erp-action-icon action="retry" />
+                <nabs-action-icon action="retry" />
                 {{ t()('openItemsRetry') }}
               </button>
             }
             @if (current.runs.length) {
-              <erp-record-list
+              <nabs-record-list
                 [caption]="t()('taxExportRuns')"
                 [hideCaption]="true"
                 [columns]="columns()"
                 [rows]="current.runs"
                 [key]="runKey"
               >
-                <ng-template [erpCellOf]="current.runs" erpCell="count" let-run>
+                <ng-template
+                  [nabsCellOf]="current.runs"
+                  nabsCell="count"
+                  let-run
+                >
                   {{ run.invoiceCount }}
                   @for (note of notes(run); track note) {
                     <small class="block text-muted-foreground">{{
@@ -121,7 +125,11 @@ type Log =
                     }}</small>
                   }
                 </ng-template>
-                <ng-template [erpCellOf]="current.runs" erpCell="files" let-run>
+                <ng-template
+                  [nabsCellOf]="current.runs"
+                  nabsCell="files"
+                  let-run
+                >
                   <span class="inline-flex gap-1.5">
                     <button
                       hlmBtn
@@ -132,7 +140,7 @@ type Log =
                       [attr.aria-label]="fileLabel(run, 'archive')"
                       (click)="download(run, 'archive')"
                     >
-                      <erp-action-icon action="download" />
+                      <nabs-action-icon action="download" />
                       {{ t()('taxExportZip') }}
                     </button>
                     <button
@@ -144,23 +152,23 @@ type Log =
                       [attr.aria-label]="fileLabel(run, 'booking-batch')"
                       (click)="download(run, 'booking-batch')"
                     >
-                      <erp-action-icon action="download" />
+                      <nabs-action-icon action="download" />
                       {{ t()('taxExportCsv') }}
                     </button>
                   </span>
                 </ng-template>
-              </erp-record-list>
+              </nabs-record-list>
             } @else if (!current.failed.length && !current.denied) {
-              <erp-feedback [message]="t()('taxExportEmpty')" />
+              <nabs-feedback [message]="t()('taxExportEmpty')" />
             }
           }
         }
-        <erp-feedback
+        <nabs-feedback
           tone="error"
           [message]="downloadFailed() ? t()('taxExportDownloadFailed') : ''"
         />
       </section>
-      <erp-tax-advisor-export-dialog
+      <nabs-tax-advisor-export-dialog
         [sides]="sides()"
         [runs]="runs()"
         (created)="added($event)"
@@ -364,7 +372,7 @@ export class TaxAdvisorExport {
 }
 
 @Component({
-  selector: 'erp-tax-advisor-export-guide',
+  selector: 'nabs-tax-advisor-export-guide',
   template: `
     <p>{{ t()('taxExportGuideIntro') }}</p>
     <p>{{ t()('taxExportGuideLog') }}</p>

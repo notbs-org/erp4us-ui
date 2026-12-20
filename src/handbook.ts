@@ -77,7 +77,7 @@ export class Handbook {
 }
 
 @Component({
-  selector: 'erp-handbook-answer',
+  selector: 'nabs-handbook-answer',
   template: `
     @if (answer().passage; as passage) {
       <p dir="auto">{{ passage.text }}</p>
@@ -101,11 +101,11 @@ export class HandbookAnswer {
 }
 
 @Component({
-  selector: 'erp-receipt-guide',
+  selector: 'nabs-receipt-guide',
   imports: [HandbookAnswer],
   template: `
     @if (section.value(); as answer) {
-      <erp-handbook-answer [answer]="answer" />
+      <nabs-handbook-answer [answer]="answer" />
     } @else if (section.isLoading()) {
       <p role="status">{{ prefs.t()('busy') }}</p>
     }

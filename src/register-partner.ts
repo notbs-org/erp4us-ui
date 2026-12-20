@@ -27,7 +27,7 @@ import { partnerCatalogQuery } from './record-links';
 import { Feedback } from './ui';
 
 @Component({
-  selector: 'erp-register-partner',
+  selector: 'nabs-register-partner',
   imports: [RequiredFields, ActionIcon, Feedback, ReactiveFormsModule],
   template: `
     <section class="card" aria-labelledby="register-partner-heading">
@@ -61,11 +61,11 @@ import { Feedback } from './ui';
               class="primary"
               [disabled]="saving() || uncertain()"
             >
-              <erp-action-icon action="save" />
+              <nabs-action-icon action="save" />
               {{ t()('partnerSave') }}
             </button>
             <button type="button" [disabled]="saving()" (click)="cancel()">
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           </div>
@@ -77,13 +77,13 @@ import { Feedback } from './ui';
           (click)="begin()"
           [disabled]="uncertain()"
         >
-          <erp-action-icon action="create" />
+          <nabs-action-icon action="create" />
           {{ t()('partnerCreate') }}
         </button>
       }
       @let status = message();
       @if (open() || status) {
-        <erp-feedback [message]="status ? t()(status) : ''" />
+        <nabs-feedback [message]="status ? t()(status) : ''" />
       }
     </section>
   `,

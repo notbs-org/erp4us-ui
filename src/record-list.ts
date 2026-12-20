@@ -32,7 +32,7 @@ export interface RecordLink {
 }
 
 /** One column of a record list. Text comes from `value`; a column with an
- * `erpCell` template of the same key renders that template instead. */
+ * `nabsCell` template of the same key renders that template instead. */
 export interface RecordColumn<T> {
   readonly key: string;
   readonly label: string;
@@ -52,11 +52,11 @@ export interface RecordColumn<T> {
 }
 
 /** A page's own cell, e.g. a status label or an action:
- * `<ng-template erpCell="status" let-row>…</ng-template>` */
-@Directive({ selector: 'ng-template[erpCell]' })
+ * `<ng-template nabsCell="status" let-row>…</ng-template>` */
+@Directive({ selector: 'ng-template[nabsCell]' })
 export class RecordCell<T> {
-  readonly key = input.required<string>({ alias: 'erpCell' });
-  readonly erpCellOf = input<readonly T[] | null>();
+  readonly key = input.required<string>({ alias: 'nabsCell' });
+  readonly nabsCellOf = input<readonly T[] | null>();
   static ngTemplateContextGuard<T>(
     _cell: RecordCell<T>,
     _context: unknown,
@@ -71,9 +71,9 @@ export class RecordCell<T> {
   readonly template = inject(TemplateRef);
 }
 
-@Directive({ selector: 'ng-template[erpColumnHeading]' })
+@Directive({ selector: 'ng-template[nabsColumnHeading]' })
 export class RecordHeading {
-  readonly key = input.required<string>({ alias: 'erpColumnHeading' });
+  readonly key = input.required<string>({ alias: 'nabsColumnHeading' });
   readonly template = inject(TemplateRef);
 }
 
@@ -81,7 +81,7 @@ export class RecordHeading {
  * loading, empty and error states, sortable columns, a filter slot and
  * arrow-key movement between rows. */
 @Component({
-  selector: 'erp-record-list',
+  selector: 'nabs-record-list',
   host: { '[class.with-summary]': 'compactRows()' },
   styleUrl: './record-list-compact.css',
   imports: [
@@ -101,7 +101,7 @@ export class RecordHeading {
       @if (rail.settings().length > 1) {
         <h3>{{ caption() }}</h3>
       }
-      <erp-column-chooser
+      <nabs-column-chooser
         [choices]="choices()"
         [loading]="selection.loading()"
         [notice]="selection.notice()"
@@ -112,7 +112,7 @@ export class RecordHeading {
     </ng-template>
     <ng-content select="[recordFilters]" />
     @if (error()) {
-      <erp-feedback [message]="error()" tone="error" />
+      <nabs-feedback [message]="error()" tone="error" />
     } @else if (rows() === null) {
       <div class="loading" role="status">
         <span class="sr-only">{{ loadingText() || t()('busy') }}</span>
@@ -170,7 +170,7 @@ export class RecordHeading {
       @if (activeSort() && pageOnly()) {
         <small role="status" class="state">{{ t()('sortPageOnly') }}</small>
       }
-      <erp-table-scroll [labelledBy]="captionId">
+      <nabs-table-scroll [labelledBy]="captionId">
         <table
           hlmTable
           [class.compact-rows]="compactRows()"
@@ -302,7 +302,7 @@ export class RecordHeading {
             </tfoot>
           }
         </table>
-      </erp-table-scroll>
+      </nabs-table-scroll>
     }
     <ng-template #cell let-row="row" let-column="column" let-index="index">
       <span class="value">
@@ -427,7 +427,7 @@ export class RecordHeading {
       position: absolute;
       inset: 0;
     }
-    th ::ng-deep erp-term button {
+    th ::ng-deep nabs-term button {
       position: relative;
       z-index: 1;
     }

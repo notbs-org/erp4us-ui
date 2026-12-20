@@ -57,7 +57,7 @@ type CatalogView = PartnerSelection & {
 };
 
 @Component({
-  selector: 'erp-partners',
+  selector: 'nabs-partners',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -73,19 +73,19 @@ type CatalogView = PartnerSelection & {
   ],
   template: `
     @if (!search()) {
-      <erp-page-heading
+      <nabs-page-heading
         [title]="t()('partners')"
         [description]="t()('partnersIntro')"
       />
     }
     @if (accessError(); as error) {
-      <erp-feedback [message]="t()(error)" />
+      <nabs-feedback [message]="t()(error)" />
       @if (error === 'recordScopeSelect' && linkedScopeLabel(); as label) {
         <p>{{ label }}</p>
       }
     } @else {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="partner-page"
         [showTitle]="!!search()"
         [title]="search() ? t()('searchPartners') : t()('partnerCatalog')"
@@ -115,7 +115,7 @@ type CatalogView = PartnerSelection & {
         </ng-template>
         @if (search()) {
           <form (submit)="$event.preventDefault(); applyRole(roleFilter.value)">
-            <erp-filter-bar
+            <nabs-filter-bar
               [active]="activeFilters()"
               (cleared)="applyRole('')"
               (removed)="applyRole('')"
@@ -131,7 +131,7 @@ type CatalogView = PartnerSelection & {
               <div list-options>
                 <ng-container [ngTemplateOutlet]="sorting" />
               </div>
-            </erp-filter-bar>
+            </nabs-filter-bar>
           </form>
         } @else {
           <ng-template #searchFilters>
@@ -150,7 +150,7 @@ type CatalogView = PartnerSelection & {
             </div>
             <div><ng-container [ngTemplateOutlet]="sorting" /></div>
           </ng-template>
-          <erp-filter-bar
+          <nabs-filter-bar
             [chipsOnly]="true"
             [active]="pageFilters()"
             [facets]="roleFacets()"
@@ -160,12 +160,12 @@ type CatalogView = PartnerSelection & {
           />
         }
         @let status = message();
-        <erp-feedback [message]="status ? t()(status) : ''" />
+        <nabs-feedback [message]="status ? t()(status) : ''" />
         @if (isLegacy()) {
           <p>{{ t()('partnerLegacySearch') }}</p>
         }
         @if (visibleItems().length) {
-          <erp-record-list
+          <nabs-record-list
             listId="partners"
             [pageOnly]="!!next() || !!view()?.previous?.length || isLegacy()"
             [caption]="search() ? t()('searchPartners') : t()('partnerCatalog')"
@@ -178,7 +178,7 @@ type CatalogView = PartnerSelection & {
         <div class="actions">
           @if (view(); as selection) {
             @if (!isLegacy()) {
-              <erp-page-stepper
+              <nabs-page-stepper
                 [page]="selection.previous.length + 1"
                 [pageSize]="pageSize()"
                 [complete]="!!visibleItems().length"
@@ -191,14 +191,14 @@ type CatalogView = PartnerSelection & {
           }
           @if (result()?.kind === 'failed') {
             <button type="button" (click)="retry.update((value) => value + 1)">
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()(view().text ? 'partnerSearchRetry' : 'partnerRetry') }}
             </button>
           }
         </div>
       </section>
       @if (!search() && canRegister()) {
-        <erp-register-partner [role]="view().role" />
+        <nabs-register-partner [role]="view().role" />
       }
     }
   `,

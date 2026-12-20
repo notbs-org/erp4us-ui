@@ -42,23 +42,23 @@ import { Values } from './values';
     StockPurchaseOrders,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('reorder')"
       [description]="t()('reorderIntro')"
     />
     @let notice = readMessage();
     @if (notice && notice !== 'busy') {
-      <erp-feedback tone="error" [message]="t()(notice)" />
+      <nabs-feedback tone="error" [message]="t()(notice)" />
       @if (notice === 'reorderUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="load()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('reorderRetry') }}
         </button>
       }
     }
     @if (notice === 'busy' || proposal()) {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="reorder-articles"
         aria-labelledby="reorder-articles"
         [title]="t()('reorderArticles')"
@@ -75,7 +75,7 @@ import { Values } from './values';
           }
         }
         @if (notice === 'busy' || proposal()?.articles?.length) {
-          <erp-record-list
+          <nabs-record-list
             listId="reorder"
             [caption]="t()('reorderArticles')"
             [hideCaption]="true"
@@ -89,7 +89,7 @@ import { Values } from './values';
     @if (proposal(); as current) {
       @if (current.purchaseOrders.length || current.unresolved.length) {
         <section
-          erpListPanel
+          nabsListPanel
           class="mt-4"
           headingId="reorder-proposal"
           aria-labelledby="reorder-proposal"
@@ -136,7 +136,7 @@ import { Values } from './values';
                     }}
                     · {{ t()('orderPurchasingNet') }}
                     {{ format().money(line.net, order.currency) }}
-                    <erp-price-break-note
+                    <nabs-price-break-note
                       [from]="line.priceBreakFrom"
                       [cheaper]="line.cheaperBreak"
                       [quantity]="line.quantity"
@@ -177,7 +177,7 @@ import { Values } from './values';
                 [disabled]="busy()"
                 (click)="create()"
               >
-                <erp-action-icon action="create" />
+                <nabs-action-icon action="create" />
                 {{ t()('reorderCreate') }}
               </button>
             </div>
@@ -185,19 +185,19 @@ import { Values } from './values';
         </section>
       }
     }
-    <erp-feedback
+    <nabs-feedback
       [tone]="writeMessage() === 'busy' ? 'neutral' : 'error'"
       [message]="writeMessage() ? t()(writeMessage()!) : ''"
     />
     @if (created().length) {
       <section
-        erpListPanel
+        nabsListPanel
         class="mt-4"
         headingId="reorder-created"
         aria-labelledby="reorder-created"
         [title]="t()('stockOrdersCreated')"
       >
-        <erp-stock-purchase-orders [(orders)]="created" />
+        <nabs-stock-purchase-orders [(orders)]="created" />
       </section>
     }
   `,

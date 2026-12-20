@@ -60,7 +60,7 @@ export function documentFragment(fragment: string | null) {
 // its ID and the verified scope it was read in; nothing else is specific to
 // the record type. A selected document opens in place via `#document-<id>`.
 @Component({
-  selector: 'erp-business-documents',
+  selector: 'nabs-business-documents',
   imports: [
     ActionIcon,
     DocumentCards,

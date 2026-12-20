@@ -144,7 +144,7 @@ export type ActionName = keyof typeof icons;
 
 /** Give a native action its symbol without changing its name or behaviour. */
 @Component({
-  selector: 'erp-action-icon',
+  selector: 'nabs-action-icon',
   host: { 'aria-hidden': 'true' },
   imports: [NgComponentOutlet],
   template: ` <ng-container *ngComponentOutlet="icons[action()]" /> `,
@@ -168,13 +168,13 @@ export class ActionIcon {
 
 /** Compact row command. The native link still owns navigation and focus. */
 @Component({
-  selector: 'a[erpRowAction]',
+  selector: 'a[nabsRowAction]',
   imports: [ActionIcon],
   host: {
     '[attr.aria-label]': 'label()',
     '[attr.title]': 'label()',
   },
-  template: `<erp-action-icon [action]="erpRowAction()" />`,
+  template: `<nabs-action-icon [action]="nabsRowAction()" />`,
   styles: `
     :host {
       --action-icon-size: 1.25rem;
@@ -200,6 +200,6 @@ export class ActionIcon {
   `,
 })
 export class RowAction {
-  readonly erpRowAction = input.required<ActionName>();
+  readonly nabsRowAction = input.required<ActionName>();
   readonly label = input.required<string>();
 }

@@ -199,7 +199,7 @@ test('fixture: a late part is one exception on Today; two clicks reschedule the 
       `/sales/orders/${assemblyOrderId}\\?${query}#sales-order-delivery-date$`,
     ),
   );
-  const risk = main.locator('erp-order-risk');
+  const risk = main.locator('nabs-order-risk');
   await expect(risk).toContainText('Held up by: Purchasing');
   await expect(risk).toContainText('Next step:');
   const proposal = page.locator('#sales-order-delivery-date');
@@ -207,7 +207,7 @@ test('fixture: a late part is one exception on Today; two clicks reschedule the 
     /assembled by .*NM-MOTOR-24 confirmed on PO-00000031 for .*plus 2 days of assembly/,
   );
   await expect(
-    page.locator('erp-process-strip li[data-state="at_risk"]'),
+    page.locator('nabs-process-strip li[data-state="at_risk"]'),
   ).toHaveCount(1);
 
   // Click 2: the later date becomes the order's; the risk is gone.
@@ -216,7 +216,7 @@ test('fixture: a late part is one exception on Today; two clicks reschedule the 
   expect(changes).toEqual([ready]);
   await expect(risk.locator('section')).toHaveCount(0);
   await expect(
-    page.locator('erp-process-strip li[data-state="at_risk"]'),
+    page.locator('nabs-process-strip li[data-state="at_risk"]'),
   ).toHaveCount(0);
 });
 
@@ -247,7 +247,7 @@ test('fixture: the assembly order shows the late part that holds it up', async (
     risk.getByRole('link', { name: 'Open purchase order' }),
   ).toBeVisible();
   await expect(
-    page.locator('erp-process-strip li[data-state="at_risk"]'),
+    page.locator('nabs-process-strip li[data-state="at_risk"]'),
   ).toHaveCount(1);
   const audit = await new AxeBuilder({ page }).include('main').analyze();
   expect(audit.violations).toEqual([]);

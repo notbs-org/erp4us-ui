@@ -124,7 +124,7 @@ function sameProfile(
     RouterLink,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="partner()?.name ?? t()('partnerDetail')"
       [crumbs]="crumbs()"
     >
@@ -136,37 +136,37 @@ function sameProfile(
           routerLink="file"
           queryParamsHandling="preserve"
         >
-          <erp-action-icon action="open" />
+          <nabs-action-icon action="open" />
           {{ t()('partnerFileOpen') }}
         </a>
       }
-    </erp-page-heading>
+    </nabs-page-heading>
     @if (message(); as status) {
-      <erp-feedback [message]="t()(status)" />
+      <nabs-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
         <p>{{ label }}</p>
       }
       @if (status === 'partnerUnavailable') {
         <button type="button" (click)="reload.update((value) => value + 1)">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('partnerReload') }}
         </button>
       }
     }
     @let writeStatus = writeMessage();
     @if (partner() || writeStatus) {
-      <erp-feedback [message]="writeStatus ? t()(writeStatus) : ''" />
+      <nabs-feedback [message]="writeStatus ? t()(writeStatus) : ''" />
     }
     @if (partner(); as row) {
-      <erp-record-layout>
-        <erp-task-navigator
+      <nabs-record-layout>
+        <nabs-task-navigator
           aside
           id="partner-tasks"
           [label]="t()('recordTasks')"
           [tasks]="tasks()"
           [expanded]="wide()"
         />
-        <erp-fact-grid>
+        <nabs-fact-grid>
           <section
             class="card"
             id="partner-facts"
@@ -181,9 +181,9 @@ function sameProfile(
               <dt>{{ t()('partnerRole') }}</dt>
               <dd class="roles">
                 @for (role of row.roles; track role) {
-                  <erp-status-label tone="success">{{
+                  <nabs-status-label tone="success">{{
                     t()(role)
-                  }}</erp-status-label>
+                  }}</nabs-status-label>
                 } @empty {
                   {{ t()('partnerNoRole') }}
                 }
@@ -208,7 +208,7 @@ function sameProfile(
                     [disabled]="saving()"
                     (click)="assign(row, role)"
                   >
-                    <erp-action-icon action="confirm" />
+                    <nabs-action-icon action="confirm" />
                     {{ t()('partnerAssignConfirm') }}
                   </button>
                   <button
@@ -216,13 +216,13 @@ function sameProfile(
                     [disabled]="saving()"
                     (click)="confirmRole.set(null)"
                   >
-                    <erp-action-icon action="cancel" />
+                    <nabs-action-icon action="cancel" />
                     {{ t()('cancel') }}
                   </button>
                 </div>
               </div>
             } @else if (!editing()) {
-              <erp-action-group>
+              <nabs-action-group>
                 @if (canEdit()) {
                   <button
                     #editButton
@@ -230,7 +230,7 @@ function sameProfile(
                     class="primary"
                     (click)="edit(row)"
                   >
-                    <erp-action-icon action="edit" />
+                    <nabs-action-icon action="edit" />
                     {{ t()('partnerEdit') }}
                   </button>
                 }
@@ -242,7 +242,7 @@ function sameProfile(
                         [disabled]="saving()"
                         (click)="openConfirm(role)"
                       >
-                        <erp-action-icon action="create" />
+                        <nabs-action-icon action="create" />
                         {{
                           t()(
                             role === 'customer'
@@ -254,7 +254,7 @@ function sameProfile(
                     }
                   </ng-template>
                 }
-              </erp-action-group>
+              </nabs-action-group>
             }
             @if (editing()) {
               <form [formGroup]="form" (ngSubmit)="save(row)">
@@ -317,7 +317,7 @@ function sameProfile(
                 }
                 <div class="actions">
                   <button type="submit" class="primary" [disabled]="saving()">
-                    <erp-action-icon action="save" />
+                    <nabs-action-icon action="save" />
                     {{ t()('partnerSave') }}
                   </button>
                   <button
@@ -325,7 +325,7 @@ function sameProfile(
                     [disabled]="saving()"
                     (click)="closeEditor()"
                   >
-                    <erp-action-icon action="cancel" />
+                    <nabs-action-icon action="cancel" />
                     {{ t()('cancel') }}
                   </button>
                 </div>
@@ -361,9 +361,9 @@ function sameProfile(
               <p>{{ t()('partnerProfileMissing') }}</p>
             }
           </section>
-        </erp-fact-grid>
+        </nabs-fact-grid>
         @if (row.profile && mailAddress(row.profile.contact); as address) {
-          <erp-partner-mail [address]="address" />
+          <nabs-partner-mail [address]="address" />
         }
         <section
           class="card"
@@ -444,7 +444,7 @@ function sameProfile(
               }
               <div class="actions">
                 <button type="submit" class="primary" [disabled]="saving()">
-                  <erp-action-icon action="save" />
+                  <nabs-action-icon action="save" />
                   {{ t()('partnerAddressesSave') }}
                 </button>
                 <button
@@ -452,7 +452,7 @@ function sameProfile(
                   [disabled]="saving()"
                   (click)="closeAddresses()"
                 >
-                  <erp-action-icon action="cancel" />
+                  <nabs-action-icon action="cancel" />
                   {{ t()('cancel') }}
                 </button>
               </div>
@@ -497,7 +497,7 @@ function sameProfile(
                 [disabled]="saving()"
                 (click)="editAddresses(row)"
               >
-                <erp-action-icon action="edit" />
+                <nabs-action-icon action="edit" />
                 {{
                   t()(
                     row.addresses
@@ -509,16 +509,16 @@ function sameProfile(
             }
           }
         </section>
-        <erp-partner-related id="partner-related" [partner]="row" />
+        <nabs-partner-related id="partner-related" [partner]="row" />
         @if (canReadDocuments()) {
-          <erp-business-documents
+          <nabs-business-documents
             id="partner-documents"
             kind="partner"
             [entityId]="row.id"
             [scope]="documentScope()"
           />
         }
-      </erp-record-layout>
+      </nabs-record-layout>
     }
   `,
   styles: `

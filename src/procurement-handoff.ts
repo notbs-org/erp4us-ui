@@ -38,7 +38,7 @@ interface Access {
 }
 
 @Component({
-  selector: 'erp-procurement-handoff',
+  selector: 'nabs-procurement-handoff',
   imports: [
     ActionIcon,
     RecordList,
@@ -54,9 +54,9 @@ interface Access {
       @if (!issued) {
         <h3>{{ t()('procurementDraft') }}</h3>
         <p>{{ t()('procurementDraftIntro') }}</p>
-        <erp-feedback [message]="message() ? t()(message()!) : ''" />
+        <nabs-feedback [message]="message() ? t()(message()!) : ''" />
         @if (goals.savedOffersGoal() && !draft() && !busy() && !message()) {
-          <erp-feedback [message]="t()('workspaceSavedOffersNoDraft')" />
+          <nabs-feedback [message]="t()('workspaceSavedOffersNoDraft')" />
         }
         @if (handoff(); as sent) {
           <p>
@@ -70,15 +70,15 @@ interface Access {
           </p>
           @if (draft(); as proposal) {
             <p>{{ t()('procurementDraftId') }}: {{ proposal.proposal_id }}</p>
-            <erp-record-list
+            <nabs-record-list
               [caption]="t()('procurementDraft')"
               [hideCaption]="true"
               [rows]="proposal.lines"
             >
               <ng-template
-                [erpCellOf]="proposal.lines"
+                [nabsCellOf]="proposal.lines"
                 [sortValue]="(line) => line.sku"
-                erpCell="sku"
+                nabsCell="sku"
                 [label]="t()('sku')"
                 let-line
               >
@@ -88,17 +88,17 @@ interface Access {
                 }
               </ng-template>
               <ng-template
-                [erpCellOf]="proposal.lines"
+                [nabsCellOf]="proposal.lines"
                 [sortValue]="(line) => +line.pieces"
-                erpCell="materialToBuy"
+                nabsCell="materialToBuy"
                 [label]="t()('materialToBuy')"
                 let-line
                 numeric
               >
                 {{ line.pieces }} {{ line.unit }}
               </ng-template>
-            </erp-record-list>
-            <erp-procurement-terms
+            </nabs-record-list>
+            <nabs-procurement-terms
               [draft]="proposal"
               [locked]="
                 api.canReadPurchaseOrders() && !issuance()?.mayEditDraft()
@@ -113,13 +113,13 @@ interface Access {
               (click)="refresh.update((n) => n + 1)"
               [disabled]="busy()"
             >
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('procurementRefresh') }}
             </button>
           }
         } @else if (hasShortages() && api.canSendMaterialPlan()) {
           <button type="button" (click)="send()" [disabled]="busy()">
-            <erp-action-icon action="send" />
+            <nabs-action-icon action="send" />
             {{ t()('procurementSend') }}
           </button>
         } @else if (!hasShortages()) {
@@ -127,7 +127,7 @@ interface Access {
         }
       }
       @if (hasShortages() && api.canReadPurchaseOrders()) {
-        <erp-purchase-issuance
+        <nabs-purchase-issuance
           [planId]="planId()"
           [orderId]="orderId()"
           [lineId]="lineId()"
@@ -136,7 +136,7 @@ interface Access {
       }
       @if (issued && identity.available()?.plannedQuoteSelection) {
         @if (draft(); as proposal) {
-          <erp-planned-quote
+          <nabs-planned-quote
             [draft]="proposal"
             [termsRevision]="issued.terms_revision"
             [locked]="true"

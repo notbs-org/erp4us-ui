@@ -3,7 +3,7 @@
      Realm localization can override the texts. -->
 <#macro content>
     <#if pageId == "login" || pageId == "login-username" || pageId == "login-password">
-        <p class="erp-help">${msg("nabsSignInHelp")}</p>
+        <p class="nabs-help">${msg("nabsSignInHelp")}</p>
     </#if>
-    <p class="erp-footer"><a href="https://notbs.org/docs/" target="_blank" rel="noopener noreferrer">${msg("nabsDocumentation")}</a></p>
+    <p class="nabs-footer"><a href="https://notbs.org/docs/" target="_blank" rel="noopener noreferrer">${msg("nabsDocumentation")}</a></p>
 </#macro>

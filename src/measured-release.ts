@@ -46,7 +46,7 @@ const inputLine = () =>
 // Releases an immutable measured definition for a key the owner reported as
 // absent. Every material is named explicitly by the operator.
 @Component({
-  selector: 'erp-measured-release',
+  selector: 'nabs-measured-release',
   imports: [RequiredFields, ActionIcon, Feedback, ReactiveFormsModule],
   template: `
     <form
@@ -85,7 +85,7 @@ const inputLine = () =>
             </label>
             @if (inputs.length > 1) {
               <button type="button" [disabled]="busy()" (click)="remove(i)">
-                <erp-action-icon action="remove" />
+                <nabs-action-icon action="remove" />
                 {{ t()('measuredReleaseRemoveInput') }} {{ i + 1 }}
               </button>
             }
@@ -93,7 +93,7 @@ const inputLine = () =>
         }
         @if (inputs.length < 16) {
           <button type="button" [disabled]="busy()" (click)="add()">
-            <erp-action-icon action="create" />
+            <nabs-action-icon action="create" />
             {{ t()('measuredReleaseAddInput') }}
           </button>
         }
@@ -115,10 +115,10 @@ const inputLine = () =>
         aria-describedby="measured-release-intro"
         [disabled]="busy()"
       >
-        <erp-action-icon action="confirm" />
+        <nabs-action-icon action="confirm" />
         {{ t()('measuredReleaseSubmit') }}
       </button>
-      <erp-feedback
+      <nabs-feedback
         [tone]="message() === 'measuredReleasing' ? 'neutral' : 'error'"
         [message]="message() ? t()(message()!) : ''"
       />

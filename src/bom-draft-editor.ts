@@ -33,7 +33,7 @@ import { Feedback, Section } from './ui';
 type DraftChange = Parameters<typeof changeDraft>[2];
 
 @Component({
-  selector: 'erp-bom-draft-editor',
+  selector: 'nabs-bom-draft-editor',
   imports: [
     RequiredFields,
     ActionIcon,

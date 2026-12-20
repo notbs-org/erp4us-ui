@@ -41,7 +41,7 @@ const endpoint = (port: number, tls: MailSecurity) =>
 // folders and the purposes. Passwords are write-only: empty keeps the
 // stored one. Documents logs in to both servers before it saves.
 @Component({
-  selector: 'erp-mailbox-dialog',
+  selector: 'nabs-mailbox-dialog',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -232,7 +232,7 @@ const endpoint = (port: number, tls: MailSecurity) =>
               </fieldset>
             }
           </div>
-          <erp-feedback
+          <nabs-feedback
             [tone]="notice()?.tone === 'error' ? 'error' : 'neutral'"
             [message]="noticeText()"
           />
@@ -245,11 +245,11 @@ const endpoint = (port: number, tls: MailSecurity) =>
             [disabled]="busy()"
             (click)="ctx.close()"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
           <button hlmBtn type="submit" form="mailbox-form" [disabled]="busy()">
-            <erp-action-icon action="save" />
+            <nabs-action-icon action="save" />
             {{ t()('mbSave') }}
           </button>
         </hlm-dialog-footer>

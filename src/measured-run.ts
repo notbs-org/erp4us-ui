@@ -57,7 +57,7 @@ const readMessages = {
 } as const;
 
 @Component({
-  selector: 'erp-measured-run',
+  selector: 'nabs-measured-run',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -77,7 +77,7 @@ const readMessages = {
       >
         <h3 id="measured-run-title">{{ t()('measuredRun') }}</h3>
         <p>{{ t()('measuredRunIntro') }}</p>
-        <erp-partial-warehouse-picker
+        <nabs-partial-warehouse-picker
           [headers]="headers()"
           [label]="t()('measuredRunWarehouse')"
           [disabled]="busy()"
@@ -121,10 +121,10 @@ const readMessages = {
           aria-describedby="measured-run-permanent"
           [disabled]="busy()"
         >
-          <erp-action-icon action="save" />
+          <nabs-action-icon action="save" />
           {{ t()('measuredRunRecord') }}
         </button>
-        <erp-feedback
+        <nabs-feedback
           [tone]="message() === 'measuredRunRecording' ? 'neutral' : 'error'"
           [message]="message() ? t()(message()!) : ''"
         />
@@ -136,7 +136,7 @@ const readMessages = {
         <span class="technical">{{ run.runId }}</span>
       </p>
       <button type="button" (click)="restart()">
-        <erp-action-icon action="create" />
+        <nabs-action-icon action="create" />
         {{ t()('measuredRunNew') }}
       </button>
     }
@@ -153,16 +153,16 @@ const readMessages = {
         />
       </div>
       <button type="submit" [disabled]="busy()">
-        <erp-action-icon action="open" />
+        <nabs-action-icon action="open" />
         {{ t()('measuredRunRead') }}
       </button>
     </form>
-    <erp-feedback
+    <nabs-feedback
       tone="error"
       [message]="readMessage() ? t()(readMessage()!) : ''"
     />
     @if (shown(); as run) {
-      <erp-record-list
+      <nabs-record-list
         [caption]="
           t()('measuredRunMaterials') +
           ' · ' +
@@ -174,38 +174,38 @@ const readMessages = {
         [rows]="run.materials"
       >
         <ng-template
-          [erpCellOf]="run.materials"
+          [nabsCellOf]="run.materials"
           [sortValue]="(actual) => actual.pin.sku"
-          erpCell="measuredMaterial"
+          nabsCell="measuredMaterial"
           [label]="t()('measuredMaterial')"
           let-actual
         >
           {{ actual.pin.sku }}
         </ng-template>
         <ng-template
-          [erpCellOf]="run.materials"
+          [nabsCellOf]="run.materials"
           [sortValue]="(actual) => t()(roles[actual.pin.role])"
-          erpCell="measuredRole"
+          nabsCell="measuredRole"
           [label]="t()('measuredRole')"
           let-actual
         >
           {{ t()(roles[actual.pin.role]) }}
         </ng-template>
         <ng-template
-          [erpCellOf]="run.materials"
+          [nabsCellOf]="run.materials"
           [sortValue]="(actual) => +actual.quantity"
-          erpCell="measuredRunQuantity"
+          nabsCell="measuredRunQuantity"
           [label]="t()('measuredRunQuantity')"
           let-actual
           numeric
         >
           {{ actual.quantity }}
         </ng-template>
-        <ng-template erpCell="footer"
+        <ng-template nabsCell="footer"
           >{{ t()('measuredRunVariance') }}: {{ run.variance }}</ng-template
-        ></erp-record-list
+        ></nabs-record-list
       >
-      <erp-measured-posting [completion]="run" />
+      <nabs-measured-posting [completion]="run" />
     }
   `,
   styles: `

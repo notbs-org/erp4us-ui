@@ -13,10 +13,10 @@ import { Preferences } from './preferences';
 // uploaded the current version. The name previews PDFs and images and
 // downloads everything else; older versions stay on the document's page.
 @Component({
-  selector: 'erp-document-file-list',
+  selector: 'nabs-document-file-list',
   imports: [ActionIcon, RecordList, RecordCell, RouterLink],
   template: `
-    <erp-record-list
+    <nabs-record-list
       key="document_id"
       listId="documents.files"
       [caption]="t()('articleDocuments')"
@@ -24,9 +24,9 @@ import { Preferences } from './preferences';
       [rows]="rows()"
     >
       <ng-template
-        [erpCellOf]="rows()"
+        [nabsCellOf]="rows()"
         [sortValue]="(document) => document.title"
-        erpCell="fileName"
+        nabsCell="fileName"
         [label]="t()('fileName')"
         let-document
       >
@@ -55,18 +55,18 @@ import { Preferences } from './preferences';
         >
       </ng-template>
       <ng-template
-        [erpCellOf]="rows()"
+        [nabsCellOf]="rows()"
         [sortValue]="(document) => documents.categoryName(document.category)"
-        erpCell="fileKind"
+        nabsCell="fileKind"
         [label]="t()('fileKind')"
         let-document
       >
         {{ documents.categoryName(document.category) || t()('fileKindOther') }}
       </ng-template>
       <ng-template
-        [erpCellOf]="rows()"
+        [nabsCellOf]="rows()"
         [sortValue]="(document) => document.current.version"
-        erpCell="fileVersion"
+        nabsCell="fileVersion"
         [label]="t()('fileVersion')"
         let-document
         numeric
@@ -74,9 +74,9 @@ import { Preferences } from './preferences';
         {{ document.current.version }}
       </ng-template>
       <ng-template
-        [erpCellOf]="rows()"
+        [nabsCellOf]="rows()"
         [sortValue]="(document) => releasedAt(document)"
-        erpCell="fileDate"
+        nabsCell="fileDate"
         [label]="t()('fileDate')"
         let-document
       >
@@ -85,17 +85,17 @@ import { Preferences } from './preferences';
         }}</time>
       </ng-template>
       <ng-template
-        [erpCellOf]="rows()"
+        [nabsCellOf]="rows()"
         [sortValue]="(document) => uploader(document)"
-        erpCell="fileUploadedBy"
+        nabsCell="fileUploadedBy"
         [label]="t()('fileUploadedBy')"
         let-document
       >
         {{ uploader(document) }}
       </ng-template>
       <ng-template
-        [erpCellOf]="rows()"
-        erpCell="documentsActions"
+        [nabsCellOf]="rows()"
+        nabsCell="documentsActions"
         [label]="t()('documentsActions')"
         let-document
         hiddenLabel
@@ -108,7 +108,7 @@ import { Preferences } from './preferences';
               [attr.aria-label]="t()('fileNewVersion') + ' · ' + document.title"
               (click)="newVersion.emit(document)"
             >
-              <erp-action-icon action="upload" />
+              <nabs-action-icon action="upload" />
               {{ t()('fileNewVersion') }}
             </button>
           }
@@ -121,7 +121,7 @@ import { Preferences } from './preferences';
           >
         </div>
       </ng-template>
-    </erp-record-list>
+    </nabs-record-list>
   `,
   styles: `
     :host {

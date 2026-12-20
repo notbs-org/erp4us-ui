@@ -60,7 +60,7 @@ function nextLabels(current: string | null) {
 // one question. After a release, the open purchase orders still on an older
 // version are listed here so the buyer can tell the suppliers.
 @Component({
-  selector: 'erp-article-versions',
+  selector: 'nabs-article-versions',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -82,26 +82,26 @@ function nextLabels(current: string | null) {
       </h2>
       @switch (state()) {
         @case ('loading') {
-          <erp-feedback [message]="t()('busy')" />
+          <nabs-feedback [message]="t()('busy')" />
         }
         @case ('denied') {
-          <erp-feedback [message]="t()('articleVersionsDenied')" />
+          <nabs-feedback [message]="t()('articleVersionsDenied')" />
         }
         @case ('unavailable') {
-          <erp-feedback
+          <nabs-feedback
             tone="error"
             [message]="t()('articleVersionsUnavailable')"
           />
           <div>
             <button hlmBtn variant="outline" type="button" (click)="reload()">
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('retryArticle') }}
             </button>
           </div>
         }
       }
       @if (active() && versions().length) {
-        <erp-record-list
+        <nabs-record-list
           listId="article-versions"
           [caption]="t()('articleVersionsTab')"
           [hideCaption]="true"
@@ -109,9 +109,9 @@ function nextLabels(current: string | null) {
           key="id"
         >
           <ng-template
-            [erpCellOf]="versions()"
+            [nabsCellOf]="versions()"
             [sortValue]="(version) => version.label"
-            erpCell="articleVersionColumn"
+            nabsCell="articleVersionColumn"
             [label]="t()('articleVersionColumn')"
             let-version
           >
@@ -120,13 +120,13 @@ function nextLabels(current: string | null) {
             </span>
           </ng-template>
           <ng-template
-            [erpCellOf]="versions()"
+            [nabsCellOf]="versions()"
             [sortValue]="(version) => version.state"
-            erpCell="articleVersionStateColumn"
+            nabsCell="articleVersionStateColumn"
             [label]="t()('articleVersionStateColumn')"
             let-version
           >
-            <erp-status-label
+            <nabs-status-label
               [tone]="
                 version.id === currentId()
                   ? 'success'
@@ -142,13 +142,13 @@ function nextLabels(current: string | null) {
                         ? 'articleVersionStateDraft'
                         : 'articleVersionStateReleased'
                     )
-              }}</erp-status-label
+              }}</nabs-status-label
             >
           </ng-template>
           <ng-template
-            [erpCellOf]="versions()"
+            [nabsCellOf]="versions()"
             [sortValue]="(version) => version.reason"
-            erpCell="articleVersionReasonColumn"
+            nabsCell="articleVersionReasonColumn"
             [label]="t()('articleVersionReasonColumn')"
             let-version
           >
@@ -160,9 +160,9 @@ function nextLabels(current: string | null) {
             </span>
           </ng-template>
           <ng-template
-            [erpCellOf]="versions()"
+            [nabsCellOf]="versions()"
             [sortValue]="(version) => version.releasedAt"
-            erpCell="articleVersionReleasedColumn"
+            nabsCell="articleVersionReleasedColumn"
             [label]="t()('articleVersionReleasedColumn')"
             let-version
           >
@@ -176,9 +176,9 @@ function nextLabels(current: string | null) {
             }
           </ng-template>
           <ng-template
-            [erpCellOf]="versions()"
+            [nabsCellOf]="versions()"
             [sortValue]="(version) => version.files.length"
-            erpCell="articleVersionDrawingColumn"
+            nabsCell="articleVersionDrawingColumn"
             [label]="t()('articleVersionDrawingColumn')"
             let-version
           >
@@ -215,7 +215,7 @@ function nextLabels(current: string | null) {
                       [disabled]="busy()"
                       (click)="saveLink(version)"
                     >
-                      <erp-action-icon action="save" />
+                      <nabs-action-icon action="save" />
                       {{ t()('articleVersionSaveDrawing') }}
                     </button>
                     <button
@@ -226,7 +226,7 @@ function nextLabels(current: string | null) {
                       [disabled]="busy()"
                       (click)="linking.set(null)"
                     >
-                      <erp-action-icon action="cancel" />
+                      <nabs-action-icon action="cancel" />
                       {{ t()('articleVersionCancel') }}
                     </button>
                   </span>
@@ -239,7 +239,7 @@ function nextLabels(current: string | null) {
                     [disabled]="busy() || !!linking()"
                     (click)="startLink(version)"
                   >
-                    <erp-action-icon action="link" />
+                    <nabs-action-icon action="link" />
                     {{ t()('articleVersionLinkDrawing') }}
                   </button>
                 }
@@ -250,8 +250,8 @@ function nextLabels(current: string | null) {
           </ng-template>
           @if (canWrite() && draft()) {
             <ng-template
-              [erpCellOf]="versions()"
-              erpCell="actions"
+              [nabsCellOf]="versions()"
+              nabsCell="actions"
               [label]="t()('articleVersionReleaseConfirm')"
               hiddenLabel
               let-version
@@ -264,15 +264,15 @@ function nextLabels(current: string | null) {
                   [disabled]="busy()"
                   (click)="openRelease(version)"
                 >
-                  <erp-action-icon action="publish" />
+                  <nabs-action-icon action="publish" />
                   {{ t()('articleVersionRelease') }}
                 </button>
               }
             </ng-template>
           }
-        </erp-record-list>
+        </nabs-record-list>
       }
-      <erp-feedback
+      <nabs-feedback
         [tone]="notice()?.tone ?? 'neutral'"
         [message]="message()"
       />
@@ -289,10 +289,10 @@ function nextLabels(current: string | null) {
           </h3>
           @switch (list.kind) {
             @case ('loading') {
-              <erp-feedback [message]="t()('busy')" />
+              <nabs-feedback [message]="t()('busy')" />
             }
             @case ('unavailable') {
-              <erp-feedback
+              <nabs-feedback
                 tone="error"
                 [message]="t()('articleVersionAffectedUnavailable')"
               />
@@ -387,7 +387,7 @@ function nextLabels(current: string | null) {
             }
             <div class="flex flex-wrap gap-2">
               <button hlmBtn type="submit" [disabled]="busy()">
-                <erp-action-icon action="save" />
+                <nabs-action-icon action="save" />
                 {{ t()('articleVersionSaveDraft') }}
               </button>
               <button
@@ -397,7 +397,7 @@ function nextLabels(current: string | null) {
                 [disabled]="busy()"
                 (click)="composing.set(false)"
               >
-                <erp-action-icon action="cancel" />
+                <nabs-action-icon action="cancel" />
                 {{ t()('articleVersionCancel') }}
               </button>
             </div>
@@ -410,7 +410,7 @@ function nextLabels(current: string | null) {
               type="button"
               (click)="startDraft()"
             >
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('articleVersionNew') }}
             </button>
           </div>
@@ -470,7 +470,7 @@ function nextLabels(current: string | null) {
           </fieldset>
           <div class="flex flex-wrap gap-2">
             <button hlmBtn type="submit" [disabled]="busy() || !answer.value">
-              <erp-action-icon action="publish" />
+              <nabs-action-icon action="publish" />
               {{ t()('articleVersionReleaseConfirm') }}
             </button>
             <button
@@ -479,7 +479,7 @@ function nextLabels(current: string | null) {
               type="button"
               (click)="releaseDialog.close()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('articleVersionCancel') }}
             </button>
           </div>

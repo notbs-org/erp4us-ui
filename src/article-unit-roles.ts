@@ -35,7 +35,7 @@ type PurchaseMode = 'stock' | 'pinned' | 'current';
 const field = () => new FormControl('', { nonNullable: true });
 
 @Component({
-  selector: 'erp-article-unit-roles',
+  selector: 'nabs-article-unit-roles',
   imports: [
     ActionIcon,
     Feedback,
@@ -45,7 +45,7 @@ const field = () => new FormControl('', { nonNullable: true });
   ],
   templateUrl: './article-unit-roles.html',
   styles: `
-    erp-business-reference-select {
+    nabs-business-reference-select {
       display: block;
     }
     select,

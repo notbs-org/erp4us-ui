@@ -14,7 +14,7 @@ interface BusinessReference {
 }
 
 @Component({
-  selector: 'erp-business-reference-choices',
+  selector: 'nabs-business-reference-choices',
   template: `
     @if (options().length) {
       <ul role="list">
@@ -59,7 +59,7 @@ export class BusinessReferenceChoices<T extends BusinessReference> {
 }
 
 @Component({
-  selector: 'erp-business-reference-select',
+  selector: 'nabs-business-reference-select',
   imports: [ReactiveFormsModule],
   template: `
     <label [for]="fieldId()">{{ label() }}</label>

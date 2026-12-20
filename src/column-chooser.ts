@@ -7,7 +7,7 @@ import { Preferences } from './preferences';
 import type { Message } from './messages';
 
 @Component({
-  selector: 'erp-column-chooser',
+  selector: 'nabs-column-chooser',
   imports: [HlmButton, HlmCheckbox, HlmLabel, LucideRotateCcw],
   template: `
     @for (column of choices(); track column.id) {

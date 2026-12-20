@@ -43,7 +43,7 @@ const importMessages = {
 } as const satisfies Record<BindingImport['kind'], Message>;
 
 @Component({
-  selector: 'erp-supplier-catalog-binding',
+  selector: 'nabs-supplier-catalog-binding',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -62,22 +62,22 @@ const importMessages = {
         <p>{{ t()('supplierBindingLimit') }}</p>
       }
       <form (submit)="$event.preventDefault(); check()">
-        <erp-record-list
+        <nabs-record-list
           [caption]="t()('supplierBindingCaption')"
           [rows]="shown()"
         >
           <ng-template
-            [erpCellOf]="shown()"
+            [nabsCellOf]="shown()"
             [sortValue]="(item) => item"
-            erpCell="supplierBindingItem"
+            nabsCell="supplierBindingItem"
             [label]="t()('supplierBindingItem')"
             let-item
           >
             <bdi class="technical">{{ item }}</bdi>
           </ng-template>
           <ng-template
-            [erpCellOf]="shown()"
-            erpCell="supplierBindingSku"
+            [nabsCellOf]="shown()"
+            nabsCell="supplierBindingSku"
             [sortValue]="(_, index) => skus.at(index)?.value"
             [label]="t()('supplierBindingSku')"
             let-item
@@ -93,8 +93,8 @@ const importMessages = {
             />
           </ng-template>
           <ng-template
-            [erpCellOf]="shown()"
-            erpCell="supplierBindingArticle"
+            [nabsCellOf]="shown()"
+            nabsCell="supplierBindingArticle"
             [sortValue]="(_, index) => articleName(index)"
             [label]="t()('supplierBindingArticle')"
             let-item
@@ -108,10 +108,10 @@ const importMessages = {
               }
             }
           </ng-template>
-        </erp-record-list>
+        </nabs-record-list>
         <div class="actions">
           <button type="submit" [disabled]="busy()">
-            <erp-action-icon action="review" />
+            <nabs-action-icon action="review" />
             {{ t()('supplierBindingCheck') }}
           </button>
           @if (ready().length) {
@@ -122,13 +122,13 @@ const importMessages = {
               [disabled]="busy()"
               (click)="record()"
             >
-              <erp-action-icon action="save" />
+              <nabs-action-icon action="save" />
               {{ t()('supplierBindingRecord') }} ({{ ready().length }})
             </button>
           }
         </div>
       </form>
-      <erp-feedback [tone]="feedback().tone" [message]="feedback().message" />
+      <nabs-feedback [tone]="feedback().tone" [message]="feedback().message" />
     </section>
   `,
   styles: `

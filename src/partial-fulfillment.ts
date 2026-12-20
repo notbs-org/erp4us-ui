@@ -97,7 +97,7 @@ function entryMatches(
 }
 
 @Component({
-  selector: 'erp-partial-fulfillment',
+  selector: 'nabs-partial-fulfillment',
   imports: [
     ActionIcon,
     DatePipe,

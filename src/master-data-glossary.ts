@@ -126,7 +126,7 @@ let termCount = 0;
 
 // A business term with its shared glossary explanation one click away.
 @Component({
-  selector: 'erp-term',
+  selector: 'nabs-term',
   imports: [LucideInfo],
   template: `<span class="term"
     >{{ t()(entry().label)
@@ -199,7 +199,7 @@ let termCount = 0;
 export class Term {
   readonly term = input.required<GlossaryTerm>();
   protected readonly entry = computed(() => terms[this.term()]);
-  protected readonly id = `erp-term-${++termCount}`;
+  protected readonly id = `nabs-term-${++termCount}`;
   protected readonly t = inject(Preferences).t;
 }
 
@@ -214,7 +214,7 @@ export const classificationGlossary = [
 ] as const satisfies readonly (keyof typeof terms)[];
 
 @Component({
-  selector: 'erp-master-data-glossary',
+  selector: 'nabs-master-data-glossary',
   template: `
     <h3>{{ t()('glossary') }}</h3>
     <dl>
@@ -241,14 +241,14 @@ export class MasterDataGlossary {
 }
 
 @Component({
-  selector: 'erp-partner-guide',
+  selector: 'nabs-partner-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('partnerGuideBrowse') }}</p>
     <p>{{ t()('partnerGuideSearchLimit') }}</p>
     <p>{{ t()('partnerGuideReturn') }}</p>
-    <erp-master-data-glossary [entries]="['partnerRole', 'paymentDays']" />
+    <nabs-master-data-glossary [entries]="['partnerRole', 'paymentDays']" />
   `,
 })
 export class PartnerGuide {

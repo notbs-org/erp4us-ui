@@ -1,18 +1,18 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()(successor ? 'classComposeNext' : 'classCompose')"
   [description]="t()('classComposeIntro')"
 >
   <a class="button" [routerLink]="classesRoute"
-    ><erp-action-icon action="open" />
+    ><nabs-action-icon action="open" />
     {{ t()('articleClasses') }}
   </a>
-</erp-page-heading>
+</nabs-page-heading>
 
 @if (draftCleared()) {
-  <erp-feedback [message]="t()('classDraftCleared')" />
+  <nabs-feedback [message]="t()('classDraftCleared')" />
 }
 @if (accessError(); as error) {
-  <erp-feedback [message]="t()(error)" />
+  <nabs-feedback [message]="t()(error)" />
   @if (error === 'recordScopeSelect' && linkedScopeLabel(); as label) {
     <p>{{ label }}</p>
   }
@@ -43,10 +43,10 @@
     </section>
   }
   @if (sourceError(); as error) {
-    <erp-feedback [message]="t()(error)" />
+    <nabs-feedback [message]="t()(error)" />
     @if (error !== 'busy') {
       <button type="button" (click)="loadSource()">
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('classReadSourceAgain') }}
       </button>
     }
@@ -58,7 +58,7 @@
         </h2>
         <p>{{ t()('classFindDefinitionsHint') }}</p>
         @if (discovery(); as message) {
-          <erp-feedback [message]="t()(message)" />
+          <nabs-feedback [message]="t()(message)" />
         }
         @if (found().length) {
           <ul>
@@ -79,7 +79,7 @@
                     ')'
                   "
                 >
-                  <erp-action-icon action="create" />
+                  <nabs-action-icon action="create" />
                   {{ t()('classAddSlot') }}
                 </button>
               </li>
@@ -166,7 +166,7 @@
                 (click)="remove(slot.id, slotsHeading)"
                 [attr.aria-label]="t()('classRemoveSlot') + ': ' + slot.label"
               >
-                <erp-action-icon action="remove" />
+                <nabs-action-icon action="remove" />
                 {{ t()('classRemoveSlot') }}
               </button>
             }
@@ -192,11 +192,11 @@
         @if (reviewed.write === 'conflict') {
           <p>{{ t()('classConflict') }}</p>
         }
-        <erp-feedback [message]="t()(feedback[reviewed.state])" />
+        <nabs-feedback [message]="t()(feedback[reviewed.state])" />
         <div class="actions">
           @if (reviewed.state === 'review') {
             <button type="button" (click)="applyOrCheck()">
-              <erp-action-icon action="confirm" />
+              <nabs-action-icon action="confirm" />
               {{ t()('classApply') }}
             </button>
           }
@@ -206,7 +206,7 @@
             reviewed.state === 'writeDenied'
           ) {
             <button type="button" (click)="edit()">
-              <erp-action-icon action="back" />
+              <nabs-action-icon action="back" />
               {{ t()('assignmentBack') }}
             </button>
           }
@@ -214,7 +214,7 @@
             reviewed.state === 'unknown' || reviewed.state === 'readDenied'
           ) {
             <button type="button" (click)="applyOrCheck()">
-              <erp-action-icon action="review" />
+              <nabs-action-icon action="review" />
               {{ t()('classCheckAgain') }}
             </button>
           }
@@ -225,7 +225,7 @@
               class="button"
               [routerLink]="[classesRoute, ref.id, 'revisions', ref.revision]"
               [queryParams]="scopeQuery()"
-              ><erp-action-icon action="open" />
+              ><nabs-action-icon action="open" />
               {{ t()('classOpenExact') }}
             </a>
           }
@@ -268,11 +268,11 @@
             </fieldset>
           }
           @if (formError(); as error) {
-            <erp-feedback [message]="t()(error)" />
+            <nabs-feedback [message]="t()(error)" />
           }
           <div>
             <button type="submit" [attr.aria-disabled]="discovering() || null">
-              <erp-action-icon action="review" />
+              <nabs-action-icon action="review" />
               {{ t()('classReview') }}
             </button>
           </div>

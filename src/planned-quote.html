@@ -14,7 +14,7 @@
       }
     } @else if (termsRevision() !== null) {
       @let result = current.value();
-      <erp-feedback
+      <nabs-feedback
         [message]="
           current.isLoading()
             ? t()('busy')
@@ -25,7 +25,7 @@
       />
       @if (!current.isLoading()) {
         <button type="button" (click)="current.reload()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('plannedQuoteEvidenceRetry') }}
         </button>
       }
@@ -77,7 +77,7 @@
                   · {{ supplier.code }} · {{ supplier.name }}
                 }
               </summary>
-              <erp-supplier-quote-reference
+              <nabs-supplier-quote-reference
                 kind="supplier"
                 [idControl]="supplierFilter"
                 [allowManualId]="false"
@@ -89,14 +89,14 @@
             (click)="findSaved()"
             [attr.aria-disabled]="discovery.isLoading() || null"
           >
-            <erp-action-icon action="search" />
+            <nabs-action-icon action="search" />
             {{ t()('plannedQuoteDiscoverySearch') }}
           </button>
         }
         @let status = discoveryMessage();
-        <erp-feedback [message]="status ? t()(status) : ''" />
+        <nabs-feedback [message]="status ? t()(status) : ''" />
         @if (discoveredOffers(); as offers) {
-          <erp-record-list
+          <nabs-record-list
             key="draft_id"
             listId="planned-quotes"
             [caption]="
@@ -106,16 +106,16 @@
             [rows]="offers"
           >
             <ng-template
-              [erpCellOf]="offers"
+              [nabsCellOf]="offers"
               [sortValue]="(quote) => quote.quote_reference"
-              erpCell="supplierQuoteReference"
+              nabsCell="supplierQuoteReference"
               [label]="t()('supplierQuoteReference')"
               let-quote
             >
               {{ quote.quote_reference }}
             </ng-template>
             <ng-template
-              [erpCellOf]="offers"
+              [nabsCellOf]="offers"
               [sortValue]="
                 (quote) =>
                   supplierLabel(
@@ -123,7 +123,7 @@
                     supplierLookup()?.selectedReference()
                   )
               "
-              erpCell="supplier"
+              nabsCell="supplier"
               [label]="t()('supplier')"
               let-quote
             >
@@ -135,9 +135,9 @@
               }}
             </ng-template>
             <ng-template
-              [erpCellOf]="offers"
+              [nabsCellOf]="offers"
               [sortValue]="(quote) => +quote.quantity.value"
-              erpCell="quoteQuantityTerms"
+              nabsCell="quoteQuantityTerms"
               [label]="t()('quoteQuantityTerms')"
               let-quote
             >
@@ -145,9 +145,9 @@
               {{ quote.quantity.unit }}
             </ng-template>
             <ng-template
-              [erpCellOf]="offers"
+              [nabsCellOf]="offers"
               [sortValue]="(quote) => +quote.stock_quantity.value"
-              erpCell="supplierQuoteStockQuantity"
+              nabsCell="supplierQuoteStockQuantity"
               [label]="t()('supplierQuoteStockQuantity')"
               let-quote
               numeric
@@ -156,9 +156,9 @@
               {{ quote.stock_quantity.unit }}
             </ng-template>
             <ng-template
-              [erpCellOf]="offers"
+              [nabsCellOf]="offers"
               [sortValue]="(quote) => +quote.unit_price.amount"
-              erpCell="quoteOriginalPrice"
+              nabsCell="quoteOriginalPrice"
               [label]="t()('quoteOriginalPrice')"
               let-quote
               numeric
@@ -169,9 +169,9 @@
               {{ quote.unit_price.per.unit }}
             </ng-template>
             <ng-template
-              [erpCellOf]="offers"
+              [nabsCellOf]="offers"
               [sortValue]="(quote) => +quote.rounded_net.amount"
-              erpCell="plannedQuoteDiscoveryNet"
+              nabsCell="plannedQuoteDiscoveryNet"
               [label]="t()('plannedQuoteDiscoveryNet')"
               let-quote
               numeric
@@ -181,8 +181,8 @@
             </ng-template>
             @if (canReviewOffers()) {
               <ng-template
-                [erpCellOf]="offers"
-                erpCell="plannedQuoteDiscoveryReview"
+                [nabsCellOf]="offers"
+                nabsCell="plannedQuoteDiscoveryReview"
                 [label]="t()('plannedQuoteDiscoveryReview')"
                 let-quote
                 hiddenLabel
@@ -197,12 +197,12 @@
                   [attr.aria-disabled]="!canStart() || null"
                   (click)="reviewCandidate(quote.draft_id)"
                 >
-                  <erp-action-icon action="review" />
+                  <nabs-action-icon action="review" />
                   {{ t()('plannedQuoteDiscoveryReview') }}
                 </button>
               </ng-template>
             }
-          </erp-record-list>
+          </nabs-record-list>
         }
       }
     </div>
@@ -216,7 +216,7 @@
           {{ selection.command.quote_draft_id }}
         </p>
         <button type="button" (click)="retry()" [disabled]="busy()">
-          <erp-action-icon action="confirm" />
+          <nabs-action-icon action="confirm" />
           {{
             t()(
               selection.acknowledgement
@@ -227,7 +227,7 @@
         </button>
       } @else if (needsRefresh()) {
         <button type="button" (click)="reloadTerms.emit(null)">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('reloadPurchaseTerms') }}
         </button>
       } @else if (currentQuotes()) {
@@ -256,7 +256,7 @@
               type="submit"
               [disabled]="!chosenLine() || !validId() || busy()"
             >
-              <erp-action-icon action="open" />
+              <nabs-action-icon action="open" />
               {{ t()('plannedQuoteRead') }}
             </button>
           </form>
@@ -282,14 +282,14 @@
               (click)="confirm()"
               [disabled]="busy()"
             >
-              <erp-action-icon action="choose" />
+              <nabs-action-icon action="choose" />
               {{ t()('plannedQuoteSelect') }}
             </button>
           }
         }
       }
     }
-    <erp-feedback [message]="message() ? t()(message()!) : ''" />
+    <nabs-feedback [message]="message() ? t()(message()!) : ''" />
 
     <details>
       <summary>{{ t()('plannedQuoteHistory') }}</summary>
@@ -309,11 +309,11 @@
           type="submit"
           [disabled]="!historyRevision() || historyMessage() === 'busy'"
         >
-          <erp-action-icon action="history" />
+          <nabs-action-icon action="history" />
           {{ t()('plannedQuoteHistory') }}
         </button>
       </form>
-      <erp-feedback
+      <nabs-feedback
         [message]="historyMessage() ? t()(historyMessage()!) : ''"
       />
       @if (history(); as result) {

@@ -94,7 +94,7 @@ export class AssemblySetting {
 
 // Company profile → Own assembly: one checkbox, saved when clicked.
 @Component({
-  selector: 'erp-assembly-setting',
+  selector: 'nabs-assembly-setting',
   imports: [Feedback, HlmCheckbox],
   template: `
     @if (setting.canRead() && setting.settings(); as current) {
@@ -122,7 +122,7 @@ export class AssemblySetting {
             }}</small>
           </span>
         </label>
-        <erp-feedback
+        <nabs-feedback
           [tone]="tone()"
           [message]="message() ? t()(message()!) : ''"
         />

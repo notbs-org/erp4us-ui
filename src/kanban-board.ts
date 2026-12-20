@@ -76,7 +76,7 @@ type BinLayout = WarehouseBinChoice & { active: boolean; revision: number };
 const field = () => new FormControl('', { nonNullable: true });
 
 @Component({
-  selector: 'erp-kanban-board',
+  selector: 'nabs-kanban-board',
   imports: [
     ActionIcon,
     Feedback,

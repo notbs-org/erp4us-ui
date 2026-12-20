@@ -7,7 +7,7 @@ import { Preferences } from './preferences';
 // A record's attachments as small cards: file type, title, category and
 // date. A card opens the preview; download and the full document live there.
 @Component({
-  selector: 'erp-document-cards',
+  selector: 'nabs-document-cards',
   template: `
     <ul
       class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2 p-0"

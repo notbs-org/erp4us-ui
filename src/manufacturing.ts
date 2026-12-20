@@ -49,7 +49,7 @@ import { Values } from './values';
   ],
   host: { class: 'block min-w-0 @container' },
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('materialNeeds')"
       [description]="t()('manufacturingIntro')"
     />
@@ -112,12 +112,12 @@ import { Values } from './values';
             />
           </div>
           <button hlmBtn type="submit" [disabled]="pending()">
-            <erp-action-icon action="calculate" />
+            <nabs-action-icon action="calculate" />
             {{ t()('calculatePlan') }}
           </button>
         </form>
       }
-      <erp-feedback
+      <nabs-feedback
         id="planning-feedback"
         [message]="feedback()"
         [tone]="message() === 'planningInvalid' ? 'error' : 'neutral'"
@@ -127,7 +127,7 @@ import { Values } from './values';
         message() === 'planningMissing'
       ) {
         <button hlmBtn type="button" variant="outline" (click)="reload()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('planningReload') }}
         </button>
       }
@@ -138,7 +138,7 @@ import { Values } from './values';
         <div
           class="mt-(--section-gap) grid min-w-0 grid-cols-1 items-start gap-(--section-gap) @5xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
         >
-          <erp-section
+          <nabs-section
             class="min-w-0 [overflow-wrap:anywhere]"
             [title]="
               t()('structure') +
@@ -184,49 +184,49 @@ import { Values } from './values';
             <ng-container
               *ngTemplateOutlet="tree; context: { $implicit: plan.tree }"
             />
-          </erp-section>
-          <erp-section class="min-w-0" [title]="t()('grossMaterials')">
-            <erp-record-list
+          </nabs-section>
+          <nabs-section class="min-w-0" [title]="t()('grossMaterials')">
+            <nabs-record-list
               key="sku"
               [caption]="t()('grossMaterials')"
               [hideCaption]="true"
               [rows]="plan.materials"
             >
               <ng-template
-                [erpCellOf]="plan.materials"
+                [nabsCellOf]="plan.materials"
                 [sortValue]="(material) => material.sku"
-                erpCell="sku"
+                nabsCell="sku"
                 [label]="t()('sku')"
                 let-material
               >
                 {{ material.sku }}
               </ng-template>
               <ng-template
-                [erpCellOf]="plan.materials"
+                [nabsCellOf]="plan.materials"
                 [sortValue]="(material) => material.name"
-                erpCell="name"
+                nabsCell="name"
                 [label]="t()('name')"
                 let-material
               >
                 {{ material.name }}
               </ng-template>
               <ng-template
-                [erpCellOf]="plan.materials"
+                [nabsCellOf]="plan.materials"
                 [sortValue]="(material) => material.pieces"
-                erpCell="planningPieces"
+                nabsCell="planningPieces"
                 [label]="t()('planningPieces')"
                 let-material
                 numeric
               >
                 {{ format().quantity(material.pieces, material.unit) }}
               </ng-template>
-            </erp-record-list>
-          </erp-section>
+            </nabs-record-list>
+          </nabs-section>
         </div>
       }
     }
     @if (canReadMeasured()) {
-      <erp-measured-definition />
+      <nabs-measured-definition />
     }
   `,
 })

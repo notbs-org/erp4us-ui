@@ -98,7 +98,7 @@ const maxReason = 500;
 // confirmed order. Sales decides whether the order may still change; the
 // page reads the order again after every saved command.
 @Component({
-  selector: 'erp-sales-order-actions',
+  selector: 'nabs-sales-order-actions',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -226,7 +226,7 @@ const maxReason = 500;
                   (i + 1)
                 "
               >
-                <erp-action-icon action="remove" />
+                <nabs-action-icon action="remove" />
                 {{ t()('quotationRemoveLine') }}
               </button>
             </fieldset>
@@ -244,7 +244,7 @@ const maxReason = 500;
               "
               (click)="addNew()"
             >
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('quotationAddLine') }}
             </button>
           }
@@ -255,7 +255,7 @@ const maxReason = 500;
           aria-describedby="sales-order-change-help"
           [disabled]="busy()"
         >
-          <erp-action-icon action="save" />
+          <nabs-action-icon action="save" />
           {{ t()('salesOrderSaveChange') }}
         </button>
       </form>
@@ -285,7 +285,7 @@ const maxReason = 500;
           aria-describedby="sales-order-cancel-help"
           [disabled]="busy()"
         >
-          <erp-action-icon action="stop" />
+          <nabs-action-icon action="stop" />
           {{ t()('salesOrderConfirmCancel') }}
         </button>
         <button
@@ -295,17 +295,17 @@ const maxReason = 500;
           [disabled]="busy()"
           (click)="open('cancel')"
         >
-          <erp-action-icon action="back" /> {{ t()('salesKeepOrder') }}
+          <nabs-action-icon action="back" /> {{ t()('salesKeepOrder') }}
         </button>
       </form>
     }
-    <erp-feedback
+    <nabs-feedback
       [tone]="message() === 'busy' ? 'neutral' : 'error'"
       [message]="notice()"
     />
     @if (message() === 'salesOrderCommandStale') {
       <button hlmBtn variant="outline" type="button" (click)="saved.emit()">
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('salesRetryOrder') }}
       </button>
     }

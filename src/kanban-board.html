@@ -13,13 +13,13 @@
         [disabled]="busy()"
         (click)="refresh()"
       >
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('kanbanReadAgain') }}
       </button>
     }
   </div>
   @if (notice(); as message) {
-    <erp-feedback [message]="t()(message)" />
+    <nabs-feedback [message]="t()(message)" />
   }
   @if (view().kind === 'list') {
     @if (canSetup) {
@@ -34,13 +34,13 @@
   @if (view().kind === 'create') {
     @if (canSetup) {
       <section class="card" [hidden]="!!review()">
-        <erp-kanban-point-editor
+        <nabs-kanban-point-editor
           [headers]="headers"
           (reviewed)="prepareSetup($event)"
         />
       </section>
     } @else {
-      <erp-feedback
+      <nabs-feedback
         [message]="t()(canLayout ? 'kanbanDenied' : 'kanbanNoLayout')"
       />
     }
@@ -50,12 +50,12 @@
       <h2 id="kanban-point">
         {{ t()('kanbanPoint') }} · {{ current.terms.sku }}
       </h2>
-      <erp-status-label
+      <nabs-status-label
         [tone]="current.active ? 'success' : 'warning'"
         [icon]="current.active ? 'done' : 'stopped'"
       >
         {{ t()(current.active ? 'warehouseActive' : 'warehouseInactive') }}
-      </erp-status-label>
+      </nabs-status-label>
       <ng-container
         [ngTemplateOutlet]="termsSummary"
         [ngTemplateOutletContext]="{ $implicit: current.terms }"
@@ -83,7 +83,7 @@
               [disabled]="busy()"
               (click)="prepareSignal(current)"
             >
-              <erp-action-icon action="review" />
+              <nabs-action-icon action="review" />
               {{ t()('kanbanSignalReview') }}
             </button>
           }
@@ -94,7 +94,7 @@
               [disabled]="busy()"
               (click)="editing.set(true)"
             >
-              <erp-action-icon action="edit" />
+              <nabs-action-icon action="edit" />
               {{ t()('kanbanEdit') }}
             </button>
           }
@@ -103,7 +103,7 @@
     </section>
     @if (editing()) {
       <section class="card" [hidden]="!!review()">
-        <erp-kanban-point-editor
+        <nabs-kanban-point-editor
           [headers]="headers"
           [point]="current"
           [initialSource]="binChoice('source', current.terms)"
@@ -122,12 +122,12 @@
       <h2 id="kanban-request">
         {{ t()('kanbanRequest') }} · {{ current.terms.sku }}
       </h2>
-      <erp-status-label
+      <nabs-status-label
         [tone]="current.status === 'completed' ? 'success' : 'warning'"
         [icon]="current.status === 'completed' ? 'done' : 'pending'"
       >
         {{ t()(statusLabel(current.status)) }}
-      </erp-status-label>
+      </nabs-status-label>
       <p>
         {{ t()('kanbanSignaled') }}:
         <time [attr.datetime]="current.signaled_at">{{
@@ -167,7 +167,7 @@
               [disabled]="busy()"
               (click)="reviewBins(current)"
             >
-              <erp-action-icon action="review" />
+              <nabs-action-icon action="review" />
               {{ t()('kanbanReviewBins') }}
             </button>
           </div>
@@ -189,7 +189,7 @@
               }}</time>
             </p>
           } @else {
-            <erp-feedback
+            <nabs-feedback
               [message]="
                 t()(
                   entry.kind === 'incomplete'
@@ -318,7 +318,7 @@
                   </label>
                 }
               } @else {
-                <erp-feedback [message]="t()(notices[position.kind])" />
+                <nabs-feedback [message]="t()(notices[position.kind])" />
               }
             </div>
           }
@@ -330,7 +330,7 @@
             [disabled]="busy() || !selection()"
             (click)="prepareFulfillment(current)"
           >
-            <erp-action-icon action="review" />
+            <nabs-action-icon action="review" />
             {{ t()('kanbanReviewRefill') }}
           </button>
         }
@@ -338,7 +338,7 @@
     } @else if (current.status === 'completed' && !canStock) {
       <section class="card">
         <h2>{{ t()('kanbanCurrentBalances') }}</h2>
-        <erp-feedback [message]="t()('kanbanDenied')" />
+        <nabs-feedback [message]="t()('kanbanDenied')" />
       </section>
     }
   }
@@ -414,7 +414,7 @@
       <div class="actions">
         @if (uncertain()) {
           <button type="button" [disabled]="busy()" (click)="checkOutcome()">
-            <erp-action-icon action="review" />
+            <nabs-action-icon action="review" />
             {{ t()('kanbanCheck') }}
           </button>
         }
@@ -424,7 +424,7 @@
           [disabled]="busy()"
           (click)="submit()"
         >
-          <erp-action-icon action="confirm" />
+          <nabs-action-icon action="confirm" />
           {{
             t()(
               uncertain()
@@ -444,7 +444,7 @@
             [disabled]="busy()"
             (click)="cancelReview()"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         }
@@ -452,7 +452,7 @@
     </section>
   }
   @if (busy()) {
-    <erp-feedback [message]="t()('stockLoading')" />
+    <nabs-feedback [message]="t()('stockLoading')" />
   }
 </div>
 
@@ -476,7 +476,7 @@
     @for (side of sides; track side) {
       @let layout = layouts[side];
       @if (layout.kind !== 'ok') {
-        <erp-feedback [message]="t()(notices[layout.kind])" />
+        <nabs-feedback [message]="t()(notices[layout.kind])" />
       }
     }
   }
@@ -484,7 +484,7 @@
 
 <ng-template #requestList>
   <section
-    erpListPanel
+    nabsListPanel
     headingId="kanban-requests"
     [title]="t()('kanbanRequests')"
     aria-labelledby="kanban-requests"
@@ -499,7 +499,7 @@
         </select>
       </label>
     </ng-template>
-    <erp-filter-bar
+    <nabs-filter-bar
       [chipsOnly]="true"
       [active]="chips()"
       [facets]="facets()"
@@ -511,7 +511,7 @@
     @if (page(); as result) {
       @if (result.kind === 'ok') {
         @if (result.value.rows.length) {
-          <erp-record-list
+          <nabs-record-list
             listId="kanban.requests"
             [pageOnly]="cursors().length > 1 || !!result.value.next_after"
             [caption]="t()('kanbanRequests')"
@@ -520,9 +520,9 @@
             key="request_id"
           >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => row.terms.sku"
-              erpCell="warehouseSku"
+              nabsCell="warehouseSku"
               [label]="t()('warehouseSku')"
               let-row
               ><a
@@ -540,41 +540,41 @@
               </a></ng-template
             >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => row.status"
-              erpCell="kanbanStatus"
+              nabsCell="kanbanStatus"
               [label]="t()('kanbanStatus')"
               let-row
-              ><erp-status-label
+              ><nabs-status-label
                 [tone]="row.status === 'completed' ? 'success' : 'warning'"
                 [icon]="row.status === 'completed' ? 'done' : 'pending'"
-                >{{ t()(statusLabel(row.status)) }}</erp-status-label
+                >{{ t()(statusLabel(row.status)) }}</nabs-status-label
               ></ng-template
             >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => +row.terms.container_quantity"
-              erpCell="kanbanContainer"
+              nabsCell="kanbanContainer"
               [label]="t()('kanbanContainer')"
               let-row
               numeric
               >{{ row.terms.container_quantity }} EA</ng-template
             >
             <ng-template
-              [erpCellOf]="result.value.rows"
+              [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => row.signaled_at"
-              erpCell="kanbanSignaled"
+              nabsCell="kanbanSignaled"
               [label]="t()('kanbanSignaled')"
               let-row
               ><time [attr.datetime]="row.signaled_at">{{
                 date(row.signaled_at)
               }}</time></ng-template
             >
-          </erp-record-list>
+          </nabs-record-list>
         } @else {
-          <erp-feedback [message]="t()('kanbanEmpty')" />
+          <nabs-feedback [message]="t()('kanbanEmpty')" />
         }
-        <erp-page-stepper
+        <nabs-page-stepper
           [page]="cursors().length"
           [pageSize]="pageSize()"
           (pageSizeChange)="resize($event)"
@@ -587,7 +587,7 @@
           "
         />
       } @else {
-        <erp-feedback [message]="t()(notices[result.kind])" />
+        <nabs-feedback [message]="t()(notices[result.kind])" />
       }
     }
   </section>

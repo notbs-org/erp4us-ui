@@ -57,12 +57,12 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     StockPurchaseOrders,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('stockOrderNew')"
       [description]="t()('stockOrderNewIntro')"
     />
     @if (!canDraft()) {
-      <erp-feedback tone="error" [message]="t()('stockOrderDenied')" />
+      <nabs-feedback tone="error" [message]="t()('stockOrderDenied')" />
     } @else {
       <form
         class="grid max-w-3xl gap-4"
@@ -80,7 +80,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
               {{ t()('stockOrderSupplierChoose') }}
             }
           </p>
-          <erp-sales-customer-search
+          <nabs-sales-customer-search
             fieldId="stock-order-supplier"
             role="supplier"
             [disabled]="busy()"
@@ -151,7 +151,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     [disabled]="busy()"
                     (click)="lines.removeAt(index)"
                   >
-                    <erp-action-icon action="remove" />
+                    <nabs-action-icon action="remove" />
                     {{ t()('stockOrderRemoveLine') }}
                   </button>
                 </div>
@@ -167,7 +167,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 [disabled]="busy()"
                 (click)="lines.push(newLine())"
               >
-                <erp-action-icon action="create" />
+                <nabs-action-icon action="create" />
                 {{ t()('stockOrderAddLine') }}
               </button>
             </div>
@@ -175,13 +175,13 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         </fieldset>
         <div>
           <button hlmBtn type="submit" [disabled]="busy()">
-            <erp-action-icon action="create" />
+            <nabs-action-icon action="create" />
             {{ t()('stockOrderCreate') }}
           </button>
         </div>
       </form>
     }
-    <erp-feedback
+    <nabs-feedback
       [tone]="
         message() === 'busy' || message() === 'stockOrderCreated'
           ? 'neutral'
@@ -191,13 +191,13 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     />
     @if (created().length) {
       <section
-        erpListPanel
+        nabsListPanel
         class="mt-4"
         headingId="stock-order-created"
         aria-labelledby="stock-order-created"
         [title]="t()('stockOrders')"
       >
-        <erp-stock-purchase-orders [(orders)]="created" />
+        <nabs-stock-purchase-orders [(orders)]="created" />
       </section>
     }
   `,

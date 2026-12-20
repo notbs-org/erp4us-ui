@@ -27,11 +27,11 @@
 
 <#macro header>
     <#local name = installationName()>
-    <div id="kc-header-wrapper" class="erp-brand__identity">
-        <img class="erp-brand__logo" src="${url.resourcesPath}/img/${logoFile()}" alt="" width="40" height="40">
-        <span class="erp-brand__names">
-            <span class="erp-brand__product">Not Another Business System</span>
-            <#if name?has_content><span class="erp-brand__installation">${name}</span></#if>
+    <div id="kc-header-wrapper" class="nabs-brand__identity">
+        <img class="nabs-brand__logo" src="${url.resourcesPath}/img/${logoFile()}" alt="" width="40" height="40">
+        <span class="nabs-brand__names">
+            <span class="nabs-brand__product">Not Another Business System</span>
+            <#if name?has_content><span class="nabs-brand__installation">${name}</span></#if>
         </span>
     </div>
     <@art/>
@@ -42,7 +42,7 @@
      layouts; prefers-reduced-motion gets a still frame. The SVGs follow the
      color scheme themselves. -->
 <#macro art>
-    <picture class="erp-brand__art">
+    <picture class="nabs-brand__art">
         <source srcset="${url.resourcesPath}/img/process-flow-still.svg" media="(prefers-reduced-motion: reduce)">
         <img src="${url.resourcesPath}/img/process-flow.svg" alt="" width="560" height="480">
     </picture>

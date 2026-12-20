@@ -77,7 +77,7 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
  * the reader may not read are named, never guessed.
  */
 @Component({
-  selector: 'erp-partner-file',
+  selector: 'nabs-partner-file',
   imports: [
     ActionIcon,
     Feedback,
@@ -91,10 +91,10 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
   template: `
     @let file = read();
     @if (problem(); as message) {
-      <erp-feedback [message]="t()(message)" />
+      <nabs-feedback [message]="t()(message)" />
       @if (message === 'partnerFileUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retry()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('partnerFileRetry') }}
         </button>
       }
@@ -105,7 +105,7 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
         <div class="h-96 animate-pulse rounded-lg bg-muted"></div>
       </div>
     } @else if (typeof file === 'object') {
-      <erp-record-file
+      <nabs-record-file
         [title]="title()"
         [subtitle]="file.partner.name"
         [crumbs]="crumbs()"
@@ -123,7 +123,7 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
           [routerLink]="[partners, file.partner.id]"
           [queryParams]="scopeQuery()"
         >
-          <erp-action-icon action="back" />
+          <nabs-action-icon action="back" />
           {{ t()('partnerFileMasterData') }}
         </a>
         <section
@@ -171,7 +171,7 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
                     }
                     @if (item.label) {
                       <p class="m-0 inline-flex items-center gap-1 text-sm">
-                        <erp-record-icon [kind]="item.kind" />
+                        <nabs-record-icon [kind]="item.kind" />
                         @if (item.link; as link) {
                           <a
                             [class.font-mono]="item.number"
@@ -206,18 +206,18 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
               [disabled]="more() === 'busy'"
               (click)="older(file)"
             >
-              <erp-action-icon action="moveDown" />
+              <nabs-action-icon action="moveDown" />
               {{ t()('partnerFileMore') }}
             </button>
           }
           @if (more() === 'failed') {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="t()('partnerFileMoreFailed')"
             />
           }
         </div>
-      </erp-record-file>
+      </nabs-record-file>
     }
   `,
 })

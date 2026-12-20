@@ -46,7 +46,7 @@ interface Review {
 }
 
 @Component({
-  selector: 'erp-stock-run-record',
+  selector: 'nabs-stock-run-record',
   imports: [
     RequiredFields,
     ActionIcon,

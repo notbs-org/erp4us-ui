@@ -1,4 +1,4 @@
-<erp-section [title]="t()('assignmentTitle')">
+<nabs-section [title]="t()('assignmentTitle')">
   <div #actionHeading tabindex="-1">
     @if (exact() && !invalidLink()) {
       <a
@@ -11,7 +11,7 @@
     @if (editorOpen()) {
       <p>{{ t()('classifiedScope') }} {{ scopeLabel() }}</p>
     } @else if (!saved()) {
-      <erp-feedback [message]="t()(readMessage())" />
+      <nabs-feedback [message]="t()(readMessage())" />
     }
   </div>
   @if (!editorOpen() && saved(); as record) {
@@ -41,7 +41,7 @@
       @if (schema.kind === 'ready') {
         <h3>{{ schema.value.name }}</h3>
         @if (!savedSlotsResolved()) {
-          <erp-feedback [message]="t()('classificationPartial')" />
+          <nabs-feedback [message]="t()('classificationPartial')" />
         }
         <dl class="entity-details">
           @for (slot of schema.value.slots; track slot.id) {
@@ -56,21 +56,21 @@
           }
         </dl>
       } @else {
-        <erp-feedback [message]="t()(schemaFailure(schema.kind))" />
+        <nabs-feedback [message]="t()(schemaFailure(schema.kind))" />
       }
     } @else {
-      <erp-feedback [message]="t()('busy')" />
+      <nabs-feedback [message]="t()('busy')" />
     }
   }
   @if (!editorOpen()) {
     @if (canStart()) {
       @if (nextRevision()) {
         <button type="button" (click)="start()">
-          <erp-action-icon action="create" />
+          <nabs-action-icon action="create" />
           {{ t()('assignmentStart') }}
         </button>
       } @else {
-        <erp-feedback [message]="t()('assignmentLimit')" />
+        <nabs-feedback [message]="t()('assignmentLimit')" />
       }
     }
     @if (
@@ -78,7 +78,7 @@
       (savedClass() && !savedSlotsResolved())
     ) {
       <button type="button" (click)="reload()">
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('classificationRetry') }}
       </button>
     }
@@ -98,7 +98,7 @@
                   [disabled]="schemaNotice() === 'busy'"
                   (click)="editSavedClass()"
                 >
-                  <erp-action-icon action="open" />
+                  <nabs-action-icon action="open" />
                   {{ t()('classificationRevision') }}: {{ pin.revision }}
                 </button>
               }
@@ -132,13 +132,13 @@
                           !classChoice.value || schemaNotice() === 'busy'
                         "
                       >
-                        <erp-action-icon action="choose" />
+                        <nabs-action-icon action="choose" />
                         {{ t()('assignmentUseClass') }}
                       </button>
                     </div>
                   </form>
                 } @else {
-                  <erp-feedback [message]="t()('assignmentNoClasses')" />
+                  <nabs-feedback [message]="t()('assignmentNoClasses')" />
                 }
                 @if (hasPrevious() || catalog.value.next) {
                   <div class="actions">
@@ -147,7 +147,7 @@
                       [disabled]="!hasPrevious()"
                       (click)="loadPage('previous')"
                     >
-                      <erp-action-icon action="back" />
+                      <nabs-action-icon action="back" />
                       {{ t()('partnerPrevious') }}
                     </button>
                     <button
@@ -155,25 +155,25 @@
                       [disabled]="!catalog.value.next"
                       (click)="loadPage('next')"
                     >
-                      <erp-action-icon action="next" />
+                      <nabs-action-icon action="next" />
                       {{ t()('nextPage') }}
                     </button>
                   </div>
                 }
               } @else {
-                <erp-feedback [message]="t()(schemaFailure(catalog.kind))" />
+                <nabs-feedback [message]="t()(schemaFailure(catalog.kind))" />
                 @if (catalog.kind === 'unavailable') {
                   <button type="button" (click)="loadPage()">
-                    <erp-action-icon action="retry" />
+                    <nabs-action-icon action="retry" />
                     {{ t()('classificationRetry') }}
                   </button>
                 }
               }
             } @else {
-              <erp-feedback [message]="t()('busy')" />
+              <nabs-feedback [message]="t()('busy')" />
             }
             @if (schemaNotice(); as notice) {
-              <erp-feedback [message]="t()(notice)" />
+              <nabs-feedback [message]="t()(notice)" />
             }
           </section>
           @if (draft(); as proposed) {
@@ -358,18 +358,18 @@
                 }
               </div>
               @if (formNotice(); as notice) {
-                <erp-feedback tone="error" [message]="t()(notice)" />
+                <nabs-feedback tone="error" [message]="t()(notice)" />
               }
               <div class="actions">
                 <button type="submit">
-                  <erp-action-icon action="review" />
+                  <nabs-action-icon action="review" />
                   {{ t()('assignmentReview') }}
                 </button>
               </div>
             </form>
           }
           <button type="button" (click)="reload()">
-            <erp-action-icon action="undo" />
+            <nabs-action-icon action="undo" />
             {{ t()('assignmentDiscard') }}
           </button>
         }
@@ -392,17 +392,17 @@
           </dl>
           <div class="actions">
             <button type="button" (click)="back()">
-              <erp-action-icon action="back" />
+              <nabs-action-icon action="back" />
               {{ t()('assignmentBack') }}
             </button>
             <button type="button" (click)="apply()">
-              <erp-action-icon action="confirm" />
+              <nabs-action-icon action="confirm" />
               {{ t()('assignmentApply') }}
             </button>
           </div>
         }
         @case ('saving') {
-          <erp-feedback [message]="t()('busy')" />
+          <nabs-feedback [message]="t()('busy')" />
         }
         @case ('recovery') {
           <p>
@@ -410,9 +410,12 @@
             {{ state.reviewed.revision }}
           </p>
           @if (state.checking) {
-            <erp-feedback [message]="t()('busy')" />
+            <nabs-feedback [message]="t()('busy')" />
           } @else if (state.read?.kind === 'ready') {
-            <erp-feedback tone="error" [message]="t()('assignmentDifferent')" />
+            <nabs-feedback
+              tone="error"
+              [message]="t()('assignmentDifferent')"
+            />
             <a
               routerLink="."
               fragment="classification"
@@ -421,12 +424,12 @@
             >
             <div class="actions">
               <button type="button" (click)="reload()">
-                <erp-action-icon action="retry" />
+                <nabs-action-icon action="retry" />
                 {{ t()('assignmentReload') }}
               </button>
             </div>
           } @else {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="
                 t()(
@@ -437,19 +440,19 @@
               "
             />
             @if (state.read?.kind === 'denied') {
-              <erp-feedback [message]="t()('classificationDenied')" />
+              <nabs-feedback [message]="t()('classificationDenied')" />
             }
             @if (state.read?.kind === 'unsupported') {
-              <erp-feedback [message]="t()('classificationUnsupported')" />
+              <nabs-feedback [message]="t()('classificationUnsupported')" />
             }
             <button type="button" (click)="checkExact()">
-              <erp-action-icon action="review" />
+              <nabs-action-icon action="review" />
               {{ t()('assignmentCheck') }}
             </button>
           }
         }
         @case ('complete') {
-          <erp-feedback tone="success" [message]="t()(state.message)" />
+          <nabs-feedback tone="success" [message]="t()(state.message)" />
           <p>{{ t()('classifiedAssignmentRevision') }}: {{ state.revision }}</p>
           <a
             routerLink="."
@@ -459,16 +462,16 @@
           >
           <div class="actions">
             <button type="button" (click)="reload()">
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('assignmentReload') }}
             </button>
           </div>
         }
         @case ('denied') {
-          <erp-feedback tone="error" [message]="t()('classificationDenied')" />
+          <nabs-feedback tone="error" [message]="t()('classificationDenied')" />
         }
         @case ('unsupported') {
-          <erp-feedback
+          <nabs-feedback
             tone="error"
             [message]="t()('classificationUnsupported')"
           />
@@ -476,4 +479,4 @@
       }
     }
   }
-</erp-section>
+</nabs-section>

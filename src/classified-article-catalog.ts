@@ -77,7 +77,7 @@ function filterRow() {
 }
 
 @Component({
-  selector: 'erp-classified-article-catalog',
+  selector: 'nabs-classified-article-catalog',
   imports: [
     RequiredFields,
     ActionIcon,

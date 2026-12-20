@@ -156,7 +156,7 @@ function localToday() {
     RecordList,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('salesOrderList')"
       [description]="t()('salesIntro')"
     >
@@ -165,10 +165,10 @@ function localToday() {
         api.canCreateSalesDraft() &&
         !(draftOpen() && partialOpen())
       ) {
-        <erp-action-group>
+        <nabs-action-group>
           @if (!draftOpen()) {
             <button hlmBtn type="button" (click)="openDraft()">
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('salesNewDraft') }}
             </button>
           }
@@ -180,19 +180,19 @@ function localToday() {
                 type="button"
                 (click)="partialOpen.set(true)"
               >
-                <erp-action-icon action="create" />
+                <nabs-action-icon action="create" />
                 {{ t()('partialOrderNew') }}
               </button>
             </ng-template>
           }
-        </erp-action-group>
+        </nabs-action-group>
       }
-    </erp-page-heading>
+    </nabs-page-heading>
     @if (goals.savedOffersGoal()) {
-      <erp-feedback [message]="t()('workspaceSavedOffersChooseReservation')" />
+      <nabs-feedback [message]="t()('workspaceSavedOffersChooseReservation')" />
     }
     @if (!canReadOrders()) {
-      <erp-feedback
+      <nabs-feedback
         [message]="
           t()(api.freshCredential() ? 'salesReadRequired' : 'salesListSignIn')
         "
@@ -207,7 +207,7 @@ function localToday() {
           <h2 class="mt-0 mb-3 text-base font-semibold">
             {{ t()('salesNewDraft') }}
           </h2>
-          <erp-sales-customer-search
+          <nabs-sales-customer-search
             fieldId="sales-draft-customer-query"
             [disabled]="saving() || !!saved()"
             (selected)="selectDiscoveredCustomer($event)"
@@ -237,7 +237,7 @@ function localToday() {
               (click)="moreCustomers(cursor)"
               [disabled]="saving() || !!saved()"
             >
-              <erp-action-icon action="next" />
+              <nabs-action-icon action="next" />
               {{ t()('salesNextCustomers') }}
             </button>
           }
@@ -287,7 +287,7 @@ function localToday() {
                 type="button"
                 (click)="newDraft()"
               >
-                <erp-action-icon action="create" />
+                <nabs-action-icon action="create" />
                 {{ t()('salesNewDraft') }}
               </button>
             } @else {
@@ -296,23 +296,23 @@ function localToday() {
                 type="submit"
                 [disabled]="saving() || !draftCustomer() || !products().length"
               >
-                <erp-action-icon action="save" />
+                <nabs-action-icon action="save" />
                 {{ t()('salesSaveDraft') }}
               </button>
             }
           </div>
-          <erp-feedback [message]="formMessage() ? t()(formMessage()!) : ''" />
+          <nabs-feedback [message]="formMessage() ? t()(formMessage()!) : ''" />
         </form>
       </ng-template>
       @if (api.canCreateSalesDraft() && draftOpen()) {
         <ng-container [ngTemplateOutlet]="draftForm" />
       }
       @if (api.canCreateSalesDraft() && partialOpen()) {
-        <erp-partial-order-draft (closed)="partialOpen.set(false)" />
+        <nabs-partial-order-draft (closed)="partialOpen.set(false)" />
       }
-      <erp-mail-new class="mb-(--section-gap) block" step="sales-orders" />
+      <nabs-mail-new class="mb-(--section-gap) block" step="sales-orders" />
       <section
-        erpListPanel
+        nabsListPanel
         headingId="sales-saved-orders"
         [showTitle]="draftOpen() || partialOpen()"
         [title]="t()('salesSavedOrders')"
@@ -337,7 +337,7 @@ function localToday() {
             </select>
           </div>
         </ng-template>
-        <erp-filter-bar
+        <nabs-filter-bar
           [chipsOnly]="true"
           clearLabel="salesBrowseOrders"
           [active]="activeFilters()"
@@ -345,7 +345,7 @@ function localToday() {
           (cleared)="browseOrders()"
           (removed)="browseOrders()"
         />
-        <erp-sales-customer-search
+        <nabs-sales-customer-search
           #customerSearch
           class="contents"
           fieldId="sales-directory-customer-query"
@@ -354,17 +354,17 @@ function localToday() {
           (selected)="findCustomerOrders($event)"
         />
         @if (directorySource() === 'legacy-directory') {
-          <erp-feedback [message]="t()('salesCombinedUnavailable')" />
+          <nabs-feedback [message]="t()('salesCombinedUnavailable')" />
         }
         @if (legacyList()) {
-          <erp-feedback [message]="t()('salesLegacyBrowse')" />
+          <nabs-feedback [message]="t()('salesLegacyBrowse')" />
         }
         @let message = listMessage();
         @let retryable =
           message === 'unavailable' || message === 'salesSearchUnavailable';
         <div class="contents">
           @if (message !== 'busy') {
-            <erp-feedback
+            <nabs-feedback
               [tone]="retryable ? 'error' : 'neutral'"
               [message]="message ? t()(message) : ''"
             />
@@ -377,13 +377,13 @@ function localToday() {
               (click)="retryOrders()"
               [disabled]="confirmationPending()"
             >
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('salesRetryList') }}
             </button>
           }
         </div>
         @if (message === 'busy' || orders().items.length) {
-          <erp-record-list
+          <nabs-record-list
             listId="sales-orders"
             [pageOnly]="!!orders().next || cursors().length > 0"
             [caption]="t()('salesSavedOrders')"
@@ -393,8 +393,8 @@ function localToday() {
             [key]="rowKey"
           >
             <ng-template
-              [erpCellOf]="message === 'busy' ? null : rows()"
-              erpCell="order"
+              [nabsCellOf]="message === 'busy' ? null : rows()"
+              nabsCell="order"
               let-row
             >
               @let order = row.order;
@@ -417,23 +417,23 @@ function localToday() {
               }
             </ng-template>
             <ng-template
-              [erpCellOf]="message === 'busy' ? null : rows()"
-              erpCell="status"
+              [nabsCellOf]="message === 'busy' ? null : rows()"
+              nabsCell="status"
               let-row
             >
               @let state = salesStatus('salesOrder', row.order.status);
-              <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
+              <nabs-status-label [tone]="state.tone" [icon]="state.icon">{{
                 t()(state.label)
-              }}</erp-status-label>
+              }}</nabs-status-label>
               @if (late(row)) {
-                <erp-status-label tone="error">{{
+                <nabs-status-label tone="error">{{
                   t()('salesOrderLate')
-                }}</erp-status-label>
+                }}</nabs-status-label>
               }
             </ng-template>
             <ng-template
-              [erpCellOf]="message === 'busy' ? null : rows()"
-              erpCell="actions"
+              [nabsCellOf]="message === 'busy' ? null : rows()"
+              nabsCell="actions"
               let-row
             >
               @if (row.kind === 'legacy') {
@@ -448,7 +448,7 @@ function localToday() {
                     (click)="review(order)"
                     [disabled]="confirmationPending()"
                   >
-                    <erp-action-icon action="review" />
+                    <nabs-action-icon action="review" />
                     {{ t()('salesReviewConfirmation') }}
                   </button>
                 }
@@ -458,7 +458,7 @@ function localToday() {
                   api.canReadReservation()
                 ) {
                   <a
-                    erpRowAction="reservation"
+                    nabsRowAction="reservation"
                     [label]="t()('reservationLink')"
                     [routerLink]="[
                       salesOrdersRoute,
@@ -471,10 +471,10 @@ function localToday() {
                 }
               }
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
         }
         @if (directorySource() || message === 'busy') {
-          <erp-page-stepper
+          <nabs-page-stepper
             [page]="cursors().length + 1"
             [pageSize]="size()"
             [resizable]="!legacyList()"
@@ -550,7 +550,7 @@ function localToday() {
             </ul>
           }
           <p>{{ t()('salesConfirmationHelp') }}</p>
-          <erp-feedback
+          <nabs-feedback
             [message]="confirmationMessage() ? t()(confirmationMessage()!) : ''"
           />
           <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -560,7 +560,7 @@ function localToday() {
               (click)="confirm()"
               [disabled]="confirmationPending()"
             >
-              <erp-action-icon action="confirm" />
+              <nabs-action-icon action="confirm" />
               {{ t()('salesConfirm') }}
             </button>
             <button
@@ -570,14 +570,14 @@ function localToday() {
               (click)="cancelReview()"
               [disabled]="confirmationPending()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('salesCancelReview') }}
             </button>
           </div>
         </section>
       }
       @if (confirmedOrder(); as order) {
-        <erp-feedback
+        <nabs-feedback
           [message]="
             orderReference(order) + ' — ' + t()('salesConfirmationSaved')
           "
@@ -1181,7 +1181,7 @@ export class SalesOrders {
     if (button.matches(':focus-visible'))
       button
         .closest('tr')
-        ?.querySelector('erp-status-label')
+        ?.querySelector('nabs-status-label')
         ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 

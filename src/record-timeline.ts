@@ -166,7 +166,7 @@ interface Day {
  * problems stand out by icon, colour and a spoken word. Knows no area.
  */
 @Component({
-  selector: 'erp-timeline',
+  selector: 'nabs-timeline',
   imports: [
     HlmBadge,
     HlmTraceImports,
@@ -205,7 +205,7 @@ interface Day {
                 [attr.title]="sourceLabel(item.source)"
               >
                 @if (item.kind && item.severity === 'info') {
-                  <erp-record-icon [kind]="item.kind" />
+                  <nabs-record-icon [kind]="item.kind" />
                 } @else {
                   <ng-container *ngComponentOutlet="icon(item)" />
                 }
@@ -239,9 +239,9 @@ interface Day {
                   }
                   <span class="sr-only"> · {{ sourceLabel(item.source) }}</span>
                   @if (item.status; as state) {
-                    <erp-status-label class="ms-2" [tone]="state.tone">{{
+                    <nabs-status-label class="ms-2" [tone]="state.tone">{{
                       state.label
-                    }}</erp-status-label>
+                    }}</nabs-status-label>
                   }
                 </p>
                 @if (item.context.length || item.refs.length) {
@@ -442,7 +442,7 @@ export class RecordTimeline {
  * hover card). Links stay out: the card itself opens the file.
  */
 @Component({
-  selector: 'erp-timeline-peek',
+  selector: 'nabs-timeline-peek',
   imports: [RecordTimeline],
   template: `
     <p class="mt-0 mb-2 text-sm font-semibold">{{ t()('recordLatest') }}</p>
@@ -458,7 +458,7 @@ export class RecordTimeline {
         {{ t()('recordLatestUnavailable') }}
       </p>
     } @else {
-      <erp-timeline class="peek" [items]="state" />
+      <nabs-timeline class="peek" [items]="state" />
     }
   `,
   styles: `

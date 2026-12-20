@@ -80,14 +80,14 @@ const stateText: Record<TaskState, Message> = {
 /**
  * Vertical bar = the detail process within one page: the work steps of this
  * record (e.g. create, issue, customer decision, order draft) with icons,
- * state and the current step's commands. The horizontal erp-process-strip is
+ * state and the current step's commands. The horizontal nabs-process-strip is
  * the coarse business flow around the record. Both are generic: pages pass
  * steps and the current position. Pages with one work step show no bar.
  * Content projected into the navigator is the current step's open panel
  * (e.g. a confirmation form). On a phone it collapses to "Step 2 of 4: …".
  */
 @Component({
-  selector: 'erp-task-navigator',
+  selector: 'nabs-task-navigator',
   imports: [
     ActionIcon,
     ProcessMarker,
@@ -132,7 +132,7 @@ const stateText: Record<TaskState, Message> = {
                 />
               } @else {
                 @let shown = unfolded().has(row.id);
-                <erp-process-marker
+                <nabs-process-marker
                   [icon]="row.tasks[0].phaseIcon ?? row.tasks[0].icon"
                   state="done"
                 />
@@ -188,7 +188,7 @@ const stateText: Record<TaskState, Message> = {
     <ng-template #step let-task>
       @let here = task.id === current();
       @let state = stateOf(task);
-      <erp-process-marker [icon]="task.icon" [state]="state" [here]="here" />
+      <nabs-process-marker [icon]="task.icon" [state]="state" [here]="here" />
       <div class="flex min-h-[1.6rem] min-w-0 flex-col justify-center text-sm">
         <span [class.font-semibold]="here">
           @if (state !== 'unavailable' && (task.route || task.fragment)) {
@@ -252,7 +252,7 @@ const stateText: Record<TaskState, Message> = {
               [disabled]="action.disabled"
               (click)="act.emit(action.id)"
             >
-              <erp-action-icon [action]="action.symbol" />{{ action.label }}
+              <nabs-action-icon [action]="action.symbol" />{{ action.label }}
             </button>
           }
         </div>

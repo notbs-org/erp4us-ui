@@ -90,9 +90,9 @@ type Loaded =
     StatusLabel,
   ],
   template: `
-    <erp-page-heading [title]="t()('salesQuotationList')" />
+    <nabs-page-heading [title]="t()('salesQuotationList')" />
     @if (!canRead()) {
-      <erp-feedback
+      <nabs-feedback
         [message]="
           t()(
             api.freshCredential() ? 'quotationReadRequired' : 'quotationSignIn'
@@ -102,7 +102,7 @@ type Loaded =
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
       @if (drafting() && canWrite()) {
-        <erp-quotation-offer-form
+        <nabs-quotation-offer-form
           class="mb-(--section-gap)"
           headingId="quotation-new"
           [title]="t()('quotationNew')"
@@ -114,9 +114,9 @@ type Loaded =
           (cancelled)="closeDraft()"
         />
       }
-      <erp-mail-new class="mb-(--section-gap) block" step="quotations" />
+      <nabs-mail-new class="mb-(--section-gap) block" step="quotations" />
       <section
-        erpListPanel
+        nabsListPanel
         headingId="sales-quotation-results"
         [showTitle]="drafting()"
         [title]="t()('salesQuotations')"
@@ -142,7 +142,7 @@ type Loaded =
           </div>
         </ng-template>
         <div class="flex flex-wrap items-center gap-2">
-          <erp-filter-bar
+          <nabs-filter-bar
             [facets]="facets()"
             (chosen)="chooseStatus($event.value)"
             [chipsOnly]="true"
@@ -158,28 +158,28 @@ type Loaded =
               type="button"
               (click)="openDraft()"
             >
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('quotationNew') }}
             </button>
           }
         </div>
         @switch (loaded().kind) {
           @case ('loading') {
-            <erp-feedback [message]="t()('busy')" />
+            <nabs-feedback [message]="t()('busy')" />
           }
           @case ('denied') {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="t()('quotationReadRequired')"
             />
           }
           @case ('unavailable') {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="t()('quotationsUnavailable')"
             />
             <button hlmBtn variant="outline" type="button" (click)="reload()">
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('quotationListRetry') }}
             </button>
           }
@@ -187,7 +187,7 @@ type Loaded =
         @if (rows(); as items) {
           @if (items.length) {
             @let shown = items.slice(offset(), offset() + size());
-            <erp-record-list
+            <nabs-record-list
               listId="sales-quotations"
               [caption]="t()('salesQuotations')"
               [hideCaption]="true"
@@ -196,7 +196,7 @@ type Loaded =
               [pageOnly]="!!nextCursor() || pageCount() > 1"
               [key]="quotationKey"
             >
-              <ng-template [erpCellOf]="items" erpCell="valid" let-item>
+              <ng-template [nabsCellOf]="items" nabsCell="valid" let-item>
                 @if (item.issuance) {
                   <time [attr.datetime]="item.issuance.validUntil">{{
                     validity(item.issuance.validUntil)
@@ -205,15 +205,15 @@ type Loaded =
                   {{ t()('quotationValidityOnIssue') }}
                 }
               </ng-template>
-              <ng-template [erpCellOf]="items" erpCell="status" let-item>
+              <ng-template [nabsCellOf]="items" nabsCell="status" let-item>
                 @let state = quotationStatus(item.status);
-                <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
+                <nabs-status-label [tone]="state.tone" [icon]="state.icon">{{
                   t()(state.label)
-                }}</erp-status-label>
+                }}</nabs-status-label>
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
           } @else {
-            <erp-feedback
+            <nabs-feedback
               [message]="
                 t()(filtered() ? 'quotationNoMatches' : 'quotationsEmpty')
               "
@@ -222,7 +222,7 @@ type Loaded =
         }
         @if (rows(); as items) {
           @if (nextCursor() || items.length > 10 || page() > 1) {
-            <erp-page-stepper
+            <nabs-page-stepper
               [page]="page()"
               [pageSize]="size()"
               (pageSizeChange)="size.set($event)"
@@ -667,7 +667,7 @@ export class SalesQuotations {
 }
 
 @Component({
-  selector: 'erp-sales-quotation-guide',
+  selector: 'nabs-sales-quotation-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
@@ -676,7 +676,7 @@ export class SalesQuotations {
     <p>{{ t()('quotationPriceByOwner') }}</p>
     <p>{{ t()('quotationGuideSearch') }}</p>
     <p>{{ t()('quotationSearchLoaded') }}</p>
-    <erp-master-data-glossary [entries]="['sku', 'revision']" />
+    <nabs-master-data-glossary [entries]="['sku', 'revision']" />
   `,
 })
 export class SalesQuotationGuide {

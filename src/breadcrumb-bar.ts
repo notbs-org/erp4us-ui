@@ -62,7 +62,7 @@ export class PageCrumbs {
  * record's label, else the page title, closes the trail unlinked.
  */
 @Component({
-  selector: 'erp-breadcrumb-bar',
+  selector: 'nabs-breadcrumb-bar',
   imports: [RouterLink],
   host: { '[hidden]': '!here()' },
   template: `

@@ -19,11 +19,11 @@ import {
 } from './warehouse-api';
 
 @Component({
-  selector: 'erp-partial-warehouse-picker',
+  selector: 'nabs-partial-warehouse-picker',
   imports: [ActionIcon, HlmButtonImports, Feedback],
   template: `
     @if (page.isLoading()) {
-      <erp-feedback [message]="t()('busy')" />
+      <nabs-feedback [message]="t()('busy')" />
     } @else if (page.value(); as result) {
       @if (result.kind === 'ok') {
         <label>
@@ -50,7 +50,7 @@ import {
                 [disabled]="disabled()"
                 (click)="move(null)"
               >
-                <erp-action-icon action="back" />
+                <nabs-action-icon action="back" />
                 {{ t()('warehousePrevious') }}
               </button>
             }
@@ -62,7 +62,7 @@ import {
                 [disabled]="disabled()"
                 (click)="move(next)"
               >
-                <erp-action-icon action="next" />
+                <nabs-action-icon action="next" />
                 {{ t()('warehouseNext') }}
               </button>
             }
@@ -72,7 +72,7 @@ import {
           <p>{{ t()('admissionEmpty') }}</p>
         }
       } @else {
-        <erp-feedback
+        <nabs-feedback
           [message]="
             t()(
               result.kind === 'denied' ? 'stockDenied' : 'warehouseReadFailed'
@@ -80,7 +80,7 @@ import {
           "
         />
         <button hlmBtn variant="outline" type="button" (click)="page.reload()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('partialRefresh') }}
         </button>
       }

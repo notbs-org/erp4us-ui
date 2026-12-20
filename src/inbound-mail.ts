@@ -102,19 +102,19 @@ function attachmentText(
     StatusLabel,
   ],
   template: `
-    <erp-page-heading [title]="t()('inboundMail')" />
+    <nabs-page-heading [title]="t()('inboundMail')" />
     @if (!canRead()) {
-      <erp-feedback
+      <nabs-feedback
         [message]="t()(api.freshCredential() ? 'inboxDenied' : 'siSignIn')"
       />
     } @else {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="inbound-mail-results"
         [showTitle]="false"
         [title]="t()('inboundMail')"
       >
-        <erp-filter-bar
+        <nabs-filter-bar
           [chipsOnly]="true"
           [facets]="facets()"
           [active]="activeFilters()"
@@ -124,26 +124,26 @@ function attachmentText(
         />
         @let state = loaded();
         @if (state.kind === 'loading') {
-          <erp-feedback [message]="t()('busy')" />
+          <nabs-feedback [message]="t()('busy')" />
         } @else if (state.kind === 'denied') {
-          <erp-feedback tone="error" [message]="t()('inboxDenied')" />
+          <nabs-feedback tone="error" [message]="t()('inboxDenied')" />
         } @else if (state.kind === 'failed') {
-          <erp-feedback tone="error" [message]="t()('inboxUnavailable')" />
+          <nabs-feedback tone="error" [message]="t()('inboxUnavailable')" />
           <button hlmBtn variant="outline" type="button" (click)="reload()">
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('inboxRetry') }}
           </button>
         } @else if (state.kind === 'ok') {
           @let items = state.items;
           @if (items.length) {
-            <erp-record-list
+            <nabs-record-list
               [caption]="t()('inboundMail')"
               [hideCaption]="true"
               [columns]="columns()"
               [rows]="items"
               key="id"
             >
-              <ng-template [erpCellOf]="items" erpCell="attachments" let-mail>
+              <ng-template [nabsCellOf]="items" nabsCell="attachments" let-mail>
                 @if (mail.attachments.length) {
                   <ul class="m-0 grid list-none gap-0.5 p-0">
                     @for (file of mail.attachments; track $index) {
@@ -153,7 +153,7 @@ function attachmentText(
                           file.status === 'skipped'
                         "
                       >
-                        <erp-action-icon
+                        <nabs-action-icon
                           class="mt-0.5"
                           [action]="
                             file.status === 'skipped'
@@ -173,12 +173,12 @@ function attachmentText(
                   }}</span>
                 }
               </ng-template>
-              <ng-template [erpCellOf]="items" erpCell="work" let-mail>
+              <ng-template [nabsCellOf]="items" nabsCell="work" let-mail>
                 @if (mail.work; as work) {
                   <span class="grid justify-items-start gap-0.5">
-                    <erp-status-label [tone]="workTone[work.state]">{{
+                    <nabs-status-label [tone]="workTone[work.state]">{{
                       t()(workLabel[work.state])
-                    }}</erp-status-label>
+                    }}</nabs-status-label>
                     @if (work.state === 'deleted' && mail.trash; as trash) {
                       <span class="text-xs text-muted-foreground">{{
                         t()(trashLabel[trash.state])
@@ -195,12 +195,12 @@ function attachmentText(
                   </span>
                 }
               </ng-template>
-              <ng-template [erpCellOf]="items" erpCell="status" let-mail>
+              <ng-template [nabsCellOf]="items" nabsCell="status" let-mail>
                 @if (mail.state === 'skipped') {
                   <span class="grid justify-items-start gap-0.5">
-                    <erp-status-label tone="warning">{{
+                    <nabs-status-label tone="warning">{{
                       t()('mailSkipped')
-                    }}</erp-status-label>
+                    }}</nabs-status-label>
                     @if (mail.reason) {
                       <span class="text-sm text-muted-foreground">{{
                         sentence(mail.reason)
@@ -208,12 +208,14 @@ function attachmentText(
                     }
                   </span>
                 } @else {
-                  <erp-status-label>{{ t()('mailReceived') }}</erp-status-label>
+                  <nabs-status-label>{{
+                    t()('mailReceived')
+                  }}</nabs-status-label>
                 }
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
           } @else {
-            <erp-feedback [message]="t()('inboxEmpty')" />
+            <nabs-feedback [message]="t()('inboxEmpty')" />
           }
           @if (state.more && view() === 'all') {
             <button
@@ -224,7 +226,7 @@ function attachmentText(
               [disabled]="moreBusy()"
               (click)="more(items)"
             >
-              <erp-action-icon action="history" />
+              <nabs-action-icon action="history" />
               {{ t()('inboxMore') }}
             </button>
           }
@@ -454,13 +456,13 @@ type Row = MailAttachment & { index: number };
     StatusLabel,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="mail()?.subject ?? t()('inboundMail')"
       [subtitle]="mail()?.from"
       [crumbs]="crumbs()"
     />
     @if (message(); as notice) {
-      <erp-feedback
+      <nabs-feedback
         [tone]="notice === 'busy' ? 'neutral' : 'error'"
         [message]="t()(notice)"
       />
@@ -475,7 +477,7 @@ type Row = MailAttachment & { index: number };
             {{ t()('inboxMessage') }}
           </h2>
           @if (current.state === 'skipped') {
-            <erp-feedback
+            <nabs-feedback
               tone="error"
               [message]="
                 t()('inboxMailSkipped').replace(
@@ -518,7 +520,7 @@ type Row = MailAttachment & { index: number };
             {{ t()('inboxAttachments') }}
           </h2>
           @let rows = attachmentRows();
-          <erp-record-list
+          <nabs-record-list
             [caption]="t()('inboxAttachments')"
             [hideCaption]="true"
             [columns]="columns()"
@@ -527,25 +529,25 @@ type Row = MailAttachment & { index: number };
             [emptyText]="t()('inboxNoAttachments')"
             key="index"
           >
-            <ng-template [erpCellOf]="rows" erpCell="status" let-row>
+            <ng-template [nabsCellOf]="rows" nabsCell="status" let-row>
               @if (row.status === 'skipped') {
                 <span class="grid justify-items-start gap-0.5">
-                  <erp-status-label tone="warning">{{
+                  <nabs-status-label tone="warning">{{
                     t()('mailSkipped')
-                  }}</erp-status-label>
+                  }}</nabs-status-label>
                   <span class="text-sm text-muted-foreground">{{
                     sentence(row.reason ?? '')
                   }}</span>
                 </span>
               } @else {
-                <erp-status-label tone="success">{{
+                <nabs-status-label tone="success">{{
                   t()('inboxAttachmentKept')
-                }}</erp-status-label>
+                }}</nabs-status-label>
               }
             </ng-template>
             <ng-template
-              [erpCellOf]="rows"
-              erpCell="actions"
+              [nabsCellOf]="rows"
+              nabsCell="actions"
               [hiddenLabel]="true"
               let-row
             >
@@ -561,7 +563,7 @@ type Row = MailAttachment & { index: number };
                       [disabled]="busy()"
                       (click)="check(current, row)"
                     >
-                      <erp-action-icon action="invoice" />
+                      <nabs-action-icon action="invoice" />
                       {{ t()('inboxCheckInvoice') }}
                     </button>
                   }
@@ -573,14 +575,14 @@ type Row = MailAttachment & { index: number };
                     [disabled]="busy()"
                     (click)="download(current, row)"
                   >
-                    <erp-action-icon action="download" />
+                    <nabs-action-icon action="download" />
                     {{ t()('inboxDownload') }}
                   </button>
                 </span>
               }
             </ng-template>
-          </erp-record-list>
-          <erp-receive-notice [notice]="notice()" />
+          </nabs-record-list>
+          <nabs-receive-notice [notice]="notice()" />
         </section>
       </div>
     }
@@ -759,7 +761,7 @@ export class InboundMailDetail {
 }
 
 @Component({
-  selector: 'erp-inbound-mail-guide',
+  selector: 'nabs-inbound-mail-guide',
   template: `
     <p>{{ t()('inboxGuideIntro') }}</p>
     <p>{{ t()('inboxGuideSkipped') }}</p>

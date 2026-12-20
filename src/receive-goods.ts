@@ -45,7 +45,7 @@ type Row = ReceiptLine & {
  * it; Inventory checks it and splits it onto the waiting sales orders.
  */
 @Component({
-  selector: 'erp-receive-goods',
+  selector: 'nabs-receive-goods',
   imports: [
     ActionIcon,
     Feedback,
@@ -60,7 +60,7 @@ type Row = ReceiptLine & {
     @if (allowed() && rows().length) {
       @if (!open()) {
         <button hlmBtn type="button" (click)="open.set(true)">
-          <erp-action-icon action="receive" />{{ t()('goodsReceiptBook') }}
+          <nabs-action-icon action="receive" />{{ t()('goodsReceiptBook') }}
         </button>
       } @else {
         <form
@@ -145,7 +145,7 @@ type Row = ReceiptLine & {
           </table>
           <div class="flex flex-wrap gap-2">
             <button hlmBtn type="submit" [disabled]="busy()">
-              <erp-action-icon action="receive" />{{
+              <nabs-action-icon action="receive" />{{
                 t()('goodsReceiptBookSave')
               }}
             </button>
@@ -156,13 +156,13 @@ type Row = ReceiptLine & {
               [disabled]="busy()"
               (click)="open.set(false)"
             >
-              <erp-action-icon action="cancel" />{{ t()('cancel') }}
+              <nabs-action-icon action="cancel" />{{ t()('cancel') }}
             </button>
           </div>
         </form>
       }
       @if (message(); as notice) {
-        <erp-feedback tone="error" [message]="refusal() ?? t()(notice)" />
+        <nabs-feedback tone="error" [message]="refusal() ?? t()(notice)" />
       }
     }
   `,

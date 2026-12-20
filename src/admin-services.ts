@@ -170,7 +170,7 @@ export function serviceViews(
 }
 
 @Component({
-  selector: 'erp-admin-services',
+  selector: 'nabs-admin-services',
   imports: [
     ActionIcon,
     FilterBar,
@@ -220,14 +220,14 @@ export function serviceViews(
   ],
   template: `
     <section
-      erpListPanel
+      nabsListPanel
       headingId="admin-services-title"
       [title]="t()('adminServices')"
     >
       <div class="observed">
         <span role="status">{{ observedLabel() }}</span>
         <button type="button" class="tertiary" (click)="refresh()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('svcRefresh') }}
         </button>
       </div>
@@ -248,7 +248,7 @@ export function serviceViews(
           </select>
         </div>
       </ng-template>
-      <erp-filter-bar
+      <nabs-filter-bar
         [chipsOnly]="true"
         [active]="chips()"
         [facets]="facets()"
@@ -257,7 +257,7 @@ export function serviceViews(
         (removed)="remove($event)"
       />
       @if (notice(); as message) {
-        <erp-feedback [message]="t()(message)" />
+        <nabs-feedback [message]="t()(message)" />
       }
       @if (hostAgentMissing()) {
         <p class="agent" role="status">
@@ -268,7 +268,7 @@ export function serviceViews(
         </p>
       }
       @if (rows().length) {
-        <erp-record-list
+        <nabs-record-list
           listId="admin.services"
           [caption]="t()('adminServices')"
           [hideCaption]="true"
@@ -276,9 +276,9 @@ export function serviceViews(
           key="id"
         >
           <ng-template
-            [erpCellOf]="rows()"
+            [nabsCellOf]="rows()"
             [sortValue]="(row) => row.name"
-            erpCell="svcName"
+            nabsCell="svcName"
             [label]="t()('svcName')"
             let-row
             ><a [routerLink]="[servicesRoute, row.id]">{{
@@ -286,9 +286,9 @@ export function serviceViews(
             }}</a></ng-template
           >
           <ng-template
-            [erpCellOf]="rows()"
+            [nabsCellOf]="rows()"
             [sortValue]="(row) => row.version"
-            erpCell="svcVersion"
+            nabsCell="svcVersion"
             [label]="t()('svcVersion')"
             let-row
             ><span [class.unknown]="!row.version">
@@ -302,19 +302,19 @@ export function serviceViews(
             </span></ng-template
           >
           <ng-template
-            [erpCellOf]="rows()"
+            [nabsCellOf]="rows()"
             [sortValue]="
               (row) => (row.release ? +row.release.updateAvailable : null)
             "
-            erpCell="svcUpdate"
+            nabsCell="svcUpdate"
             [label]="t()('svcUpdate')"
             let-row
             ><span [class.unknown]="!row.release">
               @if (row.release; as release) {
                 @if (release.updateAvailable) {
-                  <erp-status-label tone="warning">{{
+                  <nabs-status-label tone="warning">{{
                     t()('svcUpdateAvailable')
-                  }}</erp-status-label>
+                  }}</nabs-status-label>
                 } @else {
                   {{ t()('svcUpToDate') }}
                 }
@@ -326,18 +326,18 @@ export function serviceViews(
             </span></ng-template
           >
           <ng-template
-            [erpCellOf]="rows()"
+            [nabsCellOf]="rows()"
             [sortValue]="(row) => t()(row.health.label)"
-            erpCell="svcHealth"
+            nabsCell="svcHealth"
             [label]="t()('svcHealth')"
             let-row
-            ><erp-status-label [tone]="row.health.tone">{{
+            ><nabs-status-label [tone]="row.health.tone">{{
               t()(row.health.label)
-            }}</erp-status-label></ng-template
+            }}</nabs-status-label></ng-template
           >
           <ng-template
-            [erpCellOf]="rows()"
-            erpCell="svcActions"
+            [nabsCellOf]="rows()"
+            nabsCell="svcActions"
             [label]="t()('svcActions')"
             let-row
             hiddenLabel
@@ -351,16 +351,16 @@ export function serviceViews(
                   class="tertiary"
                   (click)="viewLogs.emit(source)"
                 >
-                  <erp-action-icon action="history" />
+                  <nabs-action-icon action="history" />
                   {{ t()('svcLogs') }}
                 </button>
               }
             </div></ng-template
           >
-        </erp-record-list>
+        </nabs-record-list>
       }
     </section>
-    <erp-runtime-v2 />
+    <nabs-runtime-v2 />
   `,
 })
 export class AdminServices {
@@ -617,19 +617,19 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
     `,
   ],
   template: `
-    <erp-page-heading [title]="service()?.name ?? id()" [crumbs]="crumbs">
+    <nabs-page-heading [title]="service()?.name ?? id()" [crumbs]="crumbs">
       @if (service()?.logs) {
         <a class="button" [routerLink]="systemRoute" fragment="logs"
-          ><erp-action-icon action="history" />{{ t()('svcLogs') }}</a
+          ><nabs-action-icon action="history" />{{ t()('svcLogs') }}</a
         >
       }
-    </erp-page-heading>
+    </nabs-page-heading>
     @if (notice(); as message) {
-      <erp-feedback [message]="t()(message)" />
+      <nabs-feedback [message]="t()(message)" />
     }
-    <erp-record-layout>
+    <nabs-record-layout>
       @if (canOperate()) {
-        <erp-task-navigator
+        <nabs-task-navigator
           aside
           id="service-steps"
           [label]="t()('svcSteps')"
@@ -644,9 +644,9 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
           <dt>{{ t()('svcHealth') }}</dt>
           <dd>
             @if (service(); as row) {
-              <erp-status-label [tone]="row.health.tone">{{
+              <nabs-status-label [tone]="row.health.tone">{{
                 t()(row.health.label)
-              }}</erp-status-label>
+              }}</nabs-status-label>
             } @else {
               <span class="muted">{{ t()('svcUnknown') }}</span>
             }
@@ -718,7 +718,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                   </p>
                   <div class="actions">
                     <button hlmBtn type="button" (click)="confirm()">
-                      <erp-action-icon action="confirm" />
+                      <nabs-action-icon action="confirm" />
                       {{ t()('svcConfirm') }}
                     </button>
                     <button
@@ -727,7 +727,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                       type="button"
                       (click)="cancel()"
                     >
-                      <erp-action-icon action="cancel" />
+                      <nabs-action-icon action="cancel" />
                       {{ t()('svcCancel') }}
                     </button>
                   </div>
@@ -741,7 +741,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
               }
               @default {
                 @if (outcome(); as result) {
-                  <erp-feedback
+                  <nabs-feedback
                     [tone]="outcomeTone(result)"
                     [message]="t()(outcomeText[result])"
                   />
@@ -749,7 +749,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                 <div class="actions">
                   @if (canUpdate() && release()?.updateAvailable) {
                     <button hlmBtn type="button" (click)="check('update')">
-                      <erp-action-icon action="upload" />
+                      <nabs-action-icon action="upload" />
                       {{ t()('svcActionUpdate') }}
                     </button>
                   }
@@ -760,7 +760,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                       type="button"
                       (click)="check('rollback')"
                     >
-                      <erp-action-icon action="undo" />
+                      <nabs-action-icon action="undo" />
                       {{ t()('svcActionRollback') }}
                     </button>
                   }
@@ -771,7 +771,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                       type="button"
                       (click)="check('restart')"
                     >
-                      <erp-action-icon action="retry" />
+                      <nabs-action-icon action="retry" />
                       {{ t()('svcActionRestart') }}
                     </button>
                   }
@@ -785,16 +785,16 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
         <section class="card" aria-labelledby="svc-history">
           <h2 id="svc-history">{{ t()('svcHistory') }}</h2>
           @if (entries.length) {
-            <erp-record-list
+            <nabs-record-list
               listId="admin.history"
               [caption]="t()('svcHistory')"
               [hideCaption]="true"
               [rows]="entries"
             >
               <ng-template
-                [erpCellOf]="entries"
+                [nabsCellOf]="entries"
                 [sortValue]="(entry) => entry.iso"
-                erpCell="svcHistoryWhen"
+                nabsCell="svcHistoryWhen"
                 [label]="t()('svcHistoryWhen')"
                 let-entry
                 ><time [attr.datetime]="entry.iso">{{
@@ -802,36 +802,36 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
                 }}</time></ng-template
               >
               <ng-template
-                [erpCellOf]="entries"
+                [nabsCellOf]="entries"
                 [sortValue]="(entry) => entry.what"
-                erpCell="svcHistoryWhat"
+                nabsCell="svcHistoryWhat"
                 [label]="t()('svcHistoryWhat')"
                 let-entry
                 >{{ entry.what }}</ng-template
               >
               <ng-template
-                [erpCellOf]="entries"
+                [nabsCellOf]="entries"
                 [sortValue]="(entry) => entry.by"
-                erpCell="svcHistoryBy"
+                nabsCell="svcHistoryBy"
                 [label]="t()('svcHistoryBy')"
                 let-entry
                 >{{ entry.by }}</ng-template
               >
               <ng-template
-                [erpCellOf]="entries"
+                [nabsCellOf]="entries"
                 [sortValue]="(entry) => entry.result"
-                erpCell="svcHistoryResult"
+                nabsCell="svcHistoryResult"
                 [label]="t()('svcHistoryResult')"
                 let-entry
                 >{{ entry.result }}</ng-template
               >
-            </erp-record-list>
+            </nabs-record-list>
           } @else {
             <p class="muted">{{ t()('svcHistoryEmpty') }}</p>
           }
         </section>
       }
-    </erp-record-layout>
+    </nabs-record-layout>
   `,
 })
 export class AdminServiceDetail {

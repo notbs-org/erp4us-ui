@@ -64,7 +64,7 @@ class IssuanceCommands {
 }
 
 @Component({
-  selector: 'erp-purchase-issuance',
+  selector: 'nabs-purchase-issuance',
   imports: [
     ActionIcon,
     HlmButtonImports,
@@ -80,7 +80,7 @@ class IssuanceCommands {
       {{ t()(batch() ? 'purchaseIssued' : 'purchaseIssuance') }}
     </h3>
     <p>{{ t()('purchaseLocalOnly') }}</p>
-    <erp-feedback [message]="message() ? t()(message()!) : ''" />
+    <nabs-feedback [message]="message() ? t()(message()!) : ''" />
 
     @if (batch(); as issued) {
       <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -89,7 +89,7 @@ class IssuanceCommands {
           variant="outline"
           [routerLink]="[issuedRoute, issued.plan_id, issued.batch_id]"
           [queryParams]="issuedScope()"
-          ><erp-action-icon action="open" />
+          ><nabs-action-icon action="open" />
           {{ t()('purchaseOpenIssued') }}
         </a>
         <a
@@ -97,11 +97,11 @@ class IssuanceCommands {
           variant="outline"
           [routerLink]="confirmationRoute"
           [queryParams]="{ plan: issued.plan_id }"
-          ><erp-action-icon action="open" />
+          ><nabs-action-icon action="open" />
           {{ t()('supplierConfirmationEntry') }}
         </a>
       </div>
-      <erp-purchase-batch-evidence
+      <nabs-purchase-batch-evidence
         [batch]="issued"
         [confirmationLinks]="true"
       />
@@ -122,7 +122,7 @@ class IssuanceCommands {
             <p>{{ t()('purchaseConfirmHelp') }}</p>
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <button hlmBtn type="button" (click)="confirm()">
-                <erp-action-icon action="confirm" />
+                <nabs-action-icon action="confirm" />
                 {{ t()(isRetry() ? 'purchaseRetry' : 'purchaseConfirm') }}
               </button>
               <button
@@ -131,7 +131,7 @@ class IssuanceCommands {
                 type="button"
                 (click)="reviewing.set(false)"
               >
-                <erp-action-icon action="cancel" />
+                <nabs-action-icon action="cancel" />
                 {{ t()('purchaseCancelReview') }}
               </button>
             </div>
@@ -143,7 +143,7 @@ class IssuanceCommands {
             type="button"
             (click)="reviewing.set(true)"
           >
-            <erp-action-icon action="review" />
+            <nabs-action-icon action="review" />
             {{ t()(isRetry() ? 'purchaseReviewRetry' : 'purchaseReview') }}
           </button>
         }
@@ -155,7 +155,7 @@ class IssuanceCommands {
         (click)="refresh()"
         [disabled]="busy() || !api.freshCredential()"
       >
-        <erp-action-icon action="review" />
+        <nabs-action-icon action="review" />
         {{ t()('purchaseCheckBatch') }}
       </button>
     }

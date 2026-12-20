@@ -88,14 +88,14 @@ interface Row {
 }
 
 @Component({
-  selector: 'erp-runtime-v2',
+  selector: 'nabs-runtime-v2',
   imports: [ListPanel, RecordList, RecordCell],
   // Shown only to accounts that may read it and while the installation
   // reports it; a refusal or an absent report leaves no placeholder.
   template: `
     @if (allowed() && !hidden()) {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="runtime-v2-title"
         aria-labelledby="runtime-v2-title"
         [title]="t()('runtimeV2')"
@@ -115,67 +115,67 @@ interface Row {
           }
         </p>
         @if (rows().length) {
-          <erp-record-list
+          <nabs-record-list
             listId="admin.runtime"
             [caption]="t()('runtimeV2Caption')"
             [rows]="rows()"
             key="key"
           >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.service"
-              erpCell="runtimeV2Service"
+              nabsCell="runtimeV2Service"
               [label]="t()('runtimeV2Service')"
               let-row
               ><span class="technical">{{ row.service }}</span></ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.replica"
-              erpCell="runtimeV2Replica"
+              nabsCell="runtimeV2Replica"
               [label]="t()('runtimeV2Replica')"
               let-row
               >{{ row.replica ?? '' }}</ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => t()(row.state)"
-              erpCell="runtimeV2State"
+              nabsCell="runtimeV2State"
               [label]="t()('runtimeV2State')"
               let-row
               >{{ t()(row.state) }}</ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.metrics?.uptimeMs"
-              erpCell="runtimeV2Uptime"
+              nabsCell="runtimeV2Uptime"
               [label]="t()('runtimeV2Uptime')"
               let-row
               numeric
               >{{ row.uptime }}</ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.metrics?.restarts?.value"
-              erpCell="runtimeV2Restarts"
+              nabsCell="runtimeV2Restarts"
               [label]="t()('runtimeV2Restarts')"
               let-row
               numeric
               >{{ row.restarts }}</ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.metrics?.cpuPercent?.value"
-              erpCell="runtimeV2Cpu"
+              nabsCell="runtimeV2Cpu"
               [label]="t()('runtimeV2Cpu')"
               let-row
               numeric
               >{{ row.cpu }}</ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.image"
-              erpCell="runtimeV2Image"
+              nabsCell="runtimeV2Image"
               [label]="t()('runtimeV2Image')"
               let-row
               ><span class="technical" [attr.title]="row.digest">
@@ -183,15 +183,15 @@ interface Row {
               </span></ng-template
             >
             <ng-template
-              [erpCellOf]="rows()"
+              [nabsCellOf]="rows()"
               [sortValue]="(row) => row.metrics?.memoryBytes?.value"
-              erpCell="runtimeV2Memory"
+              nabsCell="runtimeV2Memory"
               [label]="t()('runtimeV2Memory')"
               let-row
               numeric
               >{{ row.memory }}</ng-template
             >
-          </erp-record-list>
+          </nabs-record-list>
         }
         @if (versions(); as release) {
           <h3>{{ t()('runtimeV2Versions') }}</h3>

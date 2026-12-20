@@ -60,7 +60,7 @@ export type DeliveryNoteMail = {
 // (core#728/#734/#822). The person reviews the prefilled mail in a dialog
 // and sends it explicitly; Documents sends from the company mailbox.
 @Component({
-  selector: 'erp-record-mail',
+  selector: 'nabs-record-mail',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -85,7 +85,7 @@ export type DeliveryNoteMail = {
           [disabled]="busy()"
           (click)="openPdf()"
         >
-          <erp-action-icon action="file" />
+          <nabs-action-icon action="file" />
           {{ t()('mailOpenPdf') }}
         </button>
       }
@@ -98,7 +98,7 @@ export type DeliveryNoteMail = {
           [disabled]="busy()"
           (click)="prepare()"
         >
-          <erp-action-icon action="mail" />
+          <nabs-action-icon action="mail" />
           {{ sendLabel() }}
         </button>
       }
@@ -140,7 +140,7 @@ export type DeliveryNoteMail = {
                     [disabled]="busy()"
                     (click)="previewPdf()"
                   >
-                    <erp-action-icon action="file" />
+                    <nabs-action-icon action="file" />
                     {{ t()('mailPreviewPdf') }}
                   </button>
                 }
@@ -200,7 +200,7 @@ export type DeliveryNoteMail = {
                 maxlength="20000"
               ></textarea>
             </div>
-            <erp-feedback [tone]="tone()" [message]="dialogMessage()" />
+            <nabs-feedback [tone]="tone()" [message]="dialogMessage()" />
           </form>
         }
         <hlm-dialog-footer>
@@ -211,7 +211,7 @@ export type DeliveryNoteMail = {
             [disabled]="busy()"
             (click)="ctx.close()"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
           <button
@@ -221,14 +221,14 @@ export type DeliveryNoteMail = {
             [attr.aria-describedby]="id('help')"
             [disabled]="busy()"
           >
-            <erp-action-icon action="send" />
+            <nabs-action-icon action="send" />
             {{ t()('mailSendConfirm') }}
           </button>
         </hlm-dialog-footer>
       </hlm-dialog-content>
     </hlm-dialog>
     @if (!draft()) {
-      <erp-feedback [tone]="tone()" [message]="message()" />
+      <nabs-feedback [tone]="tone()" [message]="message()" />
     }
     @if (history().length) {
       <p class="m-0 text-sm text-muted-foreground">

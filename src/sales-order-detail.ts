@@ -142,7 +142,7 @@ type ReadResult =
     RecordList,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="orderReference() || t()('salesOrderDetail')"
       [crumbs]="crumbs()"
       [subtitle]="order()?.customer.name ?? partialOrder()?.customer.name"
@@ -159,27 +159,27 @@ type ReadResult =
           {{ t()('salesOrderFileOpen') }}
         </a>
       }
-    </erp-page-heading>
-    <erp-process-strip
+    </nabs-page-heading>
+    <nabs-process-strip
       [label]="t()('salesNavigation')"
       [stages]="stages()"
       current="order"
     />
     @if (message(); as status) {
-      <erp-feedback [message]="t()(status)" />
+      <nabs-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
         <p>{{ label }}</p>
       }
       @if (status === 'salesOrderUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retryRead()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('salesRetryOrder') }}
         </button>
       }
     }
     @if (order(); as saved) {
-      <erp-record-layout>
-        <erp-task-navigator
+      <nabs-record-layout>
+        <nabs-task-navigator
           aside
           id="sales-order-tasks"
           [label]="t()('recordTasks')"
@@ -189,7 +189,7 @@ type ReadResult =
         />
         <!-- Why an order of own assembly is at risk, e.g. a late part. -->
         @if (saved.status === 'confirmed' && assemblyLines().length) {
-          <erp-order-risk
+          <nabs-order-risk
             [orderId]="saved.id"
             [revision]="saved.revision"
             (found)="stageItem.set($event)"
@@ -201,11 +201,11 @@ type ReadResult =
                 aria-controls="sales-order-delivery-date"
                 (click)="openProposal()"
               >
-                <erp-action-icon action="deliveryDate" />
+                <nabs-action-icon action="deliveryDate" />
                 {{ t()('deliveryPropose') }}
               </button>
             }
-          </erp-order-risk>
+          </nabs-order-risk>
         }
         <section
           id="sales-order-facts"
@@ -217,7 +217,7 @@ type ReadResult =
             id="sales-order-status"
           >
             {{ t()('salesOrderStatus') }}:
-            <erp-status-label
+            <nabs-status-label
               [tone]="
                 saved.status === 'confirmed'
                   ? 'success'
@@ -228,7 +228,7 @@ type ReadResult =
               [icon]="salesStatus('salesOrder', saved.status).icon"
             >
               {{ t()(salesStatus('salesOrder', saved.status).label) }}
-            </erp-status-label>
+            </nabs-status-label>
           </h2>
           <dl
             class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
@@ -320,7 +320,7 @@ type ReadResult =
               aria-haspopup="dialog"
               (click)="assembly()?.create()"
             >
-              <erp-action-icon action="assemble" />
+              <nabs-action-icon action="assemble" />
               {{ t()('assemblyCreate') }}
             </button>
           </ng-template>
@@ -334,7 +334,7 @@ type ReadResult =
               aria-controls="sales-order-invoicing"
               (click)="invoicing()?.show()"
             >
-              <erp-action-icon action="invoice" />
+              <nabs-action-icon action="invoice" />
               {{ t()('invoiceCreate') }}
             </button>
           </ng-template>
@@ -348,7 +348,7 @@ type ReadResult =
                 [routerLink]="target.route"
                 [queryParams]="target.queryParams"
               >
-                <erp-action-icon
+                <nabs-action-icon
                   [action]="allocationLink() ? 'reserve' : 'reservation'"
                 />
                 {{
@@ -364,7 +364,7 @@ type ReadResult =
                 type="button"
                 (click)="focusLines()"
               >
-                <erp-action-icon action="reservation" />
+                <nabs-action-icon action="reservation" />
                 {{ t()('reservationLink') }}
               </button>
             }
@@ -378,7 +378,7 @@ type ReadResult =
               [attr.aria-expanded]="deliveryOpen()"
               (click)="deliveryOpen.set(!deliveryOpen())"
             >
-              <erp-action-icon action="deliveryDate" />
+              <nabs-action-icon action="deliveryDate" />
               {{ t()('deliveryPropose') }}
             </button>
           </ng-template>
@@ -395,7 +395,7 @@ type ReadResult =
                 [disabled]="editor.busy()"
                 (click)="editor.open('change')"
               >
-                <erp-action-icon action="edit" />
+                <nabs-action-icon action="edit" />
                 {{ t()('salesOrderChange') }}
               </button>
             }
@@ -408,7 +408,7 @@ type ReadResult =
               (click)="openPdf(saved.id)"
               [disabled]="pdfBusy()"
             >
-              <erp-action-icon action="file" />
+              <nabs-action-icon action="file" />
               {{ t()('salesOrderOpenPdf') }}
             </button>
           </ng-template>
@@ -421,11 +421,11 @@ type ReadResult =
               [disabled]="mailer?.busy()"
               (click)="mailer?.prepare()"
             >
-              <erp-action-icon action="mail" />
+              <nabs-action-icon action="mail" />
               {{ t()('mailSendCustomer') }}
             </button>
           </ng-template>
-          <erp-action-group class="mt-3 empty:hidden">
+          <nabs-action-group class="mt-3 empty:hidden">
             <ng-container [ngTemplateOutlet]="primary" />
             @if (secondaries.length) {
               <ng-template #secondary>
@@ -449,18 +449,21 @@ type ReadResult =
                     [disabled]="editor.busy()"
                     (click)="editor.open('cancel')"
                   >
-                    <erp-action-icon action="stop" />
+                    <nabs-action-icon action="stop" />
                     {{ t()('salesOrderCancel') }}
                   </button>
                 }
               </ng-template>
             }
-          </erp-action-group>
+          </nabs-action-group>
           @if (actionOrder(); as editable) {
-            <erp-sales-order-actions [order]="editable" (saved)="retryRead()" />
+            <nabs-sales-order-actions
+              [order]="editable"
+              (saved)="retryRead()"
+            />
           }
           @if (saved.status !== 'draft') {
-            <erp-feedback
+            <nabs-feedback
               [tone]="pdfMessage() === 'busy' ? 'neutral' : 'error'"
               [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
             />
@@ -472,7 +475,7 @@ type ReadResult =
           ) {
             <!-- The order confirmation goes to the customer's contact; the
                  mails about the order show in the Mail section below. -->
-            <erp-record-mail
+            <nabs-record-mail
               [record]="{ kind: 'sales-order', id: saved.id }"
               [number]="saved.orderNumber"
               [partnerId]="saved.customer.id"
@@ -490,10 +493,10 @@ type ReadResult =
               audience="customer"
             />
           }
-          <erp-order-remainder [order]="saved" (saved)="retryRead()" />
+          <nabs-order-remainder [order]="saved" (saved)="retryRead()" />
           @if (propose) {
             @if (deliveryOpen()) {
-              <erp-delivery-date-proposal
+              <nabs-delivery-date-proposal
                 id="sales-order-delivery-date"
                 [question]="{
                   kind: 'order',
@@ -506,7 +509,7 @@ type ReadResult =
               />
             }
             @if (dateMessage(); as notice) {
-              <erp-feedback
+              <nabs-feedback
                 [tone]="
                   notice === 'busy' || notice === 'deliverySaved'
                     ? 'neutral'
@@ -516,9 +519,9 @@ type ReadResult =
               />
               <!-- A new date is news for the customer: the mail is the next step. -->
               @if (notice === 'deliverySaved' && mailer?.canSend()) {
-                <erp-action-group class="mt-3">
+                <nabs-action-group class="mt-3">
                   <ng-container [ngTemplateOutlet]="mail" />
-                </erp-action-group>
+                </nabs-action-group>
               }
             }
           }
@@ -594,7 +597,7 @@ type ReadResult =
             >
               {{ t()('salesOrderLines') }}
             </h2>
-            <erp-record-list
+            <nabs-record-list
               listId="sales-orders.lines"
               [caption]="t()('salesOrderLines')"
               [hideCaption]="true"
@@ -602,7 +605,11 @@ type ReadResult =
               [rows]="saved.lines"
               [key]="lineKey()"
             >
-              <ng-template [erpCellOf]="saved.lines" erpCell="product" let-line>
+              <ng-template
+                [nabsCellOf]="saved.lines"
+                nabsCell="product"
+                let-line
+              >
                 @if (line.name) {
                   {{ line.name }}
                 }
@@ -610,7 +617,7 @@ type ReadResult =
                   salesArticle(line)
                 }}</span>
               </ng-template>
-              <ng-template [erpCellOf]="saved.lines" erpCell="price" let-line>
+              <ng-template [nabsCellOf]="saved.lines" nabsCell="price" let-line>
                 {{
                   format().unitPrice(
                     line.unit_price,
@@ -619,15 +626,15 @@ type ReadResult =
                     saved.currency
                   )
                 }}
-                <erp-price-break-note
+                <nabs-price-break-note
                   [from]="line.price_break_from"
                   [unit]="line.unit"
                   [manual]="line.manual_price"
                 />
               </ng-template>
               <ng-template
-                [erpCellOf]="saved.lines"
-                erpCell="assembly"
+                [nabsCellOf]="saved.lines"
+                nabsCell="assembly"
                 let-line
               >
                 @if (assemblyOf(line.id); as built) {
@@ -637,11 +644,11 @@ type ReadResult =
                   />
                 }
               </ng-template>
-              <ng-template [erpCellOf]="saved.lines" erpCell="links" let-line>
+              <ng-template [nabsCellOf]="saved.lines" nabsCell="links" let-line>
                 @if (line.id && line.unit === 'EA' && lineLinks(); as links) {
                   @if (links.reservation) {
                     <a
-                      erpRowAction="reservation"
+                      nabsRowAction="reservation"
                       [label]="t()('reservationLink')"
                       [routerLink]="[
                         salesOrdersRoute,
@@ -654,7 +661,7 @@ type ReadResult =
                   }
                 }
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
           </section>
         }
         <ng-template #assemblyCell let-built>
@@ -673,7 +680,7 @@ type ReadResult =
           }
         </ng-template>
         @if (saved.status === 'confirmed' && assemblyInfo(); as assemblyState) {
-          <erp-order-assembly
+          <nabs-order-assembly
             id="sales-order-assembly"
             [info]="assemblyState"
             [orderId]="saved.id"
@@ -688,7 +695,7 @@ type ReadResult =
           hasGoods() &&
           (saved.fulfillment || canReadShipping())
         ) {
-          <erp-order-shipping
+          <nabs-order-shipping
             id="sales-order-shipping"
             [order]="saved"
             [history]="shipmentHistory()"
@@ -699,29 +706,29 @@ type ReadResult =
           />
         }
         @if (invoiceable()) {
-          <erp-order-invoicing id="sales-order-invoicing" [order]="saved" />
+          <nabs-order-invoicing id="sales-order-invoicing" [order]="saved" />
         }
         @if (services().length) {
-          <erp-order-services
+          <nabs-order-services
             id="sales-order-services"
             [order]="saved"
             (changed)="serviceDone($event)"
           />
         }
         @if (saved.status === 'confirmed' && canReadPurchasing()) {
-          <erp-order-purchasing [orderId]="saved.id" />
+          <nabs-order-purchasing [orderId]="saved.id" />
         }
         @if (
           saved.status === 'confirmed' && canReadSupply() && saved.line?.id;
           as lineId
         ) {
-          <erp-order-supply
+          <nabs-order-supply
             [orderId]="saved.id"
             [lineId]="lineId"
             [delivery]="lineDelivery(saved, lineId)"
           />
         }
-        <erp-mail-conversation
+        <nabs-mail-conversation
           id="sales-order-mail"
           sectionId="sales-order-mail"
           [reference]="{ kind: 'sales-order', id: saved.id }"
@@ -733,20 +740,20 @@ type ReadResult =
           [partnerId]="saved.customer.id"
         />
         @if (canReadDocuments()) {
-          <erp-business-documents
+          <nabs-business-documents
             id="sales-order-documents"
             kind="sales-order"
             [entityId]="saved.id"
             [scope]="documentScope()"
           />
         }
-      </erp-record-layout>
+      </nabs-record-layout>
     }
     @if (partialOrder(); as saved) {
       @if (saved.status === 'confirmed') {
-        <erp-partial-fulfillment [order]="saved" />
+        <nabs-partial-fulfillment [order]="saved" />
       } @else {
-        <erp-section [title]="t()('partialDelivery')">
+        <nabs-section [title]="t()('partialDelivery')">
           <p>{{ t()('partialDraft') }}</p>
           <ul>
             @for (line of saved.lines; track line.id) {
@@ -758,7 +765,7 @@ type ReadResult =
               </li>
             }
           </ul>
-        </erp-section>
+        </nabs-section>
       }
     }
   `,
@@ -1746,13 +1753,13 @@ export class SalesOrderDetail {
 }
 
 @Component({
-  selector: 'erp-sales-order-guide',
+  selector: 'nabs-sales-order-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('salesOrderDetailIntro') }}</p>
     <p>{{ t()('salesOrderGuideStatus') }}</p>
-    <erp-master-data-glossary [entries]="['sku', 'revision', 'stockUnit']" />
+    <nabs-master-data-glossary [entries]="['sku', 'revision', 'stockUnit']" />
   `,
 })
 export class SalesOrderGuide {

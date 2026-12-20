@@ -67,7 +67,7 @@ export const ShownAdministrationArea = new InjectionToken<{
 }>('ShownAdministrationArea');
 
 @Component({
-  selector: 'erp-administration-directory',
+  selector: 'nabs-administration-directory',
   imports: [
     Feedback,
     ListPanel,
@@ -78,7 +78,7 @@ export const ShownAdministrationArea = new InjectionToken<{
   ],
   template: `
     <section
-      erpListPanel
+      nabsListPanel
       [headingId]="kind() + '-directory-title'"
       [attr.aria-labelledby]="kind() + '-directory-title'"
       [title]="
@@ -99,7 +99,7 @@ export const ShownAdministrationArea = new InjectionToken<{
         }
         @if (rows(); as result) {
           @if (result.kind === 'users' && result.page.items.length) {
-            <erp-record-list
+            <nabs-record-list
               listId="admin.directory-users"
               [pageOnly]="!!result.page.next_after || cursors().length > 0"
               [caption]="t()('adminUserDirectory')"
@@ -108,9 +108,9 @@ export const ShownAdministrationArea = new InjectionToken<{
               key="actor_id"
             >
               <ng-template
-                [erpCellOf]="result.page.items"
+                [nabsCellOf]="result.page.items"
                 [sortValue]="(user) => user.display_name"
-                erpCell="adminAccountName"
+                nabsCell="adminAccountName"
                 [label]="t()('adminAccountName')"
                 let-user
               >
@@ -124,24 +124,24 @@ export const ShownAdministrationArea = new InjectionToken<{
                 }}</small></ng-template
               >
               <ng-template
-                [erpCellOf]="result.page.items"
+                [nabsCellOf]="result.page.items"
                 [sortValue]="(user) => t()(statusLabels[user.account_status])"
-                erpCell="adminAccountStatus"
+                nabsCell="adminAccountStatus"
                 [label]="t()('adminAccountStatus')"
                 let-user
-                ><erp-status-label
+                ><nabs-status-label
                   [tone]="
                     user.account_status === 'enabled' ? 'success' : 'neutral'
                   "
                   >{{
                     t()(statusLabels[user.account_status])
-                  }}</erp-status-label
+                  }}</nabs-status-label
                 ></ng-template
               >
               <ng-template
-                [erpCellOf]="result.page.items"
+                [nabsCellOf]="result.page.items"
                 [sortValue]="(user) => user.permissions.length"
-                erpCell="adminScopePermissions"
+                nabsCell="adminScopePermissions"
                 [label]="t()('adminScopePermissions')"
                 let-user
                 ><details>
@@ -162,11 +162,11 @@ export const ShownAdministrationArea = new InjectionToken<{
                   </ul>
                 </details></ng-template
               >
-            </erp-record-list>
+            </nabs-record-list>
           } @else if (
             result.kind === 'organizations' && result.page.items.length
           ) {
-            <erp-record-list
+            <nabs-record-list
               listId="admin.directory-organizations"
               [pageOnly]="!!result.page.next_after || cursors().length > 0"
               [caption]="t()('adminOrganizationDirectory')"
@@ -175,27 +175,27 @@ export const ShownAdministrationArea = new InjectionToken<{
               key="organization_id"
             >
               <ng-template
-                [erpCellOf]="result.page.items"
+                [nabsCellOf]="result.page.items"
                 [sortValue]="(organization) => organizationLabel(organization)"
-                erpCell="adminOrganization"
+                nabsCell="adminOrganization"
                 [label]="t()('adminOrganization')"
                 let-organization
                 ><bdi>{{ organizationLabel(organization) }}</bdi></ng-template
               >
               <ng-template
-                [erpCellOf]="result.page.items"
+                [nabsCellOf]="result.page.items"
                 [sortValue]="(organization) => +isSelected(organization)"
-                erpCell="adminScopeState"
+                nabsCell="adminScopeState"
                 [label]="t()('adminScopeState')"
                 let-organization
               >
                 @if (isSelected(organization)) {
-                  <erp-status-label tone="success">{{
+                  <nabs-status-label tone="success">{{
                     t()('adminScopeCurrent')
-                  }}</erp-status-label>
+                  }}</nabs-status-label>
                 }
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
           } @else {
             <p>
               {{
@@ -208,7 +208,7 @@ export const ShownAdministrationArea = new InjectionToken<{
             </p>
           }
           @if (result.page.next_after || cursors().length) {
-            <erp-page-stepper
+            <nabs-page-stepper
               [page]="cursors().length + 1"
               [pageSize]="20"
               [resizable]="false"
@@ -223,7 +223,7 @@ export const ShownAdministrationArea = new InjectionToken<{
             />
           }
         }
-        <erp-feedback
+        <nabs-feedback
           [tone]="notice() && notice() !== 'busy' ? 'error' : 'neutral'"
           [message]="notice() ? t()(notice()!) : ''"
         />

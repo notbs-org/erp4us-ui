@@ -5,10 +5,10 @@ import { Component } from '@angular/core';
  * is wide, stacked under the record header when it is narrow (a container
  * query, so an open help panel or sidebar counts). The steps scroll with
  * the work; only the horizontal process bar stays in view.
- * Usage: `<erp-record-layout><erp-task-navigator aside … /> …work…</erp-record-layout>`.
+ * Usage: `<nabs-record-layout><nabs-task-navigator aside … /> …work…</nabs-record-layout>`.
  */
 @Component({
-  selector: 'erp-record-layout',
+  selector: 'nabs-record-layout',
   template: `
     <div class="frame">
       <div class="aside"><ng-content select="[aside]" /></div>
@@ -54,7 +54,7 @@ export class RecordLayout {}
  * work area is wide, one when it is narrow.
  */
 @Component({
-  selector: 'erp-fact-grid',
+  selector: 'nabs-fact-grid',
   template: `<div class="grid"><ng-content /></div>`,
   styles: `
     :host {

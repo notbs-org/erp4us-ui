@@ -1,4 +1,4 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="
     t()(
       exact
@@ -26,17 +26,17 @@
 >
   @if (exact && catalog === 'attributes') {
     <a class="button" [routerLink]="attributesRoute"
-      ><erp-action-icon action="open" />
+      ><nabs-action-icon action="open" />
       {{ t()('attributeDefinitions') }}
     </a>
   } @else if (exact || catalog === 'attributes') {
     <a class="button" [routerLink]="classesRoute"
-      ><erp-action-icon action="open" />
+      ><nabs-action-icon action="open" />
       {{ t()('articleClasses') }}
     </a>
   } @else if (!accessError()) {
     <a class="button" [routerLink]="attributesRoute"
-      ><erp-action-icon action="open" />
+      ><nabs-action-icon action="open" />
       {{ t()('attributeDefinitions') }}
     </a>
   }
@@ -45,7 +45,7 @@
       class="button"
       [routerLink]="createAttributeRoute"
       [queryParams]="scopeQuery()"
-      ><erp-action-icon action="create" />
+      ><nabs-action-icon action="create" />
       {{ t()('attributeCreate') }}
     </a>
   }
@@ -55,7 +55,7 @@
         class="button"
         [routerLink]="createClassRoute"
         [queryParams]="scopeQuery()"
-        ><erp-action-icon action="create" />
+        ><nabs-action-icon action="create" />
         {{ t()('classCompose') }}
       </a>
     } @else if (published() && reference(); as source) {
@@ -70,16 +70,16 @@
             'new',
           ]"
           [queryParams]="scopeQuery()"
-          ><erp-action-icon action="next" />
+          ><nabs-action-icon action="next" />
           {{ t()('classComposeNext') }}
         </a>
       }
     }
   }
-</erp-page-heading>
+</nabs-page-heading>
 
 @if (accessError(); as error) {
-  <erp-feedback [message]="t()(error)" />
+  <nabs-feedback [message]="t()(error)" />
   @if (error === 'recordScopeSelect' && linkedScopeLabel(); as label) {
     <p>{{ label }}</p>
   }
@@ -117,7 +117,7 @@
     @if (exact && canonicalDetail()) {
       <p>{{ t()('classificationCanonicalView') }}</p>
     } @else if (!exact) {
-      <erp-feedback
+      <nabs-feedback
         tone="error"
         [message]="invalidName() ? t()('classificationInvalidName') : ''"
       />
@@ -127,12 +127,12 @@
         </p>
       }
     }
-    <erp-feedback [message]="t()(feedback())" />
+    <nabs-feedback [message]="t()(feedback())" />
 
     @if (published(); as item) {
       @if (canSearchArticles()) {
         @if (reference(); as exactRevision) {
-          <erp-classified-article-catalog
+          <nabs-classified-article-catalog
             [reference]="exactRevision"
             [slots]="item.slots"
             [className]="item.name"
@@ -145,7 +145,7 @@
     }
 
     @if (candidates().length) {
-      <erp-record-list
+      <nabs-record-list
         listId="classification.candidates"
         [pageOnly]="!!page()?.next || selection().previous.length > 0"
         [caption]="scopeLabel()"
@@ -154,9 +154,9 @@
         key="id"
       >
         <ng-template
-          [erpCellOf]="candidates()"
+          [nabsCellOf]="candidates()"
           [sortValue]="(item) => item.label"
-          erpCell="name"
+          nabsCell="name"
           [label]="t()('name')"
           let-item
           ><a
@@ -176,19 +176,19 @@
           </a></ng-template
         >
         <ng-template
-          [erpCellOf]="candidates()"
+          [nabsCellOf]="candidates()"
           [sortValue]="(item) => item.revision"
-          erpCell="revision"
+          nabsCell="revision"
           [label]="t()('revision')"
           let-item
           numeric
           >{{ item.revision }}</ng-template
         >
-      </erp-record-list>
+      </nabs-record-list>
     }
 
     @if (attributes().length) {
-      <erp-record-list
+      <nabs-record-list
         listId="classification.attributes"
         [caption]="scopeLabel()"
         [hideCaption]="true"
@@ -196,14 +196,14 @@
         key="id"
       >
         <ng-template
-          [erpCellOf]="attributes()"
+          [nabsCellOf]="attributes()"
           [sortValue]="
             (slot) =>
               slot.definition.kind === 'ready'
                 ? slot.definition.value.name
                 : null
           "
-          erpCell="name"
+          nabsCell="name"
           [label]="t()('name')"
           let-slot
         >
@@ -217,9 +217,9 @@
         >
         @if (exact && catalog === 'classes') {
           <ng-template
-            [erpCellOf]="attributes()"
+            [nabsCellOf]="attributes()"
             [sortValue]="(slot) => (slot.required ? 1 : 0)"
-            erpCell="classificationRequirement"
+            nabsCell="classificationRequirement"
             [label]="t()('classificationRequirement')"
             let-slot
             >{{
@@ -232,14 +232,14 @@
           >
         }
         <ng-template
-          [erpCellOf]="attributes()"
+          [nabsCellOf]="attributes()"
           [sortValue]="
             (slot) =>
               slot.definition.kind === 'ready'
                 ? slot.definition.value.constraint.type
                 : null
           "
-          erpCell="classificationType"
+          nabsCell="classificationType"
           [label]="t()('classificationType')"
           let-slot
         >
@@ -303,12 +303,12 @@
             }}
           }
         </ng-template>
-      </erp-record-list>
+      </nabs-record-list>
     }
 
     <div class="actions">
       @if (!exact && !appliedTerm()) {
-        <erp-page-stepper
+        <nabs-page-stepper
           [page]="selection().previous.length + 1"
           [pageSize]="pageSize()"
           [complete]="!!page()?.items?.length"
@@ -321,18 +321,18 @@
       }
       @if (canRetry()) {
         <button type="button" (click)="retry()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('classificationRetry') }}
         </button>
       }
       @if (canReadCanonical()) {
         <a class="button" [routerLink]="[]" [queryParams]="canonicalQuery()"
-          ><erp-action-icon action="open" />
+          ><nabs-action-icon action="open" />
           {{ t()('classificationReadCanonical') }}
         </a>
       } @else if (canonicalDetail()) {
         <a class="button" [routerLink]="[]" [queryParams]="scopeQuery()"
-          ><erp-action-icon action="open" />
+          ><nabs-action-icon action="open" />
           {{ t()('classificationReadLocalized') }}
         </a>
       }

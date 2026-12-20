@@ -42,7 +42,7 @@ type WriteNotice =
   Exclude<ModelPolicyWriteResult['kind'], 'observed'> | 'saved' | 'saving';
 
 @Component({
-  selector: 'erp-workspace-model-policy',
+  selector: 'nabs-workspace-model-policy',
   imports: [
     RequiredFields,
     ActionIcon,

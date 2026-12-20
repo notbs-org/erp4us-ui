@@ -31,7 +31,7 @@ export function heartbeatStatus(state: HeartbeatState) {
 }
 
 @Component({
-  selector: 'erp-administration-messaging',
+  selector: 'nabs-administration-messaging',
   imports: [Feedback, StatusLabel, RecordList, RecordCell],
   template: `
     <section class="card" aria-labelledby="messaging-title">
@@ -39,7 +39,7 @@ export function heartbeatStatus(state: HeartbeatState) {
       @if (!health.allowed()) {
         <p>{{ t()('shellHealthRestricted') }}</p>
       } @else {
-        <erp-feedback [message]="notice()" />
+        <nabs-feedback [message]="notice()" />
         @if (observed(); as time) {
           <p>
             {{ t()('healthObservedAt') }}:
@@ -62,7 +62,7 @@ export function heartbeatStatus(state: HeartbeatState) {
             }
           </dl>
           <h3 id="consumers-title">{{ t()('adminConsumers') }}</h3>
-          <erp-record-list
+          <nabs-record-list
             listId="admin.consumers"
             [caption]="t()('adminConsumers')"
             [hideCaption]="true"
@@ -70,18 +70,18 @@ export function heartbeatStatus(state: HeartbeatState) {
             key="durable"
           >
             <ng-template
-              [erpCellOf]="consumers()"
+              [nabsCellOf]="consumers()"
               [sortValue]="(row) => t()(row.label)"
-              erpCell="adminConsumer"
+              nabsCell="adminConsumer"
               [label]="t()('adminConsumer')"
               let-row
               >{{ t()(row.label) }}
               <span class="technical">{{ row.durable }}</span></ng-template
             >
             <ng-template
-              [erpCellOf]="consumers()"
+              [nabsCellOf]="consumers()"
               [sortValue]="(row) => row.counters?.pending"
-              erpCell="jetstreamPending"
+              nabsCell="jetstreamPending"
               [label]="t()('jetstreamPending')"
               let-row
               numeric
@@ -93,9 +93,9 @@ export function heartbeatStatus(state: HeartbeatState) {
               }
             </ng-template>
             <ng-template
-              [erpCellOf]="consumers()"
+              [nabsCellOf]="consumers()"
               [sortValue]="(row) => row.counters?.ack_pending"
-              erpCell="jetstreamAckPending"
+              nabsCell="jetstreamAckPending"
               [label]="t()('jetstreamAckPending')"
               let-row
               numeric
@@ -107,9 +107,9 @@ export function heartbeatStatus(state: HeartbeatState) {
               }
             </ng-template>
             <ng-template
-              [erpCellOf]="consumers()"
+              [nabsCellOf]="consumers()"
               [sortValue]="(row) => row.counters?.redelivered"
-              erpCell="jetstreamRedelivered"
+              nabsCell="jetstreamRedelivered"
               [label]="t()('jetstreamRedelivered')"
               let-row
               numeric
@@ -120,16 +120,16 @@ export function heartbeatStatus(state: HeartbeatState) {
                 {{ t()('jetstreamNotObserved') }}
               }
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
           <h3 id="relay-heartbeat" tabindex="-1">
             {{ t()('relayHeartbeat') }}
           </h3>
           @let heartbeat = latest.article_relay_heartbeat;
           @let status = heartbeatStatus(heartbeat?.state ?? 'unavailable');
           <p>
-            <erp-status-label [tone]="status.tone">{{
+            <nabs-status-label [tone]="status.tone">{{
               t()(status.label)
-            }}</erp-status-label>
+            }}</nabs-status-label>
           </p>
           @if (heartbeat && heartbeat.interval_seconds !== null) {
             <dl class="entity-details">

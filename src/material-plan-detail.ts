@@ -34,15 +34,15 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
     RouterLink,
   ],
   template: `
-    <erp-page-heading [title]="t()('materialPlanDetail')" />
+    <nabs-page-heading [title]="t()('materialPlanDetail')" />
     @if (message(); as status) {
-      <erp-feedback [message]="t()(status)" />
+      <nabs-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
         <p>{{ label }}</p>
       }
       @if (status === 'materialPlanUnavailable') {
         <button type="button" (click)="retryRead()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('materialPlanRetry') }}
         </button>
       }
@@ -53,7 +53,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
           {{ saved.sku }} · {{ saved.product_revision }}
         </h2>
         <p>{{ t()('materialPlanDetailIntro') }}</p>
-        <erp-material-plan-quantities [plan]="saved" />
+        <nabs-material-plan-quantities [plan]="saved" />
         <dl>
           <dt>{{ t()('shortagesPlanId') }}</dt>
           <dd>{{ saved.id }}</dd>
@@ -78,7 +78,7 @@ type ReadResult = Awaited<ReturnType<typeof readSavedMaterialPlan>>;
               saved.line_id,
             ]"
             [queryParams]="scopeQuery()"
-            ><erp-action-icon action="reservation" />
+            ><nabs-action-icon action="reservation" />
             {{ t()('reservationLink') }}
           </a>
         }
@@ -206,14 +206,14 @@ export class MaterialPlanDetail {
 }
 
 @Component({
-  selector: 'erp-material-plan-guide',
+  selector: 'nabs-material-plan-guide',
   imports: [MasterDataGlossary],
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('materialPlanGuideQuantities') }}</p>
     <p>{{ t()('materialPlanGuideStock') }}</p>
     <p>{{ t()('materialPlanGuideActions') }}</p>
-    <erp-master-data-glossary [entries]="['sku', 'revision', 'stockUnit']" />
+    <nabs-master-data-glossary [entries]="['sku', 'revision', 'stockUnit']" />
   `,
 })
 export class MaterialPlanGuide {

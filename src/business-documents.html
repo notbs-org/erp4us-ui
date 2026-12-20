@@ -1,17 +1,17 @@
 @let shown = view();
 @let subjectValue = subject();
-<erp-section [title]="t()(files() ? 'articleFiles' : 'articleDocuments')">
+<nabs-section [title]="t()(files() ? 'articleFiles' : 'articleDocuments')">
   <div #status tabindex="-1">
     @if (blocked(); as reason) {
-      <erp-feedback tone="error" [message]="t()(reason)" />
+      <nabs-feedback tone="error" [message]="t()(reason)" />
     } @else {
       @if (publishedNotice(); as message) {
-        <erp-feedback tone="success" [message]="t()(message)" />
+        <nabs-feedback tone="success" [message]="t()(message)" />
       }
       @if (
         !selected() && (shown.kind === 'loading' || shown.kind === 'error')
       ) {
-        <erp-feedback
+        <nabs-feedback
           [tone]="shown.kind === 'error' ? 'error' : 'neutral'"
           [message]="
             t()(shown.kind === 'error' ? shown.message : 'documentsLoading')
@@ -19,7 +19,7 @@
         />
       }
       @if (notice(); as message) {
-        <erp-feedback
+        <nabs-feedback
           [tone]="message === 'documentsDownloading' ? 'neutral' : 'error'"
           [message]="t()(message)"
         />
@@ -34,24 +34,24 @@
         [queryParams]="scopeQuery()"
         queryParamsHandling="merge"
         fragment="documents"
-        ><erp-action-icon action="back" />
+        ><nabs-action-icon action="back" />
         {{ t()('documentsBack') }}
       </a>
-      <erp-document-detail
+      <nabs-document-detail
         [documentId]="documentId"
         [subject]="subjectValue"
         (detached)="detached()"
       />
     } @else {
       @if (versionOf(); as target) {
-        <erp-document-upload
+        <nabs-document-upload
           [subject]="subjectValue"
           [target]="target"
           (closed)="closeUpload()"
           (published)="showPublished($event)"
         />
       } @else if (uploading(); as chosen) {
-        <erp-document-upload
+        <nabs-document-upload
           [subject]="subjectValue"
           [initialFiles]="chosen"
           [askKind]="files()"
@@ -59,7 +59,7 @@
           (published)="showPublished($event)"
         />
       } @else if (canUpload() && shown.kind === 'list') {
-        <erp-document-drop-zone
+        <nabs-document-drop-zone
           fieldId="record-document-files"
           (files)="openUpload($event)"
         />
@@ -70,7 +70,7 @@
             {{ t()('articleDocuments') }}
           </h3>
           @if (files()) {
-            <erp-document-file-list
+            <nabs-document-file-list
               [rows]="shown.page.items"
               [link]="link"
               [canUpload]="canUpload() && !uploading() && !versionOf()"
@@ -80,7 +80,7 @@
               (newVersion)="openVersion($event)"
             />
           } @else {
-            <erp-document-cards
+            <nabs-document-cards
               labelledBy="record-documents"
               [rows]="shown.page.items"
               (opened)="preview.open($event)"
@@ -108,7 +108,7 @@
               (click)="refresh(cursor)"
               [disabled]="!!uploading()"
             >
-              <erp-action-icon action="next" />
+              <nabs-action-icon action="next" />
               {{ t()('documentsNext') }}
             </button>
           }
@@ -120,7 +120,7 @@
             shown.kind === 'list'
           ) {
             <button type="button" class="primary" (click)="openUpload()">
-              <erp-action-icon action="create" />
+              <nabs-action-icon action="create" />
               {{ t()('documentsNew') }}
             </button>
           }
@@ -132,7 +132,7 @@
               (click)="refresh()"
               [disabled]="downloading() !== null"
             >
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('documentsRefresh') }}
             </button>
           }
@@ -140,11 +140,11 @@
       }
     }
   }
-  <erp-document-preview
+  <nabs-document-preview
     #preview
     [link]="link"
     [subject]="subjectValue"
     [canDownload]="canDownload()"
     (download)="downloadLatest($event)"
   />
-</erp-section>
+</nabs-section>

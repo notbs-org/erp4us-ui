@@ -507,7 +507,7 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
   const paths = history.getByRole('list', {
     name: 'Affected assembly paths (frozen plan)',
   });
-  const purchase = expected.locator('erp-purchase-supply');
+  const purchase = expected.locator('nabs-purchase-supply');
   const read = purchase.getByRole('button', { name: purchaseButton });
   await expect(read).toHaveCount(1);
   expect(reads).toBe(0);

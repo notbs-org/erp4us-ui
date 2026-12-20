@@ -61,7 +61,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
 // text, attachments as downloads, and how the mail was matched to the
 // record. Reply, done, priority and delete act on one received mail.
 @Component({
-  selector: 'erp-mail-conversation',
+  selector: 'nabs-mail-conversation',
   imports: [
     ActionGroup,
     ActionIcon,
@@ -88,7 +88,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
           class="m-0 flex items-center gap-2 text-base font-semibold"
           [id]="sectionId() + '-heading'"
         >
-          <erp-action-icon action="mail" />
+          <nabs-action-icon action="mail" />
           {{ t()('mwSection') }}
           @if (open() > 0) {
             <span hlmBadge variant="secondary">{{
@@ -104,7 +104,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
             <div hlmSkeleton class="h-10 w-2/3"></div>
           </div>
         } @else if (state === 'failed') {
-          <erp-feedback tone="error" [message]="t()('mwUnavailable')" />
+          <nabs-feedback tone="error" [message]="t()('mwUnavailable')" />
           <button
             hlmBtn
             variant="outline"
@@ -113,7 +113,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
             class="w-fit"
             (click)="reload()"
           >
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('mwRetry') }}
           </button>
         } @else if (!threads().length) {
@@ -121,7 +121,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
             {{ t()('mwSectionEmpty') }}
           </p>
         }
-        <erp-feedback
+        <nabs-feedback
           [tone]="notice()?.tone === 'error' ? 'error' : 'neutral'"
           [message]="noticeText()"
         />
@@ -163,9 +163,9 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                 </span>
               </span>
               @if (thread.high) {
-                <erp-status-label tone="error">{{
+                <nabs-status-label tone="error">{{
                   t()('mwPriority_high')
-                }}</erp-status-label>
+                }}</nabs-status-label>
               }
               @if (thread.fresh) {
                 <span hlmBadge>{{ t()('mwState_new') }}</span>
@@ -212,7 +212,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                         }
                         @if (!out && mail.work; as work) {
                           @if (work.priority !== 'normal') {
-                            <erp-status-label
+                            <nabs-status-label
                               [tone]="
                                 work.priority === 'high' ? 'error' : 'neutral'
                               "
@@ -221,26 +221,26 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                   '{priority}',
                                   t()(priorityLabel[work.priority])
                                 )
-                              }}</erp-status-label
+                              }}</nabs-status-label
                             >
                           }
                           @if (work.state === 'done') {
-                            <erp-status-label tone="success">{{
+                            <nabs-status-label tone="success">{{
                               t()('mwState_done')
-                            }}</erp-status-label>
+                            }}</nabs-status-label>
                           } @else if (work.state === 'new') {
                             <span hlmBadge>{{ t()('mwState_new') }}</span>
                           }
                         }
                         @if (!out && mail.senderKnown === false) {
-                          <erp-status-label tone="warning">{{
+                          <nabs-status-label tone="warning">{{
                             t()('mwSenderUnknown')
-                          }}</erp-status-label>
+                          }}</nabs-status-label>
                         }
                         @if (mail.state === 'failed') {
-                          <erp-status-label tone="error">{{
+                          <nabs-status-label tone="error">{{
                             t()('mwFailed')
-                          }}</erp-status-label>
+                          }}</nabs-status-label>
                         }
                       </div>
                       <div
@@ -286,14 +286,14 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                   [disabled]="busy()"
                                   (click)="download(mail, file, $index)"
                                 >
-                                  <erp-action-icon action="download" />
+                                  <nabs-action-icon action="download" />
                                   <bdi>{{ file.fileName }}</bdi>
                                 </button>
                               } @else {
                                 <span
                                   class="inline-flex items-center gap-1 text-xs text-muted-foreground"
                                 >
-                                  <erp-action-icon action="file" />
+                                  <nabs-action-icon action="file" />
                                   <bdi>{{ attachmentText(file) }}</bdi>
                                 </span>
                               }
@@ -303,7 +303,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                       }
                       @if (!out && (actionable(mail) || prepares.can(mail))) {
                         <div hlmMessageFooter class="pt-1">
-                          <erp-action-group>
+                          <nabs-action-group>
                             @if (canSend() && actionable(mail)) {
                               <button
                                 hlmBtn
@@ -313,7 +313,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                 [disabled]="busy()"
                                 (click)="reply.open(mail, partnerInfo())"
                               >
-                                <erp-action-icon action="reply" />
+                                <nabs-action-icon action="reply" />
                                 {{ t()('mwReply') }}
                               </button>
                             }
@@ -326,7 +326,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                 [title]="t()('mwPrepareHint')"
                                 (click)="prepares.prepare(mail)"
                               >
-                                <erp-action-icon action="prepare" />
+                                <nabs-action-icon action="prepare" />
                                 {{ t()('mwPrepare') }}
                               </button>
                             }
@@ -340,7 +340,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                   [disabled]="busy()"
                                   (click)="done(mail)"
                                 >
-                                  <erp-action-icon action="check" />
+                                  <nabs-action-icon action="check" />
                                   {{ t()('mwDone') }}
                                 </button>
                               }
@@ -352,7 +352,7 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                       [disabled]="busy()"
                                       (click)="prioritize(mail, level)"
                                     >
-                                      <erp-action-icon action="priority" />
+                                      <nabs-action-icon action="priority" />
                                       {{
                                         t()('mwSetPriority').replace(
                                           '{priority}',
@@ -368,12 +368,12 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                   [disabled]="busy()"
                                   (click)="remove.open(mail)"
                                 >
-                                  <erp-action-icon action="delete" />
+                                  <nabs-action-icon action="delete" />
                                   {{ t()('mwDelete') }}
                                 </button>
                               </ng-template>
                             }
-                          </erp-action-group>
+                          </nabs-action-group>
                         </div>
                       }
                       @for (
@@ -397,8 +397,8 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
           </div>
         }
       </section>
-      <erp-mail-reply-dialog #reply (sent)="replied($event)" />
-      <erp-mail-delete-dialog #remove (changed)="removed($event)" />
+      <nabs-mail-reply-dialog #reply (sent)="replied($event)" />
+      <nabs-mail-delete-dialog #remove (changed)="removed($event)" />
     }
   `,
 })

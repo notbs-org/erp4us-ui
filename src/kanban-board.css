@@ -21,7 +21,7 @@ section > :is(h2, h3, p, dl),
   margin: 0;
 }
 
-section > :is(a, button, erp-status-label) {
+section > :is(a, button, nabs-status-label) {
   justify-self: start;
 }
 

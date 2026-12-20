@@ -1,24 +1,24 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="t()(usageMode ? 'bomWhereUsed' : 'bomGrossStructure')"
   [description]="t()('bomDesignBasis')"
   [crumbs]="crumbs()"
 />
 @if (access.error(); as error) {
-  <erp-feedback [message]="t()(error)" />
+  <nabs-feedback [message]="t()(error)" />
   @if (error === 'bomExplorerSignIn') {
     <a routerLink="/local-access" [queryParams]="access.returnQuery()">{{
       t()('access')
     }}</a>
   }
 } @else if (subject(); as part) {
-  <erp-bom-process
+  <nabs-bom-process
     [subject]="part"
     [scope]="access.scopeQuery()"
     [current]="usageMode ? 'usage' : 'structure'"
   />
   <div class="facts">
     <section
-      erpListPanel
+      nabsListPanel
       headingId="bom-analysis-query"
       [title]="part.sku + (part.revision ? '/' + part.revision : '')"
       aria-labelledby="bom-analysis-query"
@@ -50,21 +50,21 @@
           <input id="bom-analysis-date" type="date" [formControl]="date" />
         </div>
         <button type="submit" class="primary">
-          <erp-action-icon action="search" />
+          <nabs-action-icon action="search" />
           @if (usageMode) {
           } @else {}
           {{ t()(usageMode ? 'bomReadUsage' : 'bomCalculateGross') }}
         </button>
       </form>
       @if (invalidQuantity()) {
-        <erp-feedback [message]="t()('bomPiecesRange')" />
+        <nabs-feedback [message]="t()('bomPiecesRange')" />
       }
       @if (pending()) {
-        <erp-feedback [message]="t()('busy')" />
+        <nabs-feedback [message]="t()('busy')" />
       }
       @if (failure(); as error) {
         @if (error.code === 'ambiguous_revision') {
-          <erp-feedback [message]="t()('bomAmbiguous')" />
+          <nabs-feedback [message]="t()('bomAmbiguous')" />
           <ul>
             @for (candidate of error.issues; track $index) {
               @if (candidate.revision && candidate.sku === part.sku) {
@@ -84,7 +84,7 @@
             }
           </ul>
         } @else {
-          <erp-feedback [message]="t()(error.message)" />
+          <nabs-feedback [message]="t()(error.message)" />
           @if (error.code) {
             <p>
               <code>{{ error.code }}</code>
@@ -94,7 +94,7 @@
       }
     </section>
     @if (gross(); as structure) {
-      <erp-section
+      <nabs-section
         [title]="
           t()('grossMaterials') +
           ' · ' +
@@ -109,9 +109,9 @@
             <dd>{{ material.quantity }} {{ material.unit }}</dd>
           }
         </dl>
-      </erp-section>
+      </nabs-section>
       @if (structure.assemblies.length) {
-        <erp-section [title]="t()('bomGrossAssemblies')">
+        <nabs-section [title]="t()('bomGrossAssemblies')">
           <dl class="entity-details">
             @for (
               assembly of structure.assemblies;
@@ -123,18 +123,18 @@
               <dd>{{ assembly.quantity }} {{ assembly.unit }}</dd>
             }
           </dl>
-        </erp-section>
+        </nabs-section>
       }
       <div class="structure-review">
-        <erp-section [title]="t()('structure')">
-          <erp-bom-tree
+        <nabs-section [title]="t()('structure')">
+          <nabs-bom-tree
             [nodes]="structure.tree"
             [label]="t()('structure') + ' · ' + structure.root.identifier"
             [pieces]="structure.quantity"
             [inspectable]="true"
             (selected)="inspect($event)"
           />
-        </erp-section>
+        </nabs-section>
         @if (selected()?.node; as node) {
           <aside
             #nodePanel
@@ -142,7 +142,7 @@
             (keydown.escape)="$event.stopPropagation(); dismiss()"
           >
             <section
-              erpContextPanel
+              nabsContextPanel
               headingId="bom-node-heading"
               [title]="node.name"
               [closeLabel]="t()('close')"
@@ -201,20 +201,20 @@
     }
     @if (usage(); as page) {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="bom-usage-results"
         [title]="t()('bomWhereUsed') + ' · ' + part.sku"
         aria-labelledby="bom-usage-results"
       >
         @if (!page.complete) {
-          <erp-feedback [message]="t()('bomUsageIncomplete')" />
+          <nabs-feedback [message]="t()('bomUsageIncomplete')" />
           @if (page.reason) {
             <p>
               <code>{{ page.reason }}</code>
             </p>
           }
         } @else if (!page.items.length) {
-          <erp-feedback [message]="t()('bomUsageEmpty')" />
+          <nabs-feedback [message]="t()('bomUsageEmpty')" />
         }
         @if (page.items.length) {
           <ul class="usage-path">
@@ -279,7 +279,7 @@
             [disabled]="cursors().length < 2"
             (click)="move(null)"
           >
-            <erp-action-icon action="back" />
+            <nabs-action-icon action="back" />
             {{ t()('bomPreviousPage') }}
           </button>
           <button
@@ -287,7 +287,7 @@
             [disabled]="!page.next"
             (click)="move(page.next)"
           >
-            <erp-action-icon action="next" />
+            <nabs-action-icon action="next" />
             {{ t()('nextPage') }}
           </button>
         </div>

@@ -17,7 +17,7 @@ let nextGroup = 0;
 /** Project the primary command directly. Keep each secondary command in
  * exactly one place, even when switching between phone and desktop. */
 @Component({
-  selector: 'erp-action-group',
+  selector: 'nabs-action-group',
   imports: [ActionIcon, HlmButton, NgTemplateOutlet],
   template: `
     <ng-content />
@@ -36,7 +36,7 @@ let nextGroup = 0;
         [attr.aria-label]="t()('moreActions')"
         [title]="t()('moreActions')"
       >
-        <erp-action-icon action="more" />
+        <nabs-action-icon action="more" />
       </button>
       <div
         #panel

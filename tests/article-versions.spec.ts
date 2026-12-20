@@ -210,7 +210,7 @@ test('A draft version is released with one question and lists the open orders on
 }) => {
   const releases = await serve(page, [...read, write]);
   await expect(page.getByText('NM-PLATE-12 · v1.0')).toBeVisible();
-  const versions = page.locator('erp-article-versions');
+  const versions = page.locator('nabs-article-versions');
   await expect(versions.getByRole('row', { name: /v1\.0/ })).toContainText(
     'Current',
   );
@@ -268,7 +268,7 @@ test('A draft version is released with one question and lists the open orders on
     versions.getByRole('columnheader', { name: 'Drawing' }),
   ).toBeVisible();
   await expect(reason).toHaveValue('Moved the mounting holes.');
-  const tabs = page.locator('erp-page-tabs');
+  const tabs = page.locator('nabs-page-tabs');
   await tabs.getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(reason).toBeHidden();
   await expect(columns).toHaveCount(0);
@@ -280,7 +280,7 @@ test('A draft version is released with one question and lists the open orders on
   ).toHaveValue('');
   expect(releases).toHaveLength(1);
   expect(
-    (await new AxeBuilder({ page }).include('erp-article-versions').analyze())
+    (await new AxeBuilder({ page }).include('nabs-article-versions').analyze())
       .violations,
   ).toEqual([]);
   await tabs.getByRole('link', { name: 'Overview', exact: true }).click();
@@ -338,7 +338,7 @@ test('A drawing selection stays with its version across sorting and tab changes 
     });
   });
   await serve(page, [...read, write, 'documents.document.read']);
-  const versions = page.locator('erp-article-versions');
+  const versions = page.locator('nabs-article-versions');
   const row = versions.getByRole('row', { name: /v1\.0/ });
   const draft = versions.getByRole('row', { name: /Draft/ });
   await draft.getByRole('button', { name: 'Link drawing' }).click();
@@ -352,7 +352,7 @@ test('A drawing selection stays with its version across sorting and tab changes 
   await versions.getByRole('button', { name: 'Version', exact: true }).click();
   await expect(versions.locator('tbody tr').first()).toContainText('v1.0');
   await expect(choice).toHaveValue(drawings[1].document_id);
-  const tabs = page.locator('erp-page-tabs');
+  const tabs = page.locator('nabs-page-tabs');
   const columns = page.getByRole('button', { name: 'Columns', exact: true });
   await tabs.getByRole('link', { name: 'Files', exact: true }).click();
   await expect(choice).toBeHidden();
@@ -394,7 +394,7 @@ test('Without the lifecycle grant the versions are read only', async ({
   page,
 }) => {
   await serve(page, read);
-  const versions = page.locator('erp-article-versions');
+  const versions = page.locator('nabs-article-versions');
   await expect(versions.getByRole('row', { name: /v1\.0/ })).toBeVisible();
   // Column headings can still be sorted by a reader.
   await expect(versions.locator('button:not(thead button)')).toHaveCount(0);

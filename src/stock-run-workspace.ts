@@ -41,8 +41,8 @@ type View =
   ],
   template: `
     @if (error(); as error) {
-      <erp-page-heading [title]="t()('stockRuns')" />
-      <erp-feedback [message]="t()(error)" />
+      <nabs-page-heading [title]="t()('stockRuns')" />
+      <nabs-feedback [message]="t()(error)" />
       @if (error === 'stockRunSignIn') {
         <a routerLink="/local-access" [queryParams]="returnQuery()">{{
           t()('access')
@@ -54,25 +54,25 @@ type View =
       @for (start of sessions(); track start) {
         @switch (start.view.kind) {
           @case ('record') {
-            <erp-stock-run-record [pin]="start.view.pin" />
+            <nabs-stock-run-record [pin]="start.view.pin" />
           }
           @case ('run') {
-            <erp-stock-run-detail [id]="start.view.id" />
+            <nabs-stock-run-detail [id]="start.view.id" />
           }
           @case ('home') {
-            <erp-page-heading
+            <nabs-page-heading
               [title]="t()('stockRuns')"
               [description]="t()('stockRunIntro')"
             />
             @if (canRecord()) {
-              <erp-section [title]="t()('stockRunBrowse')">
+              <nabs-section [title]="t()('stockRunBrowse')">
                 <p>{{ t()('stockRunBrowseHint') }}</p>
                 <a [routerLink]="bomRoute" [queryParams]="scopeQuery()">{{
                   t()('bomExplorer')
                 }}</a>
-              </erp-section>
+              </nabs-section>
             } @else {
-              <erp-feedback [message]="t()('stockRunReadOnly')" />
+              <nabs-feedback [message]="t()('stockRunReadOnly')" />
             }
             <details class="card">
               <summary>{{ t()('stockRunLookup') }}</summary>
@@ -90,7 +90,7 @@ type View =
                   autocomplete="off"
                 />
                 <button type="submit" [disabled]="runId.invalid">
-                  <erp-action-icon action="open" />
+                  <nabs-action-icon action="open" />
                   {{ t()('stockRunOpen') }}
                 </button>
               </form>

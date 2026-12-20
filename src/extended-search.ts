@@ -55,13 +55,13 @@ const categoryLabels = {
     RouterLink,
   ],
   template: `
-    <erp-page-heading
+    <nabs-page-heading
       [title]="t()('extendedSearch')"
       [settings]="articleView()?.columnSettings()"
       settingsLabel="catalogColumns"
     />
     @if (accessError(); as error) {
-      <erp-feedback [message]="t()(error)" />
+      <nabs-feedback [message]="t()(error)" />
       @if (error === 'recordScopeSelect' && scopeLabel(); as label) {
         <p>{{ label }}</p>
       }
@@ -89,9 +89,9 @@ const categoryLabels = {
               "
             >
               @if (category === 'all') {
-                <erp-action-icon action="search" />
+                <nabs-action-icon action="search" />
               } @else {
-                <erp-record-icon
+                <nabs-record-icon
                   [kind]="category === 'articles' ? 'article' : 'partner'"
                 />
               }
@@ -100,45 +100,45 @@ const categoryLabels = {
           }
         </nav>
         @if (options()?.category === 'all') {
-          <erp-feedback [message]="partial() ? t()('searchPartial') : ''" />
+          <nabs-feedback [message]="partial() ? t()('searchPartial') : ''" />
         }
         @if (options()?.category !== 'partners') {
           @if (canSearchArticle() && articleSelection(); as selection) {
-            <erp-article-catalog
+            <nabs-article-catalog
               [search]="selection"
               (selectionChanged)="updateArticle($event)"
             />
           } @else {
             <section
-              erpListPanel
+              nabsListPanel
               headingId="search-articles-denied"
               [title]="t()('searchArticles')"
               aria-labelledby="search-articles-denied"
             >
-              <erp-feedback [message]="t()('articleSearchDenied')" />
+              <nabs-feedback [message]="t()('articleSearchDenied')" />
             </section>
           }
         }
         @if (options()?.category !== 'articles') {
           @if (canSearchPartner() && partnerSelection(); as selection) {
-            <erp-partners
+            <nabs-partners
               [search]="selection"
               (selectionChanged)="updatePartner($event)"
             />
           } @else {
             <section
-              erpListPanel
+              nabsListPanel
               headingId="search-partners-denied"
               [title]="t()('searchPartners')"
               aria-labelledby="search-partners-denied"
             >
-              <erp-feedback [message]="t()('partnerGrantRequired')" />
+              <nabs-feedback [message]="t()('partnerGrantRequired')" />
             </section>
           }
         }
       </div>
     } @else {
-      <erp-feedback [message]="t()('searchStartInHeader')" />
+      <nabs-feedback [message]="t()('searchStartInHeader')" />
     }
   `,
   styles: `

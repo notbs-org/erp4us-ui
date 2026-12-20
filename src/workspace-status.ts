@@ -18,7 +18,7 @@ import { WorkspaceNotificationInbox } from './workspace-notification-inbox';
 import { WorkspaceNotifications } from './workspace-notifications';
 
 @Component({
-  selector: 'footer[erpWorkspaceStatus]',
+  selector: 'footer[nabsWorkspaceStatus]',
   imports: [
     ActionIcon,
     NgTemplateOutlet,
@@ -32,7 +32,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
   ],
   template: `
     <ng-template #metadata>
-      <erp-build-details />
+      <nabs-build-details />
     </ng-template>
     <div class="status-metadata desktop-status">
       <ng-container *ngTemplateOutlet="metadata" />
@@ -128,7 +128,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
         (click)="openNotifications(drawer)"
         (keydown.escape)="closeDetails(detailsToggle)"
       >
-        <erp-action-icon action="notifications" />
+        <nabs-action-icon action="notifications" />
         <span class="desktop-status">{{ t()('shellNotifications') }}</span>
         @if (compactCount(); as count) {
           <span class="mobile-status">{{ count }}</span>
@@ -147,12 +147,12 @@ import { WorkspaceNotifications } from './workspace-notifications';
           {{ t()('shellNotifications') }}
         </h2>
         <button type="button" autofocus (click)="closeNotifications(drawer)">
-          <erp-action-icon action="cancel" />
+          <nabs-action-icon action="cancel" />
           {{ t()('shellClose') }}
         </button>
       </div>
       @if (inboxOpen()) {
-        <erp-workspace-notification-inbox
+        <nabs-workspace-notification-inbox
           (evidenceOpened)="closeNotifications(drawer)"
         />
       }

@@ -131,7 +131,7 @@ interface Choice {
 // for a replaced part, which installed part came out and what went in. The
 // owner checks the revision; a stale form is reloaded, never overwritten.
 @Component({
-  selector: 'erp-delivered-unit-service',
+  selector: 'nabs-delivered-unit-service',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -147,7 +147,7 @@ interface Choice {
   template: `
     <hlm-dialog (closed)="reset()">
       <button hlmDialogTrigger hlmBtn type="button" (click)="start()">
-        <erp-action-icon action="service" />
+        <nabs-action-icon action="service" />
         {{ t()('unitServiceRecord') }}
       </button>
       <hlm-dialog-content
@@ -278,7 +278,7 @@ interface Choice {
                     [disabled]="lookup() === 'busy'"
                     (click)="lookUp()"
                   >
-                    <erp-action-icon action="search" />
+                    <nabs-action-icon action="search" />
                     {{ t()('unitServiceLookUp') }}
                   </button>
                 </div>
@@ -338,7 +338,7 @@ interface Choice {
               </div>
             </fieldset>
           }
-          <erp-feedback
+          <nabs-feedback
             [message]="notice() ? t()(notice()!) : ''"
             [tone]="noticeTone()"
           />
@@ -351,7 +351,7 @@ interface Choice {
             [disabled]="busy()"
             (click)="ctx.close()"
           >
-            <erp-action-icon action="cancel" />
+            <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
           <button
@@ -360,7 +360,7 @@ interface Choice {
             form="unit-service-form"
             [disabled]="busy()"
           >
-            <erp-action-icon action="save" />
+            <nabs-action-icon action="save" />
             {{ t()('unitServiceSave') }}
           </button>
         </hlm-dialog-footer>

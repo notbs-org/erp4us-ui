@@ -52,7 +52,7 @@ interface Access {
 const empty = { supplier_id: '', unit_price: '' };
 
 @Component({
-  selector: 'erp-procurement-terms',
+  selector: 'nabs-procurement-terms',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -68,9 +68,9 @@ const empty = { supplier_id: '', unit_price: '' };
     @let blocksEdits = quoteBlocksEdits();
     <h4 id="draft-purchase-terms">{{ t()('purchaseTerms') }}</h4>
     <p>{{ t()('purchaseTermsIntro') }}</p>
-    <erp-feedback [message]="message() ? t()(message()!) : ''" />
+    <nabs-feedback [message]="message() ? t()(message()!) : ''" />
     @if (selectedRevision(); as revision) {
-      <erp-feedback [message]="t()('plannedQuoteSaved') + ' ' + revision" />
+      <nabs-feedback [message]="t()('plannedQuoteSaved') + ' ' + revision" />
     }
     @if (stored(); as terms) {
       <p>
@@ -78,33 +78,33 @@ const empty = { supplier_id: '', unit_price: '' };
         {{ t()('purchaseTermsTotal') }}: {{ terms.currency }} {{ terms.total }}
       </p>
 
-      <erp-record-list
+      <nabs-record-list
         [caption]="t()('savedPurchaseTerms')"
         [hideCaption]="true"
         [rows]="terms.lines"
       >
         <ng-template
-          [erpCellOf]="terms.lines"
+          [nabsCellOf]="terms.lines"
           [sortValue]="(line) => line.sku"
-          erpCell="sku"
+          nabsCell="sku"
           [label]="t()('sku')"
           let-line
         >
           {{ label(line) }}
         </ng-template>
         <ng-template
-          [erpCellOf]="terms.lines"
+          [nabsCellOf]="terms.lines"
           [sortValue]="(line) => line.supplier.name"
-          erpCell="supplier"
+          nabsCell="supplier"
           [label]="t()('supplier')"
           let-line
         >
           {{ line.supplier.code }} · {{ line.supplier.name }}
         </ng-template>
         <ng-template
-          [erpCellOf]="terms.lines"
+          [nabsCellOf]="terms.lines"
           [sortValue]="(line) => +line.unit_price"
-          erpCell="purchaseTermsUnitPrice"
+          nabsCell="purchaseTermsUnitPrice"
           [label]="t()('purchaseTermsUnitPrice')"
           let-line
           numeric
@@ -112,9 +112,9 @@ const empty = { supplier_id: '', unit_price: '' };
           EUR {{ line.unit_price }}
         </ng-template>
         <ng-template
-          [erpCellOf]="terms.lines"
+          [nabsCellOf]="terms.lines"
           [sortValue]="(line) => +line.line_total"
-          erpCell="purchaseTermsLineTotal"
+          nabsCell="purchaseTermsLineTotal"
           [label]="t()('purchaseTermsLineTotal')"
           let-line
           numeric
@@ -122,9 +122,9 @@ const empty = { supplier_id: '', unit_price: '' };
           EUR {{ line.line_total }}
         </ng-template>
         <ng-template
-          [erpCellOf]="terms.lines"
+          [nabsCellOf]="terms.lines"
           [sortValue]="(line) => line.requested_delivery?.date"
-          erpCell="purchaseTermsRequestedDate"
+          nabsCell="purchaseTermsRequestedDate"
           [label]="t()('purchaseTermsRequestedDate')"
           let-line
         >
@@ -144,10 +144,10 @@ const empty = { supplier_id: '', unit_price: '' };
             {{ t()('purchaseTermsDateNotRecorded') }}
           }
         </ng-template>
-      </erp-record-list>
+      </nabs-record-list>
     }
     @if (quoteFeature()) {
-      <erp-planned-quote
+      <nabs-planned-quote
         [draft]="draft()"
         [termsRevision]="stored()?.revision ?? null"
         [suppliers]="suppliers()"
@@ -158,7 +158,7 @@ const empty = { supplier_id: '', unit_price: '' };
     }
     @if (stored(); as terms) {
       @if (!blocksApproval) {
-        <erp-budget-approval
+        <nabs-budget-approval
           [planId]="terms.plan_id"
           [proposalId]="terms.proposal_id"
           [termsRevision]="terms.revision"
@@ -179,24 +179,24 @@ const empty = { supplier_id: '', unit_price: '' };
             <p id="requested-date-hint">{{ t()('purchaseTermsDateHint') }}</p>
           }
 
-          <erp-record-list
+          <nabs-record-list
             [caption]="t()('editPurchaseTerms')"
             [hideCaption]="true"
             [rows]="draft().lines"
           >
             <ng-template
-              [erpCellOf]="draft().lines"
+              [nabsCellOf]="draft().lines"
               [sortValue]="(line) => line.sku"
-              erpCell="sku"
+              nabsCell="sku"
               [label]="t()('sku')"
               let-line
             >
               {{ label(line) }}
             </ng-template>
             <ng-template
-              [erpCellOf]="draft().lines"
+              [nabsCellOf]="draft().lines"
               [sortValue]="(line) => +line.pieces"
-              erpCell="materialToBuy"
+              nabsCell="materialToBuy"
               [label]="t()('materialToBuy')"
               let-line
               numeric
@@ -204,8 +204,8 @@ const empty = { supplier_id: '', unit_price: '' };
               {{ line.pieces }} {{ line.unit }}
             </ng-template>
             <ng-template
-              [erpCellOf]="draft().lines"
-              erpCell="supplier"
+              [nabsCellOf]="draft().lines"
+              nabsCell="supplier"
               [sortValue]="(line) => supplierName(line)"
               [label]="t()('supplier')"
               let-line
@@ -231,8 +231,8 @@ const empty = { supplier_id: '', unit_price: '' };
               </select>
             </ng-template>
             <ng-template
-              [erpCellOf]="draft().lines"
-              erpCell="purchaseTermsUnitPrice"
+              [nabsCellOf]="draft().lines"
+              nabsCell="purchaseTermsUnitPrice"
               [sortValue]="(line) => editedPrice(line)"
               [label]="t()('purchaseTermsUnitPrice')"
               let-line
@@ -254,8 +254,8 @@ const empty = { supplier_id: '', unit_price: '' };
             </ng-template>
             @if (stored()) {
               <ng-template
-                [erpCellOf]="draft().lines"
-                erpCell="purchaseTermsProposedDate"
+                [nabsCellOf]="draft().lines"
+                nabsCell="purchaseTermsProposedDate"
                 [sortValue]="(line) => dateForm.controls[key(line)]?.value"
                 [label]="t()('purchaseTermsProposedDate')"
                 let-line
@@ -274,14 +274,14 @@ const empty = { supplier_id: '', unit_price: '' };
                 }
               </ng-template>
             }
-          </erp-record-list>
+          </nabs-record-list>
           @if (next(); as cursor) {
             <button
               type="button"
               (click)="more(cursor)"
               [disabled]="loadingSuppliers()"
             >
-              <erp-action-icon action="next" />
+              <nabs-action-icon action="next" />
               {{ t()('morePurchaseSuppliers') }}
             </button>
           }
@@ -290,7 +290,7 @@ const empty = { supplier_id: '', unit_price: '' };
             (click)="save(termsForm)"
             [disabled]="!complete() || !dirty()"
           >
-            <erp-action-icon action="save" />
+            <nabs-action-icon action="save" />
             {{ t()('savePurchaseTerms') }}
           </button>
         </fieldset>
@@ -299,7 +299,7 @@ const empty = { supplier_id: '', unit_price: '' };
     @if (pending(); as save) {
       @if (!busy() && !locked()) {
         <button type="button" (click)="retry()">
-          <erp-action-icon action="save" />
+          <nabs-action-icon action="save" />
           {{
             t()(
               save.acknowledged
@@ -320,7 +320,7 @@ const empty = { supplier_id: '', unit_price: '' };
         (click)="reload.update((n) => n + 1)"
         [disabled]="busy() || blocksEdits"
       >
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('reloadPurchaseTerms') }}
       </button>
     }

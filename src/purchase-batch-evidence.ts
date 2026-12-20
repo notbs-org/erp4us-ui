@@ -8,7 +8,7 @@ import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { RecordList, RecordCell } from './record-list';
 
 @Component({
-  selector: 'erp-purchase-batch-evidence',
+  selector: 'nabs-purchase-batch-evidence',
   imports: [ActionIcon, HlmButtonImports, RouterLink, RecordList, RecordCell],
   template: `
     @let issued = batch();
@@ -39,16 +39,16 @@ import { RecordList, RecordCell } from './record-list';
         {{ t()('purchaseOrderTotal') }}: {{ issued.currency }} {{ order.total }}
       </p>
 
-      <erp-record-list
+      <nabs-record-list
         key="purchase_line_id"
         [caption]="order.supplier.code + ' · ' + order.supplier.name"
         [hideCaption]="true"
         [rows]="order.lines"
       >
         <ng-template
-          [erpCellOf]="order.lines"
+          [nabsCellOf]="order.lines"
           [sortValue]="(line) => line.sku"
-          erpCell="sku"
+          nabsCell="sku"
           [label]="t()('sku')"
           let-line
         >
@@ -75,15 +75,15 @@ import { RecordList, RecordCell } from './record-list';
                 line.sku +
                 (line.revision ? ' · ' + line.revision : '')
               "
-              ><erp-action-icon action="open" />
+              ><nabs-action-icon action="open" />
               {{ t()('supplierConfirmationLineEntry') }}
             </a>
           }
         </ng-template>
         <ng-template
-          [erpCellOf]="order.lines"
+          [nabsCellOf]="order.lines"
           [sortValue]="(line) => +line.pieces"
-          erpCell="purchaseOrderedQuantity"
+          nabsCell="purchaseOrderedQuantity"
           [label]="t()('purchaseOrderedQuantity')"
           let-line
           numeric
@@ -91,9 +91,9 @@ import { RecordList, RecordCell } from './record-list';
           {{ line.pieces }} {{ line.unit }}
         </ng-template>
         <ng-template
-          [erpCellOf]="order.lines"
+          [nabsCellOf]="order.lines"
           [sortValue]="(line) => +line.unit_price"
-          erpCell="purchaseTermsUnitPrice"
+          nabsCell="purchaseTermsUnitPrice"
           [label]="t()('purchaseTermsUnitPrice')"
           let-line
           numeric
@@ -101,16 +101,16 @@ import { RecordList, RecordCell } from './record-list';
           {{ issued.currency }} {{ line.unit_price }}
         </ng-template>
         <ng-template
-          [erpCellOf]="order.lines"
+          [nabsCellOf]="order.lines"
           [sortValue]="(line) => +line.line_total"
-          erpCell="purchaseTermsLineTotal"
+          nabsCell="purchaseTermsLineTotal"
           [label]="t()('purchaseTermsLineTotal')"
           let-line
           numeric
         >
           {{ issued.currency }} {{ line.line_total }}
         </ng-template>
-      </erp-record-list>
+      </nabs-record-list>
     }
   `,
   styles: `

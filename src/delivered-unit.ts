@@ -53,7 +53,7 @@ interface PartRow {
 // service history. "Record service" appends an entry; the delivery record
 // itself never changes.
 @Component({
-  selector: 'erp-delivered-unit',
+  selector: 'nabs-delivered-unit',
   imports: [
     ActionIcon,
     DeliveredUnitService,
@@ -67,18 +67,18 @@ interface PartRow {
     Section,
   ],
   template: `
-    <erp-page-heading [title]="title()" [subtitle]="subtitle()" />
+    <nabs-page-heading [title]="title()" [subtitle]="subtitle()" />
     @let state = load();
     @if (access().error; as error) {
-      <erp-feedback [message]="t()(error)" />
+      <nabs-feedback [message]="t()(error)" />
     } @else if (state.kind === 'choose') {
       <section
-        erpListPanel
+        nabsListPanel
         headingId="unit-choice"
         aria-labelledby="unit-choice"
         [title]="t()('unitChoose')"
       >
-        <erp-record-list
+        <nabs-record-list
           [caption]="t()('unitChoose')"
           [hideCaption]="true"
           [rows]="state.units"
@@ -89,7 +89,7 @@ interface PartRow {
     } @else if (state.kind === 'unit') {
       @let unit = state.unit;
       <div class="facts">
-        <erp-section [title]="t()('unitDelivery')">
+        <nabs-section [title]="t()('unitDelivery')">
           <dl class="entity-details">
             <dt>{{ t()('unitArticle') }}</dt>
             <dd>
@@ -138,18 +138,18 @@ interface PartRow {
               </dd>
             }
           </dl>
-        </erp-section>
+        </nabs-section>
       </div>
       @if (history(); as record) {
         @if (record.kind === 'ok') {
           <section
-            erpListPanel
+            nabsListPanel
             headingId="unit-current"
             aria-labelledby="unit-current"
             [title]="t()('unitInstalledNow')"
           >
             @let now = partRows(record.value.current, 'current');
-            <erp-record-list
+            <nabs-record-list
               [caption]="t()('unitInstalledNow')"
               [hideCaption]="true"
               [rows]="now"
@@ -158,7 +158,7 @@ interface PartRow {
               [emptyText]="t()('unitNoParts')"
               key="key"
             >
-              <ng-template [erpCellOf]="now" erpCell="sku" let-row
+              <ng-template [nabsCellOf]="now" nabsCell="sku" let-row
                 ><span [class]="row.inner ? 'inline-flex gap-1 ps-5' : ''">
                   @if (row.inner) {
                     <span aria-hidden="true" class="text-muted-foreground"
@@ -168,16 +168,16 @@ interface PartRow {
                   {{ partReference(row) }}</span
                 ></ng-template
               >
-            </erp-record-list>
+            </nabs-record-list>
           </section>
           <section
-            erpListPanel
+            nabsListPanel
             headingId="unit-delivered"
             aria-labelledby="unit-delivered"
             [title]="t()('unitAsDelivered')"
           >
             @let delivered = partRows(record.value.delivered, 'delivered');
-            <erp-record-list
+            <nabs-record-list
               [caption]="t()('unitAsDelivered')"
               [hideCaption]="true"
               [rows]="delivered"
@@ -186,7 +186,7 @@ interface PartRow {
               [emptyText]="t()('unitNoParts')"
               key="key"
             >
-              <ng-template [erpCellOf]="delivered" erpCell="sku" let-row
+              <ng-template [nabsCellOf]="delivered" nabsCell="sku" let-row
                 ><span [class]="row.inner ? 'inline-flex gap-1 ps-5' : ''">
                   @if (row.inner) {
                     <span aria-hidden="true" class="text-muted-foreground"
@@ -196,17 +196,17 @@ interface PartRow {
                   {{ partReference(row) }}</span
                 ></ng-template
               >
-            </erp-record-list>
+            </nabs-record-list>
           </section>
           <section
-            erpListPanel
+            nabsListPanel
             headingId="unit-history"
             aria-labelledby="unit-history"
             [title]="t()('unitHistory')"
           >
             @if (canRecord() && state.kind === 'unit') {
               <div>
-                <erp-delivered-unit-service
+                <nabs-delivered-unit-service
                   [unitId]="state.unit.id"
                   [serialNumber]="state.unit.serial"
                   [revision]="record.value.revision"
@@ -218,9 +218,9 @@ interface PartRow {
               </div>
             }
             @if (notice(); as message) {
-              <erp-feedback [message]="t()(message)" />
+              <nabs-feedback [message]="t()(message)" />
             }
-            <erp-record-list
+            <nabs-record-list
               [caption]="t()('unitHistory')"
               [hideCaption]="true"
               [rows]="newestFirst(record.value.changes)"
@@ -228,8 +228,8 @@ interface PartRow {
               key="revision"
             >
               <ng-template
-                [erpCellOf]="record.value.changes"
-                erpCell="date"
+                [nabsCellOf]="record.value.changes"
+                nabsCell="date"
                 [label]="t()('unitChangeDate')"
                 let-row
                 ><time [attr.datetime]="row.performedOn ?? row.changedAt">{{
@@ -239,8 +239,8 @@ interface PartRow {
                 }}</time></ng-template
               >
               <ng-template
-                [erpCellOf]="record.value.changes"
-                erpCell="kind"
+                [nabsCellOf]="record.value.changes"
+                nabsCell="kind"
                 [label]="t()('unitServiceKind')"
                 let-row
                 >{{
@@ -248,15 +248,15 @@ interface PartRow {
                 }}</ng-template
               >
               <ng-template
-                [erpCellOf]="record.value.changes"
-                erpCell="reason"
+                [nabsCellOf]="record.value.changes"
+                nabsCell="reason"
                 [label]="t()('unitServiceText')"
                 let-row
                 >{{ row.reason }}</ng-template
               >
               <ng-template
-                [erpCellOf]="record.value.changes"
-                erpCell="parts"
+                [nabsCellOf]="record.value.changes"
+                nabsCell="parts"
                 [label]="t()('unitChangeParts')"
                 let-row
               >
@@ -276,8 +276,8 @@ interface PartRow {
                 }
               </ng-template>
               <ng-template
-                [erpCellOf]="record.value.changes"
-                erpCell="by"
+                [nabsCellOf]="record.value.changes"
+                nabsCell="by"
                 [label]="t()('unitRecordedBy')"
                 let-row
                 >{{ recordedBy(row.changedBy) }} ·
@@ -285,7 +285,7 @@ interface PartRow {
                   format().instant(row.changedAt)
                 }}</time></ng-template
               >
-            </erp-record-list>
+            </nabs-record-list>
             @if (record.value.nextAfter !== null) {
               <button
                 hlmBtn
@@ -295,19 +295,19 @@ interface PartRow {
                 [disabled]="moreBusy()"
                 (click)="more(record.value)"
               >
-                <erp-action-icon action="history" />
+                <nabs-action-icon action="history" />
                 {{ t()('unitHistoryMore') }}
               </button>
             }
           </section>
         } @else {
-          <erp-feedback [message]="t()(historyMessage(record.kind))" />
+          <nabs-feedback [message]="t()(historyMessage(record.kind))" />
         }
       } @else {
-        <erp-feedback [message]="t()('busy')" />
+        <nabs-feedback [message]="t()('busy')" />
       }
     } @else {
-      <erp-feedback [message]="t()(loadMessage(state.kind))" />
+      <nabs-feedback [message]="t()(loadMessage(state.kind))" />
     }
     @if (retryable()) {
       <button
@@ -317,7 +317,7 @@ interface PartRow {
         size="sm"
         (click)="retry()"
       >
-        <erp-action-icon action="retry" />
+        <nabs-action-icon action="retry" />
         {{ t()('unitRetry') }}
       </button>
     }
@@ -778,7 +778,7 @@ export class DeliveredUnitPage {
 }
 
 @Component({
-  selector: 'erp-delivered-unit-guide',
+  selector: 'nabs-delivered-unit-guide',
   template: `
     <p>{{ t()('unitGuideDelivery') }}</p>
     <p>{{ t()('unitGuideHistory') }}</p>

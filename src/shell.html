@@ -2,7 +2,7 @@
   t()('skip')
 }}</a>
 <ng-template #sidebar>
-  <erp-shell-sidebar
+  <nabs-shell-sidebar
     [modules]="visible()"
     [current]="current()"
     [activeEntry]="activeEntry()"
@@ -70,7 +70,7 @@
     <ng-container [ngTemplateOutlet]="sidebar" />
   }
   @if (api.freshCredential() && api.grant()) {
-    <erp-workspace-goal class="workspace-entry" [modules]="visible()">
+    <nabs-workspace-goal class="workspace-entry" [modules]="visible()">
       <nav
         class="workflow-links"
         [attr.aria-label]="t()('workspaceWorkflowLinks')"
@@ -124,7 +124,7 @@
           </a>
         }
       </nav>
-    </erp-workspace-goal>
+    </nabs-workspace-goal>
   }
   @let accountName =
     api.signedIn() ? (api.displayName() ?? t()('shellSignedIn')) : null;
@@ -198,7 +198,7 @@
             </dl>
           </section>
         }
-        <erp-absence-entry (opened)="settings.hidePopover()" />
+        <nabs-absence-entry (opened)="settings.hidePopover()" />
       }
       <h2 id="workspace-settings-heading">{{ t()('shellSettings') }}</h2>
       <label for="language">{{ t()('language') }}</label>
@@ -245,7 +245,7 @@
         <option value="compact">{{ t()('compact') }}</option>
       </select>
       @if (simulatedWorkspace && api.actorId() && api.grant()) {
-        <erp-search-ranking-settings />
+        <nabs-search-ranking-settings />
       }
       @if (loopback || identity.available()) {
         <div class="workspace-account-actions">
@@ -277,7 +277,7 @@
   }
 </header>
 <div class="path-bar">
-  <erp-breadcrumb-bar />
+  <nabs-breadcrumb-bar />
   @if (hasTools()) {
     @let action = t()(toolsVisible() ? 'hidePageTools' : 'showPageTools');
     <button
@@ -297,7 +297,7 @@
     </button>
   }
 </div>
-<erp-system-banner />
+<nabs-system-banner />
 
 <ng-template #tools>
   @if (hasTools()) {
@@ -343,7 +343,7 @@
 </ng-template>
 
 <ng-template #statusBar>
-  <footer erpWorkspaceStatus class="statusbar"></footer>
+  <footer nabsWorkspaceStatus class="statusbar"></footer>
 </ng-template>
 
 <div #scroller class="shell-scroll">

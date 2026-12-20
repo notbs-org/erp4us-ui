@@ -30,7 +30,7 @@ import { Feedback, StatusLabel } from './ui';
 // Purchase orders raised for Sales orders (core#660) and for stock
 // (core#720), optionally only those requiring attention.
 @Component({
-  selector: 'erp-order-purchase-list',
+  selector: 'nabs-order-purchase-list',
   imports: [
     ActionIcon,
     HlmButtonImports,
@@ -43,7 +43,7 @@ import { Feedback, StatusLabel } from './ui';
   ],
   template: `
     @if (message() === 'busy') {
-      <erp-record-list
+      <nabs-record-list
         [caption]="caption()"
         [hideCaption]="true"
         [columns]="columns()"
@@ -64,7 +64,7 @@ import { Feedback, StatusLabel } from './ui';
           }}
         </p>
       } @else {
-        <erp-record-list
+        <nabs-record-list
           listId="purchase-orders.sales-stock"
           [pageOnly]="!!next() || cursors().length > 0"
           [caption]="caption()"
@@ -73,22 +73,22 @@ import { Feedback, StatusLabel } from './ui';
           [rows]="list"
           [key]="orderKey"
         >
-          <ng-template [erpCellOf]="list" erpCell="state" let-order>
+          <ng-template [nabsCellOf]="list" nabsCell="state" let-order>
             @let state = purchaseStatus(order.state);
-            <erp-status-label [tone]="state.tone" [icon]="state.icon">{{
+            <nabs-status-label [tone]="state.tone" [icon]="state.icon">{{
               t()(state.label)
-            }}</erp-status-label>
+            }}</nabs-status-label>
             @if (order.overdue) {
-              <erp-status-label tone="error">{{
+              <nabs-status-label tone="error">{{
                 t()('orderPurchasingOverdue')
-              }}</erp-status-label>
+              }}</nabs-status-label>
             } @else if (unconfirmed(order)) {
-              <erp-status-label tone="warning">{{
+              <nabs-status-label tone="warning">{{
                 t()('purchaseUnconfirmed')
-              }}</erp-status-label>
+              }}</nabs-status-label>
             }
           </ng-template>
-          <ng-template [erpCellOf]="list" erpCell="sales" let-order>
+          <ng-template [nabsCellOf]="list" nabsCell="sales" let-order>
             @if (!order.salesOrderId) {
               {{ t()('orderPurchaseListForStock') }}
             } @else if (salesScope(); as scope) {
@@ -101,19 +101,19 @@ import { Feedback, StatusLabel } from './ui';
               {{ t()('orderPurchaseListForSalesOrder') }}
             }
           </ng-template>
-        </erp-record-list>
+        </nabs-record-list>
       }
     } @else if (message(); as notice) {
-      <erp-feedback tone="error" [message]="t()(notice)" />
+      <nabs-feedback tone="error" [message]="t()(notice)" />
       @if (notice === 'orderPurchasingUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="reload()">
-          <erp-action-icon action="retry" />
+          <nabs-action-icon action="retry" />
           {{ t()('orderPurchaseListRetry') }}
         </button>
       }
     }
     @if (items() || message() === 'busy') {
-      <erp-page-stepper
+      <nabs-page-stepper
         [page]="cursors().length + 1"
         [pageSize]="pageSize()"
         (pageSizeChange)="pageSize.set($event)"

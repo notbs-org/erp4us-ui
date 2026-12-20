@@ -19,7 +19,7 @@ import { Values } from './values';
 // (core#727), read with the reader's own rights. Mail content is the
 // sender's data: only subject, addresses and state are shown.
 @Component({
-  selector: 'erp-partner-mail',
+  selector: 'nabs-partner-mail',
   imports: [Feedback],
   template: `
     @if (allowed()) {
@@ -40,7 +40,7 @@ import { Values } from './values';
             </ul>
           }
         } @else if (message(); as notice) {
-          <erp-feedback
+          <nabs-feedback
             [tone]="notice === 'busy' ? 'neutral' : 'error'"
             [message]="t()(notice)"
           />

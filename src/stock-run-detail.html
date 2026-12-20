@@ -1,4 +1,4 @@
-<erp-page-heading
+<nabs-page-heading
   [title]="bom()?.name ?? completion()?.sku ?? t()('stockRuns')"
   [subtitle]="
     completion() ? completion()?.sku + '/' + completion()?.revision : undefined
@@ -10,22 +10,22 @@
     [disabled]="busy() || completionRead.isLoading() || postingRead.isLoading()"
     (click)="refresh()"
   >
-    <erp-action-icon action="retry" />
+    <nabs-action-icon action="retry" />
     {{ t()('stockRunReadAgain') }}
   </button>
-</erp-page-heading>
+</nabs-page-heading>
 
 <div class="run-evidence">
   <div class="actions">
     @if (completion()) {
-      <erp-status-label tone="success">{{
+      <nabs-status-label tone="success">{{
         t()('stockRunRecorded')
-      }}</erp-status-label>
+      }}</nabs-status-label>
     }
     @if (posting()) {
-      <erp-status-label tone="success">{{
+      <nabs-status-label tone="success">{{
         t()('stockRunPosted')
-      }}</erp-status-label>
+      }}</nabs-status-label>
     }
   </div>
   @if (position()) {
@@ -39,11 +39,11 @@
     </p>
   }
   @if (mismatch()) {
-    <erp-feedback tone="error" [message]="t()('stockRunPostingMismatch')" />
+    <nabs-feedback tone="error" [message]="t()('stockRunPostingMismatch')" />
   }
-  <erp-section [title]="t()('stockRunCompletion')">
+  <nabs-section [title]="t()('stockRunCompletion')">
     @if (completion(); as actuals) {
-      <erp-stock-run-actuals [actuals]="actuals" [bom]="bom()" />
+      <nabs-stock-run-actuals [actuals]="actuals" [bom]="bom()" />
       <p>{{ t()('stockRunShortfallHint') }}</p>
       @if (bom(); as item) {
         <a
@@ -53,7 +53,7 @@
         >
       }
     } @else {
-      <erp-feedback
+      <nabs-feedback
         [message]="
           t()(
             completionRead.isLoading()
@@ -65,9 +65,9 @@
         "
       />
     }
-  </erp-section>
+  </nabs-section>
 
-  <erp-section [title]="t()('stockRunPosting')">
+  <nabs-section [title]="t()('stockRunPosting')">
     @if (posting(); as saved) {
       <p>
         {{ t()('stockObservedAt') }}:
@@ -95,12 +95,12 @@
         }
       </ul>
       @if (!postingRead.isLoading() && postingRead.value()?.kind !== 'ok') {
-        <erp-feedback
+        <nabs-feedback
           [message]="t()(readNotice(postingRead.value(), 'stockRunNoPosting'))"
         />
       }
     } @else {
-      <erp-feedback
+      <nabs-feedback
         [message]="
           t()(
             postingRead.isLoading()
@@ -112,10 +112,10 @@
         "
       />
       @if (uncertain()) {
-        <erp-feedback [message]="t()('stockRunUncertain')" />
+        <nabs-feedback [message]="t()('stockRunUncertain')" />
       }
       @if (notice(); as message) {
-        <erp-feedback [message]="t()(message)" />
+        <nabs-feedback [message]="t()(message)" />
       }
       @if (review()) {
         <h3 #reviewTitle tabindex="-1">{{ t()('stockRunPostReview') }}</h3>
@@ -130,44 +130,44 @@
             "
             (click)="post()"
           >
-            <erp-action-icon action="confirm" />
+            <nabs-action-icon action="confirm" />
             {{ t()(uncertain() ? 'stockRunReplay' : 'stockRunPost') }}
           </button>
           @if (!uncertain()) {
             <button type="button" [disabled]="busy()" (click)="cancel()">
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           }
         </div>
         @if (busy()) {
-          <erp-feedback [message]="t()('busy')" />
+          <nabs-feedback [message]="t()('busy')" />
         }
       } @else if (canReview()) {
         <button #reviewButton type="button" (click)="prepare()">
-          <erp-action-icon action="review" />
+          <nabs-action-icon action="review" />
           {{ t()('stockRunPostReview') }}
         </button>
       } @else if (completion() && !canPost()) {
         <p>{{ t()('stockRunPostReadOnly') }}</p>
       }
     }
-  </erp-section>
+  </nabs-section>
 
   @if (position()) {
     <section
-      erpListPanel
+      nabsListPanel
       headingId="run-stock"
       [title]="t()('stockRunCurrentStock')"
       aria-labelledby="run-stock"
     >
       <p>{{ t()('stockRunCurrentHint') }}</p>
       @if (!allowed('inventory.warehouse-stock.read')) {
-        <erp-feedback [message]="t()('stockRunDenied')" />
+        <nabs-feedback [message]="t()('stockRunDenied')" />
       } @else if (stock.isLoading()) {
-        <erp-feedback [message]="t()('busy')" />
+        <nabs-feedback [message]="t()('busy')" />
       } @else if (stock.value(); as balances) {
-        <erp-record-list
+        <nabs-record-list
           listId="stock-run.balances"
           [caption]="t()('stockRunCurrentStock')"
           [hideCaption]="true"
@@ -175,30 +175,30 @@
           key="sku"
         >
           <ng-template
-            [erpCellOf]="balances"
+            [nabsCellOf]="balances"
             [sortValue]="(item) => item.sku"
-            erpCell="sku"
+            nabsCell="sku"
             [label]="t()('sku')"
             let-item
           >
             <bdi>{{ item.sku }}</bdi>
           </ng-template>
           <ng-template
-            [erpCellOf]="balances"
+            [nabsCellOf]="balances"
             [sortValue]="(item) => item.revision"
-            erpCell="stockRevision"
+            nabsCell="stockRevision"
             [label]="t()('stockRevision')"
             let-item
           >
             {{ item.revision ?? t()('stockRunUnrevisioned') }}
           </ng-template>
           <ng-template
-            [erpCellOf]="balances"
+            [nabsCellOf]="balances"
             [sortValue]="
               (item) =>
                 item.read.kind === 'ok' ? item.read.value.total?.physical : null
             "
-            erpCell="stockPhysical"
+            nabsCell="stockPhysical"
             [label]="t()('stockPhysical') + ' (EA)'"
             let-item
             numeric
@@ -216,14 +216,14 @@
             }
           </ng-template>
           <ng-template
-            [erpCellOf]="balances"
+            [nabsCellOf]="balances"
             [sortValue]="
               (item) =>
                 item.read.kind === 'ok'
                   ? item.read.value.total?.available
                   : null
             "
-            erpCell="warehouseFree"
+            nabsCell="warehouseFree"
             [label]="t()('warehouseFree') + ' (EA)'"
             let-item
             numeric
@@ -241,12 +241,12 @@
             }
           </ng-template>
           <ng-template
-            [erpCellOf]="balances"
+            [nabsCellOf]="balances"
             [sortValue]="
               (item) =>
                 item.read.kind === 'ok' ? item.read.value.total?.reserved : null
             "
-            erpCell="stockHeld"
+            nabsCell="stockHeld"
             [label]="t()('stockHeld') + ' (EA)'"
             let-item
             numeric
@@ -263,14 +263,14 @@
               }}
             }
           </ng-template>
-        </erp-record-list>
+        </nabs-record-list>
       }
     </section>
   }
 
   @if (posting(); as saved) {
     <section
-      erpListPanel
+      nabsListPanel
       headingId="run-journal"
       [title]="t()('stockRunJournal')"
       aria-labelledby="run-journal"
@@ -284,27 +284,27 @@
         >
       }
       @if (!allowed('inventory.warehouse-stock.journal.read')) {
-        <erp-feedback [message]="t()('stockRunDenied')" />
+        <nabs-feedback [message]="t()('stockRunDenied')" />
       } @else if (journal.isLoading()) {
-        <erp-feedback [message]="t()('busy')" />
+        <nabs-feedback [message]="t()('busy')" />
       } @else if (journal.value(); as entries) {
         @if (entries.kind === 'ok') {
           @if (entries.value.length < saved.movements.length) {
-            <erp-feedback [message]="t()('stockRunJournalPending')" />
+            <nabs-feedback [message]="t()('stockRunJournalPending')" />
           }
           @if (entries.value.length) {
-            <erp-record-list
+            <nabs-record-list
               listId="stock-run.journal"
               [caption]="t()('stockRunJournal')"
               [hideCaption]="true"
               [rows]="entries.value"
             >
               <ng-template
-                [erpCellOf]="entries.value"
+                [nabsCellOf]="entries.value"
                 [sortValue]="
                   (entry) => ('sku' in entry.item ? entry.item.sku : null)
                 "
-                erpCell="sku"
+                nabsCell="sku"
                 [label]="t()('sku')"
                 let-entry
               >
@@ -318,9 +318,9 @@
                 }
               </ng-template>
               <ng-template
-                [erpCellOf]="entries.value"
+                [nabsCellOf]="entries.value"
                 [sortValue]="(entry) => +entry.warehouse_delta"
-                erpCell="stockRunDelta"
+                nabsCell="stockRunDelta"
                 [label]="t()('stockRunDelta')"
                 let-entry
                 numeric
@@ -328,18 +328,18 @@
                 {{ entry.warehouse_delta }}
               </ng-template>
               <ng-template
-                [erpCellOf]="entries.value"
+                [nabsCellOf]="entries.value"
                 [sortValue]="(entry) => entry.references.movement_id"
-                erpCell="stockRunMovement"
+                nabsCell="stockRunMovement"
                 [label]="t()('stockRunMovement')"
                 let-entry
               >
                 <bdi>{{ entry.references.movement_id }}</bdi>
               </ng-template>
-            </erp-record-list>
+            </nabs-record-list>
           }
         } @else {
-          <erp-feedback
+          <nabs-feedback
             [message]="t()(readNotice(entries, 'stockRunReadFailed'))"
           />
         }
@@ -348,7 +348,7 @@
   }
 
   @if (canReadDocuments() && completion()) {
-    <erp-business-documents
+    <nabs-business-documents
       kind="stock-run-completion"
       [entityId]="id()"
       [scope]="documentScope()"

@@ -10,7 +10,7 @@ import { RecordList, RecordCell } from './record-list';
 import { ListPanel, StatusLabel } from './ui';
 
 @Component({
-  selector: 'erp-administration-organizations',
+  selector: 'nabs-administration-organizations',
   imports: [
     AdministrationDirectory,
     ListPanel,
@@ -20,12 +20,12 @@ import { ListPanel, StatusLabel } from './ui';
   ],
   template: `
     <section
-      erpListPanel
+      nabsListPanel
       headingId="organizations-title"
       [title]="t()('adminVerifiedScopes')"
     >
       @if (scopes().length) {
-        <erp-record-list
+        <nabs-record-list
           listId="admin.scopes"
           [caption]="t()('adminVerifiedScopes')"
           [hideCaption]="true"
@@ -33,17 +33,17 @@ import { ListPanel, StatusLabel } from './ui';
           key="key"
         >
           <ng-template
-            [erpCellOf]="scopes()"
+            [nabsCellOf]="scopes()"
             [sortValue]="(scope) => scope.label"
-            erpCell="selectScope"
+            nabsCell="selectScope"
             [label]="t()('selectScope')"
             let-scope
             >{{ scope.label }}</ng-template
           >
           <ng-template
-            [erpCellOf]="scopes()"
+            [nabsCellOf]="scopes()"
             [sortValue]="(scope) => scope.permissions.length"
-            erpCell="adminScopePermissions"
+            nabsCell="adminScopePermissions"
             [label]="t()('adminScopePermissions')"
             let-scope
             ><details>
@@ -65,19 +65,19 @@ import { ListPanel, StatusLabel } from './ui';
             </details></ng-template
           >
           <ng-template
-            [erpCellOf]="scopes()"
+            [nabsCellOf]="scopes()"
             [sortValue]="(scope) => +scope.selected"
-            erpCell="adminScopeState"
+            nabsCell="adminScopeState"
             [label]="t()('adminScopeState')"
             let-scope
           >
             @if (scope.selected) {
-              <erp-status-label tone="success">{{
+              <nabs-status-label tone="success">{{
                 t()('adminScopeCurrent')
-              }}</erp-status-label>
+              }}</nabs-status-label>
             }
           </ng-template>
-        </erp-record-list>
+        </nabs-record-list>
         <details class="record-provenance">
           <summary>{{ t()('adminScopeIds') }}</summary>
           <dl class="entity-details">
@@ -93,7 +93,7 @@ import { ListPanel, StatusLabel } from './ui';
         <p>{{ t()('adminNoScopes') }}</p>
       }
     </section>
-    <erp-administration-directory kind="organizations" />
+    <nabs-administration-directory kind="organizations" />
   `,
   styles: [
     ADMINISTRATION_DETAILS_STYLE,

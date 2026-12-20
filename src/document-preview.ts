@@ -50,7 +50,7 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
 // viewer, images, mail as sender, subject and plain text, CSV as a table.
 // The bytes are the owner-verified current version; markup is never rendered.
 @Component({
-  selector: 'erp-document-preview',
+  selector: 'nabs-document-preview',
   imports: [
     ActionIcon,
     Feedback,
@@ -98,10 +98,10 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
         <div class="min-h-0 flex-1 overflow-auto">
           @switch (state().kind) {
             @case ('loading') {
-              <erp-feedback [message]="t()('documentsPreviewLoading')" />
+              <nabs-feedback [message]="t()('documentsPreviewLoading')" />
             }
             @case ('error') {
-              <erp-feedback tone="error" [message]="t()(errorMessage())" />
+              <nabs-feedback tone="error" [message]="t()(errorMessage())" />
             }
             @case ('none') {
               <p>{{ t()('documentsNoPreview') }}</p>
@@ -136,9 +136,9 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
                       scope="col"
                       [attr.aria-sort]="order.direction(key)"
                     >
-                      <erp-sort-heading [order]="order" [column]="key"
+                      <nabs-sort-heading [order]="order" [column]="key"
                         >{{ t()('csvColumn') }}
-                        {{ $index + 1 }}</erp-sort-heading
+                        {{ $index + 1 }}</nabs-sort-heading
                       >
                     </th>
                   }
@@ -191,7 +191,7 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
         <div class="flex flex-wrap items-center gap-2">
           @if (canDownload()) {
             <button hlmBtn type="button" (click)="download.emit(shown)">
-              <erp-action-icon action="download" />
+              <nabs-action-icon action="download" />
               {{ t()('documentsDownload') }}
             </button>
           }
@@ -204,7 +204,7 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
             [queryParams]="target.queryParams"
             [fragment]="target.fragment"
             (click)="close()"
-            ><erp-action-icon action="open" />
+            ><nabs-action-icon action="open" />
             {{ t()('documentsOpenDocument') }}
           </a>
         </div>

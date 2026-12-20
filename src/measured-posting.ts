@@ -39,7 +39,7 @@ const failures = {
 // Posts a recorded measured run to Inventory on explicit request and shows
 // the committed posting and the exact KG balances it affects.
 @Component({
-  selector: 'erp-measured-posting',
+  selector: 'nabs-measured-posting',
   imports: [ActionIcon, Feedback, RecordList, RecordCell],
   template: `
     @if (canRead()) {
@@ -53,24 +53,24 @@ const failures = {
             }}</time>
           </p>
 
-          <erp-record-list
+          <nabs-record-list
             key="movementId"
             [caption]="t()('measuredPostingMovements')"
             [rows]="posted.movements"
           >
             <ng-template
-              [erpCellOf]="posted.movements"
+              [nabsCellOf]="posted.movements"
               [sortValue]="(movement) => movement.sku"
-              erpCell="measuredMaterial"
+              nabsCell="measuredMaterial"
               [label]="t()('measuredMaterial')"
               let-movement
             >
               {{ movement.sku }}
             </ng-template>
             <ng-template
-              [erpCellOf]="posted.movements"
+              [nabsCellOf]="posted.movements"
               [sortValue]="(movement) => +debits().has(movement.sku)"
-              erpCell="measuredDirection"
+              nabsCell="measuredDirection"
               [label]="t()('measuredDirection')"
               let-movement
             >
@@ -83,16 +83,16 @@ const failures = {
               }}
             </ng-template>
             <ng-template
-              [erpCellOf]="posted.movements"
+              [nabsCellOf]="posted.movements"
               [sortValue]="(movement) => +movement.quantity"
-              erpCell="measuredRunQuantity"
+              nabsCell="measuredRunQuantity"
               [label]="t()('measuredRunQuantity')"
               let-movement
               numeric
             >
               {{ movement.quantity }}
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
         } @else if (canPost() && message() === 'measuredPostingNone') {
           <p id="measured-posting-meaning">
             {{ t()('measuredPostingMeaning') }}
@@ -104,42 +104,42 @@ const failures = {
             [disabled]="busy()"
             (click)="post()"
           >
-            <erp-action-icon action="save" />
+            <nabs-action-icon action="save" />
             {{ t()('measuredPostingPost') }}
           </button>
         }
-        <erp-feedback
+        <nabs-feedback
           [tone]="tone()"
           [message]="message() ? t()(message()!) : ''"
         />
         @if (!posting() && message() === 'measuredPostingUnknown') {
           <button type="button" [disabled]="busy()" (click)="refresh()">
-            <erp-action-icon action="retry" />
+            <nabs-action-icon action="retry" />
             {{ t()('measuredPostingRefresh') }}
           </button>
         }
         @if (balances().length) {
-          <erp-record-list
+          <nabs-record-list
             key="sku"
             [caption]="t()('measuredBalances')"
             [rows]="balances()"
           >
             <ng-template
-              [erpCellOf]="balances()"
+              [nabsCellOf]="balances()"
               [sortValue]="(row) => row.sku"
-              erpCell="measuredMaterial"
+              nabsCell="measuredMaterial"
               [label]="t()('measuredMaterial')"
               let-row
             >
               {{ row.sku }}
             </ng-template>
             <ng-template
-              [erpCellOf]="balances()"
+              [nabsCellOf]="balances()"
               [sortValue]="
                 (row) =>
                   row.result.kind === 'ok' ? +row.result.value.onHand : null
               "
-              erpCell="measuredOnHand"
+              nabsCell="measuredOnHand"
               [label]="t()('measuredOnHand')"
               let-row
               numeric
@@ -157,12 +157,12 @@ const failures = {
               }
             </ng-template>
             <ng-template
-              [erpCellOf]="balances()"
+              [nabsCellOf]="balances()"
               [sortValue]="
                 (row) =>
                   row.result.kind === 'ok' ? +row.result.value.available : null
               "
-              erpCell="measuredAvailable"
+              nabsCell="measuredAvailable"
               [label]="t()('measuredAvailable')"
               let-row
               numeric
@@ -171,7 +171,7 @@ const failures = {
                 {{ row.result.value.available }} kg
               }
             </ng-template>
-          </erp-record-list>
+          </nabs-record-list>
         }
       </section>
     }

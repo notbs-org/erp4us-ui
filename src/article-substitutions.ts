@@ -34,7 +34,7 @@ import { recordScopeQuery } from './record-links';
 import { Feedback, StatusLabel } from './ui';
 
 @Component({
-  selector: 'erp-article-substitutions',
+  selector: 'nabs-article-substitutions',
   imports: [
     RequiredFields,
     ActionIcon,

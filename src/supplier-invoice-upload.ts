@@ -56,11 +56,11 @@ export function receiveNotice(
 
 /** The notice of a receive attempt; a duplicate links the earlier invoice. */
 @Component({
-  selector: 'erp-receive-notice',
+  selector: 'nabs-receive-notice',
   imports: [Feedback, RouterLink],
   template: `
     @let current = notice();
-    <erp-feedback [tone]="current?.tone ?? 'neutral'" [message]="text()" />
+    <nabs-feedback [tone]="current?.tone ?? 'neutral'" [message]="text()" />
     @if (current?.earlier; as earlier) {
       <a
         class="text-sm"
@@ -89,7 +89,7 @@ export class ReceiveNoticeView {
 // Upload an XML e-invoice or a ZUGFeRD/Factur-X PDF. The file goes to
 // Procurement unchanged; the checked invoice opens on success.
 @Component({
-  selector: 'erp-supplier-invoice-upload',
+  selector: 'nabs-supplier-invoice-upload',
   imports: [ActionIcon, HlmButton, ReceiveNoticeView],
   host: { class: 'flex flex-col items-end gap-1' },
   template: `
@@ -103,10 +103,10 @@ export class ReceiveNoticeView {
       (change)="chosen(file)"
     />
     <button hlmBtn type="button" [disabled]="busy()" (click)="file.click()">
-      <erp-action-icon action="upload" />
+      <nabs-action-icon action="upload" />
       {{ t()('siUpload') }}
     </button>
-    <erp-receive-notice class="max-w-md text-end" [notice]="notice()" />
+    <nabs-receive-notice class="max-w-md text-end" [notice]="notice()" />
   `,
 })
 export class SupplierInvoiceUpload {

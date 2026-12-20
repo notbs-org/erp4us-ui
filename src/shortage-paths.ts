@@ -11,7 +11,7 @@ interface AssemblyBranch extends Assembly {
 type PathEntry = AssemblyBranch | { kind: 'leaf'; sku: string };
 
 @Component({
-  selector: 'li[erpShortagePathEntry]',
+  selector: 'li[nabsShortagePathEntry]',
   template: `
     @let node = entry();
     @if (node.kind === 'assembly') {
@@ -19,7 +19,7 @@ type PathEntry = AssemblyBranch | { kind: 'leaf'; sku: string };
         <summary>{{ node.sku }} / {{ node.revision }}</summary>
         <ul role="list">
           @for (child of node.children; track child) {
-            <li erpShortagePathEntry [entry]="child"></li>
+            <li nabsShortagePathEntry [entry]="child"></li>
           }
         </ul>
       </details>
@@ -50,7 +50,7 @@ class ShortagePathEntry {
 }
 
 @Component({
-  selector: 'erp-shortage-paths',
+  selector: 'nabs-shortage-paths',
   imports: [ShortagePathEntry],
   template: `
     @let paths = structure();
@@ -60,7 +60,7 @@ class ShortagePathEntry {
     }
     <ul class="hierarchy" role="list" [attr.aria-label]="t()('shortagesPaths')">
       @for (root of paths.roots; track root) {
-        <li erpShortagePathEntry [entry]="root"></li>
+        <li nabsShortagePathEntry [entry]="root"></li>
       }
     </ul>
     <details class="linear">

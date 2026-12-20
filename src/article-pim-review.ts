@@ -15,7 +15,7 @@ import { Preferences } from './preferences';
 
 @Component({
   imports: [ActionIcon],
-  selector: 'erp-article-pim-review',
+  selector: 'nabs-article-pim-review',
   template: `
     <div class="card">
       <h3 #heading tabindex="-1">{{ t()(label()) }}</h3>
@@ -31,11 +31,11 @@ import { Preferences } from './preferences';
       </ul>
       <div class="actions">
         <button type="button" class="primary" (click)="confirm.emit()">
-          <erp-action-icon action="confirm" />
+          <nabs-action-icon action="confirm" />
           {{ t()('pimConfirm') }}
         </button>
         <button type="button" (click)="cancel.emit()">
-          <erp-action-icon action="cancel" />
+          <nabs-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
       </div>

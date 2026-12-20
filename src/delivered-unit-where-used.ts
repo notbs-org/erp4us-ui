@@ -42,7 +42,7 @@ export const canFindDeliveredUnits = (permissions: readonly string[] = []) =>
 // Where-used for service: which delivered machines contain this article or
 // one of its versions, directly or inside a numbered part. Read-only.
 @Component({
-  selector: 'erp-delivered-unit-where-used',
+  selector: 'nabs-delivered-unit-where-used',
   imports: [
     ActionIcon,
     Feedback,
@@ -55,7 +55,7 @@ export const canFindDeliveredUnits = (permissions: readonly string[] = []) =>
   ],
   template: `
     <section
-      erpListPanel
+      nabsListPanel
       headingId="article-delivered-units"
       aria-labelledby="article-delivered-units"
       [title]="t()('unitWhereUsed')"
@@ -115,7 +115,7 @@ export const canFindDeliveredUnits = (permissions: readonly string[] = []) =>
             {{ more(state.value) }}
           </p>
         }
-        <erp-record-list
+        <nabs-record-list
           [caption]="t()('unitWhereUsed')"
           [hideCaption]="true"
           [rows]="state.value.units"
@@ -130,7 +130,7 @@ export const canFindDeliveredUnits = (permissions: readonly string[] = []) =>
           key="id"
         />
       } @else if (state.kind === 'busy') {
-        <erp-record-list
+        <nabs-record-list
           [caption]="t()('unitWhereUsed')"
           [hideCaption]="true"
           [rows]="null"
@@ -138,7 +138,7 @@ export const canFindDeliveredUnits = (permissions: readonly string[] = []) =>
           key="id"
         />
       } @else {
-        <erp-feedback [message]="t()(failure(state.kind))" tone="error" />
+        <nabs-feedback [message]="t()(failure(state.kind))" tone="error" />
         @if (state.kind === 'unavailable') {
           <div>
             <button
@@ -148,7 +148,7 @@ export const canFindDeliveredUnits = (permissions: readonly string[] = []) =>
               size="sm"
               (click)="attempt.set(attempt() + 1)"
             >
-              <erp-action-icon action="retry" />
+              <nabs-action-icon action="retry" />
               {{ t()('unitRetry') }}
             </button>
           </div>

@@ -65,7 +65,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
 // a partial invoice, prices the delivered quantities, takes each article's
 // VAT rate unless one is chosen and decides whether the invoice is final.
 @Component({
-  selector: 'erp-order-invoicing',
+  selector: 'nabs-order-invoicing',
   imports: [
     RequiredFields,
     ActionIcon,
@@ -99,7 +99,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
           aria-expanded="false"
           (click)="show()"
         >
-          <erp-action-icon action="invoice" />
+          <nabs-action-icon action="invoice" />
           {{ t()('invoiceCreate') }}
         </button>
       } @else {
@@ -201,7 +201,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
               aria-describedby="order-invoicing-help"
               [disabled]="busy()"
             >
-              <erp-action-icon action="confirm" />
+              <nabs-action-icon action="confirm" />
               {{ t()('invoiceIssueConfirm') }}
             </button>
             <button
@@ -211,13 +211,13 @@ export function canIssueInvoices(permissions: readonly string[]) {
               [disabled]="busy()"
               (click)="hide()"
             >
-              <erp-action-icon action="cancel" />
+              <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           </div>
         </form>
       }
-      <erp-feedback
+      <nabs-feedback
         [tone]="message() === 'busy' ? 'neutral' : 'error'"
         [message]="notice()"
       />
