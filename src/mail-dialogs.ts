@@ -12,6 +12,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideTriangleAlert } from '@lucide/angular';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmItemImports } from '@spartan-ng/helm/item';
@@ -24,12 +25,13 @@ import {
   assignMail,
   deleteMail,
   markMailDone,
+  readWorkMail,
   replyToMail,
   type WorkMail,
 } from './mail-work-api';
 import { mailRecordLabel, senderAddress } from './mail-work-links';
 import type { Message } from './messages';
-import { partnerRead, searchPartners } from './partner-api';
+import { partnerRead, readPartner, searchPartners } from './partner-api';
 import { Preferences } from './preferences';
 import { readPurchaseDirectory } from './purchase-directory-api';
 import { readRecordHits, recordNumberQuery } from './record-number-search';
@@ -423,33 +425,44 @@ type Choice = {
   key: string;
   label: string;
   detail: string;
-  assignment: {
-    references?: { kind: string; id: string; number?: string }[];
-    partner?: string;
-  };
+  references?: { kind: string; id: string; number?: string }[];
+  /** The partner the mail would belong to, if any. */
+  partner?: { id: string; name: string };
 };
+type Suggestion = { choice: Choice; reason: Message };
+type Field = 'number' | 'partner';
+type Search = { timer?: number; request?: AbortController };
+
+/** Typing starts a search after this pause; only the latest answer counts. */
+const typingDelay = 250;
+const minimumText = 2;
+
+function stopSearch(search: Search) {
+  window.clearTimeout(search.timer);
+  search.request?.abort();
+}
 
 // Assign a mail by hand: a record by its number (SQ-, SO-, PO-) or the
-// partner who sent it. Documents records the person as the source.
+// partner who sent it. Results come while typing; only the latest answer is
+// shown, and a changed text drops the earlier hits and the choice. Linking
+// only this mail and tying the sender for later mail are separate actions.
 @Component({
   selector: 'nabs-mail-assign-dialog',
   imports: [
-    RequiredFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,
+    HlmComboboxImports,
     HlmDialogImports,
-    HlmInputImports,
     HlmItemImports,
     HlmLabelImports,
     HlmSpinner,
-    ReactiveFormsModule,
   ],
   template: `
     <hlm-dialog #dialog (closed)="reset()">
       <hlm-dialog-content
         *hlmDialogPortal="let ctx"
-        class="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg"
+        class="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl"
         [closeLabel]="t()('shellClose')"
       >
         <hlm-dialog-header>
@@ -457,97 +470,167 @@ type Choice = {
           <p hlmDialogDescription>{{ t()('mwAssignHelp') }}</p>
         </hlm-dialog-header>
         @if (mail(); as current) {
-          <p class="m-0 text-sm">
-            <bdi class="font-medium">{{ current.subject }}</bdi>
-            <span class="block text-muted-foreground"
-              ><bdi>{{ current.from }}</bdi></span
-            >
-          </p>
+          <section
+            class="grid gap-1 text-sm"
+            [attr.aria-label]="t()('mwAssignMessage')"
+          >
+            <p class="m-0">
+              <bdi class="font-medium">{{ current.subject }}</bdi>
+              <span class="block text-muted-foreground"
+                ><bdi>{{ current.from }}</bdi></span
+              >
+            </p>
+            @if (current.text) {
+              <!-- The text with its signature, to compare name and address. -->
+              <pre
+                class="m-0 max-h-48 overflow-y-auto rounded-md border bg-muted/40 p-3 font-sans text-sm whitespace-pre-wrap [overflow-wrap:anywhere]"
+                tabindex="0"
+              ><bdi>{{ current.text }}</bdi></pre>
+            }
+          </section>
         }
-        <form
-          class="grid gap-1.5"
-          (submit)="$event.preventDefault(); findNumber()"
-        >
+        @for (hint of suggestions(); track hint.choice.key) {
+          <div hlmItem variant="outline" size="sm">
+            <div hlmItemContent>
+              <span hlmItemTitle
+                >{{ t()('mwAssignSuggested') }}:
+                <bdi>{{ hint.choice.label }}</bdi></span
+              >
+              <span class="text-sm text-muted-foreground">{{
+                t()(hint.reason)
+              }}</span>
+            </div>
+            <div hlmItemActions>
+              <button
+                hlmBtn
+                size="sm"
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="pick('suggestion', hint.choice)"
+              >
+                <nabs-action-icon action="choose" />
+                {{ t()('mwAssignTake') }}
+              </button>
+            </div>
+          </div>
+        }
+        <div class="grid gap-1.5">
           <label hlmLabel for="mail-assign-number">{{
             t()('mwAssignNumber')
           }}</label>
-          <div class="flex gap-2">
-            <input
-              hlmInput
-              id="mail-assign-number"
+          <hlm-combobox
+            [value]="valueOf('number')"
+            (valueChange)="pick('number', $event)"
+            (searchChange)="type('number', $event)"
+            [filter]="serverFiltered"
+            [itemToString]="label"
+            [isItemEqualToValue]="same"
+            [disabled]="busy()"
+          >
+            <hlm-combobox-input
               class="font-mono"
-              autocomplete="off"
-              maxlength="40"
+              inputId="mail-assign-number"
               [placeholder]="t()('mwAssignNumberHint')"
-              [formControl]="number"
+              [triggerAriaLabel]="t()('mwAssignShowHits')"
             />
-            <button hlmBtn variant="outline" type="submit" [disabled]="busy()">
-              <nabs-action-icon action="search" />
-              {{ t()('mwAssignFind') }}
-            </button>
-          </div>
-        </form>
-        <form
-          class="grid gap-1.5"
-          (submit)="$event.preventDefault(); findPartner()"
-        >
+            <hlm-combobox-content *hlmComboboxPortal>
+              @if (statusOf('number'); as status) {
+                <hlm-combobox-status>{{ status }}</hlm-combobox-status>
+              }
+              <div hlmComboboxList>
+                @for (choice of numbers(); track choice.key) {
+                  <hlm-combobox-item [value]="choice"
+                    ><bdi>{{ choice.label }}</bdi> ·
+                    <bdi class="text-muted-foreground">{{
+                      choice.detail
+                    }}</bdi></hlm-combobox-item
+                  >
+                }
+              </div>
+            </hlm-combobox-content>
+          </hlm-combobox>
+        </div>
+        <div class="grid gap-1.5">
           <label hlmLabel for="mail-assign-partner">{{
             t()('mwAssignPartner')
           }}</label>
-          <div class="flex gap-2">
-            <input
-              hlmInput
-              id="mail-assign-partner"
-              autocomplete="off"
-              maxlength="80"
+          <hlm-combobox
+            [value]="valueOf('partner')"
+            (valueChange)="pick('partner', $event)"
+            (searchChange)="type('partner', $event)"
+            [filter]="serverFiltered"
+            [itemToString]="label"
+            [isItemEqualToValue]="same"
+            [disabled]="busy() || !canReadPartners()"
+          >
+            <hlm-combobox-input
+              inputId="mail-assign-partner"
               [placeholder]="t()('mwAssignPartnerHint')"
-              [formControl]="partner"
+              [triggerAriaLabel]="t()('mwAssignShowHits')"
             />
-            <button hlmBtn variant="outline" type="submit" [disabled]="busy()">
-              <nabs-action-icon action="search" />
-              {{ t()('mwAssignFind') }}
-            </button>
-          </div>
-        </form>
+            <hlm-combobox-content *hlmComboboxPortal>
+              @if (statusOf('partner'); as status) {
+                <hlm-combobox-status>{{ status }}</hlm-combobox-status>
+              }
+              <div hlmComboboxList>
+                @for (choice of partners(); track choice.key) {
+                  <hlm-combobox-item [value]="choice"
+                    ><bdi>{{ choice.label }}</bdi> ·
+                    <bdi class="font-mono text-muted-foreground">{{
+                      choice.detail
+                    }}</bdi></hlm-combobox-item
+                  >
+                }
+              </div>
+            </hlm-combobox-content>
+          </hlm-combobox>
+        </div>
         @if (searching()) {
           <hlm-spinner class="size-4" />
         }
-        @if (choices().length) {
-          <ul
-            hlmItemGroup
-            class="m-0 gap-1 p-0"
-            [attr.aria-label]="t()('mwAssignTitle')"
+        @if (selected(); as choice) {
+          <div
+            class="grid gap-2 rounded-md border p-3"
+            role="group"
+            [attr.aria-label]="t()('mwAssignChosen')"
           >
-            @for (choice of choices(); track choice.key) {
-              <li class="list-none">
-                <div hlmItem variant="outline" size="sm">
-                  <div hlmItemContent>
-                    <span hlmItemTitle
-                      ><bdi>{{ choice.label }}</bdi></span
-                    >
-                    <span class="text-sm text-muted-foreground"
-                      ><bdi>{{ choice.detail }}</bdi></span
-                    >
-                  </div>
-                  <div hlmItemActions>
-                    <button
-                      hlmBtn
-                      size="sm"
-                      type="button"
-                      [disabled]="busy()"
-                      [attr.aria-label]="
-                        t()('mwAssignChoose').replace('{record}', choice.label)
-                      "
-                      (click)="choose(choice)"
-                    >
-                      <nabs-action-icon action="link" />
-                      {{ t()('mwAssign') }}
-                    </button>
-                  </div>
-                </div>
-              </li>
-            }
-          </ul>
+            <p class="m-0 text-sm">
+              {{ t()('mwAssignChosen') }}:
+              <bdi class="font-medium">{{ choice.label }}</bdi>
+              <span class="text-muted-foreground">
+                · <bdi>{{ choice.detail }}</bdi></span
+              >
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                hlmBtn
+                type="button"
+                [disabled]="busy()"
+                (click)="assign(choice, false)"
+              >
+                <nabs-action-icon action="link" />
+                {{ t()('mwAssignOnlyThis') }}
+              </button>
+              @if (choice.partner; as partner) {
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="outline"
+                  [disabled]="busy()"
+                  (click)="assign(choice, true)"
+                >
+                  <nabs-action-icon action="link" />
+                  {{
+                    t()('mwAssignRememberSender').replace(
+                      '{partner}',
+                      partner.name
+                    )
+                  }}
+                </button>
+              }
+            </div>
+          </div>
         }
         <nabs-feedback
           [tone]="notice()?.tone === 'error' ? 'error' : 'neutral'"
@@ -562,7 +645,7 @@ type Choice = {
             (click)="ctx.close()"
           >
             <nabs-action-icon action="cancel" />
-            {{ t()('cancel') }}
+            {{ t()('mwAssignLater') }}
           </button>
         </hlm-dialog-footer>
       </hlm-dialog-content>
@@ -576,162 +659,284 @@ export class MailAssignDialog {
   private readonly dialog = viewChild<HlmDialog>('dialog');
   readonly assigned = output<{ mail: WorkMail; label: string }>();
   protected readonly mail = signal<WorkMail | null>(null);
-  protected readonly number = new FormControl('', { nonNullable: true });
-  protected readonly partner = new FormControl('', { nonNullable: true });
-  protected readonly choices = signal<Choice[]>([]);
+  protected readonly numbers = signal<Choice[]>([]);
+  protected readonly partners = signal<Choice[]>([]);
+  private readonly typed = signal<Record<Field, string>>({
+    number: '',
+    partner: '',
+  });
+  private readonly found = signal<Record<Field, boolean>>({
+    number: false,
+    partner: false,
+  });
+  protected readonly suggestions = signal<Suggestion[]>([]);
+  protected readonly selected = signal<Choice | null>(null);
+  private readonly selectedFrom = signal<Field | 'suggestion' | null>(null);
   protected readonly busy = signal(false);
   protected readonly searching = signal(false);
   protected readonly notice = signal<Notice | null>(null);
+  private readonly searches: Record<Field, Search> = {
+    number: {},
+    partner: {},
+  };
   private lifetime = new AbortController();
+  protected readonly serverFiltered = () => true;
+  protected readonly label = (choice: Choice) => choice.label;
+  protected readonly same = (
+    item: Choice | null | undefined,
+    value: Choice | null | undefined,
+  ) => !!item && item.key === value?.key;
   private readonly has = (name: string) =>
     this.api.grant()?.permissions.includes(name) ?? false;
+  protected readonly canReadPartners = computed(() => this.has(partnerRead));
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    inject(DestroyRef).onDestroy(() => this.stopAll());
   }
 
   open(mail: WorkMail) {
     this.reset();
     this.mail.set(mail);
-    // A number the mail mentions is the likeliest record.
-    const mentioned = mail.candidates.find((ref) => ref.number)?.number;
-    if (mentioned) this.number.setValue(mentioned);
     this.dialog()?.open();
-    if (mentioned) void this.findNumber();
+    const signal = this.lifetime.signal;
+    void this.suggest(mail, signal);
+    // Lists leave the text out; the dialog shows it with its signature.
+    if (mail.text === null)
+      void readWorkMail(mail.id, this.api.requestHeaders(), signal).then(
+        (read) => {
+          if (!signal.aborted && read.kind === 'ok')
+            this.mail.set({ ...mail, text: read.value.text });
+        },
+      );
   }
 
   protected reset() {
-    this.lifetime.abort();
+    this.stopAll();
     this.lifetime = new AbortController();
-    this.number.setValue('');
-    this.partner.setValue('');
-    this.choices.set([]);
+    this.numbers.set([]);
+    this.partners.set([]);
+    this.typed.set({ number: '', partner: '' });
+    this.found.set({ number: false, partner: false });
+    this.suggestions.set([]);
+    this.selected.set(null);
+    this.selectedFrom.set(null);
     this.notice.set(null);
     this.busy.set(false);
     this.searching.set(false);
   }
 
-  private begin() {
+  private stopAll() {
     this.lifetime.abort();
-    this.lifetime = new AbortController();
-    this.choices.set([]);
-    this.notice.set(null);
-    this.searching.set(true);
-    return this.lifetime.signal;
+    stopSearch(this.searches.number);
+    stopSearch(this.searches.partner);
   }
 
-  protected async findNumber() {
-    const query = recordNumberQuery(this.number.value);
-    if (!query) {
-      this.choices.set([]);
-      this.notice.set({ key: 'mwAssignNone', tone: 'error' });
+  protected valueOf(field: Field) {
+    return this.selectedFrom() === field ? this.selected() : null;
+  }
+
+  /** What the list says: searching, nothing found and what was searched. */
+  protected statusOf(field: Field) {
+    const text = this.typed()[field].trim();
+    if (text.length < minimumText) return null;
+    const results = field === 'number' ? this.numbers() : this.partners();
+    if (!this.found()[field] || results.length) return null;
+    if (field === 'number')
+      return this.t()('mwAssignNone').replace('{text}', text);
+    const none = this.t()('mwAssignPartnerNone').replace('{text}', text);
+    const known = this.suggestions().some(
+      (hint) => hint.reason === 'mwAssignBySender',
+    );
+    return known
+      ? none
+      : `${none} ${this.t()('mwAssignAddressUnknown').replace('{address}', this.mail()?.from ?? '')}`;
+  }
+
+  protected pick(
+    from: Field | 'suggestion',
+    choice: Choice | null | undefined,
+  ) {
+    if (!choice) {
+      if (this.selectedFrom() === from) this.clearChoice();
       return;
     }
-    const signal = this.begin();
+    this.selected.set(choice);
+    this.selectedFrom.set(from);
+    this.notice.set(null);
+  }
+
+  private clearChoice() {
+    this.selected.set(null);
+    this.selectedFrom.set(null);
+  }
+
+  /** A changed text drops the earlier hits and the choice made from them. */
+  protected type(field: Field, text: string) {
+    const chosen = this.selected();
+    if (this.selectedFrom() === field && chosen?.label === text) return;
+    // Choosing a hit empties the search; the choice stays, named below.
+    if (this.selectedFrom() === field && text) this.clearChoice();
+    const search = this.searches[field];
+    stopSearch(search);
+    this.typed.update((typed) => ({ ...typed, [field]: text }));
+    this.found.update((found) => ({ ...found, [field]: false }));
+    (field === 'number' ? this.numbers : this.partners).set([]);
+    this.searching.set(false);
+    if (text.trim().length < minimumText) return;
+    const request = new AbortController();
+    search.request = request;
+    search.timer = window.setTimeout(async () => {
+      this.searching.set(true);
+      const choices =
+        field === 'number'
+          ? await this.findNumber(text, request.signal)
+          : await this.findPartner(text, request.signal);
+      if (request.signal.aborted) return;
+      this.searching.set(false);
+      (field === 'number' ? this.numbers : this.partners).set(
+        choices.slice(0, 6),
+      );
+      this.found.update((found) => ({ ...found, [field]: true }));
+    }, typingDelay);
+  }
+
+  private async findNumber(text: string, signal: AbortSignal) {
+    const query = recordNumberQuery(text);
+    if (!query) return [];
     const headers = this.api.requestHeaders();
     const choices: Choice[] = [];
     if (query.kind === 'purchase-order') {
-      if (this.api.canReadPurchaseOrders()) {
-        const read = await readPurchaseDirectory(
-          headers,
-          signal,
-          query.exact ? { purchase_order_number: query.exact } : {},
-          null,
-          25,
-        );
-        if (read.kind === 'ready')
-          for (const item of read.items)
-            if (item.number?.startsWith(query.prefix))
-              choices.push({
-                key: item.order.purchase_order_id,
-                label: mailRecordLabel(this.t(), {
-                  kind: 'order-purchase-order',
-                  number: item.number,
-                }),
-                detail: item.order.supplier.name,
-                assignment: {
-                  references: [
-                    {
-                      kind: 'order-purchase-order',
-                      id: item.order.purchase_order_id,
-                      number: item.number,
-                    },
-                  ],
-                  partner: item.order.supplier.id,
-                },
-              });
-      }
-    } else {
-      const hits = await readRecordHits(
-        query,
-        {
-          quotation: this.has(quotationGrants.read),
-          'sales-order': this.has(salesOrderRead),
-          'purchase-order': false,
-        },
-        {},
+      if (!this.api.canReadPurchaseOrders()) return [];
+      const read = await readPurchaseDirectory(
         headers,
         signal,
+        query.exact ? { purchase_order_number: query.exact } : {},
+        null,
+        25,
       );
-      for (const hit of hits.items) {
-        const id = String(hit.route[1] ?? '');
-        if (!id) continue;
-        const kind =
-          hit.kind === 'quotation' ? 'sales-quotation' : 'sales-order';
-        choices.push({
-          key: id,
-          label: mailRecordLabel(this.t(), { kind, number: hit.number }),
-          detail: hit.detail,
-          assignment: { references: [{ kind, id, number: hit.number }] },
-        });
-      }
+      if (read.kind === 'ready')
+        for (const item of read.items)
+          if (item.number?.startsWith(query.prefix))
+            choices.push({
+              key: item.order.purchase_order_id,
+              label: mailRecordLabel(this.t(), {
+                kind: 'order-purchase-order',
+                number: item.number,
+              }),
+              detail: item.order.supplier.name,
+              references: [
+                {
+                  kind: 'order-purchase-order',
+                  id: item.order.purchase_order_id,
+                  number: item.number,
+                },
+              ],
+              partner: {
+                id: item.order.supplier.id,
+                name: item.order.supplier.name,
+              },
+            });
+      return choices;
     }
-    if (signal.aborted) return;
-    this.searching.set(false);
-    this.choices.set(choices.slice(0, 6));
-    if (!choices.length)
-      this.notice.set({ key: 'mwAssignNone', tone: 'error' });
+    const hits = await readRecordHits(
+      query,
+      {
+        quotation: this.has(quotationGrants.read),
+        'sales-order': this.has(salesOrderRead),
+        'purchase-order': false,
+      },
+      {},
+      headers,
+      signal,
+    );
+    for (const hit of hits.items) {
+      const id = String(hit.route[1] ?? '');
+      if (!id) continue;
+      const kind = hit.kind === 'quotation' ? 'sales-quotation' : 'sales-order';
+      choices.push({
+        key: id,
+        label: mailRecordLabel(this.t(), { kind, number: hit.number }),
+        detail: hit.detail,
+        references: [{ kind, id, number: hit.number }],
+      });
+    }
+    return choices;
   }
 
-  protected async findPartner() {
-    const text = this.partner.value.trim();
-    if (!text || !this.has(partnerRead)) return;
-    const signal = this.begin();
+  private async findPartner(text: string, signal: AbortSignal) {
+    if (!this.has(partnerRead)) return [];
     const headers = this.api.requestHeaders();
     const reads = await Promise.all(
       (['customer', 'supplier'] as const).map((role) =>
-        searchPartners(headers, signal, role, text),
+        searchPartners(headers, signal, role, text.trim()),
       ),
     );
-    if (signal.aborted) return;
-    this.searching.set(false);
     const choices: Choice[] = [];
     for (const read of reads)
       if (read.kind === 'ready')
         for (const partner of read.items)
           if (!choices.some((known) => known.key === partner.id))
-            choices.push({
-              key: partner.id,
-              label: partner.name,
-              detail: `${this.t()('mwKind_partner')} · ${partner.code}`,
-              assignment: { partner: partner.id },
-            });
-    this.choices.set(choices.slice(0, 6));
-    if (!choices.length)
-      this.notice.set({ key: 'mwAssignPartnerNone', tone: 'error' });
+            choices.push(this.partnerChoice(partner));
+    return choices;
   }
 
-  protected async choose(choice: Choice) {
+  private partnerChoice(partner: { id: string; code: string; name: string }) {
+    return {
+      key: partner.id,
+      label: partner.name,
+      detail: partner.code,
+      partner: { id: partner.id, name: partner.name },
+    } satisfies Choice;
+  }
+
+  /** What the mail already points to: the partner its address (or only its
+   * domain) belongs to, and a record number it names. The person decides. */
+  private async suggest(mail: WorkMail, signal: AbortSignal) {
+    const headers = this.api.requestHeaders();
+    const found: Suggestion[] = [];
+    const partnerRef =
+      mail.references.find((ref) => ref.kind === 'partner' && ref.id) ??
+      mail.candidates.find((ref) => ref.kind === 'partner' && ref.id);
+    if (partnerRef?.id && this.has(partnerRead)) {
+      const read = await readPartner(headers, signal, partnerRef.id);
+      if (signal.aborted) return;
+      if (read.kind === 'ready')
+        found.push({
+          choice: this.partnerChoice(read.partner),
+          reason:
+            partnerRef.source === 'domain'
+              ? 'mwAssignByDomain'
+              : 'mwAssignBySender',
+        });
+    }
+    const number = mail.candidates.find((ref) => ref.number)?.number;
+    if (number) {
+      const hits = await this.findNumber(number, signal);
+      if (signal.aborted) return;
+      const exact = hits.find(
+        (choice) => choice.references?.[0]?.number === number.toUpperCase(),
+      );
+      if (exact) found.push({ choice: exact, reason: 'mwAssignByNumber' });
+    }
+    this.suggestions.set(found);
+  }
+
+  protected async assign(choice: Choice, rememberSender: boolean) {
     const mail = this.mail();
     if (!mail || this.busy()) return;
-    this.lifetime.abort();
+    this.stopAll();
     this.lifetime = new AbortController();
     const signal = this.lifetime.signal;
     this.busy.set(true);
     this.notice.set({ key: 'busy', tone: 'neutral' });
     const result = await assignMail(
       mail.id,
-      choice.assignment,
+      {
+        ...(choice.references ? { references: choice.references } : {}),
+        ...(choice.partner
+          ? { partner: choice.partner.id, remember_sender: rememberSender }
+          : {}),
+      },
       this.api.requestHeaders(),
       signal,
     );

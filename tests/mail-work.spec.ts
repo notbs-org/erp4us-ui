@@ -53,23 +53,30 @@ async function openMailWorkspace(page: Page, baseURL: string | undefined) {
     if (method === 'GET' && path.startsWith('/v1/partners/'))
       return route.fulfill({ status: 404 });
     if (method === 'POST' && path === '/v1/partners:search') {
-      const role = (body as { role: string }).role;
-      return route.fulfill({
-        json: {
-          truncated: false,
-          matches:
-            role === 'supplier'
-              ? [
-                  {
-                    id: id(11),
-                    code: 'VECTOR',
-                    name: 'VectorDrive Components GmbH',
-                    roles: ['supplier'],
-                  },
-                ]
-              : [],
+      const { role, query } = body as { role: string; query: string };
+      const partners = [
+        {
+          id: id(11),
+          code: 'VECTOR',
+          name: 'VectorDrive Components GmbH',
+          roles: ['supplier'],
         },
-      });
+        {
+          id: id(10),
+          code: 'ATLAS',
+          name: 'Atlas Handling Technologies GmbH',
+          roles: ['customer'],
+        },
+      ];
+      const matches = partners.filter(
+        (partner) =>
+          partner.roles.includes(role) &&
+          partner.name.toLowerCase().includes(query.toLowerCase()),
+      );
+      // The first name answers late, after the person typed another one.
+      return new Promise<void>((resolve) =>
+        setTimeout(resolve, query === 'Vector' ? 700 : 0),
+      ).then(() => route.fulfill({ json: { truncated: false, matches } }));
     }
     if (supplierInvoicePermission(method, path)) {
       const result = invoices.handle(method, path, url.searchParams, body);
@@ -172,11 +179,57 @@ test('fixture: unassigned mail is filtered in the inbox and assigned from the li
     .getByRole('button', { name: 'Assign' })
     .click();
   const assign = page.getByRole('dialog', { name: 'Assign mail' });
-  await assign.getByLabel('Partner').fill('Vector');
-  await assign.getByRole('button', { name: 'Find' }).nth(1).click();
-  await assign.getByRole('listitem').getByRole('button').first().click();
+  // The text with its signature is readable in the dialog.
+  await expect(assign.getByRole('region', { name: 'Message' })).toBeVisible();
+  const partner = assign.getByRole('combobox', { name: 'Partner' });
+  await partner.fill('Vector');
+  await page.getByRole('option', { name: /VectorDrive/ }).click();
+  await assign.getByRole('button', { name: 'Link only this mail' }).click();
   await expect(block).toContainText('Assigned to');
-  expect(writes.at(-1)?.path).toBe(`/v1/documents/mail/${id(7003)}/assign`);
+  expect(writes.at(-1)).toMatchObject({
+    path: `/v1/documents/mail/${id(7003)}/assign`,
+    body: { partner: id(11), remember_sender: false },
+  });
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a changed partner text drops the earlier hit, also when it answers late', async ({
+  page,
+  baseURL,
+}) => {
+  const { unexpected, writes } = await openMailWorkspace(page, baseURL);
+  const main = page.getByRole('main');
+  await visit(page, `/purchasing/supplier-invoices?${query}`);
+  const block = main.getByRole('region', { name: /New by mail/ }).first();
+  await block
+    .getByRole('row', { name: /Invoice VD-RE-24903/ })
+    .getByRole('button', { name: 'Assign' })
+    .click();
+  const assign = page.getByRole('dialog', { name: 'Assign mail' });
+  const partner = assign.getByRole('combobox', { name: 'Partner' });
+  // Two names typed quickly: the first search is still on its way.
+  await partner.fill('Vector');
+  await page.waitForTimeout(400);
+  await partner.fill('Atlas');
+  const atlas = page.getByRole('option', { name: /Atlas Handling/ });
+  await expect(atlas).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(page.getByRole('option', { name: /VectorDrive/ })).toHaveCount(
+    0,
+  );
+  await expect(
+    assign.getByRole('button', { name: 'Link only this mail' }),
+  ).toHaveCount(0);
+  await atlas.click();
+  await assign
+    .getByRole('button', {
+      name: 'Tie the sender to Atlas Handling Technologies GmbH from now on',
+    })
+    .click();
+  await expect(block).toContainText('Assigned to');
+  expect(writes.at(-1)).toMatchObject({
+    body: { partner: id(10), remember_sender: true },
+  });
   expect(unexpected).toEqual([]);
 });
 

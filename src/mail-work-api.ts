@@ -48,11 +48,12 @@ export type MailPriority = 'high' | 'normal' | 'low';
 export type MailWorkState = 'new' | 'assigned' | 'done' | 'deleted';
 export type MailRole = 'sales' | 'purchasing' | 'administrator';
 export type MatchSource =
-  'thread' | 'number' | 'sender' | 'person' | 'e_invoice' | 'sent';
+  'thread' | 'number' | 'sender' | 'domain' | 'person' | 'e_invoice' | 'sent';
 const matchSources: readonly MatchSource[] = [
   'thread',
   'number',
   'sender',
+  'domain',
   'person',
   'e_invoice',
   'sent',
@@ -411,6 +412,8 @@ export function assignMail(
     references?: { kind: string; id: string; number?: string }[];
     purpose?: MailPurpose;
     partner?: string;
+    /** With partner: false links only this mail, not the sender's later mail. */
+    remember_sender?: boolean;
   },
   headers: Record<string, string>,
   signal: AbortSignal,

@@ -41,6 +41,7 @@ import {
   type WorkMail,
 } from './mail-work-api';
 import { MailPrepare } from './mail-prepare';
+import { MailAssignDialog } from './mail-dialogs';
 import { mailRecordLabel } from './mail-work-links';
 import { saveBlob } from './sales-invoice-api';
 import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
@@ -452,6 +453,7 @@ type Row = MailAttachment & { index: number };
     ActionIcon,
     Feedback,
     HlmButton,
+    MailAssignDialog,
     PageHeading,
     ReceiveNoticeView,
     RecordCell,
@@ -473,7 +475,13 @@ type Row = MailAttachment & { index: number };
     }
     @if (mail(); as current) {
       <div class="grid gap-4">
-        @if (quotation() || preparable()) {
+        @if (assigned(); as label) {
+          <nabs-feedback
+            tone="neutral"
+            [message]="t()('mwAssignSaved').replace('{record}', label)"
+          />
+        }
+        @if (quotation() || preparable() || assignable()) {
           <div class="flex flex-wrap gap-2">
             @if (preparable(); as work) {
               <!-- The assistant prepares what the mail asks for, e.g. the
@@ -500,7 +508,23 @@ type Row = MailAttachment & { index: number };
                 {{ t()('mwCreateQuotation') }}
               </a>
             }
+            @if (assignable(); as work) {
+              <button
+                hlmBtn
+                type="button"
+                variant="outline"
+                aria-haspopup="dialog"
+                (click)="assign.open(work)"
+              >
+                <nabs-action-icon action="link" />
+                {{ t()('mwAssign') }}
+              </button>
+            }
           </div>
+          <nabs-mail-assign-dialog
+            #assign
+            (assigned)="work.set($event.mail); assigned.set($event.label)"
+          />
         }
         <section
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -660,9 +684,24 @@ export class InboundMailDetail {
   });
   protected readonly prepares = inject(MailPrepare);
   /** The work view of the mail: what the assistant can prepare from it. */
-  private readonly work = linkedSignal<unknown, WorkMail | null>({
+  protected readonly work = linkedSignal<unknown, WorkMail | null>({
     source: this.access,
     computation: () => null,
+  });
+  protected readonly assigned = linkedSignal<unknown, string | null>({
+    source: this.access,
+    computation: () => null,
+  });
+  /** Received mail still to work on can be assigned here, as in its list. */
+  protected readonly assignable = computed(() => {
+    const work = this.work();
+    return work &&
+      work.direction === 'inbound' &&
+      work.work?.state !== 'done' &&
+      work.work?.state !== 'deleted' &&
+      (this.api.grant()?.permissions.includes(mailWorkGrants.process) ?? false)
+      ? work
+      : null;
   });
   protected readonly preparable = computed(() => {
     const work = this.work();
