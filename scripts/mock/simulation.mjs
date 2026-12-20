@@ -1427,7 +1427,11 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       return scoped(['manufacturing.plan.read'], () => {
         const result = simulateBom(path, query, method, activeMode);
         return typeof result.status === 'number'
-          ? send(response, result.status, result)
+          ? send(
+              response,
+              result.status,
+              result.status === 204 ? undefined : result,
+            )
           : reply(result);
       });
 
@@ -2659,6 +2663,35 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   tool: 'read_roles',
                   outcome: 'found',
                   evidence: '/v1/admin/roles',
+                  data_truncated: false,
+                },
+              ],
+            });
+          });
+        // The BOM workbench asks the model to explain the check's findings.
+        const findings =
+          /(?:befunde der stückliste|findings of the bill of materials) ([\w-]+\/[\w-]+)/i.exec(
+            text,
+          );
+        if (findings)
+          return scoped(['manufacturing.plan.read'], () => {
+            const german = /befunde/i.test(text);
+            return reply({
+              kind: 'assistant_answer',
+              source: 'model',
+              grounding: 'verified',
+              answer: german
+                ? `Zuerst das Steuerkabel: ${findings[1]} hat keins, die Referenz braucht zwei pro Station – ohne Kabel lässt sich die Station nicht anschließen. Dann die Aderendhülsen: 72 statt 32 sieht nach einer Verwechslung von Stück und Packung aus. Der IO-Link-Sensor ist 61 % teurer; wenn die Diagnose nicht gebraucht wird, reicht der bisherige Sensor und die Materialkosten liegen wieder bei der Referenz.`
+                : `Start with the control cable: ${findings[1]} has none, the reference needs two per station – without it the station cannot be connected. Then the ferrules: 72 instead of 32 looks like pieces and packs mixed up. The IO-Link sensor costs 61 % more; if the diagnostics are not needed, the previous sensor will do and material cost is back at the reference.`,
+              sources: [],
+              steps: [
+                {
+                  step: 1,
+                  tool: 'bom_plausibility',
+                  arguments: { sku: findings[1].split('/')[0] },
+                  evidence: '/v1/manufacturing/boms',
+                  outcome: 'found',
+                  data: null,
                   data_truncated: false,
                 },
               ],

@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { bomExplorerAccess } from './bom-explorer-access';
 import { BomProcess } from './bom-process';
-import { BomDraftCreate } from './bom-draft-create';
+import { BomWorkbench } from './bom-workbench';
 import { BomDraftEditor } from './bom-draft-editor';
 import {
   bomExplorerRoute,
@@ -21,21 +21,18 @@ import {
   stockRunGrants,
   stockRunsRoute,
 } from './stock-run-api';
-import { Feedback, PageHeading, Section, StatusLabel, type Crumb } from './ui';
+import { Feedback, PageHeading, type Crumb } from './ui';
 import { warehouseGrants } from './warehouse-api';
-import { Values } from './values';
 import { DocumentTitle } from './document-title';
 
 @Component({
   imports: [
     ActionIcon,
     BomProcess,
-    BomDraftCreate,
+    BomWorkbench,
     BomDraftEditor,
     Feedback,
     PageHeading,
-    Section,
-    StatusLabel,
     RouterLink,
   ],
   templateUrl: './bom-detail.html',
@@ -52,7 +49,6 @@ import { DocumentTitle } from './document-title';
   `,
 })
 export class BomDetail {
-  protected readonly format = inject(Values).format;
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

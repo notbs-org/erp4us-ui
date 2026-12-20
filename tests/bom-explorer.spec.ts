@@ -176,6 +176,44 @@ test('BOM navigation respects scope and shows incomplete usage separately from a
         },
       });
     }
+    if (url.pathname === '/v1/manufacturing/explosions') {
+      // Without article access the workbench reads no costs.
+      expect(url.searchParams.get('include')).toBeNull();
+      const screw = {
+        sku: 'SCREW',
+        name: 'Screw',
+        quantity: '2',
+        unit: 'EA',
+      };
+      return route.fulfill({
+        json: {
+          root: {
+            sku: 'FRAME',
+            revision: 'A',
+            identifier: 'FRAME/A',
+            name: 'Frame',
+          },
+          basis: 'gross',
+          tree: [
+            {
+              ...screw,
+              kind: 'component',
+              path: 'FRAME/A>SCREW',
+              level: 1,
+              pieces_per_parent: 2,
+              children: [],
+            },
+          ],
+          materials: [screw],
+          assemblies: [],
+          unit: 'EA',
+          quantity: '1',
+          as_of: url.searchParams.get('as_of'),
+          depth: 1,
+          edges: 1,
+        },
+      });
+    }
     expect(url.pathname).toBe('/v1/manufacturing/where-used/SCREW');
     whereReads++;
     const incomplete = url.searchParams.get('mode') === 'paths';

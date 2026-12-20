@@ -1,0 +1,996 @@
+@let item = detail();
+<section class="bench" [attr.aria-label]="item.identifier">
+  <!-- Revision strip: every revision of the article with its state at a glance. -->
+  <div class="topline">
+    <nav class="revisions" [attr.aria-label]="t()('bwRevisions')">
+      @for (revision of item.revisions ?? [item]; track revision.revision) {
+        <a
+          class="revision"
+          [class.current]="revision.revision === item.revision"
+          [routerLink]="[base, revision.sku, revision.revision]"
+          [queryParams]="scope()"
+          [attr.aria-current]="
+            revision.revision === item.revision ? 'page' : null
+          "
+          [attr.title]="
+            t()(
+              revision.status === 'released'
+                ? 'bomReleasedStatus'
+                : 'bomDraftStatus'
+            ) + (marked(revision) ? ' · ' + t()('bwReference') : '')
+          "
+        >
+          <nabs-status-label
+            [tone]="revision.status === 'released' ? 'success' : 'neutral'"
+            [icon]="revision.status === 'released' ? 'done' : 'draft'"
+            >{{ revision.revision }}</nabs-status-label
+          >
+          @if (marked(revision)) {
+            <svg lucideStar class="star" aria-hidden="true"></svg>
+            <span class="sr-only">{{ t()('bwReference') }}</span>
+          }
+        </a>
+      }
+    </nav>
+    @if (validity(item); as valid) {
+      <span class="validity" [attr.title]="t()('bwValidity')">
+        <svg lucideClock aria-hidden="true"></svg>
+        <span class="sr-only">{{ t()('bwValidity') }}:</span>
+        {{ valid }}
+      </span>
+    }
+    @if (reference(); as mark) {
+      <span class="family">
+        <svg lucideStar class="star" aria-hidden="true"></svg>
+        {{ referenceLabel(mark.family) }}
+      </span>
+    }
+    <div class="actions" role="toolbar" [attr.aria-label]="t()('bwActions')">
+      @if (item.status === 'released' && canDraft() && canPick()) {
+        <button
+          hlmBtn
+          variant="outline"
+          size="icon"
+          type="button"
+          [attr.aria-label]="t()('bwNewDraft')"
+          [attr.title]="t()('bwNewDraft')"
+          [attr.aria-pressed]="creating()"
+          (click)="creating.set(!creating())"
+        >
+          <nabs-action-icon action="create" />
+        </button>
+      }
+      @if (item.status === 'draft' && canDraft()) {
+        <a
+          hlmBtn
+          variant="outline"
+          size="icon"
+          href="#bom-draft-work"
+          [attr.aria-label]="t()('bwValidate')"
+          [attr.title]="t()('bwValidate')"
+        >
+          <nabs-action-icon action="check" />
+        </a>
+        @if (canRelease()) {
+          <a
+            hlmBtn
+            variant="outline"
+            size="icon"
+            href="#bom-draft-work"
+            [attr.aria-label]="t()('bwRelease')"
+            [attr.title]="t()('bwRelease')"
+          >
+            <nabs-action-icon action="publish" />
+          </a>
+        }
+      }
+      @if (
+        item.status === 'released' && item.source === 'authored' && canRelease()
+      ) {
+        <button
+          hlmBtn
+          variant="outline"
+          size="icon"
+          type="button"
+          [disabled]="busy()"
+          [attr.aria-pressed]="!!reference()"
+          [attr.aria-label]="
+            t()(reference() ? 'bwUnmarkReference' : 'bwMarkReference')
+          "
+          [attr.title]="
+            t()(reference() ? 'bwUnmarkReference' : 'bwMarkReference')
+          "
+          (click)="toggleReference()"
+        >
+          <svg
+            lucideStar
+            aria-hidden="true"
+            [class.filled]="!!reference()"
+          ></svg>
+        </button>
+      }
+      <button
+        hlmBtn
+        variant="outline"
+        size="icon"
+        type="button"
+        [attr.aria-label]="t()('bwCompareAction')"
+        [attr.title]="t()('bwCompareAction')"
+        (click)="show('compare')"
+      >
+        <svg lucideGitCompareArrows aria-hidden="true"></svg>
+      </button>
+      @if (item.status === 'released') {
+        <a
+          hlmBtn
+          variant="outline"
+          size="icon"
+          [routerLink]="[base, 'explosion', item.sku]"
+          [queryParams]="scope()"
+          [attr.aria-label]="t()('bwExplode')"
+          [attr.title]="t()('bwExplode')"
+        >
+          <svg lucideNetwork aria-hidden="true"></svg>
+        </a>
+      }
+      <button
+        hlmBtn
+        size="icon"
+        type="button"
+        [attr.aria-label]="t()('bwAnalyse')"
+        [attr.title]="t()('bwAnalyse')"
+        (click)="show('analysis')"
+      >
+        <svg lucideSparkles aria-hidden="true"></svg>
+      </button>
+    </div>
+  </div>
+  <nabs-feedback [message]="notice() ? t()(notice()!) : ''" />
+  @if (creating()) {
+    <nabs-bom-draft-create
+      [connect]="connect()"
+      [scope]="scope()"
+      [source]="item"
+    />
+  }
+
+  <!-- Figures: what costs the most attention first. -->
+  @if (figures(); as figure) {
+    <dl class="figures">
+      <div class="figure cost">
+        <dt>{{ t()('bwMaterialCost') }}</dt>
+        <dd>
+          @if (figure.cost?.total; as total) {
+            <strong>{{ money(total) }}</strong>
+          } @else if (figure.cost) {
+            <span class="warn">
+              <svg lucideTagX aria-hidden="true"></svg>
+              {{ costIncomplete(figure.cost.unpriced) }}
+            </span>
+          }
+        </dd>
+      </div>
+      <div class="figure">
+        <dt>
+          <svg lucidePackage aria-hidden="true"></svg>{{ t()('bwParts') }}
+        </dt>
+        <dd>{{ figure.parts }}</dd>
+      </div>
+      <div class="figure">
+        <dt>
+          <svg lucideBoxes aria-hidden="true"></svg>{{ t()('bwAssemblies') }}
+        </dt>
+        <dd>{{ figure.assemblies }}</dd>
+      </div>
+      <div class="figure" [class.alert]="!!figure.cost?.withoutSupplier">
+        <dt>
+          <svg lucideTruck aria-hidden="true"></svg>{{ t()('bwNoSupplier') }}
+        </dt>
+        <dd>{{ figure.cost?.withoutSupplier ?? 0 }}</dd>
+      </div>
+      <div class="figure" [class.alert]="!!figure.short">
+        <dt>
+          <svg lucidePackageX aria-hidden="true"></svg>{{ t()('bwShort') }}
+        </dt>
+        <dd>{{ figure.short }}</dd>
+      </div>
+      <div class="figure" [class.alert]="!!findingCounts()?.error">
+        <dt>
+          <svg lucideOctagonAlert aria-hidden="true"></svg
+          >{{ t()('bwFindings') }}
+        </dt>
+        <dd>
+          @if (findingCounts(); as counts) {
+            <button type="button" class="linkish" (click)="show('analysis')">
+              <span class="error">{{ counts.error }}</span> /
+              <span class="warning">{{ counts.warning }}</span>
+            </button>
+          } @else {
+            <button type="button" class="linkish" (click)="show('analysis')">
+              –
+            </button>
+          }
+        </dd>
+      </div>
+    </dl>
+  }
+
+  <div hlmTabs [tab]="view()" (tabActivated)="show($any($event))" class="gap-3">
+    <div hlmTabsList variant="line" class="w-full justify-start border-b">
+      <button
+        hlmTabsTrigger="structure"
+        class="flex-none px-3 text-muted-foreground"
+      >
+        {{ t()('bwStructure') }}
+      </button>
+      <button
+        hlmTabsTrigger="compare"
+        class="flex-none px-3 text-muted-foreground"
+      >
+        {{ t()('bwCompare') }}
+      </button>
+      <button
+        hlmTabsTrigger="analysis"
+        class="flex-none gap-2 px-3 text-muted-foreground"
+      >
+        {{ t()('bwAnalysis') }}
+        @if (findingCounts(); as counts) {
+          @if (counts.error + counts.warning) {
+            <span hlmBadge variant="secondary" class="tabular-nums">{{
+              counts.error + counts.warning
+            }}</span>
+          }
+        }
+      </button>
+    </div>
+
+    <!-- Structure -->
+    <div hlmTabsContent="structure">
+      @switch (structure().state) {
+        @case ('busy') {
+          <nabs-feedback [message]="t()('busy')" />
+        }
+        @case ('failed') {
+          @let failed = structure();
+          @if (failed.state === 'failed') {
+            <nabs-feedback [message]="t()(failed.message)" tone="error" />
+          }
+        }
+      }
+      @if (structure().state === 'done') {
+        <div class="tools">
+          <button
+            hlmBtn
+            variant="outline"
+            size="icon"
+            type="button"
+            [attr.aria-label]="t()('bwExpandAll')"
+            [attr.title]="t()('bwExpandAll')"
+            (click)="expandAll()"
+          >
+            <svg lucideChevronsUpDown aria-hidden="true"></svg>
+          </button>
+          <button
+            hlmBtn
+            variant="outline"
+            size="icon"
+            type="button"
+            [attr.aria-label]="t()('bwCollapseAll')"
+            [attr.title]="t()('bwCollapseAll')"
+            (click)="collapseAll()"
+          >
+            <svg lucideChevronsDownUp aria-hidden="true"></svg>
+          </button>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [attr.aria-pressed]="exceptionsOnly()"
+            [class.pressed]="exceptionsOnly()"
+            (click)="exceptionsOnly.set(!exceptionsOnly())"
+          >
+            <svg lucideTriangleAlert aria-hidden="true"></svg>
+            {{ t()('bwExceptionsOnly') }}
+          </button>
+          @if (filter()) {
+            <span hlmBadge variant="secondary">{{ filter() }}</span>
+          }
+        </div>
+        <div class="layout" [class.with-panel]="!!selected()">
+          <div class="grid-wrap">
+            <table
+              hlmTable
+              role="treegrid"
+              class="tree"
+              [attr.aria-label]="item.identifier"
+              (keydown)="key($event)"
+            >
+              <thead hlmTHead>
+                <tr hlmTr>
+                  <th hlmTh scope="col" class="pos">{{ t()('bwPosition') }}</th>
+                  <th hlmTh scope="col" [attr.aria-sort]="ariaSort('sku')">
+                    <button type="button" class="sort" (click)="sortBy('sku')">
+                      {{ t()('bwArticle') }}
+                      <svg lucideArrowUpDown aria-hidden="true"></svg>
+                    </button>
+                  </th>
+                  <th hlmTh scope="col" class="num">
+                    {{ t()('bwPerParent') }}
+                  </th>
+                  <th hlmTh scope="col" class="num">{{ t()('bwPerUnit') }}</th>
+                  <th hlmTh scope="col" class="num wide">
+                    {{ t()('bwUnitPrice') }}
+                  </th>
+                  <th
+                    hlmTh
+                    scope="col"
+                    class="num"
+                    [attr.aria-sort]="ariaSort('cost')"
+                  >
+                    <button type="button" class="sort" (click)="sortBy('cost')">
+                      {{ t()('bwCost') }}
+                      <svg lucideArrowUpDown aria-hidden="true"></svg>
+                    </button>
+                  </th>
+                  <th hlmTh scope="col" class="icon">
+                    <span class="sr-only">{{ t()('bwStock') }}</span>
+                    <svg lucideWarehouse aria-hidden="true"></svg>
+                  </th>
+                  <th hlmTh scope="col" class="icon">
+                    <span class="sr-only">{{ t()('bwSupplier') }}</span>
+                    <svg lucideTruck aria-hidden="true"></svg>
+                  </th>
+                  <th hlmTh scope="col" class="icon">
+                    <span class="sr-only">{{ t()('bwProblems') }}</span>
+                    <svg lucideTriangleAlert aria-hidden="true"></svg>
+                  </th>
+                </tr>
+              </thead>
+              <tbody hlmTBody>
+                @for (row of rows(); track row.node.path) {
+                  @let node = row.node;
+                  @let fact = facts().get(node.sku);
+                  <tr
+                    hlmTr
+                    [attr.data-path]="node.path"
+                    [attr.aria-level]="row.level"
+                    [attr.aria-setsize]="row.size"
+                    [attr.aria-posinset]="row.position"
+                    [attr.aria-expanded]="
+                      node.children.length ? row.open : null
+                    "
+                    [attr.aria-selected]="selected()?.path === node.path"
+                    [attr.tabindex]="node.path === focus() ? 0 : -1"
+                    [class.problem]="row.problems.length > 0"
+                    [class.chosen]="selected()?.path === node.path"
+                    [class.assembly]="node.kind === 'assembly'"
+                    (focus)="focus.set(node.path)"
+                    (click)="choose(row)"
+                  >
+                    <td hlmTd class="pos">
+                      <span class="tabular-nums">{{ row.position }}</span>
+                    </td>
+                    <td hlmTd class="article">
+                      <span
+                        class="cellflex"
+                        [style.padding-inline-start.rem]="
+                          (row.level - 1) * 1.25
+                        "
+                      >
+                        @if (node.children.length) {
+                          <span
+                            class="toggle"
+                            [class.open]="row.open"
+                            aria-hidden="true"
+                            (click)="$event.stopPropagation(); toggle(row)"
+                            ><svg lucideChevronRight></svg
+                          ></span>
+                        } @else {
+                          <span class="toggle"></span>
+                        }
+                        <span
+                          class="kind"
+                          [class.assembly]="node.kind === 'assembly'"
+                          [attr.title]="
+                            t()(
+                              node.kind === 'assembly' ? 'bwAssembly' : 'bwPart'
+                            )
+                          "
+                        >
+                          @if (node.kind === 'assembly') {
+                            <svg lucideBoxes aria-hidden="true"></svg>
+                          } @else {
+                            <svg lucidePackage aria-hidden="true"></svg>
+                          }
+                          <span class="sr-only">{{
+                            t()(
+                              node.kind === 'assembly' ? 'bwAssembly' : 'bwPart'
+                            )
+                          }}</span>
+                        </span>
+                        <span class="names">
+                          <a
+                            tabindex="-1"
+                            class="sku"
+                            [routerLink]="
+                              node.revision
+                                ? [base, node.sku, node.revision]
+                                : articleLink(node.sku)
+                            "
+                            [queryParams]="scope()"
+                            (click)="$event.stopPropagation()"
+                            >{{ node.sku }}</a
+                          >
+                          @if (node.revision) {
+                            <span hlmBadge variant="outline" class="rev">{{
+                              node.revision
+                            }}</span>
+                          }
+                          <span class="title">{{ node.name }}</span>
+                        </span>
+                        <a
+                          tabindex="-1"
+                          class="where"
+                          [routerLink]="[base, 'where-used', node.sku]"
+                          [queryParams]="scope()"
+                          [attr.aria-label]="t()('bomWhereUsed')"
+                          [attr.title]="t()('bomWhereUsed')"
+                          (click)="$event.stopPropagation()"
+                          ><svg lucideNetwork aria-hidden="true"></svg
+                        ></a>
+                      </span>
+                    </td>
+                    <td hlmTd class="num">
+                      {{ number(node.pieces_per_parent) }}
+                    </td>
+                    <td hlmTd class="num strong">
+                      {{ number(node.quantity) }}
+                      <span class="unit">{{ node.unit }}</span>
+                    </td>
+                    <td hlmTd class="num wide muted">{{ price(node) }}</td>
+                    <td hlmTd class="num">
+                      @if (node.cost) {
+                        {{ money(node.cost) }}
+                      }
+                    </td>
+                    <td hlmTd class="icon">
+                      @if (
+                        node.kind === 'component' && fact?.status;
+                        as status
+                      ) {
+                        <span
+                          class="mark"
+                          [attr.data-tone]="status"
+                          [attr.title]="stockLabel(status)"
+                        >
+                          @switch (status) {
+                            @case ('inStock') {
+                              <svg lucidePackageCheck aria-hidden="true"></svg>
+                            }
+                            @case ('onOrder') {
+                              <svg lucideClock aria-hidden="true"></svg>
+                            }
+                            @default {
+                              <svg lucidePackageX aria-hidden="true"></svg>
+                            }
+                          }
+                          <span class="sr-only">{{ stockLabel(status) }}</span>
+                        </span>
+                      }
+                    </td>
+                    <td hlmTd class="icon">
+                      @if (node.supplier; as supplier) {
+                        <span
+                          class="mark"
+                          [attr.data-tone]="supplier"
+                          [attr.title]="
+                            t()(
+                              supplier === 'preferred'
+                                ? 'bwSupplierSet'
+                                : 'bwSupplierMissing'
+                            )
+                          "
+                        >
+                          <svg lucideTruck aria-hidden="true"></svg>
+                          <span class="sr-only">{{
+                            t()(
+                              supplier === 'preferred'
+                                ? 'bwSupplierSet'
+                                : 'bwSupplierMissing'
+                            )
+                          }}</span>
+                        </span>
+                      }
+                    </td>
+                    <td hlmTd class="icon">
+                      @for (problem of marks(row.problems); track problem) {
+                        <span
+                          class="mark"
+                          [attr.data-tone]="problem"
+                          [attr.title]="problemLabel(problem, node)"
+                        >
+                          @switch (problem) {
+                            @case ('validity') {
+                              <svg lucideCalendarX aria-hidden="true"></svg>
+                            }
+                            @case ('price') {
+                              <svg lucideTagX aria-hidden="true"></svg>
+                            }
+                            @case ('finding') {
+                              <svg lucideOctagonAlert aria-hidden="true"></svg>
+                            }
+                          }
+                          <span class="sr-only">{{
+                            problemLabel(problem, node)
+                          }}</span>
+                        </span>
+                      }
+                      @if (row.below) {
+                        <span
+                          class="mark below"
+                          [attr.title]="t()('bwProblems')"
+                        >
+                          <svg lucideTriangleAlert aria-hidden="true"></svg>
+                          <span class="sr-only">{{ t()('bwProblems') }}</span>
+                        </span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr hlmTr>
+                    <td hlmTd colspan="9" class="muted">
+                      {{ t()('bwNothingMatches') }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              @if (figures(); as figure) {
+                <tfoot>
+                  <tr hlmTr class="total">
+                    <th hlmTh scope="row" colspan="5">
+                      <svg lucideSigma aria-hidden="true"></svg>
+                      {{ t()('bwTotal') }}
+                    </th>
+                    <td hlmTd class="num strong">
+                      @if (figure.cost?.total; as total) {
+                        {{ money(total) }}
+                      } @else if (figure.cost) {
+                        {{ costIncomplete(figure.cost.unpriced) }}
+                      }
+                    </td>
+                    <td hlmTd colspan="3"></td>
+                  </tr>
+                </tfoot>
+              }
+            </table>
+          </div>
+          @if (selected(); as node) {
+            <aside class="panel" aria-labelledby="bw-used-in">
+              <div class="panel-head">
+                <h3 id="bw-used-in">
+                  <svg lucideNetwork aria-hidden="true"></svg>
+                  {{ t()('bwUsedIn') }} {{ node.sku }}
+                </h3>
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  size="icon-sm"
+                  type="button"
+                  [attr.aria-label]="t()('bwClosePanel')"
+                  [attr.title]="t()('bwClosePanel')"
+                  (click)="selected.set(null)"
+                >
+                  <nabs-action-icon action="cancel" />
+                </button>
+              </div>
+              <p class="muted small">{{ node.name }}</p>
+              @switch (usedIn().state) {
+                @case ('busy') {
+                  <p class="muted">{{ t()('busy') }}</p>
+                }
+                @case ('done') {
+                  @let usage = usedIn();
+                  @if (usage.state === 'done') {
+                    @if (usage.value.parents.length) {
+                      <ul class="used">
+                        @for (
+                          parent of usage.value.parents;
+                          track parent.identifier
+                        ) {
+                          <li>
+                            <a
+                              [routerLink]="[base, parent.sku, parent.revision]"
+                              [queryParams]="scope()"
+                              >{{ parent.identifier }}</a
+                            >
+                            <span class="muted">{{ parent.name }}</span>
+                            <span class="qty tabular-nums"
+                              >× {{ usage.value.pieces.get(parent.sku) }}</span
+                            >
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="muted">{{ t()('bwUsedInNone') }}</p>
+                    }
+                  }
+                }
+                @case ('failed') {
+                  <p class="muted">{{ t()('bomOwnerUnavailable') }}</p>
+                }
+              }
+              <p class="links">
+                <a
+                  [routerLink]="articleLink(node.sku)"
+                  [queryParams]="scope()"
+                  >{{ t()('bwOpenArticle') }}</a
+                >
+              </p>
+            </aside>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Compare -->
+    <div hlmTabsContent="compare">
+      @if (others().length) {
+        <div class="tools">
+          <label class="pick">
+            <svg lucideGitCompareArrows aria-hidden="true"></svg>
+            <span>{{ t()('bwCompareWith') }}</span>
+            <select
+              class="select"
+              [value]="against()"
+              (change)="against.set($any($event.target).value)"
+            >
+              @for (other of others(); track other.revision) {
+                <option
+                  [value]="other.revision"
+                  [selected]="other.revision === against()"
+                >
+                  {{ other.identifier }} ·
+                  {{
+                    t()(
+                      other.status === 'released'
+                        ? 'bomReleasedStatus'
+                        : 'bomDraftStatus'
+                    )
+                  }}{{ other.reference ? ' · ' + t()('bwReference') : '' }}
+                </option>
+              }
+            </select>
+          </label>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [attr.aria-pressed]="onlyChanges()"
+            [class.pressed]="onlyChanges()"
+            (click)="onlyChanges.set(!onlyChanges())"
+          >
+            <svg lucideTriangleAlert aria-hidden="true"></svg>
+            {{ t()('bwOnlyChanges') }}
+          </button>
+        </div>
+        @switch (comparison().state) {
+          @case ('busy') {
+            <nabs-feedback [message]="t()('busy')" />
+          }
+          @case ('failed') {
+            @let failed = comparison();
+            @if (failed.state === 'failed') {
+              <nabs-feedback [message]="t()(failed.message)" tone="error" />
+            }
+          }
+        }
+        @if (differences(); as diff) {
+          <dl class="figures compact">
+            <div class="figure">
+              <dt>{{ t()('bwBefore') }} · {{ item.sku }}/{{ against() }}</dt>
+              <dd>{{ money(diff.before) || '–' }}</dd>
+            </div>
+            <div class="figure">
+              <dt>{{ t()('bwAfter') }} · {{ item.identifier }}</dt>
+              <dd>{{ money(diff.after) || '–' }}</dd>
+            </div>
+            <div
+              class="figure"
+              [class.alert]="
+                !!diff.delta &&
+                !diff.delta.amount.startsWith('-') &&
+                diff.delta.amount !== '0.00'
+              "
+            >
+              <dt>{{ t()('bwDelta') }}</dt>
+              <dd>
+                <strong>{{ signedMoney(diff.delta) || '–' }}</strong>
+              </dd>
+            </div>
+          </dl>
+          @if (diff.rows.length) {
+            <div class="grid-wrap">
+              <table hlmTable class="diff">
+                <thead hlmTHead>
+                  <tr hlmTr>
+                    <th hlmTh scope="col" class="icon">
+                      <span class="sr-only">{{ t()('bwKind') }}</span>
+                    </th>
+                    <th hlmTh scope="col">{{ t()('bwArticle') }}</th>
+                    <th hlmTh scope="col" class="num">{{ t()('bwBefore') }}</th>
+                    <th hlmTh scope="col" class="icon">
+                      <span class="sr-only">→</span>
+                    </th>
+                    <th hlmTh scope="col" class="num">{{ t()('bwAfter') }}</th>
+                    <th hlmTh scope="col" class="num">
+                      {{ t()('bwCost') }} {{ t()('bwBefore') }}
+                    </th>
+                    <th hlmTh scope="col" class="num">
+                      {{ t()('bwCost') }} {{ t()('bwAfter') }}
+                    </th>
+                    <th hlmTh scope="col" class="num">{{ t()('bwDelta') }}</th>
+                  </tr>
+                </thead>
+                <tbody hlmTBody>
+                  @for (row of diff.rows; track row.sku) {
+                    <tr hlmTr [attr.data-change]="row.change">
+                      <td hlmTd class="icon">
+                        <span
+                          class="mark"
+                          [attr.data-tone]="row.change"
+                          [attr.title]="changeLabel(row.change)"
+                        >
+                          @switch (row.change) {
+                            @case ('added') {
+                              <svg lucideCirclePlus aria-hidden="true"></svg>
+                            }
+                            @case ('removed') {
+                              <svg lucideCircleMinus aria-hidden="true"></svg>
+                            }
+                            @case ('changed') {
+                              <svg lucideArrowUpDown aria-hidden="true"></svg>
+                            }
+                            @default {
+                              <svg lucideEqual aria-hidden="true"></svg>
+                            }
+                          }
+                          <span class="sr-only">{{
+                            changeLabel(row.change)
+                          }}</span>
+                        </span>
+                      </td>
+                      <td hlmTd>
+                        <a
+                          class="sku"
+                          [routerLink]="articleLink(row.sku)"
+                          [queryParams]="scope()"
+                          >{{ row.sku }}</a
+                        >
+                        <span class="title">{{ row.name }}</span>
+                      </td>
+                      <td
+                        hlmTd
+                        class="num"
+                        [class.gone]="row.change === 'removed'"
+                      >
+                        {{ row.before ? number(row.before.quantity) : '–' }}
+                      </td>
+                      <td hlmTd class="icon muted">
+                        <svg lucideMoveRight aria-hidden="true"></svg>
+                      </td>
+                      <td hlmTd class="num strong">
+                        {{ row.after ? number(row.after.quantity) : '–' }}
+                      </td>
+                      <td hlmTd class="num muted">
+                        {{ money(row.before?.cost) }}
+                      </td>
+                      <td hlmTd class="num">{{ money(row.after?.cost) }}</td>
+                      <td hlmTd class="num strong">
+                        @if (row.change !== 'same') {
+                          {{ signedMoney(delta(row)) }}
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="muted">{{ t()('bwNoChanges') }}</p>
+          }
+        }
+      } @else {
+        <p class="muted">{{ t()('bwNoOtherRevision') }}</p>
+      }
+    </div>
+
+    <!-- Analysis -->
+    <div hlmTabsContent="analysis">
+      @switch (check().state) {
+        @case ('busy') {
+          <nabs-feedback [message]="t()('bwChecking')" />
+        }
+        @case ('failed') {
+          @let failed = check();
+          @if (failed.state === 'failed') {
+            <nabs-feedback [message]="t()(failed.message)" tone="error" />
+          }
+        }
+      }
+      @let report = check();
+      @if (report.state === 'done') {
+        @let result = report.value;
+        <div class="tools">
+          @if (result.reference; as reference) {
+            <span class="family">
+              <svg lucideStar class="star" aria-hidden="true"></svg>
+              <a
+                [routerLink]="[base, reference.sku, reference.revision]"
+                [queryParams]="scope()"
+                >{{ comparedWith(result) }}</a
+              >
+            </span>
+          }
+          @if (result.cost) {
+            <span class="muted">
+              {{ t()('bwMaterialCost') }}:
+              <strong>{{ money(result.cost) }}</strong>
+              @if (result.referenceCost) {
+                · {{ t()('bwReference') }} {{ money(result.referenceCost) }}
+              }
+            </span>
+          }
+          <span class="spacer"></span>
+          <button
+            hlmBtn
+            variant="outline"
+            size="icon"
+            type="button"
+            [attr.aria-label]="t()('bwRunCheck')"
+            [attr.title]="t()('bwRunCheck')"
+            (click)="runCheck()"
+          >
+            <nabs-action-icon action="retry" />
+          </button>
+          <button
+            hlmBtn
+            type="button"
+            [disabled]="explanation().state === 'busy'"
+            (click)="explain()"
+          >
+            <svg lucideSparkles aria-hidden="true"></svg>
+            {{ t()('bwExplain') }}
+          </button>
+        </div>
+        @switch (explanation().state) {
+          @case ('busy') {
+            <p class="ai muted" role="status">
+              <svg lucideSparkles aria-hidden="true"></svg
+              >{{ t()('bwExplaining') }}
+            </p>
+          }
+          @case ('failed') {
+            <p class="ai muted" role="status">
+              {{ t()('bwExplainUnavailable') }}
+            </p>
+          }
+          @case ('done') {
+            @let said = explanation();
+            @if (said.state === 'done') {
+              <div class="ai" role="note">
+                <p class="ai-label">
+                  <svg lucideSparkles aria-hidden="true"></svg
+                  >{{ t()('bwSuggestion') }}
+                </p>
+                <p class="ai-text">{{ said.text }}</p>
+              </div>
+            }
+          }
+        }
+        @if (sortedFindings().length) {
+          <ol class="findings">
+            @for (finding of sortedFindings(); track $index) {
+              <li class="finding" [attr.data-severity]="finding.severity">
+                <span
+                  class="sev"
+                  [attr.title]="severityLabel(finding.severity)"
+                >
+                  @switch (finding.severity) {
+                    @case ('error') {
+                      <svg lucideOctagonAlert aria-hidden="true"></svg>
+                    }
+                    @case ('warning') {
+                      <svg lucideTriangleAlert aria-hidden="true"></svg>
+                    }
+                    @default {
+                      <svg lucideInfo aria-hidden="true"></svg>
+                    }
+                  }
+                  <span class="sr-only">{{
+                    severityLabel(finding.severity)
+                  }}</span>
+                </span>
+                <div class="body">
+                  <p class="head">
+                    <strong>{{ findingTitle(finding) }}</strong>
+                    @if (finding.sku) {
+                      <a
+                        class="sku"
+                        [routerLink]="articleLink(finding.sku)"
+                        [queryParams]="scope()"
+                        >{{ finding.sku }}</a
+                      >
+                      <span class="title">{{ finding.name }}</span>
+                    }
+                  </p>
+                  <p class="evidence">
+                    @if (
+                      finding.evidence.quantity ||
+                      finding.evidence.referenceQuantity
+                    ) {
+                      <span class="chip">
+                        {{ t()('bwEvidenceQuantity') }}
+                        <strong>{{
+                          finding.evidence.quantity
+                            ? number(finding.evidence.quantity)
+                            : '–'
+                        }}</strong>
+                        <svg lucideMoveRight aria-hidden="true"></svg>
+                        {{ t()('bwEvidenceReference') }}
+                        <strong>{{
+                          finding.evidence.referenceQuantity
+                            ? number(finding.evidence.referenceQuantity)
+                            : '–'
+                        }}</strong>
+                      </span>
+                    }
+                    @if (
+                      finding.evidence.unitPrice ||
+                      finding.evidence.referenceUnitPrice
+                    ) {
+                      <span class="chip">
+                        {{ t()('bwEvidencePrice') }}
+                        <strong>{{
+                          price({ unitPrice: finding.evidence.unitPrice }) ||
+                            '–'
+                        }}</strong>
+                        <svg lucideMoveRight aria-hidden="true"></svg>
+                        {{ t()('bwEvidenceReference') }}
+                        <strong>{{
+                          price({
+                            unitPrice: finding.evidence.referenceUnitPrice,
+                          }) || '–'
+                        }}</strong>
+                      </span>
+                    }
+                    @if (finding.code === 'cost_deviation') {
+                      <span class="chip">
+                        {{ money(finding.evidence.cost) }}
+                        <svg lucideMoveRight aria-hidden="true"></svg>
+                        {{ t()('bwEvidenceReference') }}
+                        {{ money(finding.evidence.referenceCost) }}
+                      </span>
+                    }
+                    @if (finding.evidence.percent; as percentage) {
+                      <span
+                        class="chip pct"
+                        [class.up]="!percentage.startsWith('-')"
+                        >{{ percent(percentage) }}</span
+                      >
+                    }
+                  </p>
+                  <p class="suggest">{{ suggestion(finding) }}</p>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="ok">
+            <svg lucidePackageCheck aria-hidden="true"></svg
+            >{{ t()('bwPlausible') }}
+          </p>
+        }
+      }
+    </div>
+  </div>
+</section>

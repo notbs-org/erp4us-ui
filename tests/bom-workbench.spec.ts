@@ -1,0 +1,168 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { simulateBom } from '../scripts/mock/bom.mjs';
+import { openWorkspaceAccess } from './support/workspace-preferences';
+
+const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
+const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
+const scope = `tenant=${tenant}&organization=${organization}`;
+
+async function openWorkbench(page: Page, revision: string) {
+  const writes: string[] = [];
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [
+          {
+            tenant_id: tenant,
+            organization_id: organization,
+            tenant_name: 'NovaMotion',
+            organization_name: 'Operations',
+            permissions: [
+              'manufacturing.plan.read',
+              'manufacturing.bom-revision.release',
+              'master-data.article.read',
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await page.route('**/v1/articles**', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route('**/v1/manufacturing/**', (route) => {
+    const request = route.request();
+    const { pathname, searchParams } = new URL(request.url());
+    if (request.method() !== 'GET')
+      writes.push(`${request.method()} ${pathname}`);
+    const json = simulateBom(pathname, searchParams, request.method(), '');
+    const status = typeof json.status === 'number' ? json.status : 200;
+    return status === 204
+      ? route.fulfill({ status })
+      : route.fulfill({ status, json });
+  });
+  await page.route('**/v1/workspace/goals', (route) =>
+    route.request().method() === 'HEAD'
+      ? route.fulfill({
+          status: 204,
+          headers: { 'X-Nabs-Workspace-Assistant-Contract': 'assistant-v1' },
+        })
+      : route.fulfill({
+          json: {
+            kind: 'assistant_answer',
+            source: 'model',
+            grounding: 'verified',
+            answer: 'Start with the missing control cable.',
+            sources: [],
+            steps: [
+              {
+                step: 1,
+                tool: 'bom_plausibility',
+                arguments: { sku: 'NM-PACKER' },
+                evidence: '/v1/manufacturing/boms',
+                outcome: 'found',
+                data: null,
+                data_truncated: false,
+              },
+            ],
+          },
+        }),
+  );
+  await page.goto(`/manufacturing/boms/NM-PACKER/${revision}?${scope}`);
+  await openWorkspaceAccess(page);
+  await page.getByLabel('Demo token').fill('synthetic-bom-workbench');
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+  return writes;
+}
+
+async function expectAccessible(page: Page) {
+  const result = await new AxeBuilder({ page }).include('main').analyze();
+  expect(result.violations).toEqual([]);
+}
+
+test('the workbench shows the costed structure, keyboard first, and marks the reference', async ({
+  page,
+}) => {
+  const writes = await openWorkbench(page, 'A');
+  const main = page.getByRole('main');
+  const tree = main.getByRole('treegrid', { name: 'NM-PACKER/A' });
+  // Top-level assemblies start open; the rest opens at once.
+  await expect(tree.getByRole('row')).toHaveCount(10);
+  await main.getByRole('button', { name: 'Expand all' }).click();
+  await expect(tree.getByRole('row')).toHaveCount(12);
+  // Costs come from the owner, rolled up per assembly and in total.
+  await expect(tree.getByRole('row', { name: /NM-DRIVE/ })).toContainText(
+    '501.84',
+  );
+  await expect(tree.locator('tfoot')).toContainText('687.84');
+  await expect(
+    main.getByText('Reference for Packaging stations'),
+  ).toBeVisible();
+
+  // The tree is one tab stop; arrows move and fold.
+  const drive = tree.getByRole('row', { name: /NM-DRIVE/ });
+  await drive.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(drive).toHaveAttribute('aria-expanded', 'false');
+  await expect(tree.getByRole('row')).toHaveCount(6);
+  await page.keyboard.press('ArrowDown');
+  await expect(tree.getByRole('row', { name: /NM-SENSOR/ })).toBeFocused();
+
+  // Exceptions first: only rows with a problem, and their assemblies.
+  await main.getByRole('button', { name: 'Only problems' }).click();
+  await expect(tree.getByRole('row', { name: /NM-SENSOR/ })).toHaveCount(0);
+  await expect(tree.getByRole('row', { name: /NM-BEARING/ })).toBeVisible();
+  await expectAccessible(page);
+
+  const reference = main.getByRole('button', { name: 'No longer a reference' });
+  await reference.click();
+  await expect(main.getByText('No longer a reference.')).toBeVisible();
+  await main.getByRole('button', { name: 'Mark as reference' }).click();
+  await expect(main.getByText('Saved as reference.')).toBeVisible();
+  expect(writes).toEqual([
+    'DELETE /v1/manufacturing/boms/NM-PACKER/A/reference',
+    'PUT /v1/manufacturing/boms/NM-PACKER/A/reference',
+  ]);
+});
+
+test('a draft is checked against its reference, compared and explained', async ({
+  page,
+}) => {
+  const writes = await openWorkbench(page, 'B');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('tab', { name: /Analysis/ })).toContainText('6');
+  expect(writes).toEqual([
+    'POST /v1/manufacturing/boms/NM-PACKER/B/plausibility',
+  ]);
+
+  await main.getByRole('tab', { name: /Analysis/ }).click();
+  const findings = main.getByRole('list').filter({ hasText: 'Part missing' });
+  await expect(findings.getByRole('listitem').first()).toContainText(
+    'NM-CABLE',
+  );
+  await expect(findings).toContainText('+61 %');
+  await main
+    .getByRole('button', { name: 'Explain with the assistant' })
+    .click();
+  await expect(main.getByRole('note')).toContainText(
+    'Suggestion from the assistant',
+  );
+  await expect(main.getByRole('note')).toContainText(
+    'Start with the missing control cable.',
+  );
+  await expectAccessible(page);
+
+  await main.getByRole('tab', { name: 'Compare' }).click();
+  const removed = main.getByRole('row', { name: /NM-CABLE/ });
+  await expect(removed).toHaveAttribute('data-change', 'removed');
+  await expect(removed).toContainText('-EUR 29.60');
+  await expect(main.getByText('+EUR 68.80')).toBeVisible();
+  await expectAccessible(page);
+});

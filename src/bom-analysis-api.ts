@@ -14,12 +14,101 @@ export interface BomSubject {
   revision?: string;
 }
 
-interface GrossQuantity {
+export interface Money {
+  amount: string;
+  currency: string;
+}
+
+export interface UnitPrice extends Money {
+  per: { value: string; unit: string };
+}
+
+// With costs: the owner's purchase price, the cost of the quantity (for an
+// assembly the sum of its priced parts) and whether a preferred supplier is set.
+export interface Costing {
+  unitPrice?: UnitPrice;
+  cost?: Money;
+  supplier?: 'preferred' | 'missing';
+}
+
+export interface GrossQuantity extends Costing {
   sku: string;
   name: string;
   revision?: string;
   quantity: string;
   unit: 'EA';
+}
+
+export interface CostSummary {
+  total?: Money;
+  priced: number;
+  unpriced: number;
+  withoutSupplier: number;
+}
+
+const decimalText = /^-?\d{1,18}(?:\.\d{1,6})?$/;
+
+export function money(value: unknown): Money | null {
+  const row = object(value);
+  const amount = row?.['amount'];
+  const currency = row?.['currency'];
+  return typeof amount === 'string' &&
+    decimalText.test(amount) &&
+    typeof currency === 'string' &&
+    /^[A-Z]{3}$/.test(currency)
+    ? { amount, currency }
+    : null;
+}
+
+export function unitPrice(value: unknown): UnitPrice | null {
+  const price = money(value);
+  const per = object(object(value)?.['per']);
+  const basis = per?.['value'];
+  const unit = per?.['unit'];
+  return price &&
+    typeof basis === 'string' &&
+    decimalText.test(basis) &&
+    typeof unit === 'string' &&
+    /^[A-Z][A-Z0-9_-]{0,15}$/.test(unit)
+    ? { ...price, per: { value: basis, unit } }
+    : null;
+}
+
+function costing(row: Record<string, unknown>): Costing | null {
+  const { unit_price, cost, supplier } = row;
+  const price = unit_price === undefined ? undefined : unitPrice(unit_price);
+  const amount = cost === undefined ? undefined : money(cost);
+  if (
+    price === null ||
+    amount === null ||
+    (supplier !== undefined &&
+      supplier !== 'preferred' &&
+      supplier !== 'missing')
+  )
+    return null;
+  return {
+    ...(price ? { unitPrice: price } : {}),
+    ...(amount ? { cost: amount } : {}),
+    ...(supplier ? { supplier } : {}),
+  };
+}
+
+function costSummary(value: unknown): CostSummary | null {
+  const row = object(value);
+  if (!row) return null;
+  const { total, priced, unpriced, without_supplier } = row;
+  const sum = total === undefined ? undefined : money(total);
+  return sum !== null &&
+    integer(priced) &&
+    integer(unpriced) &&
+    integer(without_supplier)
+    ? {
+        ...(sum ? { total: sum } : {}),
+        priced,
+        unpriced,
+        withoutSupplier: without_supplier,
+      }
+    : null;
 }
 
 export interface GrossNode extends GrossQuantity {
@@ -30,12 +119,13 @@ export interface GrossNode extends GrossQuantity {
   children: GrossNode[];
 }
 
-interface GrossStructure {
+export interface GrossStructure {
   root: BomReference;
   quantity: string;
   tree: GrossNode[];
   materials: GrossQuantity[];
   assemblies: GrossQuantity[];
+  cost?: CostSummary;
 }
 
 function exactQuantity(value: unknown): value is string {
@@ -50,12 +140,14 @@ function grossQuantity(value: unknown): GrossQuantity | null {
   const row = object(value);
   if (!row) return null;
   const { sku, name, revision, quantity, unit } = row;
+  const costs = costing(row);
   return validSku(sku) &&
     typeof name === 'string' &&
     (revision === undefined || validRevision(revision)) &&
     exactQuantity(quantity) &&
-    unit === 'EA'
-    ? { sku, name, revision, quantity, unit }
+    unit === 'EA' &&
+    costs
+    ? { sku, name, revision, quantity, unit, ...costs }
     : null;
 }
 
@@ -91,6 +183,7 @@ export function readExplosion(
   subject: BomSubject,
   quantity: string,
   asOf: string,
+  costs = false,
 ) {
   const query = new URLSearchParams({
     sku: subject.sku,
@@ -99,6 +192,7 @@ export function readExplosion(
   });
   if (subject.revision) query.set('revision', subject.revision);
   if (asOf) query.set('as_of', asOf);
+  if (costs) query.set('include', 'costs');
   return bomRequest<GrossStructure>(
     owner,
     `/v1/manufacturing/explosions?${query}`,
@@ -123,8 +217,17 @@ export function readExplosion(
       );
       const materials = bomItems(row['materials'], 1024, grossQuantity);
       const assemblies = bomItems(row['assemblies'], 1024, grossQuantity);
-      return tree && materials && assemblies
-        ? { root, quantity, tree, materials, assemblies }
+      const cost =
+        row['cost'] === undefined ? undefined : costSummary(row['cost']);
+      return tree && materials && assemblies && cost !== null
+        ? {
+            root,
+            quantity,
+            tree,
+            materials,
+            assemblies,
+            ...(cost ? { cost } : {}),
+          }
         : null;
     },
     undefined,

@@ -25,6 +25,8 @@ export interface BomSummary extends BomReference {
   valid_from?: string;
   valid_to?: string;
   effective?: boolean;
+  // A reference revision: others of its family are checked against it.
+  reference?: { family: string };
 }
 
 export interface BomLine {
@@ -133,8 +135,11 @@ export function bomSummary(value: unknown): BomSummary | null {
     valid_from,
     valid_to,
     effective,
+    reference,
   } = row;
+  const family = object(reference)?.['family'];
   if (
+    (reference !== undefined && typeof family !== 'string') ||
     (status !== 'draft' && status !== 'released') ||
     (source !== 'authored' && source !== 'seeded') ||
     !integer(version) ||
@@ -153,6 +158,7 @@ export function bomSummary(value: unknown): BomSummary | null {
     valid_from,
     valid_to,
     effective,
+    ...(typeof family === 'string' ? { reference: { family } } : {}),
   };
 }
 

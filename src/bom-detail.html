@@ -3,6 +3,13 @@
   [subtitle]="detail()?.identifier"
   [crumbs]="crumbs()"
 >
+  @if (!access.error() && access.canPick() && detail(); as item) {
+    <a
+      [routerLink]="[base, 'article', item.sku]"
+      [queryParams]="access.scopeQuery()"
+      >{{ t()('bomOpenArticle') }}</a
+    >
+  }
   @if (!access.error() && canRecordRun() && detail(); as item) {
     <a
       [routerLink]="[stockRuns, 'new', item.sku, item.revision]"
@@ -33,41 +40,8 @@
     [released]="item.status === 'released'"
   />
   <div class="facts">
-    <nabs-section [title]="t()('bomRevision') + ' · ' + item.identifier">
-      <p>{{ t()('bomDesignBasis') }}</p>
-      @if (access.canPick()) {
-        <p>
-          <a
-            [routerLink]="[base, 'article', item.sku]"
-            [queryParams]="access.scopeQuery()"
-            >{{ t()('bomOpenArticle') }} · {{ item.sku }}</a
-          >
-        </p>
-      }
+    @if (item.based_on_revision || item.note) {
       <dl class="entity-details">
-        <dt>{{ t()('bomStatusFilter') }}</dt>
-        <dd>
-          <nabs-status-label
-            [tone]="item.status === 'released' ? 'success' : 'neutral'"
-            >{{
-              t()(
-                item.status === 'released'
-                  ? 'bomReleasedStatus'
-                  : 'bomDraftStatus'
-              )
-            }}</nabs-status-label
-          >
-        </dd>
-        <dt>{{ t()('bomVersion') }}</dt>
-        <dd>{{ item.version }}</dd>
-        @if (item.valid_from; as from) {
-          <dt>{{ t()('bomValidFrom') }}</dt>
-          <dd>{{ format().date(from) }}</dd>
-        }
-        @if (item.valid_to; as to) {
-          <dt>{{ t()('bomValidTo') }}</dt>
-          <dd>{{ format().date(to) }}</dd>
-        }
         @if (item.based_on_revision; as from) {
           <dt>{{ t()('bomBasedOn') }}</dt>
           <dd>
@@ -83,99 +57,27 @@
           <dd>{{ note }}</dd>
         }
       </dl>
-      @if (item.status === 'released') {
-        <p>{{ t()('bomImmutable') }}</p>
-        <p>
-          <a
-            [routerLink]="[base, 'explosion', item.sku]"
-            [queryParams]="access.scopeQuery()"
-            >{{ t()('bomResolve') }}</a
-          >
-        </p>
-        @if (access.canDraft() && access.canPick()) {
-          <details>
-            <summary>{{ t()('bomCreateDraft') }}</summary>
-            <nabs-bom-draft-create
-              [connect]="connectEditor"
-              [scope]="access.scopeQuery()"
-              [source]="item"
-            />
-          </details>
-        }
-      }
-    </nabs-section>
-    <nabs-section [title]="t()('bomLines')">
-      @if (!item.lines.length) {
-        <p>{{ t()('bomNoLines') }}</p>
-      }
-      <ul>
-        @for (line of item.lines; track line.position) {
-          <li>
-            {{ line.pieces }} {{ line.unit }} · {{ line.name }} ·
-            @if (line.revision; as revision) {
-              <a
-                [routerLink]="[base, line.sku, revision]"
-                [queryParams]="access.scopeQuery()"
-                >{{ line.sku }}/{{ revision }}</a
-              >
-            } @else {
-              {{ line.sku }}
-            }
-            ·
-            <a
-              [routerLink]="[base, 'where-used', line.sku]"
-              [queryParams]="access.scopeQuery()"
-              >{{ t()('bomWhereUsed') }}</a
-            >
-            @if (access.canPick()) {
-              ·
-              <a
-                [routerLink]="[base, 'article', line.sku]"
-                [queryParams]="access.scopeQuery()"
-                >{{ t()('bomOpenArticle') }} · {{ line.sku }}</a
-              >
-            }
-          </li>
-        }
-      </ul>
-    </nabs-section>
-    @if (item.revisions?.length) {
-      <nabs-section [title]="t()('bomHistory')">
-        <ul>
-          @for (revision of item.revisions; track revision.identifier) {
-            <li>
-              @if (revision.revision === item.revision) {
-                <strong aria-current="page">{{ revision.identifier }}</strong>
-              } @else {
-                <a
-                  [routerLink]="[base, revision.sku, revision.revision]"
-                  [queryParams]="access.scopeQuery()"
-                  >{{ revision.identifier }}</a
-                >
-              }
-              ·
-              {{
-                t()(
-                  revision.status === 'released'
-                    ? 'bomReleasedStatus'
-                    : 'bomDraftStatus'
-                )
-              }}
-            </li>
-          }
-        </ul>
-      </nabs-section>
     }
+    <nabs-bom-workbench
+      [detail]="item"
+      [connect]="connectEditor"
+      [scope]="access.scopeQuery()"
+      [canDraft]="access.canDraft()"
+      [canPick]="access.canPick()"
+      [canRelease]="access.canRelease() && access.canPick()"
+    />
     @if (item.status === 'draft' && access.canDraft()) {
-      <nabs-bom-draft-editor
-        [draft]="item"
-        [connect]="connectEditor"
-        [canPick]="access.canPick()"
-        [canRelease]="access.canRelease() && access.canPick()"
-        (refreshed)="retry()"
-        (discarded)="discardCompleted()"
-        (readCurrent)="retry()"
-      />
+      <div id="bom-draft-work">
+        <nabs-bom-draft-editor
+          [draft]="item"
+          [connect]="connectEditor"
+          [canPick]="access.canPick()"
+          [canRelease]="access.canRelease() && access.canPick()"
+          (refreshed)="retry()"
+          (discarded)="discardCompleted()"
+          (readCurrent)="retry()"
+        />
+      </div>
     }
   </div>
 }
