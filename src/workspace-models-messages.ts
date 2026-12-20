@@ -58,7 +58,7 @@ export const aiModelsEn = {
   aiModelPolicyEdit: 'Change routing',
   aiModelPolicyEnable: 'Enable assistant routing',
   aiModelPolicyAssistantRequired:
-    'Choose a Workspace assistant profile to enable routing.',
+    'Choose an assistant profile to enable routing.',
   aiModelPolicyIneligible: 'No longer eligible',
   aiModelPolicySave: 'Save routing',
   aiModelPolicyReadOnly: 'Read only: you can inspect routing in this scope.',
@@ -191,7 +191,7 @@ export const aiModelsDe: typeof aiModelsEn = {
   aiModelPolicyEdit: 'Routen ändern',
   aiModelPolicyEnable: 'Assistentenrouten aktivieren',
   aiModelPolicyAssistantRequired:
-    'Wähle ein Profil für den Arbeitsbereichsassistenten, um die Routen zu aktivieren.',
+    'Wähle ein Profil für den Assistenten, um die Routen zu aktivieren.',
   aiModelPolicyIneligible: 'Nicht mehr zulässig',
   aiModelPolicySave: 'Routen speichern',
   aiModelPolicyReadOnly:

@@ -112,7 +112,7 @@ test('announces independent capability results, legacy status, denial and recove
     - status:
       - term: Chat (fast route)
       - definition: Configured and locally usable
-      - term: Workspace assistant
+      - term: Assistant
       - definition: Configured but unusable — the server-side credential configuration is invalid
   `);
   await expect(check).toBeFocused();
@@ -134,7 +134,7 @@ test('announces independent capability results, legacy status, denial and recove
   await check.press('Space');
   await expect(liveStatus.getByRole('term')).toHaveText([
     'Chat (fast route)',
-    'Workspace assistant',
+    'Assistant',
   ]);
   await expect(liveStatus.getByRole('definition')).toHaveText([
     'Not configured — no route is declared',

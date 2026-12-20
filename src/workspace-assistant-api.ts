@@ -379,7 +379,10 @@ function decodePassages(step: unknown): {
       (page !== null && !positive(page)) ||
       typeof snippet !== 'string' ||
       Array.from(snippet).length > 210 ||
-      grantPath !== `/v1/documents/${id}/versions/${version}/download-grants`
+      // The Registry hands over only what a citation needs; a grant path, when
+      // present, must name this version.
+      (grantPath !== undefined &&
+        grantPath !== `/v1/documents/${id}/versions/${version}/download-grants`)
     )
       continue;
     const name = [title, fileName].find(

@@ -29,7 +29,7 @@ import {
   type ModelTestResult,
 } from './workspace-models-api';
 import type { Tone } from './values';
-import { formatInstant, formatMoney } from './values';
+import { formatDecimal, formatInstant } from './values';
 
 const profileReasons = {
   disabled: 'modelReasonDisabled',
@@ -341,8 +341,9 @@ export class WorkspaceModels {
     return formatInstant(this.preferences.locale(), at);
   }
 
+  // Cents are enough to read; the API keeps the exact amounts.
   euro(amount: `${number}`) {
-    return formatMoney(this.preferences.locale(), amount);
+    return `EUR\u00a0${formatDecimal(this.preferences.locale(), amount, { min: 2, max: 2 })}`;
   }
 
   refreshAfterPolicy() {

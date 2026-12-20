@@ -148,7 +148,7 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
     .press('Enter');
   await openAdministrationArea(page, 'AI & models');
   await expect(page).toHaveURL(entry);
-  for (const value of ['EUR 16.00', 'EUR 0.000001', 'EUR 3.999999', '2026-12'])
+  for (const value of ['EUR 16.00', 'EUR 0.00', 'EUR 4.00', '2026-12'])
     await expect(main.getByText(value, { exact: true })).toBeVisible();
   await expect(main.getByText('File changed · restart required')).toBeVisible();
   await expect(
@@ -164,7 +164,7 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   await action.press('Enter');
   await expect(action).toBeFocused();
   const observation = main
-    .getByRole('article', { name: 'Workspace assistant' })
+    .getByRole('article', { name: 'Assistant' })
     .getByRole('status');
   await expect(observation).toHaveText('The connection works.');
   expect(
@@ -183,7 +183,7 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   await expect(
     main.getByRole('heading', { name: 'KI & Modelle' }),
   ).toBeVisible();
-  const remaining = main.getByText(/3,999999/);
+  const remaining = main.getByText('EUR 4,00', { exact: true });
   await expect(remaining).toBeVisible();
   expect(
     await remaining.evaluate((value) => {
@@ -383,7 +383,10 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   const toggle = page.getByRole('checkbox', {
     name: 'Enable assistant routing',
   });
-  const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
+  const standard = page.getByRole('combobox', {
+    name: 'Assistant',
+    exact: true,
+  });
   const deep = page.getByRole('combobox', { name: 'Reasoning' });
   await expect(page.getByText('Routing disabled')).toBeVisible();
   const edit = page.getByRole('button', { name: 'Change routing' });
@@ -401,9 +404,7 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   await edit.press('Enter');
   await expect(standard).toHaveValue('');
   await toggle.press('Space');
-  await expect(
-    page.getByText(/Choose a Workspace assistant profile/),
-  ).toBeVisible();
+  await expect(page.getByText(/Choose an assistant profile/)).toBeVisible();
   await expect(save).toBeDisabled();
   await expect(standard.locator('option')).toHaveText([
     'No route',
@@ -498,7 +499,10 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   await openAdministrationArea(page, 'AI & models');
   const save = page.getByRole('button', { name: 'Save routing' });
   const reload = page.getByRole('button', { name: 'Refresh' });
-  const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
+  const standard = page.getByRole('combobox', {
+    name: 'Assistant',
+    exact: true,
+  });
   const edit = page.getByRole('button', { name: 'Change routing' });
   await edit.click();
   await standard.selectOption('local-assistant');
@@ -595,7 +599,10 @@ test('fixture: switching scope discards a pending edit and keeps the new policy 
   await signIn(page, true);
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
   await openAdministrationArea(page, 'AI & models');
-  const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
+  const standard = page.getByRole('combobox', {
+    name: 'Assistant',
+    exact: true,
+  });
   await page.getByRole('button', { name: 'Change routing' }).click();
   await standard.selectOption('local-assistant');
   const started = page.waitForRequest(
