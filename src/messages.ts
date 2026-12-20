@@ -51,6 +51,7 @@ import { pagePatternsDe, pagePatternsEn } from './page-patterns-messages';
 import { kanbanDe, kanbanEn } from './kanban-messages';
 import { quotationDe, quotationEn } from './quotation-messages';
 import { navigatorDe, navigatorEn } from './navigator-messages';
+import { partnerFileDe, partnerFileEn } from './partner-file-messages';
 import { partnerPageDe, partnerPageEn } from './partner-page-messages';
 import { supplyDe, supplyEn } from './supply-messages';
 import { measuredDe, measuredEn } from './measured-definition-messages';
@@ -119,6 +120,7 @@ const en = {
   ...kanbanEn,
   ...quotationEn,
   ...navigatorEn,
+  ...partnerFileEn,
   ...partnerPageEn,
   ...supplyEn,
   ...measuredEn,
@@ -1468,6 +1470,7 @@ const de: typeof en = {
   ...kanbanDe,
   ...quotationDe,
   ...navigatorDe,
+  ...partnerFileDe,
   ...partnerPageDe,
   ...supplyDe,
   ...measuredDe,

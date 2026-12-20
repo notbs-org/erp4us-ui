@@ -1,0 +1,194 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { openFixtureWorkspace, scope } from './support/fixture';
+
+// Customer file from the workspace's partner file read (core#866), with
+// a section the reader may not read and a second page. Synthetic data only.
+const customerId = '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
+const orderId = '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e50';
+const invoiceId = '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e51';
+const quotationId = '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e52';
+const order = { kind: 'sales-order', id: orderId, number: 'SO-00000021' };
+const invoice = { kind: 'sales-invoice', id: invoiceId, number: 'SI-00000009' };
+const quotation = {
+  kind: 'sales-quotation',
+  id: quotationId,
+  number: 'SQ-00000014',
+};
+const entry = (
+  record: { kind: string; id: string; number: string },
+  at: string,
+  key: string,
+  params: Record<string, string>,
+  severity = 'info',
+) => ({
+  id: `${record.kind}:${record.id}:file`,
+  at,
+  record,
+  source: 'system',
+  title: { key, params, text: `${record.number}` },
+  refs: [],
+  attachments: [],
+  severity,
+});
+const file = {
+  partner: {
+    id: customerId,
+    code: 'K-10002',
+    name: 'Synthetic Bakery',
+    roles: ['customer'],
+  },
+  figures: [
+    {
+      key: 'revenue',
+      year: 2026,
+      amounts: [{ amount: '12400.00', currency: 'EUR' }],
+    },
+    { key: 'revenue', year: 2025, amounts: [] },
+    {
+      key: 'open_items',
+      count: 1,
+      amounts: [{ amount: '1190.00', currency: 'EUR' }],
+      overdue: 1,
+    },
+    {
+      key: 'open_orders',
+      count: 1,
+      amounts: [{ amount: '2400.00', currency: 'EUR' }],
+    },
+  ],
+  exceptions: [
+    {
+      severity: 'problem',
+      record: invoice,
+      title: {
+        key: 'partner-file.invoice-overdue',
+        params: {
+          invoice: 'SI-00000009',
+          due_date: '2026-12-01',
+          remaining: '1190.00',
+        },
+        text: 'Invoice SI-00000009 was due on 2026-12-01',
+      },
+      next: {
+        key: 'partner-file.next.remind-invoice',
+        params: { invoice: 'SI-00000009' },
+        text: 'Remind the customer of invoice SI-00000009.',
+      },
+      due: '2026-12-01',
+    },
+  ],
+  entries: [
+    entry(
+      invoice,
+      '2026-11-17T00:00:00Z',
+      'partner-file.sales-invoice',
+      {
+        number: 'SI-00000009',
+        state: 'overdue',
+        due_date: '2026-12-01',
+        total: '1190.00',
+        currency: 'EUR',
+      },
+      'problem',
+    ),
+    entry(order, '2026-11-10T09:00:00Z', 'partner-file.sales-order', {
+      number: 'SO-00000021',
+      state: 'confirmed',
+      total: '2400.00',
+      currency: 'EUR',
+    }),
+  ],
+  next_before: `2026-11-10T09:00:00Z|sales-order:${orderId}:file`,
+  omitted: [
+    {
+      section: 'quotations',
+      reason: 'denied',
+      text: 'You may not read quotations, so they are left out.',
+    },
+  ],
+};
+const older = {
+  ...file,
+  entries: [
+    entry(quotation, '2026-10-02T08:00:00Z', 'partner-file.sales-quotation', {
+      number: 'SQ-00000014',
+      state: 'accepted',
+      total: '2400.00',
+      currency: 'EUR',
+    }),
+  ],
+  next_before: null,
+};
+
+async function serve(page: Page, baseURL: string | undefined) {
+  const reads: string[] = [];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['master-data.partner.read', 'sales.order.read'],
+    (route, url) => {
+      if (route.request().method() !== 'GET') return undefined;
+      if (url.pathname !== `/v1/workspace/partners/${customerId}/file`)
+        return undefined;
+      reads.push(url.search);
+      return route.fulfill({
+        json: url.searchParams.get('before') ? older : file,
+      });
+    },
+  );
+  return { reads, unexpected };
+}
+
+test('fixture: the customer file shows figures, what to do first and the timeline', async ({
+  page,
+  baseURL,
+}) => {
+  const { reads, unexpected } = await serve(page, baseURL);
+  await page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/partners/${customerId}/file?tenant=${scope.tenant_id}&organization=${scope.organization_id}`);
+  const main = page.getByRole('main');
+  await expect(
+    main.getByRole('heading', { name: 'Customer file K-10002' }),
+  ).toBeVisible();
+
+  const figures = main.getByRole('region', { name: 'Figures' });
+  await expect(figures).toContainText('Revenue 2026');
+  await expect(figures).toContainText('EUR 12,400.00');
+  await expect(figures).toContainText('Open items (1) EUR 1,190.00');
+  await expect(figures).toContainText('thereof overdue 1');
+
+  const todo = main.getByRole('region', { name: 'To do' });
+  await expect(todo).toContainText('Invoice SI-00000009 was due on 12/01/2026');
+  await expect(todo).toContainText(
+    'Remind the customer of invoice SI-00000009.',
+  );
+  await expect(todo.getByRole('link', { name: 'SI-00000009' })).toBeVisible();
+  // The part the reader may not read is named, not hidden.
+  await expect(todo).toContainText(
+    'You may not read these, so they are left out: quotations.',
+  );
+
+  const timeline = main.getByRole('tabpanel');
+  await expect(timeline).toContainText('Invoice SI-00000009');
+  await expect(timeline).toContainText('Overdue');
+  await expect(timeline).toContainText('Order SO-00000021');
+  await expect(timeline).not.toContainText('Quotation SQ-00000014');
+
+  await main.getByRole('button', { name: 'Show older entries' }).click();
+  await expect(timeline).toContainText('Quotation SQ-00000014');
+  await expect(timeline).toContainText('Accepted');
+  await expect(
+    main.getByRole('button', { name: 'Show older entries' }),
+  ).toHaveCount(0);
+  expect(reads).toEqual([
+    '?limit=30',
+    `?limit=30&before=${encodeURIComponent(file.next_before)}`,
+  ]);
+
+  const audit = await new AxeBuilder({ page }).include('main').analyze();
+  expect(audit.violations).toEqual([]);
+  expect(unexpected).toEqual([]);
+});

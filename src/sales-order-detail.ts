@@ -942,7 +942,7 @@ export class SalesOrderDetail {
       : undefined,
   );
   protected partnerLink(id: string | undefined) {
-    return id && this.partnerScope() ? [partnersRoute, id] : null;
+    return id && this.partnerScope() ? [partnersRoute, id, 'file'] : null;
   }
   protected readonly canReadSupply = this.api.canReadReservation;
   /** What Sales says was ordered and shipped on the line. */

@@ -17,7 +17,8 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HlmButton } from '@spartan-ng/helm/button';
 import {
   LucideBuilding2,
   LucideFiles,
@@ -119,12 +120,27 @@ function sameProfile(
     StatusLabel,
     TaskNavigator,
     ReactiveFormsModule,
+    HlmButton,
+    RouterLink,
   ],
   template: `
     <erp-page-heading
       [title]="partner()?.name ?? t()('partnerDetail')"
       [crumbs]="crumbs()"
-    />
+    >
+      @if (partner()) {
+        <a
+          hlmBtn
+          variant="outline"
+          class="no-underline"
+          routerLink="file"
+          queryParamsHandling="preserve"
+        >
+          <erp-action-icon action="open" />
+          {{ t()('partnerFileOpen') }}
+        </a>
+      }
+    </erp-page-heading>
     @if (message(); as status) {
       <erp-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {

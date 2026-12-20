@@ -997,6 +997,12 @@ const routes: Routes = [
     data: { module: 'master-data', panel: 'partner-guide' },
   },
   {
+    path: `${partnersRoute.slice(1)}/:id/file`,
+    loadComponent: () =>
+      import('./partner-file').then((page) => page.PartnerFile),
+    data: { module: 'master-data', panel: 'partner-guide' },
+  },
+  {
     path: `${partnersRoute.slice(1)}/:id`,
     component: PartnerDetail,
     data: { module: 'master-data', panel: 'partner-guide' },

@@ -217,6 +217,7 @@ const initials = (name: string) =>
               [items]="items()"
               (attachment)="attachment.emit($event)"
             />
+            <ng-content select="[timelineEnd]" />
           </div>
           @for (tab of tabs(); track tab.id) {
             <div [hlmTabsContent]="tab.id">
@@ -280,7 +281,7 @@ const initials = (name: string) =>
               >
                 <dt class="text-sm text-muted-foreground">{{ fact.label }}</dt>
                 <dd
-                  class="m-0 inline-flex items-center gap-2 text-end tabular-nums"
+                  class="m-0 inline-flex items-center gap-2 text-end whitespace-nowrap tabular-nums"
                 >
                   @if (fact.person) {
                     <span hlmAvatar size="sm" aria-hidden="true">

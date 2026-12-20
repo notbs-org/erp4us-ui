@@ -137,6 +137,40 @@ const en: Record<string, string> = {
   'task.supplier-invoice-overdue':
     'Invoice {invoice} from {supplier} is due for payment',
   'task.sales-invoice-overdue': 'Invoice {invoice} to {customer} is overdue',
+  // Customer and supplier files (Registry workspace)
+  'partner-file.sales-order': 'Order {number?#|draft}',
+  'partner-file.sales-order#detail':
+    '{total} {currency}{due_date? · delivery #}',
+  'partner-file.delivery': 'Delivered with delivery note {delivery_note}',
+  'partner-file.sales-quotation': 'Quotation {number?#|draft}',
+  'partner-file.sales-quotation#detail':
+    '{total} {currency}{valid_until? · valid until #}',
+  'partner-file.sales-invoice': 'Invoice {number}',
+  'partner-file.sales-invoice#detail': '{total} {currency} · due {due_date}',
+  'partner-file.purchase-order': 'Purchase order {number?#|draft}',
+  'partner-file.purchase-order#detail': '{total} {currency}{due_date? · due #}',
+  'partner-file.goods-receipt':
+    'Goods received{purchase_order? for #}{complete!, partial delivery}',
+  'partner-file.goods-receipt#detail': '{lines}',
+  'partner-file.supplier-invoice': 'Supplier invoice {number}',
+  'partner-file.supplier-invoice#detail': '{total} {currency} · due {due_date}',
+  'partner-file.order-at-risk': 'Order {order} is at risk',
+  'partner-file.invoice-overdue': 'Invoice {invoice} was due on {due_date}',
+  'partner-file.next.remind-invoice':
+    'Remind the customer of invoice {invoice}.',
+  'partner-file.purchase-overdue':
+    'Purchase order {purchase_order} was due on {due_date}',
+  'partner-file.next.chase-purchase-order':
+    'Ask the supplier when {purchase_order} will arrive.',
+  'partner-file.supplier-invoice-overdue':
+    'Invoice {invoice} was due for payment on {due_date}',
+  'partner-file.next.pay-invoice': 'Pay invoice {invoice}.',
+  'partner-file.supplier-invoice-deviation':
+    'Invoice {invoice} does not match the purchase order',
+  'partner-file.next.check-invoice':
+    'Check invoice {invoice} and approve or dispute it.',
+  'partner-file.mail-unanswered': 'Mail not answered yet: {subject}',
+  'partner-file.next.answer-mail': 'Answer the mail.',
   // Owner state words on linked records
   'state.draft': 'Draft',
   'state.issued': 'Sent',
@@ -148,6 +182,8 @@ const en: Record<string, string> = {
   'state.open': 'Open',
   'state.paid': 'Paid',
   'state.shipped': 'Delivered',
+  'state.sent': 'Sent',
+  'state.failed': 'Not delivered',
 };
 
 const de: Record<string, string> = {
@@ -269,6 +305,40 @@ const de: Record<string, string> = {
     'Rechnung {invoice} von {supplier} ist zur Zahlung fällig',
   'task.sales-invoice-overdue':
     'Rechnung {invoice} an {customer} ist überfällig',
+  'partner-file.sales-order': 'Auftrag {number?#|(Entwurf)}',
+  'partner-file.sales-order#detail':
+    '{total} {currency}{due_date? · Liefertermin #}',
+  'partner-file.delivery': 'Ausgeliefert mit Lieferschein {delivery_note}',
+  'partner-file.sales-quotation': 'Angebot {number?#|(Entwurf)}',
+  'partner-file.sales-quotation#detail':
+    '{total} {currency}{valid_until? · gültig bis #}',
+  'partner-file.sales-invoice': 'Rechnung {number}',
+  'partner-file.sales-invoice#detail': '{total} {currency} · fällig {due_date}',
+  'partner-file.purchase-order': 'Bestellung {number?#|(Entwurf)}',
+  'partner-file.purchase-order#detail':
+    '{total} {currency}{due_date? · Termin #}',
+  'partner-file.goods-receipt':
+    'Wareneingang{purchase_order? zu #}{complete! (Teillieferung)}',
+  'partner-file.goods-receipt#detail': '{lines}',
+  'partner-file.supplier-invoice': 'Lieferantenrechnung {number}',
+  'partner-file.supplier-invoice#detail':
+    '{total} {currency} · fällig {due_date}',
+  'partner-file.order-at-risk': 'Auftrag {order} ist gefährdet',
+  'partner-file.invoice-overdue': 'Rechnung {invoice} war am {due_date} fällig',
+  'partner-file.next.remind-invoice': 'Kunden an Rechnung {invoice} erinnern.',
+  'partner-file.purchase-overdue':
+    'Bestellung {purchase_order} war am {due_date} fällig',
+  'partner-file.next.chase-purchase-order':
+    'Beim Lieferanten nachfragen, wann {purchase_order} kommt.',
+  'partner-file.supplier-invoice-overdue':
+    'Rechnung {invoice} war am {due_date} zu zahlen',
+  'partner-file.next.pay-invoice': 'Rechnung {invoice} bezahlen.',
+  'partner-file.supplier-invoice-deviation':
+    'Rechnung {invoice} passt nicht zur Bestellung',
+  'partner-file.next.check-invoice':
+    'Rechnung {invoice} prüfen und freigeben oder beanstanden.',
+  'partner-file.mail-unanswered': 'Mail noch nicht beantwortet: {subject}',
+  'partner-file.next.answer-mail': 'Mail beantworten.',
   'state.draft': 'Entwurf',
   'state.issued': 'Versendet',
   'state.confirmed': 'Bestätigt',
@@ -279,6 +349,8 @@ const de: Record<string, string> = {
   'state.open': 'Offen',
   'state.paid': 'Bezahlt',
   'state.shipped': 'Ausgeliefert',
+  'state.sent': 'Gesendet',
+  'state.failed': 'Nicht zugestellt',
 };
 
 export const recordTexts = { en, de } as const;

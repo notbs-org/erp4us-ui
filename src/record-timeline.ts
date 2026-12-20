@@ -39,7 +39,10 @@ import {
   type TimelineAttachment,
   type TimelineSource,
 } from './record-file-api';
+import { RecordIcon } from './record-icon';
 import { recordTitle, recordVariant } from './record-texts';
+import { StatusLabel } from './ui';
+import type { Tone } from './values';
 
 /** Where a linked record opens in the UI; null when it has no page here. */
 export type RecordRoute = (
@@ -64,6 +67,10 @@ export interface TimelineItem {
   readonly context: readonly string[];
   readonly refs: readonly TimelineRefView[];
   readonly attachments: readonly TimelineAttachment[];
+  /** The record type: its symbol replaces the source's (partner files). */
+  readonly kind?: string;
+  /** The record's state as a word with its tone. */
+  readonly status?: { readonly label: string; readonly tone: Tone };
 }
 
 export const sourceNames: Record<TimelineSource, Message> = {
@@ -157,8 +164,10 @@ interface Day {
     HlmBadge,
     HlmTraceImports,
     NgComponentOutlet,
+    RecordIcon,
     RouterLink,
     LucidePaperclip,
+    StatusLabel,
   ],
   template: `
     @if (items().length === 0) {
@@ -188,7 +197,11 @@ interface Day {
                 class="icon"
                 [attr.title]="sourceLabel(item.source)"
               >
-                <ng-container *ngComponentOutlet="icon(item)" />
+                @if (item.kind && item.severity === 'info') {
+                  <erp-record-icon [kind]="item.kind" />
+                } @else {
+                  <ng-container *ngComponentOutlet="icon(item)" />
+                }
               </span>
               <div class="body min-w-0">
                 <p class="m-0 font-semibold text-foreground">
@@ -208,6 +221,11 @@ interface Day {
                     >
                   }
                   <span class="sr-only"> · {{ sourceLabel(item.source) }}</span>
+                  @if (item.status; as state) {
+                    <erp-status-label class="ms-2" [tone]="state.tone">{{
+                      state.label
+                    }}</erp-status-label>
+                  }
                 </p>
                 @if (item.context.length || item.refs.length) {
                   <p
@@ -309,6 +327,7 @@ interface Day {
       border-radius: 50%;
       background: var(--accent-soft);
       color: var(--accent);
+      --action-icon-size: 1.15rem;
     }
     .icon :is(svg) {
       inline-size: 1.15rem;
