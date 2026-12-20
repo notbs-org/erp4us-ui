@@ -441,7 +441,10 @@ export class PartnerFile {
       return {
         severity: item.severity,
         kind: item.record.kind,
-        text: [recordTitle(locale, item.title), due].filter(Boolean).join(', '),
+        // "…, fällig 01.01.2027" follows the title without its full stop.
+        text: due
+          ? `${recordTitle(locale, item.title).replace(/\.$/, '')}, ${due}`
+          : recordTitle(locale, item.title),
         ...(next ? { next } : {}),
         ...(label ? { label } : {}),
         number: !mail,

@@ -448,10 +448,20 @@ function fill(
   return complete ? result.replace(/(\d\.)\./g, '$1') : null;
 }
 
-/** The owner's text in the reader's language, or the owner's English. */
+/** A text that is only a key, such as `sales-order.reason.short`. */
+const keyLike = /^[a-z0-9_-]+(?:[.#][a-z0-9_-]+)+$/i;
+
+/** The owner's text in the reader's language, or the owner's English; never
+ * a bare key: a text this Workspace does not know yet reads as a hint to look
+ * at the record. */
 export function recordTitle(locale: RecordLocale, text: OwnerText) {
   const template = recordTexts[locale][text.key];
-  return (template && fill(template, locale, text.params)) || text.text;
+  const shown = (template && fill(template, locale, text.params)) || text.text;
+  return shown.trim() && !keyLike.test(shown.trim())
+    ? shown
+    : locale === 'de'
+      ? 'Bitte den Vorgang ansehen'
+      : 'Please look at the record';
 }
 
 /** A variant of an owner text, or null when it has none here. */

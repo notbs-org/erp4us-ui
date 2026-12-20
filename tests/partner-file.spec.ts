@@ -79,6 +79,17 @@ const file = {
       due: '2026-12-01',
     },
     {
+      // A reason this Workspace does not know yet, whose text is only a key.
+      severity: 'problem',
+      record: order,
+      title: {
+        key: 'sales-order.reason.not-known-here',
+        params: {},
+        text: 'sales-order.reason.not-known-here',
+      },
+      due: '2026-12-20',
+    },
+    {
       severity: 'warning',
       record: { kind: 'mail', id: mailId },
       title: {
@@ -181,6 +192,11 @@ test('fixture: the customer file shows figures, what to do first and the timelin
     'Remind the customer of invoice SI-00000009.',
   );
   await expect(todo.getByRole('link', { name: 'SI-00000009' })).toBeVisible();
+  // No entry shows a bare key; an unknown one asks to look at the record.
+  await expect(todo).toContainText('Please look at the record');
+  expect(await todo.innerText()).not.toMatch(
+    /\b[a-z][a-z0-9-]*(?:\.[a-z0-9-]+){2,}\b/,
+  );
   // The part the reader may not read is named, not hidden.
   await expect(todo).toContainText(
     'You may not read these, so they are left out: quotations.',
