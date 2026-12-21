@@ -44,6 +44,9 @@ export const mailPurposes = [
   'general',
 ] as const;
 export type MailPurpose = (typeof mailPurposes)[number];
+/** A mailbox also can be the assistant's own, separate account (core#881). */
+export const mailboxPurposes = [...mailPurposes, 'assistant'] as const;
+export type MailboxPurpose = (typeof mailboxPurposes)[number];
 export type MailPriority = 'high' | 'normal' | 'low';
 export type MailWorkState = 'new' | 'assigned' | 'done' | 'deleted';
 export type MailRole = 'sales' | 'purchasing' | 'administrator';
@@ -559,11 +562,17 @@ const purposeList = (value: unknown) =>
         .map((entry) => oneOf(entry, mailPurposes))
         .filter((entry): entry is MailPurpose => !!entry)
     : null;
+const mailboxPurposeList = (value: unknown) =>
+  Array.isArray(value)
+    ? value
+        .map((entry) => oneOf(entry, mailboxPurposes))
+        .filter((entry): entry is MailboxPurpose => !!entry)
+    : null;
 
 export type MailboxEntry = NonNullable<ReturnType<typeof decodeEntry>>;
 function decodeEntry(value: unknown) {
   if (!object(value) || !text(value['id'], 80)) return null;
-  const purposes = purposeList(value['purposes']);
+  const purposes = mailboxPurposeList(value['purposes']);
   const imap = decodeEndpoint(value['imap']);
   const smtp = decodeEndpoint(value['smtp']);
   if (
@@ -623,7 +632,7 @@ export function readMailboxes(
 export type MailboxPoll = {
   id: string;
   name: string | null;
-  purposes: MailPurpose[];
+  purposes: MailboxPurpose[];
   enabled: boolean;
   address: string | null;
   lastPollAt: string | null;
@@ -650,7 +659,9 @@ export function readMailboxStatus(
       for (const raw of Array.isArray(body['mailboxes'])
         ? body['mailboxes'].slice(0, 20)
         : []) {
-        const purposes = object(raw) ? purposeList(raw['purposes']) : null;
+        const purposes = object(raw)
+          ? mailboxPurposeList(raw['purposes'])
+          : null;
         if (!object(raw) || !text(raw['id'], 80) || !purposes) return null;
         const smtp = object(raw['smtp']) ? raw['smtp'] : {};
         const imap = object(raw['imap']) ? raw['imap'] : {};
@@ -686,7 +697,7 @@ export function readMailboxStatus(
 /** What a person enters; a password left out keeps the stored one. */
 export type MailboxInput = {
   name?: string;
-  purposes: MailPurpose[];
+  purposes: MailboxPurpose[];
   enabled?: boolean;
   imap: {
     host: string;

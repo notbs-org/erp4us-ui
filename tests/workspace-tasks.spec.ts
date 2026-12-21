@@ -210,3 +210,74 @@ test('fixture: in a shared area an item is taken over and the person can mark th
   expect(audit.violations).toEqual([]);
   expect(unexpected).toEqual([]);
 });
+
+test('fixture: a mail to the assistant opens as the person’s request and is marked done', async ({
+  page,
+  baseURL,
+}) => {
+  const requestId = '6d1f1d3e-4b8c-4f0a-9a51-2f6f1b0c0a31';
+  const mailed = {
+    id: requestId,
+    received_at: '2026-12-21T07:42:00Z',
+    from: 'boss@example.test',
+    subject: 'Quotation like SQ-12',
+    state: 'accepted',
+    reason: null,
+    user_id: me.id,
+    user_name: me.name,
+    reply: 'sent',
+    attachments: [],
+    done_at: null as string | null,
+    text: 'Quotation like SQ-12\n\nAs last time, please.',
+    attachments_text: [],
+  };
+  const unexpected = await serve(page, baseURL, (route, url) => {
+    if (url.pathname === '/v1/workspace/tasks')
+      return route.fulfill({
+        json: {
+          mine: [
+            {
+              id: `assistant-request:${requestId}`,
+              kind: 'assistant-request',
+              record: { kind: 'assistant-request', id: requestId },
+              area: 'personal',
+              title: {
+                key: 'task.assistant-request',
+                params: { subject: mailed.subject },
+                text: `Your mail to the assistant: ${mailed.subject}`,
+              },
+              severity: 'info',
+              derived_at: '2026-12-21T08:00:00Z',
+              shared: false,
+            },
+          ],
+          unowned: [],
+          others: [],
+          shared: false,
+          me: away,
+          incomplete: [],
+        },
+      });
+    if (url.pathname === `/v1/documents/assistant/requests/${requestId}`)
+      return route.fulfill({ json: mailed });
+    if (
+      url.pathname === `/v1/documents/assistant/requests/${requestId}/done` &&
+      route.request().method() === 'POST'
+    ) {
+      mailed.done_at = '2026-12-21T08:05:00Z';
+      return route.fulfill({ status: 204 });
+    }
+    return undefined;
+  });
+  const main = page.getByRole('main');
+  await main
+    .getByRole('link', { name: /Your mail to the assistant: Quotation/ })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/assistant/requests/${requestId}`));
+  await expect(main).toContainText('As last time, please.');
+  await expect(main).toContainText('boss@example.test');
+  await main.getByRole('button', { name: 'Done' }).click();
+  await expect(main).toContainText('Done on');
+  await expect(main.getByRole('button', { name: 'Done' })).toHaveCount(0);
+  expect(unexpected).toEqual([]);
+});

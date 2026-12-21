@@ -9,6 +9,9 @@ import {
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 
+/** A stored file or a mailed request the assistant reads with the person's rights. */
+export type AssistantAbout = { document_id: string } | { request_id: string };
+
 export interface ReferencePicker {
   label: Message;
   results: TemplateRef<unknown>;
@@ -27,8 +30,12 @@ export class SearchCenter {
   );
   private readonly requests = linkedSignal({
     source: this.context,
-    computation: (): { text: string; ask?: true; label?: string } | null =>
-      null,
+    computation: (): {
+      text: string;
+      ask?: true;
+      label?: string;
+      about?: AssistantAbout;
+    } | null => null,
   });
   readonly openRequest = this.requests.asReadonly();
   private readonly recentEntries = linkedSignal({
@@ -55,8 +62,8 @@ export class SearchCenter {
 
   /** Opens the central search and sends the question to the assistant;
    * the conversation shows `label` in its place. */
-  ask(text: string, label?: string) {
-    this.requests.set({ text, ask: true, label });
+  ask(text: string, label?: string, about?: AssistantAbout) {
+    this.requests.set({ text, ask: true, label, about });
   }
 
   remember(text: string) {

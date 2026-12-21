@@ -53,6 +53,15 @@ import { issuedPurchaseRoute } from './purchase-batch-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { inboundMailRoute, mailGrants, mailRoute } from './mail-api';
 import {
+  assistantMailGrant,
+  assistantMailRoute,
+  assistantRequestRoute,
+  duplicateGrants,
+  duplicatesRoute,
+  storageGrant,
+  storageRoute,
+} from './assistant-package-api';
+import {
   orderPurchasingGrants,
   reorderRoute,
   stockOrderRoute,
@@ -225,6 +234,15 @@ const registration: ShellRegistration = {
               label: 'importTitle',
               route: importRoute,
               permissions: [importGrants.check],
+            },
+            {
+              id: 'master-data-duplicates',
+              label: 'duplicatesTitle',
+              route: duplicatesRoute,
+              anyPermission: [
+                duplicateGrants.articles,
+                duplicateGrants.partners,
+              ],
             },
           ],
         },
@@ -537,6 +555,18 @@ const registration: ShellRegistration = {
               ],
             },
             {
+              id: 'assistant-mail',
+              label: 'assistantRequestsTitle',
+              route: assistantMailRoute,
+              permissions: [assistantMailGrant],
+            },
+            {
+              id: 'documents-storage',
+              label: 'storageTitle',
+              route: storageRoute,
+              permissions: [storageGrant],
+            },
+            {
               id: 'ai-models',
               label: 'adminModels',
               route: workspaceModelsRoute,
@@ -560,6 +590,8 @@ const registration: ShellRegistration = {
         assemblyGrants.settings,
         mailGrants.read,
         mailGrants.manage,
+        assistantMailGrant,
+        storageGrant,
       ],
     },
   ],
@@ -1224,6 +1256,30 @@ const routes: Routes = [
     loadComponent: () =>
       import('./mail-settings').then((page) => page.MailSettings),
     data: { module: 'administration', panel: 'administration-guide' },
+  },
+  {
+    path: assistantMailRoute.slice(1),
+    loadComponent: () =>
+      import('./assistant-package').then((page) => page.AssistantMailPage),
+    data: { module: 'administration', panel: 'administration-guide' },
+  },
+  {
+    path: storageRoute.slice(1),
+    loadComponent: () =>
+      import('./assistant-package').then((page) => page.StoragePage),
+    data: { module: 'administration', panel: 'administration-guide' },
+  },
+  {
+    path: duplicatesRoute.slice(1),
+    loadComponent: () =>
+      import('./assistant-package').then((page) => page.DuplicatesPage),
+    data: { module: 'master-data' },
+  },
+  {
+    path: `${assistantRequestRoute.slice(1)}/:id`,
+    loadComponent: () =>
+      import('./assistant-package').then((page) => page.AssistantRequestPage),
+    data: { module: 'workspace' },
   },
   {
     path: workspaceModelsRoute.slice(1),

@@ -1,3 +1,4 @@
+import type { AssistantAbout } from './search-center';
 import { isArticleId } from './article-api';
 import { articleSearchEvidence } from './article-search-api';
 import type { Message } from './messages';
@@ -631,22 +632,31 @@ export async function askWorkspaceAssistant(
   // The conversation, so a follow-up can refer to the last result.
   session?: string,
   onStep?: (step: AssistantStep) => void,
+  // A stored file or a mailed request to prepare proposals from.
+  about?: AssistantAbout,
 ): Promise<AssistantResult> {
   const result = await requestWorkspaceGoal(
     'assistant',
-    importId
+    about
       ? {
           text: question,
           mode: 'assistant_v1',
           allow_model: false,
-          import_id: importId,
+          ...about,
         }
-      : {
-          text: question,
-          mode: 'assistant_v1',
-          allow_model: true,
-          ...(session ? { session_id: session } : {}),
-        },
+      : importId
+        ? {
+            text: question,
+            mode: 'assistant_v1',
+            allow_model: false,
+            import_id: importId,
+          }
+        : {
+            text: question,
+            mode: 'assistant_v1',
+            allow_model: true,
+            ...(session ? { session_id: session } : {}),
+          },
     headers,
     signal,
     isCurrent,

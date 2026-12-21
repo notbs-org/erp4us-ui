@@ -2,6 +2,8 @@ import { RecordTags } from './record-tags';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
+import { BrowserIdentity } from './browser-identity';
+import { SearchCenter } from './search-center';
 import { DocumentEvidence } from './document-evidence';
 import {
   afterNextRender,
@@ -180,6 +182,23 @@ export class DocumentDetail {
   private readonly preferences = inject(Preferences);
   private readonly injector = inject(Injector);
   protected readonly t = this.preferences.t;
+  private readonly searchCenter = inject(SearchCenter);
+  private readonly identity = inject(BrowserIdentity);
+  // The assistant reads the file's text with the person's rights and
+  // prepares a new article or supplier; the person confirms it there.
+  protected readonly canPrepare = computed(
+    () => this.identity.available()?.workspaceAssistant === true,
+  );
+
+  protected prepare(kind: 'article' | 'supplier', title: string) {
+    const ask =
+      kind === 'article'
+        ? 'assistantFromDocumentArticleAsk'
+        : 'assistantFromDocumentSupplierAsk';
+    this.searchCenter.ask(this.t()(ask), `${this.t()(ask)}: ${title}`, {
+      document_id: this.documentId(),
+    });
+  }
   private readonly selection = computed(() => ({
     documentId: this.documentId(),
     subject: this.subject(),

@@ -17,11 +17,12 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import {
+  mailboxPurposes,
   mailPurposes,
   saveMailbox,
   type MailboxEntry,
   type MailCheck,
-  type MailPurpose,
+  type MailboxPurpose,
   type MailSecurity,
 } from './mail-work-api';
 import type { Message } from './messages';
@@ -262,7 +263,7 @@ export class MailboxDialog {
   protected readonly t = inject(Preferences).t;
   private readonly dialog = viewChild<HlmDialog>('dialog');
   readonly saved = output<MailboxEntry>();
-  protected readonly purposes = mailPurposes;
+  protected readonly purposes = mailboxPurposes;
   protected readonly securities: MailSecurity[] = ['tls', 'starttls', 'none'];
   protected readonly sides = [
     { key: 'imap', label: 'mbInbox' },
@@ -276,7 +277,7 @@ export class MailboxDialog {
   protected readonly folder = new FormControl('INBOX', { nonNullable: true });
   protected readonly trash = new FormControl('Trash', { nonNullable: true });
   protected readonly from = new FormControl('', { nonNullable: true });
-  protected readonly chosen = signal<MailPurpose[]>([]);
+  protected readonly chosen = signal<MailboxPurpose[]>([]);
   protected readonly editing = signal<MailboxEntry | null>(null);
   protected readonly stored = signal({ imap: false, smtp: false });
   protected readonly busy = signal(false);
@@ -291,7 +292,7 @@ export class MailboxDialog {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
 
-  protected purposeLabel(purpose: MailPurpose) {
+  protected purposeLabel(purpose: MailboxPurpose) {
     return `mwPurpose_${purpose}` as Message;
   }
   protected securityLabel(tls: MailSecurity) {
@@ -343,11 +344,16 @@ export class MailboxDialog {
     this.dialog()?.open();
   }
 
-  protected toggle(purpose: MailPurpose, on: boolean) {
+  // The assistant's mailbox is a separate account: it takes no other purpose.
+  protected toggle(purpose: MailboxPurpose, on: boolean) {
     this.chosen.update((list) =>
-      on
-        ? mailPurposes.filter((p) => p === purpose || list.includes(p))
-        : list.filter((p) => p !== purpose),
+      !on
+        ? list.filter((p) => p !== purpose)
+        : purpose === 'assistant'
+          ? ['assistant']
+          : mailboxPurposes.filter(
+              (p) => p !== 'assistant' && (p === purpose || list.includes(p)),
+            ),
     );
   }
 

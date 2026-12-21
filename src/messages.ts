@@ -79,6 +79,10 @@ import {
   workspaceAssistantDe,
   workspaceAssistantEn,
 } from './workspace-assistant-messages';
+import {
+  assistantPackageDe,
+  assistantPackageEn,
+} from './assistant-package-messages';
 import { logsV2De, logsV2En } from './diagnostic-logs-v2-messages';
 import { runtimeV2De, runtimeV2En } from './runtime-v2-messages';
 import { stockCountDe, stockCountEn } from './stock-count-messages';
@@ -140,6 +144,7 @@ const en = {
   ...deliveredUnitEn,
   ...orderShippingEn,
   ...workspaceAssistantEn,
+  ...assistantPackageEn,
   ...logsV2En,
   ...runtimeV2En,
   ...stockCountEn,
@@ -1488,6 +1493,7 @@ const de: typeof en = {
   ...deliveredUnitDe,
   ...orderShippingDe,
   ...workspaceAssistantDe,
+  ...assistantPackageDe,
   ...logsV2De,
   ...runtimeV2De,
   ...stockCountDe,

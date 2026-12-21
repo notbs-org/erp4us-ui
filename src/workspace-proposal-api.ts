@@ -28,7 +28,9 @@ export type ProposalCommand =
   | 'order_remainder_cancellation'
   | 'order_delivery_date'
   | 'assembly_order'
-  | 'assembly_completion';
+  | 'assembly_completion'
+  | 'article_registration'
+  | 'partner_registration';
 export type ProposalStatus =
   'pending' | 'expired' | 'confirming' | 'confirmed' | 'rejected' | 'cancelled';
 export type ProposalFact =
@@ -41,6 +43,14 @@ export type ProposalFact =
   | 'open'
   | 'unitPrice'
   | 'net';
+// What a new article or partner takes over from its source (core#881).
+export type ProposalDetail =
+  'supplierNumber' | 'price' | 'manufacturer' | 'code' | 'address' | 'contact';
+export type ProposalSource = {
+  kind: 'document' | 'sales-quotation' | 'assistant-request';
+  id: string;
+  label: string;
+};
 export type ProposalLine = { fact: ProposalFact; value: string }[];
 type SupplierTerms = {
   date: string;
@@ -74,6 +84,10 @@ export type Proposal = {
   groups: ProposalGroup[];
   comparisons: SupplierComparison[];
   total: string | null;
+  details: { fact: ProposalDetail; value: string }[];
+  // Existing records that look alike: the person checks them first.
+  similar: string[];
+  source: ProposalSource | null;
 };
 export type ProposalCandidate = {
   resource: 'partner' | 'article';
@@ -118,6 +132,8 @@ const commands: readonly ProposalCommand[] = [
   'order_delivery_date',
   'assembly_order',
   'assembly_completion',
+  'article_registration',
+  'partner_registration',
 ];
 const statuses: readonly ProposalStatus[] = [
   'pending',
@@ -275,6 +291,70 @@ function reference(details: Record<string, unknown>): string | null {
   return null;
 }
 
+// The partner a registration creates, shown by name and role.
+function newPartner(value: unknown): ProposalParty | null {
+  if (!record(value) || !Array.isArray(value['roles'])) return null;
+  const name = text(value['name']);
+  const role = value['roles'].includes('supplier') ? 'supplier' : 'customer';
+  return name ? { role, text: name } : null;
+}
+
+function source(value: unknown): ProposalSource | null {
+  if (!record(value)) return null;
+  const { kind, id } = value;
+  const label = text(value['label']);
+  return (kind === 'document' ||
+    kind === 'sales-quotation' ||
+    kind === 'assistant-request') &&
+    typeof id === 'string' &&
+    isArticleId(id) &&
+    label
+    ? { kind, id, label }
+    : null;
+}
+
+const detailKeys: Readonly<Record<string, ProposalDetail>> = {
+  supplier_article_number: 'supplierNumber',
+  price: 'price',
+  manufacturer: 'manufacturer',
+};
+
+// The facts a new article or partner takes over, as the owner will store them.
+function registration(
+  command: string,
+  details: Record<string, unknown>,
+): Proposal['details'] {
+  const shown: Proposal['details'] = [];
+  if (command === 'article_registration') {
+    if (Array.isArray(details['facts']))
+      for (const fact of details['facts'].slice(0, 8)) {
+        if (!record(fact) || typeof fact['key'] !== 'string') continue;
+        const key = detailKeys[fact['key']];
+        const value = amount(fact['value']);
+        if (key && value) shown.push({ fact: key, value });
+      }
+    return shown;
+  }
+  const partner = record(details['partner']) ? details['partner'] : {};
+  const code = text(partner['code'], 64);
+  if (code) shown.push({ fact: 'code', value: code });
+  const profile = record(partner['profile']) ? partner['profile'] : {};
+  const address = record(profile['address']) ? profile['address'] : null;
+  if (address) {
+    const place = [
+      text(address['street']),
+      [text(address['postal_code'], 16), text(address['city'])]
+        .filter(Boolean)
+        .join(' '),
+      text(address['country'], 2),
+    ].filter(Boolean);
+    if (place.length) shown.push({ fact: 'address', value: place.join(', ') });
+  }
+  const contact = text(profile['contact']);
+  if (contact) shown.push({ fact: 'contact', value: contact });
+  return shown;
+}
+
 export function decodeProposal(value: unknown): Proposal | null {
   if (!record(value)) return null;
   const { id, command, status, summary, details, permission, confirm } = value;
@@ -341,7 +421,9 @@ export function decodeProposal(value: unknown): Proposal | null {
                         quantity: details['quantity'],
                       },
                     ])
-                  : lines(details['lines']),
+                  : command === 'article_registration'
+                    ? lines([details['article']])
+                    : lines(details['lines']),
           total: null,
           // The order date a delivery date proposal sets.
           expected:
@@ -361,9 +443,21 @@ export function decodeProposal(value: unknown): Proposal | null {
     comparisons: comparison ?? [],
     party:
       party(details['customer'], 'customer') ??
-      party(details['supplier'], 'supplier'),
+      party(details['supplier'], 'supplier') ??
+      newPartner(details['partner']),
     groups: groups.filter((group) => group.lines.length || group.party),
     total: amount(details['total']),
+    details:
+      command === 'article_registration' || command === 'partner_registration'
+        ? registration(command, details)
+        : [],
+    similar: Array.isArray(details['similar'])
+      ? details['similar']
+          .slice(0, 5)
+          .map((entry) => text(entry))
+          .filter((entry): entry is string => entry !== null)
+      : [],
+    source: source(details['source']),
   };
 }
 
@@ -428,6 +522,16 @@ function outcome(command: ProposalCommand, body: unknown): ProposalOutcome {
       };
     case 'stock_import':
       return { text: null, link: page(stockImportRoute, value['id']) };
+    case 'article_registration':
+      return {
+        text: text(value['sku'], 64),
+        link: page('/products', value['id']),
+      };
+    case 'partner_registration':
+      return {
+        text: text(value['code'], 64),
+        link: page('/partners', value['id']),
+      };
     case 'stock_correction': {
       // Corrections are listed per article.
       const sku = value['sku'];

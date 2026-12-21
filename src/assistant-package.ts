@@ -1,0 +1,863 @@
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmTableImports } from '@spartan-ng/helm/table';
+import { readAccessUsers, usersManageGrant } from './access-api';
+import { ActionIcon } from './action-icon';
+import { ArticleApi } from './article-api';
+import { BrowserIdentity } from './browser-identity';
+import {
+  assistantMailGrant,
+  dismissDuplicate,
+  duplicateGrants,
+  finishAssistantRequest,
+  listAssistantRequests,
+  readAssistantRequest,
+  readAssistantSenders,
+  readDuplicates,
+  readStorageStatus,
+  saveAssistantSenders,
+  storageGrant,
+  type AssistantRequest,
+  type AssistantRequestDetail,
+  type AssistantSender,
+  type DuplicateCandidate,
+  type DuplicateKind,
+  type Duplicates,
+  type StorageStatus,
+} from './assistant-package-api';
+import { DocumentsContext } from './documents-context';
+import { Lookup, type LookupHit, type LookupSearch } from './lookup';
+import type { Message } from './messages';
+import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
+import { SearchCenter } from './search-center';
+import { Feedback, PageHeading, Section } from './ui';
+import { Values } from './values';
+
+/** Loads once per company and grant; a new company or session starts over. */
+abstract class ScopedPage {
+  protected readonly api = inject(ArticleApi);
+  protected readonly t = inject(Preferences).t;
+  protected readonly format = inject(Values).format;
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
+  protected lifetime = new AbortController();
+
+  constructor() {
+    effect(() => {
+      this.api.scopedContext();
+      this.api.grant();
+      untracked(() => void this.reload());
+    });
+    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+  }
+
+  protected may(permission: string): boolean {
+    return this.api.grant()?.permissions.includes(permission) ?? false;
+  }
+
+  protected call() {
+    return { headers: this.api.requestHeaders(), signal: this.lifetime.signal };
+  }
+
+  protected reload() {
+    this.lifetime.abort();
+    this.lifetime = new AbortController();
+    return this.load();
+  }
+
+  protected abstract load(): Promise<void>;
+}
+
+const reasonNames: Readonly<Record<string, Message>> = {
+  same_name: 'duplicatesReason_same_name',
+  similar_name: 'duplicatesReason_similar_name',
+  similar_sku: 'duplicatesReason_similar_sku',
+  same_supplier_article_number: 'duplicatesReason_same_supplier_article_number',
+  same_attributes: 'duplicatesReason_same_attributes',
+  same_mail_domain: 'duplicatesReason_same_mail_domain',
+};
+
+/** Records Master Data finds alike, side by side. A person decides; "not a
+ * duplicate" is remembered for the company, nothing else changes. */
+@Component({
+  imports: [
+    ActionIcon,
+    Feedback,
+    HlmButtonImports,
+    PageHeading,
+    RouterLink,
+    Section,
+  ],
+  template: `
+    <nabs-page-heading
+      [title]="t()('duplicatesTitle')"
+      [description]="t()('duplicatesLead')"
+    />
+    <nabs-feedback
+      [message]="notice() ? t()(notice()!) : ''"
+      [tone]="notice() === 'duplicatesFailed' ? 'error' : 'neutral'"
+    />
+    @for (kind of kinds(); track kind) {
+      @let found = results()[kind];
+      <nabs-section
+        [title]="
+          t()(kind === 'articles' ? 'duplicatesArticles' : 'duplicatesPartners')
+        "
+      >
+        @if (found) {
+          @if (!found.complete) {
+            <p class="note">
+              {{
+                t()('duplicatesIncomplete').replace(
+                  '{count}',
+                  '' + found.checked
+                )
+              }}
+            </p>
+          }
+          @for (candidate of found.items; track candidate.id) {
+            <article class="pair">
+              <p class="reasons">
+                @for (reason of candidate.reasons; track reason) {
+                  <span>{{ reasonText(reason) }}</span>
+                }
+              </p>
+              <div class="records">
+                @for (record of candidate.records; track record.id) {
+                  <dl>
+                    <dt>
+                      <a
+                        [routerLink]="[route(kind), record.id]"
+                        [queryParams]="scopeQuery()"
+                        class="font-mono"
+                        >{{ record.code }}</a
+                      >
+                    </dt>
+                    <dd>
+                      <bdi>{{ record.name }}</bdi>
+                    </dd>
+                    @for (fact of record.facts; track fact.key) {
+                      <dd class="fact">
+                        <bdi>{{ fact.value }}</bdi>
+                      </dd>
+                    }
+                  </dl>
+                }
+              </div>
+              @if (canDismiss(kind)) {
+                <button
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  [disabled]="working()"
+                  (click)="dismiss(kind, candidate)"
+                >
+                  <nabs-action-icon action="stop" />
+                  {{ t()('duplicatesIgnore') }}
+                </button>
+              }
+            </article>
+          } @empty {
+            <p>{{ t()('duplicatesNone') }}</p>
+          }
+        }
+      </nabs-section>
+    }
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: var(--section-gap, var(--space-4));
+    }
+    .pair {
+      display: grid;
+      gap: var(--space-2);
+      border-block-end: var(--border-width) solid var(--edge);
+      padding-block: var(--space-3);
+    }
+    .reasons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--muted-foreground);
+    }
+    .records {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+      gap: var(--space-3);
+    }
+    dl {
+      margin: 0;
+      border: var(--border-width) solid var(--edge);
+      border-radius: var(--radius);
+      padding: var(--space-2) var(--space-3);
+    }
+    dd {
+      margin: 0;
+    }
+    .fact {
+      font-size: 0.875rem;
+      color: var(--muted-foreground);
+    }
+    button {
+      justify-self: start;
+    }
+  `,
+})
+export class DuplicatesPage extends ScopedPage {
+  protected readonly results = signal<
+    Partial<Record<DuplicateKind, Duplicates>>
+  >({});
+  protected readonly notice = signal<Message | null>(null);
+  protected readonly working = signal(false);
+  protected readonly kinds = computed(() =>
+    (['articles', 'partners'] as const).filter((kind) =>
+      this.may(duplicateGrants[kind]),
+    ),
+  );
+
+  protected route(kind: DuplicateKind) {
+    return kind === 'articles' ? '/products' : '/partners';
+  }
+
+  protected reasonText(reason: string) {
+    const name = reasonNames[reason];
+    return name ? this.t()(name) : reason;
+  }
+
+  protected canDismiss(kind: DuplicateKind) {
+    return this.may(
+      kind === 'articles'
+        ? duplicateGrants.dismissArticles
+        : duplicateGrants.dismissPartners,
+    );
+  }
+
+  protected async load() {
+    this.results.set({});
+    this.notice.set('busy');
+    const signal = this.lifetime.signal;
+    const found: Partial<Record<DuplicateKind, Duplicates>> = {};
+    let failed = false;
+    for (const kind of untracked(this.kinds)) {
+      const read = await readDuplicates(kind, this.call());
+      if (signal.aborted) return;
+      if (read.kind === 'ok') found[kind] = read.value;
+      else failed = true;
+    }
+    this.results.set(found);
+    this.notice.set(failed ? 'duplicatesFailed' : null);
+  }
+
+  protected async dismiss(kind: DuplicateKind, candidate: DuplicateCandidate) {
+    this.working.set(true);
+    const written = await dismissDuplicate(kind, candidate, this.call());
+    this.working.set(false);
+    if (written.kind !== 'ok') {
+      this.notice.set('duplicatesFailed');
+      return;
+    }
+    this.results.update((results) => {
+      const current = results[kind];
+      return current
+        ? {
+            ...results,
+            [kind]: {
+              ...current,
+              items: current.items.filter((item) => item.id !== candidate.id),
+            },
+          }
+        : results;
+    });
+    this.notice.set('duplicatesIgnored');
+  }
+}
+
+const requestStates: Readonly<Record<AssistantRequest['state'], Message>> = {
+  accepted: 'assistantRequestAccepted',
+  ignored: 'assistantRequestIgnored',
+  rejected: 'assistantRequestRejected',
+};
+
+type SenderRow = { address: string; person: LookupHit<string> | null };
+
+/** Who may write to the assistant, and every mail it received. The mailbox
+ * itself is set up with the purpose "assistant" under Mail. */
+@Component({
+  imports: [
+    ActionIcon,
+    Feedback,
+    HlmButtonImports,
+    HlmInputImports,
+    HlmTableImports,
+    Lookup,
+    PageHeading,
+    Section,
+  ],
+  template: `
+    <nabs-page-heading
+      [title]="t()('assistantRequestsTitle')"
+      [description]="t()('assistantRequestsLead')"
+    />
+    <nabs-feedback
+      [message]="notice() ? t()(notice()!) : ''"
+      [tone]="
+        notice() === 'assistantSendersSaved'
+          ? 'success'
+          : notice() === 'busy' || !notice()
+            ? 'neutral'
+            : 'error'
+      "
+    />
+    <nabs-section [title]="t()('assistantSenders')">
+      <p class="note">{{ t()('assistantSendersLead') }}</p>
+      @for (row of rows(); track $index; let index = $index) {
+        <div class="sender">
+          <label>
+            <span>{{ t()('assistantSenderAddress') }}</span>
+            <input
+              hlmInput
+              type="email"
+              autocomplete="off"
+              [value]="row.address"
+              (input)="address(index, $any($event.target).value)"
+            />
+          </label>
+          <div class="person">
+            <label [for]="'assistant-sender-' + index">{{
+              t()('assistantSenderPerson')
+            }}</label>
+            <nabs-lookup
+              [inputId]="'assistant-sender-' + index"
+              [search]="people"
+              [value]="row.person"
+              (valueChange)="person(index, $event)"
+            />
+          </div>
+          <button
+            hlmBtn
+            variant="outline"
+            size="icon-sm"
+            type="button"
+            [title]="t()('assistantSenderRemove')"
+            [attr.aria-label]="t()('assistantSenderRemove')"
+            (click)="remove(index)"
+          >
+            <nabs-action-icon action="delete" />
+          </button>
+        </div>
+      } @empty {
+        <p>{{ t()('assistantSendersEmpty') }}</p>
+      }
+      <div class="actions">
+        <button hlmBtn type="button" [disabled]="saving()" (click)="save()">
+          <nabs-action-icon action="save" />
+          {{ t()('assistantSendersSave') }}
+        </button>
+        <button hlmBtn variant="outline" type="button" (click)="add()">
+          <nabs-action-icon action="create" />
+          {{ t()('assistantSenderAdd') }}
+        </button>
+      </div>
+    </nabs-section>
+    <nabs-section [title]="t()('assistantRequestLog')">
+      <div class="overflow-x-auto">
+        <table hlmTable>
+          <thead hlmTHead>
+            <tr hlmTr>
+              <th hlmTh scope="col">{{ t()('assistantRequestReceived') }}</th>
+              <th hlmTh scope="col">{{ t()('assistantRequestFrom') }}</th>
+              <th hlmTh scope="col">{{ t()('mailSubject') }}</th>
+              <th hlmTh scope="col">{{ t()('assistantRequestState') }}</th>
+              <th hlmTh scope="col">{{ t()('assistantRequestPerson') }}</th>
+              <th hlmTh scope="col">{{ t()('assistantRequestReply') }}</th>
+            </tr>
+          </thead>
+          <tbody hlmTBody>
+            @for (request of requests(); track request.id) {
+              <tr hlmTr>
+                <td hlmTd>{{ format().instant(request.receivedAt) }}</td>
+                <td hlmTd>
+                  <bdi>{{ request.from }}</bdi>
+                </td>
+                <td hlmTd class="whitespace-normal">
+                  <bdi>{{ request.subject }}</bdi>
+                </td>
+                <td
+                  hlmTd
+                  class="whitespace-normal"
+                  [title]="request.reason ?? ''"
+                >
+                  {{ t()(states[request.state]) }}
+                </td>
+                <td hlmTd>{{ request.userName ?? '—' }}</td>
+                <td hlmTd>
+                  {{
+                    request.reply === null
+                      ? '—'
+                      : t()(
+                          request.reply === 'sent'
+                            ? 'assistantRequestSent'
+                            : 'assistantRequestNotSent'
+                        )
+                  }}
+                </td>
+              </tr>
+            } @empty {
+              <tr hlmTr>
+                <td hlmTd colspan="6">{{ t()('assistantRequestsEmpty') }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </nabs-section>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: var(--section-gap, var(--space-4));
+    }
+    .sender {
+      display: grid;
+      grid-template-columns: minmax(12rem, 1fr) minmax(12rem, 1fr) auto;
+      align-items: end;
+      gap: var(--space-2);
+      margin-block-end: var(--space-2);
+    }
+    label,
+    .person {
+      display: grid;
+      gap: var(--space-1);
+      font-size: 0.875rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin-block-start: var(--space-3);
+    }
+  `,
+})
+export class AssistantMailPage extends ScopedPage {
+  protected readonly rows = signal<SenderRow[]>([]);
+  protected readonly requests = signal<AssistantRequest[]>([]);
+  protected readonly notice = signal<Message | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly states = requestStates;
+  private users: LookupHit<string>[] = [];
+
+  // People of the company by name, user name or mail address.
+  protected readonly people: LookupSearch<string> = async (text) => {
+    const wanted = text.toLowerCase();
+    return this.users
+      .filter(
+        (user) =>
+          user.label.toLowerCase().includes(wanted) ||
+          user.detail?.toLowerCase().includes(wanted),
+      )
+      .slice(0, 20);
+  };
+
+  protected async load() {
+    this.notice.set('busy');
+    const signal = this.lifetime.signal;
+    if (!this.may(assistantMailGrant)) {
+      this.notice.set('denied');
+      return;
+    }
+    if (this.may(usersManageGrant)) {
+      const people = await readAccessUsers(this.call());
+      if (signal.aborted) return;
+      this.users =
+        people.kind === 'ok'
+          ? people.value.users.map((user) => ({
+              key: user.id,
+              value: user.id,
+              label:
+                [user.firstName, user.lastName].filter(Boolean).join(' ') ||
+                user.username,
+              detail: user.email ?? user.username,
+            }))
+          : [];
+    }
+    const [senders, requests] = await Promise.all([
+      readAssistantSenders(this.call()),
+      listAssistantRequests(this.call()),
+    ]);
+    if (signal.aborted) return;
+    if (senders.kind === 'ok')
+      this.rows.set(
+        senders.value.map((sender) => ({
+          address: sender.address,
+          person: this.users.find((user) => user.key === sender.user_id) ?? {
+            key: sender.user_id,
+            value: sender.user_id,
+            label: sender.name ?? sender.user_id,
+          },
+        })),
+      );
+    if (requests.kind === 'ok') this.requests.set(requests.value);
+    this.notice.set(
+      senders.kind === 'ok' && requests.kind === 'ok'
+        ? null
+        : 'assistantRequestFailed',
+    );
+  }
+
+  protected add() {
+    this.rows.update((rows) => [...rows, { address: '', person: null }]);
+  }
+
+  protected remove(index: number) {
+    this.rows.update((rows) => rows.filter((_, at) => at !== index));
+  }
+
+  protected address(index: number, value: string) {
+    this.rows.update((rows) =>
+      rows.map((row, at) => (at === index ? { ...row, address: value } : row)),
+    );
+  }
+
+  protected person(index: number, value: LookupHit<string> | null) {
+    this.rows.update((rows) =>
+      rows.map((row, at) => (at === index ? { ...row, person: value } : row)),
+    );
+  }
+
+  protected async save() {
+    const items: AssistantSender[] = [];
+    for (const { address, person } of this.rows()) {
+      if (!address.includes('@') || !person) {
+        this.notice.set('assistantSendersInvalid');
+        return;
+      }
+      items.push({
+        address: address.trim(),
+        user_id: person.value,
+        name: person.label.slice(0, 120),
+      });
+    }
+    this.saving.set(true);
+    const saved = await saveAssistantSenders(items, this.call());
+    this.saving.set(false);
+    this.notice.set(
+      saved.kind === 'ok'
+        ? 'assistantSendersSaved'
+        : saved.kind === 'invalid'
+          ? 'assistantSendersInvalid'
+          : 'assistantSendersFailed',
+    );
+  }
+}
+
+/** One mailed request of the signed-in person: what was asked, and the
+ * assistant preparing proposals from it with this person's own rights. */
+@Component({
+  imports: [ActionIcon, Feedback, HlmButtonImports, PageHeading, Section],
+  template: `
+    @let request = detail();
+    <nabs-page-heading
+      [title]="request?.subject || t()('assistantRequestTitle')"
+      [crumbs]="[{ label: 'assistantTitle', route: '/' }]"
+    >
+      @if (request && request.state === 'accepted' && !request.doneAt) {
+        @if (assistant()) {
+          <button hlmBtn type="button" (click)="prepare(request)">
+            <nabs-action-icon action="prepare" />
+            {{ t()('assistantRequestPrepare') }}
+          </button>
+        }
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="working()"
+          (click)="finish(request)"
+        >
+          <nabs-action-icon action="finish" />
+          {{ t()('assistantRequestDone') }}
+        </button>
+      }
+    </nabs-page-heading>
+    <nabs-feedback
+      [message]="notice() ? t()(notice()!) : ''"
+      [tone]="notice() === 'busy' || !notice() ? 'neutral' : 'error'"
+    />
+    @if (request) {
+      <dl class="facts">
+        <dt>{{ t()('assistantRequestFrom') }}</dt>
+        <dd>
+          <bdi>{{ request.from }}</bdi>
+        </dd>
+        <dt>{{ t()('assistantRequestReceived') }}</dt>
+        <dd>{{ format().instant(request.receivedAt) }}</dd>
+        @if (request.attachments.length) {
+          <dt>{{ t()('assistantRequestAttachments') }}</dt>
+          <dd>{{ request.attachments.join(', ') }}</dd>
+        }
+        @if (request.doneAt; as done) {
+          <dt>{{ t()('assistantRequestState') }}</dt>
+          <dd>
+            {{
+              t()('assistantRequestIsDone').replace(
+                '{date}',
+                format().instant(done)
+              )
+            }}
+          </dd>
+        }
+      </dl>
+      <nabs-section [title]="t()('assistantRequestText')">
+        <pre dir="auto">{{ request.text }}</pre>
+      </nabs-section>
+    }
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: var(--section-gap, var(--space-4));
+    }
+    .facts {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: var(--space-1) var(--space-3);
+      margin: 0;
+    }
+    dd {
+      margin: 0;
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      font-family: inherit;
+    }
+  `,
+})
+export class AssistantRequestPage extends ScopedPage {
+  private readonly id = toSignal(
+    inject(ActivatedRoute).paramMap.pipe(map((params) => params.get('id'))),
+  );
+  private readonly searchCenter = inject(SearchCenter);
+  private readonly identity = inject(BrowserIdentity);
+  protected readonly assistant = computed(
+    () => this.identity.available()?.workspaceAssistant === true,
+  );
+  protected readonly detail = signal<AssistantRequestDetail | null>(null);
+  protected readonly notice = signal<Message | null>(null);
+  protected readonly working = signal(false);
+
+  constructor() {
+    super();
+    effect(() => {
+      this.id();
+      untracked(() => void this.reload());
+    });
+  }
+
+  protected async load() {
+    const id = this.id();
+    this.detail.set(null);
+    if (!id) return;
+    this.notice.set('busy');
+    const read = await readAssistantRequest(id, this.call());
+    if (this.lifetime.signal.aborted) return;
+    if (read.kind === 'ok') {
+      this.detail.set(read.value);
+      this.notice.set(null);
+    } else
+      this.notice.set(
+        read.kind === 'missing'
+          ? 'assistantRequestMissing'
+          : 'assistantRequestFailed',
+      );
+  }
+
+  protected prepare(request: AssistantRequestDetail) {
+    this.searchCenter.ask(
+      request.subject || request.text.slice(0, 200),
+      undefined,
+      {
+        request_id: request.id,
+      },
+    );
+  }
+
+  protected async finish(request: AssistantRequestDetail) {
+    this.working.set(true);
+    const done = await finishAssistantRequest(request.id, this.call());
+    this.working.set(false);
+    if (done.kind === 'ok') await this.reload();
+    else this.notice.set('assistantRequestFailed');
+  }
+}
+
+/** What Documents keeps: documents by kind, the search index backlog and the
+ * object storage, from the owner's status. */
+@Component({
+  imports: [
+    ActionIcon,
+    Feedback,
+    HlmButtonImports,
+    HlmTableImports,
+    PageHeading,
+    RouterLink,
+    Section,
+  ],
+  template: `
+    <nabs-page-heading
+      [title]="t()('storageTitle')"
+      [description]="t()('storageLead')"
+    >
+      <button hlmBtn variant="outline" type="button" (click)="reload()">
+        <nabs-action-icon action="retry" />
+        {{ t()('documentsRefresh') }}
+      </button>
+    </nabs-page-heading>
+    <nabs-feedback
+      [message]="notice() ? t()(notice()!) : ''"
+      [tone]="notice() === 'busy' || !notice() ? 'neutral' : 'error'"
+    />
+    @if (status(); as current) {
+      <div class="metrics">
+        <nabs-section [title]="t()('storageObjects')">
+          <p class="figure">{{ current.storage.objects }}</p>
+          <p class="note">
+            {{ t()('storageSize') }}:
+            {{ documents.size(current.storage.bytes) }}
+          </p>
+          <p [class.error]="!current.storage.reachable">
+            <nabs-action-icon
+              [action]="current.storage.reachable ? 'confirm' : 'warning'"
+            />
+            {{
+              t()(
+                current.storage.reachable
+                  ? 'storageReachable'
+                  : 'storageUnreachable'
+              )
+            }}
+          </p>
+        </nabs-section>
+        <nabs-section [title]="t()('storageIndexing')">
+          <p class="figure">{{ current.indexing.pending }}</p>
+          <p class="note">{{ t()('storagePending') }}</p>
+          <p [class.error]="current.indexing.failed > 0">
+            {{ t()('storageFailed') }}: {{ current.indexing.failed }}
+          </p>
+        </nabs-section>
+      </div>
+      <nabs-section [title]="t()('storageDocuments')">
+        <table hlmTable>
+          <thead hlmTHead>
+            <tr hlmTr>
+              <th hlmTh scope="col">{{ t()('documentsCategory') }}</th>
+              <th hlmTh scope="col" class="text-right">
+                {{ t()('storageCount') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody hlmTBody>
+            @for (kind of current.documents; track kind.category) {
+              <tr hlmTr>
+                <td hlmTd>
+                  {{
+                    documents.categoryName(kind.category) ||
+                      t()('storageUncategorized')
+                  }}
+                </td>
+                <td hlmTd class="text-right tabular-nums">{{ kind.count }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </nabs-section>
+      @if (current.indexing.errors.length) {
+        <nabs-section [title]="t()('storageErrors')">
+          <table hlmTable>
+            <thead hlmTHead>
+              <tr hlmTr>
+                <th hlmTh scope="col">{{ t()('storageDocument') }}</th>
+                <th hlmTh scope="col">{{ t()('storageVersion') }}</th>
+                <th hlmTh scope="col">{{ t()('storageAt') }}</th>
+              </tr>
+            </thead>
+            <tbody hlmTBody>
+              @for (error of current.indexing.errors; track $index) {
+                <tr hlmTr>
+                  <td hlmTd>
+                    <a
+                      [routerLink]="['/documents', error.documentId]"
+                      [queryParams]="scopeQuery()"
+                      class="font-mono"
+                      >{{ error.documentId.slice(0, 8) }}</a
+                    >
+                  </td>
+                  <td hlmTd>{{ error.version }}</td>
+                  <td hlmTd>{{ format().instant(error.at) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </nabs-section>
+      }
+    }
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: var(--section-gap, var(--space-4));
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+      gap: var(--section-gap, var(--space-4));
+    }
+    .figure {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    p {
+      margin-block: var(--space-1);
+    }
+    .error {
+      color: var(--destructive);
+    }
+  `,
+})
+export class StoragePage extends ScopedPage {
+  protected readonly documents = inject(DocumentsContext);
+  protected readonly status = signal<StorageStatus | null>(null);
+  protected readonly notice = signal<Message | null>(null);
+
+  protected async load() {
+    if (!this.may(storageGrant)) {
+      this.notice.set('denied');
+      return;
+    }
+    this.notice.set('busy');
+    const read = await readStorageStatus(this.call());
+    if (this.lifetime.signal.aborted) return;
+    this.status.set(read.kind === 'ok' ? read.value : null);
+    this.notice.set(read.kind === 'ok' ? null : 'storageFailedLoad');
+  }
+}

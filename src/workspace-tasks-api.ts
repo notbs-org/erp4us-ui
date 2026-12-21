@@ -1,3 +1,7 @@
+import {
+  assistantRequestRoute,
+  duplicatesRoute,
+} from './assistant-package-api';
 import type { ActionName } from './action-icon';
 import { inboundMailRoute } from './mail-api';
 import { mailRecordLink } from './mail-work-links';
@@ -317,6 +321,9 @@ const icons: Record<string, ActionName> = {
   'supplier-invoice-overdue': 'payment',
   'sales-invoice-overdue': 'invoice',
   'assistant-proposal': 'prepare',
+  'article-duplicate': 'copy',
+  'partner-duplicate': 'copy',
+  'assistant-request': 'mail',
 };
 
 /** The icon of a step; a new kind shows a neutral one. */
@@ -338,5 +345,15 @@ export function taskLink(
     };
   if (record.kind === 'mail')
     return { route: [inboundMailRoute, record.id], queryParams: scope };
+  if (
+    record.kind === 'article-duplicate' ||
+    record.kind === 'partner-duplicate'
+  )
+    return { route: [duplicatesRoute], queryParams: scope };
+  if (record.kind === 'assistant-request')
+    return {
+      route: [assistantRequestRoute, record.id],
+      queryParams: scope,
+    };
   return mailRecordLink({ ...record, number: record.number ?? null }, scope);
 }

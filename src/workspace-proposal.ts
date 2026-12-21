@@ -32,8 +32,10 @@ import {
   confirmProposal,
   type ConfirmResult,
   type Proposal,
+  type ProposalDetail,
   type ProposalFact,
   type ProposalOutcome,
+  type ProposalSource,
 } from './workspace-proposal-api';
 
 type State =
@@ -71,6 +73,27 @@ const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
   order_delivery_date: 'assistantProposalDeliveryDate',
   assembly_order: 'assistantProposalAssembly',
   assembly_completion: 'assistantProposalAssemblyCompletion',
+  article_registration: 'assistantProposalArticle',
+  partner_registration: 'assistantProposalPartner',
+};
+const details: Readonly<Record<ProposalDetail, Message>> = {
+  supplierNumber: 'assistantDetailSupplierNumber',
+  price: 'assistantDetailPrice',
+  manufacturer: 'assistantDetailManufacturer',
+  code: 'assistantDetailCode',
+  address: 'assistantDetailAddress',
+  contact: 'assistantDetailContact',
+};
+// What confirming changes, where the summary does not say it.
+const effects: Partial<Record<Proposal['command'], Message>> = {
+  article_registration: 'assistantProposalArticleEffect',
+  partner_registration: 'assistantProposalPartnerEffect',
+};
+// Where the proposal's facts come from, as a Workspace page.
+const sourceRoutes: Readonly<Record<ProposalSource['kind'], string>> = {
+  document: '/documents',
+  'sales-quotation': '/sales/quotations',
+  'assistant-request': '/assistant/requests',
 };
 // Commands whose decision reads better in business words than Confirm/Cancel.
 const decisionLabels: Partial<
@@ -92,6 +115,14 @@ const decisionLabels: Partial<
     confirm: 'assemblyFinish',
     cancel: 'assistantProposalCancel',
   },
+  article_registration: {
+    confirm: 'assistantProposalCreate',
+    cancel: 'assistantProposalCancel',
+  },
+  partner_registration: {
+    confirm: 'assistantProposalCreate',
+    cancel: 'assistantProposalCancel',
+  },
 };
 const outcomeLinks: Readonly<Record<string, Message>> = {
   '/sales/quotations': 'assistantProposalOpenQuotation',
@@ -100,6 +131,8 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
   [stockImportRoute]: 'assistantProposalOpenImport',
   [stockCorrectionRoute]: 'assistantProposalOpenStock',
   [assemblyOrdersRoute]: 'assistantProposalOpenAssembly',
+  '/products': 'assistantProposalOpenArticle',
+  '/partners': 'assistantProposalOpenPartner',
 };
 /** One prepared command: what it does, its facts and the person's decision.
  * Nothing is written until Confirm; the owner then checks its own grants. */
@@ -134,7 +167,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
       @if (item.summary !== answer()) {
         <p dir="auto">{{ item.summary }}</p>
       }
-      @if (item.party || item.reference) {
+      @if (item.party || item.reference || item.details.length || item.source) {
         <dl>
           @if (item.party; as party) {
             <dt>
@@ -156,7 +189,39 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               <bdi>{{ reference }}</bdi>
             </dd>
           }
+          @for (detail of item.details; track detail.fact) {
+            <dt>{{ t()(detailNames[detail.fact]) }}</dt>
+            <dd>
+              <bdi>{{ shown(detail.value) }}</bdi>
+            </dd>
+          }
+          @if (item.source; as source) {
+            <dt>{{ t()('assistantProposalSource') }}</dt>
+            <dd>
+              <a
+                [routerLink]="[sourceRoutes[source.kind], source.id]"
+                [queryParams]="scopeQuery()"
+                (click)="checkLink($event)"
+                ><bdi>{{ source.label }}</bdi></a
+              >
+            </dd>
+          }
         </dl>
+      }
+      @if (item.similar.length) {
+        <div class="similar" role="note">
+          <p>{{ t()('assistantProposalSimilar') }}</p>
+          <ul>
+            @for (entry of item.similar; track $index) {
+              <li>
+                <bdi>{{ entry }}</bdi>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @if (effects[item.command]; as effect) {
+        <p class="note">{{ t()(effect) }}</p>
       }
       @for (comparison of item.comparisons; track $index) {
         <nabs-supplier-terms-table [comparison]="comparison" />
@@ -338,6 +403,16 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
       font-weight: 600;
     }
 
+    .similar {
+      border-inline-start: 3px solid var(--warning, var(--edge));
+      padding-inline-start: var(--space-2);
+    }
+
+    .similar ul {
+      margin: 0;
+      padding-inline-start: var(--space-5);
+    }
+
     .actions {
       display: flex;
       flex-wrap: wrap;
@@ -363,6 +438,9 @@ export class WorkspaceProposal {
     return money ? this.format().money(money[2], money[1]) : value;
   }
   protected readonly commandTitles = commandTitles;
+  protected readonly detailNames = details;
+  protected readonly effects = effects;
+  protected readonly sourceRoutes = sourceRoutes;
   protected readonly decisions = decisionLabels;
   protected readonly outcomeLinks = outcomeLinks;
   protected readonly state = signal<State>({ kind: 'open', notice: null });

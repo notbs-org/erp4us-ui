@@ -28,6 +28,7 @@ import {
   type MailboxEntry,
   type MailboxList,
   type MailboxPoll,
+  type MailboxPurpose,
   type MailPurpose,
 } from './mail-work-api';
 import type { Message } from './messages';
@@ -40,7 +41,7 @@ type Row = {
   id: string;
   name: string;
   address: string | null;
-  purposes: MailPurpose[];
+  purposes: MailboxPurpose[];
   enabled: boolean;
   lastPoll: string | null;
   lastError: string | null;
@@ -386,6 +387,7 @@ export class MailSettings {
     const entry = rows.length === 1 ? rows[0].entry : null;
     return this.editable() &&
       entry &&
+      !entry.purposes.includes('assistant') &&
       mailPurposes.some((purpose) => !entry.purposes.includes(purpose))
       ? entry
       : null;
@@ -419,7 +421,7 @@ export class MailSettings {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
 
-  protected purposeLabel(purpose: MailPurpose) {
+  protected purposeLabel(purpose: MailboxPurpose) {
     return `mwPurpose_${purpose}` as Message;
   }
 

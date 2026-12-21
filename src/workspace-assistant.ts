@@ -43,6 +43,7 @@ import {
 import { AssistantTable, moreRows } from './workspace-assistant-table';
 import type { ProposalCandidate } from './workspace-proposal-api';
 import { RecordIcon } from './record-icon';
+import type { AssistantAbout } from './search-center';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { WorkspaceDocumentSources } from './workspace-document-sources';
 import { WorkspaceProposal } from './workspace-proposal';
@@ -760,7 +761,7 @@ export class WorkspaceAssistant {
   // A file is a spreadsheet to import (core#682): Master Data checks it
   // first, then the assistant answers with the dry run and a proposal.
   // `label` is shown in place of a question a page's action composed.
-  async ask(text: string, file?: File, label?: string) {
+  async ask(text: string, file?: File, label?: string, about?: AssistantAbout) {
     const context = this.context();
     const question = text.trim();
     if (
@@ -839,6 +840,7 @@ export class WorkspaceAssistant {
               ? steps.map((known) => (known.id === step.id ? step : known))
               : [...steps, step].slice(-12),
           ),
+        about,
       );
     if (!isCurrent()) return;
     this.pending.set(null);

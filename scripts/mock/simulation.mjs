@@ -1,6 +1,13 @@
 import { createTags, decorateTags, handleTags } from './tags.mjs';
 import { contractedOrder } from './contracted.mjs';
 import { readShelves, shelvesPermission } from './shelves.mjs';
+import {
+  assistantPackagePermission,
+  newAssistantPackage,
+  prepareFromSource,
+  simulateAssistantPackage,
+  storageStatus,
+} from './assistant-package.mjs';
 import { createMailScenario, mailPermission } from './mail.mjs';
 import {
   prepareAnswer,
@@ -1190,6 +1197,22 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         }
         return send(response, result.status, result.json);
       });
+    const packageAccess =
+      grant.tenant_id === tenant
+        ? assistantPackagePermission(method, path)
+        : null;
+    if (packageAccess)
+      return scoped(packageAccess, async () => {
+        activeScenario.assistantPackage ??= newAssistantPackage();
+        const result = simulateAssistantPackage(
+          activeScenario.assistantPackage,
+          method,
+          path,
+          query,
+          get ? undefined : await json(request),
+        );
+        return send(response, result.status, result.json);
+      });
     const mailAccess = mailPermission(method, path);
     if (mailAccess && grant.tenant_id === tenant)
       return scoped(mailAccess, async () => {
@@ -1246,6 +1269,10 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           result.problem ? { 'Content-Type': 'application/problem+json' } : {},
         );
       });
+    if (get && path === searchStatusPath)
+      return scoped([searchAdmin], () =>
+        reply({ ...documentSearchStatus(), ...storageStatus() }),
+      );
     if (path === '/v1/documents' || path.startsWith('/v1/documents/'))
       return simulateDocuments(activeScenario.documents, {
         request,
@@ -2303,8 +2330,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           activeScenario.notificationState = body.state;
         return send(response, 204);
       });
-    if (get && path === searchStatusPath)
-      return scoped([searchAdmin], () => reply(documentSearchStatus()));
     if (get && path === modelStatusPath)
       return scoped([modelAdmin], () =>
         reply(effectiveModelStatus(activeScenario.modelPolicy)),
@@ -2418,6 +2443,39 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     if (method === 'POST' && path === '/v1/workspace/goals')
       return scoped([], async () => {
         const body = await json(request);
+        // A stored file or a mailed request: a proposal without a model.
+        if (
+          body?.mode === 'assistant_v1' &&
+          (typeof body.document_id === 'string' ||
+            typeof body.request_id === 'string')
+        ) {
+          const prepared = prepareFromSource(body);
+          activeScenario.pendingProposal = {
+            grant,
+            proposal: prepared.proposal,
+            confirmFromMail: () => prepared.result,
+          };
+          return reply({
+            kind: 'assistant_answer',
+            source: 'deterministic',
+            grounding: 'verified',
+            answer: prepared.summary,
+            proposal: prepared.proposal,
+            sources: [],
+            steps: [
+              {
+                step: 1,
+                tool: body.document_id ? 'document_text' : 'assistant_request',
+                arguments: {},
+                evidence: body.document_id
+                  ? `/v1/documents/${body.document_id}/text`
+                  : `/v1/documents/assistant/requests/${body.request_id}`,
+                outcome: 'found',
+                data_truncated: false,
+              },
+            ],
+          });
+        }
         if (
           body?.mode !== 'assistant_v1' ||
           body.allow_model !== true ||

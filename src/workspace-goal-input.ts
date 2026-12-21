@@ -52,7 +52,7 @@ import {
   partnersRoute,
   type PartnerReference,
 } from './partner-api';
-import { SearchCenter } from './search-center';
+import { SearchCenter, type AssistantAbout } from './search-center';
 import { exactArticleName } from './article-query';
 import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
@@ -1838,7 +1838,7 @@ export class WorkspaceGoalInput {
         this.openCenter(request.ask ? '' : request.text || undefined);
         // A page's action (such as "Prepare" on a mail) asks the assistant.
         if (request.ask && this.assistantEnabled())
-          this.sendFollowUp(request.text, request.label);
+          this.sendFollowUp(request.text, request.label, request.about);
       });
     });
     effect((onCleanup) => {
@@ -2276,7 +2276,11 @@ export class WorkspaceGoalInput {
   }
 
   // A page's action passes its own question and the label shown for it.
-  protected sendFollowUp(asked?: string, label?: string) {
+  protected sendFollowUp(
+    asked?: string,
+    label?: string,
+    about?: AssistantAbout,
+  ) {
     const assistant = this.assistant();
     if (!assistant || assistant.working() || this.busy()) return;
     // The assistant contract accepts one line; keep pasted paragraphs readable.
@@ -2294,7 +2298,7 @@ export class WorkspaceGoalInput {
     this.expanded.set(true);
     this.input.reset();
     this.focusInput();
-    void assistant.ask(text, undefined, label);
+    void assistant.ask(text, undefined, label, about);
   }
 
   protected remember(entry: { text: string; message: Message }) {

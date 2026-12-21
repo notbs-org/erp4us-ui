@@ -161,6 +161,16 @@
           </ng-template>
         }
         <ng-template #more>
+          @if (canPrepare()) {
+            <button type="button" (click)="prepare('article', document.title)">
+              <nabs-action-icon action="prepare" />
+              {{ t()('assistantFromDocumentArticle') }}
+            </button>
+            <button type="button" (click)="prepare('supplier', document.title)">
+              <nabs-action-icon action="prepare" />
+              {{ t()('assistantFromDocumentSupplier') }}
+            </button>
+          }
           @if (canAddVersion()) {
             <button type="button" (click)="mode.set('version')">
               <nabs-action-icon action="create" />
