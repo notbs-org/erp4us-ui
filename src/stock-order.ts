@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -45,6 +46,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 // the stated lines, drafted on an explicit command and issued separately.
 @Component({
   imports: [
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     HlmButtonImports,
@@ -88,12 +90,14 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             >
               <label>
                 {{ t()('stockOrderLineKind') }}
-                <select formControlName="kind">
-                  <option value="article">
+                <hlm-native-select formControlName="kind">
+                  <option hlmNativeSelectOption value="article">
                     {{ t()('stockOrderLineArticle') }}
                   </option>
-                  <option value="text">{{ t()('stockOrderLineText') }}</option>
-                </select>
+                  <option hlmNativeSelectOption value="text">
+                    {{ t()('stockOrderLineText') }}
+                  </option>
+                </hlm-native-select>
               </label>
               <label>
                 {{

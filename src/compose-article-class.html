@@ -153,11 +153,9 @@
               }}</span>
             } @else {
               <label>
-                <input
-                  type="checkbox"
-                  #required
+                <hlm-checkbox
                   [checked]="slot.required"
-                  (change)="setRequired(slot.id, required.checked)"
+                  (checkedChange)="setRequired(slot.id, $event)"
                 />
                 {{ t()('classificationRequired') }}: <bdi>{{ slot.label }}</bdi>
               </label>

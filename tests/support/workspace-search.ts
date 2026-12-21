@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 const goalLabel = /^(What do you want to do\?|Was möchtest du tun\?)$/;
 
 export function workspaceSearchDialog(page: Page) {
-  return page.locator('dialog.search-center');
+  return page.locator('.search-center');
 }
 
 export function workspaceGoal(page: Page) {
@@ -24,12 +24,21 @@ export function workspaceSearchTrigger(page: Page) {
     .first();
 }
 
+// The search text the closed header trigger shows, if any.
+export function workspaceSearchText(page: Page) {
+  return page.locator('nabs-workspace-goal .search-trigger .term bdi');
+}
+
 // The goal input lives in the central search dialog; open it from the header
 // trigger or the start page like a user would.
 export async function openWorkspaceSearch(page: Page): Promise<Locator> {
   const goal = workspaceGoal(page);
   const trigger = workspaceSearchTrigger(page);
-  // Between pages or while the dialog closes, wait for one of them to show.
+  // A dialog that is still closing must finish first.
+  await expect(
+    workspaceSearchDialog(page).and(page.locator('[data-state="closed"]')),
+  ).toHaveCount(0);
+  // Between pages, wait for one of them to show.
   await expect(goal.or(trigger).first()).toBeVisible();
   if (await goal.isVisible()) return goal;
   await trigger.click();
@@ -117,7 +126,9 @@ export async function findSalesOrders(
 export async function openWorkspaceWorkflow(page: Page, name: string) {
   await openWorkspaceSearch(page);
   const dialog = workspaceSearchDialog(page);
-  const summary = dialog.locator('details.shortcuts > summary');
+  const summary = dialog.locator(
+    ".shortcuts [data-slot='collapsible-trigger']",
+  );
   const link = dialog
     .getByRole('navigation', { name: 'Workspace workflows' })
     .getByRole('link', { name });

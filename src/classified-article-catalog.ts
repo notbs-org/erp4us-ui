@@ -1,3 +1,5 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -79,6 +81,8 @@ function filterRow() {
 @Component({
   selector: 'nabs-classified-article-catalog',
   imports: [
+    HlmNativeSelectImports,
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     ReactiveFormsModule,

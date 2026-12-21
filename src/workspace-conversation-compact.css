@@ -54,7 +54,6 @@
 }
 
 @media (max-width: 480px) {
-  .conversing .clear-chat > span,
   .conversing .send > span {
     display: none;
   }

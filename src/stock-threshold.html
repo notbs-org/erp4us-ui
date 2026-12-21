@@ -7,20 +7,24 @@
     <h2 id="stock-filters">{{ t()('stockFilters') }}</h2>
     <form novalidate (submit)="$event.preventDefault(); submit()">
       <label for="stock-warehouse">{{ t()('stockWarehouse') }}</label>
-      <select
+      <hlm-native-select
         #warehouseInput
-        id="stock-warehouse"
+        selectId="stock-warehouse"
         required
         [formControl]="warehouse"
-        [attr.aria-invalid]="invalid() === 'warehouse' || null"
-        [attr.aria-describedby]="
+        [aria-invalid]="invalid() === 'warehouse' || null"
+        [aria-describedby]="
           invalid() === 'warehouse' ? 'stock-warehouse-error' : null
         "
         (change)="clearAnswer()"
       >
-        <option value="">{{ t()('stockChooseWarehouse') }}</option>
-        <option [value]="selectedWarehouse()">{{ selectedWarehouse() }}</option>
-      </select>
+        <option hlmNativeSelectOption value="">
+          {{ t()('stockChooseWarehouse') }}
+        </option>
+        <option hlmNativeSelectOption [value]="selectedWarehouse()">
+          {{ selectedWarehouse() }}
+        </option>
+      </hlm-native-select>
       @if (invalid() === 'warehouse') {
         <small id="stock-warehouse-error">{{
           t()('stockChooseWarehouse')

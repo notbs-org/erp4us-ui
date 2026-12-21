@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { RecordTags } from './record-tags';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
@@ -99,6 +100,7 @@ const auditOutcomes: Record<string, Message> = {
 @Component({
   selector: 'nabs-document-detail',
   imports: [
+    HlmNativeSelectImports,
     RecordTags,
     RequiredFields,
     ActionIcon,

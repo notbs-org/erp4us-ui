@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { tagQuery } from './tag-values';
 import { MailNewBlock } from './mail-new-block';
 import { blank, RequiredFields } from './required-fields';
@@ -136,6 +137,7 @@ function localToday() {
 
 @Component({
   imports: [
+    HlmNativeSelectImports,
     TagChips,
     RequiredFields,
     MailNewBlock,
@@ -217,22 +219,23 @@ function localToday() {
             (selected)="selectDiscoveredCustomer($event)"
           />
           <label for="sales-customer">{{ t()('customer') }}</label>
-          <select
-            id="sales-customer"
-            name="customer"
-            [ngModel]="customerIndex"
-            (ngModelChange)="selectCustomer($event)"
+          <hlm-native-select
+            selectId="sales-customer"
+            [value]="'' + customerIndex"
+            (valueChange)="selectCustomer(+($event ?? 0))"
             [disabled]="saving() || !!saved()"
           >
             @if (discoveredCustomer(); as customer) {
-              <option [ngValue]="-1">
+              <option hlmNativeSelectOption value="-1">
                 {{ customer.code }} · {{ customer.name }}
               </option>
             }
             @for (item of customers(); track item.id; let i = $index) {
-              <option [ngValue]="i">{{ item.code }} · {{ item.name }}</option>
+              <option hlmNativeSelectOption [value]="'' + i">
+                {{ item.code }} · {{ item.name }}
+              </option>
             }
-          </select>
+          </hlm-native-select>
           @if (nextCustomer(); as cursor) {
             <button
               hlmBtn
@@ -246,20 +249,19 @@ function localToday() {
             </button>
           }
           <label for="sales-product">{{ t()('planningProduct') }}</label>
-          <select
-            id="sales-product"
-            name="product"
-            [ngModel]="productIndex"
-            (ngModelChange)="selectProduct($event)"
+          <hlm-native-select
+            selectId="sales-product"
+            [value]="'' + productIndex"
+            (valueChange)="selectProduct(+($event ?? 0))"
             [disabled]="saving() || !!saved()"
           >
             @for (item of products(); track $index; let i = $index) {
-              <option [ngValue]="i">
+              <option hlmNativeSelectOption [value]="'' + i">
                 {{ item.sku }} · {{ item.name }} ({{ item.revision }}) · EUR
                 {{ item.price_eur }}
               </option>
             }
-          </select>
+          </hlm-native-select>
           <label for="sales-pieces">{{ t()('planningPieces') }}</label>
           <input
             hlmInput
@@ -326,9 +328,12 @@ function localToday() {
             <label for="sales-search-field">{{
               t()('salesSearchField')
             }}</label>
-            <select id="sales-search-field" [formControl]="searchBy">
+            <hlm-native-select
+              selectId="sales-search-field"
+              [formControl]="searchBy"
+            >
               @for (field of searchFields; track field) {
-                <option [value]="field">
+                <option hlmNativeSelectOption [value]="field">
                   {{
                     t()(
                       field === 'customer'
@@ -338,7 +343,7 @@ function localToday() {
                   }}
                 </option>
               }
-            </select>
+            </hlm-native-select>
           </div>
         </ng-template>
         <nabs-filter-bar

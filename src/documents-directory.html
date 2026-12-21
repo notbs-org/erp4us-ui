@@ -32,33 +32,52 @@
           t()('documentsCategory')
         }}</label>
         @let categories = documents.categories();
-        <select id="documents-filter-category" formControlName="category">
-          <option value="">{{ t()('documentsAnyCategory') }}</option>
+        <hlm-native-select
+          selectId="documents-filter-category"
+          formControlName="category"
+        >
+          <option hlmNativeSelectOption value="">
+            {{ t()('documentsAnyCategory') }}
+          </option>
           @if (categories.kind === 'ready') {
             @for (option of categories.items; track option.code) {
-              <option [value]="option.code">{{ option.name }}</option>
+              <option hlmNativeSelectOption [value]="option.code">
+                {{ option.name }}
+              </option>
             }
           }
-        </select>
+        </hlm-native-select>
       </div>
       <div [formGroup]="form">
         <label for="documents-filter-type">{{
           t()('documentsFileType')
         }}</label>
-        <select id="documents-filter-type" formControlName="type">
-          <option value="">{{ t()('documentsAnyType') }}</option>
+        <hlm-native-select
+          selectId="documents-filter-type"
+          formControlName="type"
+        >
+          <option hlmNativeSelectOption value="">
+            {{ t()('documentsAnyType') }}
+          </option>
           @for (format of formats; track format.mediaType) {
-            <option [value]="format.mediaType">{{ t()(format.label) }}</option>
+            <option hlmNativeSelectOption [value]="format.mediaType">
+              {{ t()(format.label) }}
+            </option>
           }
-        </select>
+        </hlm-native-select>
       </div>
       <div [formGroup]="form">
         <label for="documents-filter-sort">{{ t()('documentsSort') }}</label>
-        <select id="documents-filter-sort" formControlName="sort">
+        <hlm-native-select
+          selectId="documents-filter-sort"
+          formControlName="sort"
+        >
           @for (sort of sorts; track sort) {
-            <option [value]="sort">{{ t()(sortLabel(sort)) }}</option>
+            <option hlmNativeSelectOption [value]="sort">
+              {{ t()(sortLabel(sort)) }}
+            </option>
           }
-        </select>
+        </hlm-native-select>
       </div>
     </ng-template>
     <nabs-filter-bar

@@ -1,3 +1,4 @@
+import { DateField } from './date-field';
 import { NgTemplateOutlet } from '@angular/common';
 import { RequiredFields } from './required-fields';
 import {
@@ -341,6 +342,7 @@ export class TaskException {
 @Component({
   selector: 'nabs-absence-dialog',
   imports: [
+    DateField,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -379,10 +381,8 @@ export class TaskException {
           (submit)="$event.preventDefault(); save(true, ctx)"
         >
           <label hlmLabel for="absence-until">{{ t()('absenceUntil') }}</label>
-          <input
-            hlmInput
-            id="absence-until"
-            type="date"
+          <nabs-date-field
+            inputId="absence-until"
             class="sm:max-w-48"
             aria-describedby="absence-until-hint"
             [min]="first"

@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import {
   Component,
   computed,
@@ -147,6 +148,7 @@ export function assemblySummary(
 @Component({
   selector: 'nabs-order-assembly',
   imports: [
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -272,13 +274,12 @@ export function assemblySummary(
               <label hlmLabel for="order-assembly-revision">{{
                 t()('assemblyCreateRevision')
               }}</label>
-              <select
-                id="order-assembly-revision"
-                class="h-9 rounded-md border bg-background px-2"
+              <hlm-native-select
+                selectId="order-assembly-revision"
                 [formControl]="revision"
               >
                 @for (choice of choices(); track choice; let newest = $first) {
-                  <option [value]="choice">
+                  <option hlmNativeSelectOption [value]="choice">
                     {{
                       newest
                         ? t()('assemblyRevisionNewest').replace(
@@ -289,7 +290,7 @@ export function assemblySummary(
                     }}
                   </option>
                 }
-              </select>
+              </hlm-native-select>
               <small class="text-muted-foreground">{{
                 t()('assemblyRevisionHelp')
               }}</small>

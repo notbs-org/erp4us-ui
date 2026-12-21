@@ -1,9 +1,16 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCarouselImports } from '@spartan-ng/helm/carousel';
+import { HlmDialogImports } from '@spartan-ng/helm/dialog';
+import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
   Component,
   afterNextRender,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -31,6 +38,13 @@ import { Feedback, StatusLabel } from './ui';
 @Component({
   selector: 'nabs-article-gallery',
   imports: [
+    HlmNativeSelectImports,
+    HlmCheckbox,
+    HlmButton,
+    HlmCarouselImports,
+    HlmDialogImports,
+    LucideChevronLeft,
+    LucideChevronRight,
     RequiredFields,
     ActionIcon,
     ArticlePimReview,
@@ -45,6 +59,37 @@ import { Feedback, StatusLabel } from './ui';
       max-inline-size: min(100%, 16rem);
       max-block-size: 16rem;
       object-fit: contain;
+    }
+    .image-open {
+      display: block;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: zoom-in;
+      border-radius: var(--radius-md);
+    }
+    figure {
+      display: grid;
+      justify-items: center;
+      gap: var(--space-2);
+      margin: 0;
+    }
+    figure img {
+      max-inline-size: 100%;
+      max-block-size: min(60dvh, 36rem);
+    }
+    figcaption {
+      display: grid;
+      justify-items: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+    .viewer-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-3);
     }
     dd,
     option {
@@ -102,7 +147,61 @@ export class ArticleGallery {
       { url: string; alt: string } | 'denied' | 'unavailable' | null => null,
   });
 
+  /** The enlarged images, opened from the preview. */
+  protected readonly viewer = signal<{
+    slides: readonly ArticleImage[];
+    start: number;
+  } | null>(null);
+  /** Each image's object URL, or why it cannot be shown. */
+  protected readonly pictures = signal<
+    Record<string, string | 'denied' | 'unavailable'>
+  >({});
+  private viewerLoad: AbortController | null = null;
+
+  protected openViewer(slides: readonly ArticleImage[], image: ArticleImage) {
+    this.closeViewer();
+    const controller = new AbortController();
+    this.viewerLoad = controller;
+    this.viewer.set({
+      slides,
+      start: Math.max(
+        0,
+        slides.findIndex(({ id }) => id === image.id),
+      ),
+    });
+    const id = this.id().toLowerCase();
+    const headers = this.api.requestHeaders();
+    for (const slide of slides)
+      void readArticleImage(id, slide, headers, controller.signal, true).then(
+        (response) => {
+          if (controller.signal.aborted) return;
+          const picture =
+            response.kind === 'ready'
+              ? URL.createObjectURL(response.value)
+              : response.kind;
+          this.pictures.update((all) => ({ ...all, [slide.id]: picture }));
+        },
+      );
+  }
+
+  protected closeViewer() {
+    this.viewerLoad?.abort();
+    this.viewerLoad = null;
+    for (const picture of Object.values(this.pictures()))
+      if (picture !== 'denied' && picture !== 'unavailable')
+        URL.revokeObjectURL(picture);
+    this.pictures.set({});
+    this.viewer.set(null);
+  }
+
+  protected slideLabel(index: number, count: number) {
+    return this.t()('gallerySlide')
+      .replace('{index}', '' + (index + 1))
+      .replace('{count}', '' + count);
+  }
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.closeViewer());
     effect(() => {
       const gallery = this.editor.value();
       this.primary.emit(

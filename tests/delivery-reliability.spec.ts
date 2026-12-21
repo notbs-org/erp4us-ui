@@ -514,7 +514,7 @@ for (const locale of ['en', 'de'] as const) {
         : ['12.03.2027', '15.03.2027', '18.03.2027'],
     );
     await expect(readButton).toBeFocused();
-    const provenance = section.locator('summary');
+    const provenance = section.locator("[data-slot='collapsible-trigger']");
     await page.keyboard.press('Tab');
     await expect(provenance).toBeFocused();
     await page.keyboard.press('Enter');

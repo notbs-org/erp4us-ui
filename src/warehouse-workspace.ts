@@ -1,3 +1,7 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import { StockCountPanel } from './stock-count';
@@ -160,6 +164,10 @@ interface MoveCommand {
 
 @Component({
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmNativeSelectImports,
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     FilterBar,

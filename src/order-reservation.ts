@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -53,6 +55,8 @@ interface Access {
 
 @Component({
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
     ActionIcon,
     HlmButtonImports,
     RouterLink,
@@ -124,21 +128,26 @@ interface Access {
               <dt>{{ t()('reservationOutstanding') }}</dt>
               <dd>{{ number(row.outstanding) }} {{ row.unit }}</dd>
             </dl>
-            <details>
-              <summary>{{ t()('reservationTrace') }}</summary>
-              <dl
-                class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
-              >
-                <dt>{{ t()('reservationWarehouse') }}</dt>
-                <dd class="font-mono text-muted-foreground">
-                  {{ row.warehouse_id }}
-                </dd>
-                <dt>{{ t()('reservationEvent') }}</dt>
-                <dd class="font-mono text-muted-foreground">
-                  {{ row.source_event_id }}
-                </dd>
-              </dl>
-            </details>
+            <div hlmCollapsible>
+              <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+                <svg lucideChevronRight aria-hidden="true"></svg
+                >{{ t()('reservationTrace') }}
+              </button>
+              <hlm-collapsible-content>
+                <dl
+                  class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+                >
+                  <dt>{{ t()('reservationWarehouse') }}</dt>
+                  <dd class="font-mono text-muted-foreground">
+                    {{ row.warehouse_id }}
+                  </dd>
+                  <dt>{{ t()('reservationEvent') }}</dt>
+                  <dd class="font-mono text-muted-foreground">
+                    {{ row.source_event_id }}
+                  </dd>
+                </dl>
+              </hlm-collapsible-content>
+            </div>
           } @else {
             <h2 id="reservation-heading">{{ t()('stageReservation') }}</h2>
           }

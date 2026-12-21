@@ -1,3 +1,4 @@
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -86,6 +87,7 @@ const kindLabels: Record<ArticleKind, Message> = {
 @Component({
   selector: 'nabs-article-commercial',
   imports: [
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -474,9 +476,8 @@ const kindLabels: Record<ArticleKind, Message> = {
             </div>
             <div class="field">
               <label class="check" for="article-commercial-serial">
-                <input
-                  id="article-commercial-serial"
-                  type="checkbox"
+                <hlm-checkbox
+                  inputId="article-commercial-serial"
                   formControlName="serialNumbered"
                   aria-describedby="article-commercial-serial-help"
                 />

@@ -1,3 +1,6 @@
+import { DateField } from './date-field';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -36,6 +39,9 @@ import { Feedback, StatusLabel } from './ui';
 @Component({
   selector: 'nabs-article-substitutions',
   imports: [
+    DateField,
+    HlmNativeSelectImports,
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     ArticlePimReview,
@@ -65,8 +71,7 @@ export class ArticleSubstitutions {
   private readonly injector = inject(Injector);
   private readonly lookupField =
     viewChild<ElementRef<HTMLElement>>('lookupField');
-  private readonly statusField =
-    viewChild<ElementRef<HTMLSelectElement>>('status');
+  private readonly statusField = viewChild('status', { read: ElementRef });
   // The owner's recommendations depend on the source Article lifecycle.
   private readonly articleRevision = computed(() => this.article().revision);
   private readonly id = computed(() => this.article().id);
@@ -204,9 +209,12 @@ export class ArticleSubstitutions {
     this.adding.set(false);
     this.target.set(target);
     this.form.reset(relation ?? {});
-    afterNextRender(() => this.statusField()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
+    afterNextRender(
+      () => this.statusField()?.nativeElement.querySelector('select')?.focus(),
+      {
+        injector: this.injector,
+      },
+    );
   }
 
   protected review() {

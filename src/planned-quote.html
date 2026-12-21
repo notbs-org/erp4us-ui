@@ -42,10 +42,10 @@
       </p>
       <label>
         {{ t()('plannedQuoteLine') }}
-        <select
+        <hlm-native-select
           #linePicker
           [formControl]="line"
-          [attr.aria-describedby]="
+          [aria-describedby]="
             'planned-quote-line-hint-' +
             draft().plan_id +
             (goals.savedOffersGoal() && !chosenLine()
@@ -55,13 +55,15 @@
           [attr.disabled]="blocksEdits() ? '' : null"
           (change)="changeLine()"
         >
-          <option value="">{{ t()('plannedQuoteChooseLine') }}</option>
+          <option hlmNativeSelectOption value="">
+            {{ t()('plannedQuoteChooseLine') }}
+          </option>
           @for (row of draft().lines; track key(row)) {
-            <option [value]="key(row)">
+            <option hlmNativeSelectOption [value]="key(row)">
               {{ label(row) }} · {{ row.pieces }} {{ row.unit }}
             </option>
           }
-        </select>
+        </hlm-native-select>
       </label>
       @for (context of lookupContexts(); track context) {
         <h5 [id]="'planned-quote-discovery-' + draft().plan_id">
@@ -70,19 +72,22 @@
         @if (api.canSearchArticles()) {
           <p>{{ t()('plannedQuoteDiscoveryHint') }}</p>
           @if (api.canReadPartners()) {
-            <details>
-              <summary>
+            <div hlmCollapsible>
+              <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+                <svg lucideChevronRight aria-hidden="true"></svg>
                 {{ t()('plannedQuoteDiscoveryFilter') }}
                 @if (supplierLookup()?.selectedReference(); as supplier) {
                   · {{ supplier.code }} · {{ supplier.name }}
                 }
-              </summary>
-              <nabs-supplier-quote-reference
-                kind="supplier"
-                [idControl]="supplierFilter"
-                [allowManualId]="false"
-              />
-            </details>
+              </button>
+              <hlm-collapsible-content>
+                <nabs-supplier-quote-reference
+                  kind="supplier"
+                  [idControl]="supplierFilter"
+                  [allowManualId]="false"
+                />
+              </hlm-collapsible-content>
+            </div>
           }
           <button
             type="button"
@@ -291,38 +296,46 @@
     }
     <nabs-feedback [message]="message() ? t()(message()!) : ''" />
 
-    <details>
-      <summary>{{ t()('plannedQuoteHistory') }}</summary>
-      <form (submit)="$event.preventDefault(); readHistory()">
-        <label>
-          {{ t()('plannedQuoteHistoryRevision') }}
-          <input
-            type="text"
-            inputmode="numeric"
-            [formControl]="historicalRevision"
-            [readOnly]="historyMessage() === 'busy'"
-            maxlength="10"
-            required
-          />
-        </label>
-        <button
-          type="submit"
-          [disabled]="!historyRevision() || historyMessage() === 'busy'"
-        >
-          <nabs-action-icon action="history" />
-          {{ t()('plannedQuoteHistory') }}
-        </button>
-      </form>
-      <nabs-feedback
-        [message]="historyMessage() ? t()(historyMessage()!) : ''"
-      />
-      @if (history(); as result) {
-        <h5>{{ t()('plannedQuoteHistoryResult') }} {{ result.revision }}</h5>
-        <ng-container
-          *ngTemplateOutlet="selections; context: { $implicit: result.quotes }"
+    <div hlmCollapsible>
+      <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+        <svg lucideChevronRight aria-hidden="true"></svg
+        >{{ t()('plannedQuoteHistory') }}
+      </button>
+      <hlm-collapsible-content>
+        <form (submit)="$event.preventDefault(); readHistory()">
+          <label>
+            {{ t()('plannedQuoteHistoryRevision') }}
+            <input
+              type="text"
+              inputmode="numeric"
+              [formControl]="historicalRevision"
+              [readOnly]="historyMessage() === 'busy'"
+              maxlength="10"
+              required
+            />
+          </label>
+          <button
+            type="submit"
+            [disabled]="!historyRevision() || historyMessage() === 'busy'"
+          >
+            <nabs-action-icon action="history" />
+            {{ t()('plannedQuoteHistory') }}
+          </button>
+        </form>
+        <nabs-feedback
+          [message]="historyMessage() ? t()(historyMessage()!) : ''"
         />
-      }
-    </details>
+        @if (history(); as result) {
+          <h5>{{ t()('plannedQuoteHistoryResult') }} {{ result.revision }}</h5>
+          <ng-container
+            *ngTemplateOutlet="
+              selections;
+              context: { $implicit: result.quotes }
+            "
+          />
+        }
+      </hlm-collapsible-content>
+    </div>
   </section>
 }
 

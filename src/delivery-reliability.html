@@ -93,41 +93,46 @@
         <p>{{ t()('purchaseReceiptTimingUnknown') }}</p>
       }
     }
-    <details class="review-evidence">
-      <summary>{{ t()('deliveryReliabilityProvenance') }}</summary>
-      <p>{{ t()('deliveryReliabilityRecordedByBuyer') }}</p>
-      <dl>
-        <dt>{{ t()('deliveryReliabilityBatch') }}</dt>
-        <dd class="technical">{{ recorded.batchId }}</dd>
-      </dl>
-      @if (recorded.requested; as request) {
-        <h4>{{ t()('supplierConfirmationRequestedSource') }}</h4>
+    <div hlmCollapsible class="review-evidence">
+      <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+        <svg lucideChevronRight aria-hidden="true"></svg
+        >{{ t()('deliveryReliabilityProvenance') }}
+      </button>
+      <hlm-collapsible-content>
+        <p>{{ t()('deliveryReliabilityRecordedByBuyer') }}</p>
         <dl>
-          <dt>{{ t()('supplierConfirmationTermsRevision') }}</dt>
-          <dd>{{ request.terms_revision }}</dd>
-          <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
-          <dd>{{ recordedBy(request.actor_id) }}</dd>
+          <dt>{{ t()('deliveryReliabilityBatch') }}</dt>
+          <dd class="technical">{{ recorded.batchId }}</dd>
         </dl>
-      }
-      @for (commitment of commitments(); track commitment.label) {
-        @if (commitment.record; as record) {
-          <h4>{{ t()(commitment.label) }}</h4>
+        @if (recorded.requested; as request) {
+          <h4>{{ t()('supplierConfirmationRequestedSource') }}</h4>
           <dl>
-            <dt>{{ t()('supplierConfirmationRevision') }}</dt>
-            <dd>{{ record.revision }}</dd>
-            <dt>{{ t()('purchaseSupplyRecordedAt') }}</dt>
-            <dd>
-              <time [attr.datetime]="record.recorded_at">{{
-                formatTime(record.recorded_at)
-              }}</time>
-            </dd>
+            <dt>{{ t()('supplierConfirmationTermsRevision') }}</dt>
+            <dd>{{ request.terms_revision }}</dd>
             <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
-            <dd>{{ recordedBy(record.actor_id) }}</dd>
-            <dt>{{ t()('deliveryReliabilityCommand') }}</dt>
-            <dd class="technical">{{ record.command_id }}</dd>
+            <dd>{{ recordedBy(request.actor_id) }}</dd>
           </dl>
         }
-      }
-    </details>
+        @for (commitment of commitments(); track commitment.label) {
+          @if (commitment.record; as record) {
+            <h4>{{ t()(commitment.label) }}</h4>
+            <dl>
+              <dt>{{ t()('supplierConfirmationRevision') }}</dt>
+              <dd>{{ record.revision }}</dd>
+              <dt>{{ t()('purchaseSupplyRecordedAt') }}</dt>
+              <dd>
+                <time [attr.datetime]="record.recorded_at">{{
+                  formatTime(record.recorded_at)
+                }}</time>
+              </dd>
+              <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
+              <dd>{{ recordedBy(record.actor_id) }}</dd>
+              <dt>{{ t()('deliveryReliabilityCommand') }}</dt>
+              <dd class="technical">{{ record.command_id }}</dd>
+            </dl>
+          }
+        }
+      </hlm-collapsible-content>
+    </div>
   }
 </section>

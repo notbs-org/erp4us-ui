@@ -1,3 +1,4 @@
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
@@ -28,6 +29,7 @@ export interface PointReview {
 @Component({
   selector: 'nabs-kanban-point-editor',
   imports: [
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -40,7 +42,7 @@ export interface PointReview {
       @if (point()) {
         <p>{{ t()('kanbanPointChange') }}</p>
         <label class="active-choice"
-          ><input type="checkbox" formControlName="active" />
+          ><hlm-checkbox formControlName="active" />
           {{ t()('kanbanPointActive') }}</label
         >
       }

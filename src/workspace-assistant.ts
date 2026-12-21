@@ -9,6 +9,7 @@ import {
   output,
   signal,
   untracked,
+  Injectable,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -130,6 +131,35 @@ export function rephrase(
     original.replace(core, chosen.label),
     ...words.slice(end + 1),
   ].join('');
+}
+
+/** The assistant conversation of the central search. It outlives the
+ * search dialog, so closing and reopening keeps it; a new scope clears it. */
+@Injectable()
+export class WorkspaceConversation {
+  private readonly api = inject(ArticleApi);
+  readonly context = computed(() => ({
+    scope: this.api.scopedContext(),
+    grant: this.api.signedIn() ? this.api.grant() : undefined,
+  }));
+  readonly transcript = signal<{
+    context: ReturnType<WorkspaceConversation['context']>;
+    turns: Turn[];
+  } | null>(null);
+  // The conversation key: a follow-up may refer to the last result.
+  session = crypto.randomUUID();
+
+  constructor() {
+    effect(() => {
+      this.context();
+      untracked(() => this.reset());
+    });
+  }
+
+  reset() {
+    this.transcript.set(null);
+    this.session = crypto.randomUUID();
+  }
 }
 
 @Component({
@@ -602,17 +632,12 @@ export class WorkspaceAssistant {
   // A question for the prompt; the person reviews and sends it.
   readonly draft = output<string>();
 
-  protected readonly context = computed(() => ({
-    scope: this.api.scopedContext(),
-    grant: this.api.signedIn() ? this.api.grant() : undefined,
-  }));
+  private readonly conversation = inject(WorkspaceConversation);
+  protected readonly context = this.conversation.context;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.context().grant),
   );
-  private readonly transcript = signal<{
-    context: ReturnType<WorkspaceAssistant['context']>;
-    turns: Turn[];
-  } | null>(null);
+  private readonly transcript = this.conversation.transcript;
   protected readonly turns = computed(() => {
     const transcript = this.transcript();
     return transcript?.context === this.context() ? transcript.turns : [];
@@ -624,8 +649,6 @@ export class WorkspaceAssistant {
   protected readonly slow = signal(false);
   private slowTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly moreRows = moreRows;
-  // The conversation key: a follow-up may refer to the last result.
-  private session = crypto.randomUUID();
   readonly working = computed(() => this.pending() !== null);
   readonly hasConversation = computed(
     () => this.working() || this.turns().length > 0,
@@ -641,12 +664,13 @@ export class WorkspaceAssistant {
   );
 
   constructor() {
+    // A new scope starts afresh; reopening the search keeps the conversation.
     effect(() => {
       this.context();
-      this.stop();
-      this.transcript.set(null);
-      this.announcement.set(null);
-      this.session = crypto.randomUUID();
+      untracked(() => {
+        this.stop();
+        this.announcement.set(null);
+      });
     });
     effect(() => {
       if (!this.open()) {
@@ -741,8 +765,7 @@ export class WorkspaceAssistant {
 
   clear() {
     this.stop();
-    this.transcript.set(null);
-    this.session = crypto.randomUUID();
+    this.conversation.reset();
     this.announcement.set('assistantCleared');
     this.cleared.emit();
   }
@@ -833,7 +856,7 @@ export class WorkspaceAssistant {
         controller.signal,
         isCurrent,
         upload?.value.id,
-        upload ? undefined : this.session,
+        upload ? undefined : this.conversation.session,
         (step) =>
           this.steps.update((steps) =>
             steps.some(({ id }) => id === step.id)

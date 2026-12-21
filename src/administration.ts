@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ReleaseUpdate } from './release-update';
 import { MaintenanceControl } from './maintenance';
 import {
@@ -133,6 +135,8 @@ export class AdministrationCompaniesPage {
  * Technical details disclosure at the bottom. */
 @Component({
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
     ActionIcon,
     HlmButton,
     RouterLink,
@@ -205,54 +209,60 @@ export class AdministrationCompaniesPage {
         <nabs-maintenance />
         <!-- Services, logs, database and messaging are for the operator:
              one disclosure at the bottom, opened by a direct link. -->
-        <details
+        <div
+          hlmCollapsible
           class="technical-details"
-          [open]="technicalOpen()"
-          (toggle)="technicalToggled($event)"
+          [expanded]="technicalOpen()"
+          (expandedChange)="technicalToggled($event)"
         >
-          <summary>{{ t()('adminTechnicalDetails') }}</summary>
-          <section
-            id="services"
-            class="area"
-            tabindex="-1"
-            [attr.aria-label]="t()('adminServices')"
-          >
-            <nabs-admin-services (viewLogs)="openLogs($event)" />
-          </section>
-          <section
-            id="logs"
-            class="area"
-            tabindex="-1"
-            aria-labelledby="system-logs-title"
-          >
-            <h2 id="system-logs-title" class="area-title">
-              {{ t()('adminLogs') }}
-            </h2>
-            @if (api.canReadLogs()) {
-              <nabs-diagnostic-logs-v2 />
-            }
-            @if (api.canReadHealth()) {
-              <nabs-application-checks />
-            }
-          </section>
-          <section
-            id="data"
-            class="area"
-            tabindex="-1"
-            aria-labelledby="system-data-title"
-          >
-            <h2 id="system-data-title" class="area-title">
-              {{ t()('adminData') }}
-            </h2>
-            <div id="database" tabindex="-1">
-              <nabs-admin-databases />
-            </div>
-            <div id="messaging" class="area" tabindex="-1">
-              <nabs-admin-nats />
-              <nabs-administration-messaging />
-            </div>
-          </section>
-        </details>
+          <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+            <svg lucideChevronRight aria-hidden="true"></svg
+            >{{ t()('adminTechnicalDetails') }}
+          </button>
+          <hlm-collapsible-content>
+            <section
+              id="services"
+              class="area"
+              tabindex="-1"
+              [attr.aria-label]="t()('adminServices')"
+            >
+              <nabs-admin-services (viewLogs)="openLogs($event)" />
+            </section>
+            <section
+              id="logs"
+              class="area"
+              tabindex="-1"
+              aria-labelledby="system-logs-title"
+            >
+              <h2 id="system-logs-title" class="area-title">
+                {{ t()('adminLogs') }}
+              </h2>
+              @if (api.canReadLogs()) {
+                <nabs-diagnostic-logs-v2 />
+              }
+              @if (api.canReadHealth()) {
+                <nabs-application-checks />
+              }
+            </section>
+            <section
+              id="data"
+              class="area"
+              tabindex="-1"
+              aria-labelledby="system-data-title"
+            >
+              <h2 id="system-data-title" class="area-title">
+                {{ t()('adminData') }}
+              </h2>
+              <div id="database" tabindex="-1">
+                <nabs-admin-databases />
+              </div>
+              <div id="messaging" class="area" tabindex="-1">
+                <nabs-admin-nats />
+                <nabs-administration-messaging />
+              </div>
+            </section>
+          </hlm-collapsible-content>
+        </div>
       }
     }
   `,
@@ -282,7 +292,7 @@ export class AdministrationCompaniesPage {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--content-gap);
       }
-      .technical-details > summary {
+      .technical-details > [data-slot='collapsible-trigger'] {
         cursor: pointer;
         font-family: inherit;
         font-size: 1rem;
@@ -290,7 +300,7 @@ export class AdministrationCompaniesPage {
       }
       @media (max-width: 760px) {
         a,
-        summary {
+        [data-slot='collapsible-trigger'] {
           min-block-size: 44px;
           align-content: center;
         }
@@ -353,8 +363,8 @@ export class AdministrationSystem {
     });
   }
 
-  technicalToggled(event: Event) {
-    this.technicalOpen.set((event.target as HTMLDetailsElement).open);
+  technicalToggled(open: boolean) {
+    this.technicalOpen.set(open);
   }
 
   showSection(target: string) {

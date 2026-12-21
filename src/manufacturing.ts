@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import { RecordList, RecordCell } from './record-list';
@@ -30,6 +32,8 @@ import { Values } from './values';
 
 @Component({
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
     RequiredFields,
     ActionIcon,
     RecordList,
@@ -105,7 +109,7 @@ import { Values } from './values';
               autocomplete="off"
               formControlName="pieces"
               [attr.aria-invalid]="message() === 'planningInvalid' || null"
-              [attr.aria-describedby]="
+              [aria-describedby]="
                 message() === 'planningInvalid' ? 'planning-feedback' : null
               "
               required
@@ -155,22 +159,27 @@ import { Values } from './values';
                 @for (node of nodes; track $index) {
                   <li>
                     @if (node.children.length) {
-                      <details open>
-                        <summary
-                          class="min-h-(--control) cursor-pointer rounded-sm py-1.5 font-medium focus-visible:ring-2 focus-visible:ring-ring"
+                      <div hlmCollapsible [expanded]="true">
+                        <button
+                          hlmCollapsibleTrigger
+                          type="button"
+                          class="fold-trigger min-h-(--control) cursor-pointer rounded-sm py-1.5 font-medium focus-visible:ring-2 focus-visible:ring-ring"
                         >
+                          <svg lucideChevronRight aria-hidden="true"></svg>
                           {{ format().decimal(node.pieces) }} × {{ node.sku }} ·
                           {{ node.name }} ({{ node.revision }})
-                        </summary>
-                        <div class="ms-1 border-s ps-2">
-                          <ng-container
-                            *ngTemplateOutlet="
-                              tree;
-                              context: { $implicit: node.children }
-                            "
-                          />
-                        </div>
-                      </details>
+                        </button>
+                        <hlm-collapsible-content>
+                          <div class="ms-1 border-s ps-2">
+                            <ng-container
+                              *ngTemplateOutlet="
+                                tree;
+                                context: { $implicit: node.children }
+                              "
+                            />
+                          </div>
+                        </hlm-collapsible-content>
+                      </div>
                     } @else {
                       <div class="py-1.5">
                         {{ format().decimal(node.pieces) }} × {{ node.sku }} ·

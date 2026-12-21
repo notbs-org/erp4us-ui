@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import { Component, computed, inject } from '@angular/core';
@@ -29,6 +31,8 @@ type View =
 
 @Component({
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -74,34 +78,39 @@ type View =
             } @else {
               <nabs-feedback [message]="t()('stockRunReadOnly')" />
             }
-            <details class="card">
-              <summary>{{ t()('stockRunLookup') }}</summary>
-              <form
-                class="actions"
-                (submit)="$event.preventDefault(); openRun()"
-              >
-                <label for="stock-run-id">{{ t()('stockRunId') }}</label>
-                <input
-                  id="stock-run-id"
-                  type="text"
-                  [formControl]="runId"
-                  required
-                  maxlength="36"
-                  autocomplete="off"
-                />
-                <button type="submit" [disabled]="runId.invalid">
-                  <nabs-action-icon action="open" />
-                  {{ t()('stockRunOpen') }}
-                </button>
-              </form>
-            </details>
+            <div hlmCollapsible class="card">
+              <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+                <svg lucideChevronRight aria-hidden="true"></svg
+                >{{ t()('stockRunLookup') }}
+              </button>
+              <hlm-collapsible-content>
+                <form
+                  class="actions"
+                  (submit)="$event.preventDefault(); openRun()"
+                >
+                  <label for="stock-run-id">{{ t()('stockRunId') }}</label>
+                  <input
+                    id="stock-run-id"
+                    type="text"
+                    [formControl]="runId"
+                    required
+                    maxlength="36"
+                    autocomplete="off"
+                  />
+                  <button type="submit" [disabled]="runId.invalid">
+                    <nabs-action-icon action="open" />
+                    {{ t()('stockRunOpen') }}
+                  </button>
+                </form>
+              </hlm-collapsible-content>
+            </div>
           }
         }
       }
     }
   `,
   styles: `
-    details {
+    [data-slot='collapsible'] {
       margin-block-start: var(--section-gap);
     }
     input {

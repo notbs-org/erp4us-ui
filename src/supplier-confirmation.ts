@@ -1,3 +1,6 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
@@ -71,6 +74,9 @@ interface PendingCommand {
 
 @Component({
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     HlmTextareaImports,

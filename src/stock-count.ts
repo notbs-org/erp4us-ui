@@ -1,3 +1,6 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
@@ -73,6 +76,9 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
 @Component({
   selector: 'nabs-stock-count',
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -293,177 +299,188 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
     }
 
     @if (canRecord()) {
-      <details [open]="countOpen()" (toggle)="toggled($event)">
-        <summary>
+      <div
+        hlmCollapsible
+        [expanded]="countOpen()"
+        (expandedChange)="toggled($event)"
+      >
+        <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+          <svg lucideChevronRight aria-hidden="true"></svg>
           {{ t()('stockCountStart') }}
-        </summary>
-        @if (result(); as recorded) {
-          <h3 id="stock-count-result" tabindex="-1" #resultHeading>
-            {{ t()('stockCountResult') }}
-          </h3>
-          <dl class="entity-details">
-            <dt>{{ t()('stockCountBin') }}</dt>
-            <dd>{{ binName(recorded.location_id) }}</dd>
-            <dt>{{ t()('stockCountItem') }}</dt>
-            <dd>
-              <bdi>{{ recorded.sku }}</bdi> ·
-              {{ recorded.revision ?? t()('stockNoRevision') }}
-            </dd>
-            <dt>{{ t()('stockCountExpected') }}</dt>
-            <dd>{{ recorded.expected_physical }} EA</dd>
-            <dt>{{ t()('stockCountObserved') }}</dt>
-            <dd>{{ recorded.observed_physical }} EA</dd>
-            <dt>{{ t()('stockCountVariance') }}</dt>
-            <dd>{{ signed(recorded.variance) }} EA</dd>
-            <dt>{{ t()('stockCountStatus') }}</dt>
-            <dd>{{ t()(statusLabel[recorded.status]) }}</dd>
-          </dl>
-          <div class="warehouse-toolbar">
-            @if (recorded.status === 'discrepancy' && canReconcile()) {
-              <button
-                type="button"
-                class="primary"
-                [disabled]="busy() || !!adjusting()"
-                (click)="startAdjustment(recorded)"
-              >
-                <nabs-action-icon action="edit" />
-                {{ t()('stockCountAdjust') }}
-              </button>
-            }
-            <button type="button" [disabled]="busy()" (click)="newCount()">
-              <nabs-action-icon action="create" />
-              {{ t()('stockCountStart') }}
-            </button>
-          </div>
-        } @else if (command(); as body) {
-          <section
-            class="warehouse-review"
-            aria-labelledby="stock-count-review"
-          >
-            <h3 id="stock-count-review" tabindex="-1" #reviewHeading>
-              {{ t()('stockCountReviewHeading') }}
+        </button>
+        <hlm-collapsible-content>
+          @if (result(); as recorded) {
+            <h3 id="stock-count-result" tabindex="-1" #resultHeading>
+              {{ t()('stockCountResult') }}
             </h3>
             <dl class="entity-details">
               <dt>{{ t()('stockCountBin') }}</dt>
-              <dd>{{ binName(body.location_id) }}</dd>
+              <dd>{{ binName(recorded.location_id) }}</dd>
               <dt>{{ t()('stockCountItem') }}</dt>
               <dd>
-                <bdi>{{ body.sku }}</bdi> ·
-                {{ body.revision ?? t()('stockNoRevision') }}
+                <bdi>{{ recorded.sku }}</bdi> ·
+                {{ recorded.revision ?? t()('stockNoRevision') }}
               </dd>
+              <dt>{{ t()('stockCountExpected') }}</dt>
+              <dd>{{ recorded.expected_physical }} EA</dd>
               <dt>{{ t()('stockCountObserved') }}</dt>
-              <dd>{{ body.observed_physical }} EA</dd>
-              <dt>{{ t()('stockCountReason') }}</dt>
-              <dd>{{ body.reason }}</dd>
+              <dd>{{ recorded.observed_physical }} EA</dd>
+              <dt>{{ t()('stockCountVariance') }}</dt>
+              <dd>{{ signed(recorded.variance) }} EA</dd>
+              <dt>{{ t()('stockCountStatus') }}</dt>
+              <dd>{{ t()(statusLabel[recorded.status]) }}</dd>
             </dl>
-            <p>{{ t()('stockCountReviewNote') }}</p>
             <div class="warehouse-toolbar">
-              <button
-                type="button"
-                class="primary"
-                [disabled]="busy()"
-                (click)="recordCount()"
-              >
-                <nabs-action-icon action="save" />
-                {{ t()(uncertain() ? 'stockCountRetry' : 'stockCountRecord') }}
-              </button>
-              <button type="button" [disabled]="busy()" (click)="editCount()">
-                <nabs-action-icon action="cancel" />
-                {{ t()('cancel') }}
+              @if (recorded.status === 'discrepancy' && canReconcile()) {
+                <button
+                  type="button"
+                  class="primary"
+                  [disabled]="busy() || !!adjusting()"
+                  (click)="startAdjustment(recorded)"
+                >
+                  <nabs-action-icon action="edit" />
+                  {{ t()('stockCountAdjust') }}
+                </button>
+              }
+              <button type="button" [disabled]="busy()" (click)="newCount()">
+                <nabs-action-icon action="create" />
+                {{ t()('stockCountStart') }}
               </button>
             </div>
-          </section>
-        } @else {
-          <form
-            class="warehouse-fields"
-            [formGroup]="selection"
-            (ngSubmit)="readBasis()"
-          >
-            <label
-              >{{ t()('stockCountBinInput') }}
-              <select formControlName="bin" required>
-                <option value="">{{ t()('stockCountChooseBin') }}</option>
-                @for (bin of activeLocations(); track bin.id) {
-                  <option [value]="bin.id">
-                    {{ bin.code }} · {{ bin.name }}
-                  </option>
-                }
-              </select>
-            </label>
-            <label
-              >{{ t()('warehouseSku')
-              }}<input
-                formControlName="sku"
-                maxlength="32"
-                autocomplete="off"
-                required
-            /></label>
-            <label
-              >{{ t()('stockRevision')
-              }}<input
-                formControlName="revision"
-                maxlength="32"
-                autocomplete="off"
-                [placeholder]="t()('stockNoRevision')"
-            /></label>
-            <button type="submit" [disabled]="busy()">
-              <nabs-action-icon action="open" />
-              {{ t()('stockCountReadExpected') }}
-            </button>
-          </form>
-          @if (basis(); as read) {
-            @if (!read.value.snapshot) {
-              <p>{{ t()('stockCountNoSnapshot') }}</p>
-            } @else if (expected(read.value); as known) {
-              <p>
-                {{
-                  t()('stockCountExpectedNote')
-                    .replace('{physical}', known.physical)
-                    .replace('{reserved}', known.reserved)
-                }}
-              </p>
-              <form
-                class="warehouse-fields"
-                [formGroup]="observation"
-                (ngSubmit)="review()"
-              >
-                <label
-                  >{{ t()('stockCountObservedInput')
-                  }}<input
-                    formControlName="observed"
-                    inputmode="numeric"
-                    autocomplete="off"
-                    required
-                    aria-describedby="stock-count-observed-help"
-                  />
-                  <small id="stock-count-observed-help">{{
-                    t()('stockCountObservedHelp')
-                  }}</small>
-                </label>
-                <label
-                  >{{ t()('stockCountReason')
-                  }}<input
-                    formControlName="reason"
-                    maxlength="120"
-                    autocomplete="off"
-                    required
-                    aria-describedby="stock-count-reason-help"
-                  />
-                  <small id="stock-count-reason-help">{{
-                    t()('stockCountReasonHelp')
-                  }}</small>
-                </label>
-                <button type="submit" class="primary" [disabled]="busy()">
-                  <nabs-action-icon action="review" />
-                  {{ t()('stockCountReview') }}
+          } @else if (command(); as body) {
+            <section
+              class="warehouse-review"
+              aria-labelledby="stock-count-review"
+            >
+              <h3 id="stock-count-review" tabindex="-1" #reviewHeading>
+                {{ t()('stockCountReviewHeading') }}
+              </h3>
+              <dl class="entity-details">
+                <dt>{{ t()('stockCountBin') }}</dt>
+                <dd>{{ binName(body.location_id) }}</dd>
+                <dt>{{ t()('stockCountItem') }}</dt>
+                <dd>
+                  <bdi>{{ body.sku }}</bdi> ·
+                  {{ body.revision ?? t()('stockNoRevision') }}
+                </dd>
+                <dt>{{ t()('stockCountObserved') }}</dt>
+                <dd>{{ body.observed_physical }} EA</dd>
+                <dt>{{ t()('stockCountReason') }}</dt>
+                <dd>{{ body.reason }}</dd>
+              </dl>
+              <p>{{ t()('stockCountReviewNote') }}</p>
+              <div class="warehouse-toolbar">
+                <button
+                  type="button"
+                  class="primary"
+                  [disabled]="busy()"
+                  (click)="recordCount()"
+                >
+                  <nabs-action-icon action="save" />
+                  {{
+                    t()(uncertain() ? 'stockCountRetry' : 'stockCountRecord')
+                  }}
                 </button>
-              </form>
-            } @else {
-              <p>{{ t()('stockCountUnknownPhysical') }}</p>
+                <button type="button" [disabled]="busy()" (click)="editCount()">
+                  <nabs-action-icon action="cancel" />
+                  {{ t()('cancel') }}
+                </button>
+              </div>
+            </section>
+          } @else {
+            <form
+              class="warehouse-fields"
+              [formGroup]="selection"
+              (ngSubmit)="readBasis()"
+            >
+              <label
+                >{{ t()('stockCountBinInput') }}
+                <hlm-native-select formControlName="bin" required>
+                  <option hlmNativeSelectOption value="">
+                    {{ t()('stockCountChooseBin') }}
+                  </option>
+                  @for (bin of activeLocations(); track bin.id) {
+                    <option hlmNativeSelectOption [value]="bin.id">
+                      {{ bin.code }} · {{ bin.name }}
+                    </option>
+                  }
+                </hlm-native-select>
+              </label>
+              <label
+                >{{ t()('warehouseSku')
+                }}<input
+                  formControlName="sku"
+                  maxlength="32"
+                  autocomplete="off"
+                  required
+              /></label>
+              <label
+                >{{ t()('stockRevision')
+                }}<input
+                  formControlName="revision"
+                  maxlength="32"
+                  autocomplete="off"
+                  [placeholder]="t()('stockNoRevision')"
+              /></label>
+              <button type="submit" [disabled]="busy()">
+                <nabs-action-icon action="open" />
+                {{ t()('stockCountReadExpected') }}
+              </button>
+            </form>
+            @if (basis(); as read) {
+              @if (!read.value.snapshot) {
+                <p>{{ t()('stockCountNoSnapshot') }}</p>
+              } @else if (expected(read.value); as known) {
+                <p>
+                  {{
+                    t()('stockCountExpectedNote')
+                      .replace('{physical}', known.physical)
+                      .replace('{reserved}', known.reserved)
+                  }}
+                </p>
+                <form
+                  class="warehouse-fields"
+                  [formGroup]="observation"
+                  (ngSubmit)="review()"
+                >
+                  <label
+                    >{{ t()('stockCountObservedInput')
+                    }}<input
+                      formControlName="observed"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      required
+                      aria-describedby="stock-count-observed-help"
+                    />
+                    <small id="stock-count-observed-help">{{
+                      t()('stockCountObservedHelp')
+                    }}</small>
+                  </label>
+                  <label
+                    >{{ t()('stockCountReason')
+                    }}<input
+                      formControlName="reason"
+                      maxlength="120"
+                      autocomplete="off"
+                      required
+                      aria-describedby="stock-count-reason-help"
+                    />
+                    <small id="stock-count-reason-help">{{
+                      t()('stockCountReasonHelp')
+                    }}</small>
+                  </label>
+                  <button type="submit" class="primary" [disabled]="busy()">
+                    <nabs-action-icon action="review" />
+                    {{ t()('stockCountReview') }}
+                  </button>
+                </form>
+              } @else {
+                <p>{{ t()('stockCountUnknownPhysical') }}</p>
+              }
             }
           }
-        }
-      </details>
+        </hlm-collapsible-content>
+      </div>
     }
     @if (notice(); as shown) {
       <nabs-feedback [tone]="shown.tone" [message]="t()(shown.message)" />
@@ -713,9 +730,8 @@ export class StockCountPanel {
     });
   }
 
-  protected toggled(event: Event) {
-    if (event.target instanceof HTMLDetailsElement)
-      this.countOpen.set(event.target.open);
+  protected toggled(open: boolean) {
+    this.countOpen.set(open);
   }
 
   protected editCount() {

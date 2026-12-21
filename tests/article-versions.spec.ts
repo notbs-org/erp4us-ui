@@ -186,7 +186,7 @@ test.describe('Article sections on a phone', () => {
     expect(reading).toBeGreaterThan(0);
     const columns = page.getByRole('button', { name: 'Columns', exact: true });
     await columns.tap();
-    const panel = page.getByRole('complementary', { name: 'Columns' });
+    const panel = page.getByRole('dialog', { name: 'Columns' });
     await expect(panel.getByRole('heading', { name: 'Columns' })).toBeFocused();
     await expect(
       panel.getByRole('checkbox', { name: 'Drawing' }),
@@ -236,7 +236,9 @@ test('A draft version is released with one question and lists the open orders on
   expect(
     (await new AxeBuilder({ page }).include('dialog').analyze()).violations,
   ).toEqual([]);
-  await dialog.getByLabel(/Yes, it fits/).check();
+  const fits = dialog.getByRole('radio', { name: /Yes, it fits/ });
+  await fits.press('Space');
+  await expect(fits).toBeChecked();
   await dialog.getByRole('button', { name: 'Release', exact: true }).click();
 
   expect(releases).toEqual([{ expected_revision: 1, replaces_previous: true }]);

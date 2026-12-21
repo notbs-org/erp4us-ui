@@ -9,18 +9,21 @@
     @if (selected(); as image) {
       @if (gallery.items.length > 1) {
         <label for="pim-gallery-image">{{ t()('pimGalleryImage') }}</label>
-        <select
-          id="pim-gallery-image"
-          #choice
+        <hlm-native-select
+          selectId="pim-gallery-image"
           [disabled]="!!editing() || !!editor.draft() || editor.busy()"
-          (change)="selectedId.set(choice.value)"
+          (change)="selectedId.set($any($event.target).value)"
         >
           @for (item of gallery.items; track item.id; let i = $index) {
-            <option [value]="item.id" [selected]="item.id === image.id">
+            <option
+              hlmNativeSelectOption
+              [value]="item.id"
+              [selected]="item.id === image.id"
+            >
               {{ i + 1 }}. {{ item.alt }}
             </option>
           }
-        </select>
+        </hlm-native-select>
       }
       @if (gallery.items[0]?.id === image.id) {
         <nabs-status-label>{{ t()('pimPrimaryImage') }}</nabs-status-label>
@@ -36,11 +39,19 @@
             {{ t()('retryArticle') }}
           </button>
         } @else if (content) {
-          <img
-            [src]="content.url"
-            [alt]="content.alt"
-            (error)="preview.set('unavailable')"
-          />
+          <button
+            type="button"
+            class="image-open"
+            [title]="t()('galleryOpen')"
+            [attr.aria-label]="t()('galleryOpen')"
+            (click)="openViewer(gallery.items, image)"
+          >
+            <img
+              [src]="content.url"
+              [alt]="content.alt"
+              (error)="preview.set('unavailable')"
+            />
+          </button>
         } @else {
           <nabs-feedback [message]="t()('busy')" />
         }
@@ -100,7 +111,7 @@
           ></textarea>
           @if (mode === 'upload' && gallery.items.length) {
             <label
-              ><input type="checkbox" formControlName="primary" />{{
+              ><hlm-checkbox formControlName="primary" />{{
                 t()('pimMakePrimary')
               }}</label
             >
@@ -173,6 +184,81 @@
       }
     }
   }
+  <hlm-dialog [state]="viewer() ? 'open' : 'closed'" (closed)="closeViewer()">
+    <hlm-dialog-content
+      *hlmDialogPortal
+      class="gallery-viewer sm:max-w-3xl"
+      [closeLabel]="t()('shellClose')"
+    >
+      <hlm-dialog-header>
+        <h2 hlmDialogTitle>{{ t()('pimGallery') }}</h2>
+      </hlm-dialog-header>
+      @if (viewer(); as view) {
+        <hlm-carousel
+          #carousel="hlmCarousel"
+          [options]="{ startIndex: view.start }"
+        >
+          <hlm-carousel-content>
+            @for (slide of view.slides; track slide.id; let i = $index) {
+              <hlm-carousel-item
+                [attr.aria-label]="slideLabel(i, view.slides.length)"
+              >
+                <figure>
+                  @let picture = pictures()[slide.id];
+                  @if (picture === 'unavailable') {
+                    <nabs-feedback [message]="t()('pimImageUnavailable')" />
+                  } @else if (picture === 'denied') {
+                    <nabs-feedback [message]="t()('pimImageDenied')" />
+                  } @else if (picture) {
+                    <img [src]="picture" [alt]="slide.alt" />
+                  } @else {
+                    <nabs-feedback [message]="t()('busy')" />
+                  }
+                  <figcaption>
+                    <bdi>{{ slide.alt }}</bdi>
+                    @if (slide.description) {
+                      <span>{{ slide.description }}</span>
+                    }
+                  </figcaption>
+                </figure>
+              </hlm-carousel-item>
+            }
+          </hlm-carousel-content>
+        </hlm-carousel>
+        @if (view.slides.length > 1) {
+          <div class="viewer-nav">
+            <button
+              hlmBtn
+              variant="outline"
+              size="icon"
+              type="button"
+              [disabled]="!carousel.canScrollPrev()"
+              [title]="t()('galleryPrevious')"
+              [attr.aria-label]="t()('galleryPrevious')"
+              (click)="carousel.scrollPrev()"
+            >
+              <svg lucideChevronLeft aria-hidden="true"></svg>
+            </button>
+            <span aria-live="polite">{{
+              slideLabel(carousel.currentSlide(), view.slides.length)
+            }}</span>
+            <button
+              hlmBtn
+              variant="outline"
+              size="icon"
+              type="button"
+              [disabled]="!carousel.canScrollNext()"
+              [title]="t()('galleryNext')"
+              [attr.aria-label]="t()('galleryNext')"
+              (click)="carousel.scrollNext()"
+            >
+              <svg lucideChevronRight aria-hidden="true"></svg>
+            </button>
+          </div>
+        }
+      }
+    </hlm-dialog-content>
+  </hlm-dialog>
   @if (editor.outcome(); as message) {
     <nabs-feedback [message]="t()(message)" />
   }

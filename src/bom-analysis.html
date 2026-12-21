@@ -27,11 +27,17 @@
         @if (usageMode) {
           <div>
             <label for="bom-usage-mode">{{ t()('bomUsageMode') }}</label>
-            <select id="bom-usage-mode" [formControl]="mode">
-              <option value="paths">{{ t()('bomUsagePaths') }}</option>
-              <option value="direct">{{ t()('bomUsageDirect') }}</option>
-              <option value="top-level">{{ t()('bomTopLevel') }}</option>
-            </select>
+            <hlm-native-select selectId="bom-usage-mode" [formControl]="mode">
+              <option hlmNativeSelectOption value="paths">
+                {{ t()('bomUsagePaths') }}
+              </option>
+              <option hlmNativeSelectOption value="direct">
+                {{ t()('bomUsageDirect') }}
+              </option>
+              <option hlmNativeSelectOption value="top-level">
+                {{ t()('bomTopLevel') }}
+              </option>
+            </hlm-native-select>
           </div>
         } @else {
           <div>
@@ -47,7 +53,7 @@
         }
         <div>
           <label for="bom-analysis-date">{{ t()('bomEffectiveOn') }}</label>
-          <input id="bom-analysis-date" type="date" [formControl]="date" />
+          <nabs-date-field inputId="bom-analysis-date" [formControl]="date" />
         </div>
         <button type="submit" class="primary">
           <nabs-action-icon action="search" />

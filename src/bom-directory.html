@@ -14,13 +14,18 @@
 } @else {
   @if (access.canDraft() && access.canPick()) {
     @for (context of [access.context()]; track context) {
-      <details class="card">
-        <summary>{{ t()('bomCreateDraft') }}</summary>
-        <nabs-bom-draft-create
-          [connect]="access.owner"
-          [scope]="access.scopeQuery()"
-        />
-      </details>
+      <div hlmCollapsible class="card">
+        <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+          <svg lucideChevronRight aria-hidden="true"></svg
+          >{{ t()('bomCreateDraft') }}
+        </button>
+        <hlm-collapsible-content>
+          <nabs-bom-draft-create
+            [connect]="access.owner"
+            [scope]="access.scopeQuery()"
+          />
+        </hlm-collapsible-content>
+      </div>
     }
   }
   <section
@@ -46,23 +51,29 @@
       @if (access.canDraft()) {
         <div>
           <label for="bom-status">{{ t()('bomStatusFilter') }}</label>
-          <select id="bom-status" [formControl]="status">
-            <option value="released">{{ t()('bomReleasedStatus') }}</option>
-            <option value="draft">{{ t()('bomDraftStatus') }}</option>
-            <option value="all">{{ t()('bomAllStatuses') }}</option>
-          </select>
+          <hlm-native-select selectId="bom-status" [formControl]="status">
+            <option hlmNativeSelectOption value="released">
+              {{ t()('bomReleasedStatus') }}
+            </option>
+            <option hlmNativeSelectOption value="draft">
+              {{ t()('bomDraftStatus') }}
+            </option>
+            <option hlmNativeSelectOption value="all">
+              {{ t()('bomAllStatuses') }}
+            </option>
+          </hlm-native-select>
         </div>
       }
       <div>
         <label for="bom-effective">{{ t()('bomEffectiveOn') }}</label>
-        <input id="bom-effective" type="date" [formControl]="asOf" />
+        <nabs-date-field inputId="bom-effective" [formControl]="asOf" />
       </div>
       <div>
         <label for="bom-order">{{ t()('bomOrderBy') }}</label>
-        <select id="bom-order" [formControl]="sort">
-          <option value="sku">{{ t()('sku') }}</option>
-          <option value="name">{{ t()('name') }}</option>
-        </select>
+        <hlm-native-select selectId="bom-order" [formControl]="sort">
+          <option hlmNativeSelectOption value="sku">{{ t()('sku') }}</option>
+          <option hlmNativeSelectOption value="name">{{ t()('name') }}</option>
+        </hlm-native-select>
       </div>
     </ng-template>
     <nabs-filter-bar

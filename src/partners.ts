@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
@@ -63,6 +64,7 @@ type CatalogView = PartnerSelection & {
 @Component({
   selector: 'nabs-partners',
   imports: [
+    HlmNativeSelectImports,
     HlmCheckbox,
     RequiredFields,
     ActionIcon,
@@ -101,25 +103,34 @@ type CatalogView = PartnerSelection & {
       >
         <ng-template #sorting>
           <label for="partner-sort">{{ t()('catalogSort') }}</label>
-          <select
-            id="partner-sort"
-            #sortSelect
+          <hlm-native-select
+            selectId="partner-sort"
             [disabled]="isLegacy()"
-            (change)="changeSort(sortSelect.value)"
+            (change)="changeSort($any($event.target).value)"
           >
             @if (isLegacy()) {
-              <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
+              <option hlmNativeSelectOption value="legacy">
+                {{ t()('catalogLegacyOrder') }}
+              </option>
             } @else {
-              <option value="code" [selected]="view().sort === 'code'">
+              <option
+                hlmNativeSelectOption
+                value="code"
+                [selected]="view().sort === 'code'"
+              >
                 {{ t()('partnerCode') }}
               </option>
               @if (!localPhrase()) {
-                <option value="name" [selected]="view().sort === 'name'">
+                <option
+                  hlmNativeSelectOption
+                  value="name"
+                  [selected]="view().sort === 'name'"
+                >
                   {{ t()('name') }}
                 </option>
               }
             }
-          </select>
+          </hlm-native-select>
         </ng-template>
         @if (search()) {
           <form (submit)="$event.preventDefault(); applyRole(roleFilter.value)">
@@ -130,11 +141,20 @@ type CatalogView = PartnerSelection & {
             >
               <div primary-filters>
                 <label for="partner-role">{{ t()('partnerRole') }}</label>
-                <select id="partner-role" [formControl]="roleFilter">
-                  <option value="">{{ t()('allPartners') }}</option>
-                  <option value="customer">{{ t()('customer') }}</option>
-                  <option value="supplier">{{ t()('supplier') }}</option>
-                </select>
+                <hlm-native-select
+                  selectId="partner-role"
+                  [formControl]="roleFilter"
+                >
+                  <option hlmNativeSelectOption value="">
+                    {{ t()('allPartners') }}
+                  </option>
+                  <option hlmNativeSelectOption value="customer">
+                    {{ t()('customer') }}
+                  </option>
+                  <option hlmNativeSelectOption value="supplier">
+                    {{ t()('supplier') }}
+                  </option>
+                </hlm-native-select>
               </div>
               <div list-options>
                 <ng-container [ngTemplateOutlet]="sorting" />
@@ -145,16 +165,21 @@ type CatalogView = PartnerSelection & {
           <ng-template #searchFilters>
             <div>
               <label for="partner-role">{{ t()('partnerRole') }}</label>
-              <select
-                id="partner-role"
-                #roleSelect
+              <hlm-native-select
+                selectId="partner-role"
                 [value]="view().role"
-                (change)="chooseRole(roleSelect)"
+                (change)="chooseRole($any($event.target))"
               >
-                <option value="">{{ t()('allPartners') }}</option>
-                <option value="customer">{{ t()('customer') }}</option>
-                <option value="supplier">{{ t()('supplier') }}</option>
-              </select>
+                <option hlmNativeSelectOption value="">
+                  {{ t()('allPartners') }}
+                </option>
+                <option hlmNativeSelectOption value="customer">
+                  {{ t()('customer') }}
+                </option>
+                <option hlmNativeSelectOption value="supplier">
+                  {{ t()('supplier') }}
+                </option>
+              </hlm-native-select>
             </div>
             <div><ng-container [ngTemplateOutlet]="sorting" /></div>
           </ng-template>

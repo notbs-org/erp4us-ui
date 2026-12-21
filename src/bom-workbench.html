@@ -639,13 +639,14 @@
           <label class="pick">
             <svg lucideGitCompareArrows aria-hidden="true"></svg>
             <span>{{ t()('bwCompareWith') }}</span>
-            <select
+            <hlm-native-select
               class="select"
               [value]="against()"
               (change)="against.set($any($event.target).value)"
             >
               @for (other of others(); track other.revision) {
                 <option
+                  hlmNativeSelectOption
                   [value]="other.revision"
                   [selected]="other.revision === against()"
                 >
@@ -659,7 +660,7 @@
                   }}{{ other.reference ? ' · ' + t()('bwReference') : '' }}
                 </option>
               }
-            </select>
+            </hlm-native-select>
           </label>
           <button
             hlmBtn

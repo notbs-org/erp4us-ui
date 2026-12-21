@@ -384,6 +384,9 @@ const initials = (name: string) =>
     @container (min-width: 52rem) {
       .file {
         grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
+        /* The order data sits right below the links; the long chronicle
+           next to them grows into the second row only. */
+        grid-template-rows: auto 1fr;
       }
       .links {
         grid-column: 2;
@@ -398,6 +401,9 @@ const initials = (name: string) =>
             16rem,
             21rem
           );
+      }
+      .file {
+        grid-template-rows: none;
       }
       .work {
         order: 0;

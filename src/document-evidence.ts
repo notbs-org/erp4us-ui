@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -51,17 +52,17 @@ type State =
 // review against a linked purchase order. Never changes the order.
 @Component({
   selector: 'nabs-document-evidence',
-  imports: [ActionIcon, Feedback, ReactiveFormsModule],
+  imports: [HlmNativeSelectImports, ActionIcon, Feedback, ReactiveFormsModule],
   template: `
     @if (kind()) {
       <div class="evidence">
         @if (purchaseOrders().length > 1) {
           <label [for]="fieldId()">{{ t()('documentsEvidenceOrder') }}</label>
-          <select [id]="fieldId()" [formControl]="order">
+          <hlm-native-select [selectId]="fieldId()" [formControl]="order">
             @for (id of purchaseOrders(); track id) {
-              <option [value]="id">{{ id }}</option>
+              <option hlmNativeSelectOption [value]="id">{{ id }}</option>
             }
-          </select>
+          </hlm-native-select>
         }
         <button
           type="button"

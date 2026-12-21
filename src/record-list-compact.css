@@ -17,11 +17,6 @@
     pointer-events: none;
     color: var(--accent);
   }
-  .sort-control:not(.sorted) select {
-    appearance: none;
-    inline-size: 44px;
-    text-indent: -100vw;
-  }
   .sort-control option {
     text-indent: 0;
   }
@@ -32,14 +27,11 @@
     display: block;
     min-inline-size: 0;
   }
-  select.mobile-sort {
+  hlm-native-select.mobile-sort {
     display: block;
-    field-sizing: content;
-    inline-size: auto;
+    inline-size: fit-content;
     max-inline-size: 100%;
-    min-block-size: 44px;
     margin-inline-start: auto;
-    font-size: 0.85rem;
   }
   :host(.with-summary) .placeholder {
     grid-template-columns: minmax(0, 1fr) 35%;
@@ -109,7 +101,7 @@
       input,
       select,
       textarea,
-      summary,
+      [data-slot='collapsible-trigger'],
       [tabindex]
     ) {
     grid-column: 1 / -1;

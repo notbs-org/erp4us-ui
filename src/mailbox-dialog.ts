@@ -181,7 +181,7 @@ const endpoint = (port: number, tls: MailSecurity) =>
                     type="password"
                     autocomplete="new-password"
                     formControlName="password"
-                    [attr.aria-describedby]="
+                    [aria-describedby]="
                       stored()[side.key] ? side.key + '-password-help' : null
                     "
                   />

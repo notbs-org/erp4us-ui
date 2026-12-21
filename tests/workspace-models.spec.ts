@@ -542,9 +542,11 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   await setWorkspaceLanguage(page, 'en');
 
   await standard.selectOption('local-assistant');
-  await page
-    .getByRole('checkbox', { name: 'Enable assistant routing' })
-    .uncheck();
+  const routing = page.getByRole('checkbox', {
+    name: 'Enable assistant routing',
+  });
+  await routing.click();
+  await expect(routing).not.toBeChecked();
   await save.click();
   await expect(page.getByText(/The save was not confirmed/)).toBeVisible();
   await expect(save).toHaveCount(0);

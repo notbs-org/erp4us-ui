@@ -456,12 +456,13 @@ test('Products search uses the exact name in the selected scope', async ({
   await expect(link).toHaveAttribute('href', detailUrl);
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
-  const guide = page.getByRole('complementary', { name: 'Article guide' });
+  const guide = page.getByRole('dialog', { name: 'Article guide' });
   await expect(guide).toContainText('up to 5 matches, with no next page');
   await expect(guide).toContainText('company and organization selected');
-  await expect(link).toHaveAttribute('href', detailUrl);
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
+  // Reading the help keeps the result in place.
+  await expect(link).toHaveAttribute('href', detailUrl);
   expect(detailReads).toBe(0);
 
   await link.press('Enter');

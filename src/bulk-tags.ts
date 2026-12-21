@@ -1,3 +1,4 @@
+import { toast } from '@spartan-ng/brain/sonner';
 import {
   Component,
   computed,
@@ -143,8 +144,9 @@ export class BulkTags {
     if (!spelled && this.vocabulary.canDefine())
       await this.vocabulary.define(known);
     this.failed.set(false);
+    this.notice.set('');
     this.tag.set('');
-    this.notice.set(
+    toast.success(
       this.t()('bulkTagDone')
         .replace('{tag}', known)
         .replace('{count}', '' + result.tags.size),

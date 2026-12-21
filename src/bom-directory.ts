@@ -1,3 +1,7 @@
+import { DateField } from './date-field';
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -42,6 +46,10 @@ import { Values } from './values';
 
 @Component({
   imports: [
+    DateField,
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmNativeSelectImports,
     ActionIcon,
     Term,
     BomDraftCreate,
@@ -65,7 +73,7 @@ import { Values } from './values';
       min-inline-size: 0;
       overflow-wrap: anywhere;
     }
-    :host > details {
+    :host > [data-slot='collapsible'] {
       margin-block-end: var(--section-gap);
     }
   `,

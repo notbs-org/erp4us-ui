@@ -60,44 +60,51 @@
         <h3 #editorHeading tabindex="-1">{{ t()('unitRolesEdit') }}</h3>
         <p>{{ t()('unitRolesHelp') }}</p>
         <p>{{ t()('unitRolesExamples') }} {{ t()('purchaseUnitExample') }}</p>
-        <details>
-          <summary>{{ t()('technicalIds') }}</summary>
-          <fieldset [disabled]="saving()">
-            <legend>{{ t()('unitLookupAction') }}</legend>
-            @if (api.allowed('unit')) {
-              <label for="article-unit-id">{{ t()('unitLookupLabel') }}</label>
-              <input
-                id="article-unit-id"
-                [formControl]="unitId"
-                maxlength="36"
-                spellcheck="false"
-                aria-describedby="unit-lookup-help"
-              />
-              <small id="unit-lookup-help">{{ t()('unitLookupHelp') }}</small>
-              <div class="actions">
-                <button
-                  type="button"
-                  (click)="findUnit()"
-                  [disabled]="lookup() === 'unitLookupPending'"
-                >
-                  <nabs-action-icon action="search" />
-                  {{ t()('unitLookupAction') }}
-                </button>
-              </div>
-              @if (lookup(); as message) {
-                <nabs-feedback
-                  [message]="
-                    message === 'unitLookupVerified'
-                      ? t()(message) + ' ' + foundUnit()
-                      : t()(message)
-                  "
+        <div hlmCollapsible>
+          <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+            <svg lucideChevronRight aria-hidden="true"></svg
+            >{{ t()('technicalIds') }}
+          </button>
+          <hlm-collapsible-content>
+            <fieldset [disabled]="saving()">
+              <legend>{{ t()('unitLookupAction') }}</legend>
+              @if (api.allowed('unit')) {
+                <label for="article-unit-id">{{
+                  t()('unitLookupLabel')
+                }}</label>
+                <input
+                  id="article-unit-id"
+                  [formControl]="unitId"
+                  maxlength="36"
+                  spellcheck="false"
+                  aria-describedby="unit-lookup-help"
                 />
+                <small id="unit-lookup-help">{{ t()('unitLookupHelp') }}</small>
+                <div class="actions">
+                  <button
+                    type="button"
+                    (click)="findUnit()"
+                    [disabled]="lookup() === 'unitLookupPending'"
+                  >
+                    <nabs-action-icon action="search" />
+                    {{ t()('unitLookupAction') }}
+                  </button>
+                </div>
+                @if (lookup(); as message) {
+                  <nabs-feedback
+                    [message]="
+                      message === 'unitLookupVerified'
+                        ? t()(message) + ' ' + foundUnit()
+                        : t()(message)
+                    "
+                  />
+                }
+              } @else {
+                <p>{{ t()('unitLookupDenied') }}</p>
               }
-            } @else {
-              <p>{{ t()('unitLookupDenied') }}</p>
-            }
-          </fieldset>
-        </details>
+            </fieldset>
+          </hlm-collapsible-content>
+        </div>
         <div [formGroup]="form" [attr.aria-busy]="saving()">
           <small id="unit-decimal-help">{{ t()('unitDecimalHelp') }}</small>
           <fieldset [disabled]="saving()">
@@ -125,25 +132,27 @@
           <fieldset [disabled]="saving()">
             <legend>{{ t()('purchaseUnit') }}</legend>
             <label for="article-purchase-mode">{{ t()('purchaseMode') }}</label>
-            <select
-              id="article-purchase-mode"
+            <hlm-native-select
+              selectId="article-purchase-mode"
               formControlName="purchaseMode"
               aria-describedby="article-pack-help"
             >
-              <option value="stock">{{ t()('useStockUnit') }}</option>
+              <option hlmNativeSelectOption value="stock">
+                {{ t()('useStockUnit') }}
+              </option>
               @if (roles()?.purchase_pack_rule; as pin) {
-                <option value="pinned">
+                <option hlmNativeSelectOption value="pinned">
                   {{ t()('usePinnedPack') }} ({{ pin.revision }})
                 </option>
               }
               @if (pack(); as candidate) {
                 @if (candidate.kind === 'ready') {
-                  <option value="current">
+                  <option hlmNativeSelectOption value="current">
                     {{ t()('useCurrentPack') }} ({{ candidate.value.revision }})
                   </option>
                 }
               }
-            </select>
+            </hlm-native-select>
             <p id="article-pack-help">{{ t()('packRuleHelp') }}</p>
             @if (pack(); as candidate) {
               @switch (candidate.kind) {
@@ -191,9 +200,8 @@
           <fieldset [disabled]="saving()">
             <legend>{{ t()('salesUnit') }}</legend>
             <label for="article-sales-override">
-              <input
-                id="article-sales-override"
-                type="checkbox"
+              <hlm-checkbox
+                inputId="article-sales-override"
                 formControlName="salesOverride"
               />
               {{ t()('useSalesOverride') }}

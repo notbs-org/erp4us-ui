@@ -1,3 +1,4 @@
+import { HlmKbd } from '@spartan-ng/helm/kbd';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -23,6 +24,7 @@ import { recordReturnTarget } from './record-links';
   imports: [
     ActionIcon,
     HlmButtonImports,
+    HlmKbd,
     PageHeading,
     WorkspaceAttention,
     WorkspaceTasks,
@@ -49,7 +51,7 @@ import { recordReturnTarget } from './record-links';
         >
           <nabs-action-icon action="search" />
           <span>{{ t()('workspaceGoalPlaceholder') }}</span>
-          <kbd>/</kbd>
+          <kbd hlmKbd>/</kbd>
         </button>
         @if (search.recent().length) {
           <ul
@@ -155,14 +157,6 @@ import { recordReturnTarget } from './record-links';
 
     .search-home-input span {
       flex: 1;
-    }
-
-    .search-home-input kbd {
-      font: 0.8rem var(--font-mono);
-      padding: 0 0.45em;
-      border: var(--border-width) solid var(--edge);
-      border-block-end-width: 2px;
-      border-radius: var(--radius-sm);
     }
 
     .search-home-recent {

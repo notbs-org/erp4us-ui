@@ -218,7 +218,7 @@ const countryCodes: readonly string[] = [
                   maxlength="120"
                   required
                   [attr.aria-invalid]="invalid('legal_name') || null"
-                  [attr.aria-describedby]="hint('legal_name')"
+                  [aria-describedby]="hint('legal_name')"
                 />
                 @if (invalid('legal_name')) {
                   <small
@@ -240,7 +240,7 @@ const countryCodes: readonly string[] = [
                   maxlength="120"
                   required
                   [attr.aria-invalid]="invalid('street') || null"
-                  [attr.aria-describedby]="hint('street')"
+                  [aria-describedby]="hint('street')"
                 />
                 @if (invalid('street')) {
                   <small id="company-street-error" class="text-destructive">{{
@@ -260,7 +260,7 @@ const countryCodes: readonly string[] = [
                   maxlength="120"
                   required
                   [attr.aria-invalid]="invalid('postal_code') || null"
-                  [attr.aria-describedby]="hint('postal_code')"
+                  [aria-describedby]="hint('postal_code')"
                 />
                 @if (invalid('postal_code')) {
                   <small
@@ -282,7 +282,7 @@ const countryCodes: readonly string[] = [
                   maxlength="120"
                   required
                   [attr.aria-invalid]="invalid('city') || null"
-                  [attr.aria-describedby]="hint('city')"
+                  [aria-describedby]="hint('city')"
                 />
                 @if (invalid('city')) {
                   <small id="company-city-error" class="text-destructive">{{
@@ -361,7 +361,7 @@ const countryCodes: readonly string[] = [
                   maxlength="20"
                   placeholder="DE123456789"
                   [attr.aria-invalid]="invalid('vat_id') || null"
-                  [attr.aria-describedby]="hint('vat_id')"
+                  [aria-describedby]="hint('vat_id')"
                 />
                 @if (invalid('vat_id')) {
                   <small id="company-vat_id-error" class="text-destructive">{{
@@ -379,7 +379,7 @@ const countryCodes: readonly string[] = [
                   formControlName="register_entry"
                   maxlength="120"
                   [attr.aria-invalid]="invalid('register_entry') || null"
-                  [attr.aria-describedby]="hint('register_entry')"
+                  [aria-describedby]="hint('register_entry')"
                 />
                 @if (invalid('register_entry')) {
                   <small
@@ -429,7 +429,7 @@ const countryCodes: readonly string[] = [
                   formControlName="bank_name"
                   maxlength="120"
                   [attr.aria-invalid]="invalid('bank_name') || null"
-                  [attr.aria-describedby]="hint('bank_name')"
+                  [aria-describedby]="hint('bank_name')"
                 />
                 @if (invalid('bank_name')) {
                   <small
@@ -451,7 +451,7 @@ const countryCodes: readonly string[] = [
                   maxlength="42"
                   spellcheck="false"
                   [attr.aria-invalid]="invalid('iban') || null"
-                  [attr.aria-describedby]="hint('iban')"
+                  [aria-describedby]="hint('iban')"
                 />
                 @if (invalid('iban')) {
                   <small id="company-iban-error" class="text-destructive">{{
@@ -471,7 +471,7 @@ const countryCodes: readonly string[] = [
                   maxlength="11"
                   spellcheck="false"
                   [attr.aria-invalid]="invalid('bic') || null"
-                  [attr.aria-describedby]="hint('bic')"
+                  [aria-describedby]="hint('bic')"
                 />
                 @if (invalid('bic')) {
                   <small id="company-bic-error" class="text-destructive">{{

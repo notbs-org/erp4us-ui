@@ -202,7 +202,7 @@ test('fixture: a question in the central search opens scoped owner evidence by k
   await expect(prompt).toHaveValue('');
   expect(methods).toEqual(['HEAD', 'POST']);
   const violations = await new AxeBuilder({ page })
-    .include('dialog.search-center')
+    .include('.search-center')
     .analyze();
   expect(violations.violations).toEqual([]);
 
@@ -1336,7 +1336,7 @@ test('fixture: a prepared quotation is saved only after Confirm and links the ne
   await expect(proposal).toContainText('Nothing is saved until you confirm.');
   expect(calls).toEqual([]);
   expect(
-    (await new AxeBuilder({ page }).include('dialog.search-center').analyze())
+    (await new AxeBuilder({ page }).include('.search-center').analyze())
       .violations,
   ).toEqual([]);
 
@@ -1448,7 +1448,7 @@ test('fixture: a spreadsheet attached to the assistant is checked first and impo
   await expect(panel.getByText(summary)).toBeVisible();
   expect(calls).toEqual([]);
   expect(
-    (await new AxeBuilder({ page }).include('dialog.search-center').analyze())
+    (await new AxeBuilder({ page }).include('.search-center').analyze())
       .violations,
   ).toEqual([]);
   await card.getByRole('button', { name: 'Confirm' }).click();
@@ -1697,7 +1697,7 @@ test('fixture: a document answer cites title and page, shows the passage and ope
     `/documents/${documentId}?tenant=${tenant}&organization=${organization}`,
   );
   expect(
-    (await new AxeBuilder({ page }).include('dialog.search-center').analyze())
+    (await new AxeBuilder({ page }).include('.search-center').analyze())
       .violations,
   ).toEqual([]);
   // Record the link the browser would open instead of opening a viewer.

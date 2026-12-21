@@ -240,7 +240,10 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
   await expect(
     main.getByRole('row', { name: /NM-FERRULE.*Completed/ }),
   ).toBeVisible();
-  await expect(page.locator('#workspace-goal')).toHaveCount(1);
+  // One search only: the header trigger of the central search.
+  await expect(page.locator('nabs-workspace-goal .search-trigger')).toHaveCount(
+    1,
+  );
   expect(fixture.writes).toHaveLength(6);
 });
 

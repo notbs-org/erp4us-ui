@@ -226,12 +226,14 @@ export async function readArticleImage(
   { id: imageId, thumbnail, size, mime }: ArticleImage,
   headers: Record<string, string>,
   signal: AbortSignal,
+  /** The original when it is small enough, e.g. for the enlarged view. */
+  full = false,
 ): Promise<PimRead<Blob>> {
   const options = pimRequest(headers, signal);
   // Build same-origin URLs from validated IDs. Never send scoped headers to metadata URLs.
   const imagePath = `/v1/articles/${id}/images/${imageId}`;
   try {
-    if (thumbnail) {
+    if (thumbnail && !(full && size <= maxPreviewBytes)) {
       const preview = await fetch(`${imagePath}/thumbnail`, options);
       if (preview.status !== 404) return readImageBytes(preview);
     }

@@ -14,16 +14,16 @@
         <label [for]="'quote-' + kind() + '-mode'">{{
           t()('quoteLookupBy')
         }}</label>
-        <select
-          [id]="'quote-' + kind() + '-mode'"
+        <hlm-native-select
+          [selectId]="'quote-' + kind() + '-mode'"
           [formControl]="mode"
           (change)="clearResults()"
         >
-          <option value="reference">
+          <option hlmNativeSelectOption value="reference">
             {{ t()(article() ? 'sku' : 'quoteLookupCode') }}
           </option>
-          <option value="name">{{ t()('name') }}</option>
-        </select>
+          <option hlmNativeSelectOption value="name">{{ t()('name') }}</option>
+        </hlm-native-select>
       </div>
     </div>
     <div class="actions">
@@ -73,17 +73,22 @@
       {{ t()('quoteLookupClear') }}
     </button>
   } @else if (allowManualId()) {
-    <details [open]="!!idControl().value">
-      <summary>{{ t()('technicalIdsEntry') }}</summary>
-      <label [for]="'quote-' + kind()">{{
-        t()(article() ? 'supplierQuoteArticle' : 'supplierQuoteSupplier')
-      }}</label>
-      <input
-        [id]="'quote-' + kind()"
-        [formControl]="idControl()"
-        (input)="clearResults()"
-        autocomplete="off"
-      />
-    </details>
+    <div hlmCollapsible [expanded]="!!idControl().value">
+      <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+        <svg lucideChevronRight aria-hidden="true"></svg
+        >{{ t()('technicalIdsEntry') }}
+      </button>
+      <hlm-collapsible-content>
+        <label [for]="'quote-' + kind()">{{
+          t()(article() ? 'supplierQuoteArticle' : 'supplierQuoteSupplier')
+        }}</label>
+        <input
+          [id]="'quote-' + kind()"
+          [formControl]="idControl()"
+          (input)="clearResults()"
+          autocomplete="off"
+        />
+      </hlm-collapsible-content>
+    </div>
   }
 </fieldset>

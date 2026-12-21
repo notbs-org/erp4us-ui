@@ -1,3 +1,6 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import { NgTemplateOutlet } from '@angular/common';
@@ -13,7 +16,7 @@ import {
   output,
   resource,
   viewChild,
-  type ElementRef,
+  ElementRef,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -64,6 +67,9 @@ interface PendingSelection {
 @Component({
   selector: 'nabs-planned-quote',
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -95,7 +101,7 @@ interface PendingSelection {
       max-inline-size: 100%;
     }
     h5,
-    summary {
+    [data-slot='collapsible-trigger'] {
       overflow-wrap: anywhere;
     }
     dd {
@@ -118,8 +124,7 @@ export class PlannedQuotePanel {
   private readonly injector = inject(Injector);
   private readonly reviewHeading =
     viewChild<ElementRef<HTMLElement>>('reviewHeading');
-  private readonly linePicker =
-    viewChild<ElementRef<HTMLSelectElement>>('linePicker');
+  private readonly linePicker = viewChild('linePicker', { read: ElementRef });
   readonly t = this.preferences.t;
   readonly key = shortageKey;
 
@@ -377,7 +382,7 @@ export class PlannedQuotePanel {
               goal === this.goals.savedOffersGoal() &&
               picker === this.linePicker()
             )
-              picker.nativeElement.focus();
+              picker.nativeElement.querySelector('select')?.focus();
           },
           { injector: this.injector },
         );

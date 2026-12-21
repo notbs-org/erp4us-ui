@@ -104,7 +104,8 @@ test('announces independent capability results, legacy status, denial and recove
   await expect(
     page.getByText('Classic business search works without AI.'),
   ).toBeVisible();
-  await help.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(help).toBeFocused();
   await expect(liveStatus).toContainText('has not been checked');
   expect(requestCount).toBe(0);
 

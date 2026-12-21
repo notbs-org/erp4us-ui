@@ -13,6 +13,7 @@ import {
   openWorkspaceSearch,
   searchPage,
   workspaceSearchDialog,
+  workspaceSearchText,
 } from './support/workspace-search';
 import { selectCompanyScope } from './support/workspace-preferences';
 
@@ -461,7 +462,7 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   await searchPage(page, 'SQ-00000001');
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(page).toHaveURL(/[?&]q=SQ-00000001$/);
-  await expect(page.locator('#workspace-goal')).toHaveValue('SQ-00000001');
+  await expect(workspaceSearchText(page)).toHaveText('SQ-00000001');
 
   const filters = await openPageFilters(page);
   await filters.getByLabel('Status', { exact: true }).selectOption('accepted');
@@ -546,7 +547,7 @@ test('A quotation number prefix lists matching quotations and pads a short numbe
   const calls = await serveQuotations(page);
   await signIn(page, allGrants);
   const goal = await openWorkspaceSearch(page);
-  const hits = workspaceSearchDialog(page).getByRole('listbox', {
+  const hits = workspaceSearchDialog(page).getByRole('group', {
     name: 'Sales quotations',
   });
   await goal.fill('sq-0000');

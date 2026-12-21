@@ -289,33 +289,38 @@
         <p>{{ t()('partialReadOnly') }}</p>
       }
     }
-    <details class="record-provenance">
-      <summary>{{ t()('partialPositionEvidence') }}</summary>
-      <dl class="entity-details">
-        <dt>{{ t()('partialWarehouse') }}</dt>
-        <dd>
-          <code>{{ current.admission.warehouse_id }}</code>
-        </dd>
-        <dt>{{ t()('partialLayoutRevision') }}</dt>
-        <dd>{{ current.layout }}</dd>
-        <dt>{{ t()('partialPositionRevision') }}</dt>
-        <dd>{{ current.position.revision }}</dd>
-        <dt>{{ t()('partialConfirmationEvent') }}</dt>
-        <dd>
-          <code>{{ current.admission.confirmation_event_id }}</code>
-        </dd>
-        <dt>{{ t()('partialHeld') }}</dt>
-        <dd>
-          @for (bin of current.position.locations; track bin[0]) {
-            <div>
-              <code>{{ bin[0] }}</code> · {{ bin[1] }} {{ line.unit }}
-            </div>
-          } @empty {
-            {{ current.position.held }} {{ line.unit }}
-          }
-        </dd>
-      </dl>
-    </details>
+    <div hlmCollapsible class="record-provenance">
+      <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+        <svg lucideChevronRight aria-hidden="true"></svg
+        >{{ t()('partialPositionEvidence') }}
+      </button>
+      <hlm-collapsible-content>
+        <dl class="entity-details">
+          <dt>{{ t()('partialWarehouse') }}</dt>
+          <dd>
+            <code>{{ current.admission.warehouse_id }}</code>
+          </dd>
+          <dt>{{ t()('partialLayoutRevision') }}</dt>
+          <dd>{{ current.layout }}</dd>
+          <dt>{{ t()('partialPositionRevision') }}</dt>
+          <dd>{{ current.position.revision }}</dd>
+          <dt>{{ t()('partialConfirmationEvent') }}</dt>
+          <dd>
+            <code>{{ current.admission.confirmation_event_id }}</code>
+          </dd>
+          <dt>{{ t()('partialHeld') }}</dt>
+          <dd>
+            @for (bin of current.position.locations; track bin[0]) {
+              <div>
+                <code>{{ bin[0] }}</code> · {{ bin[1] }} {{ line.unit }}
+              </div>
+            } @empty {
+              {{ current.position.held }} {{ line.unit }}
+            }
+          </dd>
+        </dl>
+      </hlm-collapsible-content>
+    </div>
   } @else if (
     canAdmit() && selectedRow?.kind === 'missing' && selectedRow.status === 404
   ) {
@@ -452,20 +457,25 @@
             <dt>{{ t()('partialBackordered') }}</dt>
             <dd>{{ entry.position.backordered }} {{ ref.line.unit }}</dd>
           </dl>
-          <details class="record-provenance">
-            <summary>{{ t()('partialPositionEvidence') }}</summary>
-            <p>
-              <code>{{ entry.command_id }}</code> ·
-              <code>{{ entry.actor }}</code>
-            </p>
-            <ul>
-              @for (bin of entry.bins; track bin[0]) {
-                <li>
-                  <code>{{ bin[0] }}</code> · {{ bin[1] }} {{ ref.line.unit }}
-                </li>
-              }
-            </ul>
-          </details>
+          <div hlmCollapsible class="record-provenance">
+            <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+              <svg lucideChevronRight aria-hidden="true"></svg
+              >{{ t()('partialPositionEvidence') }}
+            </button>
+            <hlm-collapsible-content>
+              <p>
+                <code>{{ entry.command_id }}</code> ·
+                <code>{{ entry.actor }}</code>
+              </p>
+              <ul>
+                @for (bin of entry.bins; track bin[0]) {
+                  <li>
+                    <code>{{ bin[0] }}</code> · {{ bin[1] }} {{ ref.line.unit }}
+                  </li>
+                }
+              </ul>
+            </hlm-collapsible-content>
+          </div>
         } @else {
           <nabs-feedback
             [message]="

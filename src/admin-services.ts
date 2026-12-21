@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RuntimeV2Panel } from './runtime-v2';
 import {
@@ -172,6 +173,7 @@ export function serviceViews(
 @Component({
   selector: 'nabs-admin-services',
   imports: [
+    HlmNativeSelectImports,
     ActionIcon,
     FilterBar,
     Feedback,
@@ -234,18 +236,31 @@ export function serviceViews(
       <ng-template #searchFilters>
         <div>
           <label for="svc-state">{{ t()('svcFilterState') }}</label>
-          <select id="svc-state" [formControl]="stateFilter">
-            <option value="">{{ t()('svcFilterAll') }}</option>
-            <option value="attention">{{ t()('svcFilterAttention') }}</option>
-            <option value="ready">{{ t()('svcReady') }}</option>
-          </select>
+          <hlm-native-select selectId="svc-state" [formControl]="stateFilter">
+            <option hlmNativeSelectOption value="">
+              {{ t()('svcFilterAll') }}
+            </option>
+            <option hlmNativeSelectOption value="attention">
+              {{ t()('svcFilterAttention') }}
+            </option>
+            <option hlmNativeSelectOption value="ready">
+              {{ t()('svcReady') }}
+            </option>
+          </hlm-native-select>
         </div>
         <div>
           <label for="svc-updates">{{ t()('svcUpdate') }}</label>
-          <select id="svc-updates" [formControl]="updateFilter">
-            <option value="">{{ t()('svcFilterAll') }}</option>
-            <option value="available">{{ t()('svcFilterUpdates') }}</option>
-          </select>
+          <hlm-native-select
+            selectId="svc-updates"
+            [formControl]="updateFilter"
+          >
+            <option hlmNativeSelectOption value="">
+              {{ t()('svcFilterAll') }}
+            </option>
+            <option hlmNativeSelectOption value="available">
+              {{ t()('svcFilterUpdates') }}
+            </option>
+          </hlm-native-select>
         </div>
       </ng-template>
       <nabs-filter-bar

@@ -106,26 +106,30 @@
         >
           <label>
             {{ t()('partialSourceBin') }}
-            <select formControlName="sourceBin" required>
-              <option value="">{{ t()('warehouseChooseLocation') }}</option>
+            <hlm-native-select formControlName="sourceBin" required>
+              <option hlmNativeSelectOption value="">
+                {{ t()('warehouseChooseLocation') }}
+              </option>
               @for (bin of evidence.source.locations; track bin.id) {
-                <option [value]="bin.id">
+                <option hlmNativeSelectOption [value]="bin.id">
                   {{ bin.code }} · {{ bin.name }}
                 </option>
               }
-            </select>
+            </hlm-native-select>
           </label>
           <label>
             {{ t()('partialDestinationBin') }} ·
             {{ evidence.destination.warehouse.code }}
-            <select formControlName="destinationBin" required>
-              <option value="">{{ t()('warehouseChooseLocation') }}</option>
+            <hlm-native-select formControlName="destinationBin" required>
+              <option hlmNativeSelectOption value="">
+                {{ t()('warehouseChooseLocation') }}
+              </option>
               @for (bin of evidence.destination.locations; track bin.id) {
-                <option [value]="bin.id">
+                <option hlmNativeSelectOption [value]="bin.id">
                   {{ bin.code }} · {{ bin.name }}
                 </option>
               }
-            </select>
+            </hlm-native-select>
           </label>
           <label>
             {{ t()('partialTransferQuantity') }}

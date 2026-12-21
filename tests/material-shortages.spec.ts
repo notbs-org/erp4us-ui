@@ -247,6 +247,10 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
   await page.keyboard.press('Tab');
   await expect(alternativeAssembly).toBeFocused();
   await page.keyboard.press('Enter');
+  // The opened branch must be shown before Tab can reach into it.
+  await expect(
+    paths.getByText('NM-1110 / A', { exact: true }).last(),
+  ).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(
     paths.getByText('NM-1110 / A', { exact: true }).last(),

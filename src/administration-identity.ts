@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { Component, computed, inject } from '@angular/core';
 import {
   formatCount,
@@ -12,6 +14,8 @@ import { ListPanel, StatusLabel } from './ui';
 @Component({
   selector: 'nabs-administration-organizations',
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
     AdministrationDirectory,
     ListPanel,
     StatusLabel,
@@ -46,8 +50,9 @@ import { ListPanel, StatusLabel } from './ui';
             nabsCell="adminScopePermissions"
             [label]="t()('adminScopePermissions')"
             let-scope
-            ><details>
-              <summary>
+            ><div hlmCollapsible>
+              <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+                <svg lucideChevronRight aria-hidden="true"></svg>
                 {{ count(scope.permissions.length) }}
                 {{
                   t()(
@@ -56,13 +61,15 @@ import { ListPanel, StatusLabel } from './ui';
                       : 'adminPermissionCount'
                   )
                 }}
-              </summary>
-              <ul class="technical">
-                @for (permission of scope.permissions; track permission) {
-                  <li>{{ permission }}</li>
-                }
-              </ul>
-            </details></ng-template
+              </button>
+              <hlm-collapsible-content>
+                <ul class="technical">
+                  @for (permission of scope.permissions; track permission) {
+                    <li>{{ permission }}</li>
+                  }
+                </ul>
+              </hlm-collapsible-content>
+            </div></ng-template
           >
           <ng-template
             [nabsCellOf]="scopes()"
@@ -78,17 +85,22 @@ import { ListPanel, StatusLabel } from './ui';
             }
           </ng-template>
         </nabs-record-list>
-        <details class="record-provenance">
-          <summary>{{ t()('adminScopeIds') }}</summary>
-          <dl class="entity-details">
-            @for (scope of scopes(); track scope.key) {
-              <dt>{{ scope.label }}</dt>
-              <dd class="technical">
-                {{ scope.tenantId }} / {{ scope.organizationId }}
-              </dd>
-            }
-          </dl>
-        </details>
+        <div hlmCollapsible class="record-provenance">
+          <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+            <svg lucideChevronRight aria-hidden="true"></svg
+            >{{ t()('adminScopeIds') }}
+          </button>
+          <hlm-collapsible-content>
+            <dl class="entity-details">
+              @for (scope of scopes(); track scope.key) {
+                <dt>{{ scope.label }}</dt>
+                <dd class="technical">
+                  {{ scope.tenantId }} / {{ scope.organizationId }}
+                </dd>
+              }
+            </dl>
+          </hlm-collapsible-content>
+        </div>
       } @else {
         <p>{{ t()('adminNoScopes') }}</p>
       }
@@ -102,7 +114,7 @@ import { ListPanel, StatusLabel } from './ui';
         display: grid;
         gap: var(--content-gap);
       }
-      details ul {
+      [data-slot='collapsible'] ul {
         margin-block: var(--space-2) 0;
         padding-inline-start: var(--space-4);
       }

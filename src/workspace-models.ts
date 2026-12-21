@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
 import { ApplicationHealth } from './application-health';
 import { ModelCapabilityStatus } from './model-capability-status';
@@ -101,6 +103,8 @@ type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
 
 @Component({
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
     ActionIcon,
     HlmButton,
     Feedback,
@@ -150,15 +154,15 @@ type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
     }
     .profile-name bdi,
     .profiles p,
-    summary {
+    [data-slot='collapsible-trigger'] {
       font-size: 0.875rem;
       color: var(--muted);
     }
-    details,
+    [data-slot='collapsible'],
     .calls {
       grid-column: 1/-1;
     }
-    summary {
+    [data-slot='collapsible-trigger'] {
       cursor: pointer;
     }
     .profile-actions {
@@ -176,7 +180,7 @@ type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
       .profile-actions {
         justify-self: start;
       }
-      summary,
+      [data-slot='collapsible-trigger'],
       button {
         min-block-size: 44px;
         align-content: center;

@@ -160,7 +160,7 @@ test('fixture: pick partners in the list and give them one tag', async ({
     .fill('#framework');
   await main.getByRole('button', { name: 'Assign tag' }).click();
   await expect(
-    main.getByText('Tagged 2 records with #Framework.'),
+    page.getByText('Tagged 2 records with #Framework.'),
   ).toBeVisible();
   // The company's spelling of a known tag is kept.
   expect(changes).toEqual([

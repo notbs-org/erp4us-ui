@@ -110,7 +110,10 @@ test('fixture: material needs only displays the selected revision and quantity',
   }
   await button.click();
   await expect(table).toContainText('12 EA');
-  await main.locator('summary').filter({ hasText: 'AC-2' }).press('Enter');
+  await main
+    .locator("[data-slot='collapsible-trigger']")
+    .filter({ hasText: 'AC-2' })
+    .press('Enter');
   await expect(main.getByText('12 × AC-1', { exact: false })).toBeHidden();
   await expect(table).toContainText('12 EA');
   await pieces.fill('8');

@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
 import { Component, computed, inject, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -36,7 +38,12 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
 // the installation itself. The history shows progress and the result.
 @Component({
   selector: 'nabs-release-update',
-  imports: [ActionIcon, HlmButtonImports],
+  imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    ActionIcon,
+    HlmButtonImports,
+  ],
   template: `
     @if (view(); as current) {
       <section class="card grid gap-2" aria-labelledby="release-update-heading">
@@ -53,19 +60,26 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
               }}
             </p>
             @if (current.notes.length) {
-              <details>
-                <summary class="cursor-pointer font-medium">
+              <div hlmCollapsible>
+                <button
+                  hlmCollapsibleTrigger
+                  type="button"
+                  class="fold-trigger cursor-pointer font-medium"
+                >
+                  <svg lucideChevronRight aria-hidden="true"></svg>
                   {{ t()('relWhatsNew') }}
-                </summary>
-                @for (note of current.notes; track note.release) {
-                  <p class="note-release">{{ note.release }}</p>
-                  <ul>
-                    @for (change of note.changes; track $index) {
-                      <li>{{ change.text }}</li>
-                    }
-                  </ul>
-                }
-              </details>
+                </button>
+                <hlm-collapsible-content>
+                  @for (note of current.notes; track note.release) {
+                    <p class="note-release">{{ note.release }}</p>
+                    <ul>
+                      @for (change of note.changes; track $index) {
+                        <li>{{ change.text }}</li>
+                      }
+                    </ul>
+                  }
+                </hlm-collapsible-content>
+              </div>
             }
             @if (canUpdate()) {
               @switch (flow().step) {
@@ -163,7 +177,7 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
       grid-template-columns: minmax(0, 1fr);
     }
     @media (max-width: 760px) {
-      summary {
+      [data-slot='collapsible-trigger'] {
         min-block-size: 44px;
         align-content: center;
       }

@@ -212,7 +212,7 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   await expect(recent).toBeVisible();
   await openWorkspaceSearch(page);
   await expect(
-    dialog.getByRole('listbox', { name: 'Recently opened' }),
+    dialog.getByRole('group', { name: 'Recently opened' }),
   ).toContainText(number);
   await closeWorkspaceSearch(page);
   await recent.getByRole('button', { name: /Add to favorites/ }).press('Enter');
@@ -223,9 +223,9 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   );
   await expect(recent).toHaveCount(0);
   await openWorkspaceSearch(page);
-  await expect(
-    dialog.getByRole('listbox', { name: 'Favorites' }),
-  ).toContainText(number);
+  await expect(dialog.getByRole('group', { name: 'Favorites' })).toContainText(
+    number,
+  );
   await expect(options.filter({ hasText: number })).toHaveCount(1);
   await options.filter({ hasText: number }).click();
   await expect(main.getByRole('heading', { name: number })).toBeVisible();

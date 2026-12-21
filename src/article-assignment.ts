@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -39,21 +40,13 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeQuery } from './record-links';
 import { Feedback, Section } from './ui';
+import {
+  AssignmentFields,
+  assignmentFields,
+  assignmentValues,
+  type Field,
+} from './assignment-fields';
 
-type Slot = ResolvedClass['slots'][number];
-type MultiSelectConstraint = Extract<Constraint, { type: 'multi_select' }>;
-type Field = { slot: Slot; name: string } & (
-  | {
-      kind: 'scalar';
-      constraint: Exclude<Constraint, MultiSelectConstraint>;
-      control: FormControl<string>;
-    }
-  | {
-      kind: 'multi_select';
-      constraint: MultiSelectConstraint;
-      control: FormControl<string[] | null>;
-    }
-);
 interface Draft {
   reference: ClassificationReference;
   name: string;
@@ -79,29 +72,17 @@ function reference({
   return { id: class_id, revision: class_revision };
 }
 
-/** Whether a number lies outside the attribute's allowed range. */
-function outside(constraint: Constraint, nominal: Nominal) {
-  if (
-    (constraint.type !== 'integer' && constraint.type !== 'decimal') ||
-    !constraint.range ||
-    (nominal.type !== 'integer' && nominal.type !== 'decimal')
-  )
-    return false;
-  const value = Number(nominal.value);
-  return (
-    value < Number(constraint.range.min) || value > Number(constraint.range.max)
-  );
-}
-
 @Component({
   selector: 'nabs-article-assignment',
   imports: [
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     Section,
     Feedback,
     ReactiveFormsModule,
     RouterLink,
+    AssignmentFields,
   ],
   templateUrl: './article-assignment.html',
   styles: `
@@ -129,64 +110,8 @@ function outside(constraint: Constraint, nominal: Nominal) {
       max-inline-size: 32rem;
       margin-block-end: var(--space-3);
     }
-    .fields {
-      display: grid;
-      gap: var(--space-3);
-      margin-block-end: var(--space-3);
-    }
-    .field {
-      display: grid;
-      grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
-      gap: var(--space-1) var(--space-3);
-      align-items: start;
-      min-inline-size: 0;
-      margin: 0;
-      padding: 0;
-      border: 0;
-    }
-    .field > label,
-    .field > legend {
-      padding-block-start: 0.4rem;
-      font-weight: 500;
-    }
-    fieldset.field > legend {
-      float: left;
-    }
-    .field small {
-      display: block;
-    }
-    .field .error {
-      color: var(--error);
-    }
-    /* The mark is decoration; aria-required tells assistive technology. */
-    .required::after {
-      content: ' *' / '';
-      color: var(--error);
-    }
-    .control {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      max-inline-size: 24rem;
-    }
-    .control > :is(input, select) {
-      flex: 1 1 auto;
-      min-inline-size: 0;
-    }
-    .unit {
-      flex: none;
-      font-weight: 500;
-    }
-    .choice {
-      display: block;
-    }
     dd {
       white-space: pre-wrap;
-    }
-    @media (max-width: 640px) {
-      .field {
-        grid-template-columns: minmax(0, 1fr);
-      }
     }
   `,
 })
@@ -312,8 +237,9 @@ export class ArticleAssignmentSection {
   });
   private readonly focusTarget =
     viewChild<ElementRef<HTMLElement>>('actionHeading');
-  private readonly classHeading =
-    viewChild<ElementRef<HTMLSelectElement>>('classHeading');
+  private readonly classHeading = viewChild('classHeading', {
+    read: ElementRef,
+  });
   private readonly readVersion = signal(0);
   private active?: {
     controller: AbortController;
@@ -385,11 +311,6 @@ export class ArticleAssignmentSection {
       : this.t()('assignmentUnknownValue');
   }
 
-  /** A bound of a decimal range as it is typed: "0,5" in German. */
-  protected bound(value: string | number) {
-    return localDecimal(this.locale(), String(value));
-  }
-
   protected schemaFailure(
     kind: Exclude<ClassificationRead<unknown>['kind'], 'ready'>,
   ): Message {
@@ -440,7 +361,7 @@ export class ArticleAssignmentSection {
       this.after = this.previous.pop() ?? null;
     }
     this.hasPrevious.set(this.previous.length > 0);
-    this.classHeading()?.nativeElement.focus();
+    this.classHeading()?.nativeElement.querySelector('select')?.focus();
     this.classChoice.reset();
     this.page.set(null);
     const page = await listClassification(
@@ -487,89 +408,18 @@ export class ArticleAssignmentSection {
   }
 
   private setDraft(pin: ClassificationReference, schema: ResolvedClass) {
-    const fields: Field[] = [];
-    const saved = this.saved()?.assignment;
-    for (const slot of schema.slots) {
-      if (slot.definition.kind !== 'ready') {
-        this.schemaNotice.set('classificationPartial');
-        return;
-      }
-      const { name, constraint } = slot.definition.value;
-      const nominal = saved?.values.find(
-        ({ attribute_id }) => attribute_id === slot.id,
-      )?.nominal;
-      if (constraint.type === 'multi_select') {
-        const control = new FormControl<string[] | null>(
-          nominal?.type === 'multi_select' ? nominal.values : null,
-          {
-            validators: [
-              ({ value }) => {
-                if (value === null)
-                  return slot.required ? { required: true } : null;
-                return Array.isArray(value) &&
-                  value.length <= constraint.max_selections &&
-                  value.every(
-                    (id: unknown) =>
-                      typeof id === 'string' &&
-                      constraint.allowed_ids.includes(id),
-                  )
-                  ? null
-                  : { nominal: true };
-              },
-            ],
-          },
-        );
-        fields.push({ kind: 'multi_select', slot, name, constraint, control });
-        continue;
-      }
-      const control = new FormControl(
-        !nominal || nominal.type === 'multi_select'
-          ? ''
-          : nominal.type === 'decimal'
-            ? localDecimal(this.locale(), nominal.value)
-            : String(nominal.value),
-        {
-          nonNullable: true,
-          validators: [
-            ...(slot.required ? [Validators.required] : []),
-            ({ value }) => {
-              if (typeof value !== 'string') return { nominal: true };
-              if (value === '') return null;
-              const nominal = nominalFromInput(constraint, value);
-              if (!nominal) return { nominal: true };
-              return outside(constraint, nominal) ? { range: true } : null;
-            },
-          ],
-        },
-      );
-      fields.push({ kind: 'scalar', slot, name, constraint, control });
+    const fields = assignmentFields(
+      schema,
+      this.saved()?.assignment,
+      this.locale(),
+    );
+    if (!fields) {
+      this.schemaNotice.set('classificationPartial');
+      return;
     }
     this.schemaNotice.set(null);
     this.formNotice.set(null);
     this.draft.set({ reference: pin, name: schema.name, fields });
-  }
-
-  protected recordSelection(
-    control: FormControl<string[] | null>,
-    known: boolean,
-  ) {
-    control.setValue(known ? [] : null);
-    control.markAsTouched();
-  }
-
-  protected selectChoice(
-    control: FormControl<string[] | null>,
-    choice: string,
-    checked: boolean,
-  ) {
-    const values = control.value;
-    if (values === null) return;
-    control.setValue(
-      checked
-        ? [...values, choice].sort()
-        : values.filter((id) => id !== choice),
-    );
-    control.markAsTouched();
   }
 
   /** Check every field at once and save the values in one step. */
@@ -594,16 +444,7 @@ export class ArticleAssignmentSection {
         ?.focus();
       return;
     }
-    const values: Assignment['values'] = [];
-    for (const field of draft.fields) {
-      const nominal: Nominal | null =
-        field.kind === 'scalar'
-          ? nominalFromInput(field.constraint, field.control.value)
-          : field.control.value === null
-            ? null
-            : { type: 'multi_select', values: field.control.value };
-      if (nominal) values.push({ attribute_id: field.slot.id, nominal });
-    }
+    const values = assignmentValues(draft.fields);
     const assignment: Assignment = {
       class_id: draft.reference.id,
       class_revision: draft.reference.revision,

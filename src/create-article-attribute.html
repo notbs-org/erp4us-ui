@@ -114,11 +114,13 @@
         </div>
         <div>
           <label for="attribute-type">{{ t()('classificationType') }}</label>
-          <select id="attribute-type" formControlName="type">
+          <hlm-native-select selectId="attribute-type" formControlName="type">
             @for (option of types; track option[0]) {
-              <option [value]="option[0]">{{ t()(option[1]) }}</option>
+              <option hlmNativeSelectOption [value]="option[0]">
+                {{ t()(option[1]) }}
+              </option>
             }
-          </select>
+          </hlm-native-select>
         </div>
         @let type = form.controls.type.value;
         @if (type === 'decimal') {

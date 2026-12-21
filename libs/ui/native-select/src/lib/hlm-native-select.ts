@@ -35,6 +35,9 @@ export const HLM_NATIVE_SELECT_VALUE_ACCESSOR = {
 	hostDirectives: [BrnFieldControl],
 	host: {
 		'data-slot': 'native-select-wrapper',
+		// The inner <select> carries the name, description and required state.
+		'[attr.aria-label]': 'null',
+		'[attr.aria-describedby]': 'null',
 		'[attr.data-size]': 'size()',
 	},
 	template: `
@@ -44,6 +47,10 @@ export const HLM_NATIVE_SELECT_VALUE_ACCESSOR = {
 			[class]="_computedSelectClass()"
 			[attr.data-size]="size()"
 			[attr.aria-invalid]="_ariaInvalid() ? 'true' : null"
+			[attr.aria-label]="ariaLabel()"
+			[attr.aria-describedby]="ariaDescribedby()"
+			[attr.aria-required]="ariaRequired()"
+			[required]="required()"
 			[attr.data-invalid]="_invalid?.() ? 'true' : null"
 			[attr.data-dirty]="_dirty?.() ? 'true' : null"
 			[attr.data-touched]="_touched?.() ? 'true' : null"
@@ -85,6 +92,16 @@ export class HlmNativeSelect implements ControlValueAccessor {
 	);
 
 	public readonly size = input<'sm' | 'default'>('default');
+
+	/** Accessible name when no visible label points at the select. */
+	public readonly ariaLabel = input<string | null>(null, { alias: 'aria-label' });
+
+	public readonly ariaDescribedby = input<string | null>(null, { alias: 'aria-describedby' });
+
+	public readonly ariaRequired = input<boolean | null>(null, { alias: 'aria-required' });
+
+	/** Native required state, so forms can find and mark missing fields. */
+	public readonly required = input<boolean, BooleanInput>(false, { transform: booleanAttribute });
 
 	public readonly disabled = input<boolean, BooleanInput>(false, { transform: booleanAttribute });
 

@@ -1,3 +1,6 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -35,7 +38,15 @@ const maxCandidates = 5;
 
 @Component({
   selector: 'nabs-supplier-quote-reference',
-  imports: [ActionIcon, BusinessReferenceSelect, Feedback, ReactiveFormsModule],
+  imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmNativeSelectImports,
+    ActionIcon,
+    BusinessReferenceSelect,
+    Feedback,
+    ReactiveFormsModule,
+  ],
   templateUrl: './supplier-quote-reference.html',
   styles: `
     :host {

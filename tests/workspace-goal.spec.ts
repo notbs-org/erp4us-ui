@@ -664,7 +664,7 @@ test('fixture: the mobile global input opens the scoped article read and clears 
   await expect(workspaceSearchDialog(page).getByRole('option')).toHaveCount(0);
   await input.clear();
   const scan = await new AxeBuilder({ page })
-    .include('dialog.search-center')
+    .include('.search-center')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(scan.violations).toEqual([]);

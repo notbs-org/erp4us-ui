@@ -323,9 +323,11 @@ test('fixture: the export lists past runs, asks about an exported period and off
   await expect(dialog).toContainText(
     'Customer invoices: exported before (Nov 1, 2026 – Nov 30, 2026 on Dec 3, 2026 by Jonas Weber).',
   );
-  await dialog
-    .getByRole('radio', { name: 'Export all invoices of the period again' })
-    .check();
+  const again = dialog.getByRole('radio', {
+    name: 'Export all invoices of the period again',
+  });
+  await again.press('Space');
+  await expect(again).toBeChecked();
   expect(
     (await new AxeBuilder({ page }).include('[role="dialog"]').analyze())
       .violations,

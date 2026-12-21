@@ -1,3 +1,4 @@
+import { DateField } from './date-field';
 import { RecordTags } from './record-tags';
 import { MailConversation } from './mail-conversation';
 import { RequiredFields } from './required-fields';
@@ -73,6 +74,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
   imports: [
+    DateField,
     LinePicture,
     RecordTags,
     RequiredFields,
@@ -142,11 +144,8 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 <label hlmLabel for="quotation-valid-through">{{
                   t()('quotationValidThrough')
                 }}</label>
-                <input
-                  hlmInput
-                  class="w-auto"
-                  id="quotation-valid-through"
-                  type="date"
+                <nabs-date-field
+                  inputId="quotation-valid-through"
                   formControlName="validThrough"
                   [min]="today()"
                   aria-describedby="quotation-valid-through-help"
@@ -235,13 +234,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               </p>
               <label hlmLabel class="mb-3 grid justify-items-start gap-2">
                 {{ t()('quotationConvertDeliveryDate') }}
-                <input
-                  hlmInput
-                  class="w-auto"
-                  type="date"
-                  [formControl]="deliveryDate"
-                  [min]="today()"
-                />
+                <nabs-date-field [formControl]="deliveryDate" [min]="today()" />
               </label>
               <div class="flex flex-wrap gap-2">
                 <button

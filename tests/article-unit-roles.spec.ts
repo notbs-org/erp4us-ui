@@ -296,7 +296,7 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
   await page.getByRole('button', { name: 'Hilfe zum Bereich' }).press('Enter');
   await expect(
     page
-      .getByRole('complementary', { name: 'Artikelhilfe' })
+      .getByRole('dialog', { name: 'Artikelhilfe' })
       .getByText(/2 CASE genau 24 EA/),
   ).toBeVisible();
 });
@@ -346,7 +346,10 @@ for (const [id, code, increment, sales] of [
     await page.getByLabel('Stock increment').fill(increment);
     if (sales) {
       await lookupUnit(page, bag, 'BAG');
-      await page.getByLabel('Choose a different sales unit').check();
+      await page.getByLabel('Choose a different sales unit').click();
+      await expect(
+        page.getByLabel('Choose a different sales unit'),
+      ).toBeChecked();
       await page
         .getByLabel('Sales unit', { exact: true })
         .selectOption(sales.unit);
@@ -396,7 +399,8 @@ test('foreign unit evidence is discarded, and the owner can reject an exact but 
     page.getByLabel('Stock unit', { exact: true }).locator('option'),
   ).toHaveCount(2);
   await lookupUnit(page, bag, 'BAG');
-  await page.getByLabel('Choose a different sales unit').check();
+  await page.getByLabel('Choose a different sales unit').click();
+  await expect(page.getByLabel('Choose a different sales unit')).toBeChecked();
   await page.getByLabel('Sales unit', { exact: true }).selectOption('BAG');
   await page.getByLabel('Quantity increment', { exact: true }).last().fill('1');
   await page.getByLabel('Stock quantity per one sales unit').fill('0.5');

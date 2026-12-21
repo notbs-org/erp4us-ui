@@ -276,7 +276,7 @@ test('fixture: a saved material plan link restores scoped evidence with history 
   await page.setViewportSize({ width: 360, height: 800 });
   const helpEn = page.getByRole('button', { name: 'View help' });
   await helpEn.press('Enter');
-  const guideEn = page.getByRole('complementary', {
+  const guideEn = page.getByRole('dialog', {
     name: 'Help with saved material plans',
   });
   await expect(guideEn).toContainText(
@@ -286,11 +286,11 @@ test('fixture: a saved material plan link restores scoped evidence with history 
   await expect(guideEn).toContainText(
     'To make and To buy are recommendations.',
   );
+  await page.keyboard.press('Escape');
+  await expect(helpEn).toBeFocused();
   await expect(main).toContainText(
     'Current availability and build readiness are unknown',
   );
-  await page.keyboard.press('Escape');
-  await expect(helpEn).toBeFocused();
   await setWorkspaceLanguage(page, 'de');
   await expect(
     main.getByRole('heading', { name: 'Gespeicherter Materialplan' }),
@@ -300,7 +300,7 @@ test('fixture: a saved material plan link restores scoped evidence with history 
   ).toBeVisible();
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await help.press('Enter');
-  const guide = page.getByRole('complementary', {
+  const guide = page.getByRole('dialog', {
     name: 'Hilfe zu gespeicherten Materialplänen',
   });
   await expect(

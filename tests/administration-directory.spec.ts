@@ -299,7 +299,9 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
   await test.step('roles are saved with the time until they apply', async () => {
     await people.getByRole('button', { name: 'Manage Robin Example' }).click();
     const editor = page.getByRole('group', { name: 'Robin Example' });
-    await editor.getByLabel('Night shift').check();
+    const nightShift = editor.getByRole('checkbox', { name: 'Night shift' });
+    await nightShift.click();
+    await expect(nightShift).toBeChecked();
     await editor.getByRole('button', { name: 'Save roles' }).click();
     await expect(editor).toContainText(
       'Saved. Takes effect within 30 seconds.',
@@ -323,7 +325,9 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
     await form.getByLabel('First name').fill('Kim');
     await form.getByLabel('Last name').fill('New');
     await form.getByLabel('E-mail').fill('robin@example.com');
-    await form.getByLabel('Sales').check();
+    const sales = form.getByRole('checkbox', { name: 'Sales' });
+    await sales.click();
+    await expect(sales).toBeChecked();
     await form.getByRole('button', { name: 'Add person' }).click();
     await expect(form).toContainText(
       'Someone with this e-mail address already exists.',
@@ -411,7 +415,9 @@ test('fixture: the roles matrix saves ticked permissions and keeps roles in use'
   await expect(
     matrix.getByRole('row', { name: /Cancel sales orders/ }),
   ).toContainText('New');
-  await cancel.check();
+  // The spartan checkbox renders its state after the click.
+  await cancel.click();
+  await expect(cancel).toBeChecked();
   await expect(page.getByText('Unsaved changes: Sales')).toBeVisible();
   await expect(warning).toBeVisible();
   await matrix
@@ -524,7 +530,9 @@ test('fixture: an API access shows its secret once and can get a new one', async
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(page.getByRole('main')).toContainText('Pick at least one role.');
   expect(bodies).toHaveLength(0);
-  await page.getByRole('checkbox', { name: 'Night shift' }).check();
+  const nightShift = page.getByRole('checkbox', { name: 'Night shift' });
+  await nightShift.click();
+  await expect(nightShift).toBeChecked();
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(page.getByRole('main')).toContainText(
     'An API access with this name already exists.',

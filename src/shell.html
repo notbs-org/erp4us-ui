@@ -42,7 +42,7 @@
         <nabs-breadcrumb-bar class="flex-1" />
       </div>
       @if (api.freshCredential() && api.grant()) {
-        <nabs-workspace-goal class="workspace-entry" [modules]="visible()">
+        <ng-template #workflowLinks>
           <nav
             class="workflow-links"
             [attr.aria-label]="t()('workspaceWorkflowLinks')"
@@ -96,7 +96,12 @@
               </a>
             }
           </nav>
-        </nabs-workspace-goal>
+        </ng-template>
+        <nabs-workspace-goal
+          class="workspace-entry"
+          [modules]="visible()"
+          [shortcuts]="workflowLinks"
+        />
       }
       <div class="workspace-account">
         @if (simulatedWorkspace) {
@@ -140,7 +145,7 @@
     <nabs-system-banner />
     <div #scroller class="shell-scroll">
       <div class="shell-body">
-        <div class="content" [class.with-panel]="panelOpen()">
+        <div class="content">
           <main #main id="content" tabindex="-1">
             @if (!narrow()) {
               <ng-container [ngTemplateOutlet]="tools" />
@@ -148,49 +153,53 @@
             <div class="page-area"><router-outlet /></div>
           </main>
           @if (hasTools()) {
-            <aside
-              class="context"
-              id="context-panel"
-              [hidden]="!panelOpen()"
-              aria-labelledby="context-title"
-              (keydown.escape)="closePanel()"
+            <hlm-sheet
+              side="right"
+              [state]="panelOpen() ? 'open' : 'closed'"
+              (closed)="panelClosed()"
             >
-              <div class="panel-heading">
-                <h2 #panelTitle id="context-title" tabindex="-1">
-                  {{
-                    t()(
-                      settingsOpen()
-                        ? settingsLabel()
-                        : (contextPanel()?.title ?? 'help')
-                    )
-                  }}
-                </h2>
-                <button
-                  type="button"
-                  [attr.aria-label]="t()('close')"
-                  (click)="closePanel()"
-                >
-                  <svg lucideX aria-hidden="true"></svg>
-                </button>
-              </div>
-              <!-- Keep the dynamic help outlet in the HTML namespace after the close icon. -->
-              <div>
-                @if (settingsOpen()) {
-                  @if (pageSettings(); as settings) {
-                    <ng-container [ngTemplateOutlet]="settings" />
-                  } @else {
-                    @for (chooser of directorySettings(); track chooser) {
-                      <ng-container [ngTemplateOutlet]="chooser" />
+              <hlm-sheet-content
+                *hlmSheetPortal="let ctx"
+                id="context-panel"
+                class="context-sheet"
+                aria-labelledby="context-title"
+                [closeLabel]="t()('close')"
+              >
+                <hlm-sheet-header>
+                  <h2
+                    hlmSheetTitle
+                    #panelTitle
+                    id="context-title"
+                    tabindex="-1"
+                  >
+                    {{
+                      t()(
+                        settingsOpen()
+                          ? settingsLabel()
+                          : (contextPanel()?.title ?? 'help')
+                      )
+                    }}
+                  </h2>
+                </hlm-sheet-header>
+                <!-- Long help scrolls; keyboard users scroll it from here. -->
+                <div class="context-body" tabindex="0">
+                  @if (settingsOpen()) {
+                    @if (pageSettings(); as settings) {
+                      <ng-container [ngTemplateOutlet]="settings" />
+                    } @else {
+                      @for (chooser of directorySettings(); track chooser) {
+                        <ng-container [ngTemplateOutlet]="chooser" />
+                      }
                     }
+                  } @else if (contextPanel(); as panel) {
+                    @if (page()?.description(); as description) {
+                      <p class="mb-(--section-gap)">{{ description }}</p>
+                    }
+                    <ng-container *ngComponentOutlet="panel.component" />
                   }
-                } @else if (contextPanel(); as panel) {
-                  @if (page()?.description(); as description) {
-                    <p class="mb-(--section-gap)">{{ description }}</p>
-                  }
-                  <ng-container *ngComponentOutlet="panel.component" />
-                }
-              </div>
-            </aside>
+                </div>
+              </hlm-sheet-content>
+            </hlm-sheet>
           }
         </div>
       </div>
@@ -248,6 +257,13 @@
 
 <ng-template #statusBar>
   <footer nabsWorkspaceStatus class="statusbar"></footer>
+  <hlm-toaster
+    position="bottom-right"
+    closeButton
+    [theme]="prefs.theme()"
+    [offset]="'3.5rem'"
+    [style]="toastLook"
+  />
 </ng-template>
 
 @if (identity.unreachable()) {

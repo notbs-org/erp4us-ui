@@ -46,11 +46,18 @@
       />
       <label for="document-edit-category">{{ t()('documentsCategory') }}</label>
       @let categories = documents.categories();
-      <select id="document-edit-category" formControlName="category">
-        <option value="">{{ t()('documentsNoCategory') }}</option>
+      <hlm-native-select
+        selectId="document-edit-category"
+        formControlName="category"
+      >
+        <option hlmNativeSelectOption value="">
+          {{ t()('documentsNoCategory') }}
+        </option>
         @if (categories.kind === 'ready') {
           @for (option of categories.items; track option.code) {
-            <option [value]="option.code">{{ option.name }}</option>
+            <option hlmNativeSelectOption [value]="option.code">
+              {{ option.name }}
+            </option>
           }
         }
         @if (
@@ -60,11 +67,11 @@
               (option) => option.code === document.category
             ))
         ) {
-          <option [value]="document.category">
+          <option hlmNativeSelectOption [value]="document.category">
             {{ documents.categoryName(document.category) }}
           </option>
         }
-      </select>
+      </hlm-native-select>
       <label for="document-edit-description">{{
         t()('documentsDescription')
       }}</label>

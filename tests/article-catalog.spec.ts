@@ -259,7 +259,8 @@ for (const viewport of [
     const readsBeforeSwitch = calls.length;
     await chooseScope(page, { label: 'NovaMotion / Service West' });
     // A company change clears the shared search.
-    await expect(page.locator('#workspace-goal')).toHaveValue('');
+    await expect(await openWorkspaceSearch(page)).toHaveValue('');
+    await closeWorkspaceSearch(page);
     await expect(motorLink).toHaveCount(0);
     await expect(main).toContainText(
       'Select the company and organization from the link',
@@ -299,24 +300,22 @@ for (const viewport of [
     await expect(main.getByText('Page 1 of 1')).toBeVisible();
     const columns = page.getByRole('button', { name: 'Columns', exact: true });
     await columns.press('Enter');
-    const panel = page.getByRole('complementary', { name: 'Columns' });
+    const panel = page.getByRole('dialog', { name: 'Columns' });
     const traits = panel.getByRole('checkbox', { name: 'Status' });
+    // The modal sheet hides the page from assistive tech while it is open.
+    const statusColumn = page
+      .locator('main')
+      .getByRole('columnheader', { name: 'Status', includeHidden: true });
     await traits.press('Space');
     await expect(traits).not.toBeChecked();
     await expect(traits).toBeFocused();
-    await expect(
-      main.getByRole('columnheader', { name: 'Status' }),
-    ).toHaveCount(0);
+    await expect(statusColumn).toHaveCount(0);
     await panel.getByText('Status', { exact: true }).click();
     await expect(traits).toBeChecked();
-    await expect(
-      main.getByRole('columnheader', { name: 'Status' }),
-    ).toBeVisible();
+    await expect(statusColumn).toBeVisible();
     await traits.click();
     await expect(traits).not.toBeChecked();
-    await expect(
-      main.getByRole('columnheader', { name: 'Status' }),
-    ).toHaveCount(0);
+    await expect(statusColumn).toHaveCount(0);
     await panel.getByRole('button', { name: 'Default view' }).click();
     await expect(traits).toBeChecked();
     await traits.press('Escape');
@@ -425,7 +424,7 @@ for (const viewport of [
     await expect(trigger).toBeFocused();
     await trigger.press('Enter');
     await workspaceSearchDialog(page)
-      .getByRole('button', { name: 'Close Esc', exact: true })
+      .getByRole('button', { name: 'Close', exact: true })
       .press('Enter');
     await expect(trigger).toBeFocused();
 

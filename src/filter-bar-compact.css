@@ -3,11 +3,11 @@
     gap: var(--space-1);
   }
 
-  :host(.faceted) > select {
+  :host(.faceted) > hlm-native-select {
     padding-inline: var(--space-1);
   }
 
-  :host(.faceted) > select,
+  :host(.faceted) > hlm-native-select,
   .filter-chips button {
     min-block-size: 44px;
   }
@@ -22,11 +22,11 @@
 
 /* Leave the first line to the named filters on the narrowest phones. */
 @media (max-width: 360px) {
-  :host(.faceted) > svg:has(~ select + select) {
+  :host(.faceted) > svg:has(~ hlm-native-select + hlm-native-select) {
     display: none;
   }
 
-  :host(.faceted) > select {
+  :host(.faceted) > hlm-native-select {
     padding-inline: var(--border-width);
   }
 }

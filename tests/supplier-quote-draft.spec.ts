@@ -491,7 +491,7 @@ for (const language of ['en', 'de'] as const) {
     );
     await help.press('Enter');
     const title = de ? 'Hilfe zum Lieferantenangebot' : 'Supplier quote guide';
-    const guide = page.getByRole('complementary', { name: title });
+    const guide = page.getByRole('dialog', { name: title });
     await expect(guide.getByRole('heading', { name: title })).toBeFocused();
     await expect(guide).toContainText(/2 CASE.*24 EA/);
     await expect(guide).toContainText(
@@ -1159,7 +1159,7 @@ for (const language of ['en', 'de'] as const) {
     });
     await help.press('Enter');
     await expect(
-      page.getByRole('complementary').getByRole('heading', { level: 2 }),
+      page.locator('#context-panel').getByRole('heading', { level: 2 }),
     ).toBeFocused();
     await expect(workspaceSearchTrigger(page)).toBeVisible();
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);

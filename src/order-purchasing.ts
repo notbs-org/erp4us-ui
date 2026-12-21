@@ -1,3 +1,4 @@
+import { DateField } from './date-field';
 import { PurchaseDue } from './purchase-due';
 import { PriceBreakNote } from './price-break-note';
 import { ActionIcon } from './action-icon';
@@ -83,6 +84,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 @Component({
   selector: 'nabs-order-purchasing',
   imports: [
+    DateField,
     ActionIcon,
     PriceBreakNote,
     PurchaseDue,
@@ -418,11 +420,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     </p>
                     <label>
                       {{ t()('orderPurchasingConfirmedDate') }}
-                      <input
-                        hlmInput
-                        type="date"
-                        [formControl]="deliveryDate"
-                      />
+                      <nabs-date-field [formControl]="deliveryDate" />
                     </label>
                     <label>
                       {{ t()('orderPurchasingSupplierReference') }}

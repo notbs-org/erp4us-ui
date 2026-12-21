@@ -99,9 +99,9 @@
 <nabs-section [title]="t()('bomSaveProperties')">
   <form class="form-width" (submit)="$event.preventDefault(); saveProperties()">
     <label for="draft-valid-from">{{ t()('bomValidFrom') }}</label>
-    <input id="draft-valid-from" type="date" [formControl]="from" />
+    <nabs-date-field inputId="draft-valid-from" [formControl]="from" />
     <label for="draft-valid-to">{{ t()('bomValidTo') }}</label>
-    <input id="draft-valid-to" type="date" [formControl]="to" />
+    <nabs-date-field inputId="draft-valid-to" [formControl]="to" />
     <label for="draft-note">{{ t()('bomNote') }}</label>
     <textarea id="draft-note" [formControl]="note"></textarea>
     <div class="actions">

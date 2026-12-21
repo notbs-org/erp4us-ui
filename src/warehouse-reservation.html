@@ -238,46 +238,51 @@
       } @else if (record() && !holdUnknown()) {
         <p>{{ t()('locatedHeld') }}: {{ saved.allocated }} EA</p>
       }
-      <details>
-        <summary>{{ t()('locatedOwnerDetails') }}</summary>
-        <dl>
-          <dt>{{ t()('locatedId') }}</dt>
-          <dd>
-            <code>{{ saved.reservation_id }}</code>
-          </dd>
-          <dt>{{ t()('warehouseLocation') }}</dt>
-          <dd>
-            <code>{{ saved.location_id }}</code>
-          </dd>
-          <dt>{{ t()('locatedAllocation') }}</dt>
-          <dd>
-            <time [attr.datetime]="saved.recorded_at">{{
-              saved.recorded_at
-            }}</time>
-          </dd>
-          <dt>{{ t()('warehouseActor') }}</dt>
-          <dd>
-            <code>{{ saved.actor }}</code>
-          </dd>
-          @if (settlement(); as terminal) {
-            <dt>
-              {{
-                t()(
-                  terminal.action === 'release'
-                    ? 'locatedReleased'
-                    : 'locatedConsumed'
-                )
-              }}
-            </dt>
+      <div hlmCollapsible>
+        <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+          <svg lucideChevronRight aria-hidden="true"></svg
+          >{{ t()('locatedOwnerDetails') }}
+        </button>
+        <hlm-collapsible-content>
+          <dl>
+            <dt>{{ t()('locatedId') }}</dt>
             <dd>
-              <time [attr.datetime]="terminal.recorded_at">{{
-                terminal.recorded_at
-              }}</time>
-              · <code>{{ terminal.actor }}</code>
+              <code>{{ saved.reservation_id }}</code>
             </dd>
-          }
-        </dl>
-      </details>
+            <dt>{{ t()('warehouseLocation') }}</dt>
+            <dd>
+              <code>{{ saved.location_id }}</code>
+            </dd>
+            <dt>{{ t()('locatedAllocation') }}</dt>
+            <dd>
+              <time [attr.datetime]="saved.recorded_at">{{
+                saved.recorded_at
+              }}</time>
+            </dd>
+            <dt>{{ t()('warehouseActor') }}</dt>
+            <dd>
+              <code>{{ saved.actor }}</code>
+            </dd>
+            @if (settlement(); as terminal) {
+              <dt>
+                {{
+                  t()(
+                    terminal.action === 'release'
+                      ? 'locatedReleased'
+                      : 'locatedConsumed'
+                  )
+                }}
+              </dt>
+              <dd>
+                <time [attr.datetime]="terminal.recorded_at">{{
+                  terminal.recorded_at
+                }}</time>
+                · <code>{{ terminal.actor }}</code>
+              </dd>
+            }
+          </dl>
+        </hlm-collapsible-content>
+      </div>
       @if (canSettle() && !command()) {
         <fieldset class="warehouse-fields located-fields" [disabled]="busy()">
           <label>

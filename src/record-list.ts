@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   booleanAttribute,
@@ -85,6 +86,7 @@ export class RecordHeading {
   host: { '[class.with-summary]': 'compactRows()' },
   styleUrl: './record-list-compact.css',
   imports: [
+    HlmNativeSelectImports,
     ColumnChooser,
     LucideArrowDown,
     LucideArrowUp,
@@ -134,19 +136,25 @@ export class RecordHeading {
       @if (sortable().length && phoneSort()) {
         <div class="sort-control" [class.sorted]="!!activeSort()">
           <svg lucideArrowUpDown aria-hidden="true"></svg>
-          <select
+          <hlm-native-select
             class="mobile-sort"
-            #mobileSort
-            [attr.aria-label]="t()('columnSort') + ': ' + caption()"
+            [selectClass]="
+              activeSort()
+                ? 'min-h-11 text-[0.85rem] [field-sizing:content]'
+                : 'min-h-11 w-11 ps-0 pe-0 indent-[-100vw]'
+            "
+            [selectIconClass]="activeSort() ? '' : 'hidden'"
+            [aria-label]="t()('columnSort') + ': ' + caption()"
             [title]="t()('columnSort')"
-            (change)="chooseSort(mobileSort.value)"
+            (change)="chooseSort($any($event.target).value)"
           >
-            <option value="" [selected]="!activeSort()">
+            <option hlmNativeSelectOption value="" [selected]="!activeSort()">
               {{ t()('columnSort') }}
             </option>
             @for (column of sortable(); track column.key) {
               @for (direction of directions; track direction) {
                 <option
+                  hlmNativeSelectOption
                   [value]="direction + ':' + column.key"
                   [selected]="
                     activeSort()?.key === column.key &&
@@ -164,7 +172,7 @@ export class RecordHeading {
                 </option>
               }
             }
-          </select>
+          </hlm-native-select>
         </div>
       }
       @if (activeSort() && pageOnly()) {

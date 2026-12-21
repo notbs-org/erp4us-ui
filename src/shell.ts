@@ -1,3 +1,5 @@
+import { HlmToaster } from '@spartan-ng/helm/sonner';
+import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { AssemblySetting } from './assembly-setting';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { FocusMonitor } from '@angular/cdk/a11y';
@@ -34,7 +36,6 @@ import {
   LucideSearch,
   LucideShoppingCart,
   LucideTag,
-  LucideX,
 } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSeparator } from '@spartan-ng/helm/separator';
@@ -90,6 +91,8 @@ const narrowScreen = '(max-width: 760px)';
     HlmButton,
     HlmSeparator,
     HlmSidebarImports,
+    HlmSheetImports,
+    HlmToaster,
     SystemBanner,
     RouterLink,
     RouterOutlet,
@@ -107,7 +110,6 @@ const narrowScreen = '(max-width: 760px)';
     LucideSearch,
     LucideShoppingCart,
     LucideTag,
-    LucideX,
     BreadcrumbBar,
     ShellSidebar,
     WorkspaceGoalInput,
@@ -118,6 +120,13 @@ const narrowScreen = '(max-width: 760px)';
 export class Shell {
   private readonly registration = inject(SHELL_REGISTRATION);
   readonly prefs = inject(Preferences);
+  /** Toasts in the Workspace's own colours. */
+  protected readonly toastLook = {
+    '--normal-bg': 'var(--surface)',
+    '--normal-text': 'var(--ink)',
+    '--normal-border': 'var(--edge-strong)',
+    '--border-radius': 'var(--radius-lg)',
+  };
   protected readonly sidebar = inject(HlmSidebarService);
   protected readonly page = inject(PageCrumbs).current;
   readonly loopback = this.registration.localSetup;
@@ -266,6 +275,8 @@ export class Shell {
   private panelReturnTop?: number;
 
   constructor() {
+    // Help and settings open as a sheet on request, not on every page load.
+    this.prefs.panel.set('closed');
     const currentModule = inject(CurrentModule);
     effect(() => {
       currentModule.trail.set(this.entryTrail());
@@ -345,6 +356,11 @@ export class Shell {
       this.closePanel(false);
       this.prefs.tools.set('closed');
     } else this.prefs.tools.set('open');
+  }
+
+  /** The sheet closed itself (Escape, backdrop or its close button). */
+  protected panelClosed() {
+    if (this.panelOpen()) this.closePanel(false);
   }
 
   closePanel(returnFocus = true) {

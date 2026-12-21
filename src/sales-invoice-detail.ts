@@ -1,3 +1,4 @@
+import { DateField } from './date-field';
 import { MailConversation } from './mail-conversation';
 import { RequiredFields } from './required-fields';
 import {
@@ -77,6 +78,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 // payment is the person's confirmed command.
 @Component({
   imports: [
+    DateField,
     RequiredFields,
     MailConversation,
     ActionIcon,
@@ -298,10 +300,8 @@ const today = () => new Date().toISOString().slice(0, 10);
                   <label hlmLabel for="sales-invoice-payment-date">{{
                     t()('invoicePaymentDate')
                   }}</label>
-                  <input
-                    hlmInput
-                    id="sales-invoice-payment-date"
-                    type="date"
+                  <nabs-date-field
+                    inputId="sales-invoice-payment-date"
                     [max]="today()"
                     [formControl]="paymentDate"
                   />

@@ -92,7 +92,7 @@ test('fixture: repeated directory visits and verified records are suggested once
   const nav = page.getByRole('navigation', { name: 'Modules' });
   const main = page.getByRole('main');
   const dialog = workspaceSearchDialog(page);
-  const frequent = dialog.getByRole('listbox', { name: 'Frequently used' });
+  const frequent = dialog.getByRole('group', { name: 'Frequently used' });
   for (let visit = 1; visit <= 2; visit++) {
     await nav.getByRole('link', { name: 'Purchase orders' }).click();
     await main
@@ -125,7 +125,7 @@ test('fixture: repeated directory visits and verified records are suggested once
   await expect(frequent).toHaveCount(0);
   await expect(dialog.getByRole('combobox')).toBeFocused();
   await expect(
-    dialog.getByRole('listbox', { name: 'Recently opened' }),
+    dialog.getByRole('group', { name: 'Recently opened' }),
   ).toContainText(number);
   expect(await saved()).toEqual(['[]']);
   expect(unexpected).toEqual([]);
@@ -160,7 +160,7 @@ test('fixture: stored preferences cannot suggest a denied area or an arbitrary r
   );
   const input = await openWorkspaceSearch(page);
   const options = workspaceSearchDialog(page)
-    .getByRole('listbox', { name: 'Frequently used' })
+    .getByRole('group', { name: 'Frequently used' })
     .getByRole('option');
   await expect(options).toHaveCount(1);
   await expect(options).toHaveAccessibleName('Warehouses');
@@ -269,7 +269,7 @@ test('fixture: searching warehouses by name from the header keeps the scoped lin
   await searchPage(page, 'main');
   const input = await openWorkspaceSearch(page);
   await input.fill('');
-  const frequent = workspaceSearchDialog(page).getByRole('listbox', {
+  const frequent = workspaceSearchDialog(page).getByRole('group', {
     name: 'Frequently used',
   });
   await expect(frequent.getByRole('option')).toHaveCount(1);
@@ -323,7 +323,7 @@ test('fixture: a reference finds the received mail that names it', async ({
   );
   const goal = await openWorkspaceSearch(page);
   await goal.fill('SIM-663AD5F5');
-  const mails = workspaceSearchDialog(page).getByRole('listbox', {
+  const mails = workspaceSearchDialog(page).getByRole('group', {
     name: 'Mails',
   });
   await expect(mails.getByRole('option')).toHaveCount(1);

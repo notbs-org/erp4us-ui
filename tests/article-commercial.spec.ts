@@ -160,7 +160,9 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   await facts.getByLabel('Supplier article number (optional)').fill('ALT 88/2');
   await facts.getByLabel('Minimum stock in pieces (optional)').fill('25');
   // Each unit ships with its own serial number (core#687).
-  await facts.getByLabel('Serial numbers').check();
+  const serial = facts.getByRole('checkbox', { name: 'Serial numbers' });
+  await serial.click();
+  await expect(serial).toBeChecked();
   await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
   await expect(facts.getByText('Prices and supplier saved.')).toBeVisible();
   expect(writes).toEqual([

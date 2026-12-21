@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -39,6 +40,7 @@ interface Continuation {
 
 @Component({
   imports: [
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -95,12 +97,19 @@ interface Continuation {
               <label for="article-sku-selection">{{
                 t()('articleSelectSku')
               }}</label>
-              <select id="article-sku-selection" [formControl]="selection">
-                <option value="">{{ t()('articleSelectPlaceholder') }}</option>
+              <hlm-native-select
+                selectId="article-sku-selection"
+                [formControl]="selection"
+              >
+                <option hlmNativeSelectOption value="">
+                  {{ t()('articleSelectPlaceholder') }}
+                </option>
                 @for (article of origin.candidates; track article.id) {
-                  <option [value]="article.sku">{{ article.sku }}</option>
+                  <option hlmNativeSelectOption [value]="article.sku">
+                    {{ article.sku }}
+                  </option>
                 }
-              </select>
+              </hlm-native-select>
               <div class="actions">
                 <button type="submit" [disabled]="!selection.value">
                   <nabs-action-icon action="choose" />

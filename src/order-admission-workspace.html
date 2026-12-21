@@ -41,17 +41,22 @@
         <dt>{{ t()('admissionOrderRevision') }}</dt>
         <dd>{{ order.allocationSource?.revision }}</dd>
       </dl>
-      <details>
-        <summary>{{ t()('admissionReferences') }}</summary>
-        <dl>
-          <dt>{{ t()('salesOrderId') }}</dt>
-          <dd>{{ order.id }}</dd>
-          <dt>{{ t()('admissionLineId') }}</dt>
-          <dd>{{ order.allocationSource?.line }}</dd>
-          <dt>{{ t()('admissionEvent') }}</dt>
-          <dd>{{ order.allocationSource?.event }}</dd>
-        </dl>
-      </details>
+      <div hlmCollapsible>
+        <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+          <svg lucideChevronRight aria-hidden="true"></svg
+          >{{ t()('admissionReferences') }}
+        </button>
+        <hlm-collapsible-content>
+          <dl>
+            <dt>{{ t()('salesOrderId') }}</dt>
+            <dd>{{ order.id }}</dd>
+            <dt>{{ t()('admissionLineId') }}</dt>
+            <dd>{{ order.allocationSource?.line }}</dd>
+            <dt>{{ t()('admissionEvent') }}</dt>
+            <dd>{{ order.allocationSource?.event }}</dd>
+          </dl>
+        </hlm-collapsible-content>
+      </div>
     </section>
 
     @if (saved(); as result) {
@@ -353,14 +358,19 @@
           @switch (state().catalog?.kind) {
             @case ('ok') {
               <label for="destination">{{ t()('admissionChoose') }}</label>
-              <select id="destination" [formControl]="selection">
-                <option value="">{{ t()('admissionChoose') }}</option>
+              <hlm-native-select
+                selectId="destination"
+                [formControl]="selection"
+              >
+                <option hlmNativeSelectOption value="">
+                  {{ t()('admissionChoose') }}
+                </option>
                 @for (warehouse of choices(); track warehouse.id) {
-                  <option [value]="warehouse.id">
+                  <option hlmNativeSelectOption [value]="warehouse.id">
                     {{ warehouse.code }} · {{ warehouse.name }}
                   </option>
                 }
-              </select>
+              </hlm-native-select>
               @if (!choices().length) {
                 <p>{{ t()('admissionEmpty') }}</p>
               }

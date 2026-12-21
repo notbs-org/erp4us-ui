@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -58,6 +59,7 @@ function readFailure(status: number): Message {
 
 @Component({
   imports: [
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     ReactiveFormsModule,

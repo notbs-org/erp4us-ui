@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
@@ -39,6 +40,7 @@ const notices = {
 
 @Component({
   imports: [
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -65,8 +67,9 @@ export class StockThreshold {
     this.navigation.hasDestination('stock'),
   );
   protected readonly invalid = signal<'warehouse' | 'threshold' | null>(null);
-  private readonly warehouseInput =
-    viewChild<ElementRef<HTMLSelectElement>>('warehouseInput');
+  private readonly warehouseInput = viewChild('warehouseInput', {
+    read: ElementRef,
+  });
   private readonly thresholdInput =
     viewChild<ElementRef<HTMLInputElement>>('thresholdInput');
   private readonly context = computed<ReadContext>(() => ({
@@ -134,7 +137,7 @@ export class StockThreshold {
     if (this.warehouse.value !== warehouse) {
       // An empty required field is marked and counted by the form.
       this.invalid.set(blank(this.warehouse.value) ? null : 'warehouse');
-      this.warehouseInput()?.nativeElement.focus();
+      this.warehouseInput()?.nativeElement.querySelector('select')?.focus();
       return;
     }
     if (!stockThresholdValue(threshold)) {

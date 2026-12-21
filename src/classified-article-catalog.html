@@ -18,15 +18,17 @@
     <div class="order">
       <div class="sort">
         <label for="classified-sort">{{ t()('catalogSort') }}</label>
-        <select
-          id="classified-sort"
+        <hlm-native-select
+          selectId="classified-sort"
           formControlName="sort"
           aria-describedby="classified-sort-hint"
         >
-          <option value="relevance">{{ t()('catalogRelevance') }}</option>
-          <option value="name">{{ t()('name') }}</option>
-          <option value="sku">{{ t()('sku') }}</option>
-        </select>
+          <option hlmNativeSelectOption value="relevance">
+            {{ t()('catalogRelevance') }}
+          </option>
+          <option hlmNativeSelectOption value="name">{{ t()('name') }}</option>
+          <option hlmNativeSelectOption value="sku">{{ t()('sku') }}</option>
+        </hlm-native-select>
       </div>
       <nabs-article-pim-filters [form]="form.controls.pim" />
       <small id="classified-sort-hint">{{ t()('classifiedSortHint') }}</small>
@@ -42,10 +44,10 @@
           <label [for]="'classified-attribute-' + index">{{
             t()('classifiedAttribute')
           }}</label>
-          <select
-            [id]="'classified-attribute-' + index"
+          <hlm-native-select
+            [selectId]="'classified-attribute-' + index"
             formControlName="attribute"
-            [attr.aria-invalid]="rowError?.field === 'attribute' || null"
+            [aria-invalid]="rowError?.field === 'attribute' || null"
             aria-describedby="classified-validation"
             (change)="
               row.controls.value.reset();
@@ -53,7 +55,7 @@
               row.controls.maximum.reset()
             "
           >
-            <option value="">
+            <option hlmNativeSelectOption value="">
               {{
                 t()(
                   filters.length === 1
@@ -64,6 +66,7 @@
             </option>
             @for (slot of slots(); track slot.id) {
               <option
+                hlmNativeSelectOption
                 [value]="slot.id"
                 [disabled]="
                   slot.id !== attribute &&
@@ -74,14 +77,14 @@
                 {{ slotName(slot.id) }}
               </option>
             }
-          </select>
+          </hlm-native-select>
         </div>
         @if (selected) {
           @let interval = row.controls.interval.value;
           @if (selected.type === 'integer' || selected.type === 'decimal') {
             <div class="interval-choice">
               <label>
-                <input type="checkbox" formControlName="interval" />
+                <hlm-checkbox formControlName="interval" />
                 {{ t()('classifiedInterval') }}
               </label>
             </div>
@@ -101,16 +104,20 @@
               selected.type === 'boolean' ||
               selected.type === 'multi_select'
             ) {
-              <select
-                [id]="'classified-value-' + index"
+              <hlm-native-select
+                [selectId]="'classified-value-' + index"
                 formControlName="value"
-                [attr.aria-invalid]="rowError?.field === 'value' || null"
+                [aria-invalid]="rowError?.field === 'value' || null"
                 aria-describedby="classified-validation"
               >
-                <option value="">{{ t()('classifiedChooseValue') }}</option>
+                <option hlmNativeSelectOption value="">
+                  {{ t()('classifiedChooseValue') }}
+                </option>
                 @if (selected.type === 'boolean') {
-                  <option value="true">{{ t()('classificationTrue') }}</option>
-                  <option value="false">
+                  <option hlmNativeSelectOption value="true">
+                    {{ t()('classificationTrue') }}
+                  </option>
+                  <option hlmNativeSelectOption value="false">
                     {{ t()('classificationFalse') }}
                   </option>
                 } @else {
@@ -120,10 +127,12 @@
                       : selected.allowed_ids;
                     track choice
                   ) {
-                    <option [value]="choice">{{ choice }}</option>
+                    <option hlmNativeSelectOption [value]="choice">
+                      {{ choice }}
+                    </option>
                   }
                 }
-              </select>
+              </hlm-native-select>
             } @else {
               <input
                 [id]="'classified-value-' + index"

@@ -81,15 +81,23 @@ import { AbsenceEntry } from './workspace-tasks';
         <li hlmSidebarMenuItem>
           @let grant = api.grant();
           @let names = grant ? scopeNames(api.scopeLabel(grant)) : null;
+          <!-- A short code tells several companies apart; one keeps the logo. -->
+          @let coded = names && api.grants().length > 1;
           <button
             hlmSidebarMenuButton
             size="lg"
             type="button"
             class="data-open:bg-sidebar-accent"
-            [tooltip]="t()('selectScope')"
+            [tooltip]="
+              names
+                ? t()('selectScope') + ': ' + api.scopeLabel(grant!)
+                : t()('selectScope')
+            "
             [attr.aria-labelledby]="
               api.grants().length
-                ? 'scope-label scope-company scope-organization'
+                ? coded
+                  ? 'scope-label scope-code scope-company scope-organization'
+                  : 'scope-label scope-company scope-organization'
                 : null
             "
             [disabled]="!api.grants().length"
@@ -99,22 +107,32 @@ import { AbsenceEntry } from './workspace-tasks';
           >
             <span
               class="bg-sidebar flex aspect-square size-8 items-center justify-center rounded-lg"
-              aria-hidden="true"
+              [class]="
+                coded
+                  ? 'bg-sidebar-primary text-sidebar-primary-foreground text-xs font-semibold tracking-tight'
+                  : ''
+              "
+              id="scope-code"
+              [attr.aria-hidden]="coded ? null : 'true'"
             >
-              <img
-                class="on-light size-7"
-                src="/brand/symbol.svg"
-                alt=""
-                width="28"
-                height="28"
-              />
-              <img
-                class="on-dark size-7"
-                src="/brand/symbol-dark.svg"
-                alt=""
-                width="28"
-                height="28"
-              />
+              @if (coded) {
+                {{ scopeCodes()[api.selectedIndex()] }}
+              } @else {
+                <img
+                  class="on-light size-7"
+                  src="/brand/symbol.svg"
+                  alt=""
+                  width="28"
+                  height="28"
+                />
+                <img
+                  class="on-dark size-7"
+                  src="/brand/symbol-dark.svg"
+                  alt=""
+                  width="28"
+                  height="28"
+                />
+              }
             </span>
             <span class="grid flex-1 text-start leading-tight">
               @if (api.grants().length) {
@@ -167,7 +185,16 @@ import { AbsenceEntry } from './workspace-tasks';
             [attr.data-organization]="option.organization_id"
             (triggered)="api.selectGrant($index)"
           >
-            <bdi class="truncate">{{ api.scopeLabel(option) }}</bdi>
+            @if (api.grants().length > 1) {
+              <span
+                class="bg-muted flex h-6 min-w-8 items-center justify-center rounded px-1 text-xs font-semibold"
+                aria-hidden="true"
+                >{{ scopeCodes()[$index] }}</span
+              >
+            }
+            <bdi class="truncate" [title]="api.scopeLabel(option)">{{
+              api.scopeLabel(option)
+            }}</bdi>
             <hlm-dropdown-menu-radio-indicator />
           </button>
         }
@@ -362,7 +389,10 @@ import { AbsenceEntry } from './workspace-tasks';
     <ng-template #item let-module>
       @let active = current()?.id === module.id;
       @let name = t()(module.label);
-      @let here = active && !activeEntry() ? 'page' : null;
+      @let here =
+        active && (!activeEntry() || repeatsModule(module, activeEntry()))
+          ? 'page'
+          : null;
       @if (!hasEntries(module)) {
         <li hlmSidebarMenuItem>
           <a
@@ -415,7 +445,10 @@ import { AbsenceEntry } from './workspace-tasks';
                 } @else {
                   <hlm-dropdown-menu-separator />
                 }
-                @for (line of flatten(group.entries); track line.entry.id) {
+                @for (
+                  line of flatten(subEntries(module, group.entries));
+                  track line.entry.id
+                ) {
                   @let selected = line.entry.id === activeEntry();
                   <a
                     hlmDropdownMenuItem
@@ -469,7 +502,7 @@ import { AbsenceEntry } from './workspace-tasks';
               <ng-container
                 *ngTemplateOutlet="
                   entries;
-                  context: { $implicit: group.entries }
+                  context: { $implicit: subEntries(module, group.entries) }
                 "
               />
             }
@@ -655,6 +688,29 @@ export class ShellSidebar {
     return settings;
   });
 
+  /** A module's entries without the one that repeats the module itself
+   * (same name, same page): the module's own link already leads there. */
+  protected subEntries(
+    module: ModuleManifest,
+    entries: readonly NavEntry[],
+  ): readonly NavEntry[] {
+    return entries.filter(
+      (entry) => entry.route !== module.route || entry.label !== module.label,
+    );
+  }
+
+  /** Whether the active entry is the one hidden as the module's repeat. */
+  protected repeatsModule(module: ModuleManifest, id: string | undefined) {
+    return module.groups.some((group) =>
+      group.entries.some(
+        (entry) =>
+          entry.id === id &&
+          entry.route === module.route &&
+          entry.label === module.label,
+      ),
+    );
+  }
+
   /** Entries with their nesting depth, for the rail's flat menu. */
   protected flatten(
     entries: readonly NavEntry[],
@@ -670,6 +726,12 @@ export class ShellSidebar {
     const option = options.find((item) => item.value === value);
     return option?.text ?? (option?.label ? this.t()(option.label) : '');
   }
+
+  /** A short code per company, e.g. "MW" for Musterwerk GmbH, so two
+   * companies whose names start the same stay apart in the rail. */
+  protected readonly scopeCodes = computed(() =>
+    scopeCodes(this.api.grants().map((grant) => this.api.scopeLabel(grant))),
+  );
 
   /** Company and organization from the scope label, for two lines. */
   protected scopeNames(label: string): readonly string[] {
@@ -687,11 +749,87 @@ export class ShellSidebar {
   }
 
   protected hasEntries(module: ModuleManifest): boolean {
-    return module.groups.some((group) => group.entries.length > 0);
+    return module.groups.some(
+      (group) => this.subEntries(module, group.entries).length > 0,
+    );
   }
 }
 
 type NavEntry = ModuleManifest['groups'][number]['entries'][number];
+
+const legalForms = new Set([
+  'GMBH',
+  'MBH',
+  'AG',
+  'KG',
+  'KGAA',
+  'SE',
+  'OHG',
+  'GBR',
+  'UG',
+  'CO',
+  'EK',
+  'EG',
+  'EV',
+  'INC',
+  'LTD',
+  'LLC',
+  'PLC',
+  'SA',
+  'SARL',
+  'BV',
+  'NV',
+  'UND',
+  'AND',
+  'THE',
+  'DER',
+  'DIE',
+  'DAS',
+]);
+
+/** Initials of the significant words: "Example Machine Works" gives "EMW"
+ * with three letters. A single word gives its first letters. */
+function initials(name: string, letters: number): string {
+  const words = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter((word) => word && !legalForms.has(word));
+  if (words.length === 1) return words[0].slice(0, letters);
+  return words
+    .slice(0, letters)
+    .map((word) => word[0])
+    .join('');
+}
+
+/** Distinct codes for the scope labels ("Company / Organization"). */
+export function scopeCodes(labels: readonly string[]): string[] {
+  const company = (label: string) => {
+    const at = label.lastIndexOf(' / ');
+    return at < 0 ? label : label.slice(0, at);
+  };
+  const organization = (label: string) => {
+    const at = label.lastIndexOf(' / ');
+    return at < 0 ? '' : label.slice(at + 3);
+  };
+  const unique = (codes: string[], index: number) =>
+    codes.filter((code) => code === codes[index]).length === 1;
+  let codes = labels.map((label) => initials(company(label), 2) || '?');
+  codes = codes.map((code, index) =>
+    unique(codes, index) ? code : initials(company(labels[index]), 3) || code,
+  );
+  codes = codes.map((code, index) =>
+    unique(codes, index)
+      ? code
+      : code + (initials(organization(labels[index]), 1) || ''),
+  );
+  return codes.map((code, index) =>
+    unique(codes, index)
+      ? code
+      : code + (codes.slice(0, index).filter((c) => c === code).length + 1),
+  );
+}
 
 interface Setting {
   readonly label: Message;

@@ -63,17 +63,22 @@
       @if (!current.active) {
         <p>{{ t()('kanbanPointPaused') }}</p>
       }
-      <details>
-        <summary>{{ t()('admissionReferences') }}</summary>
-        <dl class="entity-details">
-          <dt>{{ t()('kanbanPointId') }}</dt>
-          <dd>
-            <code>{{ current.point_id }}</code>
-          </dd>
-          <dt>{{ t()('kanbanPointRevision') }}</dt>
-          <dd>{{ current.revision }}</dd>
-        </dl>
-      </details>
+      <div hlmCollapsible>
+        <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+          <svg lucideChevronRight aria-hidden="true"></svg
+          >{{ t()('admissionReferences') }}
+        </button>
+        <hlm-collapsible-content>
+          <dl class="entity-details">
+            <dt>{{ t()('kanbanPointId') }}</dt>
+            <dd>
+              <code>{{ current.point_id }}</code>
+            </dd>
+            <dt>{{ t()('kanbanPointRevision') }}</dt>
+            <dd>{{ current.revision }}</dd>
+          </dl>
+        </hlm-collapsible-content>
+      </div>
       @if (!editing() && !review()) {
         <div class="actions">
           @if (canSignal && current.active) {
@@ -144,21 +149,26 @@
         [queryParams]="scopeQuery"
         >{{ t()('kanbanPointLink') }}</a
       >
-      <details>
-        <summary>{{ t()('admissionReferences') }}</summary>
-        <dl class="entity-details">
-          <dt>{{ t()('kanbanRequestId') }}</dt>
-          <dd>
-            <code>{{ current.request_id }}</code>
-          </dd>
-          @if (current.completion; as completion) {
-            <dt>{{ t()('kanbanMovementId') }}</dt>
+      <div hlmCollapsible>
+        <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+          <svg lucideChevronRight aria-hidden="true"></svg
+          >{{ t()('admissionReferences') }}
+        </button>
+        <hlm-collapsible-content>
+          <dl class="entity-details">
+            <dt>{{ t()('kanbanRequestId') }}</dt>
             <dd>
-              <code>{{ completion.movement_id }}</code>
+              <code>{{ current.request_id }}</code>
             </dd>
-          }
-        </dl>
-      </details>
+            @if (current.completion; as completion) {
+              <dt>{{ t()('kanbanMovementId') }}</dt>
+              <dd>
+                <code>{{ completion.movement_id }}</code>
+              </dd>
+            }
+          </dl>
+        </hlm-collapsible-content>
+      </div>
       @if (current.status === 'outstanding' && !review()) {
         @if (canFulfill) {
           <div class="actions">
@@ -293,20 +303,18 @@
                     {{ snapshot.stock_revision }}
                   </p>
                   <label class="snapshot-selection">
-                    <input
-                      #selectedSnapshot
-                      type="checkbox"
+                    <hlm-checkbox
                       [checked]="
                         side === 'source'
                           ? sourceSelected()
                           : destinationSelected()
                       "
                       [disabled]="busy() || !!review()"
-                      (change)="
+                      (checkedChange)="
                         (side === 'source'
                           ? sourceSelected
                           : destinationSelected
-                        ).set(selectedSnapshot.checked)
+                        ).set($event)
                       "
                     />
                     {{ t()('kanbanSelectSnapshot') }} ·
@@ -379,10 +387,15 @@
             [ngTemplateOutletContext]="{ $implicit: command.terms }"
           />
           <p>{{ t()('kanbanSignalHint') }}</p>
-          <details>
-            <summary>{{ t()('kanbanRequestId') }}</summary>
-            <code>{{ command.body.request_id }}</code>
-          </details>
+          <div hlmCollapsible>
+            <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+              <svg lucideChevronRight aria-hidden="true"></svg
+              >{{ t()('kanbanRequestId') }}
+            </button>
+            <hlm-collapsible-content>
+              <code>{{ command.body.request_id }}</code>
+            </hlm-collapsible-content>
+          </div>
         }
         @case ('fulfill') {
           <p>
@@ -492,11 +505,17 @@
     <ng-template #searchFilters>
       <label [formGroup]="filter">
         {{ t()('kanbanStatus') }}
-        <select formControlName="status">
-          <option value="">{{ t()('kanbanAllStatuses') }}</option>
-          <option value="outstanding">{{ t()('kanbanOutstanding') }}</option>
-          <option value="completed">{{ t()('kanbanCompleted') }}</option>
-        </select>
+        <hlm-native-select formControlName="status">
+          <option hlmNativeSelectOption value="">
+            {{ t()('kanbanAllStatuses') }}
+          </option>
+          <option hlmNativeSelectOption value="outstanding">
+            {{ t()('kanbanOutstanding') }}
+          </option>
+          <option hlmNativeSelectOption value="completed">
+            {{ t()('kanbanCompleted') }}
+          </option>
+        </hlm-native-select>
       </label>
     </ng-template>
     <nabs-filter-bar

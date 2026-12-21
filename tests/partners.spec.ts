@@ -13,6 +13,7 @@ import {
   openWorkspaceSearch,
   searchPage,
   workspaceGoal,
+  workspaceSearchText,
 } from './support/workspace-search';
 
 // The applied role shows as a chip; the filter itself is in the central search.
@@ -129,7 +130,9 @@ test('fixture: register both partner roles on mobile and open the scoped readbac
   await code.fill(created.code);
   await main.getByLabel('Name', { exact: true }).fill(created.name);
   await expect(main.getByRole('checkbox', { name: 'Supplier' })).toBeChecked();
-  await main.getByRole('checkbox', { name: 'Customer' }).check();
+  const customer = main.getByRole('checkbox', { name: 'Customer' });
+  await customer.click();
+  await expect(customer).toBeChecked();
   await main.getByRole('button', { name: 'Save partner' }).click();
   await expect(page).toHaveURL(`${scopedDetail}&role=supplier`);
   await expect(main.getByRole('heading', { name: created.name })).toBeVisible();
@@ -225,7 +228,7 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   await expect(main.getByText('The payment period recorded')).toHaveCount(0);
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
-  const guide = page.getByRole('complementary', {
+  const guide = page.getByRole('dialog', {
     name: 'Business partner guide',
   });
   await expect(
@@ -319,7 +322,7 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   await expect(role).toBeVisible();
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await help.press('Enter');
-  const guide = page.getByRole('complementary', {
+  const guide = page.getByRole('dialog', {
     name: 'Geschäftspartnerhilfe',
   });
   await expect(
@@ -605,7 +608,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await goal.press('Enter');
   await resubmitted;
   // The header then shows the page's own search text.
-  await expect(page.locator('#workspace-goal')).toHaveValue('c-026');
+  await expect(workspaceSearchText(page)).toHaveText('c-026');
   await expect(status).toHaveText('Matching partners are shown below.');
   expect(queries).toEqual(['c-026', 'c-026']);
 
@@ -708,15 +711,15 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
     await expect(page).toHaveURL(supplierCatalog);
     await expect(roleChip(page, 'Lieferant')).toBeVisible();
     // The header shows the page's search text while the dialog is closed.
-    const field = page.locator('#workspace-goal');
-    await expect(field).toHaveValue('NM-SUP');
+    const field = workspaceSearchText(page);
+    await expect(field).toHaveText('NM-SUP');
     await chooseScope(page, { index: 1 });
     await aborted;
-    await expect(field).toHaveValue('');
+    await expect(field).toHaveCount(0);
     await expect(page.getByRole('link', { name: last.code })).toHaveCount(0);
     expect(requests).toEqual([searchPath]);
     await chooseScope(page, { index: 0 });
-    await expect(field).toHaveValue('');
+    await expect(field).toHaveCount(0);
     await expect(roleChip(page, 'Lieferant')).toBeVisible();
     await expect.poll(() => browseScopes.length).toBeGreaterThan(0);
     expect(new Set(browseScopes)).toEqual(new Set([organization]));

@@ -1,3 +1,5 @@
+import { DateField } from './date-field';
+import { HlmRadioGroupImports } from '@spartan-ng/helm/radio-group';
 import {
   Component,
   computed,
@@ -111,6 +113,8 @@ type Overlap = 'skip_exported' | 'repeat';
 @Component({
   selector: 'nabs-tax-advisor-export-dialog',
   imports: [
+    DateField,
+    HlmRadioGroupImports,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -159,10 +163,8 @@ type Overlap = 'skip_exported' | 'repeat';
               <label hlmLabel for="tax-export-from">{{
                 t()('taxExportFrom')
               }}</label>
-              <input
-                hlmInput
-                id="tax-export-from"
-                type="date"
+              <nabs-date-field
+                inputId="tax-export-from"
                 [max]="today()"
                 formControlName="from"
               />
@@ -171,10 +173,8 @@ type Overlap = 'skip_exported' | 'repeat';
               <label hlmLabel for="tax-export-to">{{
                 t()('taxExportTo')
               }}</label>
-              <input
-                hlmInput
-                id="tax-export-to"
-                type="date"
+              <nabs-date-field
+                inputId="tax-export-to"
                 [max]="today()"
                 formControlName="to"
               />
@@ -251,20 +251,23 @@ type Overlap = 'skip_exported' | 'repeat';
                   {{ overlapText(side) }}
                 </p>
               }
-              @for (choice of overlapChoices; track choice.value) {
-                <label class="m-0 flex items-center gap-2 text-sm font-normal">
-                  <input
-                    type="radio"
-                    name="tax-export-overlap"
-                    class="m-0 size-4 min-h-0 w-auto shrink-0 p-0 accent-(--accent)"
-                    [value]="choice.value"
-                    [checked]="overlap() === choice.value"
-                    [disabled]="busy()"
-                    (change)="overlap.set(choice.value)"
-                  />
-                  {{ t()(choice.label) }}
-                </label>
-              }
+              <hlm-radio-group
+                class="grid gap-2"
+                [value]="overlap()"
+                [disabled]="busy()"
+                (valueChange)="overlap.set($any($event))"
+              >
+                @for (choice of overlapChoices; track choice.value) {
+                  <label
+                    class="m-0 flex items-center gap-2 text-sm font-normal"
+                  >
+                    <hlm-radio [value]="choice.value">
+                      <hlm-radio-indicator indicator />
+                    </hlm-radio>
+                    {{ t()(choice.label) }}
+                  </label>
+                }
+              </hlm-radio-group>
             </fieldset>
           }
           <nabs-feedback

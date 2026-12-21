@@ -127,7 +127,8 @@
   a:is(
     [data-slot^='sidebar'],
     [data-slot^='breadcrumb'],
-    [data-slot^='dropdown-menu']
+    [data-slot^='dropdown-menu'],
+    [data-slot='button']
   ) {
     color: inherit;
     text-decoration: none;
@@ -193,4 +194,46 @@ button.required-hint:focus-visible {
 }
 .action-menu :is(a, button):is(:hover, :focus-visible) {
   background: var(--accent-soft);
+}
+
+/* A fold-out (spartan Collapsible): the trigger reads as a heading with a
+   chevron that turns when open. Unlayered, so it holds against the legacy
+   button styles. */
+.fold-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--control);
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.fold-trigger > svg:first-child {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+  color: var(--muted);
+  transition: rotate 0.15s ease;
+}
+.fold-trigger[aria-expanded='true'] > svg:first-child {
+  rotate: 90deg;
+}
+.fold-trigger:hover {
+  color: var(--accent);
+}
+.fold-trigger:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-trigger > svg:first-child {
+    transition: none;
+  }
 }

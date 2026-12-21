@@ -1,3 +1,5 @@
+import { controlsDe, controlsEn } from './controls-messages';
+import { articleNewDe, articleNewEn } from './article-new-messages';
 import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
 import { refusalDe, refusalEn } from './refusal-messages';
 import { stockRunDe, stockRunEn } from './stock-run-messages';
@@ -105,6 +107,8 @@ import {
 } from './partial-fulfillment-messages';
 
 const en = {
+  ...controlsEn,
+  ...articleNewEn,
   ...refusalEn,
   ...pagePatternsEn,
   ...bomExplorerEn,
@@ -1449,6 +1453,8 @@ const en = {
     'The access context changed. Retrieve the article again in the selected context.',
 };
 const de: typeof en = {
+  ...controlsDe,
+  ...articleNewDe,
   ...refusalDe,
   ...pagePatternsDe,
   ...bomExplorerDe,

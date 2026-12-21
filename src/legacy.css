@@ -86,7 +86,7 @@ svg {
   height: 1.15rem;
   flex: none;
 }
-button:where(:not([data-slot])),
+button:where(:not([data-slot], [role='checkbox'])),
 select:where(:not([data-slot])),
 input:where(:not([data-slot])),
 .button {
@@ -98,7 +98,7 @@ input:where(:not([data-slot])),
   border-radius: var(--radius-sm);
   padding: 0.4rem var(--space-3);
 }
-button:where(:not([data-slot])),
+button:where(:not([data-slot], [role='checkbox'])),
 .button {
   display: inline-flex;
   gap: 0.55rem;
@@ -108,7 +108,7 @@ button:where(:not([data-slot])),
   text-decoration: none;
   cursor: pointer;
 }
-button:where(:not([data-slot])):is(
+button:where(:not([data-slot], [role='checkbox'])):is(
     :has(> nabs-action-icon),
     .primary,
     .secondary,
@@ -121,13 +121,13 @@ button:where(:not([data-slot])):is(
   line-height: var(--action-line-height);
   padding: 0.2rem var(--action-padding);
 }
-button:where(:not([data-slot])).primary,
+button:where(:not([data-slot], [role='checkbox'])).primary,
 .button.primary,
-button:where(:not([data-slot])).secondary,
+button:where(:not([data-slot], [role='checkbox'])).secondary,
 .button.secondary,
-button:where(:not([data-slot])).tertiary,
+button:where(:not([data-slot], [role='checkbox'])).tertiary,
 .button.tertiary,
-button:where(:not([data-slot])).danger,
+button:where(:not([data-slot], [role='checkbox'])).danger,
 .button.danger {
   max-inline-size: 100%;
   text-wrap: balance;
@@ -163,11 +163,11 @@ button:where(:not([data-slot])).danger,
   text-align: start;
   vertical-align: top;
 }
-button:where(:not([data-slot])):hover:not(:disabled),
+button:where(:not([data-slot], [role='checkbox'])):hover:not(:disabled),
 .button:hover {
   background: var(--accent-soft);
 }
-button:where(:not([data-slot])):active:not(:disabled),
+button:where(:not([data-slot], [role='checkbox'])):active:not(:disabled),
 .button:active {
   box-shadow: inset 0 0 0 var(--border-width) currentColor;
 }
@@ -176,12 +176,12 @@ button:where(:not([data-slot])):active:not(:disabled),
   color: var(--on-accent);
   border-color: var(--accent);
 }
-button:where(:not([data-slot])).primary:hover:not(:disabled),
+button:where(:not([data-slot], [role='checkbox'])).primary:hover:not(:disabled),
 .button.primary:hover {
   background: var(--accent-hover);
 }
-button:where(:not([data-slot])):disabled,
-fieldset:disabled button:where(:not([data-slot])) {
+button:where(:not([data-slot], [role='checkbox'])):disabled,
+fieldset:disabled button:where(:not([data-slot], [role='checkbox'])) {
   opacity: 0.65;
   cursor: not-allowed;
 }
@@ -194,8 +194,11 @@ fieldset:disabled button:where(:not([data-slot])) {
 }
 .topbar {
   display: grid;
-  /* The search sits in the true center; the breadcrumb truncates first. */
-  grid-template-columns: 1fr minmax(16rem, min(44rem, 52%)) 1fr;
+  /* The path and the record number come first on the left; the search
+     entry sits at the right with at most 40 % of the header. The start page
+     has its own large search in the middle of the page. */
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  container-type: inline-size;
   border-block-end: 1px solid var(--edge);
   border-start-start-radius: inherit;
   border-start-end-radius: inherit;
@@ -213,6 +216,10 @@ fieldset:disabled button:where(:not([data-slot])) {
 }
 .workspace-entry {
   grid-column: 2;
+  inline-size: min(40cqi, 26rem);
+}
+.workspace-entry:has(> .search-trigger[hidden]) {
+  inline-size: auto;
 }
 .workspace-account {
   grid-column: 3;
@@ -281,9 +288,6 @@ fieldset:disabled button:where(:not([data-slot])) {
   grid-template-columns: minmax(0, 1fr);
   align-content: stretch;
 }
-.content.with-panel {
-  grid-template-columns: minmax(0, 1fr) clamp(13rem, 20vw, 19rem);
-}
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -345,16 +349,6 @@ main .page-controls {
   color: var(--on-accent);
   background: var(--accent);
 }
-.context {
-  position: sticky;
-  inset-block-start: 0;
-  align-self: start;
-  block-size: var(--shell-scroll-height, auto);
-  overflow: auto;
-  padding: var(--space-4);
-  background: var(--surface);
-  border-inline-start: 1px solid var(--edge);
-}
 .panel-heading {
   display: flex;
   justify-content: space-between;
@@ -364,6 +358,17 @@ main .page-controls {
 }
 .panel-heading h2 {
   margin: 0;
+}
+/* The help and settings sheet on the right scrolls its body. */
+.context-sheet {
+  inline-size: min(26rem, 100vw);
+  max-inline-size: 100vw;
+}
+.context-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0 var(--space-4) var(--space-4);
 }
 .statusbar {
   font-size: 0.78rem;
@@ -532,7 +537,7 @@ form .actions {
   margin-block: var(--section-gap);
   overflow-wrap: anywhere;
 }
-.record-provenance > summary {
+.record-provenance > [data-slot='collapsible-trigger'] {
   color: var(--muted);
   cursor: pointer;
   inline-size: fit-content;
@@ -544,30 +549,20 @@ dd {
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
-@media (max-width: 1080px) {
-  .content.with-panel {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-  }
-  .context {
-    grid-row: 1;
-    position: static;
-    block-size: auto;
-    max-block-size: min(45dvh, 24rem);
-    border-inline-start: 0;
-    border-block-end: 1px solid var(--edge);
-  }
-}
 @media (max-width: 900px) {
   .topbar {
     grid-template-columns: minmax(0, 1fr) fit-content(40%);
     reading-flow: grid-rows;
   }
-  .workspace-entry {
+  .workspace-entry,
+  .workspace-entry:has(> .search-trigger[hidden]) {
     grid-column: 1 / -1;
     grid-row: 2;
     inline-size: min(100%, 38rem);
     justify-self: center;
+  }
+  .workspace-entry:has(> .search-trigger[hidden]) {
+    display: none;
   }
   .workspace-account {
     grid-column: 2;

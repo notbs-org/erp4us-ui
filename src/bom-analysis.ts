@@ -1,3 +1,5 @@
+import { DateField } from './date-field';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
@@ -41,6 +43,8 @@ type AnalysisResult =
 
 @Component({
   imports: [
+    DateField,
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     BomTree,

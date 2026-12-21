@@ -90,12 +90,11 @@ import {
 import { authCallbackPath, supportsBrowserSignIn } from './browser-identity';
 import {
   Products,
-  ProductRegistration,
   ProductDetail,
   ClassifiedProductGuide,
   ProductGuide,
-  confirmLeave,
 } from './products';
+import { confirmLeave, ProductRegistration } from './article-new';
 import { SHELL_REGISTRATION, type ShellRegistration } from './navigation';
 import { Manufacturing } from './manufacturing';
 import { assemblyGrants, assemblyOrdersRoute } from './assembly-order-api';

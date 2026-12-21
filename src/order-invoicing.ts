@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import {
   afterNextRender,
   Component,
@@ -67,6 +69,8 @@ export function canIssueInvoices(permissions: readonly string[]) {
 @Component({
   selector: 'nabs-order-invoicing',
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -133,66 +137,73 @@ export function canIssueInvoices(permissions: readonly string[]) {
           @if (shipments().length > 1) {
             <!-- Sales bills every note not billed yet (core#855); choosing
                  notes is only for a partial invoice. -->
-            <details class="grid gap-2">
-              <summary class="w-fit cursor-pointer">
+            <div hlmCollapsible class="grid gap-2">
+              <button
+                hlmCollapsibleTrigger
+                type="button"
+                class="fold-trigger w-fit cursor-pointer"
+              >
+                <svg lucideChevronRight aria-hidden="true"></svg>
                 {{ t()('invoiceChooseNotes') }}
-              </summary>
-              <fieldset class="mt-2 grid gap-2">
-                <legend class="sr-only">
-                  {{ t()('invoiceChooseNotes') }}
-                </legend>
-                @for (shipment of shipments(); track shipment.id) {
-                  <label hlmLabel class="font-normal">
-                    <hlm-checkbox
-                      [checked]="chosen().includes(shipment.id)"
-                      [disabled]="busy()"
-                      (checkedChange)="choose(shipment.id, $event)"
-                    />
-                    <span
-                      ><strong>{{ shipment.note }}</strong> ·
-                      {{
-                        t()('invoiceShippedOn').replace(
-                          '{date}',
-                          format().instant(shipment.shippedAt)
-                        )
-                      }}</span
-                    >
-                  </label>
-                }
-              </fieldset>
-              @if (billedLines().length) {
+              </button>
+              <hlm-collapsible-content>
                 <fieldset class="mt-2 grid gap-2">
-                  <legend class="mb-1 font-medium">
-                    {{ t()('invoiceVatRates') }}
+                  <legend class="sr-only">
+                    {{ t()('invoiceChooseNotes') }}
                   </legend>
-                  @for (line of billedLines(); track line.id) {
-                    <div
-                      class="grid items-center gap-1 sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-3"
-                    >
-                      <label
-                        hlmLabel
-                        class="font-normal"
-                        [for]="'vat-' + line.id"
-                        >{{ line.name }}
-                        <span class="font-mono text-muted-foreground">{{
-                          line.sku
-                        }}</span></label
+                  @for (shipment of shipments(); track shipment.id) {
+                    <label hlmLabel class="font-normal">
+                      <hlm-checkbox
+                        [checked]="chosen().includes(shipment.id)"
+                        [disabled]="busy()"
+                        (checkedChange)="choose(shipment.id, $event)"
+                      />
+                      <span
+                        ><strong>{{ shipment.note }}</strong> ·
+                        {{
+                          t()('invoiceShippedOn').replace(
+                            '{date}',
+                            format().instant(shipment.shippedAt)
+                          )
+                        }}</span
                       >
-                      <hlm-native-select
-                        [selectId]="'vat-' + line.id"
-                        [formControl]="vat(line.id)"
-                      >
-                        @for (rate of rates; track rate) {
-                          <option hlmNativeSelectOption [value]="rate">
-                            {{ format().percent(rate) }}
-                          </option>
-                        }
-                      </hlm-native-select>
-                    </div>
+                    </label>
                   }
                 </fieldset>
-              }
-            </details>
+                @if (billedLines().length) {
+                  <fieldset class="mt-2 grid gap-2">
+                    <legend class="mb-1 font-medium">
+                      {{ t()('invoiceVatRates') }}
+                    </legend>
+                    @for (line of billedLines(); track line.id) {
+                      <div
+                        class="grid items-center gap-1 sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-3"
+                      >
+                        <label
+                          hlmLabel
+                          class="font-normal"
+                          [for]="'vat-' + line.id"
+                          >{{ line.name }}
+                          <span class="font-mono text-muted-foreground">{{
+                            line.sku
+                          }}</span></label
+                        >
+                        <hlm-native-select
+                          [selectId]="'vat-' + line.id"
+                          [formControl]="vat(line.id)"
+                        >
+                          @for (rate of rates; track rate) {
+                            <option hlmNativeSelectOption [value]="rate">
+                              {{ format().percent(rate) }}
+                            </option>
+                          }
+                        </hlm-native-select>
+                      </div>
+                    }
+                  </fieldset>
+                }
+              </hlm-collapsible-content>
+            </div>
           }
           <div class="flex flex-wrap gap-2">
             <button

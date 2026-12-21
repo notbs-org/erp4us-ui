@@ -99,7 +99,7 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   });
   await page.keyboard.press('Tab');
   await expect(details).toBeFocused();
-  await expect(details.locator('..')).not.toHaveAttribute('open');
+  await expect(details).toHaveAttribute('aria-expanded', 'false');
   await page.keyboard.press('Enter');
   await expect(review).toContainText(
     `Quantity in excerpt 20 EA · Source lines: 4`,
@@ -383,7 +383,7 @@ test('fixture: direct entry and paste review the same facts before an explicit a
   const apply = page.getByRole('button', { name: applyName });
   await expect(apply).toBeEnabled();
   await expect(review).toContainText('Source: Pasted excerpt');
-  await review.locator('summary').press('Enter');
+  await review.locator("[data-slot='collapsible-trigger']").press('Enter');
   await expect(review.locator('pre')).toHaveJSProperty('textContent', pasted);
   await expect(
     review.getByText('Verified against approved purchase terms'),
@@ -441,7 +441,9 @@ test('fixture: direct entry and paste review the same facts before an explicit a
       .allInnerTexts(),
   ).toEqual(reviewedValues);
   await page.keyboard.press('Tab');
-  await expect(review.locator('summary')).toBeFocused();
+  await expect(
+    review.locator("[data-slot='collapsible-trigger']"),
+  ).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(
     review.getByText('Evidence generated from your entries'),
@@ -488,7 +490,7 @@ test('fixture: German direct fields fit a narrow viewport and clear on scope cha
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await help.press('Enter');
   await expect(
-    page.getByRole('complementary', {
+    page.getByRole('dialog', {
       name: 'Hilfe zur Lieferantenbestätigung',
     }),
   ).toContainText('es wird kein Wareneingang gebucht');
@@ -503,7 +505,9 @@ test('fixture: German direct fields fit a narrow viewport and clear on scope cha
   await expect(review).toContainText('Quelle: Manuell erfasste Angaben');
   await expect(review).toContainText('5 Tage später');
   await page.keyboard.press('Tab');
-  await expect(review.locator('summary')).toBeFocused();
+  await expect(
+    review.locator("[data-slot='collapsible-trigger']"),
+  ).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(review).toContainText(
     'Anhand der genehmigten Einkaufsbedingungen geprüft',
@@ -670,7 +674,10 @@ for (const scenario of [
         useInnerText: true,
       });
       await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
-      await expect(review.locator('details')).not.toHaveAttribute('open');
+      await expect(review.locator("[data-slot='collapsible']")).toHaveAttribute(
+        'data-state',
+        'closed',
+      );
     }
     if (scenario === 'server denial' || scenario === 'owner unavailable')
       await expect(review).toHaveCount(0);

@@ -1,3 +1,5 @@
+import { DateField } from './date-field';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -54,6 +56,8 @@ const empty = { supplier_id: '', unit_price: '' };
 @Component({
   selector: 'nabs-procurement-terms',
   imports: [
+    DateField,
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -210,25 +214,27 @@ const empty = { supplier_id: '', unit_price: '' };
               [label]="t()('supplier')"
               let-line
             >
-              <select
+              <hlm-native-select
                 required
-                #supplier
                 [value]="edit(line).supplier_id"
-                [attr.aria-label]="t()('supplier') + ' ' + label(line)"
-                (change)="change(line, { supplier_id: supplier.value })"
+                [aria-label]="t()('supplier') + ' ' + label(line)"
+                (change)="
+                  change(line, { supplier_id: $any($event.target).value })
+                "
               >
-                <option value="">
+                <option hlmNativeSelectOption value="">
                   {{ t()('selectPurchaseSupplier') }}
                 </option>
                 @for (option of suppliers(); track option.id) {
                   <option
+                    hlmNativeSelectOption
                     [value]="option.id"
                     [selected]="option.id === edit(line).supplier_id"
                   >
                     {{ option.code }} · {{ option.name }}
                   </option>
                 }
-              </select>
+              </hlm-native-select>
             </ng-template>
             <ng-template
               [nabsCellOf]="draft().lines"
@@ -261,12 +267,9 @@ const empty = { supplier_id: '', unit_price: '' };
                 let-line
               >
                 @if (dateForm.controls[key(line)]; as date) {
-                  <input
-                    type="date"
-                    min="0001-01-01"
-                    max="9999-12-31"
+                  <nabs-date-field
                     [formControl]="date"
-                    [attr.aria-label]="
+                    [aria-label]="
                       t()('purchaseTermsProposedDate') + ' ' + label(line)
                     "
                     aria-describedby="requested-date-hint"

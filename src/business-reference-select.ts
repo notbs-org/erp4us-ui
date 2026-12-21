@@ -1,10 +1,5 @@
-import {
-  Component,
-  type ElementRef,
-  input,
-  output,
-  viewChild,
-} from '@angular/core';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { type FormControl, ReactiveFormsModule } from '@angular/forms';
 
 interface BusinessReference {
@@ -60,24 +55,24 @@ export class BusinessReferenceChoices<T extends BusinessReference> {
 
 @Component({
   selector: 'nabs-business-reference-select',
-  imports: [ReactiveFormsModule],
+  imports: [HlmNativeSelectImports, ReactiveFormsModule],
   template: `
     <label [for]="fieldId()">{{ label() }}</label>
-    <select
+    <hlm-native-select
       #field
-      [id]="fieldId()"
+      [selectId]="fieldId()"
       [formControl]="control()"
       [required]="required()"
-      [attr.aria-invalid]="errorId() ? 'true' : null"
-      [attr.aria-describedby]="errorId()"
+      [aria-invalid]="errorId() ? 'true' : null"
+      [aria-describedby]="errorId()"
     >
-      <option value="">{{ placeholder() }}</option>
+      <option hlmNativeSelectOption value="">{{ placeholder() }}</option>
       @for (option of options(); track option.id) {
-        <option [value]="option.id">
+        <option hlmNativeSelectOption [value]="option.id">
           {{ option.name ? option.code + ' · ' + option.name : option.code }}
         </option>
       }
-    </select>
+    </hlm-native-select>
   `,
   styles: `
     select {
@@ -86,8 +81,7 @@ export class BusinessReferenceChoices<T extends BusinessReference> {
   `,
 })
 export class BusinessReferenceSelect {
-  private readonly field =
-    viewChild.required<ElementRef<HTMLSelectElement>>('field');
+  private readonly field = viewChild.required('field', { read: ElementRef });
   readonly fieldId = input.required<string>();
   readonly label = input.required<string>();
   readonly control = input.required<FormControl<string>>();
@@ -97,6 +91,6 @@ export class BusinessReferenceSelect {
   readonly errorId = input<string | null>(null);
 
   focus() {
-    this.field().nativeElement.focus();
+    this.field().nativeElement.querySelector('select')?.focus();
   }
 }

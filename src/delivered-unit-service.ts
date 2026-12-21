@@ -1,3 +1,4 @@
+import { DateField } from './date-field';
 import {
   Component,
   computed,
@@ -133,6 +134,7 @@ interface Choice {
 @Component({
   selector: 'nabs-delivered-unit-service',
   imports: [
+    DateField,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -185,10 +187,8 @@ interface Choice {
               <label hlmLabel for="unit-service-day">{{
                 t()('unitServiceDay')
               }}</label>
-              <input
-                hlmInput
-                id="unit-service-day"
-                type="date"
+              <nabs-date-field
+                inputId="unit-service-day"
                 [max]="latestDay()"
                 [formControl]="day"
               />

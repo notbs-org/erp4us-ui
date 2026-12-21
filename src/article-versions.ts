@@ -1,3 +1,4 @@
+import { HlmRadioGroupImports } from '@spartan-ng/helm/radio-group';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -62,6 +63,7 @@ function nextLabels(current: string | null) {
 @Component({
   selector: 'nabs-article-versions',
   imports: [
+    HlmRadioGroupImports,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -439,34 +441,33 @@ function nextLabels(current: string | null) {
             <legend class="font-medium">
               {{ t()('articleVersionQuestion') }}
             </legend>
-            <label class="flex items-start gap-2">
-              <input
-                type="radio"
-                name="replaces"
-                value="yes"
-                [formControl]="answer"
-              />
-              <span>
-                {{ t()('articleVersionYes') }}
-                <span class="block muted">{{
-                  t()('articleVersionYesResult').replace('{label}', next().yes)
-                }}</span>
-              </span>
-            </label>
-            <label class="flex items-start gap-2">
-              <input
-                type="radio"
-                name="replaces"
-                value="no"
-                [formControl]="answer"
-              />
-              <span>
-                {{ t()('articleVersionNo') }}
-                <span class="block muted">{{
-                  t()('articleVersionNoResult').replace('{label}', next().no)
-                }}</span>
-              </span>
-            </label>
+            <hlm-radio-group class="grid gap-2" [formControl]="answer">
+              <label class="flex items-start gap-2">
+                <hlm-radio value="yes" class="mt-0.5">
+                  <hlm-radio-indicator indicator />
+                </hlm-radio>
+                <span>
+                  {{ t()('articleVersionYes') }}
+                  <span class="block muted">{{
+                    t()('articleVersionYesResult').replace(
+                      '{label}',
+                      next().yes
+                    )
+                  }}</span>
+                </span>
+              </label>
+              <label class="flex items-start gap-2">
+                <hlm-radio value="no" class="mt-0.5">
+                  <hlm-radio-indicator indicator />
+                </hlm-radio>
+                <span>
+                  {{ t()('articleVersionNo') }}
+                  <span class="block muted">{{
+                    t()('articleVersionNoResult').replace('{label}', next().no)
+                  }}</span>
+                </span>
+              </label>
+            </hlm-radio-group>
           </fieldset>
           <div class="flex flex-wrap gap-2">
             <button hlmBtn type="submit" [disabled]="busy() || !answer.value">

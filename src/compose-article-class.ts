@@ -1,3 +1,4 @@
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -66,6 +67,7 @@ const translationFields = () =>
 
 @Component({
   imports: [
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     ReactiveFormsModule,

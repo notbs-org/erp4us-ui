@@ -1,3 +1,4 @@
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { blank, onlyMissing, RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
@@ -108,6 +109,7 @@ function sameProfile(
 
 @Component({
   imports: [
+    HlmCheckbox,
     RecordTags,
     RequiredFields,
     ActionIcon,
@@ -447,7 +449,7 @@ function sameProfile(
                 }
                 @if (kind === 'billing') {
                   <label class="check">
-                    <input type="checkbox" formControlName="same" />
+                    <hlm-checkbox formControlName="same" />
                     {{ t()('partnerDeliverySame') }}
                   </label>
                 }

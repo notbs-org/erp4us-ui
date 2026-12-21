@@ -595,44 +595,44 @@
               } @else {
                 <label
                   >{{ t()('warehouseAction') }}
-                  <select formControlName="mode">
+                  <hlm-native-select formControlName="mode">
                     @for (mode of choices; track mode) {
                       @if (can(moveActions[mode].permission)) {
-                        <option [value]="mode">
+                        <option hlmNativeSelectOption [value]="mode">
                           {{ t()(moveActions[mode].label) }}
                         </option>
                       }
                     }
-                  </select>
+                  </hlm-native-select>
                 </label>
                 @if (moveMode() !== 'put_away') {
                   <label
                     >{{ t()('warehouseSource') }}
-                    <select formControlName="source" required>
-                      <option value="">
+                    <hlm-native-select formControlName="source" required>
+                      <option hlmNativeSelectOption value="">
                         {{ t()('warehouseChooseLocation') }}
                       </option>
                       @for (location of activeLocations(); track location.id) {
-                        <option [value]="location.id">
+                        <option hlmNativeSelectOption [value]="location.id">
                           {{ locationPath(location) }} · {{ location.name }}
                         </option>
                       }
-                    </select>
+                    </hlm-native-select>
                   </label>
                 }
                 @if (moveMode() !== 'return_to_pool') {
                   <label
                     >{{ t()('warehouseDestination') }}
-                    <select formControlName="destination" required>
-                      <option value="">
+                    <hlm-native-select formControlName="destination" required>
+                      <option hlmNativeSelectOption value="">
                         {{ t()('warehouseChooseLocation') }}
                       </option>
                       @for (location of activeLocations(); track location.id) {
-                        <option [value]="location.id">
+                        <option hlmNativeSelectOption [value]="location.id">
                           {{ locationPath(location) }} · {{ location.name }}
                         </option>
                       }
-                    </select>
+                    </hlm-native-select>
                   </label>
                 }
                 <label
@@ -740,28 +740,40 @@
                       }
                     }
                   </dl>
-                  <details>
-                    <summary>{{ t()('warehouseJournalDetails') }}</summary>
-                    <dl>
-                      <dt>{{ t()('warehouseActor') }}</dt>
-                      <dd>
-                        <code>{{ row.actor }}</code>
-                      </dd>
-                      @for (reference of referenceLabels; track reference.key) {
-                        @if (
-                          reference.key !== 'business_reference' &&
-                          reference.key !== 'reason'
+                  <div hlmCollapsible>
+                    <button
+                      hlmCollapsibleTrigger
+                      type="button"
+                      class="fold-trigger"
+                    >
+                      <svg lucideChevronRight aria-hidden="true"></svg
+                      >{{ t()('warehouseJournalDetails') }}
+                    </button>
+                    <hlm-collapsible-content>
+                      <dl>
+                        <dt>{{ t()('warehouseActor') }}</dt>
+                        <dd>
+                          <code>{{ row.actor }}</code>
+                        </dd>
+                        @for (
+                          reference of referenceLabels;
+                          track reference.key
                         ) {
-                          @if (row.references[reference.key]; as value) {
-                            <dt>{{ t()(reference.label) }}</dt>
-                            <dd>
-                              <code>{{ value }}</code>
-                            </dd>
+                          @if (
+                            reference.key !== 'business_reference' &&
+                            reference.key !== 'reason'
+                          ) {
+                            @if (row.references[reference.key]; as value) {
+                              <dt>{{ t()(reference.label) }}</dt>
+                              <dd>
+                                <code>{{ value }}</code>
+                              </dd>
+                            }
                           }
                         }
-                      }
-                    </dl>
-                  </details>
+                      </dl>
+                    </hlm-collapsible-content>
+                  </div>
                   @if (
                     row.kind === 'location-transfer' &&
                     row.warehouse_delta === '0' &&
@@ -830,23 +842,28 @@
         />
       </section>
     }
-    <details>
-      <summary>{{ t()('warehouseRecordDetails') }}</summary>
-      <dl class="entity-details">
-        <dt>{{ t()('warehouseId') }}</dt>
-        <dd>
-          <code>{{ warehouseId() }}</code>
-        </dd>
-        @if (warehouse(); as row) {
-          <dt>{{ t()('warehouseLayoutRevision') }}</dt>
-          <dd>{{ row.revision }}</dd>
-          @if (row.linked_existing) {
-            <dt>{{ t()('warehouseAdopted') }}</dt>
-            <dd>{{ row.code }}</dd>
+    <div hlmCollapsible>
+      <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+        <svg lucideChevronRight aria-hidden="true"></svg
+        >{{ t()('warehouseRecordDetails') }}
+      </button>
+      <hlm-collapsible-content>
+        <dl class="entity-details">
+          <dt>{{ t()('warehouseId') }}</dt>
+          <dd>
+            <code>{{ warehouseId() }}</code>
+          </dd>
+          @if (warehouse(); as row) {
+            <dt>{{ t()('warehouseLayoutRevision') }}</dt>
+            <dd>{{ row.revision }}</dd>
+            @if (row.linked_existing) {
+              <dt>{{ t()('warehouseAdopted') }}</dt>
+              <dd>{{ row.code }}</dd>
+            }
           }
-        }
-      </dl>
-    </details>
+        </dl>
+      </hlm-collapsible-content>
+    </div>
   }
 }
 
@@ -906,13 +923,18 @@
           }}<input hlmInput formControlName="name" maxlength="240" required
         /></label>
         @if (edit.kind === 'create') {
-          <details class="record-provenance">
-            <summary>{{ t()('warehouseAdoptExisting') }}</summary>
-            <label
-              >{{ t()('warehouseAdoptId')
-              }}<input hlmInput formControlName="adopt" maxlength="36"
-            /></label>
-          </details>
+          <div hlmCollapsible class="record-provenance">
+            <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+              <svg lucideChevronRight aria-hidden="true"></svg
+              >{{ t()('warehouseAdoptExisting') }}
+            </button>
+            <hlm-collapsible-content>
+              <label
+                >{{ t()('warehouseAdoptId')
+                }}<input hlmInput formControlName="adopt" maxlength="36"
+              /></label>
+            </hlm-collapsible-content>
+          </div>
         }
         @if (edit.kind === 'location') {
           <label
@@ -927,21 +949,23 @@
           </label>
           <label
             >{{ t()('warehouseParent') }}
-            <select formControlName="parent">
-              <option value="">{{ t()('warehouseRoot') }}</option>
+            <hlm-native-select formControlName="parent">
+              <option hlmNativeSelectOption value="">
+                {{ t()('warehouseRoot') }}
+              </option>
               @for (location of locations(); track location.id) {
                 @if (location.id !== edit.row?.id) {
-                  <option [value]="location.id">
+                  <option hlmNativeSelectOption [value]="location.id">
                     {{ locationPath(location) }} · {{ location.name }}
                   </option>
                 }
               }
-            </select>
+            </hlm-native-select>
           </label>
         }
         @if (edit.kind !== 'create' && edit.row) {
           <label class="warehouse-checkbox"
-            ><input type="checkbox" formControlName="active" />
+            ><hlm-checkbox formControlName="active" />
             {{ t()('warehouseActive') }}</label
           >
         }

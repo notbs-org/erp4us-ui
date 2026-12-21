@@ -1,14 +1,20 @@
 import {
+  afterRenderEffect,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   Injectable,
+  linkedSignal,
   signal,
+  untracked,
+  viewChild,
   type Signal,
   type TemplateRef,
 } from '@angular/core';
-import { type Params } from '@angular/router';
+import { RouterLink, type Params } from '@angular/router';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { HlmBreadcrumbImports } from '@spartan-ng/helm/breadcrumb';
 import { DocumentTitle } from './document-title';
 import type { Message } from './messages';
@@ -65,16 +71,50 @@ export class PageCrumbs {
  */
 @Component({
   selector: 'nabs-breadcrumb-bar',
-  imports: [HlmBreadcrumbImports],
+  imports: [HlmBreadcrumbImports, HlmDropdownMenuImports, RouterLink],
   host: { class: 'block min-w-0', '[hidden]': '!here()' },
   template: `
-    <nav hlmBreadcrumb [aria-label]="t()('breadcrumbs')">
+    <nav
+      #bar
+      hlmBreadcrumb
+      class="overflow-hidden"
+      [aria-label]="t()('breadcrumbs')"
+    >
       <ol hlmBreadcrumbList class="flex-nowrap whitespace-nowrap">
-        @for (item of trail(); track $index) {
-          <li hlmBreadcrumbItem class="min-w-0 shrink">
+        @if (hidden().length) {
+          <li hlmBreadcrumbItem class="shrink-0">
+            <button
+              type="button"
+              class="hover:text-foreground flex items-center rounded-sm"
+              [attr.aria-label]="t()('breadcrumbEarlier')"
+              [title]="t()('breadcrumbEarlier')"
+              [hlmDropdownMenuTrigger]="earlier"
+              align="start"
+            >
+              <hlm-breadcrumb-ellipsis
+                [srOnlyText]="t()('breadcrumbEarlier')"
+              />
+            </button>
+            <ng-template #earlier>
+              <div hlmDropdownMenu class="max-w-[min(20rem,calc(100vw-1rem))]">
+                @for (item of hidden(); track $index) {
+                  <a
+                    hlmDropdownMenuItem
+                    [routerLink]="item.route"
+                    [queryParams]="item.queryParams"
+                    [fragment]="item.fragment"
+                    ><bdi class="truncate">{{ text(item) }}</bdi></a
+                  >
+                }
+              </div>
+            </ng-template>
+          </li>
+          <li hlmBreadcrumbSeparator></li>
+        }
+        @for (item of shown(); track $index) {
+          <li hlmBreadcrumbItem class="shrink-0">
             <a
               hlmBreadcrumbLink
-              class="truncate"
               [link]="item.route"
               [queryParams]="item.queryParams"
               [fragment]="item.fragment"
@@ -83,10 +123,20 @@ export class PageCrumbs {
           </li>
           <li hlmBreadcrumbSeparator></li>
         }
-        <li hlmBreadcrumbItem class="min-w-0 shrink-[0.2]">
-          <span hlmBreadcrumbPage class="truncate font-semibold">{{
-            here()
-          }}</span>
+        <!-- The record's number stays whole; only when nothing else is left
+             may the label shorten. -->
+        <li
+          hlmBreadcrumbItem
+          [class.shrink-0]="shown().length || !hidden().length"
+          [class.min-w-0]="!shown().length && !!hidden().length"
+        >
+          <!-- Shortened at the start, so the number at the end stays. -->
+          <span
+            hlmBreadcrumbPage
+            class="truncate font-semibold"
+            [attr.dir]="shown().length || !hidden().length ? null : 'rtl'"
+            ><bdi dir="ltr">{{ here() }}</bdi></span
+          >
         </li>
       </ol>
     </nav>
@@ -124,4 +174,45 @@ export class BreadcrumbBar {
     const own = new Set([this.here(), this.page()?.title()]);
     return this.path().filter((crumb) => !own.has(this.text(crumb)));
   });
+
+  // When the path does not fit, the earliest levels move into "…", one at a
+  // time, until it does; a wider bar or another page starts over.
+  private readonly bar = viewChild<ElementRef<HTMLElement>>('bar');
+  private readonly width = signal(0);
+  private readonly collapsed = linkedSignal({
+    source: () => ({ width: this.width(), trail: this.trail() }),
+    computation: () => 0,
+  });
+  protected readonly hidden = computed(() =>
+    this.trail().slice(0, this.collapsed()),
+  );
+  protected readonly shown = computed(() =>
+    this.trail().slice(this.collapsed()),
+  );
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const observer = new ResizeObserver(([entry]) =>
+      this.width.set(Math.round(entry.contentRect.width)),
+    );
+    observer.observe(host);
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+    afterRenderEffect({
+      read: () => {
+        this.width();
+        this.trail();
+        this.here();
+        const collapsed = this.collapsed();
+        const bar = this.bar()?.nativeElement;
+        const list = bar?.firstElementChild;
+        if (
+          bar &&
+          list &&
+          list.scrollWidth > bar.clientWidth + 1 &&
+          collapsed < this.trail().length
+        )
+          this.collapsed.update((count) => count + 1);
+      },
+    });
+  }
 }

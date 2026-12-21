@@ -1,3 +1,4 @@
+import { DateField } from './date-field';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
@@ -35,6 +36,7 @@ type DraftChange = Parameters<typeof changeDraft>[2];
 @Component({
   selector: 'nabs-bom-draft-editor',
   imports: [
+    DateField,
     RequiredFields,
     ActionIcon,
     BomArticlePicker,

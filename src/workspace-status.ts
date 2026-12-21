@@ -1,6 +1,15 @@
 import { ActionIcon } from './action-icon';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmPopoverImports } from '@spartan-ng/helm/popover';
 import { Router, RouterLink } from '@angular/router';
 import {
   LucideInfo,
@@ -28,6 +37,8 @@ import { WorkspaceNotifications } from './workspace-notifications';
     LucideRotateCw,
     LucideTriangleAlert,
     WorkspaceNotificationInbox,
+    HlmButton,
+    HlmPopoverImports,
     BuildDetails,
   ],
   template: `
@@ -118,14 +129,20 @@ import { WorkspaceNotifications } from './workspace-notifications';
       </div>
       <span>{{ t()('shellNotifications') }}: {{ countLabel() }}</span>
     </div>
-    <div class="notifications-control">
+    <!-- The panel below is the named dialog, not the overlay around it. -->
+    <hlm-popover
+      class="notifications-control"
+      align="end"
+      sideOffset="6"
+      role=""
+      [state]="inboxOpen() ? 'open' : 'closed'"
+      (stateChanged)="inboxChanged($event)"
+    >
       <button
+        hlmPopoverTrigger
         type="button"
-        aria-haspopup="dialog"
-        aria-controls="workspace-notifications"
         aria-describedby="workspace-notification-count"
         [title]="countLabel()"
-        (click)="openNotifications(drawer)"
         (keydown.escape)="closeDetails(detailsToggle)"
       >
         <nabs-action-icon action="notifications" />
@@ -135,60 +152,35 @@ import { WorkspaceNotifications } from './workspace-notifications';
         }
       </button>
       <span id="workspace-notification-count">{{ countLabel() }}</span>
-    </div>
-    <dialog
-      #drawer
-      id="workspace-notifications"
-      aria-labelledby="workspace-notifications-title"
-      (cancel)="inboxOpen.set(false)"
-    >
-      <div class="panel-heading">
-        <h2 id="workspace-notifications-title">
-          {{ t()('shellNotifications') }}
-        </h2>
-        <button
-          type="button"
-          class="icon-button"
-          autofocus
-          [title]="t()('shellClose')"
-          [attr.aria-label]="t()('shellClose')"
-          (click)="closeNotifications(drawer)"
-        >
-          <nabs-action-icon action="cancel" />
-        </button>
-      </div>
-      @if (inboxOpen()) {
-        <nabs-workspace-notification-inbox
-          (evidenceOpened)="closeNotifications(drawer)"
-        />
-      }
-    </dialog>
-    <div class="toasts" role="status" aria-live="polite">
-      @for (toast of notifications.toasts(); track toast.id) {
-        <div class="toast">
-          <nabs-action-icon action="notifications" />
-          <span>{{ notifications.text(toast) }}</span>
+      <div
+        hlmPopoverContent
+        id="workspace-notifications"
+        class="notifications-popover"
+        role="dialog"
+        aria-labelledby="workspace-notifications-title"
+        *hlmPopoverPortal
+      >
+        <div class="panel-heading">
+          <h2 id="workspace-notifications-title">
+            {{ t()('shellNotifications') }}
+          </h2>
           <button
+            hlmBtn
+            variant="ghost"
+            size="icon-sm"
             type="button"
-            class="icon-button"
-            [title]="t()('inboxShow')"
-            [attr.aria-label]="t()('inboxShow')"
-            (click)="notifications.dismiss(toast.id); openNotifications(drawer)"
-          >
-            <nabs-action-icon action="open" />
-          </button>
-          <button
-            type="button"
-            class="icon-button"
             [title]="t()('shellClose')"
             [attr.aria-label]="t()('shellClose')"
-            (click)="notifications.dismiss(toast.id)"
+            (click)="inboxOpen.set(false)"
           >
             <nabs-action-icon action="cancel" />
           </button>
         </div>
-      }
-    </div>
+        <nabs-workspace-notification-inbox
+          (evidenceOpened)="inboxOpen.set(false)"
+        />
+      </div>
+    </hlm-popover>
   `,
   styles: `
     .status-metadata,
@@ -227,15 +219,10 @@ import { WorkspaceNotifications } from './workspace-notifications';
       color: var(--warning);
     }
 
-    dialog {
-      margin: 6rem auto auto;
-      inline-size: min(44rem, calc(100vw - 2rem));
-      max-block-size: calc(100dvh - 8rem);
-      background: var(--surface);
-      color: var(--ink);
-      border: var(--border-width) solid var(--edge-strong);
-      border-radius: var(--radius-lg);
-      box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.25);
+    .notifications-popover {
+      inline-size: min(44rem, calc(100vw - 1rem));
+      max-block-size: calc(100dvh - 6rem);
+      overflow: auto;
       padding: var(--space-4);
       font-size: 1rem;
     }
@@ -249,41 +236,6 @@ import { WorkspaceNotifications } from './workspace-notifications';
 
     .panel-heading h2 {
       margin: 0;
-    }
-
-    .toasts {
-      position: fixed;
-      inset-block-end: 3.5rem;
-      inset-inline-end: var(--space-4);
-      z-index: 50;
-      display: grid;
-      gap: var(--space-2);
-      inline-size: min(24rem, calc(100vw - 2rem));
-    }
-
-    .toasts:empty {
-      display: none;
-    }
-
-    .toast {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      padding: var(--space-2) var(--space-3);
-      background: var(--surface);
-      color: var(--ink);
-      border: var(--border-width) solid var(--edge-strong);
-      border-radius: var(--radius-md);
-      box-shadow: 0 0.75rem 1.5rem rgb(0 0 0 / 0.2);
-    }
-
-    .toast span {
-      flex: 1;
-      font-size: 0.9375rem;
-    }
-
-    dialog::backdrop {
-      background: color-mix(in srgb, var(--bg) 75%, transparent);
     }
 
     .mobile-status {
@@ -398,6 +350,13 @@ export class WorkspaceStatus {
   });
   readonly detailsOpen = signal(false);
   protected readonly inboxOpen = signal(false);
+  constructor() {
+    // A toast's "Show" opens the bell.
+    effect(() => {
+      if (this.notifications.inboxRequests())
+        untracked(() => this.inboxChanged('open'));
+    });
+  }
   readonly healthLabel = this.health.label;
   readonly relayStale = computed(() => {
     const state = this.health.state();
@@ -413,14 +372,8 @@ export class WorkspaceStatus {
     toggle.focus();
   }
 
-  protected openNotifications(drawer: HTMLDialogElement): void {
-    this.notifications.refreshCount();
-    this.inboxOpen.set(true);
-    drawer.showModal();
-  }
-
-  protected closeNotifications(drawer: HTMLDialogElement): void {
-    this.inboxOpen.set(false);
-    drawer.close();
+  protected inboxChanged(state: 'open' | 'closed'): void {
+    if (state === 'open') this.notifications.refreshCount();
+    this.inboxOpen.set(state === 'open');
   }
 }

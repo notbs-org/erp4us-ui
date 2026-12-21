@@ -61,7 +61,7 @@ test('fixture: article help explains the article no. without submitting or clear
 
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
-  const guide = page.getByRole('complementary', { name: 'Article guide' });
+  const guide = page.getByRole('dialog', { name: 'Article guide' });
   await expect(
     guide.getByRole('heading', { name: 'Article guide' }),
   ).toBeFocused();
@@ -78,7 +78,7 @@ test('fixture: article help explains the article no. without submitting or clear
   ).toHaveAccessibleDescription(/interne Nummer.*BOLT-08.*1–32/);
   const germanHelp = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await germanHelp.press('Enter');
-  const germanGuide = page.getByRole('complementary', { name: 'Artikelhilfe' });
+  const germanGuide = page.getByRole('dialog', { name: 'Artikelhilfe' });
   await expect(germanGuide).toContainText('keine Bestände gebucht');
   await expect(germanGuide).toContainText('2 CASE genau 24 EA');
   expect(

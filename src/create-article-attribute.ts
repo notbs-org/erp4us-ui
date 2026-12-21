@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { missingField, RequiredFields } from './required-fields';
 import {
@@ -57,6 +58,7 @@ const translationFields = () =>
 
 @Component({
   imports: [
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     ReactiveFormsModule,

@@ -50,8 +50,8 @@
   min-inline-size: 0;
 }
 
-.warehouse-fields input:not([type='checkbox']),
-.warehouse-fields select {
+.warehouse-fields input,
+.warehouse-fields hlm-native-select {
   display: block;
   inline-size: 100%;
   min-inline-size: 0;

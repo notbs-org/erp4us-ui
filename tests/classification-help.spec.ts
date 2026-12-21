@@ -35,7 +35,7 @@ test('classification pages provide keyboard-accessible help without business req
       const title = path.startsWith(catalog)
         ? 'Article classification guide'
         : 'Article guide';
-      const guide = page.getByRole('complementary', { name: title });
+      const guide = page.getByRole('dialog', { name: title });
       await expect(guide.getByRole('heading', { name: title })).toBeFocused();
       await expect(guide).toContainText(
         'Zero and No (false) are actual values',
@@ -63,7 +63,7 @@ test.describe('German classification help on mobile', () => {
     await page.goto(`${catalog}/attributes/new`);
     const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
     await help.press('Enter');
-    const guide = page.getByRole('complementary', {
+    const guide = page.getByRole('dialog', {
       name: 'Hilfe zur Artikelklassifikation',
     });
     await expect(guide.getByRole('heading', { name: 'Glossar' })).toBeVisible();

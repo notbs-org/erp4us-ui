@@ -87,31 +87,40 @@
                       </dl>
                     }
                     @if (profile.profileId) {
-                      <details>
-                        <summary>{{ t()('adminTechnicalDetails') }}</summary>
-                        <dl class="entity-details">
-                          <dt>{{ t()('aiModelsProfile') }}</dt>
-                          <dd>
-                            <bdi>{{ profile.profileId }}</bdi>
-                          </dd>
-                          @if (profile.capability; as capability) {
-                            <dt>{{ t()('aiModelsCapability') }}</dt>
-                            <dd>{{ t()(capabilityLabels[capability]) }}</dd>
-                          }
-                          @if (profile.provider; as provider) {
-                            <dt>{{ t()('aiModelsProviderModel') }}</dt>
+                      <div hlmCollapsible>
+                        <button
+                          hlmCollapsibleTrigger
+                          type="button"
+                          class="fold-trigger"
+                        >
+                          <svg lucideChevronRight aria-hidden="true"></svg
+                          >{{ t()('adminTechnicalDetails') }}
+                        </button>
+                        <hlm-collapsible-content>
+                          <dl class="entity-details">
+                            <dt>{{ t()('aiModelsProfile') }}</dt>
                             <dd>
-                              <bdi>{{ provider.model }}</bdi>
+                              <bdi>{{ profile.profileId }}</bdi>
                             </dd>
-                            <dt>{{ t()('aiModelsInputLimit') }}</dt>
-                            <dd>{{ provider.maxInputTokens }}</dd>
-                            @if (provider.usesOperatorSecretFile) {
-                              <dt>{{ t()('aiModelsSecretReference') }}</dt>
-                              <dd>{{ t()('aiModelsOperatorFile') }}</dd>
+                            @if (profile.capability; as capability) {
+                              <dt>{{ t()('aiModelsCapability') }}</dt>
+                              <dd>{{ t()(capabilityLabels[capability]) }}</dd>
                             }
-                          }
-                        </dl>
-                      </details>
+                            @if (profile.provider; as provider) {
+                              <dt>{{ t()('aiModelsProviderModel') }}</dt>
+                              <dd>
+                                <bdi>{{ provider.model }}</bdi>
+                              </dd>
+                              <dt>{{ t()('aiModelsInputLimit') }}</dt>
+                              <dd>{{ provider.maxInputTokens }}</dd>
+                              @if (provider.usesOperatorSecretFile) {
+                                <dt>{{ t()('aiModelsSecretReference') }}</dt>
+                                <dd>{{ t()('aiModelsOperatorFile') }}</dd>
+                              }
+                            }
+                          </dl>
+                        </hlm-collapsible-content>
+                      </div>
                     }
                   </article>
                 }
@@ -183,13 +192,22 @@
               }
             </dl>
             @if (observed.vectorSize !== null) {
-              <details>
-                <summary>{{ t()('adminTechnicalDetails') }}</summary>
-                <dl class="entity-details">
-                  <dt>{{ t()('aiStatusVectorSize') }}</dt>
-                  <dd>{{ observed.vectorSize }}</dd>
-                </dl>
-              </details>
+              <div hlmCollapsible>
+                <button
+                  hlmCollapsibleTrigger
+                  type="button"
+                  class="fold-trigger"
+                >
+                  <svg lucideChevronRight aria-hidden="true"></svg
+                  >{{ t()('adminTechnicalDetails') }}
+                </button>
+                <hlm-collapsible-content>
+                  <dl class="entity-details">
+                    <dt>{{ t()('aiStatusVectorSize') }}</dt>
+                    <dd>{{ observed.vectorSize }}</dd>
+                  </dl>
+                </hlm-collapsible-content>
+              </div>
             }
           }
         </section>

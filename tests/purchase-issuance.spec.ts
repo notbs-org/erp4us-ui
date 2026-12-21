@@ -1105,7 +1105,7 @@ test('fixture: the German Workspace saved-offer question guides the buyer from o
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await help.press('Enter');
   await expect(
-    page.getByRole('complementary', {
+    page.getByRole('dialog', {
       name: 'Hilfe zum geplanten Einkauf und Wareneingang',
     }),
   ).toContainText(/hole alle erforderlichen Freigaben erneut ein/);
@@ -1473,9 +1473,10 @@ test('fixture: an explicit exact-line selection gates approval and issuance usin
   ).toBeVisible();
   await expect(confirmQuote(page)).toHaveCount(0);
 
-  await panel.locator('summary').click();
+  await panel.locator("[data-slot='collapsible-trigger']").click();
   await panel.getByLabel('Historical terms revision').fill('5');
   await panel
+    .locator("[data-slot='collapsible-content']")
     .getByRole('button', { name: 'Read frozen quote history' })
     .click();
   await expect(

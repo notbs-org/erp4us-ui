@@ -1,3 +1,4 @@
+import { DateField } from './date-field';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
@@ -112,6 +113,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
 @Component({
   selector: 'nabs-quotation-offer-form',
   imports: [
+    DateField,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -358,11 +360,8 @@ const lineForm = (line?: QuotationLine): LineForm =>
         <label hlmLabel [for]="headingId() + '-delivery-date'">{{
           t()('quotationConvertDeliveryDate')
         }}</label>
-        <input
-          hlmInput
-          class="w-auto"
-          type="date"
-          [id]="headingId() + '-delivery-date'"
+        <nabs-date-field
+          [inputId]="headingId() + '-delivery-date'"
           formControlName="deliveryDate"
           [min]="today"
         />

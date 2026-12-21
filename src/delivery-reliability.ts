@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -33,7 +35,13 @@ const notices: Record<Exclude<ReadState['kind'], 'verified'>, Message> = {
 
 @Component({
   selector: 'nabs-delivery-reliability',
-  imports: [ActionIcon, HlmButtonImports, Feedback],
+  imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    ActionIcon,
+    HlmButtonImports,
+    Feedback,
+  ],
   templateUrl: './delivery-reliability.html',
   styleUrl: './procurement-review.css',
   styles: `

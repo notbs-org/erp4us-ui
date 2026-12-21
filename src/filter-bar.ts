@@ -1,3 +1,5 @@
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -10,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { Message } from './messages';
-import { LucideListFilter, LucideX } from '@lucide/angular';
+import { LucideListFilter, LucideX, LucideChevronRight } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { Preferences } from './preferences';
@@ -35,6 +37,9 @@ export interface ListFacet {
   selector: 'nabs-filter-bar',
   styleUrl: './filter-bar-compact.css',
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     HlmButton,
@@ -52,57 +57,75 @@ export interface ListFacet {
       <svg lucideListFilter aria-hidden="true"></svg>
       @for (facet of facets(); track facet.key) {
         @if (facet.range; as range) {
-          <details #bounds class="bounds" (toggle)="invalid.set(null)">
-            <summary #trigger>{{ facet.label }}</summary>
-            <form
-              (submit)="
-                $event.preventDefault();
-                applyRange(facet, minimum.value, maximum.value, bounds, trigger)
-              "
+          <div
+            hlmCollapsible
+            class="bounds"
+            [expanded]="openRange() === facet.key"
+            (expandedChange)="
+              openRange.set($event ? facet.key : null); invalid.set(null)
+            "
+          >
+            <button
+              hlmCollapsibleTrigger
+              type="button"
+              class="fold-trigger"
+              #trigger
             >
-              <label
-                >{{ t()('classifiedMinimum')
-                }}<input
-                  #minimum
-                  hlmInput
-                  inputmode="decimal"
-                  [value]="range.min"
-                  maxlength="24"
-                  (input)="invalid.set(null)"
-              /></label>
-              <label
-                >{{ t()('classifiedMaximum')
-                }}<input
-                  #maximum
-                  hlmInput
-                  inputmode="decimal"
-                  [value]="range.max"
-                  maxlength="24"
-                  (input)="invalid.set(null)"
-              /></label>
-              <button hlmBtn type="submit" [disabled]="disabled()">
-                <nabs-action-icon action="filter" />{{ t()('applyFilters') }}
-              </button>
-              @if (invalid() === facet.key) {
-                <span role="alert">{{ t()('classifiedInvalidInterval') }}</span>
-              }
-            </form>
-          </details>
+              <svg lucideChevronRight aria-hidden="true"></svg>{{ facet.label }}
+            </button>
+            <hlm-collapsible-content>
+              <form
+                (submit)="
+                  $event.preventDefault();
+                  applyRange(facet, minimum.value, maximum.value, trigger)
+                "
+              >
+                <label
+                  >{{ t()('classifiedMinimum')
+                  }}<input
+                    #minimum
+                    hlmInput
+                    inputmode="decimal"
+                    [value]="range.min"
+                    maxlength="24"
+                    (input)="invalid.set(null)"
+                /></label>
+                <label
+                  >{{ t()('classifiedMaximum')
+                  }}<input
+                    #maximum
+                    hlmInput
+                    inputmode="decimal"
+                    [value]="range.max"
+                    maxlength="24"
+                    (input)="invalid.set(null)"
+                /></label>
+                <button hlmBtn type="submit" [disabled]="disabled()">
+                  <nabs-action-icon action="filter" />{{ t()('applyFilters') }}
+                </button>
+                @if (invalid() === facet.key) {
+                  <span role="alert">{{
+                    t()('classifiedInvalidInterval')
+                  }}</span>
+                }
+              </form>
+            </hlm-collapsible-content>
+          </div>
         } @else {
-          <select
+          <hlm-native-select
             #choice
             [disabled]="disabled()"
-            [attr.aria-label]="facet.label"
-            (change)="choose(facet.key, choice)"
+            [aria-label]="facet.label"
+            (change)="choose(facet.key, $any($event.target))"
           >
-            <option value="">{{ facet.label }}</option>
+            <option hlmNativeSelectOption value="">{{ facet.label }}</option>
             @for (item of facet.options; track item.value) {
-              <option [value]="item.value">
+              <option hlmNativeSelectOption [value]="item.value">
                 {{ item.label
                 }}{{ item.count == null ? '' : ' (' + item.count + ')' }}
               </option>
             }
-          </select>
+          </hlm-native-select>
         }
       }
     }
@@ -110,10 +133,15 @@ export interface ListFacet {
       <div class="filter-bar">
         <ng-content select="[primary-filters]" />
         @if (additional()) {
-          <details>
-            <summary>{{ t()('additionalFilters') }}</summary>
-            <ng-content select="[additional-filters]" />
-          </details>
+          <div hlmCollapsible>
+            <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+              <svg lucideChevronRight aria-hidden="true"></svg
+              >{{ t()('additionalFilters') }}
+            </button>
+            <hlm-collapsible-content>
+              <ng-content select="[additional-filters]" />
+            </hlm-collapsible-content>
+          </div>
         }
         <ng-content select="[list-options]" />
         <div class="actions">
@@ -217,14 +245,14 @@ export interface ListFacet {
       font-size: 0.85rem;
     }
 
-    details {
+    [data-slot='collapsible'] {
       position: relative;
     }
 
-    details[open] {
+    [data-slot='collapsible'][data-state='open'] {
       flex-basis: 100%;
     }
-    .bounds summary {
+    .bounds [data-slot='collapsible-trigger'] {
       padding: var(--space-1) var(--space-2);
       border: var(--border-width) solid var(--edge);
       border-radius: var(--radius);
@@ -271,11 +299,11 @@ export class FilterBar {
   readonly chosen = output<{ key: string; value: string }>();
   readonly ranged = output<{ key: string; min: string; max: string }>();
   protected readonly invalid = signal<string | null>(null);
+  protected readonly openRange = signal<string | null>(null);
   protected applyRange(
     facet: ListFacet,
     min: string,
     max: string,
-    bounds: HTMLDetailsElement,
     trigger: HTMLElement,
   ) {
     // One bound is enough; the other side stays open.
@@ -283,17 +311,17 @@ export class FilterBar {
       this.invalid.set(facet.key);
       return;
     }
-    bounds.open = false;
+    this.openRange.set(null);
     trigger.focus();
     this.ranged.emit({ key: facet.key, min, max });
   }
   readonly cleared = output<void>();
   readonly removed = output<string>();
   private readonly reset = viewChild<ElementRef<HTMLButtonElement>>('reset');
-  private readonly choice = viewChild<ElementRef<HTMLSelectElement>>('choice');
+  private readonly choice = viewChild('choice', { read: ElementRef });
 
   protected clearChips() {
-    this.choice()?.nativeElement.focus();
+    this.choice()?.nativeElement.querySelector('select')?.focus();
     this.cleared.emit();
   }
 
@@ -304,7 +332,7 @@ export class FilterBar {
 
   protected remove(key: string) {
     if (this.active().length === 1 && this.choice())
-      this.choice()?.nativeElement.focus();
+      this.choice()?.nativeElement.querySelector('select')?.focus();
     else this.reset()?.nativeElement.focus();
     this.removed.emit(key);
   }

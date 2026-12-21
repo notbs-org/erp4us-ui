@@ -1,3 +1,6 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -87,6 +90,9 @@ type Snapshot = {
 
 @Component({
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmNativeSelectImports,
     ActionIcon,
     DatePipe,
     Feedback,

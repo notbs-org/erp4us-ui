@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -50,7 +52,14 @@ const notices: Record<Exclude<ReadState['kind'], 'observed'>, Message> = {
 };
 @Component({
   selector: 'nabs-purchase-supply',
-  imports: [ActionIcon, HlmButtonImports, Feedback, RouterLink],
+  imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    ActionIcon,
+    HlmButtonImports,
+    Feedback,
+    RouterLink,
+  ],
   templateUrl: './purchase-supply.html',
   styles: `
     .issued-lines {
@@ -69,7 +78,7 @@ const notices: Record<Exclude<ReadState['kind'], 'observed'>, Message> = {
       flex-wrap: wrap;
       gap: var(--space-2);
     }
-    summary {
+    [data-slot='collapsible-trigger'] {
       cursor: pointer;
       padding-block: var(--space-2);
       font-weight: 600;

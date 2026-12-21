@@ -1,3 +1,4 @@
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { onlyMissing, RequiredFields } from './required-fields';
 import {
@@ -152,6 +153,7 @@ function userName(user: AccessUser) {
 @Component({
   selector: 'nabs-administration-users',
   imports: [
+    HlmCheckbox,
     RequiredFields,
     AbsenceDialog,
     ActionIcon,
@@ -302,10 +304,9 @@ function userName(user: AccessUser) {
                     <div class="choices">
                       @for (role of roles(); track role.id) {
                         <label>
-                          <input
-                            type="checkbox"
+                          <hlm-checkbox
                             [checked]="picked().has(role.id)"
-                            (change)="pick(role.id)"
+                            (checkedChange)="pick(role.id, $event)"
                           />
                           {{ role.name }}
                         </label>
@@ -468,10 +469,9 @@ function userName(user: AccessUser) {
             <div class="choices">
               @for (role of roles(); track role.id) {
                 <label>
-                  <input
-                    type="checkbox"
+                  <hlm-checkbox
                     [checked]="newRoles().has(role.id)"
-                    (change)="pickNew(role.id)"
+                    (checkedChange)="pickNew(role.id, $event)"
                   />
                   {{ role.name }}
                 </label>
@@ -776,18 +776,20 @@ export class AdministrationUsers {
     this.picked.set(new Set(user.roles));
   }
 
-  pick(id: string) {
+  pick(id: string, on: boolean) {
     this.picked.update((current) => {
       const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
+      if (on) next.add(id);
+      else next.delete(id);
       return next;
     });
   }
 
-  pickNew(id: string) {
+  pickNew(id: string, on: boolean) {
     this.newRoles.update((current) => {
       const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
+      if (on) next.add(id);
+      else next.delete(id);
       return next;
     });
   }
@@ -923,6 +925,7 @@ export class AdministrationUsers {
 @Component({
   selector: 'nabs-administration-roles',
   imports: [
+    HlmCheckbox,
     RequiredFields,
     HlmNativeSelectImports,
     HlmTableImports,
@@ -1052,14 +1055,13 @@ export class AdministrationUsers {
                     @for (role of roles(); track role.id) {
                       <td hlmTd class="cell">
                         <label>
-                          <input
-                            type="checkbox"
+                          <hlm-checkbox
                             [checked]="has(role.id, permission.id)"
                             [disabled]="saving()"
-                            [attr.aria-label]="
-                              permission.label + ' – ' + role.name
+                            [aria-label]="permission.label + ' – ' + role.name"
+                            (checkedChange)="
+                              flip(role.id, permission.id, $event)
                             "
-                            (change)="flip(role.id, permission.id)"
                           />
                           @if (isNew(role, permission.id)) {
                             <span class="new-mark">{{ t()('accessNew') }}</span>
@@ -1498,12 +1500,13 @@ export class AdministrationRoles {
     return role.modified ? 'accessRoleChanged' : 'accessRolePredefined';
   }
 
-  flip(roleId: string, permission: string) {
+  flip(roleId: string, permission: string, on: boolean) {
     this.notice.set(null);
     const current = this.permissions(roleId);
-    const next = current.includes(permission)
-      ? current.filter((id) => id !== permission)
-      : [...current, permission];
+    if (current.includes(permission) === on) return;
+    const next = on
+      ? [...current, permission]
+      : current.filter((id) => id !== permission);
     this.draft.update((draft) => new Map(draft).set(roleId, next));
   }
 

@@ -1,3 +1,6 @@
+import { DateField } from './date-field';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -100,6 +103,9 @@ const maxReason = 500;
 @Component({
   selector: 'nabs-sales-order-actions',
   imports: [
+    DateField,
+    HlmNativeSelectImports,
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     HlmTextareaImports,
@@ -120,12 +126,7 @@ const maxReason = 500;
         <p id="sales-order-change-help">{{ t()('salesOrderChangeHelp') }}</p>
         <label>
           {{ t()('salesDeliveryDate') }}
-          <input
-            hlmInput
-            type="date"
-            [formControl]="deliveryDate"
-            [min]="today()"
-          />
+          <nabs-date-field [formControl]="deliveryDate" [min]="today()" />
         </label>
         <fieldset>
           <legend>{{ t()('salesOrderLines') }}</legend>
@@ -153,10 +154,7 @@ const maxReason = 500;
               </label>
               @if (order().lines.length > 1) {
                 <label class="remove">
-                  <input
-                    type="checkbox"
-                    [formControl]="removed.controls[line.id]"
-                  />
+                  <hlm-checkbox [formControl]="removed.controls[line.id]" />
                   {{ t()('salesOrderRemoveLine') }}
                 </label>
               }
@@ -169,20 +167,28 @@ const maxReason = 500;
               <label [for]="id + '-product'">{{
                 t()('planningProduct')
               }}</label>
-              <select [id]="id + '-product'" formControlName="product">
-                <option value="">{{ t()('quotationChooseProduct') }}</option>
+              <hlm-native-select
+                [selectId]="id + '-product'"
+                formControlName="product"
+              >
+                <option hlmNativeSelectOption value="">
+                  {{ t()('quotationChooseProduct') }}
+                </option>
                 @for (
                   item of products();
                   track item.sku + '@' + item.revision
                 ) {
-                  <option [value]="item.sku + '@' + item.revision">
+                  <option
+                    hlmNativeSelectOption
+                    [value]="item.sku + '@' + item.revision"
+                  >
                     {{ item.sku }} · {{ item.name }} ({{ item.revision }})
                     @if (item.price_eur) {
                       · EUR {{ item.price_eur }}
                     }
                   </option>
                 }
-              </select>
+              </hlm-native-select>
               <label [for]="id + '-pieces'">{{ t()('planningPieces') }}</label>
               <input
                 hlmInput

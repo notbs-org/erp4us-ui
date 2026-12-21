@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { onlyMissing, RequiredFields } from './required-fields';
 import { RecordList, RecordCell } from './record-list';
@@ -63,7 +64,10 @@ const revisionPattern = /^[A-Za-z0-9._-]{1,32}$/;
 
 const newLine = () =>
   new FormGroup({
-    product: new FormControl<number | null>(null, Validators.required),
+    product: new FormControl('', {
+      nonNullable: true,
+      validators: Validators.required,
+    }),
     pieces: new FormControl('1', {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(partialPieces)],
@@ -73,6 +77,7 @@ const newLine = () =>
 @Component({
   selector: 'nabs-partial-order-draft',
   imports: [
+    HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
     RecordList,
@@ -118,22 +123,22 @@ const newLine = () =>
               <label [for]="'partial-line-product-' + i">{{
                 t()('planningProduct')
               }}</label>
-              <select
-                [id]="'partial-line-product-' + i"
+              <hlm-native-select
+                [selectId]="'partial-line-product-' + i"
                 formControlName="product"
                 required
               >
-                <option [ngValue]="null" disabled>
+                <option hlmNativeSelectOption value="" disabled>
                   {{ t()('partialOrderChooseProduct') }}
                 </option>
                 @for (product of products(); track $index; let p = $index) {
-                  <option [ngValue]="p">
+                  <option hlmNativeSelectOption [value]="'' + p">
                     {{ product.sku }} · {{ product.name }} ({{
                       product.revision
                     }})
                   </option>
                 }
-              </select>
+              </hlm-native-select>
               <label [for]="'partial-line-pieces-' + i">{{
                 t()('partialOrderPieces')
               }}</label>
@@ -353,7 +358,7 @@ export class PartialOrderDraft {
     const products = this.products();
     const lines: PartialLineInput[] = [];
     for (const { product, pieces } of this.lines.getRawValue()) {
-      const chosen = product === null ? undefined : products[product];
+      const chosen = product === '' ? undefined : products[Number(product)];
       if (!chosen || !partialPieces.test(pieces)) {
         this.form.markAllAsTouched();
         // Empty required fields are marked and counted by the form.

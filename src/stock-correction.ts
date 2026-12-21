@@ -130,7 +130,7 @@ const text = () => new FormControl('', { nonNullable: true });
                   required
                   class="uppercase"
                   [attr.aria-invalid]="invalid('sku') || null"
-                  [attr.aria-describedby]="hint('sku')"
+                  [aria-describedby]="hint('sku')"
                 />
                 @if (invalid('sku')) {
                   <small id="correction-sku-error" class="text-destructive">{{
@@ -150,7 +150,7 @@ const text = () => new FormControl('', { nonNullable: true });
                   maxlength="32"
                   [placeholder]="t()('stockNoRevision')"
                   [attr.aria-invalid]="invalid('revision') || null"
-                  [attr.aria-describedby]="hint('revision')"
+                  [aria-describedby]="hint('revision')"
                 />
                 @if (invalid('revision')) {
                   <small
@@ -173,7 +173,7 @@ const text = () => new FormControl('', { nonNullable: true });
                   maxlength="7"
                   required
                   [attr.aria-invalid]="invalid('counted') || null"
-                  [attr.aria-describedby]="hint('counted')"
+                  [aria-describedby]="hint('counted')"
                 />
                 @if (invalid('counted')) {
                   <small
@@ -196,7 +196,7 @@ const text = () => new FormControl('', { nonNullable: true });
                 maxlength="200"
                 required
                 [attr.aria-invalid]="invalid('reason') || null"
-                [attr.aria-describedby]="
+                [aria-describedby]="
                   invalid('reason')
                     ? 'correction-reason-error'
                     : 'correction-reason-hint'

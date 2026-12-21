@@ -9,7 +9,10 @@ import {
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
-import { workspaceSearchTrigger } from './support/workspace-search';
+import {
+  closeWorkspaceSearch,
+  workspaceSearchTrigger,
+} from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -332,7 +335,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   );
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
   await help.press('Enter');
-  const guide = page.getByRole('complementary', {
+  const guide = page.getByRole('dialog', {
     name: 'Hilfe zum manuellen Einkaufsentwurf',
   });
   await expect(guide.getByRole('heading', { level: 2 })).toBeFocused();
@@ -509,6 +512,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
   await expect(
     page.getByRole('link', { name: 'Prepare a purchase draft' }),
   ).toHaveCount(0);
+  await closeWorkspaceSearch(page);
   await expect(page.getByRole('status')).toContainText('requires permission');
   expect(attempt).toBe(3);
 });
@@ -560,7 +564,7 @@ test('fixture: a buyer without article access can explicitly preview an unverifi
   const help = page.getByRole('button', { name: 'View help' });
   await help.press('Enter');
   await expect(
-    page.getByRole('complementary', { name: 'Manual purchase draft guide' }),
+    page.getByRole('dialog', { name: 'Manual purchase draft guide' }),
   ).toContainText('Preview creates no draft.');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();

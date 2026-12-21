@@ -1,3 +1,7 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -46,6 +50,10 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
 @Component({
   selector: 'nabs-article-management',
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmNativeSelectImports,
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     ArticleSubstitutions,
@@ -55,192 +63,201 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
     StatusLabel,
   ],
   template: `
-    <details
-      #panel
+    <div
+      hlmCollapsible
       class="card"
-      [open]="startOpen()"
-      (toggle)="expanded.set(panel.open)"
+      [expanded]="startOpen()"
+      (expandedChange)="expanded.set($event)"
     >
-      <summary>{{ t()('pimHeading') }}</summary>
-      @if (expanded()) {
-        <div class="pim-facts">
-          <section aria-labelledby="pim-policy">
-            <h2 id="pim-policy" #heading tabindex="-1">
-              {{ t()('pimPolicy') }}
-            </h2>
-            @if (facts(); as facts) {
-              <dl class="entity-details">
-                <dt>{{ t()('pimLifecycle') }}</dt>
-                <dd>
-                  <nabs-status-label
-                    [tone]="
-                      facts.documentUse === 'denied'
-                        ? 'error'
-                        : facts.documentUse === 'discouraged'
-                          ? 'warning'
-                          : 'neutral'
-                    "
-                  >
-                    {{ t()(lifecycleLabels[facts.lifecycle]) }}
-                  </nabs-status-label>
-                  @if (facts.reason) {
-                    <small
-                      ><bdi>{{ facts.reason }}</bdi></small
+      <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+        <svg lucideChevronRight aria-hidden="true"></svg>{{ t()('pimHeading') }}
+      </button>
+      <hlm-collapsible-content>
+        @if (expanded()) {
+          <div class="pim-facts">
+            <section aria-labelledby="pim-policy">
+              <h2 id="pim-policy" #heading tabindex="-1">
+                {{ t()('pimPolicy') }}
+              </h2>
+              @if (facts(); as facts) {
+                <dl class="entity-details">
+                  <dt>{{ t()('pimLifecycle') }}</dt>
+                  <dd>
+                    <nabs-status-label
+                      [tone]="
+                        facts.documentUse === 'denied'
+                          ? 'error'
+                          : facts.documentUse === 'discouraged'
+                            ? 'warning'
+                            : 'neutral'
+                      "
                     >
-                  }
-                </dd>
-                <dt>{{ t()('pimPreferred') }}</dt>
-                <dd>
-                  {{
-                    t()(facts.preferred ? 'pimPreferredYes' : 'pimPreferredNo')
-                  }}
-                </dd>
-                <dt>{{ t()('pimStandardKind') }}</dt>
-                <dd>
-                  {{ t()(standardLabels[facts.standardKind]) }}
-                  @if (facts.references.length) {
-                    <small
-                      ><bdi>{{ facts.references.join(' · ') }}</bdi></small
-                    >
-                  }
-                </dd>
-                <dt>{{ t()('pimDocumentUse') }}</dt>
-                <dd>{{ t()(useLabels[facts.documentUse]) }}</dd>
-              </dl>
-              @if (editor.draft(); as draft) {
-                <nabs-article-pim-review
-                  [label]="draft.label"
-                  [details]="draft.details"
-                  (confirm)="save(heading)"
-                  (cancel)="cancelEdit(heading)"
-                />
-              } @else if (editor.canWrite() && !syncing()) {
-                @if (mode(); as mode) {
-                  <form [formGroup]="form" (ngSubmit)="review()">
-                    @if (mode === 'lifecycle') {
-                      <label for="pim-lifecycle">{{
-                        t()('pimLifecycle')
-                      }}</label>
-                      <select
-                        #editField
-                        id="pim-lifecycle"
-                        formControlName="lifecycle"
+                      {{ t()(lifecycleLabels[facts.lifecycle]) }}
+                    </nabs-status-label>
+                    @if (facts.reason) {
+                      <small
+                        ><bdi>{{ facts.reason }}</bdi></small
                       >
-                        <option [value]="facts.lifecycle" disabled>
-                          {{ t()(lifecycleLabels[facts.lifecycle]) }}
-                        </option>
-                        @for (
-                          value of transitions[facts.lifecycle];
-                          track value
-                        ) {
-                          <option [value]="value">
-                            {{ t()(lifecycleLabels[value]) }}
-                          </option>
-                        }
-                      </select>
-                      <p>{{ t()('pimLifecycleHint') }}</p>
-                    } @else {
-                      <label for="pim-standard">{{
-                        t()('pimStandardKind')
-                      }}</label>
-                      <select
-                        #editField
-                        id="pim-standard"
-                        formControlName="standardKind"
+                    }
+                  </dd>
+                  <dt>{{ t()('pimPreferred') }}</dt>
+                  <dd>
+                    {{
+                      t()(
+                        facts.preferred ? 'pimPreferredYes' : 'pimPreferredNo'
+                      )
+                    }}
+                  </dd>
+                  <dt>{{ t()('pimStandardKind') }}</dt>
+                  <dd>
+                    {{ t()(standardLabels[facts.standardKind]) }}
+                    @if (facts.references.length) {
+                      <small
+                        ><bdi>{{ facts.references.join(' · ') }}</bdi></small
                       >
-                        @for (value of standardKinds; track value) {
-                          <option [value]="value">
-                            {{ t()(standardLabels[value]) }}
-                          </option>
-                        }
-                      </select>
-                      <label for="pim-references">{{
-                        t()('pimReferences')
-                      }}</label>
-                      <textarea
-                        id="pim-references"
-                        rows="3"
-                        maxlength="245"
-                        formControlName="references"
-                      ></textarea>
-                      @if (facts.lifecycle === 'active') {
-                        <label
-                          ><input
-                            type="checkbox"
-                            formControlName="preferred"
-                          />{{ t()('pimPreferred') }}</label
+                    }
+                  </dd>
+                  <dt>{{ t()('pimDocumentUse') }}</dt>
+                  <dd>{{ t()(useLabels[facts.documentUse]) }}</dd>
+                </dl>
+                @if (editor.draft(); as draft) {
+                  <nabs-article-pim-review
+                    [label]="draft.label"
+                    [details]="draft.details"
+                    (confirm)="save(heading)"
+                    (cancel)="cancelEdit(heading)"
+                  />
+                } @else if (editor.canWrite() && !syncing()) {
+                  @if (mode(); as mode) {
+                    <form [formGroup]="form" (ngSubmit)="review()">
+                      @if (mode === 'lifecycle') {
+                        <label for="pim-lifecycle">{{
+                          t()('pimLifecycle')
+                        }}</label>
+                        <hlm-native-select
+                          #editField
+                          selectId="pim-lifecycle"
+                          formControlName="lifecycle"
                         >
+                          <option
+                            hlmNativeSelectOption
+                            [value]="facts.lifecycle"
+                            disabled
+                          >
+                            {{ t()(lifecycleLabels[facts.lifecycle]) }}
+                          </option>
+                          @for (
+                            value of transitions[facts.lifecycle];
+                            track value
+                          ) {
+                            <option hlmNativeSelectOption [value]="value">
+                              {{ t()(lifecycleLabels[value]) }}
+                            </option>
+                          }
+                        </hlm-native-select>
+                        <p>{{ t()('pimLifecycleHint') }}</p>
+                      } @else {
+                        <label for="pim-standard">{{
+                          t()('pimStandardKind')
+                        }}</label>
+                        <hlm-native-select
+                          #editField
+                          selectId="pim-standard"
+                          formControlName="standardKind"
+                        >
+                          @for (value of standardKinds; track value) {
+                            <option hlmNativeSelectOption [value]="value">
+                              {{ t()(standardLabels[value]) }}
+                            </option>
+                          }
+                        </hlm-native-select>
+                        <label for="pim-references">{{
+                          t()('pimReferences')
+                        }}</label>
+                        <textarea
+                          id="pim-references"
+                          rows="3"
+                          maxlength="245"
+                          formControlName="references"
+                        ></textarea>
+                        @if (facts.lifecycle === 'active') {
+                          <label
+                            ><hlm-checkbox formControlName="preferred" />{{
+                              t()('pimPreferred')
+                            }}</label
+                          >
+                        }
                       }
-                    }
-                    <label for="pim-reason">{{ t()('pimReason') }}</label>
-                    <textarea
-                      id="pim-reason"
-                      rows="2"
-                      maxlength="500"
-                      formControlName="reason"
-                    ></textarea>
+                      <label for="pim-reason">{{ t()('pimReason') }}</label>
+                      <textarea
+                        id="pim-reason"
+                        rows="2"
+                        maxlength="500"
+                        formControlName="reason"
+                      ></textarea>
+                      <div class="actions">
+                        <button type="submit">
+                          <nabs-action-icon action="review" />
+                          {{ t()('pimReview') }}
+                        </button>
+                        <button type="button" (click)="cancelEdit(heading)">
+                          <nabs-action-icon action="cancel" />
+                          {{ t()('cancel') }}
+                        </button>
+                      </div>
+                      @if (invalid()) {
+                        <nabs-feedback
+                          tone="error"
+                          [message]="t()('pimInvalid')"
+                        />
+                      }
+                    </form>
+                  } @else {
                     <div class="actions">
-                      <button type="submit">
-                        <nabs-action-icon action="review" />
-                        {{ t()('pimReview') }}
-                      </button>
-                      <button type="button" (click)="cancelEdit(heading)">
-                        <nabs-action-icon action="cancel" />
-                        {{ t()('cancel') }}
-                      </button>
+                      @if (canLifecycle() && facts.lifecycle !== 'obsolete') {
+                        <button type="button" (click)="edit('lifecycle')">
+                          <nabs-action-icon action="edit" />
+                          {{ t()('pimEditLifecycle') }}
+                        </button>
+                      }
+                      @if (canPolicy()) {
+                        <button type="button" (click)="edit('policy')">
+                          <nabs-action-icon action="edit" />
+                          {{ t()('pimEditPolicy') }}
+                        </button>
+                      }
                     </div>
-                    @if (invalid()) {
-                      <nabs-feedback
-                        tone="error"
-                        [message]="t()('pimInvalid')"
-                      />
-                    }
-                  </form>
-                } @else {
-                  <div class="actions">
-                    @if (canLifecycle() && facts.lifecycle !== 'obsolete') {
-                      <button type="button" (click)="edit('lifecycle')">
-                        <nabs-action-icon action="edit" />
-                        {{ t()('pimEditLifecycle') }}
-                      </button>
-                    }
-                    @if (canPolicy()) {
-                      <button type="button" (click)="edit('policy')">
-                        <nabs-action-icon action="edit" />
-                        {{ t()('pimEditPolicy') }}
-                      </button>
-                    }
-                  </div>
+                  }
+                }
+              } @else {
+                <nabs-feedback [message]="t()(policyMessage())" />
+                @if (policyMessage() === 'pimRevisionChanged') {
+                  <button type="button" (click)="reloadArticle.emit()">
+                    <nabs-action-icon action="retry" />
+                    {{ t()('retryArticle') }}
+                  </button>
+                } @else if (policyMessage() === 'pimPolicyUnavailable') {
+                  <button type="button" (click)="editor.refresh()">
+                    <nabs-action-icon action="retry" />
+                    {{ t()('retryArticle') }}
+                  </button>
                 }
               }
-            } @else {
-              <nabs-feedback [message]="t()(policyMessage())" />
-              @if (policyMessage() === 'pimRevisionChanged') {
-                <button type="button" (click)="reloadArticle.emit()">
-                  <nabs-action-icon action="retry" />
-                  {{ t()('retryArticle') }}
-                </button>
-              } @else if (policyMessage() === 'pimPolicyUnavailable') {
-                <button type="button" (click)="editor.refresh()">
-                  <nabs-action-icon action="retry" />
-                  {{ t()('retryArticle') }}
-                </button>
+              @if (editor.outcome(); as message) {
+                <nabs-feedback [message]="t()(message)" />
               }
-            }
-            @if (editor.outcome(); as message) {
-              <nabs-feedback [message]="t()(message)" />
-            }
-          </section>
-          <nabs-article-substitutions [article]="article()" />
-        </div>
-      }
-    </details>
+            </section>
+            <nabs-article-substitutions [article]="article()" />
+          </div>
+        }
+      </hlm-collapsible-content>
+    </div>
   `,
   styles: `
     :host {
       display: block;
     }
-    summary {
+    [data-slot='collapsible-trigger'] {
       font-weight: 600;
       cursor: pointer;
       min-block-size: 24px;
@@ -279,8 +296,7 @@ export class ArticleManagement {
   protected readonly useLabels = useLabels;
   private readonly api = inject(ArticleApi);
   private readonly injector = inject(Injector);
-  private readonly editField =
-    viewChild<ElementRef<HTMLSelectElement>>('editField');
+  private readonly editField = viewChild('editField', { read: ElementRef });
   private readonly id = computed(() =>
     this.expanded() ? this.article().id : '',
   );
@@ -350,9 +366,12 @@ export class ArticleManagement {
     });
     this.invalid.set(false);
     this.mode.set(mode);
-    afterNextRender(() => this.editField()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
+    afterNextRender(
+      () => this.editField()?.nativeElement.querySelector('select')?.focus(),
+      {
+        injector: this.injector,
+      },
+    );
   }
 
   protected cancelEdit(heading: HTMLElement) {

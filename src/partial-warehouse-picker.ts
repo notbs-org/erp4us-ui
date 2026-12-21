@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -20,7 +21,7 @@ import {
 
 @Component({
   selector: 'nabs-partial-warehouse-picker',
-  imports: [ActionIcon, HlmButtonImports, Feedback],
+  imports: [HlmNativeSelectImports, ActionIcon, HlmButtonImports, Feedback],
   template: `
     @if (page.isLoading()) {
       <nabs-feedback [message]="t()('busy')" />
@@ -28,17 +29,20 @@ import {
       @if (result.kind === 'ok') {
         <label>
           {{ label() }}
-          <select [disabled]="disabled()" (change)="choose($event)">
-            <option value="">{{ t()('admissionChoose') }}</option>
+          <hlm-native-select [disabled]="disabled()" (change)="choose($event)">
+            <option hlmNativeSelectOption value="">
+              {{ t()('admissionChoose') }}
+            </option>
             @for (warehouse of choices(); track warehouse.id) {
               <option
+                hlmNativeSelectOption
                 [value]="warehouse.id"
                 [selected]="warehouse.id === selection()"
               >
                 {{ warehouse.code }} · {{ warehouse.name }}
               </option>
             }
-          </select>
+          </hlm-native-select>
         </label>
         @if (history().length > 1 || result.value.next_after) {
           <div class="mt-3 flex flex-wrap items-center gap-2">

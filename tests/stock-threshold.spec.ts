@@ -142,7 +142,7 @@ test('fixture: a missing stock threshold offers the scoped form without reading 
     await page.locator('html').evaluate((element) => element.scrollWidth),
   ).toBe(320);
   const scan = await new AxeBuilder({ page })
-    .include('dialog.search-center')
+    .include('.search-center')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(scan.violations).toEqual([]);

@@ -1,3 +1,4 @@
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import {
   Component,
   computed,
@@ -47,6 +48,7 @@ type Notice = { tone: 'success' | 'error'; text: string };
 @Component({
   selector: 'nabs-administration-api-access',
   imports: [
+    HlmCheckbox,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -239,10 +241,9 @@ type Notice = { tone: 'success' | 'error'; text: string };
             <div class="choices">
               @for (role of roles(); track role.id) {
                 <label>
-                  <input
-                    type="checkbox"
+                  <hlm-checkbox
                     [checked]="picked().has(role.id)"
-                    (change)="pick(role.id)"
+                    (checkedChange)="pick(role.id, $event)"
                   />
                   {{ role.name }}
                 </label>
@@ -473,10 +474,11 @@ export class AdministrationApiAccess {
     ).replace('{name}', access.name);
   }
 
-  pick(id: string) {
+  pick(id: string, on: boolean) {
     this.picked.update((set) => {
       const next = new Set(set);
-      if (!next.delete(id)) next.add(id);
+      if (on) next.add(id);
+      else next.delete(id);
       return next;
     });
   }

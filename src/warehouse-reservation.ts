@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
 import { blank, failed, onlyMissing, RequiredFields } from './required-fields';
 import {
@@ -100,7 +102,14 @@ function sameAllocation(left: StockAllocation, right: StockAllocation) {
 
 @Component({
   selector: 'nabs-warehouse-reservation',
-  imports: [RequiredFields, ActionIcon, ReactiveFormsModule, RouterLink],
+  imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    RequiredFields,
+    ActionIcon,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './warehouse-reservation.html',
   styleUrl: './warehouse-workspace.css',
 })

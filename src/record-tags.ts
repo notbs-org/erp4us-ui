@@ -121,7 +121,7 @@ export class TagChips {
             [disabled]="busy()"
           >
             <hlm-combobox-input
-              [inputId]="'tag-input-' + id()"
+              [inputId]="inputId()"
               [placeholder]="t()('tagPlaceholder')"
               [triggerAriaLabel]="t()('tagAdd')"
             />
@@ -178,6 +178,9 @@ export class RecordTags {
   readonly id = input.required<string>();
   readonly tags = input<readonly string[]>([]);
   readonly tagsChange = output<string[]>();
+  /** Only collect the tags, e.g. for a record that is not saved yet; the
+   * page saves them with the record. */
+  readonly local = input(false);
 
   protected readonly t = inject(Preferences).t;
   protected readonly search = inject(SearchCenter);
@@ -191,6 +194,10 @@ export class RecordTags {
   protected readonly problem = signal<Message | null>(null);
   protected readonly canAssign = computed(() =>
     this.vocabulary.canAssign(this.kind()),
+  );
+  // The field's id; a record that is not saved yet has none.
+  protected readonly inputId = computed(
+    () => 'tag-input-' + (this.id() || 'new'),
   );
   protected readonly ownFilter = () => true;
   protected readonly options = computed(() => {
@@ -229,7 +236,7 @@ export class RecordTags {
       this.adding.set(false);
       this.typed.set('');
       // New tags join the company's suggestions where the person may add them.
-      if (fresh && this.vocabulary.canDefine())
+      if (fresh && !this.local() && this.vocabulary.canDefine())
         await this.vocabulary.define(tag);
     }
   }
@@ -239,6 +246,19 @@ export class RecordTags {
   }
 
   private async apply(change: { add?: string[]; remove?: string[] }) {
+    if (this.local()) {
+      const tags = [
+        ...this.current().filter(
+          (tag) => !change.remove?.some((gone) => sameTag(gone, tag)),
+        ),
+        ...(change.add ?? []).filter(
+          (tag) => !this.current().some((known) => sameTag(known, tag)),
+        ),
+      ];
+      this.current.set(tags);
+      this.tagsChange.emit(tags);
+      return true;
+    }
     this.busy.set(true);
     this.problem.set(null);
     const result = await changeTags(

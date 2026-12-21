@@ -90,16 +90,21 @@
     <ng-template #searchFilters>
       <div>
         <label for="directory-search-by">{{ t()('salesSearchField') }}</label>
-        <select id="directory-search-by" [formControl]="searchBy">
-          <option value="auto">{{ t()('pageSearchAnyReference') }}</option>
-          <option value="order">
+        <hlm-native-select
+          selectId="directory-search-by"
+          [formControl]="searchBy"
+        >
+          <option hlmNativeSelectOption value="auto">
+            {{ t()('pageSearchAnyReference') }}
+          </option>
+          <option hlmNativeSelectOption value="order">
             {{ t()('purchaseDirectoryReference') }}
           </option>
-          <option value="supplier">
+          <option hlmNativeSelectOption value="supplier">
             {{ t()('purchaseDirectorySupplier') }}
           </option>
-          <option value="sku">{{ t()('sku') }}</option>
-        </select>
+          <option hlmNativeSelectOption value="sku">{{ t()('sku') }}</option>
+        </hlm-native-select>
       </div>
     </ng-template>
     <nabs-filter-bar

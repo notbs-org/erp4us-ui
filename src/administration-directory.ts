@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import {
   Component,
   computed,
@@ -69,6 +71,8 @@ export const ShownAdministrationArea = new InjectionToken<{
 @Component({
   selector: 'nabs-administration-directory',
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
     Feedback,
     ListPanel,
     StatusLabel,
@@ -144,8 +148,13 @@ export const ShownAdministrationArea = new InjectionToken<{
                 nabsCell="adminScopePermissions"
                 [label]="t()('adminScopePermissions')"
                 let-user
-                ><details>
-                  <summary>
+                ><div hlmCollapsible>
+                  <button
+                    hlmCollapsibleTrigger
+                    type="button"
+                    class="fold-trigger"
+                  >
+                    <svg lucideChevronRight aria-hidden="true"></svg>
                     {{ user.permissions.length }}
                     {{
                       t()(
@@ -154,13 +163,15 @@ export const ShownAdministrationArea = new InjectionToken<{
                           : 'adminPermissionCount'
                       )
                     }}
-                  </summary>
-                  <ul class="technical">
-                    @for (permission of user.permissions; track permission) {
-                      <li>{{ permission }}</li>
-                    }
-                  </ul>
-                </details></ng-template
+                  </button>
+                  <hlm-collapsible-content>
+                    <ul class="technical">
+                      @for (permission of user.permissions; track permission) {
+                        <li>{{ permission }}</li>
+                      }
+                    </ul>
+                  </hlm-collapsible-content>
+                </div></ng-template
               >
             </nabs-record-list>
           } @else if (
@@ -237,10 +248,10 @@ export const ShownAdministrationArea = new InjectionToken<{
     }
     small,
     .technical,
-    summary {
+    [data-slot='collapsible-trigger'] {
       white-space: nowrap;
     }
-    details ul {
+    [data-slot='collapsible'] ul {
       margin-block: var(--space-2) 0;
       padding-inline-start: var(--space-4);
     }

@@ -1,3 +1,6 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import { RecordList, RecordCell } from './record-list';
@@ -44,6 +47,9 @@ type WriteNotice =
 @Component({
   selector: 'nabs-workspace-model-policy',
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     RecordList,
@@ -86,7 +92,7 @@ type WriteNotice =
       color: var(--muted);
       font-size: 0.875rem;
     }
-    summary {
+    [data-slot='collapsible-trigger'] {
       cursor: pointer;
     }
     form {
@@ -98,10 +104,10 @@ type WriteNotice =
         margin-inline-start: 0;
       }
       button,
-      summary {
+      [data-slot='collapsible-trigger'] {
         min-block-size: 44px;
       }
-      summary {
+      [data-slot='collapsible-trigger'] {
         align-content: center;
       }
     }
@@ -127,11 +133,6 @@ type WriteNotice =
       align-items: center;
       gap: var(--space-2);
     }
-
-    .policy-enabled input {
-      inline-size: auto;
-      margin: 0;
-    }
   `,
 })
 export class WorkspaceModelPolicy {
@@ -139,7 +140,7 @@ export class WorkspaceModelPolicy {
   private readonly injector = inject(Injector);
   private readonly editButton =
     viewChild<ElementRef<HTMLButtonElement>>('editButton');
-  private readonly enabled = viewChild<ElementRef<HTMLInputElement>>('enabled');
+  private readonly enabled = viewChild('enabled', { read: ElementRef });
   readonly statusPending = input(false);
   protected readonly editing = signal(false);
   protected readonly reloadBlocked = computed(
@@ -290,9 +291,12 @@ export class WorkspaceModelPolicy {
     if (!this.policy() || !this.canEdit()) return;
     this.writeNotice.set(null);
     this.editing.set(true);
-    afterNextRender(() => this.enabled()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
+    afterNextRender(
+      () => this.enabled()?.nativeElement.querySelector('button')?.focus(),
+      {
+        injector: this.injector,
+      },
+    );
   }
 
   protected cancel() {

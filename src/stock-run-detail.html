@@ -355,41 +355,46 @@
     />
   }
 
-  <details class="card">
-    <summary>{{ t()('stockRunReferences') }}</summary>
-    <p>
-      {{ t()('stockRunId') }}: <bdi>{{ id() }}</bdi>
-    </p>
-    @if (position(); as target) {
+  <div hlmCollapsible class="card">
+    <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+      <svg lucideChevronRight aria-hidden="true"></svg
+      >{{ t()('stockRunReferences') }}
+    </button>
+    <hlm-collapsible-content>
       <p>
-        {{ t()('warehouseId') }}: <bdi>{{ target.warehouse_id }}</bdi>
+        {{ t()('stockRunId') }}: <bdi>{{ id() }}</bdi>
       </p>
-      <p>
-        {{ t()('warehouseLocation') }}: <bdi>{{ target.location_id }}</bdi>
-      </p>
-    }
-    @if (completion(); as actuals) {
-      <p>{{ t()('stockRunUnitPins') }}</p>
-      <ul>
-        @for (pin of actuals.unit_role_pins; track pin.sku) {
-          <li>
-            {{ pin.sku }} · {{ pin.unit_roles_revision }} ·
-            <bdi>{{ pin.article_id }}</bdi>
-          </li>
-        }
-      </ul>
-    }
-    @if (posting(); as saved) {
-      <p>
-        {{ t()('stockRunPosting') }}: <bdi>{{ saved.posting_id }}</bdi>
-      </p>
-      <ul>
-        @for (movement of saved.movements; track movement.movement_id) {
-          <li>
-            {{ movement.sku }} · <bdi>{{ movement.movement_id }}</bdi>
-          </li>
-        }
-      </ul>
-    }
-  </details>
+      @if (position(); as target) {
+        <p>
+          {{ t()('warehouseId') }}: <bdi>{{ target.warehouse_id }}</bdi>
+        </p>
+        <p>
+          {{ t()('warehouseLocation') }}: <bdi>{{ target.location_id }}</bdi>
+        </p>
+      }
+      @if (completion(); as actuals) {
+        <p>{{ t()('stockRunUnitPins') }}</p>
+        <ul>
+          @for (pin of actuals.unit_role_pins; track pin.sku) {
+            <li>
+              {{ pin.sku }} · {{ pin.unit_roles_revision }} ·
+              <bdi>{{ pin.article_id }}</bdi>
+            </li>
+          }
+        </ul>
+      }
+      @if (posting(); as saved) {
+        <p>
+          {{ t()('stockRunPosting') }}: <bdi>{{ saved.posting_id }}</bdi>
+        </p>
+        <ul>
+          @for (movement of saved.movements; track movement.movement_id) {
+            <li>
+              {{ movement.sku }} · <bdi>{{ movement.movement_id }}</bdi>
+            </li>
+          }
+        </ul>
+      }
+    </hlm-collapsible-content>
+  </div>
 </div>

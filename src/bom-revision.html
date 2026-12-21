@@ -25,10 +25,14 @@
             {{ t()('bomUseOutput') }}
           </button>
           <label for="bom-component-kind">{{ t()('bomComponentType') }}</label>
-          <select id="bom-component-kind" [formControl]="kind">
-            <option value="leaf">{{ t()('bomLeaf') }}</option>
-            <option value="assembly">{{ t()('bomAssembly') }}</option>
-          </select>
+          <hlm-native-select selectId="bom-component-kind" [formControl]="kind">
+            <option hlmNativeSelectOption value="leaf">
+              {{ t()('bomLeaf') }}
+            </option>
+            <option hlmNativeSelectOption value="assembly">
+              {{ t()('bomAssembly') }}
+            </option>
+          </hlm-native-select>
           @if (kind.value === 'assembly') {
             <label for="bom-component-revision">{{
               t()('bomComponentRevisionCode')

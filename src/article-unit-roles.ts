@@ -1,3 +1,7 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -37,6 +41,10 @@ const field = () => new FormControl('', { nonNullable: true });
 @Component({
   selector: 'nabs-article-unit-roles',
   imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmNativeSelectImports,
+    HlmCheckbox,
     ActionIcon,
     Feedback,
     Section,

@@ -27,7 +27,7 @@
   border-block-start: var(--border-width) solid var(--edge);
 }
 
-.review-evidence summary {
+.review-evidence [data-slot='collapsible-trigger'] {
   color: var(--accent);
   font-weight: 600;
   cursor: pointer;

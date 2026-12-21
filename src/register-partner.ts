@@ -1,3 +1,4 @@
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -28,7 +29,13 @@ import { Feedback } from './ui';
 
 @Component({
   selector: 'nabs-register-partner',
-  imports: [RequiredFields, ActionIcon, Feedback, ReactiveFormsModule],
+  imports: [
+    HlmCheckbox,
+    RequiredFields,
+    ActionIcon,
+    Feedback,
+    ReactiveFormsModule,
+  ],
   template: `
     <section class="card" aria-labelledby="register-partner-heading">
       <h2 id="register-partner-heading">{{ t()('partnerCreate') }}</h2>
@@ -47,11 +54,11 @@ import { Feedback } from './ui';
           <fieldset>
             <legend>{{ t()('partnerRole') }}</legend>
             <label
-              ><input type="checkbox" formControlName="customer" />
+              ><hlm-checkbox formControlName="customer" />
               {{ t()('customer') }}</label
             >
             <label
-              ><input type="checkbox" formControlName="supplier" />
+              ><hlm-checkbox formControlName="supplier" />
               {{ t()('supplier') }}</label
             >
           </fieldset>

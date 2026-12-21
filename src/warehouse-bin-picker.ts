@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import {
   Component,
   computed,
@@ -21,7 +22,12 @@ export interface WarehouseBinChoice {
 
 @Component({
   selector: 'nabs-warehouse-bin-picker',
-  imports: [Feedback, PartialWarehousePicker, ReactiveFormsModule],
+  imports: [
+    HlmNativeSelectImports,
+    Feedback,
+    PartialWarehousePicker,
+    ReactiveFormsModule,
+  ],
   template: `
     <nabs-partial-warehouse-picker
       [headers]="headers()"
@@ -37,16 +43,20 @@ export interface WarehouseBinChoice {
       ) {
         <label>
           {{ t()(binLabel()) }}
-          <select
+          <hlm-native-select
             [value]="selection.value"
             [disabled]="disabled()"
             (change)="chooseBin($event)"
           >
-            <option value="">{{ t()('locatedChooseBin') }}</option>
+            <option hlmNativeSelectOption value="">
+              {{ t()('locatedChooseBin') }}
+            </option>
             @for (bin of bins(); track bin.id) {
-              <option [value]="bin.id">{{ bin.name }} · {{ bin.code }}</option>
+              <option hlmNativeSelectOption [value]="bin.id">
+                {{ bin.name }} · {{ bin.code }}
+              </option>
             }
-          </select>
+          </hlm-native-select>
         </label>
       } @else {
         <nabs-feedback

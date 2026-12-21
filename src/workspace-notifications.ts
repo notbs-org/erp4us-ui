@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toast } from '@spartan-ng/brain/sonner';
 import { ArticleApi } from './article-api';
 import { Preferences } from './preferences';
 import { recordTitle } from './record-texts';
@@ -67,8 +68,10 @@ export class WorkspaceNotifications {
     source: this.access,
     computation: (): NotificationSettings | null => null,
   });
-  /** New notifications shown briefly at the bottom of the page. */
-  readonly toasts = signal<readonly WorkspaceNotification[]>([]);
+  /** Counts the requests to open the bell, e.g. from a toast. */
+  readonly inboxRequests = signal(0);
+  /** Toasts shown for new notifications in this scope. */
+  private shown: string[] = [];
   /** Ids seen in this scope; only later ones are new. */
   private known: Set<string> | null = null;
 
@@ -105,7 +108,7 @@ export class WorkspaceNotifications {
     effect((onCleanup) => {
       const access = this.access();
       this.known = null;
-      this.toasts.set([]);
+      this.dismissToasts();
       if (access.kind !== 'allowed' || !this.api.credentialStillCurrent())
         return;
       const controller = new AbortController();
@@ -121,15 +124,16 @@ export class WorkspaceNotifications {
       const timer = setInterval(() => this.refreshCount(), POLL_MS);
       onCleanup(() => clearInterval(timer));
     });
-    inject(DestroyRef).onDestroy(() => this.toasts.set([]));
+    inject(DestroyRef).onDestroy(() => this.dismissToasts());
   }
 
   refreshCount(): void {
     this.revision.update((revision) => revision + 1);
   }
 
-  dismiss(id: string) {
-    this.toasts.update((toasts) => toasts.filter((toast) => toast.id !== id));
+  private dismissToasts() {
+    for (const id of this.shown) toast.dismiss(id);
+    this.shown = [];
   }
 
   /** Saves the person's choice; returns whether it was saved. */
@@ -161,11 +165,19 @@ export class WorkspaceNotifications {
     if (first || !fresh.length) return;
     const settings = this.settings();
     if (settings?.toasts ?? true) {
-      this.toasts.update((toasts) =>
-        [...fresh.slice(0, 3), ...toasts].slice(0, 3),
-      );
-      for (const item of fresh.slice(0, 3))
-        setTimeout(() => this.dismiss(item.id), TOAST_MS);
+      const t = this.preferences.t();
+      for (const item of fresh.slice(0, 3)) {
+        this.shown = [...this.shown.slice(-9), item.id];
+        toast(this.text(item), {
+          id: item.id,
+          duration: TOAST_MS,
+          closeButton: true,
+          action: {
+            label: t('inboxShow'),
+            onClick: () => this.inboxRequests.update((count) => count + 1),
+          },
+        });
+      }
     }
     if (
       settings?.browser &&

@@ -47,13 +47,15 @@ export async function fillSupplierQuote(
 // lands.
 async function fillTechnicalId(page: Page, label: string, value: string) {
   const field = page.getByLabel(label, { exact: true });
-  const entry = page.locator('details').filter({ has: field });
+  const entry = page
+    .locator("[data-slot='collapsible']")
+    .filter({ has: field });
   await expect(async () => {
     if (
       (await entry.count()) &&
       !(await entry.evaluate((node) => (node as HTMLDetailsElement).open))
     )
-      await entry.locator('summary').click();
+      await entry.locator("[data-slot='collapsible-trigger']").click();
     await field.fill(value, { timeout: 1_000 });
   }).toPass();
 }

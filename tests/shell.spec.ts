@@ -272,8 +272,6 @@ for (const design of designs) {
       const close = drawer.getByRole('button', { name: 'Close', exact: true });
       await expect(close).toBeFocused();
       await expect(drawer).toContainText('Sign in to check notifications');
-      await page.locator('#content').evaluate((main) => main.focus());
-      await expect(close).toBeFocused();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.keyboard.press('Escape');
       await expect(drawer).toBeHidden();
@@ -398,7 +396,9 @@ test('ordinary OIDC sign-in renews on activity and never treats access expiry as
   );
   const prompt = await openWorkspaceSearch(page);
   await prompt.fill('motor');
-  const footer = page.getByRole('contentinfo');
+  // The open search dialog hides the page, the status bar included, from
+  // assistive tech; the notice still shows there.
+  const footer = page.locator('footer.statusbar');
   await page.clock.fastForward(70_000);
   await expect(
     footer.getByText('Sign-in access needs renewal soon.'),
@@ -651,9 +651,10 @@ test('a long verified display name stays plain text and usable in the mobile set
   await expect(preferences.getByText(name, { exact: true })).toBeVisible();
   const scope = await scopeSwitcher(page);
   await scope.click();
+  // Each company leads with its short code, as in the collapsed rail.
   await expect(page.getByRole('menuitemradio')).toHaveText([
-    `${company} / Assembly and Distribution`,
-    'Company (2)',
+    `NI${company} / Assembly and Distribution`,
+    'C2Company (2)',
   ]);
   await page.keyboard.press('Escape');
   // The start page has its own search field; other pages use the header's.

@@ -1,3 +1,5 @@
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { Component, computed, inject, input } from '@angular/core';
 import type { BomImportReport, BomOrigin } from './bom-explorer-api';
 import type { Message } from './messages';
@@ -24,7 +26,12 @@ const fieldText: Readonly<Record<string, Message>> = {
  * import did to articles and revisions. The release stays with a person. */
 @Component({
   selector: 'nabs-bom-import-origin',
-  imports: [HlmTableImports, StatusLabel],
+  imports: [
+    LucideChevronRight,
+    HlmCollapsibleImports,
+    HlmTableImports,
+    StatusLabel,
+  ],
   template: `
     @let item = origin();
     <section class="origin" aria-labelledby="bom-import-origin-title">
@@ -64,90 +71,98 @@ const fieldText: Readonly<Record<string, Message>> = {
             >
           }
         </p>
-        <details class="report">
-          <summary>{{ t()('bomImportReport') }}</summary>
-          @if (report.conflicts.length) {
-            <h3>{{ t()('bomImportConflicts') }}</h3>
-            <p class="hint">{{ t()('bomImportConflictsHint') }}</p>
-            <table hlmTable [attr.aria-label]="t()('bomImportConflicts')">
-              <thead hlmTHead>
-                <tr hlmTr>
-                  <th hlmTh scope="col">{{ t()('bomImportArticle') }}</th>
-                  <th hlmTh scope="col">{{ t()('bomImportFact') }}</th>
-                  <th hlmTh scope="col">{{ t()('bomImportStored') }}</th>
-                  <th hlmTh scope="col">{{ t()('bomImportImported') }}</th>
-                </tr>
-              </thead>
-              <tbody hlmTBody>
-                @for (conflict of report.conflicts; track $index) {
+        <div hlmCollapsible class="report">
+          <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+            <svg lucideChevronRight aria-hidden="true"></svg
+            >{{ t()('bomImportReport') }}
+          </button>
+          <hlm-collapsible-content>
+            @if (report.conflicts.length) {
+              <h3>{{ t()('bomImportConflicts') }}</h3>
+              <p class="hint">{{ t()('bomImportConflictsHint') }}</p>
+              <table hlmTable [attr.aria-label]="t()('bomImportConflicts')">
+                <thead hlmTHead>
                   <tr hlmTr>
-                    <td hlmTd class="font-mono">
-                      <bdi>{{ conflict.sku }}</bdi>
-                    </td>
-                    <td hlmTd>
-                      {{ field(conflict.field) }}
-                      @if (english() && conflict.detail) {
-                        <small>{{ conflict.detail }}</small>
-                      }
-                    </td>
-                    <td hlmTd>
-                      <bdi>{{ conflict.stored ?? '' }}</bdi>
-                    </td>
-                    <td hlmTd>
-                      <bdi>{{ conflict.imported ?? '' }}</bdi>
-                    </td>
+                    <th hlmTh scope="col">{{ t()('bomImportArticle') }}</th>
+                    <th hlmTh scope="col">{{ t()('bomImportFact') }}</th>
+                    <th hlmTh scope="col">{{ t()('bomImportStored') }}</th>
+                    <th hlmTh scope="col">{{ t()('bomImportImported') }}</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          }
-          @if (articles(report).length) {
-            <h3>{{ t()('bomImportArticles') }}</h3>
-            <table hlmTable [attr.aria-label]="t()('bomImportArticles')">
-              <thead hlmTHead>
-                <tr hlmTr>
-                  <th hlmTh scope="col">{{ t()('bomImportArticle') }}</th>
-                  <th hlmTh scope="col">{{ t()('bomImportName') }}</th>
-                  <th hlmTh scope="col">{{ t()('bomImportDone') }}</th>
-                </tr>
-              </thead>
-              <tbody hlmTBody>
-                @for (row of articles(report); track row.sku) {
+                </thead>
+                <tbody hlmTBody>
+                  @for (conflict of report.conflicts; track $index) {
+                    <tr hlmTr>
+                      <td hlmTd class="font-mono">
+                        <bdi>{{ conflict.sku }}</bdi>
+                      </td>
+                      <td hlmTd>
+                        {{ field(conflict.field) }}
+                        @if (english() && conflict.detail) {
+                          <small>{{ conflict.detail }}</small>
+                        }
+                      </td>
+                      <td hlmTd>
+                        <bdi>{{ conflict.stored ?? '' }}</bdi>
+                      </td>
+                      <td hlmTd>
+                        <bdi>{{ conflict.imported ?? '' }}</bdi>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+            @if (articles(report).length) {
+              <h3>{{ t()('bomImportArticles') }}</h3>
+              <table hlmTable [attr.aria-label]="t()('bomImportArticles')">
+                <thead hlmTHead>
                   <tr hlmTr>
-                    <td hlmTd class="font-mono">
-                      <bdi>{{ row.sku }}</bdi>
-                    </td>
-                    <td hlmTd>
-                      <bdi>{{ row.name }}</bdi>
-                    </td>
-                    <td hlmTd>{{ row.done }}</td>
+                    <th hlmTh scope="col">{{ t()('bomImportArticle') }}</th>
+                    <th hlmTh scope="col">{{ t()('bomImportName') }}</th>
+                    <th hlmTh scope="col">{{ t()('bomImportDone') }}</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          }
-          @if (report.revisions.length) {
-            <h3>{{ t()('bomImportRevisions') }}</h3>
-            <table hlmTable [attr.aria-label]="t()('bomImportRevisions')">
-              <thead hlmTHead>
-                <tr hlmTr>
-                  <th hlmTh scope="col">{{ t()('bomImportRevision') }}</th>
-                  <th hlmTh scope="col">{{ t()('bomImportOutcome') }}</th>
-                </tr>
-              </thead>
-              <tbody hlmTBody>
-                @for (revision of report.revisions; track revision.identifier) {
+                </thead>
+                <tbody hlmTBody>
+                  @for (row of articles(report); track row.sku) {
+                    <tr hlmTr>
+                      <td hlmTd class="font-mono">
+                        <bdi>{{ row.sku }}</bdi>
+                      </td>
+                      <td hlmTd>
+                        <bdi>{{ row.name }}</bdi>
+                      </td>
+                      <td hlmTd>{{ row.done }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+            @if (report.revisions.length) {
+              <h3>{{ t()('bomImportRevisions') }}</h3>
+              <table hlmTable [attr.aria-label]="t()('bomImportRevisions')">
+                <thead hlmTHead>
                   <tr hlmTr>
-                    <td hlmTd class="font-mono">
-                      <bdi>{{ revision.identifier }}</bdi>
-                    </td>
-                    <td hlmTd>{{ outcome(revision.outcome) }}</td>
+                    <th hlmTh scope="col">{{ t()('bomImportRevision') }}</th>
+                    <th hlmTh scope="col">{{ t()('bomImportOutcome') }}</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </details>
+                </thead>
+                <tbody hlmTBody>
+                  @for (
+                    revision of report.revisions;
+                    track revision.identifier
+                  ) {
+                    <tr hlmTr>
+                      <td hlmTd class="font-mono">
+                        <bdi>{{ revision.identifier }}</bdi>
+                      </td>
+                      <td hlmTd>{{ outcome(revision.outcome) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </hlm-collapsible-content>
+        </div>
       }
     </section>
   `,
@@ -175,7 +190,7 @@ const fieldText: Readonly<Record<string, Message>> = {
       gap: var(--space-2);
       margin: 0;
     }
-    .report summary {
+    .report [data-slot='collapsible-trigger'] {
       cursor: pointer;
       font-weight: 600;
     }

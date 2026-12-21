@@ -1,3 +1,4 @@
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { tagQuery } from './tag-values';
 import { MailNewBlock } from './mail-new-block';
 import { ActionIcon } from './action-icon';
@@ -74,6 +75,7 @@ type PurchaseListMode = 'sales' | 'overdue' | 'unconfirmed' | 'issued';
 
 @Component({
   imports: [
+    HlmNativeSelectImports,
     MailNewBlock,
     ActionIcon,
     HlmButtonImports,

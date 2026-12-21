@@ -129,15 +129,23 @@
           <label for="pim-substitution-status">{{
             t()('pimReplacementStatus')
           }}</label>
-          <select id="pim-substitution-status" formControlName="status" #status>
-            <option value="approved">{{ t()('pimApproved') }}</option>
+          <hlm-native-select
+            selectId="pim-substitution-status"
+            #status
+            formControlName="status"
+          >
+            <option hlmNativeSelectOption value="approved">
+              {{ t()('pimApproved') }}
+            </option>
             @if (existingTarget()) {
-              <option value="withdrawn">{{ t()('pimWithdrawn') }}</option>
+              <option hlmNativeSelectOption value="withdrawn">
+                {{ t()('pimWithdrawn') }}
+              </option>
             }
-          </select>
-          @if (status.value === 'approved') {
+          </hlm-native-select>
+          @if (form.controls.status.value === 'approved') {
             <label
-              ><input type="checkbox" formControlName="preferred" />{{
+              ><hlm-checkbox formControlName="preferred" />{{
                 t()('pimPreferredReplacement')
               }}</label
             >
@@ -164,9 +172,8 @@
               <label for="pim-substitution-start">{{
                 t()('pimValidFrom')
               }}</label>
-              <input
-                type="date"
-                id="pim-substitution-start"
+              <nabs-date-field
+                inputId="pim-substitution-start"
                 formControlName="from"
               />
             </div>
@@ -174,9 +181,8 @@
               <label for="pim-substitution-end">{{
                 t()('pimValidUntil')
               }}</label>
-              <input
-                type="date"
-                id="pim-substitution-end"
+              <nabs-date-field
+                inputId="pim-substitution-end"
                 formControlName="until"
               />
             </div>

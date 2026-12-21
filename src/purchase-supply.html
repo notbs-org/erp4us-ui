@@ -53,94 +53,105 @@
               }
             }
           </dl>
-          <details>
-            <summary>
+          <div hlmCollapsible>
+            <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+              <svg lucideChevronRight aria-hidden="true"></svg>
               {{ t()('purchaseSupplyLineSource') }} · {{ $index + 1 }}
-            </summary>
-            <dl>
-              <dt>{{ t()('purchaseOrderId') }}</dt>
-              <dd>{{ line.purchase_order_id }}</dd>
-              <dt>{{ t()('purchaseLineId') }}</dt>
-              <dd>{{ line.purchase_line_id }}</dd>
-              @if (!datesUnavailable && line.delivery.status === 'confirmed') {
-                <dt>{{ t()('purchaseSupplyRecordedAt') }}</dt>
-                <dd>
-                  <time [attr.datetime]="line.delivery.recordedAt">{{
-                    formatTime(line.delivery.recordedAt)
-                  }}</time>
-                </dd>
-                <dt>{{ t()('purchaseSupplyConfirmationRevision') }}</dt>
-                <dd>{{ line.delivery.revision }}</dd>
-              }
+            </button>
+            <hlm-collapsible-content>
+              <dl>
+                <dt>{{ t()('purchaseOrderId') }}</dt>
+                <dd>{{ line.purchase_order_id }}</dd>
+                <dt>{{ t()('purchaseLineId') }}</dt>
+                <dd>{{ line.purchase_line_id }}</dd>
+                @if (
+                  !datesUnavailable && line.delivery.status === 'confirmed'
+                ) {
+                  <dt>{{ t()('purchaseSupplyRecordedAt') }}</dt>
+                  <dd>
+                    <time [attr.datetime]="line.delivery.recordedAt">{{
+                      formatTime(line.delivery.recordedAt)
+                    }}</time>
+                  </dd>
+                  <dt>{{ t()('purchaseSupplyConfirmationRevision') }}</dt>
+                  <dd>{{ line.delivery.revision }}</dd>
+                }
+                @if (
+                  dates?.kind === 'verified' &&
+                    dates.current.requested_delivery;
+                  as request
+                ) {
+                  <dt>{{ t()('supplierConfirmationTermsRevision') }}</dt>
+                  <dd>{{ request.terms_revision }}</dd>
+                  <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
+                  <dd>{{ recordedBy(request.actor_id) }}</dd>
+                }
+              </dl>
               @if (
-                dates?.kind === 'verified' && dates.current.requested_delivery;
-                as request
+                dates?.kind === 'verified' && dates.current.requested_delivery
               ) {
-                <dt>{{ t()('supplierConfirmationTermsRevision') }}</dt>
-                <dd>{{ request.terms_revision }}</dd>
-                <dt>{{ t()('supplierConfirmationRequestActor') }}</dt>
-                <dd>{{ recordedBy(request.actor_id) }}</dd>
+                <p>{{ t()('supplierConfirmationRequestedSource') }}</p>
               }
-            </dl>
-            @if (
-              dates?.kind === 'verified' && dates.current.requested_delivery
-            ) {
-              <p>{{ t()('supplierConfirmationRequestedSource') }}</p>
-            }
-            <div class="line-actions">
-              <button
-                hlmBtn
-                variant="outline"
-                type="button"
-                [attr.aria-disabled]="dates?.kind === 'busy' || null"
-                (click)="readLineDates(line)"
-              >
-                <nabs-action-icon action="open" />
-                {{ t()('purchaseSupplyReadDates') }}
-              </button>
-              <a
-                hlmBtn
-                variant="outline"
-                [routerLink]="confirmationRoute"
-                [queryParams]="{
-                  plan: plan(),
-                  order: line.purchase_order_id,
-                  line: line.purchase_line_id,
-                }"
-                ><nabs-action-icon action="open" />
-                {{ t()('supplierConfirmationLineEntry') }}
-              </a>
-            </div>
-            @if (dates && dates.kind !== 'verified') {
-              <nabs-feedback [message]="t()(lineNotices[dates.kind])" />
-            }
-          </details>
+              <div class="line-actions">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  [attr.aria-disabled]="dates?.kind === 'busy' || null"
+                  (click)="readLineDates(line)"
+                >
+                  <nabs-action-icon action="open" />
+                  {{ t()('purchaseSupplyReadDates') }}
+                </button>
+                <a
+                  hlmBtn
+                  variant="outline"
+                  [routerLink]="confirmationRoute"
+                  [queryParams]="{
+                    plan: plan(),
+                    order: line.purchase_order_id,
+                    line: line.purchase_line_id,
+                  }"
+                  ><nabs-action-icon action="open" />
+                  {{ t()('supplierConfirmationLineEntry') }}
+                </a>
+              </div>
+              @if (dates && dates.kind !== 'verified') {
+                <nabs-feedback [message]="t()(lineNotices[dates.kind])" />
+              }
+            </hlm-collapsible-content>
+          </div>
         </li>
       }
     </ul>
     <p>{{ t()('purchaseSupplyLimits') }}</p>
   }
-  <details>
-    <summary>{{ t()('purchaseSupplySource') }} · {{ sku() }}</summary>
-    <dl>
-      <dt>{{ t()('shortagesPlanId') }}</dt>
-      <dd>{{ plan() }}</dd>
-      <dt>{{ t()('sku') }}</dt>
-      <dd>{{ sku() }}</dd>
-      <dt>{{ t()('purchaseBatchId') }}</dt>
-      <dd>{{ evidence.batchId }}</dd>
-      <dt>{{ t()('purchaseSupplyIssuedAt') }}</dt>
-      <dd>
-        <time [attr.datetime]="evidence.issuedAt">{{
-          formatTime(evidence.issuedAt)
-        }}</time>
-      </dd>
-      <dt>{{ t()('allocationObservedAt') }}</dt>
-      <dd>
-        <time [attr.datetime]="evidence.observedAt">{{
-          formatTime(evidence.observedAt)
-        }}</time>
-      </dd>
-    </dl>
-  </details>
+  <div hlmCollapsible>
+    <button hlmCollapsibleTrigger type="button" class="fold-trigger">
+      <svg lucideChevronRight aria-hidden="true"></svg
+      >{{ t()('purchaseSupplySource') }} · {{ sku() }}
+    </button>
+    <hlm-collapsible-content>
+      <dl>
+        <dt>{{ t()('shortagesPlanId') }}</dt>
+        <dd>{{ plan() }}</dd>
+        <dt>{{ t()('sku') }}</dt>
+        <dd>{{ sku() }}</dd>
+        <dt>{{ t()('purchaseBatchId') }}</dt>
+        <dd>{{ evidence.batchId }}</dd>
+        <dt>{{ t()('purchaseSupplyIssuedAt') }}</dt>
+        <dd>
+          <time [attr.datetime]="evidence.issuedAt">{{
+            formatTime(evidence.issuedAt)
+          }}</time>
+        </dd>
+        <dt>{{ t()('allocationObservedAt') }}</dt>
+        <dd>
+          <time [attr.datetime]="evidence.observedAt">{{
+            formatTime(evidence.observedAt)
+          }}</time>
+        </dd>
+      </dl>
+    </hlm-collapsible-content>
+  </div>
 }

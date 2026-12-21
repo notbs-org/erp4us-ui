@@ -16,14 +16,20 @@ test('fixture: a form counts its missing required fields and leads to the first 
   await expect(sku).not.toHaveClass(/required-missing/);
 
   await missing.click();
-  await expect(sku).toBeFocused();
+  await expect(name).toBeFocused();
   await expect(sku).toHaveClass(/required-missing/);
   await expect(name).toHaveClass(/required-missing/);
 
-  await sku.fill('PART-01');
-  await page.getByRole('button', { name: '1 field still missing' }).click();
-  await expect(name).toBeFocused();
+  // The name suggests an article no. until one is typed.
   await name.fill('Sample part');
+  await expect(sku).not.toHaveValue('');
+  await expect(page.getByRole('button', { name: /still missing/ })).toHaveCount(
+    0,
+  );
+  await sku.fill('');
+  await page.getByRole('button', { name: '1 field still missing' }).click();
+  await expect(sku).toBeFocused();
+  await sku.fill('PART-01');
   await expect(page.getByRole('button', { name: /still missing/ })).toHaveCount(
     0,
   );

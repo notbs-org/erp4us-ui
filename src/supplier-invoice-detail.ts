@@ -1,3 +1,4 @@
+import { DateField } from './date-field';
 import { MailConversation } from './mail-conversation';
 import { RequiredFields } from './required-fields';
 import {
@@ -17,7 +18,6 @@ import { LucideTriangleAlert } from '@lucide/angular';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
-import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmTextarea } from '@spartan-ng/helm/textarea';
 import { ActionIcon } from './action-icon';
@@ -106,6 +106,7 @@ const marks: Record<string, readonly string[]> = {
 // commands at the invoice's revision; nothing is posted.
 @Component({
   imports: [
+    DateField,
     RequiredFields,
     MailConversation,
     ActionIcon,
@@ -113,7 +114,6 @@ const marks: Record<string, readonly string[]> = {
     HlmAlertImports,
     HlmButton,
     HlmDialogImports,
-    HlmInput,
     HlmLabel,
     HlmTextarea,
     LucideTriangleAlert,
@@ -570,10 +570,8 @@ const marks: Record<string, readonly string[]> = {
                 <label hlmLabel for="supplier-invoice-paid-on">{{
                   t()('siPaidOn')
                 }}</label>
-                <input
-                  hlmInput
-                  id="supplier-invoice-paid-on"
-                  type="date"
+                <nabs-date-field
+                  inputId="supplier-invoice-paid-on"
                   [max]="today()"
                   [formControl]="paidOn"
                 />
