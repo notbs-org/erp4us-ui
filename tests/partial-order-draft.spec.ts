@@ -107,11 +107,8 @@ async function openPartialDraft(
     .getByRole('button', { name: 'New partial-delivery order' })
     .click();
   const form = page.getByRole('region', { name: 'New partial-delivery order' });
-  await form.getByRole('button', { name: 'Choose customer' }).click();
-  const query = page.getByRole('textbox', { name: 'Customer name or code' });
-  await query.fill('Atlas');
-  await query.press('Enter');
-  await page.getByRole('button', { name: /CUS-ATLAS/ }).click();
+  await form.getByRole('combobox', { name: 'Customer' }).fill('Atlas');
+  await page.getByRole('option', { name: /CUS-ATLAS/ }).click();
   return form;
 }
 

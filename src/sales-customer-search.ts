@@ -1,4 +1,5 @@
-import { ActionIcon } from './action-icon';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import {
   Component,
   computed,
@@ -7,12 +8,8 @@ import {
   input,
   output,
   signal,
-  type TemplateRef,
-  viewChild,
-  untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { SearchCenter, type ReferencePicker } from './search-center';
 import { ArticleApi } from './article-api';
 import { BusinessReferenceChoices } from './business-reference-select';
 import type { Message } from './messages';
@@ -66,25 +63,30 @@ export async function findPartners(
 
 @Component({
   selector: 'nabs-sales-customer-search',
-  imports: [ActionIcon, BusinessReferenceChoices, Feedback, NgTemplateOutlet],
+  imports: [
+    BusinessReferenceChoices,
+    Feedback,
+    HlmLabelImports,
+    Lookup,
+    NgTemplateOutlet,
+  ],
   template: `
     @if (api.freshCredential() && api.canReadPartners()) {
       <div>
         @if (external()) {
           <ng-container [ngTemplateOutlet]="choices" />
         } @else {
-          <button
-            type="button"
-            [id]="fieldId()"
-            aria-haspopup="dialog"
-            (click)="open()"
+          <label hlmLabel class="mb-1.5 block" [for]="fieldId()">{{
+            t()(role())
+          }}</label>
+          <nabs-lookup
+            [inputId]="fieldId()"
+            [placeholder]="t()(labels().discovery)"
+            [search]="lookup"
+            [empty]="t()(labels().none)"
             [disabled]="disabled()"
-          >
-            <nabs-action-icon action="search" />
-            {{
-              t()(role() === 'supplier' ? 'chooseSupplier' : 'chooseCustomer')
-            }}
-          </button>
+            (valueChange)="picked($event)"
+          />
         }
         <ng-template #choices>
           <nabs-feedback [message]="message() ? t()(message()!) : ''" />
@@ -125,10 +127,6 @@ export class SalesCustomerSearch {
   );
   protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
-  private readonly center = inject(SearchCenter);
-  private readonly choices =
-    viewChild.required<TemplateRef<unknown>>('choices');
-  private picker?: ReferencePicker;
   protected readonly message = signal<Message | null>(null);
   protected readonly results = signal<PartnerReference[]>([]);
   private request?: AbortController;
@@ -141,10 +139,37 @@ export class SalesCustomerSearch {
       this.clearResults();
       onCleanup(() => {
         this.request?.abort();
-        const picker = this.picker;
-        if (picker) untracked(() => this.center.finish(picker));
       });
     });
+  }
+
+  /** Partners by name or code while typing, for the form's own field. */
+  protected readonly lookup: LookupSearch<PartnerReference> = async (
+    query,
+    signal,
+  ) => {
+    const text = partnerSearchQuery(query);
+    if (!text) return { note: this.t()('partnerSearchInvalid') };
+    const found = await findPartners(
+      this.api.requestHeaders(),
+      signal,
+      this.role(),
+      text,
+    );
+    const hits = found.items.slice(0, 8).map((partner) => ({
+      key: partner.id,
+      label: partner.name,
+      detail: partner.code,
+      value: partner,
+    }));
+    return found.status && found.status !== 'none'
+      ? { hits, note: this.t()(this.labels()[found.status]) }
+      : { hits };
+  };
+
+  protected picked(hit: LookupHit<PartnerReference> | null) {
+    if (hit && !this.disabled() && this.api.credentialStillCurrent())
+      this.selected.emit(hit.value);
   }
 
   protected clearResults() {
@@ -152,16 +177,6 @@ export class SalesCustomerSearch {
     this.resultScope = undefined;
     this.results.set([]);
     this.message.set(null);
-  }
-
-  protected open() {
-    this.picker = {
-      label: this.labels().discovery,
-      results: this.choices(),
-      reset: () => this.clearResults(),
-      search: (value) => void this.find(value),
-    };
-    this.center.pick(this.picker);
   }
 
   async find(query: string) {
@@ -210,7 +225,6 @@ export class SalesCustomerSearch {
       this.api.credentialStillCurrent() &&
       this.results().includes(customer)
     ) {
-      if (this.picker) this.center.finish(this.picker);
       this.selected.emit(customer);
       this.clearResults();
     }
