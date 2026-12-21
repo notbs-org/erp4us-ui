@@ -365,17 +365,8 @@ test('fixture: an editor changes details after a conflict and links the same fil
   ]);
 
   await page.getByRole('button', { name: 'Link to another article' }).click();
-  await page.getByRole('button', { name: 'Choose article' }).click();
-  await page
-    .getByRole('textbox', { name: 'Find exact article' })
-    .fill(drive.sku);
-  await page
-    .getByRole('textbox', { name: 'Find exact article' })
-    .press('Enter');
-  await page
-    .getByRole('button', { name: new RegExp(drive.sku) })
-    .first()
-    .click();
+  await page.getByRole('combobox', { name: 'Choose article' }).fill(drive.sku);
+  await page.getByRole('option', { name: new RegExp(drive.sku) }).click();
   await page.getByRole('button', { name: `Link to ${drive.sku}` }).click();
   await expect(page.getByText('Documents linked the record.')).toBeVisible();
   expect(writes.at(-1)).toEqual({
