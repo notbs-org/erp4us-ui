@@ -337,7 +337,7 @@ const registration: ShellRegistration = {
           entries: [
             {
               id: 'purchase-orders',
-              label: 'purchaseDirectory',
+              label: 'purchaseDirectoryNav',
               route: purchaseDirectoryRoute,
               permissions: [purchaseOrderRead],
             },
@@ -421,7 +421,7 @@ const registration: ShellRegistration = {
           entries: [
             {
               id: 'warehouse',
-              label: 'warehouseWorkspace',
+              label: 'warehouseOverview',
               route: warehouseRoute,
               anyPermission: [...warehouseReaders, kanbanGrants.read],
             },
@@ -479,7 +479,7 @@ const registration: ShellRegistration = {
           entries: [
             {
               id: 'documents-directory',
-              label: 'documentsDirectory',
+              label: 'documentsDirectoryAll',
               route: documentsRoute,
               permissions: [documentGrants.read, documentGrants.directory],
             },

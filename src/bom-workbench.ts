@@ -202,6 +202,8 @@ export class BomWorkbench {
   protected readonly facts = signal<ReadonlyMap<string, PositionFacts>>(
     new Map(),
   );
+  /** False while stock and purchase orders are still being read. */
+  protected readonly factsDone = signal(false);
   protected readonly check = signal<Load<Plausibility>>({ state: 'idle' });
   protected readonly explanation = signal<
     | { state: 'idle' | 'busy' }
@@ -330,11 +332,15 @@ export class BomWorkbench {
         .filter((node) => facts.get(node.sku)?.status === 'short')
         .map((node) => node.sku),
     );
+    // Until every part is read the count is not final: "4 von 14 geprüft".
+    const skus = new Set(parts.map((node) => node.sku));
+    const checked = [...skus].filter((sku) => facts.get(sku)?.status).length;
     return {
       cost: load.value.cost,
       parts: load.value.materials.length,
       assemblies: load.value.assemblies.length,
       short: short.size,
+      checking: this.factsDone() ? null : { checked, total: skus.size },
     };
   });
   protected readonly findingCounts = computed(() => {
@@ -345,7 +351,11 @@ export class BomWorkbench {
         (finding) =>
           finding.severity === severity && finding.code !== 'no_reference',
       ).length;
-    return { error: count('error'), warning: count('warning') };
+    // A missing reference BOM is a notice of its own, not a finding.
+    const reference = check.value.findings.some(
+      (finding) => finding.code === 'no_reference',
+    );
+    return { error: count('error'), warning: count('warning'), reference };
   });
 
   // -- comparison ----------------------------------------------------------
@@ -424,6 +434,7 @@ export class BomWorkbench {
       const connect = this.connect();
       this.structure.set({ state: 'busy' });
       this.facts.set(new Map());
+      this.factsDone.set(false);
       this.check.set({ state: 'idle' });
       this.explanation.set({ state: 'idle' });
       this.selected.set(null);
@@ -453,7 +464,9 @@ export class BomWorkbench {
               return next;
             });
           },
-        );
+        ).finally(() => {
+          if (owner.current()) this.factsDone.set(true);
+        });
       });
       // A draft is checked right away: that is when a forgotten part matters.
       if (detail.status === 'draft' && priced) untracked(() => this.runCheck());

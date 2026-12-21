@@ -5,6 +5,7 @@ import {
   inject,
   input,
   model,
+  output,
   signal,
 } from '@angular/core';
 import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
@@ -95,6 +96,8 @@ export class Lookup<T = unknown> {
   /** Shown when the owner found nothing; `{text}` is the typed text. */
   readonly empty = input('');
   readonly value = model<LookupHit<T> | null>(null);
+  /** New text typed: a choice made elsewhere from older text is stale too. */
+  readonly edited = output<string>();
   protected readonly hits = signal<readonly LookupHit<T>[]>([]);
   protected readonly searching = signal(false);
   private readonly typed = signal('');
@@ -132,6 +135,7 @@ export class Lookup<T = unknown> {
     if (this.value()?.label === text) return;
     // Choosing a hit empties the search; the choice stays until new text.
     if (this.value() && text) this.value.set(null);
+    if (text) this.edited.emit(text);
     this.stop();
     this.typed.set(text);
     this.hits.set([]);

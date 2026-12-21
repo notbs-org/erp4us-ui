@@ -3,6 +3,7 @@ import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
   Component,
+  computed,
   DestroyRef,
   effect,
   inject,
@@ -11,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import type { Article } from './article-api';
 import { BomArticlePicker } from './bom-article-picker';
 import {
@@ -19,12 +21,13 @@ import {
   type DraftReport,
 } from './bom-authoring-api';
 import { validBomPieces } from './bom-analysis-api';
-import type {
-  BomDetailRecord,
-  BomLine,
-  BomOwner,
-  BomResult,
-  StructureIssue,
+import {
+  bomExplorerRoute,
+  type BomDetailRecord,
+  type BomLine,
+  type BomOwner,
+  type BomResult,
+  type StructureIssue,
 } from './bom-explorer-api';
 import { validRevision } from './bom-pin';
 import type { Message } from './messages';
@@ -43,6 +46,7 @@ type DraftChange = Parameters<typeof changeDraft>[2];
     Feedback,
     Section,
     ReactiveFormsModule,
+    RouterLink,
   ],
   templateUrl: './bom-draft-editor.html',
   styles: `
@@ -60,6 +64,9 @@ type DraftChange = Parameters<typeof changeDraft>[2];
 })
 export class BomDraftEditor {
   readonly draft = input.required<BomDetailRecord>();
+  /** Company scope for links to other BOMs. */
+  readonly scope = input<Record<string, string> | undefined>(undefined);
+  protected readonly base = bomExplorerRoute;
   readonly connect = input.required<(signal: AbortSignal) => BomOwner>();
   readonly canPick = input.required<boolean>();
   readonly canRelease = input.required<boolean>();
@@ -72,6 +79,14 @@ export class BomDraftEditor {
   protected readonly notice = signal<Message | null>(null);
   protected readonly issueCode = signal<string | undefined>(undefined);
   protected readonly issues = signal<StructureIssue[]>([]);
+  /** Subassemblies that must be released before this draft. */
+  protected readonly waiting = computed(() => [
+    ...new Set(
+      this.issues()
+        .filter((issue) => issue.code === 'missing_assembly' && issue.sku)
+        .map((issue) => issue.sku as string),
+    ),
+  ]);
   protected readonly report = signal<DraftReport | null>(null);
   protected readonly review = signal<DraftChange | null>(null);
   protected readonly component = signal<{ sku: string; name: string } | null>(

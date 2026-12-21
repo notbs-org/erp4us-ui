@@ -152,7 +152,7 @@ test('fixture: stored preferences cannot suggest a denied area or an arbitrary r
     .getByRole('group', { name: 'Frequently used' })
     .getByRole('option');
   await expect(options).toHaveCount(1);
-  await expect(options).toHaveAccessibleName('Warehouses');
+  await expect(options).toHaveAccessibleName(/^Warehouse overview/);
   await input.press('ArrowDown');
   await input.press('Enter');
   await expect(page.getByText(warehouse.name).first()).toBeVisible();

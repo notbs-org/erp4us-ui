@@ -50,7 +50,11 @@ function inboxDocument(n: number, title: string, file: string, extra = {}) {
   };
 }
 
-async function openInbox(page: Page, baseURL: string | undefined) {
+async function openInbox(
+  page: Page,
+  baseURL: string | undefined,
+  more: string[] = [],
+) {
   const inbox = new Map([
     [id(1), inboxDocument(1, 'Angebot 4711', 'Angebot-4711.pdf')],
     [
@@ -118,7 +122,7 @@ async function openInbox(page: Page, baseURL: string | undefined) {
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
-    permissions,
+    [...permissions, ...more],
     respond,
   );
   return { unexpected, writes };
@@ -301,5 +305,88 @@ test('fixture: a file given to the assistant goes to the inbox and becomes an ar
       document_id: documentId,
     }),
   ]);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a short purchase order number files at the order ID, and new text drops the earlier choice', async ({
+  page,
+  baseURL,
+}) => {
+  const orderId = id(31);
+  const purchaseOrder = {
+    purchase_order_id: orderId,
+    purchase_order_number: 'PO-00000030',
+    sales_order_id: null,
+    revision: 2,
+    state: 'issued',
+    supplier: {
+      id: id(11),
+      code: 'L-30018',
+      name: 'Beispielwerk Ventile GmbH',
+    },
+    currency: 'EUR',
+    total: { amount: '8.00', currency: 'EUR' },
+    expected_date: '2026-12-30',
+    due_date: '2026-12-30',
+    due_date_source: 'expected',
+    overdue: false,
+    lines: [
+      {
+        line_id: id(32),
+        sku: 'PRT-3170',
+        product_revision: 'A',
+        name: 'Magnetventil',
+        quantity: { value: '4', unit: 'EA' },
+        unit_price: {
+          amount: '2.00',
+          currency: 'EUR',
+          per: { value: '1', unit: 'EA' },
+        },
+        net: { amount: '8.00', currency: 'EUR' },
+        lead_time_days: 7,
+      },
+    ],
+    created_at: '2026-12-10T09:00:00Z',
+    issued_at: '2026-12-10T09:46:40Z',
+    issued_by: id(901),
+    issued_by_name: 'Sam Example',
+    cancellation: null,
+  };
+  await page.route('**/v1/procurement/order-purchase-orders**', (route) =>
+    route.request().url().includes('/by-number/')
+      ? route.fulfill({ json: purchaseOrder })
+      : route.fulfill({ json: { items: [purchaseOrder], next_cursor: null } }),
+  );
+  const { unexpected, writes } = await openInbox(page, baseURL, [
+    'procurement.purchase-order.read',
+  ]);
+  await visit(page, `/documents/inbox?${query}`);
+  const main = page.getByRole('main');
+  await main
+    .getByRole('row', { name: /Angebot 4711/ })
+    .getByRole('button', { name: 'Assign' })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Assign Angebot 4711' });
+  await dialog
+    .getByRole('combobox', { name: 'Customer or supplier' })
+    .fill('Beispiel');
+  await page.getByRole('option', { name: /Beispielwerk Ventile/ }).click();
+  const assign = dialog.getByRole('button', { name: /^Assign to / });
+  await expect(assign).toHaveText(/Beispielwerk Ventile GmbH/);
+  // Typing a number drops the partner chosen before; only a current choice
+  // can be filed.
+  const numberField = dialog.getByRole('combobox', {
+    name: 'Quotation, order or purchase order',
+  });
+  await numberField.fill('PO-30');
+  await expect(assign).toHaveCount(0);
+  await page.getByRole('option', { name: /PO-00000030/ }).click();
+  await expect(assign).toHaveText(/PO-00000030/);
+  await assign.click();
+  await expect(dialog).toBeHidden();
+  expect(writes[0]).toMatchObject({
+    path: `/v1/documents/${id(1)}/links`,
+    body: { reference: { kind: 'order-purchase-order', id: orderId } },
+  });
   expect(unexpected).toEqual([]);
 });

@@ -79,6 +79,7 @@
       <div id="bom-draft-work">
         <nabs-bom-draft-editor
           [draft]="item"
+          [scope]="access.scopeQuery()"
           [connect]="connectEditor"
           [canPick]="access.canPick()"
           [canRelease]="access.canRelease() && access.canPick()"

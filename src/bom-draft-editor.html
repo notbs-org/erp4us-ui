@@ -10,6 +10,11 @@
       <code>{{ code }}</code>
     </p>
   }
+  @if (waiting().length > 1) {
+    <p>
+      {{ t()('bomReleasesWaiting').replace('{list}', waiting().join(', ')) }}
+    </p>
+  }
   @if (issues().length) {
     <ul>
       @for (issue of issues(); track $index) {
@@ -19,11 +24,30 @@
               issue.severity === 'error' ? 'bomErrorIssue' : 'bomWarningIssue'
             )
           }}
-          · <code>{{ issue.code }}</code>
-          @if (issue.sku) {
-            · {{ issue.sku }}
+          @if (issue.code === 'missing_assembly' && issue.sku) {
+            <!-- A subassembly that waits for its release: say so and lead
+                 there, instead of the engine's English text. -->
+            ·
+            {{
+              t()(
+                issue.detail.includes('still a draft')
+                  ? 'bomSubassemblyDraft'
+                  : 'bomSubassemblyMissing'
+              ).replace('{sku}', issue.sku)
+            }}
+            ·
+            <a
+              [routerLink]="[base, 'article', issue.sku]"
+              [queryParams]="scope()"
+              >{{ t()('bomOpenSubassembly').replace('{sku}', issue.sku) }}</a
+            >
+          } @else {
+            · <code>{{ issue.code }}</code>
+            @if (issue.sku) {
+              · {{ issue.sku }}
+            }
+            · {{ issue.detail }}
           }
-          · {{ issue.detail }}
         </li>
       }
     </ul>

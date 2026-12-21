@@ -432,6 +432,14 @@ function localToday() {
               <nabs-status-label [tone]="state.tone" [icon]="state.icon">{{
                 t()(state.label)
               }}</nabs-status-label>
+              @if (delivery(row); as delivered) {
+                @let shipping = salesStatus('shipping', delivered);
+                <nabs-status-label
+                  [tone]="shipping.tone"
+                  [icon]="shipping.icon"
+                  >{{ t()(shipping.label) }}</nabs-status-label
+                >
+              }
               @if (late(row)) {
                 <nabs-status-label tone="error">{{
                   t()('salesOrderLate')
@@ -654,10 +662,13 @@ export class SalesOrders {
           value: ({ order: { lines } }) => {
             const [first] = lines;
             if (!first) return '–';
+            // Two lines name both articles; more are counted.
             const more =
-              lines.length > 1
-                ? ` + ${lines.length - 1} ${t(lines.length === 2 ? 'moreLinesOne' : 'quotationMoreLines')}`
-                : '';
+              lines.length === 2
+                ? ` + ${salesArticle(lines[1], 'directory')} · ${format.quantity(lines[1].pieces, lines[1].unit)}`
+                : lines.length > 2
+                  ? ` + ${lines.length - 1} ${t('quotationMoreLines')}`
+                  : '';
             return `${salesArticle(first, 'directory')} · ${format.quantity(first.pieces, first.unit)}${more}`;
           },
         },
@@ -710,6 +721,13 @@ export class SalesOrders {
         ]
       : items;
   });
+  /** How far a confirmed order is delivered, shown next to "Confirmed". */
+  protected delivery(row: SalesDirectoryRow) {
+    return row.kind === 'legacy' && row.order.status === 'confirmed'
+      ? (row.order.fulfillment?.status ?? null)
+      : null;
+  }
+
   protected late(row: SalesDirectoryRow) {
     if (row.kind !== 'legacy') return false;
     if (row.late !== undefined) return row.late;

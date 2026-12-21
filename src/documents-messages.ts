@@ -179,6 +179,7 @@ export const documentsEn = {
   documentsUnpublished:
     'Unpublished uploads expire. If publication was interrupted, reopen the document and check its version history.',
   documentsDirectory: 'Documents',
+  documentsDirectoryAll: 'All documents',
   documentsDirectoryIntro:
     'Find documents of this company and organization that you may read, by title, file name, category or type.',
   documentsDirectoryResults: 'Documents in this organization',
@@ -411,6 +412,7 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsUnpublished:
     'Nicht veröffentlichte Uploads laufen ab. Öffne nach einer unterbrochenen Veröffentlichung das Dokument erneut und prüfe den Versionsverlauf.',
   documentsDirectory: 'Dokumente',
+  documentsDirectoryAll: 'Alle Dokumente',
   documentsDirectoryIntro:
     'Dokumente dieses Unternehmens und dieser Organisation finden, die du lesen darfst – nach Titel, Dateiname, Kategorie oder Typ.',
   documentsDirectoryResults: 'Dokumente in dieser Organisation',

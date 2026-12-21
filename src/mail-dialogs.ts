@@ -798,7 +798,12 @@ export class MailAssignDialog {
       );
       if (read.kind === 'ok')
         for (const item of read.value.items)
-          if (item.number?.startsWith(query.prefix))
+          // `PO-30` names PO-00000030 exactly; `PO-000` is a prefix.
+          if (
+            item.number &&
+            (item.number === query.exact ||
+              item.number.startsWith(query.prefix))
+          )
             choices.push({
               key: item.id,
               label: mailRecordLabel(this.t(), {
@@ -832,7 +837,8 @@ export class MailAssignDialog {
       signal,
     );
     for (const hit of hits.items) {
-      const id = String(hit.route[1] ?? '');
+      // A mail reference stores the record's ID; the number is only shown.
+      const id = hit.id;
       if (!id) continue;
       const kind = hit.kind === 'quotation' ? 'sales-quotation' : 'sales-order';
       choices.push({

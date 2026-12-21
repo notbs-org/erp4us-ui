@@ -23,6 +23,7 @@ import { Preferences } from './preferences';
       [search]="find"
       [disabled]="disabled()"
       (valueChange)="choose($event)"
+      (edited)="selected.emit(null)"
     />
   `,
 })
@@ -58,6 +59,7 @@ export class BomArticlePicker {
   };
 
   protected choose(hit: LookupHit<Article> | null) {
-    if (hit && !this.disabled()) this.selected.emit(hit.value);
+    // A cleared choice is passed on too, so nobody keeps the old Article.
+    if (!this.disabled()) this.selected.emit(hit?.value ?? null);
   }
 }

@@ -1,4 +1,3 @@
-import { listOrderPurchaseOrders } from './order-purchasing-api';
 import {
   Component,
   computed,
@@ -46,13 +45,13 @@ type Loaded =
   | { kind: 'ok'; items: DocumentRecord[] };
 type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
 /** A record to file a document at, as Documents names it. */
-type Target = { subject: DocumentSubject; label: string };
+type Target = { subject: DocumentSubject; label: string; detail?: string };
 
 const hitOf = (target: Target, detail?: string): LookupHit<Target> => ({
   key: `${target.subject.kind}:${target.subject.id}`,
   label: target.label,
   detail,
-  value: target,
+  value: { ...target, detail },
 });
 
 // Files that belong to no record yet (Documents 1.19): uploaded here, given
@@ -246,7 +245,9 @@ const hitOf = (target: Target, detail?: string): LookupHit<Target> => ({
                 [search]="partnerSearch"
                 [empty]="t()('docInboxAssignNone')"
                 [disabled]="working()"
-                (valueChange)="choose($event)"
+                [(value)]="partnerHit"
+                (valueChange)="choose($event, 'partner')"
+                (edited)="choose(null)"
               />
             </div>
           }
@@ -261,14 +262,17 @@ const hitOf = (target: Target, detail?: string): LookupHit<Target> => ({
               [search]="numberSearch"
               [empty]="t()('docInboxAssignNone')"
               [disabled]="working()"
-              (valueChange)="choose($event)"
+              [(value)]="numberHit"
+              (valueChange)="choose($event, 'number')"
+              (edited)="choose(null)"
             />
           </div>
           @if (dialogNotice(); as shown) {
             <nabs-feedback tone="error" [message]="shown" />
           }
         </div>
-        <hlm-dialog-footer>
+        <!-- A long record name wraps; Cancel stays in reach. -->
+        <hlm-dialog-footer class="sm:flex-wrap">
           <button
             hlmBtn
             variant="outline"
@@ -283,11 +287,19 @@ const hitOf = (target: Target, detail?: string): LookupHit<Target> => ({
             <button
               hlmBtn
               type="button"
+              class="h-auto min-h-9 max-w-full min-w-0 whitespace-normal text-start"
               [disabled]="working()"
               (click)="assign(chosen)"
             >
               <nabs-action-icon action="link" />
-              {{ t()('docInboxAssignTo').replace('{record}', chosen.label) }}
+              {{
+                t()('docInboxAssignTo').replace(
+                  '{record}',
+                  chosen.detail
+                    ? chosen.label + ' · ' + chosen.detail
+                    : chosen.label
+                )
+              }}
             </button>
           }
         </hlm-dialog-footer>
@@ -425,8 +437,11 @@ export class DocumentsInbox {
     const signal = this.controller.signal;
     this.uploading.set(true);
     this.notice.set(null);
-    let last: Notice | null = null;
-    for (const file of files.slice(0, 20)) {
+    // Every file is tried; the notice sums up which arrived and which not, so
+    // nobody uploads the whole group again and doubles the first files.
+    const chosen = files.slice(0, 20);
+    const failed: string[] = [];
+    for (const file of chosen) {
       this.notice.set({
         text: this.t()('docInboxUploading').replace('{name}', file.name),
         tone: 'neutral',
@@ -438,18 +453,38 @@ export class DocumentsInbox {
         signal,
       });
       if (!this.documents.current(context, signal)) return;
-      last =
-        'documentId' in result
-          ? {
-              text: this.t()('docInboxUploaded').replace('{name}', file.name),
-              tone: 'success',
-            }
-          : {
-              text: `${this.t()('docInboxUploadFailed').replace('{name}', file.name)} ${this.t()(result.message)}`,
-              tone: 'error',
-            };
-      if (last.tone === 'error') break;
+      if (!('documentId' in result))
+        failed.push(
+          `${this.t()('docInboxUploadFailed').replace('{name}', file.name)} ${this.t()(result.message)}`,
+        );
     }
+    const t = this.t();
+    const done = chosen.length - failed.length;
+    const last: Notice | null = !chosen.length
+      ? null
+      : !failed.length
+        ? {
+            text:
+              chosen.length === 1
+                ? t('docInboxUploaded').replace('{name}', chosen[0].name)
+                : t('docInboxUploadedSome')
+                    .replace('{done}', String(done))
+                    .replace('{total}', String(chosen.length)),
+            tone: 'success',
+          }
+        : {
+            text: [
+              chosen.length > 1
+                ? t('docInboxUploadedSome')
+                    .replace('{done}', String(done))
+                    .replace('{total}', String(chosen.length))
+                : '',
+              ...failed,
+            ]
+              .filter(Boolean)
+              .join(' '),
+            tone: 'error',
+          };
     this.uploading.set(false);
     this.notice.set(last);
     this.reload();
@@ -498,6 +533,8 @@ export class DocumentsInbox {
   protected openAssign(row: DocumentRecord) {
     this.assigning.set(row);
     this.target.set(null);
+    this.partnerHit.set(null);
+    this.numberHit.set(null);
     this.dialogNotice.set(null);
     this.dialog()?.open();
   }
@@ -507,9 +544,17 @@ export class DocumentsInbox {
     this.target.set(null);
   }
 
-  protected choose(hit: LookupHit<Target> | null) {
+  /** The partner and the number field each hold a choice; only the latest
+   * one is filed, so choosing in one field empties the other. */
+  protected readonly partnerHit = signal<LookupHit<Target> | null>(null);
+  protected readonly numberHit = signal<LookupHit<Target> | null>(null);
+
+  protected choose(hit: LookupHit<Target> | null, from?: 'partner' | 'number') {
     this.target.set(hit?.value ?? null);
     this.dialogNotice.set(null);
+    if (!hit) return;
+    if (from !== 'partner') this.partnerHit.set(null);
+    if (from !== 'number') this.numberHit.set(null);
   }
 
   protected chooseArticle(article: Article | null) {
@@ -517,11 +562,16 @@ export class DocumentsInbox {
       article
         ? {
             subject: { kind: 'article', id: article.id.toLowerCase() },
-            label: `${article.sku} ${article.name}`,
+            label: article.sku,
+            detail: article.name,
           }
         : null,
     );
     this.dialogNotice.set(null);
+    if (article) {
+      this.partnerHit.set(null);
+      this.numberHit.set(null);
+    }
   }
 
   protected async assign(chosen: Target) {
@@ -603,52 +653,32 @@ export class DocumentsInbox {
     if (!query) return [];
     const t = this.t();
     const headers = this.documents.headers();
-    if (query.kind === 'purchase-order') {
-      if (!this.api.canReadPurchaseOrders()) return [];
-      const read = await listOrderPurchaseOrders(
-        query.exact ? { number: query.exact, limit: 25 } : { limit: 25 },
-        headers,
-        signal,
-      );
-      if (read.kind !== 'ok') return { note: t('unavailable') };
-      return read.value.items
-        .filter((item) => item.number?.startsWith(query.prefix))
-        .slice(0, 6)
-        .map((item) =>
-          hitOf(
-            {
-              subject: {
-                kind: 'order-purchase-order',
-                id: item.id,
-              },
-              label: mailRecordLabel(t, {
-                kind: 'order-purchase-order',
-                number: item.number,
-              }),
-            },
-            item.supplier.name,
-          ),
-        );
-    }
+    // `PO-30`, `SO-15`, `SQ-23`: the padded number or the typed prefix. Links
+    // store the record's ID, never its number.
     const hits = await readRecordHits(
       query,
       {
         quotation: this.has(quotationGrants.read),
         'sales-order': this.has(salesOrderRead),
-        'purchase-order': false,
+        'purchase-order': this.api.canReadPurchaseOrders(),
       },
       {},
       headers,
       signal,
-    );
-    return hits.items.slice(0, 6).flatMap((hit) => {
-      const id = String(hit.route[1] ?? '');
-      if (!id) return [];
-      const kind = hit.kind === 'quotation' ? 'sales-quotation' : 'sales-order';
+    ).catch(() => null);
+    if (!hits) return { note: t('unavailable') };
+    return hits.items.flatMap((hit) => {
+      if (!hit.id) return [];
+      const kind =
+        hit.kind === 'quotation'
+          ? 'sales-quotation'
+          : hit.kind === 'purchase-order'
+            ? 'order-purchase-order'
+            : 'sales-order';
       return [
         hitOf(
           {
-            subject: { kind, id },
+            subject: { kind, id: hit.id },
             label: mailRecordLabel(t, { kind, number: hit.number }),
           },
           hit.detail,

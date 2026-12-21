@@ -99,9 +99,10 @@ test('shared BOM filters preserve the global search and reset owner pagination',
   await clear.press('Enter');
   const { q: _cleared, ...unfiltered } = defaults;
   await expect.poll(() => reads.at(-1)).toEqual(unfiltered);
+  // The released default is a filter too and stays visible.
   await expect(
     directory.getByRole('list', { name: 'Active filters' }),
-  ).toHaveCount(0);
+  ).toHaveText(/Revision status: Released/);
 
   await expect(await openWorkspaceSearch(page)).toHaveValue('');
   await searchPage(page, 'gear');

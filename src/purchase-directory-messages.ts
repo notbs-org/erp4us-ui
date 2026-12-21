@@ -1,5 +1,6 @@
 export const purchaseDirectoryEn = {
   purchaseDirectory: 'Purchase orders',
+  purchaseDirectoryNav: 'All purchase orders',
   purchaseDirectoryIntro:
     'Find a purchase order by number, supplier or article.',
   purchaseDirectoryShow: 'Show',
@@ -25,6 +26,7 @@ export const purchaseDirectoryEn = {
 
 export const purchaseDirectoryDe: typeof purchaseDirectoryEn = {
   purchaseDirectory: 'Bestellungen',
+  purchaseDirectoryNav: 'Alle Bestellungen',
   purchaseDirectoryIntro:
     'Eine Bestellung über Nummer, Lieferant oder Artikel finden.',
   purchaseDirectoryShow: 'Anzeigen',

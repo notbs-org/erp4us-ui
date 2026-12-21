@@ -192,7 +192,16 @@
         <dt>
           <svg lucidePackageX aria-hidden="true"></svg>{{ t()('bwShort') }}
         </dt>
-        <dd>{{ figure.short }}</dd>
+        <dd>
+          {{ figure.short }}
+          @if (figure.checking; as checking) {
+            <small class="block text-xs font-normal text-muted-foreground">{{
+              t()('bwCheckedOf')
+                .replace('{checked}', '' + checking.checked)
+                .replace('{total}', '' + checking.total)
+            }}</small>
+          }
+        </dd>
       </div>
       <div class="figure" [class.alert]="!!findingCounts()?.error">
         <dt>
@@ -205,6 +214,11 @@
               <span class="error">{{ counts.error }}</span> /
               <span class="warning">{{ counts.warning }}</span>
             </button>
+            @if (counts.reference) {
+              <small class="block text-xs font-normal text-muted-foreground">{{
+                t()('bwNoReferenceNotice')
+              }}</small>
+            }
           } @else {
             <button type="button" class="linkish" (click)="show('analysis')">
               –

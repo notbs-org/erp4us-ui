@@ -30,6 +30,8 @@ export interface RecordNumberQuery {
 export interface RecordHit {
   kind: RecordNumberKind;
   number: string;
+  /** The record's ID, for links that store a record and not its number. */
+  id?: string;
   detail: string;
   route: unknown[];
   query: Record<string, string>;
@@ -105,6 +107,7 @@ export async function readRecordHits(
             add({
               kind: query.kind,
               number,
+              id: item.id,
               detail: item.offer.customer.name,
               route: [salesQuotationsRoute, number ?? item.id],
               query: scope,
@@ -128,6 +131,7 @@ export async function readRecordHits(
             add({
               kind: query.kind,
               number,
+              id: row.order.id,
               detail: row.order.customer.name,
               route: [salesOrdersRoute, number],
               query:
@@ -151,6 +155,7 @@ export async function readRecordHits(
         add({
           kind: query.kind,
           number: order.number,
+          id: order.id,
           detail: order.supplier.name,
           route: [purchaseDirectoryRoute, order.number],
           query: scope,

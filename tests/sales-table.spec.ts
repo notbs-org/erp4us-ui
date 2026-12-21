@@ -376,7 +376,9 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
   );
   const results = page.getByRole('table', { name: 'Saved orders' });
   await expect(results).toContainText('Partial delivery');
-  await expect(results).toContainText('NM-1000 (A) · 10 EA + 1 more line');
+  await expect(results).toContainText(
+    'NM-1000 (A) · 10 EA + NM-2000 (A) · 3 EA',
+  );
   await partialLink.press('Enter');
   await expect(
     page.getByRole('heading', { name: partial.order_number }),

@@ -44,6 +44,10 @@ import { TagChips } from './record-tags';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { Values } from './values';
 
+/** The revision status last chosen per company, so going back from a BOM
+ * keeps the list the person was looking at. */
+const chosenStatus = new Map<string, BomFilters['status']>();
+
 @Component({
   imports: [
     DateField,
@@ -165,6 +169,7 @@ export class BomDirectory {
       (value === 'draft' || value === 'all' || value === 'released')
     ) {
       this.status.setValue(value);
+      this.remember(value);
       this.criteria.update((current) => ({ ...current, status: value }));
     } else if (key === 'sort' && (value === 'sku' || value === 'name')) {
       this.sort.setValue(value);
@@ -221,10 +226,11 @@ export class BomDirectory {
     if (q) filters.push({ key: 'q', label: `“${q}”` });
     if (sort === 'name')
       filters.push({ key: 'sort', label: `${t('bomOrderBy')}: ${t('name')}` });
-    if (status !== 'released')
+    // The status always narrows the list, released included: say so.
+    if (this.access.canDraft())
       filters.push({
         key: 'status',
-        label: `${t('bomStatusFilter')}: ${t(status === 'draft' ? 'bomDraftStatus' : 'bomAllStatuses')}`,
+        label: `${t('bomStatusFilter')}: ${t(status === 'draft' ? 'bomDraftStatus' : status === 'all' ? 'bomAllStatuses' : 'bomReleasedStatus')}`,
       });
     if (asOf)
       filters.push({ key: 'asOf', label: `${t('bomEffectiveOn')}: ${asOf}` });
@@ -256,7 +262,11 @@ export class BomDirectory {
     effect(() => {
       this.access.context();
       untracked(() => {
-        this.status.reset();
+        this.status.reset(chosenStatus.get(this.statusKey()) ?? 'released');
+        this.criteria.update((value) => ({
+          ...value,
+          status: this.access.canDraft() ? this.status.value : 'released',
+        }));
         this.sort.reset();
         this.asOf.reset();
       });
@@ -305,6 +315,7 @@ export class BomDirectory {
       });
       return;
     }
+    this.remember(this.status.value);
     this.criteria.update((value) => ({
       ...value,
       status: this.access.canDraft() ? this.status.value : 'released',
@@ -313,9 +324,18 @@ export class BomDirectory {
     }));
   }
 
+  private statusKey() {
+    return JSON.stringify(this.access.scopeQuery() ?? {});
+  }
+
+  private remember(status: BomFilters['status']) {
+    chosenStatus.set(this.statusKey(), status);
+  }
+
   protected clearFilters() {
     this.query.reset();
-    this.status.reset();
+    this.status.reset('released');
+    this.remember('released');
     this.sort.reset();
     this.asOf.reset();
     this.apply();
@@ -328,10 +348,14 @@ export class BomDirectory {
     } else if (key === 'sort') {
       this.choose({ key, value: 'sku' });
     } else if (key === 'status') {
-      this.status.reset();
+      // Without the released filter every revision shows; without another
+      // one the list goes back to released.
+      const next = this.status.value === 'released' ? 'all' : 'released';
+      this.status.reset(next);
+      this.remember(next);
       this.criteria.update((value) => ({
         ...value,
-        status: this.status.value,
+        status: next,
       }));
     } else if (key === 'asOf') {
       this.asOf.reset();

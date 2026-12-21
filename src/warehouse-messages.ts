@@ -114,6 +114,7 @@ export const warehouseEn = {
   locatedConsumed: 'Consumed',
   locatedPhysicalChange: 'Physical stock change',
   warehouseWorkspace: 'Warehouses',
+  warehouseOverview: 'Warehouse overview',
   warehouseIntro:
     'Choose your company and organization in the header, then open a warehouse to check its layout, stock and postings.',
   warehouseSignIn: 'Sign in to see the warehouses of your company.',
@@ -374,6 +375,7 @@ export const warehouseDe: typeof warehouseEn = {
   locatedConsumed: 'Verbraucht',
   locatedPhysicalChange: 'Änderung des physischen Bestands',
   warehouseWorkspace: 'Lagerverwaltung',
+  warehouseOverview: 'Lagerübersicht',
   warehouseIntro:
     'Wähle Firma und Organisation in der Kopfzeile. Öffne dann ein Lager für Struktur, Bestand und Buchungen.',
   warehouseSignIn: 'Melde dich an, um die Lager deiner Firma zu sehen.',
