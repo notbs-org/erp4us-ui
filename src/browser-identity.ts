@@ -95,6 +95,9 @@ const HTTPS_METADATA_FIELDS = new Set([
   'workspaceOrigin',
   'workspaceAssistant',
   'workspaceAttention',
+  // Retired switches; older sign-in files may still carry them. Ignored.
+  'workspaceNotifications',
+  'workspacePreferences',
 ]);
 
 function isHttpsOrigin(value: string): boolean {
