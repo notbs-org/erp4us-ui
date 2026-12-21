@@ -343,8 +343,7 @@ export class ArticleCatalog implements OnInit {
             return t(standardLabels[row.management.standardKind]);
           if (id === 'images' && row.management?.images !== undefined)
             return this.count(row.management.images);
-          if (id === 'tags')
-            return (row.tags ?? []).map((tag) => '#' + tag).join(' ');
+          if (id === 'tags') return (row.tags ?? []).join(', ');
           return t('svcUnknown');
         },
         summary:

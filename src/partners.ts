@@ -267,7 +267,7 @@ export class Partners implements OnInit {
       {
         key: 'tags',
         label: this.t()('tags'),
-        value: (row) => (row.tags ?? []).map((tag) => '#' + tag).join(' '),
+        value: (row) => (row.tags ?? []).join(', '),
       },
     ],
   );

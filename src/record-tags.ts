@@ -53,7 +53,7 @@ const tones: Record<TagColor, string> = {
         [title]="t()('tagSearch')"
         (click)="$event.stopPropagation(); search.open('#' + tag)"
       >
-        #{{ tag }}
+        {{ tag }}
       </button>
     }
   `,
@@ -85,7 +85,7 @@ export class TagChips {
             [title]="t()('tagSearch')"
             (click)="search.open('#' + tag)"
           >
-            #{{ tag }}
+            {{ tag }}
           </button>
           @if (canAssign()) {
             <button
@@ -133,7 +133,7 @@ export class TagChips {
                     @if (item.fresh) {
                       {{ t()('tagCreate') }} „{{ item.name }}“
                     } @else {
-                      #{{ item.name }}
+                      {{ item.name }}
                     }
                   </hlm-combobox-item>
                 }

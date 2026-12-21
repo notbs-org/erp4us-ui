@@ -91,16 +91,16 @@ test('fixture: tag a partner and find partners by #tag', async ({ page }) => {
   await goal.press('Enter');
   await main.getByRole('link', { name: 'C-001' }).click();
   const chips = main.getByTestId('record-tags');
-  await expect(chips).toContainText('#Stammkunde');
+  await expect(chips).toContainText('Stammkunde');
 
   await main.getByRole('button', { name: 'Add tag' }).click();
   const input = chips.getByRole('combobox');
   await input.pressSequentially('Großkunde');
   await expect(page.getByRole('option', { name: /Großkunde/ })).toBeVisible();
   await input.press('Enter');
-  await expect(chips).toContainText('#Großkunde');
+  await expect(chips).toContainText('Großkunde');
   await main.getByRole('button', { name: 'Remove tag Stammkunde' }).click();
-  await expect(chips).not.toContainText('#Stammkunde');
+  await expect(chips).not.toContainText('Stammkunde');
   expect(changes).toEqual([
     { ids: [partner.id], add: ['Großkunde'], remove: [] },
     { ids: [partner.id], add: [], remove: ['Stammkunde'] },
@@ -113,7 +113,7 @@ test('fixture: tag a partner and find partners by #tag', async ({ page }) => {
     .getByRole('link', { name: 'Business partners' })
     .click();
   goal = await openWorkspaceSearch(page);
-  await goal.fill('#Großkunde');
+  await goal.fill('Großkunde');
   await goal.press('Enter');
   await expect(main.getByRole('link', { name: 'C-001' })).toBeVisible();
   await expect.poll(() => lists.at(-1)).toContain('tag=Gro%C3%9Fkunde');
