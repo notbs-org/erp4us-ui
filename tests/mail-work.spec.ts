@@ -183,7 +183,10 @@ test('fixture: unassigned mail is filtered in the inbox and assigned from the li
   await expect(assign.getByRole('region', { name: 'Message' })).toBeVisible();
   const partner = assign.getByRole('combobox', { name: 'Partner' });
   await partner.fill('Vector');
-  await page.getByRole('option', { name: /VectorDrive/ }).click();
+  // Each hit names the sender addresses tied to the partner before.
+  const vector = page.getByRole('option', { name: /VectorDrive/ });
+  await expect(vector).toContainText('buchhaltung@vectordrive.example');
+  await vector.click();
   await assign.getByRole('button', { name: 'Link only this mail' }).click();
   await expect(block).toContainText('Assigned to');
   expect(writes.at(-1)).toMatchObject({

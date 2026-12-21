@@ -12,12 +12,10 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideTriangleAlert } from '@lucide/angular';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { HlmSpinner } from '@spartan-ng/helm/spinner';
 import { HlmTextarea } from '@spartan-ng/helm/textarea';
 import { ActionIcon } from './action-icon';
 import { ArticleApi, salesOrderRead } from './article-api';
@@ -25,6 +23,7 @@ import {
   assignMail,
   deleteMail,
   markMailDone,
+  readLearnedSenders,
   readWorkMail,
   replyToMail,
   type WorkMail,
@@ -37,6 +36,7 @@ import { readPurchaseDirectory } from './purchase-directory-api';
 import { readRecordHits, recordNumberQuery } from './record-number-search';
 import { quotationGrants } from './sales-quotation-api';
 import { Feedback } from './ui';
+import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 
 const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 const addressPattern = /^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/;
@@ -431,16 +431,12 @@ type Choice = {
 };
 type Suggestion = { choice: Choice; reason: Message };
 type Field = 'number' | 'partner';
-type Search = { timer?: number; request?: AbortController };
-
-/** Typing starts a search after this pause; only the latest answer counts. */
-const typingDelay = 250;
-const minimumText = 2;
-
-function stopSearch(search: Search) {
-  window.clearTimeout(search.timer);
-  search.request?.abort();
-}
+const hitOf = (choice: Choice): LookupHit<Choice> => ({
+  key: choice.key,
+  label: choice.label,
+  detail: choice.detail,
+  value: choice,
+});
 
 // Assign a mail by hand: a record by its number (SQ-, SO-, PO-) or the
 // partner who sent it. Results come while typing; only the latest answer is
@@ -452,11 +448,10 @@ function stopSearch(search: Search) {
     ActionIcon,
     Feedback,
     HlmButtonImports,
-    HlmComboboxImports,
     HlmDialogImports,
     HlmItemImports,
     HlmLabelImports,
-    HlmSpinner,
+    Lookup,
   ],
   template: `
     <hlm-dialog #dialog (closed)="reset()">
@@ -507,7 +502,7 @@ function stopSearch(search: Search) {
                 variant="outline"
                 type="button"
                 [disabled]="busy()"
-                (click)="pick('suggestion', hint.choice)"
+                (click)="take(hint.choice)"
               >
                 <nabs-action-icon action="choose" />
                 {{ t()('mwAssignTake') }}
@@ -519,76 +514,31 @@ function stopSearch(search: Search) {
           <label hlmLabel for="mail-assign-number">{{
             t()('mwAssignNumber')
           }}</label>
-          <hlm-combobox
+          <nabs-lookup
+            inputId="mail-assign-number"
+            [mono]="true"
+            [placeholder]="t()('mwAssignNumberHint')"
+            [search]="numberSearch"
+            [empty]="t()('mwAssignNone')"
             [value]="valueOf('number')"
             (valueChange)="pick('number', $event)"
-            (searchChange)="type('number', $event)"
-            [filter]="serverFiltered"
-            [itemToString]="label"
-            [isItemEqualToValue]="same"
             [disabled]="busy()"
-          >
-            <hlm-combobox-input
-              class="font-mono"
-              inputId="mail-assign-number"
-              [placeholder]="t()('mwAssignNumberHint')"
-              [triggerAriaLabel]="t()('mwAssignShowHits')"
-            />
-            <hlm-combobox-content *hlmComboboxPortal>
-              @if (statusOf('number'); as status) {
-                <hlm-combobox-status>{{ status }}</hlm-combobox-status>
-              }
-              <div hlmComboboxList>
-                @for (choice of numbers(); track choice.key) {
-                  <hlm-combobox-item [value]="choice"
-                    ><bdi>{{ choice.label }}</bdi> ·
-                    <bdi class="text-muted-foreground">{{
-                      choice.detail
-                    }}</bdi></hlm-combobox-item
-                  >
-                }
-              </div>
-            </hlm-combobox-content>
-          </hlm-combobox>
+          />
         </div>
         <div class="grid gap-1.5">
           <label hlmLabel for="mail-assign-partner">{{
             t()('mwAssignPartner')
           }}</label>
-          <hlm-combobox
+          <nabs-lookup
+            inputId="mail-assign-partner"
+            [placeholder]="t()('mwAssignPartnerHint')"
+            [search]="partnerSearch"
+            [empty]="partnerEmpty()"
             [value]="valueOf('partner')"
             (valueChange)="pick('partner', $event)"
-            (searchChange)="type('partner', $event)"
-            [filter]="serverFiltered"
-            [itemToString]="label"
-            [isItemEqualToValue]="same"
             [disabled]="busy() || !canReadPartners()"
-          >
-            <hlm-combobox-input
-              inputId="mail-assign-partner"
-              [placeholder]="t()('mwAssignPartnerHint')"
-              [triggerAriaLabel]="t()('mwAssignShowHits')"
-            />
-            <hlm-combobox-content *hlmComboboxPortal>
-              @if (statusOf('partner'); as status) {
-                <hlm-combobox-status>{{ status }}</hlm-combobox-status>
-              }
-              <div hlmComboboxList>
-                @for (choice of partners(); track choice.key) {
-                  <hlm-combobox-item [value]="choice"
-                    ><bdi>{{ choice.label }}</bdi> ·
-                    <bdi class="font-mono text-muted-foreground">{{
-                      choice.detail
-                    }}</bdi></hlm-combobox-item
-                  >
-                }
-              </div>
-            </hlm-combobox-content>
-          </hlm-combobox>
+          />
         </div>
-        @if (searching()) {
-          <hlm-spinner class="size-4" />
-        }
         @if (selected(); as choice) {
           <div
             class="grid gap-2 rounded-md border p-3"
@@ -659,33 +609,30 @@ export class MailAssignDialog {
   private readonly dialog = viewChild<HlmDialog>('dialog');
   readonly assigned = output<{ mail: WorkMail; label: string }>();
   protected readonly mail = signal<WorkMail | null>(null);
-  protected readonly numbers = signal<Choice[]>([]);
-  protected readonly partners = signal<Choice[]>([]);
-  private readonly typed = signal<Record<Field, string>>({
-    number: '',
-    partner: '',
-  });
-  private readonly found = signal<Record<Field, boolean>>({
-    number: false,
-    partner: false,
-  });
   protected readonly suggestions = signal<Suggestion[]>([]);
   protected readonly selected = signal<Choice | null>(null);
   private readonly selectedFrom = signal<Field | 'suggestion' | null>(null);
   protected readonly busy = signal(false);
-  protected readonly searching = signal(false);
   protected readonly notice = signal<Notice | null>(null);
-  private readonly searches: Record<Field, Search> = {
-    number: {},
-    partner: {},
-  };
   private lifetime = new AbortController();
-  protected readonly serverFiltered = () => true;
-  protected readonly label = (choice: Choice) => choice.label;
-  protected readonly same = (
-    item: Choice | null | undefined,
-    value: Choice | null | undefined,
-  ) => !!item && item.key === value?.key;
+  protected readonly numberSearch: LookupSearch<Choice> = async (
+    text,
+    signal,
+  ) => (await this.findNumber(text, signal)).slice(0, 6).map(hitOf);
+  protected readonly partnerSearch: LookupSearch<Choice> = async (
+    text,
+    signal,
+  ) => (await this.findPartner(text, signal)).slice(0, 6).map(hitOf);
+  /** Nothing found, and whether the sender's address is known at all. */
+  protected readonly partnerEmpty = computed(() => {
+    const none = this.t()('mwAssignPartnerNone');
+    const known = this.suggestions().some(
+      (hint) => hint.reason === 'mwAssignBySender',
+    );
+    return known
+      ? none
+      : `${none} ${this.t()('mwAssignAddressUnknown').replace('{address}', this.mail()?.from ?? '')}`;
+  });
   private readonly has = (name: string) =>
     this.api.grant()?.permissions.includes(name) ?? false;
   protected readonly canReadPartners = computed(() => this.has(partnerRead));
@@ -713,91 +660,41 @@ export class MailAssignDialog {
   protected reset() {
     this.stopAll();
     this.lifetime = new AbortController();
-    this.numbers.set([]);
-    this.partners.set([]);
-    this.typed.set({ number: '', partner: '' });
-    this.found.set({ number: false, partner: false });
     this.suggestions.set([]);
     this.selected.set(null);
     this.selectedFrom.set(null);
     this.notice.set(null);
     this.busy.set(false);
-    this.searching.set(false);
   }
 
   private stopAll() {
     this.lifetime.abort();
-    stopSearch(this.searches.number);
-    stopSearch(this.searches.partner);
   }
 
   protected valueOf(field: Field) {
-    return this.selectedFrom() === field ? this.selected() : null;
+    const chosen = this.selected();
+    return this.selectedFrom() === field && chosen ? hitOf(chosen) : null;
   }
 
-  /** What the list says: searching, nothing found and what was searched. */
-  protected statusOf(field: Field) {
-    const text = this.typed()[field].trim();
-    if (text.length < minimumText) return null;
-    const results = field === 'number' ? this.numbers() : this.partners();
-    if (!this.found()[field] || results.length) return null;
-    if (field === 'number')
-      return this.t()('mwAssignNone').replace('{text}', text);
-    const none = this.t()('mwAssignPartnerNone').replace('{text}', text);
-    const known = this.suggestions().some(
-      (hint) => hint.reason === 'mwAssignBySender',
-    );
-    return known
-      ? none
-      : `${none} ${this.t()('mwAssignAddressUnknown').replace('{address}', this.mail()?.from ?? '')}`;
-  }
-
-  protected pick(
-    from: Field | 'suggestion',
-    choice: Choice | null | undefined,
-  ) {
-    if (!choice) {
+  protected pick(from: Field, hit: LookupHit<Choice> | null) {
+    if (!hit) {
       if (this.selectedFrom() === from) this.clearChoice();
       return;
     }
-    this.selected.set(choice);
+    this.selected.set(hit.value);
     this.selectedFrom.set(from);
+    this.notice.set(null);
+  }
+
+  protected take(choice: Choice) {
+    this.selected.set(choice);
+    this.selectedFrom.set('suggestion');
     this.notice.set(null);
   }
 
   private clearChoice() {
     this.selected.set(null);
     this.selectedFrom.set(null);
-  }
-
-  /** A changed text drops the earlier hits and the choice made from them. */
-  protected type(field: Field, text: string) {
-    const chosen = this.selected();
-    if (this.selectedFrom() === field && chosen?.label === text) return;
-    // Choosing a hit empties the search; the choice stays, named below.
-    if (this.selectedFrom() === field && text) this.clearChoice();
-    const search = this.searches[field];
-    stopSearch(search);
-    this.typed.update((typed) => ({ ...typed, [field]: text }));
-    this.found.update((found) => ({ ...found, [field]: false }));
-    (field === 'number' ? this.numbers : this.partners).set([]);
-    this.searching.set(false);
-    if (text.trim().length < minimumText) return;
-    const request = new AbortController();
-    search.request = request;
-    search.timer = window.setTimeout(async () => {
-      this.searching.set(true);
-      const choices =
-        field === 'number'
-          ? await this.findNumber(text, request.signal)
-          : await this.findPartner(text, request.signal);
-      if (request.signal.aborted) return;
-      this.searching.set(false);
-      (field === 'number' ? this.numbers : this.partners).set(
-        choices.slice(0, 6),
-      );
-      this.found.update((found) => ({ ...found, [field]: true }));
-    }, typingDelay);
   }
 
   private async findNumber(text: string, signal: AbortSignal) {
@@ -863,28 +760,54 @@ export class MailAssignDialog {
     return choices;
   }
 
+  /** Partners by name or code, and by a sender address or domain that was
+   * tied to them before; each hit names its known addresses. */
   private async findPartner(text: string, signal: AbortSignal) {
     if (!this.has(partnerRead)) return [];
     const headers = this.api.requestHeaders();
-    const reads = await Promise.all(
-      (['customer', 'supplier'] as const).map((role) =>
-        searchPartners(headers, signal, role, text.trim()),
+    const [customers, suppliers, bySender] = await Promise.all([
+      searchPartners(headers, signal, 'customer', text),
+      searchPartners(headers, signal, 'supplier', text),
+      readLearnedSenders({ text }, headers, signal),
+    ]);
+    const partners = new Map<
+      string,
+      { id: string; code: string; name: string }
+    >();
+    for (const read of [customers, suppliers])
+      if (read.kind === 'ready')
+        for (const partner of read.items) partners.set(partner.id, partner);
+    const senders = bySender.kind === 'ok' ? bySender.value : [];
+    for (const id of new Set(senders.map((sender) => sender.partnerId))) {
+      if (partners.has(id) || partners.size >= 6) continue;
+      const read = await readPartner(headers, signal, id);
+      if (read.kind === 'ready') partners.set(id, read.partner);
+    }
+    if (signal.aborted || !partners.size) return [];
+    const known = await readLearnedSenders(
+      { partnerIds: [...partners.keys()] },
+      headers,
+      signal,
+    );
+    const addresses = known.kind === 'ok' ? known.value : senders;
+    return [...partners.values()].map((partner) =>
+      this.partnerChoice(
+        partner,
+        addresses
+          .filter((sender) => sender.partnerId === partner.id)
+          .map((sender) => sender.address),
       ),
     );
-    const choices: Choice[] = [];
-    for (const read of reads)
-      if (read.kind === 'ready')
-        for (const partner of read.items)
-          if (!choices.some((known) => known.key === partner.id))
-            choices.push(this.partnerChoice(partner));
-    return choices;
   }
 
-  private partnerChoice(partner: { id: string; code: string; name: string }) {
+  private partnerChoice(
+    partner: { id: string; code: string; name: string },
+    addresses: readonly string[] = [],
+  ) {
     return {
       key: partner.id,
       label: partner.name,
-      detail: partner.code,
+      detail: [partner.code, ...addresses.slice(0, 3)].join(' · '),
       partner: { id: partner.id, name: partner.name },
     } satisfies Choice;
   }

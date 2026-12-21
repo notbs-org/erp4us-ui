@@ -542,7 +542,32 @@ export function createMailWork(mail, today) {
   const byPath = (path, suffix = '') =>
     new RegExp(`^/v1/documents/mail/([^/]+)${suffix}$`).exec(path);
 
+  // Sender addresses tied to a partner by a person (documents-v1 1.16).
+  const senders = [
+    {
+      address: 'buchhaltung@vectordrive.example',
+      domain: 'vectordrive.example',
+      partner_id: vector.id,
+      learned_at: day(-20, '10:00:00'),
+    },
+  ];
   return (method, path, query, body) => {
+    if (path === '/v1/documents/mail/senders' && method === 'GET') {
+      const ids = (query.get('partner_id') ?? '').split(',').filter(Boolean);
+      const text = (query.get('q') ?? '').toLowerCase();
+      if (!ids.length && text.length < 2)
+        return problem(422, 'Name partners or a text of two characters');
+      return {
+        status: 200,
+        json: {
+          items: senders.filter(
+            (sender) =>
+              (!ids.length || ids.includes(sender.partner_id)) &&
+              (!text || sender.address.includes(text)),
+          ),
+        },
+      };
+    }
     if (path === '/v1/documents/mailbox' && method === 'GET')
       return { status: 200, json: status() };
     if (path === '/v1/documents/mailboxes') {
@@ -720,6 +745,19 @@ export function createMailWork(mail, today) {
         entry.work.role = roles[purpose];
         if (entry.work.state === 'new') entry.work.state = 'assigned';
         if (body?.partner) entry.sender_known = true;
+        const address = entry.from?.toLowerCase();
+        if (
+          body?.partner &&
+          body.remember_sender &&
+          address &&
+          !senders.some((sender) => sender.address === address)
+        )
+          senders.push({
+            address,
+            domain: address.split('@')[1] ?? '',
+            partner_id: body.partner,
+            learned_at: new Date().toISOString(),
+          });
         touch(
           entry,
           'assigned',

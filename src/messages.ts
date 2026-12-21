@@ -1431,6 +1431,7 @@ const en = {
   pimImageStorageUnavailable: 'Article image storage is unavailable.',
   pimNoImage: 'No primary image is recorded.',
   busy: 'Request in progress …',
+  lookupShowHits: 'Show hits',
   tokenMissing: 'Sign in to continue.',
   invalid: 'Check the article no. and name.',
   invalidId:
@@ -2834,6 +2835,7 @@ const de: typeof en = {
     'Der Speicher für Artikelbilder ist nicht verfügbar.',
   pimNoImage: 'Kein Hauptbild hinterlegt.',
   busy: 'Anfrage läuft …',
+  lookupShowHits: 'Treffer zeigen',
   tokenMissing: 'Melde dich an, um fortzufahren.',
   invalid: 'Bitte Artikelnummer und Bezeichnung prüfen.',
   invalidId:

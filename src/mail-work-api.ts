@@ -335,6 +335,53 @@ export function readWorkMail(
   );
 }
 
+/** A sender address Documents learned for a partner when a person tied a
+ * mail to it (documents-v1 1.16). */
+export type LearnedSender = {
+  address: string;
+  domain: string;
+  partnerId: string;
+};
+
+function decodeLearnedSenders(value: unknown) {
+  if (!value || typeof value !== 'object') return null;
+  const items = (value as Record<string, unknown>)['items'];
+  if (!Array.isArray(items)) return null;
+  const senders: LearnedSender[] = [];
+  for (const item of items as Record<string, unknown>[]) {
+    if (
+      typeof item?.['address'] !== 'string' ||
+      typeof item['domain'] !== 'string' ||
+      typeof item['partner_id'] !== 'string'
+    )
+      return null;
+    senders.push({
+      address: item['address'],
+      domain: item['domain'],
+      partnerId: item['partner_id'],
+    });
+  }
+  return senders;
+}
+
+/** Learned senders of these partners, or whose address or domain contains
+ * the text. */
+export function readLearnedSenders(
+  filter: { partnerIds?: readonly string[]; text?: string },
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  const query = new URLSearchParams({ limit: '50' });
+  if (filter.partnerIds?.length)
+    query.set('partner_id', filter.partnerIds.slice(0, 50).join(','));
+  if (filter.text) query.set('q', filter.text.slice(0, 254));
+  return ownerRead(
+    `${root}/mail/senders?${query}`,
+    { headers, signal, limit: 64 * 1024 },
+    decodeLearnedSenders,
+  );
+}
+
 export type MailCount = {
   purpose: MailPurpose;
   role: string;
