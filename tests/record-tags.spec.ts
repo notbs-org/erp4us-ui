@@ -113,7 +113,7 @@ test('fixture: tag a partner and find partners by #tag', async ({ page }) => {
     .getByRole('link', { name: 'Business partners' })
     .click();
   goal = await openWorkspaceSearch(page);
-  await goal.fill('Großkunde');
+  await goal.fill('#Großkunde');
   await goal.press('Enter');
   await expect(main.getByRole('link', { name: 'C-001' })).toBeVisible();
   await expect.poll(() => lists.at(-1)).toContain('tag=Gro%C3%9Fkunde');
