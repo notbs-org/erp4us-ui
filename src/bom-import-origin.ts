@@ -2,6 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import type { BomImportReport, BomOrigin } from './bom-explorer-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { HlmTableImports } from '@spartan-ng/helm/table';
 import { StatusLabel } from './ui';
 
 const filledText: Readonly<Record<string, Message>> = {
@@ -23,7 +24,7 @@ const fieldText: Readonly<Record<string, Message>> = {
  * import did to articles and revisions. The release stays with a person. */
 @Component({
   selector: 'nabs-bom-import-origin',
-  imports: [StatusLabel],
+  imports: [HlmTableImports, StatusLabel],
   template: `
     @let item = origin();
     <section class="origin" aria-labelledby="bom-import-origin-title">
@@ -63,66 +64,88 @@ const fieldText: Readonly<Record<string, Message>> = {
             >
           }
         </p>
-        <details class="report" [open]="report.conflicts.length > 0">
+        <details class="report">
           <summary>{{ t()('bomImportReport') }}</summary>
           @if (report.conflicts.length) {
             <h3>{{ t()('bomImportConflicts') }}</h3>
             <p class="hint">{{ t()('bomImportConflictsHint') }}</p>
-            <ul>
-              @for (conflict of report.conflicts; track $index) {
-                <li>
-                  <strong
-                    ><bdi>{{ conflict.sku }}</bdi> ·
-                    {{ field(conflict.field) }}</strong
-                  >
-                  @if (conflict.stored !== undefined) {
-                    <span>
-                      {{ t()('bomImportStored') }}:
-                      <bdi>{{ conflict.stored }}</bdi></span
-                    >
-                  }
-                  @if (conflict.imported !== undefined) {
-                    <span>
-                      {{ t()('bomImportImported') }}:
-                      <bdi>{{ conflict.imported }}</bdi></span
-                    >
-                  }
-                  <small>{{ conflict.detail }}</small>
-                </li>
-              }
-            </ul>
+            <table hlmTable [attr.aria-label]="t()('bomImportConflicts')">
+              <thead hlmTHead>
+                <tr hlmTr>
+                  <th hlmTh scope="col">{{ t()('bomImportArticle') }}</th>
+                  <th hlmTh scope="col">{{ t()('bomImportFact') }}</th>
+                  <th hlmTh scope="col">{{ t()('bomImportStored') }}</th>
+                  <th hlmTh scope="col">{{ t()('bomImportImported') }}</th>
+                </tr>
+              </thead>
+              <tbody hlmTBody>
+                @for (conflict of report.conflicts; track $index) {
+                  <tr hlmTr>
+                    <td hlmTd class="font-mono">
+                      <bdi>{{ conflict.sku }}</bdi>
+                    </td>
+                    <td hlmTd>
+                      {{ field(conflict.field) }}
+                      @if (english() && conflict.detail) {
+                        <small>{{ conflict.detail }}</small>
+                      }
+                    </td>
+                    <td hlmTd>
+                      <bdi>{{ conflict.stored ?? '' }}</bdi>
+                    </td>
+                    <td hlmTd>
+                      <bdi>{{ conflict.imported ?? '' }}</bdi>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
           }
-          @if (report.articles.created.length) {
-            <h3>{{ t()('bomImportCreated') }}</h3>
-            <ul>
-              @for (article of report.articles.created; track article.sku) {
-                <li>
-                  <bdi>{{ article.sku }}</bdi> · <bdi>{{ article.name }}</bdi>
-                </li>
-              }
-            </ul>
-          }
-          @if (report.articles.updated.length) {
-            <h3>{{ t()('bomImportUpdated') }}</h3>
-            <ul>
-              @for (article of report.articles.updated; track article.sku) {
-                <li>
-                  <bdi>{{ article.sku }}</bdi> · <bdi>{{ article.name }}</bdi>
-                  <small>{{ filled(article.filled) }}</small>
-                </li>
-              }
-            </ul>
+          @if (articles(report).length) {
+            <h3>{{ t()('bomImportArticles') }}</h3>
+            <table hlmTable [attr.aria-label]="t()('bomImportArticles')">
+              <thead hlmTHead>
+                <tr hlmTr>
+                  <th hlmTh scope="col">{{ t()('bomImportArticle') }}</th>
+                  <th hlmTh scope="col">{{ t()('bomImportName') }}</th>
+                  <th hlmTh scope="col">{{ t()('bomImportDone') }}</th>
+                </tr>
+              </thead>
+              <tbody hlmTBody>
+                @for (row of articles(report); track row.sku) {
+                  <tr hlmTr>
+                    <td hlmTd class="font-mono">
+                      <bdi>{{ row.sku }}</bdi>
+                    </td>
+                    <td hlmTd>
+                      <bdi>{{ row.name }}</bdi>
+                    </td>
+                    <td hlmTd>{{ row.done }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
           }
           @if (report.revisions.length) {
             <h3>{{ t()('bomImportRevisions') }}</h3>
-            <ul>
-              @for (revision of report.revisions; track revision.identifier) {
-                <li>
-                  <bdi>{{ revision.identifier }}</bdi> ·
-                  {{ outcome(revision.outcome) }}
-                </li>
-              }
-            </ul>
+            <table hlmTable [attr.aria-label]="t()('bomImportRevisions')">
+              <thead hlmTHead>
+                <tr hlmTr>
+                  <th hlmTh scope="col">{{ t()('bomImportRevision') }}</th>
+                  <th hlmTh scope="col">{{ t()('bomImportOutcome') }}</th>
+                </tr>
+              </thead>
+              <tbody hlmTBody>
+                @for (revision of report.revisions; track revision.identifier) {
+                  <tr hlmTr>
+                    <td hlmTd class="font-mono">
+                      <bdi>{{ revision.identifier }}</bdi>
+                    </td>
+                    <td hlmTd>{{ outcome(revision.outcome) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
           }
         </details>
       }
@@ -161,17 +184,8 @@ const fieldText: Readonly<Record<string, Message>> = {
       color: var(--muted-foreground);
       font-size: 0.875rem;
     }
-    ul {
-      display: grid;
-      gap: var(--space-1);
-      margin: 0;
-      padding-inline-start: var(--space-4);
-    }
-    li span,
-    li small {
+    td small {
       display: block;
-    }
-    small {
       color: var(--muted-foreground);
     }
   `,
@@ -187,15 +201,72 @@ export class BomImportOrigin {
     if (!findings.error && !findings.warning)
       return this.t()('bomImportCheckClean');
     return this.t()('bomImportCheckFindings')
-      .replace('{errors}', String(findings.error))
-      .replace('{warnings}', String(findings.warning));
+      .replace(
+        '{errors}',
+        this.count(findings.error, 'bomImportErrorOne', 'bomImportErrorMany'),
+      )
+      .replace(
+        '{warnings}',
+        this.count(
+          findings.warning,
+          'bomImportWarningOne',
+          'bomImportWarningMany',
+        ),
+      );
   });
+
+  /** Server details are English; a German page leaves them out. */
+  readonly english = computed(() => this.preferences.locale() === 'en');
 
   summary(report: BomImportReport) {
     return this.t()('bomImportSummary')
-      .replace('{created}', String(report.articles.created.length))
-      .replace('{updated}', String(report.articles.updated.length))
-      .replace('{conflicts}', String(report.conflicts.length));
+      .replace(
+        '{created}',
+        this.count(
+          report.articles.created.length,
+          'bomImportCreatedOne',
+          'bomImportCreatedMany',
+        ),
+      )
+      .replace(
+        '{updated}',
+        this.count(
+          report.articles.updated.length,
+          'bomImportUpdatedOne',
+          'bomImportUpdatedMany',
+        ),
+      )
+      .replace(
+        '{conflicts}',
+        this.count(
+          report.conflicts.length,
+          'bomImportConflictOne',
+          'bomImportConflictMany',
+        ),
+      );
+  }
+
+  articles(report: BomImportReport) {
+    return [
+      ...report.articles.created.map((article) => ({
+        sku: article.sku,
+        name: article.name,
+        done: this.t()('bomImportOutcomeCreatedArticle'),
+      })),
+      ...report.articles.updated.map((article) => ({
+        sku: article.sku,
+        name: article.name,
+        done: this.filled(article.filled),
+      })),
+    ];
+  }
+
+  private count(value: number, one: Message, many: Message) {
+    const rule = new Intl.PluralRules(this.preferences.locale()).select(value);
+    return this.t()(rule === 'one' ? one : many).replace(
+      '{count}',
+      String(value),
+    );
   }
 
   when(value: string) {

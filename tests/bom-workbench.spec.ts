@@ -178,11 +178,20 @@ test('an imported draft shows where it came from and what the import did', async
   await expect(origin).toContainText('B.2');
   await expect(origin).toContainText('ZN-4711');
   await expect(origin).toContainText(
-    '1 articles created, 0 completed, 1 differences',
+    '1 article created, 0 completed, 1 difference',
   );
-  await expect(origin).toContainText(/Check at import: \d+ errors/);
-  // Differences open the report: the stored name stays.
-  await expect(origin.getByText('Wire end ferrule 1.5 mm²')).toBeVisible();
-  await expect(origin).toContainText('NM-PACKER/B · new draft');
+  await expect(origin).toContainText(/Check at import: \d+ errors?/);
+  // The report stays closed until someone opens it; the stored name stays.
+  const differences = origin.getByRole('table', {
+    name: 'Differences kept as stored',
+  });
+  await expect(differences).toBeHidden();
+  await origin.getByText('Import report').click();
+  await expect(differences).toContainText('Wire end ferrule 1.5 mm²');
+  await expect(
+    origin
+      .getByRole('table', { name: 'Revisions' })
+      .getByRole('row', { name: /NM-PACKER\/B/ }),
+  ).toContainText('new draft');
   await expectAccessible(page);
 });
