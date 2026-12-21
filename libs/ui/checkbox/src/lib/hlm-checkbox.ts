@@ -13,6 +13,7 @@ import { BrnCheckbox } from '@spartan-ng/brain/checkbox';
 			class="inline-flex size-4 min-h-0 shrink-0 items-center justify-center rounded-sm border border-input bg-background p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
 			[checked]="checked()"
 			[disabled]="disabled()"
+			[aria-label]="ariaLabel()"
 			(checkedChange)="checkedChange.emit($event)"
 		>
 			@if (checked()) {
@@ -24,5 +25,7 @@ import { BrnCheckbox } from '@spartan-ng/brain/checkbox';
 export class HlmCheckbox {
 	readonly checked = input.required<boolean>();
 	readonly disabled = input(false);
+	/** Accessible name when no visible label wraps the checkbox. */
+	readonly ariaLabel = input<string | null>(null, { alias: 'aria-label' });
 	readonly checkedChange = output<boolean>();
 }

@@ -1,3 +1,4 @@
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import { NgTemplateOutlet } from '@angular/common';
@@ -89,6 +90,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 @Component({
   selector: 'nabs-article-catalog',
   imports: [
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     Term,

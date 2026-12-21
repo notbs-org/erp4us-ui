@@ -347,8 +347,8 @@ function tags(value: unknown): string | null {
   const shown = value
     .slice(0, 8)
     .filter(validTag)
-    .map((tag) => `#${tag}`);
-  return shown.length ? shown.join(' ') : null;
+    .map((tag) => tag);
+  return shown.length ? shown.join(', ') : null;
 }
 
 // The tag and the records a tagging proposal changes (registry-v1 record_tagging).
@@ -374,7 +374,7 @@ function tagging(details: Record<string, unknown>) {
     detail: {
       fact:
         details['new_tag'] === true ? ('newTag' as const) : ('tag' as const),
-      value: `#${tag}`,
+      value: tag,
     },
     records,
   };

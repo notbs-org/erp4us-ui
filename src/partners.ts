@@ -1,3 +1,4 @@
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -62,6 +63,7 @@ type CatalogView = PartnerSelection & {
 @Component({
   selector: 'nabs-partners',
   imports: [
+    HlmCheckbox,
     RequiredFields,
     ActionIcon,
     NgTemplateOutlet,
@@ -192,13 +194,10 @@ type CatalogView = PartnerSelection & {
               <nabs-tag-chips [tags]="row.tags ?? []" />
             </ng-template>
             <ng-template nabsCell="pick" [nabsCellOf]="visibleItems()" let-row>
-              <input
-                type="checkbox"
+              <hlm-checkbox
                 [checked]="picked().includes(row.id)"
-                [attr.aria-label]="
-                  t()('bulkTagPickRow').replace('{code}', row.code)
-                "
-                (change)="pick(row.id)"
+                [aria-label]="t()('bulkTagPickRow').replace('{code}', row.code)"
+                (checkedChange)="pick(row.id)"
               />
             </ng-template>
           </nabs-record-list>

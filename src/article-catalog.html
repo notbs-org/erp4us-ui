@@ -172,13 +172,10 @@
           </span>
         </ng-template>
         <ng-template [nabsCellOf]="result.items" nabsCell="pick" let-article>
-          <input
-            type="checkbox"
+          <hlm-checkbox
             [checked]="picked().includes(article.id)"
-            [attr.aria-label]="
-              t()('bulkTagPickRow').replace('{code}', article.sku)
-            "
-            (change)="pick(article.id)"
+            [aria-label]="t()('bulkTagPickRow').replace('{code}', article.sku)"
+            (checkedChange)="pick(article.id)"
           />
         </ng-template>
         <ng-template [nabsCellOf]="result.items" nabsCell="tags" let-article>
