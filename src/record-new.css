@@ -78,6 +78,7 @@ small {
   font-weight: 600;
 }
 .action-bar {
+  grid-column: 1 / -1;
   position: sticky;
   inset-block-end: 0;
   z-index: 5;

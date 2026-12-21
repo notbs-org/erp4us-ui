@@ -837,15 +837,10 @@ test('An issued quotation opens the owner PDF from memory', async ({
   ).toEqual(['GET']);
 });
 
-test('Reloading the quotation list preserves the reviewed draft and its retry ID', async ({
+test('A lost save keeps the reviewed draft and its retry ID on the new quotation page', async ({
   page,
 }) => {
   const calls = await serveQuotations(page);
-  await page.route(
-    '**/v1/sales/quotations?*',
-    (route) => route.fulfill({ status: 503, json: {} }),
-    { times: 1 },
-  );
   let release!: () => void;
   const response = new Promise<void>((resolve) => {
     release = resolve;
@@ -863,20 +858,21 @@ test('Reloading the quotation list preserves the reviewed draft and its retry ID
   await signIn(page, allGrants);
   await visit(page, `/sales/quotations?${scope}`);
   const main = page.getByRole('main');
-  const retry = main.getByRole('button', { name: 'Reload quotations' });
-  await expect(retry).toBeVisible();
-  const open = main.getByRole('button', { name: 'New quotation' });
-  await open.press('Enter');
-  const heading = main.getByRole('heading', { name: 'New quotation' });
-  await expect(heading).toBeFocused();
-  await main.getByRole('button', { name: 'Cancel' }).press('Enter');
-  await expect(open).toBeFocused();
-  await open.press('Enter');
+  const open = main.getByRole('link', { name: 'New quotation' });
+  await open.click();
+  await expect(
+    page.getByRole('heading', { name: 'New quotation', level: 1 }),
+  ).toBeVisible();
+  await main.getByRole('button', { name: 'Cancel' }).click();
+  await expect(
+    main.getByRole('table', { name: 'Sales quotations' }),
+  ).toBeVisible();
+  await open.click();
   await chooseCustomer(page);
   const line = main.getByRole('group', { name: 'Line 1' });
   await chooseProduct(page, line, 'FIX-A', /^FIX-A · Fixture A \(A\)/);
   await line.getByLabel('Pieces').fill('7');
-  const save = main.getByRole('button', { name: 'Save quotation draft' });
+  const save = main.getByRole('button', { name: 'Create quotation' });
   await save.click();
   try {
     await expect(line.getByRole('combobox')).toBeDisabled();
@@ -890,10 +886,6 @@ test('Reloading the quotation list preserves the reviewed draft and its retry ID
   const warning = main.getByText('Saving could not be confirmed');
   await expect(warning).toBeVisible();
   await expect(line.getByRole('combobox')).toBeEditable();
-  await expect(line.getByLabel('Pieces')).toBeEditable();
-  await retry.click();
-  await expect(main.getByRole('row', { name: /SQ-00000001/ })).toBeVisible();
-  await expect(warning).toBeVisible();
   await expect(line.getByLabel('Pieces')).toHaveValue('7');
   expect(calls.filter(({ method }) => method === 'POST')).toHaveLength(0);
   await save.click();
@@ -912,8 +904,8 @@ test('New quotations are created once from the actor’s explicit offer', async 
   await signIn(page, allGrants);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations?${scope}`);
-  await main.getByRole('button', { name: 'New quotation' }).click();
-  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await main.getByRole('link', { name: 'New quotation' }).click();
+  await main.getByRole('button', { name: 'Create quotation' }).click();
   await expect(
     main.getByText('Find and choose a customer first.').first(),
   ).toBeVisible();
@@ -934,7 +926,7 @@ test('New quotations are created once from the actor’s explicit offer', async 
   await main
     .getByLabel('Requested delivery date (optional)')
     .fill('2099-02-15');
-  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await main.getByRole('button', { name: 'Create quotation' }).click();
   await expect(
     page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
   ).toBeVisible();
@@ -982,11 +974,11 @@ test('A customer billing in another currency is named with its currency', async 
   await signIn(page, allGrants);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations?${scope}`);
-  await main.getByRole('button', { name: 'New quotation' }).click();
+  await main.getByRole('link', { name: 'New quotation' }).click();
   await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
   await chooseProduct(page, first, 'FIX-B', /^FIX-B · Fixture B \(A\)/);
-  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await main.getByRole('button', { name: 'Create quotation' }).click();
   await expect(
     main.getByText(
       'FIX-CUS bills in CHF. Quotations are currently only possible for EUR customers.',
@@ -1033,7 +1025,7 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   await signIn(page, allGrants);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations?${scope}`);
-  await main.getByRole('button', { name: 'New quotation' }).click();
+  await main.getByRole('link', { name: 'New quotation' }).click();
   await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
   const product = first.getByRole('combobox', { name: 'Article and revision' });
@@ -1061,7 +1053,7 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
-  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await main.getByRole('button', { name: 'Create quotation' }).click();
   await expect(
     page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
   ).toBeVisible();
@@ -1156,7 +1148,7 @@ test('The standard sales role quotes a catalog article without planning read', a
   await signIn(page, salesRole);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations?${scope}`);
-  await main.getByRole('button', { name: 'New quotation' }).click();
+  await main.getByRole('link', { name: 'New quotation' }).click();
   await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
   const product = first.getByRole('combobox', { name: 'Article and revision' });
@@ -1168,7 +1160,7 @@ test('The standard sales role quotes a catalog article without planning read', a
     .getByRole('option', { name: /^NM-SENSOR · Synthetic sensor/ })
     .click();
   await first.getByLabel('Pieces').fill('4');
-  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await main.getByRole('button', { name: 'Create quotation' }).click();
   await expect(
     page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
   ).toBeVisible();
@@ -1254,7 +1246,7 @@ test('A Master Data service is quoted in hours with decimals', async ({
   await signIn(page, allGrants);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations?${scope}`);
-  await main.getByRole('button', { name: 'New quotation' }).click();
+  await main.getByRole('link', { name: 'New quotation' }).click();
   await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
   await first
@@ -1267,7 +1259,7 @@ test('A Master Data service is quoted in hours with decimals', async ({
     })
     .click();
   await first.getByLabel('Hours').fill('2.5');
-  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await main.getByRole('button', { name: 'Create quotation' }).click();
   await expect(
     page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
   ).toBeVisible();
@@ -1292,7 +1284,7 @@ test('Read-only and missing grants show no quotation commands', async ({
   await expect(
     main.getByRole('table', { name: 'Sales quotations' }),
   ).toBeVisible();
-  await expect(main.getByRole('button', { name: 'New quotation' })).toHaveCount(
+  await expect(main.getByRole('link', { name: 'New quotation' })).toHaveCount(
     0,
   );
   await visit(page, `/sales/quotations/${ids.draft}?${scope}`);

@@ -58,7 +58,10 @@ export class MailPrepare {
       mail.state === 'received' &&
       mail.work?.state !== 'done' &&
       mail.work?.state !== 'deleted'
-      ? { route: [salesQuotationsRoute], queryParams: { mail: mail.id } }
+      ? {
+          route: [salesQuotationsRoute, 'new'],
+          queryParams: { mail: mail.id },
+        }
       : null;
   }
 

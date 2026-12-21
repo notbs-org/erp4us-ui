@@ -2,13 +2,10 @@ import { TagChips } from './record-tags';
 import { tagQuery } from './tag-values';
 import { MailNewBlock } from './mail-new-block';
 import {
-  afterNextRender,
   Component,
   computed,
   effect,
-  type ElementRef,
   inject,
-  Injector,
   linkedSignal,
   signal,
   type TemplateRef,
@@ -22,22 +19,15 @@ import { ArticleApi, isArticleId } from './article-api';
 import { ActionIcon } from './action-icon';
 import { FilterBar, type ActiveFilter } from './filter-bar';
 import { MasterDataGlossary } from './master-data-glossary';
-import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { PageStepper, type PageSize } from './page-stepper';
 import { Preferences } from './preferences';
 import { status, statuses, Values } from './values';
-import {
-  QuotationOfferForm,
-  type QuotationPrefill,
-} from './quotation-offer-form';
-import { assignMail, readWorkMail, type WorkMail } from './mail-work-api';
-import { readPartner } from './partner-api';
+import type { QuotationPrefill } from './quotation-offer-form';
+import type { WorkMail } from './mail-work-api';
 import { recordScopeQuery } from './record-links';
-import { refusalText, type Refusal } from './refusal';
 import { salesArticle } from './sales-api';
 import {
-  createQuotation,
   isQuotationSku,
   listQuotations,
   quotationExpiringSoon,
@@ -45,7 +35,6 @@ import {
   quotationStatuses,
   salesQuotationsRoute,
   type Quotation,
-  type QuotationOfferInput,
   type QuotationStatus,
 } from './sales-quotation-api';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
@@ -111,7 +100,6 @@ type Loaded =
     HlmNativeSelectImports,
     PageHeading,
     PageStepper,
-    QuotationOfferForm,
     ReactiveFormsModule,
     RouterLink,
     RecordCell,
@@ -130,30 +118,11 @@ type Loaded =
       />
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
-      @if (drafting() && canWrite()) {
-        @if (sourceMail(); as mail) {
-          <nabs-feedback
-            [message]="t()(fromMailNotice()).replace('{subject}', mail.subject)"
-          />
-        }
-        <nabs-quotation-offer-form
-          class="mb-(--section-gap)"
-          headingId="quotation-new"
-          [title]="t()('quotationNew')"
-          [submitLabel]="t()('quotationSaveDraft')"
-          [busy]="saving()"
-          [status]="formMessage()"
-          [detail]="formDetail()"
-          [prefill]="prefill()"
-          (submitted)="create($event)"
-          (cancelled)="closeDraft()"
-        />
-      }
       <nabs-mail-new class="mb-(--section-gap) block" step="quotations" />
       <section
         nabsListPanel
         headingId="sales-quotation-results"
-        [showTitle]="drafting()"
+        [showTitle]="false"
         [title]="t()('salesQuotations')"
       >
         <ng-template #searchFilters>
@@ -185,17 +154,16 @@ type Loaded =
             (cleared)="clear()"
             (removed)="remove($event)"
           />
-          @if (canWrite() && !drafting()) {
-            <button
-              #newQuotation
+          @if (canWrite()) {
+            <a
               hlmBtn
               class="ms-auto"
-              type="button"
-              (click)="openDraft()"
+              [routerLink]="[route, 'new']"
+              [queryParams]="scopeQuery()"
             >
               <nabs-action-icon action="create" />
               {{ t()('quotationNew') }}
-            </button>
+            </a>
           }
         </div>
         @switch (loaded().kind) {
@@ -303,33 +271,6 @@ export class SalesQuotations {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
-  protected readonly drafting = signal(false);
-  private readonly injector = inject(Injector);
-  private readonly newQuotation =
-    viewChild<ElementRef<HTMLButtonElement>>('newQuotation');
-  private readonly editor = viewChild(QuotationOfferForm);
-  private draftScope?: AbortController;
-  protected readonly saving = signal(false);
-  protected readonly formMessage = signal<Message | null>(null);
-  // Why Sales refused the new quotation, in words naming the customer.
-  private readonly formRefusal = signal<Refusal | null>(null);
-  protected readonly formDetail = computed(() =>
-    refusalText(this.t(), this.formRefusal()),
-  );
-  private command?: { identity: string; id: string };
-  /** The customer's mail the new quotation is filled in from and tied to. */
-  protected readonly sourceMail = signal<WorkMail | null>(null);
-  protected readonly prefill = signal<QuotationPrefill | null>(null);
-  /** Says "filled in" only for what the mail really gave. */
-  protected readonly fromMailNotice = computed(() => {
-    const prefill = this.prefill();
-    const known = [!!prefill?.customer, !!prefill?.lines.length];
-    return known.every(Boolean)
-      ? 'quotationFromMail'
-      : known.some(Boolean)
-        ? 'quotationFromMailPartly'
-        : 'quotationFromMailNone';
-  });
   protected readonly loaded = signal<Loaded>({ kind: 'loading' });
   protected readonly loadingMore = signal(false);
   protected readonly size = signal<PageSize>(25);
@@ -531,12 +472,17 @@ export class SalesQuotations {
     const link = toSignal(inject(ActivatedRoute).queryParamMap, {
       requireSync: true,
     });
-    effect((onCleanup) => {
+    effect(() => {
       const mail = link().get('mail');
       if (!mail || !isArticleId(mail)) return;
-      const controller = new AbortController();
-      onCleanup(() => controller.abort());
-      untracked(() => void this.fromMail(mail, controller.signal));
+      // Older links open the new quotation from a mail on the list.
+      untracked(
+        () =>
+          void this.router.navigate([salesQuotationsRoute, 'new'], {
+            queryParams: { ...this.scopeQuery(), mail },
+            replaceUrl: true,
+          }),
+      );
     });
     effect(() => {
       const q = link().get('q');
@@ -557,18 +503,6 @@ export class SalesQuotations {
         !this.loadingMore()
       )
         void this.more(loaded.next);
-    });
-    // Retrying a directory read must not cancel a save or forget the ID of
-    // an offer whose response was lost. Only the verified session owns it.
-    effect((onCleanup) => {
-      this.api.scopedContext();
-      this.drafting.set(false);
-      this.saving.set(false);
-      this.formMessage.set(null);
-      this.command = undefined;
-      const controller = new AbortController();
-      this.draftScope = controller;
-      onCleanup(() => controller.abort());
     });
     effect((onCleanup) => {
       this.api.scopedContext();
@@ -670,118 +604,6 @@ export class SalesQuotations {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-  }
-
-  protected openDraft() {
-    this.drafting.set(true);
-    afterNextRender(() => this.editor()?.focusHeading(), {
-      injector: this.injector,
-    });
-  }
-
-  /** Opens a new quotation with what the mail asks for; the person checks
-   * it and saves. Without the mail it stays an empty quotation. */
-  private async fromMail(id: string, signal: AbortSignal) {
-    if (!this.canWrite() || !this.api.credentialStillCurrent()) return;
-    const headers = this.api.requestHeaders();
-    const read = await readWorkMail(id, headers, signal);
-    if (signal.aborted || read.kind !== 'ok') return;
-    const mail = read.value;
-    const partner = mail.references.find(
-      (ref) => ref.kind === 'partner' && ref.id,
-    )?.id;
-    const found = partner ? await readPartner(headers, signal, partner) : null;
-    if (signal.aborted) return;
-    this.sourceMail.set(mail);
-    this.prefill.set({
-      customer:
-        found?.kind === 'ready'
-          ? {
-              id: found.partner.id,
-              code: found.partner.code,
-              name: found.partner.name,
-            }
-          : null,
-      lines: mailLines(mail),
-    });
-    this.openDraft();
-  }
-
-  protected closeDraft() {
-    if (this.sourceMail()) {
-      this.sourceMail.set(null);
-      this.prefill.set(null);
-      void this.router.navigate([], {
-        queryParams: { mail: null },
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      });
-    }
-    this.drafting.set(false);
-    this.formMessage.set(null);
-    this.command = undefined;
-    afterNextRender(() => this.newQuotation()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
-  }
-
-  protected async create(offer: QuotationOfferInput) {
-    const controller = this.draftScope;
-    if (
-      !controller ||
-      controller.signal.aborted ||
-      this.saving() ||
-      !this.canRead() ||
-      !this.canWrite() ||
-      !this.api.credentialStillCurrent()
-    )
-      return;
-    // The same reviewed offer reuses its ID, so a lost response is recovered.
-    const identity = JSON.stringify(offer);
-    if (this.command?.identity !== identity)
-      this.command = { identity, id: crypto.randomUUID() };
-    const { id } = this.command;
-    this.saving.set(true);
-    this.formMessage.set('busy');
-    this.formRefusal.set(null);
-    const result = await createQuotation(
-      id,
-      offer,
-      this.api.requestHeaders(),
-      controller.signal,
-    );
-    if (controller.signal.aborted) return;
-    this.saving.set(false);
-    if (result.kind === 'saved') {
-      this.formMessage.set(null);
-      this.command = undefined;
-      // The mail belongs to the quotation from now on.
-      const mail = this.sourceMail();
-      if (mail)
-        await assignMail(
-          mail.id,
-          {
-            references: [{ kind: 'sales-quotation', id: result.quotation.id }],
-          },
-          this.api.requestHeaders(),
-          controller.signal,
-        );
-      void this.router.navigate([salesQuotationsRoute, result.quotation.id], {
-        queryParams: this.scopeQuery(),
-      });
-      return;
-    }
-    this.formMessage.set(
-      result.kind === 'invalid'
-        ? 'quotationInvalid'
-        : result.kind === 'denied'
-          ? 'quotationWriteDenied'
-          : result.kind === 'conflict'
-            ? 'quotationIdConflict'
-            : 'quotationSaveUnconfirmed',
-    );
-    this.formRefusal.set(result.refusal ?? null);
-    if (result.kind === 'conflict') this.command = undefined;
   }
 }
 

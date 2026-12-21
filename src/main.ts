@@ -1127,6 +1127,17 @@ const routes: Routes = [
     data: { module: 'sales', panel: 'sales-invoice-guide' },
   },
   {
+    path: `${salesQuotationsRoute.slice(1)}/new`,
+    loadComponent: () =>
+      import('./quotation-new').then((page) => page.QuotationNew),
+    canDeactivate: [
+      (page: import('./quotation-new').QuotationNew) =>
+        !page.saving() &&
+        (!page.dirty() || window.confirm(page.t()('discard'))),
+    ],
+    data: { module: 'sales', panel: 'sales-quotation-guide' },
+  },
+  {
     path: `${salesQuotationsRoute.slice(1)}/:quotationId`,
     component: SalesQuotationDetail,
     data: { module: 'sales', panel: 'sales-quotation-guide' },
