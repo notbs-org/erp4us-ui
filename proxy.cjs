@@ -102,7 +102,7 @@ module.exports = {
               return false;
           },
         },
-        '^/v1/admin/(?:users|roles|permissions)(?:[/?]|$)': {
+        '^/v1/admin/(?:users|roles|permissions|api-accesses)(?:[/?]|$)': {
           target: registryTarget,
           bypass(request) {
             if (!accessAdminRequest.test(`${request.method} ${request.url}`))
