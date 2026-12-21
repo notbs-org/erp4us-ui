@@ -6,6 +6,7 @@ import {
   input,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -234,7 +235,10 @@ import { AbsenceEntry } from './workspace-tasks';
         </li>
       </ul>
     </div>
-    <nabs-absence-entry #absence />
+    @if (accountName()) {
+      <!-- Only a verified person has an absence to mark. -->
+      <nabs-absence-entry />
+    }
 
     <ng-template #avatar>
       @if (initials(); as letters) {
@@ -289,7 +293,8 @@ import { AbsenceEntry } from './workspace-tasks';
           <hlm-dropdown-menu-separator />
         }
         <div hlmDropdownMenuGroup>
-          @if (absence.available()) {
+          @let absence = absenceEntry();
+          @if (absence && absence.available()) {
             <button
               hlmDropdownMenuItem
               type="button"
@@ -543,6 +548,7 @@ export class ShellSidebar {
     () => new Set([this.current()?.id ?? '']),
   );
 
+  protected readonly absenceEntry = viewChild(AbsenceEntry);
   protected readonly accountName = computed(() =>
     this.api.signedIn()
       ? (this.api.displayName() ?? this.t()('shellSignedIn'))
