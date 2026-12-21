@@ -306,7 +306,7 @@ test('fixture: a customer request is prepared by the assistant from the new-mail
     'Create a draft quotation for Atlas Handling Technologies GmbH (ATLAS) from the mail: 20 EA NM-MOTOR-48',
   );
   await expect(
-    proposal.getByRole('button', { name: /Confirm/ }).first(),
+    proposal.getByRole('button', { name: /Apply/ }).first(),
   ).toBeVisible();
   // The conversation shows the mail's subject; the owner gets its id.
   await expect(proposal).toContainText(

@@ -5,9 +5,11 @@ import {
   DestroyRef,
   inject,
   input,
-  signal,
+  linkedSignal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AssistantPanel } from './assistant-panel';
+import { partnersRoute } from './partner-api';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { PurchaseOrderChanges } from './purchase-order-changes';
 import { SupplierTermsTable } from './supplier-terms-table';
@@ -37,6 +39,8 @@ import {
   type ProposalOutcome,
   type ProposalSource,
 } from './workspace-proposal-api';
+
+const articleNewRoute = ['/products/new'];
 
 type State =
   | { kind: 'open'; notice: Message | null }
@@ -130,14 +134,6 @@ const decisionLabels: Partial<
   },
   assembly_completion: {
     confirm: 'assemblyFinish',
-    cancel: 'assistantProposalCancel',
-  },
-  article_registration: {
-    confirm: 'assistantProposalCreate',
-    cancel: 'assistantProposalCancel',
-  },
-  partner_registration: {
-    confirm: 'assistantProposalCreate',
     cancel: 'assistantProposalCancel',
   },
   record_tagging: {
@@ -342,7 +338,8 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
           <p class="note">
             {{ t()('assistantProposalNotSaved') }}
             {{ t()('assistantProposalValidUntil') }}
-            <time [attr.datetime]="expiresIso()">{{ expiresText() }}</time>.
+            <time [attr.datetime]="expiresIso()">{{ expiresText() }}</time>
+            {{ leftText() }}.
           </p>
           @if (current.kind === 'open' && current.notice; as notice) {
             <p class="result" role="alert">{{ t()(notice) }}</p>
@@ -365,6 +362,19 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
                 )
               }}
             </button>
+            @if (item.draft) {
+              <button
+                type="button"
+                hlmBtn
+                size="sm"
+                variant="outline"
+                [disabled]="current.kind === 'working'"
+                (click)="edit()"
+              >
+                <nabs-action-icon action="edit" />
+                {{ t()('assistantProposalEdit') }}
+              </button>
+            }
             <button
               type="button"
               hlmBtn
@@ -399,7 +409,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
 
     dl {
       display: grid;
-      grid-template-columns: max-content 1fr;
+      grid-template-columns: fit-content(45%) minmax(0, 1fr);
       gap: var(--space-1) var(--space-3);
     }
 
@@ -474,7 +484,12 @@ export class WorkspaceProposal {
   protected readonly sourceRoutes = sourceRoutes;
   protected readonly decisions = decisionLabels;
   protected readonly outcomeLinks = outcomeLinks;
-  protected readonly state = signal<State>({ kind: 'open', notice: null });
+  // A proposal kept from an earlier visit may have expired meanwhile.
+  protected readonly state = linkedSignal<State>(() =>
+    Date.now() >= this.proposal().expiresAt
+      ? { kind: 'closed', notice: 'assistantProposalExpired' }
+      : { kind: 'open', notice: null },
+  );
   private readonly grant = this.api.grant();
   private readonly purchases = inject(PurchaseOrderChanges);
   protected readonly scopeQuery = computed(() => recordScopeQuery(this.grant));
@@ -547,7 +562,25 @@ export class WorkspaceProposal {
       minute: '2-digit',
     }).format(expires);
   });
+  // How long it still holds, in plain hours or minutes.
+  protected readonly leftText = computed(() => {
+    const minutes = Math.round(
+      (this.proposal().expiresAt - Date.now()) / 60_000,
+    );
+    if (minutes <= 0) return '';
+    return minutes >= 60
+      ? this.t()('assistantProposalHoursLeft').replace(
+          '{hours}',
+          String(Math.round(minutes / 60)),
+        )
+      : this.t()('assistantProposalMinutesLeft').replace(
+          '{minutes}',
+          String(minutes),
+        );
+  });
   private readonly abort = new AbortController();
+  private readonly router = inject(Router);
+  private readonly panel = inject(AssistantPanel);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.abort.abort());
@@ -613,6 +646,21 @@ export class WorkspaceProposal {
           ? 'assistantProposalGone'
           : 'assistantProposalFailed',
     };
+  }
+
+  // Opens the create page filled with the proposal; the proposal itself is
+  // discarded once the page is open, so it is not applied twice.
+  protected async edit() {
+    const draft = this.proposal().draft;
+    if (this.state().kind !== 'open' || !draft || !this.current()) return;
+    const route = draft.kind === 'article' ? articleNewRoute : [partnersRoute];
+    const opened = await this.router.navigate(route, {
+      queryParams: this.scopeQuery(),
+      state: { assistantDraft: draft },
+    });
+    if (!opened) return;
+    this.panel.close();
+    if (this.state().kind === 'open') await this.cancel();
   }
 
   protected async cancel() {

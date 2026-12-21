@@ -62,6 +62,7 @@ import {
 } from './supplier-quote-api';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
+import { AssistantSheet } from './assistant-sheet';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceStatus } from './workspace-status';
 import { SystemBanner } from './system-banner';
@@ -106,6 +107,7 @@ const narrowScreen = '(max-width: 760px)';
     BreadcrumbBar,
     ShellSidebar,
     WorkspaceGoalInput,
+    AssistantSheet,
     WorkspaceStatus,
   ],
   templateUrl: './shell.html',

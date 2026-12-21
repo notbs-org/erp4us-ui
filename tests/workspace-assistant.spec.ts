@@ -16,6 +16,7 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import {
+  assistantSheet,
   openWorkspaceSearch,
   workspaceSearchDialog,
 } from './support/workspace-search';
@@ -61,7 +62,7 @@ async function open(page: Page, extra: string[] = []) {
 }
 
 function conversation(page: Page) {
-  return workspaceSearchDialog(page).getByRole('region', {
+  return assistantSheet(page).getByRole('region', {
     name: /^(Workspace conversation|Arbeitsbereich-Konversation)$/,
   });
 }
@@ -202,15 +203,13 @@ test('fixture: a question in the central search opens scoped owner evidence by k
   await expect(prompt).toHaveValue('');
   expect(methods).toEqual(['HEAD', 'POST']);
   const violations = await new AxeBuilder({ page })
-    .include('.search-center')
+    .include('.assistant-sheet')
     .analyze();
   expect(violations.violations).toEqual([]);
 
-  // Back leaves the conversation first, then closes the search.
+  // Escape closes the assistant; the conversation stays for later.
   await prompt.press('Escape');
-  await expect(panel).toBeHidden();
-  await expect(prompt).toBeFocused();
-  await prompt.press('Escape');
+  await expect(assistantSheet(page)).toBeHidden();
   await expect(workspaceSearchDialog(page)).toBeHidden();
 
   await page.setViewportSize({ width: 360, height: 800 });
@@ -224,7 +223,7 @@ test('fixture: a question in the central search opens scoped owner evidence by k
   expect(
     await page.locator('body').evaluate((body) => body.scrollWidth),
   ).toBeLessThanOrEqual(360);
-  await workspaceSearchDialog(page)
+  await assistantSheet(page)
     .getByRole('button', { name: 'Konversation leeren' })
     .press('Enter');
   await expect(germanPrompt).toBeFocused();
@@ -363,8 +362,7 @@ test('fixture: cancel keeps the question retryable and a company switch starts e
   await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
 
   await prompt.press('Escape');
-  await prompt.press('Escape');
-  await expect(workspaceSearchDialog(page)).toBeHidden();
+  await expect(assistantSheet(page)).toBeHidden();
   await chooseScope(page, { label: 'Other company / Service' });
   await openWorkspaceSearch(page);
   await expect(prompt).toHaveValue('');
@@ -444,11 +442,11 @@ test('fixture: streamed steps show while it works and a result table follows', a
     'EUR\u00a012.50',
   ]);
   await expect(rows.last().getByRole('cell')).toHaveText(['FIX-OTHER', '', '']);
-  const article = table.getByRole('button', { name: 'Article number' });
-  await article.press('Enter');
-  await article.press('Enter');
+  // The sheet is narrow: the table sorts from its list.
+  const order = panel.getByRole('combobox', { name: /Result with 2 rows/ });
+  await order.selectOption({ label: 'Article number · Descending' });
   await expect(rows.first()).toContainText('FIX-OTHER');
-  await table.getByRole('button', { name: 'Price' }).press('Enter');
+  await order.selectOption({ label: 'Price · Ascending' });
   await expect(rows.last()).toContainText('FIX-OTHER');
   await expect(panel.getByText('Showing 2 of 7.')).toBeVisible();
   await expect(panel.getByText('Working on your question')).toHaveCount(0);
@@ -464,7 +462,7 @@ test('fixture: streamed steps show while it works and a result table follows', a
   await expect(prompt).toHaveValue('And which\n');
   expect(bodies).toHaveLength(1);
   await prompt.pressSequentially('of them is cheapest?');
-  await workspaceSearchDialog(page)
+  await assistantSheet(page)
     .getByRole('button', { name: 'Send', exact: true })
     .click();
   await expect(panel.getByRole('table')).toHaveCount(2);
@@ -1114,7 +1112,7 @@ test('fixture: account confirmation shows the first password only on the origina
   const { prompt, panel } = await open(page, ['registry.users.manage']);
   const question = 'Add Pat Test (pat@example.test) as buyer';
   await ask(prompt, question);
-  const confirm = panel.getByRole('button', { name: 'Confirm', exact: true });
+  const confirm = panel.getByRole('button', { name: 'Apply', exact: true });
   await expect(panel).toContainText('Purchasing');
   await expect(panel.locator('nabs-first-password')).toHaveCount(0);
   expect(calls).toHaveLength(0);
@@ -1258,8 +1256,8 @@ test('fixture: compare a supplier confirmation before accepting the changes', as
       true,
     );
   expect(calls).toHaveLength(0);
-  await review.getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(review).toContainText('Confirmed and saved.');
+  await review.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(review).toContainText('Applied and saved.');
   expect(calls).toHaveLength(1);
   // An amount without its price basis cannot be compared to EUR 125 / 100 EA.
   await intercept(page, (route) =>
@@ -1287,7 +1285,7 @@ test('fixture: compare a supplier confirmation before accepting the changes', as
     'The assistant did not return a usable answer.',
   );
   await expect(
-    panel.getByRole('button', { name: 'Confirm', exact: true }),
+    panel.getByRole('button', { name: 'Apply', exact: true }),
   ).toHaveCount(0);
   expect(calls).toHaveLength(1);
 });
@@ -1333,27 +1331,29 @@ test('fixture: a prepared quotation is saved only after Confirm and links the ne
     'Article no.: FIX-DRIVE · Article: Synthetic drive · Quantity: 2 EA · Unit price: EUR 1,200.00 · Net: EUR 2,400.00',
   );
   await expect(proposal).toContainText('Total: EUR 2,400.00');
-  await expect(proposal).toContainText('Nothing is saved until you confirm.');
+  await expect(proposal).toContainText('Nothing is saved until you apply it.');
   expect(calls).toEqual([]);
   expect(
-    (await new AxeBuilder({ page }).include('.search-center').analyze())
+    (await new AxeBuilder({ page }).include('.assistant-sheet').analyze())
       .violations,
   ).toEqual([]);
 
-  const confirm = proposal.getByRole('button', { name: 'Confirm' });
+  const confirm = proposal.getByRole('button', { name: 'Apply' });
   await confirm.click();
   await expect(proposal.getByRole('alert')).toHaveText(
     'The outcome is unknown. Confirm again; it is applied at most once.',
   );
   await confirm.click();
-  await expect(proposal.getByRole('status')).toHaveText('Confirmed and saved.');
+  await expect(proposal.getByRole('status')).toHaveText('Applied and saved.');
   await expect(
     proposal.getByRole('link', { name: 'Open the quotation' }),
   ).toHaveAttribute(
     'href',
     `/sales/quotations/${quotationId}?tenant=${tenant}&organization=${organization}`,
   );
-  await expect(proposal.getByRole('button')).toHaveCount(0);
+  await expect(
+    proposal.getByRole('button', { name: /^(Apply|Discard)$/ }),
+  ).toHaveCount(0);
   expect(calls).toEqual([`POST ${confirmation}`, `POST ${confirmation}`]);
 });
 
@@ -1448,11 +1448,11 @@ test('fixture: a spreadsheet attached to the assistant is checked first and impo
   await expect(panel.getByText(summary)).toBeVisible();
   expect(calls).toEqual([]);
   expect(
-    (await new AxeBuilder({ page }).include('.search-center').analyze())
+    (await new AxeBuilder({ page }).include('.assistant-sheet').analyze())
       .violations,
   ).toEqual([]);
-  await card.getByRole('button', { name: 'Confirm' }).click();
-  await expect(card.getByRole('status')).toHaveText('Confirmed and saved.');
+  await card.getByRole('button', { name: 'Apply' }).click();
+  await expect(card.getByRole('status')).toHaveText('Applied and saved.');
   await expect(
     card.getByRole('link', { name: 'Open the import' }),
   ).toHaveAttribute(
@@ -1513,14 +1513,16 @@ test('fixture: a refused or discarded proposal saves nothing, and several matche
   const first = panel.getByRole('region', {
     name: 'Prepared: draft quotation',
   });
-  await first.getByRole('button', { name: 'Confirm' }).click();
+  await first.getByRole('button', { name: 'Apply' }).click();
   await expect(first.getByRole('alert')).toContainText(
     'Not saved. Reason for the refusal:',
   );
   await expect(first.getByRole('alert')).toContainText(
     'sales.quotation.draft.write is required',
   );
-  await expect(first.getByRole('button')).toHaveCount(0);
+  await expect(
+    first.getByRole('button', { name: /^(Apply|Discard)$/ }),
+  ).toHaveCount(0);
 
   await ask(prompt, 'Create a quotation for 2 drives for customer Synthetic?');
   const second = panel
@@ -1697,7 +1699,7 @@ test('fixture: a document answer cites title and page, shows the passage and ope
     `/documents/${documentId}?tenant=${tenant}&organization=${organization}`,
   );
   expect(
-    (await new AxeBuilder({ page }).include('.search-center').analyze())
+    (await new AxeBuilder({ page }).include('.assistant-sheet').analyze())
       .violations,
   ).toEqual([]);
   // Record the link the browser would open instead of opening a viewer.
@@ -1809,7 +1811,7 @@ test('fixture: the rest of an order is cancelled from the assistant only after C
   await expect(proposal.getByRole('button', { name: 'Keep' })).toBeVisible();
   expect(calls).toEqual([]);
   await proposal.getByRole('button', { name: 'Cancel the rest' }).click();
-  await expect(proposal.getByRole('status')).toHaveText('Confirmed and saved.');
+  await expect(proposal.getByRole('status')).toHaveText('Applied and saved.');
   await expect(
     proposal.getByRole('link', { name: 'Open the Sales order' }),
   ).toHaveAttribute(
@@ -1972,7 +1974,7 @@ test('fixture: prepared assembly commands render, confirm and open the assembly 
   );
   await finished.getByRole('button', { name: 'Report finished' }).click();
   await expect(finished.getByRole('status')).toContainText(
-    'Confirmed and saved. AO-00000007',
+    'Applied and saved. AO-00000007',
   );
   await expect(
     finished.getByRole('link', { name: 'Open the assembly order' }),
@@ -2137,9 +2139,9 @@ test('fixture: an article from a file shows price, supplier, lead time and tags,
     'Suggested tagsSpare part',
   ])
     await expect(proposal).toContainText(shown);
-  await proposal.getByRole('button', { name: 'Create' }).click();
+  await proposal.getByRole('button', { name: 'Apply' }).click();
   await expect(proposal.getByRole('status')).toContainText(
-    'Confirmed and saved.',
+    'Applied and saved.',
   );
   await expect(proposal.getByRole('alert')).toHaveText(
     'Created, but not everything was taken over. Add it on the record: tags.',
@@ -2197,7 +2199,7 @@ test('fixture: tagging records by words is prepared, then tagged on Tag', async 
   expect(calls).toEqual([]);
   await proposal.getByRole('button', { name: 'Tag', exact: true }).click();
   await expect(proposal.getByRole('status')).toContainText(
-    'Confirmed and saved.',
+    'Applied and saved.',
   );
   expect(calls).toEqual([`POST ${confirmation}`]);
 });

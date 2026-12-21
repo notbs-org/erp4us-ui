@@ -1,4 +1,5 @@
 import { DateField } from './date-field';
+import { AssistantPanel } from './assistant-panel';
 import { MailConversation } from './mail-conversation';
 import { RequiredFields } from './required-fields';
 import {
@@ -755,6 +756,10 @@ export class SalesInvoiceDetail {
   private lifetime = new AbortController();
 
   constructor() {
+    inject(AssistantPanel).about(() => {
+      const number = this.invoice()?.number;
+      return number ? { kind: 'invoice', code: number } : null;
+    });
     inject(DocumentTitle).record(() => this.invoice()?.number);
     inject(WorkspaceRecords).watch(() => {
       const invoice = this.invoice();

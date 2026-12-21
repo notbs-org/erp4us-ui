@@ -14,6 +14,7 @@ import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
 import { DocumentTitle } from './document-title';
 import { SearchCenter } from './search-center';
+import { AssistantPanel } from './assistant-panel';
 import { Feedback, PageHeading } from './ui';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -53,6 +54,19 @@ import { recordReturnTarget } from './record-links';
           <span>{{ t()('workspaceGoalPlaceholder') }}</span>
           <kbd hlmKbd>/</kbd>
         </button>
+        @if (panel.enabled()) {
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            class="search-home-ask"
+            aria-haspopup="dialog"
+            (click)="panel.show()"
+          >
+            <nabs-action-icon action="prepare" />
+            {{ t()('assistantAsk') }}
+          </button>
+        }
         @if (search.recent().length) {
           <ul
             class="search-home-recent"
@@ -159,6 +173,11 @@ import { recordReturnTarget } from './record-links';
       flex: 1;
     }
 
+    .search-home-ask {
+      margin-block-start: var(--space-3);
+      color: var(--accent);
+    }
+
     .search-home-recent {
       display: flex;
       flex-wrap: wrap;
@@ -240,6 +259,7 @@ export class Workspace {
   });
   protected readonly api = inject(ArticleApi);
   protected readonly search = inject(SearchCenter);
+  protected readonly panel = inject(AssistantPanel);
   protected readonly records = inject(WorkspaceRecords);
   // Chosen when the page opens; the greeting does not need to tick.
   private readonly hour = new Date().getHours();

@@ -1,5 +1,6 @@
 import {
   Component,
+  afterNextRender,
   computed,
   DestroyRef,
   effect,
@@ -64,6 +65,7 @@ import { documentGrants } from './documents-api';
 import { inboxTitle, uploadToInbox } from './documents-inbox-upload';
 import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
+import type { ProposalDraft } from './workspace-proposal-api';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { RecordTags } from './record-tags';
@@ -189,6 +191,9 @@ type ClassChoice = { id: string; revision: number; name: string };
       @if (assistNotice(); as notice) {
         <nabs-feedback tone="error" [message]="t()(notice)" />
       }
+    }
+    @if (prefilled()) {
+      <nabs-feedback [message]="t()('articleNewFromAssistant')" />
     }
     <!-- A fresh form after each save, so nothing is marked as missing. -->
     @for (round of [round()]; track round) {
@@ -408,6 +413,7 @@ type ClassChoice = { id: string; revision: number; name: string };
                       role="supplier"
                       [label]="t()('articlePreferredSupplier')"
                       [disabled]="busy()"
+                      [initial]="draftSupplier"
                       (selected)="supplier.set($event)"
                     />
                     @if (supplier()) {
@@ -958,6 +964,7 @@ export class ProductRegistration {
   protected readonly dragging = signal<'assist' | 'images' | null>(null);
   protected readonly filing = signal<string | null>(null);
   protected readonly assistNotice = signal<Message | null>(null);
+  protected readonly prefilled = signal(false);
 
   private readonly values = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
@@ -1002,7 +1009,12 @@ export class ProductRegistration {
   protected readonly attributes = signal<Field[] | null>(null);
   private chosenClass: ClassificationReference | null = null;
 
+  /** The supplier an assistant proposal named, shown in the picker. */
+  protected draftSupplier: PartnerReference | null = null;
+
   constructor() {
+    const draft = (this.router.currentNavigation()?.extras.state ??
+      history.state)?.['assistantDraft'] as ProposalDraft | undefined;
     inject(DestroyRef).onDestroy(() => {
       this.controller.abort();
       for (const picture of this.pictures()) URL.revokeObjectURL(picture.url);
@@ -1057,6 +1069,8 @@ export class ProductRegistration {
         );
       });
     });
+    // After the first render, so the context check does not clear it.
+    if (draft?.kind === 'article') afterNextRender(() => this.fill(draft));
     effect(() => {
       this.api.scopedContext();
       if (untracked(() => this.dirty())) {
@@ -1064,6 +1078,27 @@ export class ProductRegistration {
         this.status.set('articleContextChanged');
       }
     });
+  }
+
+  // The values of an assistant proposal; the person checks and creates it.
+  private fill(draft: Extract<ProposalDraft, { kind: 'article' }>) {
+    this.skuTyped = true;
+    this.form.setValue({ name: draft.name, sku: draft.sku });
+    const decimal = (value: string) =>
+      this.preferences.locale().startsWith('de')
+        ? value.replace('.', ',')
+        : value;
+    this.commercial.patchValue({
+      purchasePrice: draft.purchasePrice ? decimal(draft.purchasePrice) : '',
+      supplierNumber: draft.supplierNumber ?? '',
+      leadTime: draft.leadTime ?? '',
+    });
+    if (draft.supplier) {
+      this.draftSupplier = { ...draft.supplier, roles: ['supplier'] };
+      this.supplier.set(this.draftSupplier);
+    }
+    this.tags.set(draft.tags);
+    this.prefilled.set(true);
   }
 
   protected setKind(kind: ArticleKind | null) {

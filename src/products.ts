@@ -1,4 +1,5 @@
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { AssistantPanel } from './assistant-panel';
 import { RecordTags } from './record-tags';
 import { ActionIcon } from './action-icon';
 import { blank, onlyMissing, RequiredFields } from './required-fields';
@@ -729,6 +730,12 @@ export class ProductDetail {
       document
         .getElementById(`article-${anchor}`)
         ?.scrollIntoView({ block: 'start' });
+    });
+    inject(AssistantPanel).about(() => {
+      const article = this.resultArticle();
+      return article
+        ? { kind: 'article', code: article.sku, name: article.name }
+        : null;
     });
     inject(DocumentTitle).record(() => this.resultArticle()?.sku);
     inject(WorkspaceRecords).watch(() => {

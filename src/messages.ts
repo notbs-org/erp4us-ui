@@ -1,5 +1,6 @@
 import { controlsDe, controlsEn } from './controls-messages';
 import { articleNewDe, articleNewEn } from './article-new-messages';
+import { assistantSheetDe, assistantSheetEn } from './assistant-sheet-messages';
 import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
 import { refusalDe, refusalEn } from './refusal-messages';
 import { stockRunDe, stockRunEn } from './stock-run-messages';
@@ -104,6 +105,7 @@ import {
 const en = {
   ...controlsEn,
   ...articleNewEn,
+  ...assistantSheetEn,
   ...refusalEn,
   ...pagePatternsEn,
   ...bomExplorerEn,
@@ -779,7 +781,7 @@ const en = {
   pageSearchIn: 'Search',
   searchBack: 'Back',
   searchLeaveScope: 'Search everywhere instead',
-  searchFollowUp: 'Ask a follow-up question…',
+  searchFollowUp: 'Ask the assistant…',
   assistantTitle: 'Assistant',
   assistantSend: 'Send',
   assistantYou: 'You',
@@ -1136,6 +1138,7 @@ const en = {
 const de: typeof en = {
   ...controlsDe,
   ...articleNewDe,
+  ...assistantSheetDe,
   ...refusalDe,
   ...pagePatternsDe,
   ...bomExplorerDe,
@@ -1837,7 +1840,7 @@ const de: typeof en = {
   pageSearchIn: 'Suchen in',
   searchBack: 'Zurück',
   searchLeaveScope: 'Stattdessen überall suchen',
-  searchFollowUp: 'Stelle eine weitere Frage …',
+  searchFollowUp: 'Frag den Assistenten …',
   assistantTitle: 'Assistent',
   assistantSend: 'Senden',
   assistantYou: 'Du',

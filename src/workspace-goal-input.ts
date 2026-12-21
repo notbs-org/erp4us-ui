@@ -18,7 +18,6 @@ import {
   viewChild,
   TemplateRef,
   afterRenderEffect,
-  Injector,
 } from '@angular/core';
 import { RequiredFields } from './required-fields';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -48,10 +47,8 @@ import {
   LucidePaperclip,
   LucideRotateCcw,
   LucideSearch,
-  LucideSend,
   LucideShieldCheck,
   LucideSparkles,
-  LucideTrash2,
   LucideX,
 } from '@lucide/angular';
 import { filter, map, startWith } from 'rxjs';
@@ -65,8 +62,8 @@ import {
   partnersRoute,
   type PartnerReference,
 } from './partner-api';
-import { SearchCenter, type AssistantAbout } from './search-center';
-import { WorkspaceConversation } from './workspace-assistant';
+import { SearchCenter } from './search-center';
+import { AssistantPanel } from './assistant-panel';
 import { exactArticleName } from './article-query';
 import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
@@ -98,11 +95,7 @@ import {
 } from './record-number-search';
 import { quotationGrants } from './sales-quotation-api';
 import { stockThresholdRoute } from './stock-threshold-api';
-import { importAccept, importGrants } from './master-data-import-api';
-import { documentGrants } from './documents-api';
-import { inboxAccept, uploadToInbox } from './documents-inbox-upload';
 import { RecordIcon } from './record-icon';
-import { WorkspaceAssistant } from './workspace-assistant';
 import { WorkspaceAttentionFeed } from './workspace-attention';
 import { WorkspaceRecords } from './workspace-records';
 import {
@@ -218,7 +211,6 @@ function requestedArticleTerm(text: string) {
 
 @Component({
   selector: 'nabs-workspace-goal',
-  providers: [WorkspaceConversation],
   imports: [
     RequiredFields,
     HlmButton,
@@ -239,42 +231,49 @@ function requestedArticleTerm(text: string) {
     LucidePaperclip,
     LucideRotateCcw,
     LucideSearch,
-    LucideSend,
     LucideSparkles,
-    LucideTrash2,
     LucideX,
     ArticleSearchEvidence,
     RecordIcon,
-    WorkspaceAssistant,
   ],
   template: `
-    <button
-      type="button"
-      class="search-trigger"
-      [hidden]="onHome()"
-      aria-haspopup="dialog"
-      aria-keyshortcuts="Control+K"
-      (click)="openCenter()"
-    >
-      <svg class="search-icon" lucideSearch aria-hidden="true"></svg>
-      <!-- The current search text stays visible while the dialog is closed. -->
-      @if (question().trim(); as term) {
-        <span class="trigger-text term"
-          ><span class="sr-only">{{ placeholder() }}: </span
-          ><bdi>{{ term }}</bdi></span
-        >
-      } @else {
-        <span class="trigger-text">{{ placeholder() }}</span>
-      }
+    <div class="trigger-box" [hidden]="onHome()">
+      <button
+        type="button"
+        class="search-trigger"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K"
+        (click)="openCenter()"
+      >
+        <svg class="search-icon" lucideSearch aria-hidden="true"></svg>
+        <!-- The current search text stays visible while the dialog is closed. -->
+        @if (question().trim(); as term) {
+          <span class="trigger-text term"
+            ><span class="sr-only">{{ placeholder() }}: </span
+            ><bdi>{{ term }}</bdi></span
+          >
+        } @else {
+          <span class="trigger-text">{{ placeholder() }}</span>
+        }
+        <kbd hlmKbd class="shortcut" aria-hidden="true">{{
+          t()('searchShortcut')
+        }}</kbd>
+      </button>
       @if (assistantEnabled()) {
-        <span class="trigger-ask" aria-hidden="true">
-          <svg lucideSparkles></svg>{{ t()('searchTriggerAsk') }}
-        </span>
+        <!-- "or ask" opens the assistant beside the page. -->
+        <button
+          type="button"
+          class="trigger-ask"
+          aria-haspopup="dialog"
+          [attr.aria-label]="t()('assistantAsk')"
+          [title]="t()('assistantAsk')"
+          (click)="panel.show()"
+        >
+          <svg lucideSparkles aria-hidden="true"></svg
+          ><span class="ask-text">{{ t()('searchTriggerAsk') }}</span>
+        </button>
       }
-      <kbd hlmKbd class="shortcut" aria-hidden="true">{{
-        t()('searchShortcut')
-      }}</kbd>
-    </button>
+    </div>
     <hlm-dialog
       [state]="dialogState()"
       [positionStrategy]="dialogPosition()"
@@ -285,7 +284,6 @@ function requestedArticleTerm(text: string) {
       <hlm-dialog-content
         *hlmDialogPortal="let ctx"
         class="search-center"
-        [class.conversing]="expanded()"
         [showCloseButton]="false"
         (keydown.escape)="$event.preventDefault(); back()"
       >
@@ -306,25 +304,7 @@ function requestedArticleTerm(text: string) {
             } @else {
               <svg class="lead" lucideSearch aria-hidden="true"></svg>
             }
-            @if (expanded()) {
-              <span class="chat-title">
-                <svg lucideSparkles aria-hidden="true"></svg>
-                {{ t()('assistantTitle') }}
-              </span>
-              @if (assistant()?.hasConversation()) {
-                <button
-                  type="button"
-                  hlmBtn
-                  variant="ghost"
-                  size="sm"
-                  [title]="t()('assistantClear')"
-                  (click)="assistant()?.clear()"
-                >
-                  <svg lucideTrash2 aria-hidden="true"></svg>
-                  {{ t()('assistantClear') }}
-                </button>
-              }
-            } @else if (pageScoped() && !picker()) {
+            @if (pageScoped() && !picker()) {
               <span
                 hlmBadge
                 variant="secondary"
@@ -370,7 +350,7 @@ function requestedArticleTerm(text: string) {
                   <svg lucideSearch aria-hidden="true"></svg>
                 </button>
               </form>
-            } @else if (!expanded()) {
+            } @else {
               <form
                 role="search"
                 [attr.aria-label]="t()('shellWorkspaceGoal')"
@@ -437,7 +417,7 @@ function requestedArticleTerm(text: string) {
                   variant="ghost"
                   size="icon"
                   [title]="t()(attachLabel())"
-                  [disabled]="busy() || filing() || assistant()?.working()"
+                  [disabled]="busy()"
                   (click)="importFile.click()"
                 >
                   <svg lucidePaperclip aria-hidden="true"></svg>
@@ -459,10 +439,7 @@ function requestedArticleTerm(text: string) {
             </button>
           </div>
           <div class="center-body" [class.with-preview]="hasPreviewResults()">
-            @if (
-              !picker() && !expanded() && pageScoped() && pageFilters();
-              as filters
-            ) {
+            @if (!picker() && pageScoped() && pageFilters(); as filters) {
               <form
                 class="page-filters"
                 [attr.aria-label]="t()('searchFilterPage')"
@@ -499,26 +476,9 @@ function requestedArticleTerm(text: string) {
                   {{ t()(message) }}
                 }
               </p>
-              <section
-                class="conversation"
-                aria-labelledby="workspace-conversation-heading"
-                [hidden]="!expanded()"
-              >
-                <h2 id="workspace-conversation-heading" class="sr-only">
-                  {{ t()('workspaceConversation') }}
-                </h2>
-                @if (assistantEnabled()) {
-                  <nabs-workspace-assistant
-                    [open]="expanded()"
-                    (focusPrompt)="focusInput()"
-                    (draft)="input.setValue($event); focusInput()"
-                    (cleared)="input.reset(); startAssistance(); focusInput()"
-                  />
-                }
-              </section>
               @if (picker(); as selection) {
                 <ng-container [ngTemplateOutlet]="selection.results" />
-              } @else if (!expanded()) {
+              } @else {
                 @if (literalAnswer(); as answer) {
                   <section aria-labelledby="workspace-article-results">
                     <h3 id="workspace-article-results" class="group-title">
@@ -726,41 +686,7 @@ function requestedArticleTerm(text: string) {
               </aside>
             }
           </div>
-          @if (expanded()) {
-            <form
-              class="composer"
-              (submit)="$event.preventDefault(); sendFollowUp()"
-            >
-              <textarea
-                #goalInput
-                id="workspace-goal"
-                [formControl]="input"
-                [attr.aria-label]="t()('searchFollowUp')"
-                [placeholder]="t()('searchFollowUp')"
-                [attr.aria-invalid]="invalidInput() || null"
-                [attr.aria-describedby]="
-                  noticeMessage() ? 'workspace-goal-notice' : null
-                "
-                [readOnly]="assistant()?.working()"
-                rows="2"
-                maxlength="600"
-                enterkeyhint="send"
-                (input)="notice.set(null)"
-                (keydown)="composerKey($event)"
-              ></textarea>
-              <ng-container [ngTemplateOutlet]="attachment" />
-              <button
-                type="submit"
-                hlmBtn
-                class="send"
-                [attr.aria-label]="t()('assistantSend')"
-                [disabled]="!question().trim() || assistant()?.working()"
-              >
-                <svg lucideSend aria-hidden="true"></svg>
-                <span>{{ t()('assistantSend') }}</span>
-              </button>
-            </form>
-          } @else if (!picker()) {
+          @if (!picker()) {
             <div class="center-foot">
               <span hlmKbdGroup
                 ><kbd hlmKbd>↑</kbd><kbd hlmKbd>↓</kbd>
@@ -769,7 +695,7 @@ function requestedArticleTerm(text: string) {
               <span hlmKbdGroup
                 ><kbd hlmKbd>↵</kbd> {{ t()('searchKeysOpen') }}</span
               >
-              @if (assistantEnabled() && assistant()) {
+              @if (assistantEnabled()) {
                 <span hlmKbdGroup
                   ><kbd hlmKbd>{{ t()('searchCtrl') }}</kbd
                   ><kbd hlmKbd>↵</kbd> {{ t()('searchKeysAsk') }}</span
@@ -788,7 +714,6 @@ function requestedArticleTerm(text: string) {
       </hlm-dialog-content>
     </hlm-dialog>
   `,
-  styleUrl: './workspace-conversation-compact.css',
   styles: `
     :host {
       display: block;
@@ -797,36 +722,52 @@ function requestedArticleTerm(text: string) {
 
     /* The search entry at the header's right, with the accent on its edge;
        Ctrl+K or a click opens the palette in the middle. */
-    .search-trigger {
+    .trigger-box {
       display: flex;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--space-1);
       inline-size: 100%;
       min-block-size: 38px;
-      padding-inline: var(--space-3) var(--space-2);
+      padding-inline-end: var(--space-1);
       border: var(--border-width) solid
         color-mix(in srgb, var(--accent) 45%, var(--edge-strong));
       border-radius: var(--radius-lg);
-      color: var(--muted);
       background: var(--surface);
       box-shadow:
         0 1px 2px rgb(16 24 40 / 6%),
         0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
-      font-weight: 400;
-      text-align: start;
-      cursor: text;
       transition:
         border-color 0.15s ease,
         box-shadow 0.15s ease;
     }
-    .search-trigger:hover,
-    .search-trigger:focus-visible {
+    .trigger-box[hidden] {
+      display: none;
+    }
+    .trigger-box:hover,
+    .trigger-box:has(:focus-visible) {
       border-color: var(--accent);
       box-shadow:
         0 1px 2px rgb(16 24 40 / 6%),
         0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
     }
-    .search-trigger:focus-visible {
+    .search-trigger {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: var(--space-2);
+      min-inline-size: 0;
+      align-self: stretch;
+      padding-inline: var(--space-3) var(--space-1);
+      border: 0;
+      border-radius: var(--radius-lg);
+      color: var(--muted);
+      background: none;
+      font-weight: 400;
+      text-align: start;
+      cursor: text;
+    }
+    .search-trigger:focus-visible,
+    .trigger-ask:focus-visible {
       outline: var(--focus-width) solid var(--focus);
       outline-offset: 2px;
     }
@@ -851,12 +792,17 @@ function requestedArticleTerm(text: string) {
       flex: none;
       align-items: center;
       gap: var(--space-1);
-      padding: 0.1rem var(--space-2);
+      padding: 0.15rem var(--space-2);
+      border: 0;
       border-radius: 999px;
       color: var(--accent);
       background: var(--accent-soft);
       font-size: 0.78rem;
       font-weight: 600;
+      cursor: pointer;
+    }
+    .trigger-ask:hover {
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
     }
     .trigger-ask svg {
       inline-size: 0.85rem;
@@ -866,7 +812,7 @@ function requestedArticleTerm(text: string) {
       flex: none;
     }
     @container (max-width: 1300px) {
-      .trigger-ask {
+      .ask-text {
         display: none;
       }
     }
@@ -886,9 +832,6 @@ function requestedArticleTerm(text: string) {
         0 24px 64px rgb(16 24 40 / 28%),
         0 0 0 1px var(--edge);
       font-size: 0.95rem;
-    }
-    .search-center.conversing {
-      block-size: min(46rem, calc(100dvh - 7rem));
     }
     .palette {
       flex: 1;
@@ -935,17 +878,6 @@ function requestedArticleTerm(text: string) {
       inline-size: 1.3rem;
       block-size: 1.3rem;
       margin-inline: var(--space-2);
-      color: var(--accent);
-    }
-    .chat-title {
-      display: flex;
-      flex: 1;
-      align-items: center;
-      gap: var(--space-2);
-      font-size: 1.1rem;
-      font-weight: 600;
-    }
-    .chat-title svg {
       color: var(--accent);
     }
     .close-key {
@@ -1110,9 +1042,6 @@ function requestedArticleTerm(text: string) {
     .shortcuts hlm-collapsible-content {
       padding: var(--space-1) var(--space-3);
     }
-    .conversation {
-      padding: var(--space-2);
-    }
     .full-search {
       margin: var(--space-2) var(--space-3);
     }
@@ -1161,38 +1090,6 @@ function requestedArticleTerm(text: string) {
       gap: var(--space-2);
     }
 
-    .composer {
-      display: flex;
-      align-items: end;
-      gap: var(--space-2);
-      margin: var(--space-2) var(--space-4) var(--space-4);
-      padding: var(--space-2);
-      border: var(--border-width) solid var(--edge-strong);
-      border-radius: var(--radius-lg);
-      background: var(--nav);
-    }
-    .composer:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
-    .composer textarea {
-      flex: 1;
-      field-sizing: content;
-      min-inline-size: 0;
-      min-block-size: 3rem;
-      max-block-size: 20dvh;
-      padding: var(--space-1);
-      border: 0;
-      resize: none;
-      color: var(--ink);
-      background: transparent;
-      font: inherit;
-      font-size: 1.05rem;
-    }
-    .composer textarea:focus-visible {
-      outline: none;
-    }
-
     .center-foot {
       display: flex;
       flex-wrap: wrap;
@@ -1228,18 +1125,24 @@ function requestedArticleTerm(text: string) {
     }
 
     @media (max-width: 760px) {
-      .search-trigger {
+      .trigger-box {
         min-block-size: 44px;
+      }
+      .search-trigger {
         padding-inline: var(--space-2);
       }
+      .trigger-ask {
+        min-inline-size: 44px;
+        min-block-size: 36px;
+        justify-content: center;
+      }
+      .ask-text,
       .search-trigger .shortcut,
-      .trigger-ask,
       .center-foot,
       .preview {
         display: none;
       }
-      .search-center,
-      .search-center.conversing {
+      .search-center {
         inline-size: 100vw;
         block-size: 100dvh;
         max-block-size: 100dvh;
@@ -1304,7 +1207,6 @@ export class WorkspaceGoalInput {
   private readonly preferences = inject(Preferences);
   private readonly format = inject(Values).format;
   readonly t = this.preferences.t;
-  protected readonly expanded = signal(false);
   protected readonly interacting = signal(false);
   /** The workflow links shown while nothing is typed. */
   readonly shortcuts = input<TemplateRef<unknown> | null>(null);
@@ -1371,18 +1273,12 @@ export class WorkspaceGoalInput {
   protected readonly onHome = computed(
     () => this.url().split(/[?#]/u)[0] === '/',
   );
-  protected readonly canGoBack = computed(
-    () => this.expanded() || this.question().trim() !== '',
-  );
+  protected readonly canGoBack = computed(() => this.question().trim() !== '');
   private readonly showSuggestions = computed(
-    () =>
-      this.interacting() &&
-      !this.picker() &&
-      !this.expanded() &&
-      !this.question().trim(),
+    () => this.interacting() && !this.picker() && !this.question().trim(),
   );
   protected readonly groups = computed(() => {
-    if (this.expanded() || this.picker()) return [];
+    if (this.picker()) return [];
     const t = this.t();
     const text = this.question().trim();
     const live = this.live();
@@ -1613,10 +1509,8 @@ export class WorkspaceGoalInput {
         : -1;
     },
   });
-  protected readonly hasPreviewResults = computed(
-    () =>
-      !this.expanded() &&
-      this.items().some((item) => item.article || item.partner),
+  protected readonly hasPreviewResults = computed(() =>
+    this.items().some((item) => item.article || item.partner),
   );
   protected readonly preview = computed(() => {
     const item = this.items()[this.active()];
@@ -1682,76 +1576,21 @@ export class WorkspaceGoalInput {
   protected readonly assistantEnabled = computed(
     () => this.identity.available()?.workspaceAssistant === true,
   );
-  protected readonly assistant = viewChild(WorkspaceAssistant);
-  // A spreadsheet of customers, suppliers or articles goes to the assistant,
-  // which answers with Master Data's dry run and a proposal to import it.
-  protected readonly importAccept = importAccept;
-  protected readonly canImport = computed(
-    () =>
-      this.assistantEnabled() &&
-      (this.api.grant()?.permissions.includes(importGrants.check) ?? false),
-  );
-
-  // Any other file goes to the person's documents inbox; the assistant then
-  // reads it with their rights and prepares an article (or what the typed
-  // words ask for). Confirming files the document at the new record.
-  protected readonly canFile = computed(
-    () =>
-      this.assistantEnabled() &&
-      (this.api.grant()?.permissions.includes(documentGrants.upload) ??
-        false) &&
-      (this.api.grant()?.permissions.includes(documentGrants.read) ?? false),
-  );
-  protected readonly attachAccept = computed(() =>
-    [this.canImport() ? importAccept : '', this.canFile() ? inboxAccept : '']
-      .filter(Boolean)
-      .join(','),
-  );
-  protected readonly attachLabel = computed(() =>
-    this.canFile() ? 'assistantAttachFile' : 'assistantImportFile',
-  );
-  protected readonly filing = signal(false);
-
-  protected async attach(picker: HTMLInputElement) {
+  protected readonly panel = inject(AssistantPanel);
+  protected readonly canImport = this.panel.canImport;
+  protected readonly canFile = this.panel.canFile;
+  protected readonly attachAccept = this.panel.attachAccept;
+  protected readonly attachLabel = this.panel.attachLabel;
+  // The assistant sheet stores the file and answers; the typed words, if
+  // any, are the question about it.
+  protected attach(picker: HTMLInputElement) {
     const file = picker.files?.[0];
     picker.value = '';
-    if (!file || this.busy() || this.filing() || this.assistant()?.working())
-      return;
-    const spreadsheet = /\.(csv|xlsx)$/iu.test(file.name.trim());
-    this.startAssistance();
-    this.expanded.set(true);
-    this.active.set(-1);
-    this.focusInput();
-    if (spreadsheet && this.canImport()) {
-      await this.assistant()?.ask(this.t()('assistantImportQuestion'), file);
-      return;
-    }
+    if (!file || this.busy()) return;
     const typed = this.input.value.replace(/[\r\n]+/g, ' ').trim();
-    const question =
-      typed && validAssistantQuestion(typed)
-        ? typed
-        : this.t()('assistantFromDocumentArticleAsk');
-    const signal = AbortSignal.timeout(120_000);
-    this.filing.set(true);
-    const stored = await uploadToInbox(file, {
-      headers: () => this.api.requestHeaders(),
-      current: () => !signal.aborted && this.api.credentialStillCurrent(),
-      signal,
-    });
-    this.filing.set(false);
-    if (!('documentId' in stored)) {
-      this.notice.set('assistantInboxUploadFailed');
-      return;
-    }
     this.input.reset();
-    await this.assistant()?.ask(
-      question,
-      undefined,
-      `${question}: ${file.name}`,
-      {
-        document_id: stored.documentId,
-      },
-    );
+    this.closeCenter();
+    this.panel.attach(file, typed);
   }
   protected readonly stockRoute = stockThresholdRoute;
   protected readonly searchRoute = extendedSearchRoute;
@@ -1905,7 +1744,6 @@ export class WorkspaceGoalInput {
       this.input.reset();
       this.notice.set(null);
       this.history.set([]);
-      this.expanded.set(false);
       this.interacting.set(false);
     });
     // A page can change its search itself (chips, Clear filters); show its
@@ -1957,7 +1795,6 @@ export class WorkspaceGoalInput {
         this.clearLiteralSearch();
         this.notice.set(null);
         this.interacting.set(false);
-        this.expanded.set(false);
         this.closeCenter();
       } else if (
         event instanceof NavigationEnd &&
@@ -1973,15 +1810,7 @@ export class WorkspaceGoalInput {
     effect(() => {
       const request = this.searchCenter.openRequest();
       if (!request) return;
-      untracked(() => {
-        this.openCenter(request.ask ? '' : request.text || undefined);
-        // A page's action (such as "Prepare" on a mail) asks the assistant
-        // once the dialog has rendered it.
-        if (request.ask && this.assistantEnabled())
-          this.whenAssistant(() =>
-            this.sendFollowUp(request.text, request.label, request.about),
-          );
-      });
+      untracked(() => this.openCenter(request.text || undefined));
     });
     effect((onCleanup) => {
       if (!this.picker()) return;
@@ -1993,13 +1822,6 @@ export class WorkspaceGoalInput {
       this.liveRequest?.abort();
       clearTimeout(this.liveTimer);
     });
-  }
-
-  private readonly injector = inject(Injector);
-  private whenAssistant(then: () => void, tries = 20) {
-    if (this.assistant()) then();
-    else if (tries > 0 && this.dialogState() === 'open')
-      setTimeout(() => this.whenAssistant(then, tries - 1), 25);
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -2048,8 +1870,6 @@ export class WorkspaceGoalInput {
     this.dialogState.set('closed');
     const picker = this.picker();
     if (picker) this.searchCenter.finish(picker);
-    this.assistant()?.cancel();
-    this.expanded.set(false);
     this.interacting.set(false);
     this.active.set(-1);
     this.notice.set(null);
@@ -2059,14 +1879,10 @@ export class WorkspaceGoalInput {
     this.input.setValue(page?.query() ?? '');
   }
 
-  // Back steps out of the conversation, then clears the text, then closes.
+  // Back clears the text, then closes.
   protected back() {
     if (this.picker()) return this.closeCenter();
-    if (this.expanded()) {
-      this.assistant()?.cancel();
-      this.expanded.set(false);
-      this.focusInput();
-    } else if (this.input.value.trim()) {
+    if (this.input.value.trim()) {
       this.input.reset();
       this.editQuery();
       this.focusInput();
@@ -2089,8 +1905,7 @@ export class WorkspaceGoalInput {
       event.key === 'Enter' &&
       (event.ctrlKey || event.metaKey) &&
       !event.isComposing &&
-      this.assistantEnabled() &&
-      this.assistant()
+      this.assistantEnabled()
     ) {
       // Ctrl/Cmd+Enter asks the assistant directly instead of searching.
       event.preventDefault();
@@ -2210,7 +2025,7 @@ export class WorkspaceGoalInput {
     const text = this.input.value.trim();
     // Business numbers find their records even when they also name a goal;
     // "#Ersatzteil" finds everything with that tag.
-    if ((recordNumberQuery(text) || tagQuery(text)) && !this.expanded()) {
+    if (recordNumberQuery(text) || tagQuery(text)) {
       this.liveTimer = setTimeout(() => void this.readLive(text), 220);
       return;
     }
@@ -2220,7 +2035,7 @@ export class WorkspaceGoalInput {
       !this.isCatalogTerm(text)
         ? null
         : catalogSearchTerm(text);
-    if (!query || query.length < 2 || this.expanded()) {
+    if (!query || query.length < 2) {
       this.live.set(null);
       return;
     }
@@ -2417,22 +2232,11 @@ export class WorkspaceGoalInput {
     this.clearLiteralSearch();
   }
 
-  protected composerKey(event: KeyboardEvent) {
-    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-    event.preventDefault();
-    this.sendFollowUp();
-  }
-
-  // A page's action passes its own question and the label shown for it.
-  protected sendFollowUp(
-    asked?: string,
-    label?: string,
-    about?: AssistantAbout,
-  ) {
-    const assistant = this.assistant();
-    if (!assistant || assistant.working() || this.busy()) return;
+  // The question goes to the assistant sheet; the search closes.
+  protected sendFollowUp() {
+    if (this.busy()) return;
     // The assistant contract accepts one line; keep pasted paragraphs readable.
-    const text = (asked ?? this.input.value).replace(/[\r\n]+/g, ' ').trim();
+    const text = this.input.value.replace(/[\r\n]+/g, ' ').trim();
     if (!text) return;
     if (!validAssistantQuestion(text)) {
       this.notice.set('assistantInputInvalid');
@@ -2443,10 +2247,10 @@ export class WorkspaceGoalInput {
     this.startAssistance();
     this.active.set(-1);
     this.live.set(null);
-    this.expanded.set(true);
+    this.searchCenter.remember(text);
     this.input.reset();
-    this.focusInput();
-    void assistant.ask(text, undefined, label, about);
+    this.closeCenter();
+    this.panel.ask(text);
   }
 
   protected remember(entry: { text: string; message: Message }) {
@@ -2456,7 +2260,7 @@ export class WorkspaceGoalInput {
   }
 
   async submit() {
-    if (this.busy() || this.assistant()?.working()) return;
+    if (this.busy()) return;
     this.stopLive();
     const preview = this.currentLiteralAttempt();
     const text = this.input.value;
@@ -2608,7 +2412,6 @@ export class WorkspaceGoalInput {
     if (!opened) this.notice.set('workspaceGoalNotOpened');
     else {
       this.remember({ text, message: 'workspaceHistoryOpened' });
-      this.expanded.set(false);
       if (goal.kind !== 'article') this.input.reset();
       // A goal for the page already open does not navigate, so the modal
       // search would stay open over the page it just prepared.

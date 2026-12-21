@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './support/fixture';
 import {
+  assistantSheet,
   openWorkspaceSearch,
   workspaceSearchDialog,
 } from './support/workspace-search';
@@ -285,7 +286,7 @@ test('fixture: a file given to the assistant goes to the inbox and becomes an ar
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\n% synthetic quotation\n%%EOF\n'),
     });
-  await expect(workspaceSearchDialog(page)).toContainText(
+  await expect(assistantSheet(page)).toContainText(
     'Artikel MV-24-2 „Magnetventil 24 V DC“ als Entwurf anlegen',
   );
   // Stored without a record: it waits in the inbox until the proposal is confirmed.

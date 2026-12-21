@@ -6,13 +6,24 @@ export function workspaceSearchDialog(page: Page) {
   return page.locator('.search-center');
 }
 
+// The assistant chat: a sheet on the right with its own prompt.
+export function assistantSheet(page: Page) {
+  return page.locator('.assistant-sheet');
+}
+
+export function assistantPrompt(page: Page) {
+  return assistantSheet(page).getByRole('textbox', {
+    name: /^(Ask the assistant|Frag den Assistenten)/,
+  });
+}
+
+// The search field, or the assistant's prompt once a question opened it.
 export function workspaceGoal(page: Page) {
-  const dialog = workspaceSearchDialog(page);
-  return dialog.getByRole('combobox', { name: goalLabel }).or(
-    dialog.getByRole('textbox', {
-      name: /^(Ask a follow-up question|Stelle eine weitere Frage)/,
-    }),
-  );
+  // A closing search dialog no longer counts.
+  return page
+    .locator('.search-center:not([data-state="closed"])')
+    .getByRole('combobox', { name: goalLabel })
+    .or(assistantPrompt(page));
 }
 
 // The header trigger, or the start page field where the header one is hidden.

@@ -32,7 +32,7 @@ import {
   type HandbookResult,
 } from './handbook';
 import { checkImport } from './master-data-import-api';
-import type { Message } from './messages';
+import { messages, type Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import {
@@ -49,11 +49,12 @@ import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { WorkspaceDocumentSources } from './workspace-document-sources';
 import { WorkspaceProposal } from './workspace-proposal';
 
-type Turn = {
+export type Turn = {
   question: string;
   result: AssistantResult | HandbookResult;
   steps: AssistantStep[];
 };
+const { en } = messages;
 const stepNames: Readonly<
   Record<AssistantStep['kind'], readonly [Message, Message]>
 > = {
@@ -133,9 +134,61 @@ export function rephrase(
   ].join('');
 }
 
-/** The assistant conversation of the central search. It outlives the
- * search dialog, so closing and reopening keeps it; a new scope clears it. */
-@Injectable()
+const keptTurns = 20;
+const resultKinds = new Set(['answer', 'notice', 'deterministic', 'handbook']);
+const lists = [
+  'evidence',
+  'sources',
+  'documents',
+  'missingPermissions',
+  'candidates',
+] as const;
+
+/** Turns this browser kept for the person; anything unexpected is left out. */
+export function restoreTurns(raw: string | null): {
+  session: string;
+  turns: Turn[];
+} | null {
+  if (!raw || raw.length > 2_000_000) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      typeof (value as { session?: unknown }).session !== 'string' ||
+      !Array.isArray((value as { turns?: unknown }).turns)
+    )
+      return null;
+    const { session, turns } = value as { session: string; turns: unknown[] };
+    const kept = turns.filter((turn): turn is Turn => {
+      if (!turn || typeof turn !== 'object') return false;
+      const { question, result, steps } = turn as Partial<Turn>;
+      if (
+        typeof question !== 'string' ||
+        !Array.isArray(steps) ||
+        !result ||
+        typeof result !== 'object' ||
+        !resultKinds.has(result.kind)
+      )
+        return false;
+      if (result.kind === 'notice')
+        return typeof result.message === 'string' && result.message in en;
+      if (result.kind === 'deterministic')
+        return Array.isArray(result.evidence);
+      if (result.kind === 'answer')
+        return lists.every((list) => Array.isArray(result[list]));
+      return typeof result.href === 'string';
+    });
+    return { session, turns: kept.slice(-keptTurns) };
+  } catch {
+    return null;
+  }
+}
+
+/** The assistant conversation. It outlives the sheet, so closing and
+ * reopening keeps it; this browser keeps it per person and company, and a
+ * new scope shows that scope's conversation. */
+@Injectable({ providedIn: 'root' })
 export class WorkspaceConversation {
   private readonly api = inject(ArticleApi);
   readonly context = computed(() => ({
@@ -147,18 +200,80 @@ export class WorkspaceConversation {
     turns: Turn[];
   } | null>(null);
   // The conversation key: a follow-up may refer to the last result.
-  session = crypto.randomUUID();
+  session: string = crypto.randomUUID();
+  private readonly storageKey = computed(() => {
+    const actor = this.api.actorId();
+    const grant = this.context().grant;
+    return actor && grant
+      ? `nabs.assistant.${actor}.${grant.tenant_id}.${grant.organization_id}`
+      : null;
+  });
 
   constructor() {
     effect(() => {
-      this.context();
-      untracked(() => this.reset());
+      const context = this.context();
+      const key = this.storageKey();
+      untracked(() => {
+        const kept = key ? restoreTurns(read(key)) : null;
+        this.session = kept?.session ?? crypto.randomUUID();
+        this.transcript.set(
+          kept?.turns.length ? { context, turns: kept.turns } : null,
+        );
+      });
+    });
+    effect(() => {
+      const transcript = this.transcript();
+      const key = untracked(this.storageKey);
+      if (
+        !key ||
+        (transcript && transcript.context !== untracked(this.context))
+      )
+        return;
+      write(
+        key,
+        transcript?.turns.length
+          ? JSON.stringify({
+              session: this.session,
+              turns: transcript.turns.slice(-keptTurns),
+            })
+          : null,
+      );
+    });
+  }
+
+  /** Adds a turn to the current conversation. */
+  add(turn: Turn) {
+    const context = this.context();
+    const transcript = this.transcript();
+    this.transcript.set({
+      context,
+      turns: [
+        ...(transcript?.context === context ? transcript.turns : []),
+        turn,
+      ].slice(-keptTurns),
     });
   }
 
   reset() {
     this.transcript.set(null);
     this.session = crypto.randomUUID();
+  }
+}
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Blocked or full storage: the conversation stays for this page.
   }
 }
 
@@ -868,17 +983,11 @@ export class WorkspaceAssistant {
     if (!isCurrent()) return;
     this.pending.set(null);
     this.settle();
-    this.transcript.set({
-      context,
-      turns: [
-        ...this.turns(),
-        {
-          question: shown,
-          result,
-          // A final answer does not confirm unfinished stream events.
-          steps: this.steps().filter((step) => step.state === 'done'),
-        },
-      ].slice(-10),
+    this.conversation.add({
+      question: shown,
+      result,
+      // A final answer does not confirm unfinished stream events.
+      steps: this.steps().filter((step) => step.state === 'done'),
     });
     this.announcement.set(
       result.kind === 'notice'

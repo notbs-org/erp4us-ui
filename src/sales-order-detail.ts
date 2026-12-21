@@ -1,4 +1,5 @@
 import { LinePicture } from './line-picture';
+import { AssistantPanel } from './assistant-panel';
 import { RecordTags } from './record-tags';
 import { MailConversation } from './mail-conversation';
 import { OrderRisk } from './order-risk';
@@ -1696,6 +1697,16 @@ export class SalesOrderDetail {
   });
 
   constructor() {
+    inject(AssistantPanel).about(() => {
+      const order = this.order() ?? this.partialOrder();
+      return order?.orderNumber
+        ? {
+            kind: 'sales-order',
+            code: order.orderNumber,
+            name: order.customer.name,
+          }
+        : null;
+    });
     inject(DocumentTitle).record(() => this.orderReference() || undefined);
     inject(WorkspaceRecords).watch(() => {
       const order = this.order() ?? this.partialOrder();

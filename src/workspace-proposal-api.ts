@@ -103,7 +103,27 @@ export type Proposal = {
   // Existing records that look alike: the person checks them first.
   similar: string[];
   source: ProposalSource | null;
+  // What "Edit" puts into the create page, for a new article or partner.
+  draft: ProposalDraft | null;
 };
+export type ProposalDraft =
+  | {
+      kind: 'article';
+      sku: string;
+      name: string;
+      // EUR per piece as the owner reports it, e.g. `1234.50`.
+      purchasePrice: string | null;
+      supplierNumber: string | null;
+      leadTime: string | null;
+      supplier: { id: string; code: string; name: string } | null;
+      tags: string[];
+    }
+  | {
+      kind: 'partner';
+      code: string;
+      name: string;
+      roles: ('customer' | 'supplier')[];
+    };
 export type ProposalCandidate = {
   resource: 'partner' | 'article';
   id: string;
@@ -433,6 +453,68 @@ function registration(
   return shown;
 }
 
+// The values a new record takes from the proposal, for the create page.
+function draft(
+  command: unknown,
+  details: Record<string, unknown>,
+): ProposalDraft | null {
+  if (command === 'partner_registration') {
+    const partner = record(details['partner']) ? details['partner'] : {};
+    const code = text(partner['code'], 32);
+    const name = text(partner['name']);
+    const roles = Array.isArray(partner['roles'])
+      ? (['customer', 'supplier'] as const).filter((role) =>
+          (partner['roles'] as unknown[]).includes(role),
+        )
+      : [];
+    return code && name ? { kind: 'partner', code, name, roles } : null;
+  }
+  if (command !== 'article_registration') return null;
+  const article = record(details['article']) ? details['article'] : {};
+  const sku = text(article['sku'], 32);
+  const name = text(article['name'], 120);
+  if (!sku || !name) return null;
+  const facts = new Map<string, unknown>();
+  if (Array.isArray(details['facts']))
+    for (const fact of details['facts'].slice(0, 16))
+      if (record(fact) && typeof fact['key'] === 'string')
+        facts.set(fact['key'], fact['value']);
+  const price = facts.get('price');
+  const purchasePrice =
+    record(price) &&
+    price['currency'] === 'EUR' &&
+    typeof price['amount'] === 'string' &&
+    /^\d{1,18}(?:\.\d{1,6})?$/.test(price['amount']) &&
+    (!record(price['per']) ||
+      (price['per']['value'] === '1' && price['per']['unit'] === 'EA'))
+      ? price['amount']
+      : null;
+  const days = text(facts.get('lead_time_days'), 4);
+  const commercial = record(details['commercial']) ? details['commercial'] : {};
+  const preferred = record(commercial['preferred_supplier'])
+    ? commercial['preferred_supplier']
+    : {};
+  const named = /^([A-Z0-9-]{1,32}) \((.+)\)$/u.exec(
+    text(facts.get('supplier')) ?? '',
+  );
+  const supplierId = preferred['partner_id'];
+  return {
+    kind: 'article',
+    sku,
+    name,
+    purchasePrice,
+    supplierNumber: text(facts.get('supplier_article_number'), 64),
+    leadTime: days && /^\d+$/.test(days) ? days : null,
+    supplier:
+      named && typeof supplierId === 'string' && isArticleId(supplierId)
+        ? { id: supplierId, code: named[1], name: named[2] }
+        : null,
+    tags: Array.isArray(details['tags'])
+      ? details['tags'].slice(0, 8).filter(validTag)
+      : [],
+  };
+}
+
 export function decodeProposal(value: unknown): Proposal | null {
   if (!record(value)) return null;
   const { id, command, status, summary, details, permission, confirm } = value;
@@ -542,6 +624,7 @@ export function decodeProposal(value: unknown): Proposal | null {
           .filter((entry): entry is string => entry !== null)
       : [],
     source: source(details['source']),
+    draft: draft(command, details),
   };
 }
 
@@ -726,6 +809,27 @@ export async function confirmProposal(
     return { kind: 'failed', status: response.status };
   } catch {
     return { kind: 'failed', status: 0 };
+  }
+}
+
+/** One of the person's proposals, as the Registry keeps it. */
+export async function readProposal(
+  id: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<Proposal | 'gone' | 'failed'> {
+  if (!isArticleId(id)) return 'gone';
+  try {
+    const response = await fetch(
+      `/v1/workspace/proposals/${id}`,
+      request('GET', headers, signal),
+    );
+    if (response.status === 404) return 'gone';
+    if (!response.ok || !isJson(response, 'application/json')) return 'failed';
+    const proposal = decodeProposal(await response.json());
+    return proposal && proposal.id === id ? proposal : 'failed';
+  } catch {
+    return 'failed';
   }
 }
 

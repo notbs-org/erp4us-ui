@@ -1,4 +1,5 @@
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { AssistantPanel } from './assistant-panel';
 import { ActionIcon } from './action-icon';
 import { blank, onlyMissing, RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
@@ -817,6 +818,12 @@ export class PartnerDetail {
   });
 
   constructor() {
+    inject(AssistantPanel).about(() => {
+      const partner = this.partner();
+      return partner
+        ? { kind: 'partner', code: partner.code, name: partner.name }
+        : null;
+    });
     inject(DocumentTitle).record(() => this.partner()?.name);
     inject(WorkspaceRecords).watch(() => {
       const partner = this.partner();

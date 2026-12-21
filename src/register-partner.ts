@@ -26,6 +26,7 @@ import {
 import { Preferences } from './preferences';
 import { partnerCatalogQuery } from './record-links';
 import { Feedback } from './ui';
+import type { ProposalDraft } from './workspace-proposal-api';
 
 @Component({
   selector: 'nabs-register-partner',
@@ -144,6 +145,19 @@ export class RegisterPartner {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    // An assistant proposal opens the form with its values to check.
+    const draft = (this.router.currentNavigation()?.extras.state ??
+      history.state)?.['assistantDraft'] as ProposalDraft | undefined;
+    if (draft?.kind === 'partner')
+      afterNextRender(() => {
+        this.begin();
+        this.form.setValue({
+          code: draft.code,
+          name: draft.name,
+          customer: draft.roles.includes('customer'),
+          supplier: draft.roles.includes('supplier'),
+        });
+      });
   }
 
   protected begin() {

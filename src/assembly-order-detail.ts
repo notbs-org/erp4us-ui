@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AssistantPanel } from './assistant-panel';
 import { RequiredFields } from './required-fields';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -643,6 +644,10 @@ export class AssemblyOrderDetail {
   constructor() {
     const destroy = inject(DestroyRef);
     destroy.onDestroy(() => this.abort.abort());
+    inject(AssistantPanel).about(() => {
+      const number = this.order()?.number;
+      return number ? { kind: 'assembly-order', code: number } : null;
+    });
     inject(DocumentTitle).record(() => this.order()?.number);
     effect((onCleanup) => {
       const access = this.access();

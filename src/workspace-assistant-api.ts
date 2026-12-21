@@ -545,7 +545,9 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
   const candidates = decodeCandidates(value['candidates']);
   const proposal =
     value['proposal'] === undefined ? null : decodeProposal(value['proposal']);
-  const table = decodeAnswerTable(value['result']);
+  // A table that cannot be shown leaves the answer text readable.
+  const decodedTable = decodeAnswerTable(value['result']);
+  const table = decodedTable === 'invalid' ? null : decodedTable;
   if (kind === 'clarification' && typeof reason === 'string') {
     const message =
       Object.hasOwn(clarifications, reason) && clarifications[reason];
@@ -581,7 +583,6 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
     !cited ||
     !missingPermissions ||
     !candidates ||
-    table === 'invalid' ||
     (value['proposal'] !== undefined && (!proposal || candidates.length)) ||
     (proposal &&
       (proposal.command === 'supplier_confirmation' ||

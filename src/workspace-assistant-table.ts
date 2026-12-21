@@ -210,7 +210,7 @@ export function decodeAnswerTable(
     !Number.isInteger(value['total']) ||
     value['total'] < value['rows'].length ||
     value['columns'].length === 0 ||
-    value['columns'].length > 12 ||
+    value['columns'].length > 16 ||
     value['rows'].length > 200
   )
     return 'invalid';
@@ -226,12 +226,15 @@ export function decodeAnswerTable(
       columns.some(({ key }) => key === column['key'])
     )
       return 'invalid';
+    // A technical key (such as a partner's roles) is not for reading.
+    if (column['key'] === 'key') continue;
     columns.push({
       key: column['key'],
       label: column['label'],
       type: column['type'] as ColumnType,
     });
   }
+  if (!columns.length || columns.length > 12) return 'invalid';
   const rows: Cell[][] = [];
   for (const row of value['rows'] as unknown[]) {
     if (!record(row)) return 'invalid';

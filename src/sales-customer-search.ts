@@ -85,6 +85,7 @@ export async function findPartners(
             [search]="lookup"
             [empty]="t()(labels().none)"
             [disabled]="disabled()"
+            [value]="initialHit()"
             (valueChange)="picked($event)"
           />
         }
@@ -110,6 +111,19 @@ export class SalesCustomerSearch {
   // Customers by default; Article commercial facts look up suppliers.
   readonly role = input<PartnerRole>('customer');
   readonly selected = output<PartnerReference>();
+  // A partner already chosen, e.g. from an assistant proposal.
+  readonly initial = input<PartnerReference | null>(null);
+  protected readonly initialHit = computed(() => {
+    const partner = this.initial();
+    return partner
+      ? {
+          key: partner.id,
+          label: partner.name,
+          detail: partner.code,
+          value: partner,
+        }
+      : null;
+  });
   protected readonly labels = computed(() =>
     this.role() === 'supplier'
       ? ({

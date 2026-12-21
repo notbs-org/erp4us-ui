@@ -1,4 +1,5 @@
 import { DateField } from './date-field';
+import { AssistantPanel } from './assistant-panel';
 import { RecordTags } from './record-tags';
 import { MailConversation } from './mail-conversation';
 import { RequiredFields } from './required-fields';
@@ -944,6 +945,10 @@ export class SalesQuotationDetail {
             label: `${this.reference()} · ${saved.offer.customer.name}`,
           }
         : null;
+    });
+    inject(AssistantPanel).about(() => {
+      const number = this.quotation()?.issuance?.number;
+      return number ? { kind: 'quotation', code: number } : null;
     });
     inject(DocumentTitle).record(() => {
       const saved = this.quotation();

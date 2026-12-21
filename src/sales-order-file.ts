@@ -7,6 +7,7 @@ import {
   viewChild,
   type TemplateRef,
 } from '@angular/core';
+import { AssistantPanel } from './assistant-panel';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LucideArrowRight } from '@lucide/angular';
@@ -241,6 +242,16 @@ export class SalesOrderFile {
   protected readonly pdfProblem = signal<Message | null>(null);
 
   constructor() {
+    inject(AssistantPanel).about(() => {
+      const order = this.order();
+      return typeof order === 'object' && order.orderNumber
+        ? {
+            kind: 'sales-order',
+            code: order.orderNumber,
+            name: order.customer.name,
+          }
+        : null;
+    });
     effect((onCleanup) => {
       this.attempt();
       const access = this.access();

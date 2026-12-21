@@ -16,6 +16,7 @@ import { HlmItemImports } from '@spartan-ng/helm/item';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import { AssistantPanel } from './assistant-panel';
 import type { Message } from './messages';
 import type { OwnerRead } from './owner-client';
 import { Preferences } from './preferences';
@@ -181,7 +182,28 @@ const day = () => new Date().toISOString().slice(0, 10);
                       </span>
                     </div>
                     @let own = owned().get(item.id);
-                    @if (step(item) || own) {
+                    @if (
+                      item.kind === 'assistant-proposal' && panel.enabled()
+                    ) {
+                      <div hlmItemActions>
+                        <button
+                          hlmBtn
+                          size="sm"
+                          type="button"
+                          [variant]="$first ? 'default' : 'outline'"
+                          [title]="t()('todayStep_proposal')"
+                          [attr.aria-label]="
+                            t()('todayStep_proposal') + ': ' + text(item.title)
+                          "
+                          (click)="panel.review(item.record.id)"
+                        >
+                          <nabs-action-icon action="review" />
+                          <span class="max-sm:sr-only">{{
+                            t()('todayStep_proposal')
+                          }}</span>
+                        </button>
+                      </div>
+                    } @else if (step(item) || own) {
                       <div hlmItemActions>
                         @if (step(item); as next) {
                           <a
@@ -283,6 +305,7 @@ const day = () => new Date().toISOString().slice(0, 10);
 })
 export class WorkspaceToday {
   protected readonly feed = inject(WorkspaceTasksFeed);
+  protected readonly panel = inject(AssistantPanel);
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;

@@ -1,3 +1,4 @@
+import { AssistantPanel } from './assistant-panel';
 import { tagQuery } from './tag-values';
 import { validSku } from './bom-pin';
 import { MailNewBlock } from './mail-new-block';
@@ -306,6 +307,10 @@ export class PurchaseDirectory {
             label: `${raised.number} · ${raised.supplier.name}`,
           }
         : null;
+    });
+    inject(AssistantPanel).about(() => {
+      const number = this.raised()?.[0]?.number;
+      return number ? { kind: 'purchase-order', code: number } : null;
     });
     inject(DocumentTitle).record(() => {
       const raised = this.raised()?.[0];

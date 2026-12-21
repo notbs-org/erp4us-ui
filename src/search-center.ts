@@ -7,6 +7,7 @@ import {
   type TemplateRef,
 } from '@angular/core';
 import { ArticleApi } from './article-api';
+import { AssistantPanel } from './assistant-panel';
 import type { Message } from './messages';
 
 /** A stored file or a mailed request the assistant reads with the person's rights. */
@@ -30,12 +31,7 @@ export class SearchCenter {
   );
   private readonly requests = linkedSignal({
     source: this.context,
-    computation: (): {
-      text: string;
-      ask?: true;
-      label?: string;
-      about?: AssistantAbout;
-    } | null => null,
+    computation: (): { text: string } | null => null,
   });
   readonly openRequest = this.requests.asReadonly();
   private readonly recentEntries = linkedSignal({
@@ -60,10 +56,12 @@ export class SearchCenter {
     this.requests.set({ text });
   }
 
-  /** Opens the central search and sends the question to the assistant;
-   * the conversation shows `label` in its place. */
+  private readonly panel = inject(AssistantPanel);
+
+  /** Opens the assistant and sends the question; the conversation shows
+   * `label` in its place. */
   ask(text: string, label?: string, about?: AssistantAbout) {
-    this.requests.set({ text, ask: true, label, about });
+    this.panel.ask(text, label, about);
   }
 
   remember(text: string) {
