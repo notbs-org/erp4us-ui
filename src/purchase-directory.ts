@@ -1,4 +1,3 @@
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { tagQuery } from './tag-values';
 import { validSku } from './bom-pin';
 import { MailNewBlock } from './mail-new-block';
@@ -50,13 +49,14 @@ import { salesOrdersRoute } from './sales-api';
 import { RouterLink } from '@angular/router';
 import { DocumentTitle } from './document-title';
 import { WorkspaceRecords } from './workspace-records';
+import { SalesCustomerSearch } from './sales-customer-search';
+import type { PartnerReference } from './partner-api';
 
 // All purchase orders (for Sales orders and stock), or the overdue or unconfirmed ones.
 type PurchaseListMode = 'sales' | 'overdue' | 'unconfirmed';
 
 @Component({
   imports: [
-    HlmNativeSelectImports,
     MailNewBlock,
     ActionIcon,
     HlmButtonImports,
@@ -69,6 +69,7 @@ type PurchaseListMode = 'sales' | 'overdue' | 'unconfirmed';
     StockPurchaseOrders,
     BusinessDocuments,
     RouterLink,
+    SalesCustomerSearch,
   ],
   templateUrl: './purchase-directory.html',
   styles: `
@@ -162,6 +163,8 @@ export class PurchaseDirectory {
   protected readonly tag = signal<string | null>(null);
   /** An article number lists the purchase orders that order it. */
   protected readonly sku = signal<string | null>(null);
+  /** A chosen supplier lists the purchase orders to it. */
+  protected readonly supplier = signal<PartnerReference | null>(null);
   protected readonly activeFilters = computed(() => {
     const mode = this.mode();
     const sku = [this.sku()].filter((value) => value !== null);
@@ -171,6 +174,12 @@ export class PurchaseDirectory {
         : []),
       ...(this.tag() ? [{ key: 'tag', label: '#' + this.tag() }] : []),
       ...sku.map((label) => ({ key: 'sku', label })),
+      ...[this.supplier()]
+        .filter((partner) => partner !== null)
+        .map((partner) => ({
+          key: 'supplier',
+          label: `${partner.name} · ${partner.code}`,
+        })),
     ];
   });
   private readonly pageSearchContext: PageSearchContext = {
@@ -340,9 +349,17 @@ export class PurchaseDirectory {
     });
   }
 
+  protected remove(key: string) {
+    if (key === 'tag') this.tag.set(null);
+    else if (key === 'sku') this.sku.set(null);
+    else if (key === 'supplier') this.supplier.set(null);
+    else void this.show('sales');
+  }
+
   protected clear() {
     this.tag.set(null);
     this.sku.set(null);
+    this.supplier.set(null);
     if (this.mode() !== 'sales') void this.show('sales');
   }
 

@@ -98,13 +98,22 @@
       (chosen)="changeMode($event.value)"
       [active]="activeFilters()"
       (cleared)="clear()"
-      (removed)="clear()"
+      (removed)="remove($event)"
     />
+    @if (!supplier()) {
+      <nabs-sales-customer-search
+        class="mb-3 block max-w-sm"
+        fieldId="purchase-directory-supplier"
+        [role]="'supplier'"
+        (selected)="supplier.set($event)"
+      />
+    }
     <nabs-order-purchase-list
       [caption]="t()(listTitles[mode()])"
       [view]="view"
       [tag]="tag()"
       [sku]="sku()"
+      [supplierId]="supplier()?.id ?? null"
     />
   </section>
 }

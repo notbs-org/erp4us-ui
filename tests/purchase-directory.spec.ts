@@ -264,7 +264,7 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   expect(scopes).not.toContain(restricted);
 });
 
-test('Purchase directory filters by article, opens an order by number and keeps narrow layouts usable', async ({
+test('Purchase directory filters by article and supplier, opens an order by number and keeps narrow layouts usable', async ({
   page,
 }) => {
   const reads: Record<string, string>[] = [];
@@ -306,6 +306,42 @@ test('Purchase directory filters by article, opens an order by number and keeps 
     .getByRole('list', { name: 'Active filters' })
     .getByRole('button', { name: 'Remove filter: FIX-B' })
     .click();
+  await expect(page.getByRole('link', { name: number })).toBeVisible();
+  // A supplier chosen by name lists the orders to it, until the chip is removed.
+  await page.route('**/v1/partners?**', (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    expect(query.get('role')).toBe('supplier');
+    return route.fulfill({
+      json: {
+        items: [
+          {
+            id: supplierId,
+            code: 'FIX-SUP',
+            name: 'Historic Supplier',
+            roles: ['supplier'],
+            tenant_id: tenant,
+            organization_id: organization,
+          },
+        ],
+        next_after: null,
+      },
+    });
+  });
+  const supplierField = page.getByRole('combobox', { name: 'Supplier' });
+  await supplierField.fill('Histo');
+  await page.getByRole('option', { name: /Historic Supplier/ }).click();
+  await expect
+    .poll(() => reads.at(-1))
+    .toEqual({ limit: '50', supplier_id: supplierId });
+  await expect(supplierField).toHaveCount(0);
+  await page
+    .getByRole('list', { name: 'Active filters' })
+    .getByRole('button', {
+      name: 'Remove filter: Historic Supplier · FIX-SUP',
+    })
+    .click();
+  await expect.poll(() => reads.at(-1)).toEqual({ limit: '50' });
+  await expect(supplierField).toHaveValue('');
   await expect(page.getByRole('link', { name: number })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('link', { name: number }).press('Enter');

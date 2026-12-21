@@ -147,6 +147,8 @@ export class OrderPurchaseList {
   readonly tag = input<string | null>(null);
   /** Only the orders for this article. */
   readonly sku = input<string | null>(null);
+  /** Only the orders to this supplier. */
+  readonly supplierId = input<string | null>(null);
   /** The list's name, the heading it is shown under. */
   readonly caption = input.required<string>();
   // Cursors of the pages before the current one; the owner's cursor ahead.
@@ -188,6 +190,7 @@ export class OrderPurchaseList {
       this.view();
       this.tag();
       this.sku();
+      this.supplierId();
       this.pageSize();
       this.api.scopedContext();
       untracked(() => {
@@ -204,9 +207,12 @@ export class OrderPurchaseList {
         this.api.grant()?.permissions.includes(orderPurchasingGrants.read) ??
         false;
       const limit = this.pageSize();
-      const tag = this.tag();
-      const sku = this.sku();
-      untracked(() => void this.load(allowed, view, after, limit, tag, sku));
+      const filter = {
+        tag: this.tag(),
+        sku: this.sku(),
+        supplierId: this.supplierId(),
+      };
+      untracked(() => void this.load(allowed, view, after, limit, filter));
     });
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
@@ -216,8 +222,11 @@ export class OrderPurchaseList {
     view: 'sales' | 'overdue' | 'unconfirmed',
     after: string | undefined,
     limit: PageSize,
-    tag: string | null,
-    sku: string | null,
+    filter: {
+      tag: string | null;
+      sku: string | null;
+      supplierId: string | null;
+    },
   ) {
     this.lifetime.abort();
     this.lifetime = new AbortController();
@@ -233,8 +242,9 @@ export class OrderPurchaseList {
       {
         overdue: view === 'overdue',
         unconfirmed: view === 'unconfirmed',
-        tag: tag ?? undefined,
-        sku: sku ?? undefined,
+        tag: filter.tag ?? undefined,
+        sku: filter.sku ?? undefined,
+        supplierId: filter.supplierId ?? undefined,
         after,
         limit,
       },
