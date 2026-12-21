@@ -215,6 +215,16 @@ and the access page returns to it after sign-in. The owner offers no filter by
 record type alone and no date filter, so the UI does not show them; full text,
 OCR and semantic search are future owner capabilities.
 
+**Inbox.** **Documents → Inbox** (`/documents/inbox`) lists the files that
+belong to no record yet (Documents 1.19 `GET /v1/documents/inbox`): uploads
+without a reference, files given to the assistant with the paperclip and
+attachments of accepted assistant mail. Each row offers **Assign** (sales
+quotation, sales order, purchase order, customer/supplier or article; adds
+the reference with `documents.link.write`), **Create article from it**
+(asks the assistant with the `document_id`) and **Delete**
+(`DELETE /v1/documents/{id}`, only while unfiled). Owners see their own
+files; `documents.inbox.manage` sees everyone's.
+
 **E-mail.** `.eml` (`message/rfc822`) and `.msg` (`application/vnd.ms-outlook`,
 at most 4 MiB) are stored as evidence. The UI offers them only as downloads and
 never renders their body or HTML; it shows sender, recipients or subject only
@@ -237,13 +247,13 @@ actions without the grant but never treats hiding as authorization.
 The frozen static compatibility path is separate. For a joined installation, **Platform ingress** must route these same-origin
 paths to Documents ahead of the generic `/v1` Master Data upstream:
 
-| Method | Path                                                                                                                                                                                                |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/documents`, `/v1/documents/categories`, `/v1/documents/{id}`, `/v1/documents/{id}/versions`, `/v1/documents/{id}/versions/{version}`, `/v1/documents/{id}/audit`, `/v1/documents/uploads/{id}` |
-| POST   | `/v1/documents/uploads`, `/v1/documents/uploads/{id}/finalize`, `/v1/documents/{id}/links`, `/v1/documents/{id}/versions/{version}/download-grants`, `/v1/documents/downloads/{id}`                 |
-| PUT    | `/v1/documents/uploads/{id}/content`                                                                                                                                                                |
-| PATCH  | `/v1/documents/{id}`                                                                                                                                                                                |
-| DELETE | `/v1/documents/{id}/links/{kind}/{entity}`                                                                                                                                                          |
+| Method | Path                                                                                                                                                                                                                       |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/documents`, `/v1/documents/inbox`, `/v1/documents/categories`, `/v1/documents/{id}`, `/v1/documents/{id}/versions`, `/v1/documents/{id}/versions/{version}`, `/v1/documents/{id}/audit`, `/v1/documents/uploads/{id}` |
+| POST   | `/v1/documents/uploads`, `/v1/documents/uploads/{id}/finalize`, `/v1/documents/{id}/links`, `/v1/documents/{id}/versions/{version}/download-grants`, `/v1/documents/downloads/{id}`                                        |
+| PUT    | `/v1/documents/uploads/{id}/content`                                                                                                                                                                                       |
+| PATCH  | `/v1/documents/{id}`                                                                                                                                                                                                       |
+| DELETE | `/v1/documents/{id}`, `/v1/documents/{id}/links/{kind}/{entity}`                                                                                                                                                           |
 
 Preserve the query, bearer and scope headers, and binary request/response
 bodies with the owner's limits and checksum header. Keep the

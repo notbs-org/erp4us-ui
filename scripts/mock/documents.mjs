@@ -12,6 +12,7 @@ const download = 'documents.version.read';
 const metadata = 'documents.metadata.write';
 const linkWrite = 'documents.link.write';
 const audit = 'documents.audit.read';
+const inboxManage = 'documents.inbox.manage';
 const limit = 10 * 1024 * 1024;
 const msgLimit = 4 * 1024 * 1024;
 const now = () => new Date().toISOString();
@@ -199,6 +200,7 @@ export function newDocumentsScenario(
     refs,
     versions,
     id = randomUUID(),
+    receivedFrom = undefined,
   ) => {
     const first = versions[0][2];
     const last = versions.at(-1)[2];
@@ -211,6 +213,9 @@ export function newDocumentsScenario(
       revision: versions.length,
       createdAt: first,
       updatedAt: last,
+      // The inbox owner: who uploaded it, or whom the mail came for.
+      owner: versions[0][3]?.id ?? actor,
+      receivedFrom,
       references: refs.map((ref) => ({ ...ref, linked_at: first })),
       versions: versions.map(([fileName, bytes, at, by], index) => ({
         document_id: id,
@@ -352,6 +357,30 @@ export function newDocumentsScenario(
     );
   for (const { id, title, category, mediaType, refs, versions } of linked)
     seed(title, category, mediaType, refs, versions, id);
+  // Files in the inbox (Documents 1.19): one uploaded, one mailed to the
+  // assistant, neither filed to a record yet.
+  seed(
+    'Angebot 4711',
+    null,
+    'application/pdf',
+    [],
+    [
+      [
+        'Angebot-4711.pdf',
+        drawingPdf('Angebot 4711', 'Beispielwerk Ventile GmbH, synthetic'),
+        '2026-12-21T08:12:00Z',
+      ],
+    ],
+  );
+  seed(
+    'Lieferschein Beispielwerk',
+    null,
+    'image/png',
+    [],
+    [['lieferschein.png', drawingPng(), '2026-12-21T07:45:00Z']],
+    randomUUID(),
+    'einkauf@beispielwerk.example',
+  );
   return {
     documents,
     uploads: new Map(),
@@ -389,6 +418,7 @@ function documentView(item) {
     },
     created_at: item.createdAt,
     updated_at: item.updatedAt,
+    ...(item.receivedFrom ? { received_from: item.receivedFrom } : {}),
   };
 }
 
@@ -447,8 +477,13 @@ export async function simulateDocuments(
       ? owner
       : null;
   };
+  // A document in the inbox is its owner's, or for whoever looks after
+  // everyone's inbox.
   const canRead = (item) =>
-    item?.scope === scope && item.references.every((ref) => owned(ref));
+    item?.scope === scope &&
+    (item.references.length
+      ? item.references.every((ref) => owned(ref))
+      : !item.owner || item.owner === actor || allowed(inboxManage));
   const canAttach = (references) =>
     references.every((ref) => {
       const owner = owned(ref);
@@ -495,6 +530,7 @@ export async function simulateDocuments(
       const rows = [...documents.values()]
         .filter(
           (item) =>
+            item.references.length &&
             canRead(item) &&
             (!entity ||
               item.references.some(
@@ -520,6 +556,17 @@ export async function simulateDocuments(
       });
     });
   }
+  if (method === 'GET' && id === 'inbox' && !action)
+    return scoped([read], () =>
+      reply({
+        items: [...documents.values()]
+          .filter((item) => !item.references.length && canRead(item))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, Number(query.get('limit') ?? 50))
+          .map(documentView),
+        next_cursor: null,
+      }),
+    );
   if (method === 'GET' && id === 'categories' && !action)
     return scoped([read], () => reply(categories));
   if (id === 'uploads')
@@ -554,9 +601,14 @@ export async function simulateDocuments(
         const existing = documents.get(declaration.document_id);
         const references =
           existing?.references ?? declaration.document?.references;
-        if (!references?.length || !canRead({ scope, references }))
+        const inbox = !existing && !references?.length;
+        if (
+          !inbox &&
+          (!references?.length || !canRead(existing ?? { scope, references }))
+        )
           return missing();
-        if (!canAttach(references)) return reject(403, 'attach_denied');
+        if (!inbox && !canAttach(references))
+          return reject(403, 'attach_denied');
         if (
           declaration.document?.category &&
           !categories.some(({ code }) => code === declaration.document.category)
@@ -572,7 +624,8 @@ export async function simulateDocuments(
           id: randomUUID(),
           scope,
           declaration,
-          references,
+          references: references ?? [],
+          owner: actor,
           documentId: existing?.id ?? randomUUID(),
           expected: existing?.versions.length ?? 0,
           state: 'staged',
@@ -620,6 +673,7 @@ export async function simulateDocuments(
           createdAt: at,
           updatedAt: at,
           scope,
+          owner: actor,
           references: item.references.map((ref) => ({
             ...ref,
             linked_at: at,
@@ -703,6 +757,16 @@ export async function simulateDocuments(
       if (!version) return reply(item.versions.slice(0, 1000).map(versionView));
       const entry = item.versions[Number(version) - 1];
       return entry ? reply(versionView(entry)) : missing();
+    });
+  if (method === 'DELETE' && !action)
+    return scoped([upload], () => {
+      if (!canRead(item)) return missing();
+      if (item.references.length) return reject(409, 'filed');
+      if (Number(query.get('expected_revision')) !== item.revision)
+        return reject(409, 'stale_revision');
+      documents.delete(item.id);
+      response.writeHead(204, { 'Cache-Control': 'no-store' });
+      response.end();
     });
   if (method === 'PATCH' && !action)
     return scoped([metadata, read], async () => {

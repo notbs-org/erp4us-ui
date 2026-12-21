@@ -22,7 +22,8 @@ export type UploadTarget =
         title: string;
         description?: string;
         category?: string;
-        references: DocumentSubject[];
+        // None: the document goes to the uploader's inbox.
+        references?: DocumentSubject[];
       };
     }
   | { document_id: string; expected_version: number };

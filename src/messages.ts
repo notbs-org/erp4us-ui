@@ -4,6 +4,7 @@ import { stockRunDe, stockRunEn } from './stock-run-messages';
 import { assemblyDe, assemblyEn } from './assembly-order-messages';
 import { pimDe, pimEn } from './article-pim-messages';
 import { documentsDe, documentsEn } from './documents-messages';
+import { documentsInboxDe, documentsInboxEn } from './documents-inbox-messages';
 import {
   articleStructureDe,
   articleStructureEn,
@@ -157,6 +158,7 @@ const en = {
   ...articleUnitRolesEn,
   ...pimEn,
   ...documentsEn,
+  ...documentsInboxEn,
   ...articleStructureEn,
   bomTitle: 'Define and preview a BOM revision',
   bomGoal: 'Define a BOM revision',
@@ -1500,6 +1502,7 @@ const de: typeof en = {
   ...articleUnitRolesDe,
   ...pimDe,
   ...documentsDe,
+  ...documentsInboxDe,
   ...articleStructureDe,
   bomTitle: 'Stücklistenrevision anlegen und prüfen',
   bomGoal: 'Stücklistenrevision anlegen',

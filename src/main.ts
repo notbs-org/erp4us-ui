@@ -67,7 +67,11 @@ import {
   reorderRoute,
   stockOrderRoute,
 } from './order-purchasing-api';
-import { documentGrants, documentsRoute } from './documents-api';
+import {
+  documentGrants,
+  documentsInboxRoute,
+  documentsRoute,
+} from './documents-api';
 import {
   classificationRead,
   isLoopback,
@@ -492,6 +496,12 @@ const registration: ShellRegistration = {
               permissions: [documentGrants.read, documentGrants.directory],
             },
             {
+              id: 'documents-inbox',
+              label: 'docInbox',
+              route: documentsInboxRoute,
+              permissions: [documentGrants.read],
+            },
+            {
               id: 'inbound-mail',
               label: 'inboundMail',
               route: inboundMailRoute,
@@ -823,6 +833,12 @@ const routes: Routes = [
   {
     path: documentsRoute.slice(1),
     loadComponent: loadDocuments,
+    data: { module: 'documents', panel: 'documents-guide' },
+  },
+  {
+    path: documentsInboxRoute.slice(1),
+    loadComponent: () =>
+      import('./documents-inbox').then((module) => module.DocumentsInbox),
     data: { module: 'documents', panel: 'documents-guide' },
   },
   {

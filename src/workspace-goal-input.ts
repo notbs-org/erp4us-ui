@@ -86,6 +86,8 @@ import {
 import { quotationGrants } from './sales-quotation-api';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { importAccept, importGrants } from './master-data-import-api';
+import { documentGrants } from './documents-api';
+import { inboxAccept, uploadToInbox } from './documents-inbox-upload';
 import { RecordIcon } from './record-icon';
 import { WorkspaceAssistant } from './workspace-assistant';
 import { WorkspaceAttentionFeed } from './workspace-attention';
@@ -372,25 +374,25 @@ function requestedArticleTerm(text: string) {
           <ng-container [ngTemplateOutlet]="attachment" />
         }
         <ng-template #attachment>
-          @if (canImport()) {
+          @if (canImport() || canFile()) {
             <input
               #importFile
               class="sr-only"
               type="file"
               tabindex="-1"
               aria-hidden="true"
-              [accept]="importAccept"
+              [accept]="attachAccept()"
               (change)="attach(importFile)"
             />
             <button
               type="button"
               class="icon"
-              [title]="t()('assistantImportFile')"
-              [disabled]="busy() || assistant()?.working()"
+              [title]="t()(attachLabel())"
+              [disabled]="busy() || filing() || assistant()?.working()"
               (click)="importFile.click()"
             >
               <svg lucidePaperclip aria-hidden="true"></svg>
-              <span class="sr-only">{{ t()('assistantImportFile') }}</span>
+              <span class="sr-only">{{ t()(attachLabel()) }}</span>
             </button>
           }
         </ng-template>
@@ -1627,15 +1629,66 @@ export class WorkspaceGoalInput {
       (this.api.grant()?.permissions.includes(importGrants.check) ?? false),
   );
 
+  // Any other file goes to the person's documents inbox; the assistant then
+  // reads it with their rights and prepares an article (or what the typed
+  // words ask for). Confirming files the document at the new record.
+  protected readonly canFile = computed(
+    () =>
+      this.assistantEnabled() &&
+      (this.api.grant()?.permissions.includes(documentGrants.upload) ??
+        false) &&
+      (this.api.grant()?.permissions.includes(documentGrants.read) ?? false),
+  );
+  protected readonly attachAccept = computed(() =>
+    [this.canImport() ? importAccept : '', this.canFile() ? inboxAccept : '']
+      .filter(Boolean)
+      .join(','),
+  );
+  protected readonly attachLabel = computed(() =>
+    this.canFile() ? 'assistantAttachFile' : 'assistantImportFile',
+  );
+  protected readonly filing = signal(false);
+
   protected async attach(picker: HTMLInputElement) {
     const file = picker.files?.[0];
     picker.value = '';
-    if (!file || this.busy() || this.assistant()?.working()) return;
+    if (!file || this.busy() || this.filing() || this.assistant()?.working())
+      return;
+    const spreadsheet = /\.(csv|xlsx)$/iu.test(file.name.trim());
     this.startAssistance();
     this.expanded.set(true);
     this.active.set(-1);
     this.focusInput();
-    await this.assistant()?.ask(this.t()('assistantImportQuestion'), file);
+    if (spreadsheet && this.canImport()) {
+      await this.assistant()?.ask(this.t()('assistantImportQuestion'), file);
+      return;
+    }
+    const typed = this.input.value.replace(/[\r\n]+/g, ' ').trim();
+    const question =
+      typed && validAssistantQuestion(typed)
+        ? typed
+        : this.t()('assistantFromDocumentArticleAsk');
+    const signal = AbortSignal.timeout(120_000);
+    this.filing.set(true);
+    const stored = await uploadToInbox(file, {
+      headers: () => this.api.requestHeaders(),
+      current: () => !signal.aborted && this.api.credentialStillCurrent(),
+      signal,
+    });
+    this.filing.set(false);
+    if (!('documentId' in stored)) {
+      this.notice.set('assistantInboxUploadFailed');
+      return;
+    }
+    this.input.reset();
+    await this.assistant()?.ask(
+      question,
+      undefined,
+      `${question}: ${file.name}`,
+      {
+        document_id: stored.documentId,
+      },
+    );
   }
   protected readonly stockRoute = stockThresholdRoute;
   protected readonly searchRoute = extendedSearchRoute;

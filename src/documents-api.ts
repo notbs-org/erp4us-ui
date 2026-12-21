@@ -16,6 +16,8 @@ export const documentsRoot = '/v1/documents';
 // Workspace route of the central overview; kept here, free of components, for
 // shared link checks.
 export const documentsRoute = '/documents';
+// Files not yet filed to any record (Documents 1.19).
+export const documentsInboxRoute = '/documents/inbox';
 export const documentPageSize = 25;
 export const documentHistoryLimit = 1000;
 export const documentByteLimit = 64 * 1024 * 1024;
@@ -30,6 +32,7 @@ export const documentGrants = {
   metadata: 'documents.metadata.write',
   link: 'documents.link.write',
   audit: 'documents.audit.read',
+  inbox: 'documents.inbox.manage',
 } as const;
 // Kept for the existing Article integration.
 export const documentReadGrant = documentGrants.read;
@@ -71,10 +74,13 @@ export interface DocumentRecord {
   revision: number;
   current: DocumentFile;
   released?: CurrentRelease;
+  // Empty while the document waits in the inbox.
   references: DocumentReference[];
   created_at: string;
   updated_at: string;
   tags?: string[];
+  // The mail address a file from the assistant mailbox came from.
+  receivedFrom?: string;
 }
 export type DocumentVersion = DocumentFile & {
   document_id: string;
@@ -130,7 +136,8 @@ export type UploadDeclaration = {
         title: string;
         description?: string;
         category?: string;
-        references: DocumentSubject[];
+        // None: the document goes to the uploader's inbox.
+        references?: DocumentSubject[];
       };
     }
   | { document_id: string; expected_version: number }
@@ -321,8 +328,10 @@ function documentRecord(
     !date(updated_at) ||
     (category !== null && !validCategoryCode(category)) ||
     !Array.isArray(references) ||
-    !references.length ||
-    references.length > documentReferenceLimit
+    (subject && !references.length) ||
+    references.length > documentReferenceLimit ||
+    (raw['received_from'] !== undefined &&
+      !boundedText(raw['received_from'], 254))
   )
     throw new Error('Invalid document');
   const linked = references.map(reference);
@@ -340,6 +349,9 @@ function documentRecord(
     created_at,
     updated_at,
     tags: decodeTags(raw['tags']),
+    ...(typeof raw['received_from'] === 'string'
+      ? { receivedFrom: raw['received_from'] }
+      : {}),
   };
 }
 
@@ -532,6 +544,51 @@ export function listDocuments(
     },
     1024 * 1024,
   );
+}
+
+/** The caller's documents not yet filed to a record (everyone's with
+ * documents.inbox.manage), newest first. */
+export function listInboxDocuments(headers: Headers, signal: AbortSignal) {
+  return json(
+    `${documentsRoot}/inbox?limit=100`,
+    pimRequest(headers, signal),
+    [200],
+    (body): DocumentRecord[] => {
+      const { items } = object(body);
+      if (!Array.isArray(items) || items.length > 100)
+        throw new Error('Invalid Documents inbox');
+      const rows = items.map((item: unknown) => documentRecord(item));
+      if (rows.some((row) => row.references.length))
+        throw new Error('Filed document in the inbox');
+      return rows;
+    },
+    1024 * 1024,
+  );
+}
+
+/** Deletes a document that is still in the inbox. */
+export async function deleteInboxDocument(
+  document: Pick<DocumentRecord, 'document_id' | 'revision'>,
+  headers: Headers,
+  signal: AbortSignal,
+): Promise<DocumentsResult<null>> {
+  const params = new URLSearchParams({
+    expected_revision: String(document.revision),
+  });
+  try {
+    const response = await fetch(
+      `${documentsRoot}/${document.document_id}?${params}`,
+      { ...pimRequest(headers, signal), method: 'DELETE' },
+    );
+    if (response.status === 204) return { ok: true, value: null };
+    return failed(
+      response.status,
+      response.headers.get('Content-Type'),
+      await problemBody(response),
+    );
+  } catch {
+    return { ok: false, status: 0 };
+  }
 }
 
 export function readDocument(
