@@ -25,10 +25,10 @@ const shelf = (n, code, name, skus) => ({
     })),
 });
 const shelves = [
-  shelf(1, 'A-01', 'Small parts', ['NM-SENSOR', 'NM-FERRULE', 'NM-BEARING']),
-  shelf(2, 'A-02', 'Shafts and plates', ['NM-SHAFT', 'NM-ENDPLATE']),
-  shelf(3, 'B-01', 'Drives', ['NM-MOTOR-24', 'NM-MOTOR-48']),
-  shelf(4, 'B-02', 'Returns', []),
+  shelf(1, 'A-01', 'Kleinteile', ['NM-SENSOR', 'NM-FERRULE', 'NM-BEARING']),
+  shelf(2, 'A-02', 'Wellen und Platten', ['NM-SHAFT', 'NM-ENDPLATE']),
+  shelf(3, 'B-01', 'Antriebe', ['NM-MOTOR-24', 'NM-MOTOR-48']),
+  shelf(4, 'B-02', 'Rücklauf', []),
 ];
 
 export function shelvesPermission(method, path) {
