@@ -2136,7 +2136,7 @@ test('fixture: an article from a file shows price, supplier, lead time and tags,
     'Lead time in days21',
     'SupplierSUP-SYN (Synthetic Supplies)',
     'Attributes in the sourceVoltage: 24 V DC',
-    'Suggested tags#Spare part',
+    'Suggested tagsSpare part',
   ])
     await expect(proposal).toContainText(shown);
   await proposal.getByRole('button', { name: 'Create' }).click();
@@ -2192,7 +2192,7 @@ test('fixture: tagging records by words is prepared, then tagged on Tag', async 
   const proposal = panel.getByRole('region', {
     name: 'Prepared: tag records',
   });
-  await expect(proposal).toContainText('New tag#Drive');
+  await expect(proposal).toContainText('New tagDrive');
   await expect(proposal).toContainText(
     'Article no.: FIX-SERVO · Article: Synthetic servo drive',
   );
