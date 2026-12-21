@@ -1,0 +1,708 @@
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  HostListener,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { toast } from '@spartan-ng/brain/sonner';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { debounceTime } from 'rxjs';
+import { ActionIcon } from './action-icon';
+import { ArticleApi, isLoopback } from './article-api';
+import type { Message } from './messages';
+import {
+  partnerRegister,
+  partnersRoute,
+  registerPartner,
+  searchPartners,
+  type NewPartnerProfile,
+  type PartnerReference,
+  type PartnerRole,
+} from './partner-api';
+import { Preferences } from './preferences';
+import { partnerCatalogQuery, recordScopeQuery } from './record-links';
+import { blank, onlyMissing, RequiredFields } from './required-fields';
+import { Feedback, PageHeading, type Crumb } from './ui';
+import type { ProposalDraft } from './workspace-proposal-api';
+
+/** A partner number from the name: "Müller Antriebe GmbH" gives
+ * "MUELLER-ANTRIEBE". The person changes it freely. */
+export function suggestedPartnerCode(name: string): string {
+  const words = name
+    .toUpperCase()
+    .replace(/Ä/g, 'AE')
+    .replace(/Ö/g, 'OE')
+    .replace(/Ü/g, 'UE')
+    .replace(/ß/g, 'SS')
+    .normalize('NFD')
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(
+      (word) => word && !['GMBH', 'AG', 'KG', 'UG', 'CO', 'LTD'].includes(word),
+    )
+    .slice(0, 2)
+    .map((word) => word.slice(0, 15));
+  return words.join('-').slice(0, 32);
+}
+
+const crumbs = [
+  { label: 'partners', route: partnersRoute },
+] as const satisfies readonly Crumb[];
+
+const text = () => new FormControl('', { nonNullable: true });
+const address = () =>
+  new FormGroup({
+    street: text(),
+    postalCode: text(),
+    city: text(),
+    country: new FormControl('DE', { nonNullable: true }),
+  });
+
+/** Creating a business partner on one page: only name, number and role are
+ * needed; address and terms follow in the same save. */
+@Component({
+  imports: [
+    ActionIcon,
+    Feedback,
+    HlmButton,
+    HlmCardImports,
+    HlmCheckbox,
+    HlmInput,
+    HlmInputGroupImports,
+    HlmLabel,
+    NgTemplateOutlet,
+    PageHeading,
+    ReactiveFormsModule,
+    RequiredFields,
+    RouterLink,
+  ],
+  template: `
+    <nabs-page-heading
+      [title]="t()('partnerNewTitle')"
+      [description]="t()('partnerNewIntro')"
+      [crumbs]="crumbs"
+    />
+    @if (prefilled()) {
+      <nabs-feedback [message]="t()('partnerNewFromAssistant')" />
+    }
+    @for (round of [round()]; track round) {
+      <form
+        id="partner-new"
+        class="new-record"
+        [formGroup]="form"
+        novalidate
+        [attr.aria-busy]="busy()"
+        (ngSubmit)="save()"
+      >
+        <div class="main-column">
+          <section hlmCard aria-labelledby="partner-new-basics">
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="partner-new-basics">
+                {{ t()('partnerNewBasics') }}
+              </h2>
+            </div>
+            <div hlmCardContent class="fields">
+              <div class="field wide">
+                <label hlmLabel for="partner-new-name">{{ t()('name') }}</label>
+                <input
+                  hlmInput
+                  #name
+                  id="partner-new-name"
+                  formControlName="name"
+                  maxlength="120"
+                  required
+                  autocomplete="off"
+                  [attr.aria-describedby]="
+                    similar().length
+                      ? 'partner-new-name-hint partner-new-similar'
+                      : 'partner-new-name-hint'
+                  "
+                />
+                <small id="partner-new-name-hint">{{
+                  t()('partnerNewNameHint')
+                }}</small>
+                @if (similar().length) {
+                  <p id="partner-new-similar" class="similar" role="status">
+                    {{ t()('articleNewSimilar') }}
+                    @for (
+                      match of similar();
+                      track match.id;
+                      let last = $last
+                    ) {
+                      <a
+                        [routerLink]="[partnersRoute, match.id]"
+                        [queryParams]="scopeQuery()"
+                        ><bdi>{{ match.code }} · {{ match.name }}</bdi></a
+                      >{{ last ? '' : ',' }}
+                    }
+                    – {{ t()('articleNewSimilarHint') }}
+                  </p>
+                }
+              </div>
+              <div class="field">
+                <label hlmLabel for="partner-new-code">{{
+                  t()('partnerCode')
+                }}</label>
+                <input
+                  hlmInput
+                  #code
+                  id="partner-new-code"
+                  formControlName="code"
+                  maxlength="32"
+                  required
+                  spellcheck="false"
+                  autocomplete="off"
+                  aria-describedby="partner-new-code-hint"
+                  (input)="codeTyped = true"
+                />
+                <small id="partner-new-code-hint">
+                  @if (!codeTyped) {
+                    {{ t()('articleNewSkuSuggested') }}
+                  }
+                  {{ t()('partnerNewCodeHint') }}
+                </small>
+              </div>
+              <div
+                class="field"
+                role="group"
+                aria-labelledby="partner-new-role"
+                [attr.aria-describedby]="
+                  noRole() ? 'partner-new-role-missing' : null
+                "
+              >
+                <span hlmLabel id="partner-new-role">{{
+                  t()('partnerRole')
+                }}</span>
+                <div class="choices">
+                  <label class="choice"
+                    ><hlm-checkbox formControlName="customer" />
+                    {{ t()('customer') }}</label
+                  >
+                  <label class="choice"
+                    ><hlm-checkbox formControlName="supplier" />
+                    {{ t()('supplier') }}</label
+                  >
+                </div>
+                @if (noRole()) {
+                  <small id="partner-new-role-missing" class="error">{{
+                    t()('partnerNewRoleMissing')
+                  }}</small>
+                } @else {
+                  <small>{{ t()('partnerRoleMeaning') }}</small>
+                }
+              </div>
+            </div>
+          </section>
+
+          <section hlmCard aria-labelledby="partner-new-address">
+            <div hlmCardHeader class="card-head">
+              <h2 hlmCardTitle id="partner-new-address">
+                {{ t()('partnerBilling') }}
+              </h2>
+              <small>{{ t()('partnerNewAddressHint') }}</small>
+            </div>
+            <div hlmCardContent class="fields">
+              <ng-container
+                *ngTemplateOutlet="
+                  addressFields;
+                  context: { prefix: 'billing' }
+                "
+              />
+            </div>
+          </section>
+
+          <section hlmCard aria-labelledby="partner-new-delivery">
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="partner-new-delivery">
+                {{ t()('deliveryAddress') }}
+              </h2>
+            </div>
+            <div hlmCardContent class="fields">
+              <label class="choice wide"
+                ><hlm-checkbox formControlName="deliverySame" />
+                {{ t()('partnerDeliverySame') }}</label
+              >
+              @if (!values().deliverySame) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    addressFields;
+                    context: { prefix: 'delivery' }
+                  "
+                />
+              }
+            </div>
+          </section>
+        </div>
+
+        <div class="side-column">
+          <section
+            hlmCard
+            aria-labelledby="partner-new-terms"
+            [formGroup]="form.controls.terms"
+          >
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="partner-new-terms">
+                {{ t()('partnerTerms') }}
+              </h2>
+            </div>
+            <div hlmCardContent class="stack">
+              <div class="field">
+                <label hlmLabel for="partner-new-contact">{{
+                  t()('partnerContactName')
+                }}</label>
+                <input
+                  hlmInput
+                  id="partner-new-contact"
+                  formControlName="contact"
+                  maxlength="120"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="field">
+                <label hlmLabel for="partner-new-payment-days">{{
+                  t()('paymentDays')
+                }}</label>
+                <hlm-input-group>
+                  <input
+                    hlmInputGroupInput
+                    id="partner-new-payment-days"
+                    formControlName="paymentDays"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    placeholder="30"
+                  />
+                  <hlm-input-group-addon align="inline-end">
+                    <span hlmInputGroupText>{{ t()('partnerDays') }}</span>
+                  </hlm-input-group-addon>
+                </hlm-input-group>
+              </div>
+              <div class="pair">
+                <div class="field">
+                  <label hlmLabel for="partner-new-currency">{{
+                    t()('partnerCurrency')
+                  }}</label>
+                  <input
+                    hlmInput
+                    id="partner-new-currency"
+                    formControlName="currency"
+                    maxlength="3"
+                    autocomplete="off"
+                    placeholder="EUR"
+                  />
+                </div>
+                <div class="field">
+                  <label hlmLabel for="partner-new-language">{{
+                    t()('language')
+                  }}</label>
+                  <input
+                    hlmInput
+                    id="partner-new-language"
+                    formControlName="language"
+                    maxlength="2"
+                    autocomplete="off"
+                    placeholder="de"
+                  />
+                </div>
+              </div>
+              <small>{{ t()('partnerTermsDefaults') }}</small>
+            </div>
+          </section>
+        </div>
+
+        <ng-template #addressFields let-prefix="prefix">
+          <div class="field wide" [formGroup]="addressGroup(prefix)">
+            <label hlmLabel [for]="'partner-new-' + prefix + '-street'">{{
+              t()('partnerStreet')
+            }}</label>
+            <input
+              hlmInput
+              [id]="'partner-new-' + prefix + '-street'"
+              formControlName="street"
+              maxlength="120"
+              autocomplete="off"
+            />
+          </div>
+          <div class="address-line wide" [formGroup]="addressGroup(prefix)">
+            <div class="field">
+              <label hlmLabel [for]="'partner-new-' + prefix + '-postal'">{{
+                t()('partnerPostalCode')
+              }}</label>
+              <input
+                hlmInput
+                [id]="'partner-new-' + prefix + '-postal'"
+                formControlName="postalCode"
+                maxlength="120"
+                autocomplete="off"
+              />
+            </div>
+            <div class="field">
+              <label hlmLabel [for]="'partner-new-' + prefix + '-city'">{{
+                t()('partnerCity')
+              }}</label>
+              <input
+                hlmInput
+                [id]="'partner-new-' + prefix + '-city'"
+                formControlName="city"
+                maxlength="120"
+                autocomplete="off"
+              />
+            </div>
+            <div class="field">
+              <label hlmLabel [for]="'partner-new-' + prefix + '-country'">{{
+                t()('partnerCountry')
+              }}</label>
+              <input
+                hlmInput
+                [id]="'partner-new-' + prefix + '-country'"
+                formControlName="country"
+                maxlength="2"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+        </ng-template>
+
+        <div class="action-bar wide">
+          <button
+            hlmBtn
+            type="submit"
+            [disabled]="busy()"
+            (click)="createNext(false)"
+          >
+            <nabs-action-icon action="save" />
+            {{ t()('partnerNewCreate') }}
+          </button>
+          <button
+            hlmBtn
+            variant="outline"
+            type="submit"
+            [disabled]="busy()"
+            (click)="createNext(true)"
+          >
+            <nabs-action-icon action="create" />
+            {{ t()('articleNewCreateNext') }}
+          </button>
+          @if (status(); as message) {
+            <nabs-feedback
+              id="partner-new-feedback"
+              [tone]="busy() ? 'neutral' : 'error'"
+              [message]="t()(message)"
+            />
+            @if (loopback && message === 'partnerWriteDenied') {
+              <a routerLink="/local-access">{{ t()('access') }}</a>
+            }
+          }
+          <a
+            hlmBtn
+            variant="outline"
+            class="cancel"
+            [routerLink]="partnersRoute"
+            [queryParams]="catalogQuery()"
+            ><nabs-action-icon action="cancel" />{{ t()('cancel') }}</a
+          >
+        </div>
+      </form>
+    }
+  `,
+  styleUrl: './record-new.css',
+})
+export class PartnerNew {
+  readonly loopback = isLoopback();
+  readonly t = inject(Preferences).t;
+  protected readonly crumbs = crumbs;
+  protected readonly partnersRoute = partnersRoute;
+  readonly status = signal<Message | null>(null);
+  readonly busy = signal(false);
+  protected readonly prefilled = signal(false);
+  protected readonly round = signal(0);
+  protected codeTyped = false;
+  private andNext = false;
+  private readonly api = inject(ArticleApi);
+  private readonly router = inject(Router);
+  private readonly role = (inject(ActivatedRoute).snapshot.queryParamMap.get(
+    'role',
+  ) ?? '') as PartnerRole | '';
+  private readonly controller = new AbortController();
+  private readonly nameField =
+    viewChild.required<ElementRef<HTMLInputElement>>('name');
+  private readonly codeField = viewChild<ElementRef<HTMLInputElement>>('code');
+
+  readonly form = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(120)],
+    }),
+    code: new FormControl('', {
+      nonNullable: true,
+      validators: [
+        Validators.required,
+        Validators.pattern(/^[A-Za-z0-9-]{1,32}$/),
+      ],
+    }),
+    customer: new FormControl(this.role !== 'supplier', { nonNullable: true }),
+    supplier: new FormControl(this.role === 'supplier', { nonNullable: true }),
+    billing: address(),
+    deliverySame: new FormControl(true, { nonNullable: true }),
+    delivery: address(),
+    terms: new FormGroup({
+      contact: text(),
+      paymentDays: text(),
+      currency: text(),
+      language: text(),
+    }),
+  });
+  private readonly changes = toSignal(this.form.valueChanges);
+  protected readonly values = computed(() => {
+    this.changes();
+    return this.form.getRawValue();
+  });
+  private readonly tried = signal(false);
+  protected readonly noRole = computed(() => {
+    const { customer, supplier } = this.values();
+    return this.tried() && !customer && !supplier;
+  });
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
+  protected readonly catalogQuery = computed(() =>
+    partnerCatalogQuery(this.api.grant(), this.role || null),
+  );
+
+  /** Partners with a similar name, read while typing. */
+  protected readonly similar = signal<PartnerReference[]>([]);
+  private readonly typedName = toSignal(
+    this.form.controls.name.valueChanges.pipe(debounceTime(350)),
+    { initialValue: '' },
+  );
+
+  constructor() {
+    const draft = (this.router.currentNavigation()?.extras.state ??
+      history.state)?.['assistantDraft'] as ProposalDraft | undefined;
+    inject(DestroyRef).onDestroy(() => this.controller.abort());
+    // The number follows the name until the person types one.
+    this.form.controls.name.valueChanges.subscribe((name) => {
+      if (!this.codeTyped)
+        this.form.controls.code.setValue(suggestedPartnerCode(name));
+    });
+    effect((onCleanup) => {
+      const name = this.typedName().trim();
+      const grant = this.api.grant();
+      if (
+        name.length < 3 ||
+        !grant?.permissions.includes('master-data.partner.read')
+      ) {
+        this.similar.set([]);
+        return;
+      }
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const headers = untracked(() => this.api.requestHeaders());
+      void Promise.all(
+        (['customer', 'supplier'] as const).map((role) =>
+          searchPartners(headers, controller.signal, role, name),
+        ),
+      ).then((results) => {
+        if (controller.signal.aborted) return;
+        const found = new Map<string, PartnerReference>();
+        for (const result of results)
+          if (result.kind === 'ready')
+            for (const item of result.items) found.set(item.id, item);
+        this.similar.set([...found.values()].slice(0, 3));
+      });
+    });
+    if (draft?.kind === 'partner') {
+      this.codeTyped = true;
+      this.form.patchValue({
+        name: draft.name,
+        code: draft.code,
+        customer: draft.roles.includes('customer'),
+        supplier: draft.roles.includes('supplier'),
+      });
+      this.prefilled.set(true);
+    }
+  }
+
+  protected createNext(next: boolean) {
+    this.andNext = next;
+  }
+
+  protected addressGroup(prefix: 'billing' | 'delivery') {
+    return this.form.controls[prefix];
+  }
+
+  dirty() {
+    return this.form.dirty;
+  }
+
+  /** Address and terms to save with the partner; null for none, or why
+   * they cannot be saved. */
+  private profile(): NewPartnerProfile | null | Message {
+    const value = this.form.getRawValue();
+    const filled = (text: string) => text.trim() || null;
+    const toAddress = (group: typeof value.billing) => ({
+      street: group.street.trim(),
+      postal_code: group.postalCode.trim(),
+      city: group.city.trim(),
+      country: group.country.trim().toUpperCase(),
+    });
+    const complete = (group: ReturnType<typeof toAddress>) =>
+      !!group.street &&
+      !!group.postal_code &&
+      !!group.city &&
+      /^[A-Z]{2}$/.test(group.country);
+    const billing = toAddress(value.billing);
+    const delivery = value.deliverySame ? billing : toAddress(value.delivery);
+    const { contact, paymentDays, currency, language } = value.terms;
+    const anyAddress =
+      !!(billing.street || billing.postal_code || billing.city) ||
+      (!value.deliverySame &&
+        !!(delivery.street || delivery.postal_code || delivery.city));
+    const anyTerm = [contact, paymentDays, currency, language].some(filled);
+    if (!anyAddress && !anyTerm) return null;
+    // Master Data keeps terms only with both addresses.
+    if (!complete(billing) || !complete(delivery))
+      return 'partnerAddressesInvalid';
+    const days = filled(paymentDays);
+    if (
+      days !== null &&
+      !/^(?:\d|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(days)
+    )
+      return 'partnerNewTermsInvalid';
+    const code = filled(currency)?.toUpperCase() ?? null;
+    const lang = filled(language)?.toLowerCase() ?? null;
+    if (
+      (code !== null && !/^[A-Z]{3}$/.test(code)) ||
+      (lang !== null && !/^[a-z]{2}$/.test(lang))
+    )
+      return 'partnerNewTermsInvalid';
+    return {
+      address: billing,
+      delivery_address: delivery,
+      ...(filled(contact) ? { contact: contact.trim() } : {}),
+      ...(days !== null ? { payment_days: Number(days) } : {}),
+      ...(code ? { currency: code } : {}),
+      ...(lang ? { language: lang } : {}),
+    };
+  }
+
+  async save() {
+    if (this.busy()) return;
+    this.tried.set(true);
+    const { name, code, customer, supplier } = this.form.getRawValue();
+    const roles: PartnerRole[] = [];
+    if (customer) roles.push('customer');
+    if (supplier) roles.push('supplier');
+    if (this.form.invalid || blank(name) || !roles.length) {
+      this.status.set(
+        !roles.length
+          ? 'partnerNewRoleMissing'
+          : onlyMissing(this.form, ...(blank(name) ? [name] : []))
+            ? null
+            : 'partnerCreateInvalid',
+      );
+      (blank(name) || this.form.controls.name.invalid
+        ? this.nameField()
+        : this.codeField()
+      )?.nativeElement.focus();
+      return;
+    }
+    const profile = this.profile();
+    if (typeof profile === 'string') {
+      this.status.set(profile);
+      return;
+    }
+    const grant = this.api.grant();
+    if (
+      !grant?.permissions.includes(partnerRegister) ||
+      !this.api.credentialStillCurrent()
+    ) {
+      this.status.set('partnerWriteDenied');
+      return;
+    }
+    const context = this.api.scopedContext();
+    this.status.set('busy');
+    this.busy.set(true);
+    const result = await registerPartner(
+      {
+        code: code.trim().toUpperCase(),
+        name: name.trim(),
+        roles,
+        ...(profile ? { profile } : {}),
+      },
+      this.api.requestHeaders(),
+      this.controller.signal,
+    );
+    this.busy.set(false);
+    if (context !== this.api.scopedContext()) return;
+    if (result.kind !== 'created') {
+      const failure: Record<typeof result.kind, Message> = {
+        conflict: 'partnerCodeConflict',
+        invalid: 'partnerCreateInvalid',
+        denied: 'partnerWriteDenied',
+        unsupported: 'partnerWriteUnsupported',
+        uncertain: 'partnerCreateUncertain',
+      };
+      this.status.set(failure[result.kind]);
+      if (result.kind === 'conflict')
+        requestAnimationFrame(() => this.codeField()?.nativeElement.focus());
+      return;
+    }
+    this.status.set(null);
+    const partner = result.partner;
+    const role = this.role && roles.includes(this.role) ? this.role : null;
+    const open = () =>
+      void this.router.navigate([partnersRoute, partner.id], {
+        queryParams: partnerCatalogQuery(grant, role),
+      });
+    toast.success(
+      this.t()('partnerNewCreated').replace('{code}', partner.code),
+      {
+        action: { label: this.t()('articleNewOpen'), onClick: open },
+      },
+    );
+    this.reset();
+    if (this.andNext) {
+      requestAnimationFrame(() => this.nameField().nativeElement.focus());
+      return;
+    }
+    open();
+  }
+
+  private reset() {
+    this.form.reset({
+      customer: this.role !== 'supplier',
+      supplier: this.role === 'supplier',
+    });
+    this.codeTyped = false;
+    this.tried.set(false);
+    this.prefilled.set(false);
+    this.similar.set([]);
+    this.round.update((round) => round + 1);
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  beforeUnload(event: BeforeUnloadEvent) {
+    if (this.dirty() || this.busy()) event.preventDefault();
+  }
+}

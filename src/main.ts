@@ -1001,6 +1001,16 @@ const routes: Routes = [
     data: { module: 'master-data', panel: 'partner-guide' },
   },
   {
+    path: `${partnersRoute.slice(1)}/new`,
+    loadComponent: () =>
+      import('./partner-new').then((page) => page.PartnerNew),
+    canDeactivate: [
+      (page: import('./partner-new').PartnerNew) =>
+        !page.busy() && (!page.dirty() || window.confirm(page.t()('discard'))),
+    ],
+    data: { module: 'master-data', panel: 'partner-guide' },
+  },
+  {
     path: `${partnersRoute.slice(1)}/:id/file`,
     loadComponent: () =>
       import('./partner-file').then((page) => page.PartnerFile),
