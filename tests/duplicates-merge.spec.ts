@@ -146,8 +146,14 @@ test('fixture: pick partners in the list and give them one tag', async ({
   ]);
   await openMasterData(page, 'Business partners');
   const main = page.getByRole('main');
-  await main.getByRole('checkbox', { name: 'Select SUP-001' }).check();
-  await main.getByRole('checkbox', { name: 'Select SUP-017' }).check();
+  await main.getByRole('checkbox', { name: 'Select SUP-001' }).click();
+  await expect(
+    main.getByRole('checkbox', { name: 'Select SUP-001' }),
+  ).toBeChecked();
+  await main.getByRole('checkbox', { name: 'Select SUP-017' }).click();
+  await expect(
+    main.getByRole('checkbox', { name: 'Select SUP-017' }),
+  ).toBeChecked();
   await expect(main.getByText('2 selected')).toBeVisible();
   await main
     .getByRole('combobox', { name: 'Tag for the selected records' })

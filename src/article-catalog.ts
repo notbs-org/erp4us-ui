@@ -279,10 +279,11 @@ export class ArticleCatalog implements OnInit {
     this.vocabulary.canAssign('article'),
   );
   protected readonly picked = signal<readonly string[]>([]);
-  protected pick(id: string) {
-    this.picked.update((ids) =>
-      ids.includes(id) ? ids.filter((known) => known !== id) : [...ids, id],
-    );
+  protected pick(id: string, on: boolean) {
+    this.picked.update((ids) => {
+      const rest = ids.filter((known) => known !== id);
+      return on ? [...rest, id] : rest;
+    });
   }
   protected tagged() {
     this.picked.set([]);

@@ -197,7 +197,7 @@ type CatalogView = PartnerSelection & {
               <hlm-checkbox
                 [checked]="picked().includes(row.id)"
                 [aria-label]="t()('bulkTagPickRow').replace('{code}', row.code)"
-                (checkedChange)="pick(row.id)"
+                (checkedChange)="pick(row.id, $event)"
               />
             </ng-template>
           </nabs-record-list>
@@ -265,10 +265,11 @@ export class Partners implements OnInit {
     this.vocabulary.canAssign('partner'),
   );
   protected readonly picked = signal<readonly string[]>([]);
-  protected pick(id: string) {
-    this.picked.update((ids) =>
-      ids.includes(id) ? ids.filter((known) => known !== id) : [...ids, id],
-    );
+  protected pick(id: string, on: boolean) {
+    this.picked.update((ids) => {
+      const rest = ids.filter((known) => known !== id);
+      return on ? [...rest, id] : rest;
+    });
   }
   protected tagged() {
     this.picked.set([]);

@@ -175,7 +175,7 @@
           <hlm-checkbox
             [checked]="picked().includes(article.id)"
             [aria-label]="t()('bulkTagPickRow').replace('{code}', article.sku)"
-            (checkedChange)="pick(article.id)"
+            (checkedChange)="pick(article.id, $event)"
           />
         </ng-template>
         <ng-template [nabsCellOf]="result.items" nabsCell="tags" let-article>
