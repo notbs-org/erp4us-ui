@@ -224,7 +224,7 @@ test('fixture: Today opens overdue invoices and a partial payment keeps the rest
     'sales.payment.record',
   ]);
   const main = page.getByRole('main');
-  const today = main.getByRole('region', { name: 'Today' });
+  const today = main.getByRole('region', { name: 'At a glance' });
   await today.getByRole('link', { name: /1\s*Overdue invoices/ }).click();
   await expect(page).toHaveURL(
     new RegExp(`/sales/invoices\\?${query}&view=overdue$`),

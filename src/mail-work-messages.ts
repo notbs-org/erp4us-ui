@@ -116,6 +116,9 @@ export const mailWorkEn = {
   mwAssignChosen: 'Chosen',
   mwAssignOnlyThis: 'Link only this mail',
   mwAssignRememberSender: 'Tie the sender to {partner} from now on',
+  mwAssignRememberAnyway: 'Tie the sender to {partner} anyway',
+  mwAssignMismatch:
+    'Neither the sender {from} nor the text names {partner}. A mistyped number can find another valid partner: check your choice before tying the sender for later mail.',
   mwAssignLater: 'Still unclear',
   mwAssignSaved: 'Assigned to {record}.',
   mwKind_quotation: 'Quotation',
@@ -337,6 +340,9 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mwAssignChosen: 'Ausgewählt',
   mwAssignOnlyThis: 'Nur diese Mail verknüpfen',
   mwAssignRememberSender: 'Absender künftig {partner} zuordnen',
+  mwAssignRememberAnyway: 'Absender trotzdem künftig {partner} zuordnen',
+  mwAssignMismatch:
+    'Weder der Absender {from} noch der Text nennt {partner}. Ein Zahlendreher findet leicht einen anderen gültigen Partner: Prüfe deine Auswahl, bevor du den Absender für künftige Mails merkst.',
   mwAssignLater: 'Noch ungeklärt',
   mwAssignSaved: '{record} zugeordnet.',
   mwKind_quotation: 'Angebot',

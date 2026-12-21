@@ -223,7 +223,7 @@ test('fixture: Today opens supplier invoices to check and a deviation is approve
   ]);
   const main = page.getByRole('main');
   await main
-    .getByRole('region', { name: 'Today' })
+    .getByRole('region', { name: 'At a glance' })
     .getByRole('link', { name: /2\s*Supplier invoices to check/ })
     .click();
   await expect(page).toHaveURL(

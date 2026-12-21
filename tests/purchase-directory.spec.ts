@@ -165,7 +165,7 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
     .getByRole('link', { name: 'Workspace', exact: true });
   await home.click();
   const main = page.getByRole('main');
-  const today = main.getByRole('region', { name: 'Today' });
+  const today = main.getByRole('region', { name: 'At a glance' });
   await expect(
     main.getByRole('heading', {
       name: /^Good (morning|afternoon|evening), Alex$/,

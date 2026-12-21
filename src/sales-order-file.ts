@@ -129,7 +129,21 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
           <nabs-feedback notice tone="error" [message]="t()(message)" />
         }
         @if (stageNotice(); as message) {
-          <nabs-feedback notice [message]="t()(message)" />
+          <div notice class="flex flex-wrap items-center gap-2">
+            <nabs-feedback [message]="t()(message)" />
+            @if (message === 'salesOrderFileStatusFailed') {
+              <button
+                hlmBtn
+                variant="outline"
+                size="sm"
+                type="button"
+                (click)="retryStage()"
+              >
+                <nabs-action-icon action="retry" />
+                {{ t()('salesOrderFileStatusRetry') }}
+              </button>
+            }
+          </div>
         }
       </nabs-record-file>
     }
@@ -256,16 +270,7 @@ export class SalesOrderFile {
             result.kind === 'ok' ? result.value : failure(result.kind),
           );
       });
-      void readStage(salesOrderStagePath(access.id), call).then((result) => {
-        if (current())
-          this.stage.set(
-            result.kind === 'ok'
-              ? result.value
-              : result.kind === 'unavailable' && result.problem
-                ? 'conflict'
-                : failure(result.kind),
-          );
-      });
+      this.loadStage(access.id, call, current);
       void readSalesOrderDetail(
         access.id,
         call.headers,
@@ -277,6 +282,44 @@ export class SalesOrderFile {
           );
       });
     });
+  }
+
+  /** The status is the order's health; until Sales answers it is unknown,
+   * never "no warning". */
+  private loadStage(
+    id: string,
+    call: { headers: Record<string, string>; signal: AbortSignal },
+    current: () => boolean,
+  ) {
+    this.stage.set('busy');
+    void readStage(salesOrderStagePath(id), call).then((result) => {
+      if (current())
+        this.stage.set(
+          result.kind === 'ok'
+            ? result.value
+            : result.kind === 'unavailable' && result.problem
+              ? 'conflict'
+              : result.kind === 'denied'
+                ? 'denied'
+                : result.kind === 'missing'
+                  ? 'missing'
+                  : 'failed',
+        );
+    });
+  }
+
+  private stageRead: AbortController | null = null;
+  protected retryStage() {
+    const access = this.access();
+    if (!('id' in access)) return;
+    this.stageRead?.abort();
+    const controller = new AbortController();
+    this.stageRead = controller;
+    this.loadStage(
+      access.id,
+      { headers: this.api.requestHeaders(), signal: controller.signal },
+      () => !controller.signal.aborted && this.api.credentialStillCurrent(),
+    );
   }
 
   protected readonly problem = computed((): Message | null => {
@@ -297,7 +340,7 @@ export class SalesOrderFile {
     return stage === 'conflict'
       ? 'salesOrderFileCancelled'
       : stage === 'failed' || stage === 'denied' || stage === 'missing'
-        ? 'salesOrderFileUnavailable'
+        ? 'salesOrderFileStatusFailed'
         : null;
   });
 
@@ -328,8 +371,19 @@ export class SalesOrderFile {
   });
   protected readonly status = computed(() => {
     const item = this.item();
-    if (!item) return undefined;
     const t = this.t();
+    const stage = this.stage();
+    if (stage === 'busy')
+      return {
+        severity: 'neutral' as const,
+        label: t('salesOrderFileStatusLoading'),
+      };
+    if (stage === 'failed' || stage === 'denied' || stage === 'missing')
+      return {
+        severity: 'neutral' as const,
+        label: t('salesOrderFileStatusUnknown'),
+      };
+    if (!item) return undefined;
     return {
       severity: item.severity,
       label: t(

@@ -61,6 +61,8 @@ function todaySource(key: string): TaskSource | null {
   if (key.startsWith('supplier-invoice')) return 'supplier-invoices';
   if (key === 'invoices') return 'sales-invoices';
   if (key.startsWith('mail-')) return 'mail';
+  if (key === 'reorder') return 'reorder';
+  if (key === 'quotations') return 'quotations';
   return null;
 }
 

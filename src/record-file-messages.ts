@@ -79,6 +79,11 @@ export const recordFileEn = {
   salesOrderFileMissing: 'Sales does not know this order.',
   salesOrderFileCancelled: 'The order is cancelled; it has no process stage.',
   salesOrderFileUnavailable: 'Sales did not answer. Try again later.',
+  salesOrderFileStatusLoading: 'Loading status',
+  salesOrderFileStatusUnknown: 'Status unknown',
+  salesOrderFileStatusFailed:
+    'The order status could not be checked. No warning does not mean all clear.',
+  salesOrderFileStatusRetry: 'Check status again',
   salesOrderFileRetry: 'Read the order file again',
   salesOrderProgressParts: 'Parts ready',
   salesOrderBoardDue: 'Delivery date',
@@ -183,6 +188,11 @@ export const recordFileDe: Record<keyof typeof recordFileEn, string> = {
   salesOrderFileUnavailable:
     'Die Aufträge haben nicht geantwortet. Versuche es später erneut.',
   salesOrderFileRetry: 'Auftragsakte erneut lesen',
+  salesOrderFileStatusLoading: 'Status wird geladen',
+  salesOrderFileStatusUnknown: 'Status unbekannt',
+  salesOrderFileStatusFailed:
+    'Der Status konnte nicht geprüft werden. Fehlt eine Warnung, heißt das nicht, dass alles in Ordnung ist.',
+  salesOrderFileStatusRetry: 'Status erneut prüfen',
   salesOrderProgressParts: 'Teile bereit',
   salesOrderBoardDue: 'Liefertermin',
   salesOrderBoardDueAll: 'Alle',

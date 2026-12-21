@@ -428,7 +428,64 @@ type Choice = {
   references?: { kind: string; id: string; number?: string }[];
   /** The partner the mail would belong to, if any. */
   partner?: { id: string; name: string };
+  /** Sender addresses or domains already tied to the partner. */
+  addresses?: readonly string[];
+  /** Found through the mail's own sender address or domain. */
+  bySender?: boolean;
 };
+
+/** Legal forms and fillers that say nothing about which company it is. */
+const filler = new Set([
+  'gmbh',
+  'mbh',
+  'ag',
+  'kg',
+  'ohg',
+  'gbr',
+  'ug',
+  'se',
+  'ek',
+  'co',
+  'und',
+  'the',
+  'and',
+  'ltd',
+  'inc',
+  'llc',
+  'haftungsbeschränkt',
+]);
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 2 && !filler.has(word));
+
+/** Whether the mail itself points to the chosen partner: its sender
+ * address or domain was tied to it before, or the partner's name appears
+ * in the sender, subject or text. A valid hit from a mistyped number is
+ * otherwise easy to take for the right one. */
+function mailNamesPartner(
+  mail: Pick<WorkMail, 'from' | 'subject' | 'text'>,
+  choice: Choice,
+) {
+  if (!choice.partner || choice.bySender) return true;
+  const address = senderAddress(mail.from);
+  const domain = address.split('@')[1] ?? '';
+  if (
+    (choice.addresses ?? []).some((known) => {
+      const tied = known.toLowerCase();
+      return (
+        tied === address || (!!domain && tied.replace(/^@/, '') === domain)
+      );
+    })
+  )
+    return true;
+  const said = new Set(
+    words([mail.from, mail.subject, mail.text ?? ''].join(' ')),
+  );
+  const name = words(choice.partner.name);
+  return name.length > 0 && name.some((word) => said.has(word));
+}
 type Suggestion = { choice: Choice; reason: Message };
 type Field = 'number' | 'partner';
 const hitOf = (choice: Choice): LookupHit<Choice> => ({
@@ -447,10 +504,12 @@ const hitOf = (choice: Choice): LookupHit<Choice> => ({
   imports: [
     ActionIcon,
     Feedback,
+    HlmAlertImports,
     HlmButtonImports,
     HlmDialogImports,
     HlmItemImports,
     HlmLabelImports,
+    LucideTriangleAlert,
     Lookup,
   ],
   template: `
@@ -552,6 +611,18 @@ const hitOf = (choice: Choice): LookupHit<Choice> => ({
                 · <bdi>{{ choice.detail }}</bdi></span
               >
             </p>
+            @if (mismatch() && choice.partner; as partner) {
+              <div hlmAlert variant="destructive" role="note">
+                <svg lucideTriangleAlert aria-hidden="true"></svg>
+                <p hlmAlertDescription>
+                  {{
+                    t()('mwAssignMismatch')
+                      .replace('{partner}', partner.name)
+                      .replace('{from}', mail()?.from ?? '')
+                  }}
+                </p>
+              </div>
+            }
             <div class="flex flex-wrap gap-2">
               <button
                 hlmBtn
@@ -570,12 +641,15 @@ const hitOf = (choice: Choice): LookupHit<Choice> => ({
                   [disabled]="busy()"
                   (click)="assign(choice, true)"
                 >
-                  <nabs-action-icon action="link" />
+                  <nabs-action-icon
+                    [action]="mismatch() ? 'warning' : 'link'"
+                  />
                   {{
-                    t()('mwAssignRememberSender').replace(
-                      '{partner}',
-                      partner.name
-                    )
+                    t()(
+                      mismatch()
+                        ? 'mwAssignRememberAnyway'
+                        : 'mwAssignRememberSender'
+                    ).replace('{partner}', partner.name)
                   }}
                 </button>
               }
@@ -611,6 +685,13 @@ export class MailAssignDialog {
   protected readonly mail = signal<WorkMail | null>(null);
   protected readonly suggestions = signal<Suggestion[]>([]);
   protected readonly selected = signal<Choice | null>(null);
+  /** The chosen partner does not show in the mail: check before tying
+   * the sender for later mail. */
+  protected readonly mismatch = computed(() => {
+    const mail = this.mail();
+    const choice = this.selected();
+    return !!mail && !!choice && !mailNamesPartner(mail, choice);
+  });
   private readonly selectedFrom = signal<Field | 'suggestion' | null>(null);
   protected readonly busy = signal(false);
   protected readonly notice = signal<Notice | null>(null);
@@ -809,6 +890,7 @@ export class MailAssignDialog {
       label: partner.name,
       detail: [partner.code, ...addresses.slice(0, 3)].join(' · '),
       partner: { id: partner.id, name: partner.name },
+      addresses,
     } satisfies Choice;
   }
 
@@ -825,7 +907,7 @@ export class MailAssignDialog {
       if (signal.aborted) return;
       if (read.kind === 'ready')
         found.push({
-          choice: this.partnerChoice(read.partner),
+          choice: { ...this.partnerChoice(read.partner), bySender: true },
           reason:
             partnerRef.source === 'domain'
               ? 'mwAssignByDomain'

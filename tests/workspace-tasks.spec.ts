@@ -51,15 +51,29 @@ const invoice = {
 };
 // A step this UI has no words for shows the owner's English text.
 const unknown = {
-  id: `quotation-follow-up:${quotationId}`,
-  kind: 'quotation-follow-up',
+  id: `quotation-call-back:${quotationId}`,
+  kind: 'quotation-call-back',
   record: { kind: 'sales-quotation', id: quotationId, number: 'SQ-00000003' },
   area: 'sales',
-  title: { key: 'task.quotation-follow-up', params: {}, text: 'Call back' },
+  title: { key: 'task.quotation-call-back', params: {}, text: 'Call back' },
   severity: 'info',
   derived_at: '2026-12-18T10:00:00Z',
 };
 const away = { absent: false, until: null };
+// "Heute": the same items from one viewpoint, by business impact.
+const today = (view: string) => ({
+  view,
+  default: 'management',
+  views: ['management', 'purchasing'],
+  items:
+    view === 'management'
+      ? [{ ...blocked, impact: 1000 }]
+      : [
+          { ...blocked, impact: 1000 },
+          { ...invoice, impact: 350 },
+        ],
+  incomplete: view === 'purchasing' ? ['supplier-invoices'] : [],
+});
 
 async function serve(
   page: Page,
@@ -96,10 +110,30 @@ test('fixture: working alone, everything open is simply My tasks', async ({
           incomplete: ['mail'],
         },
       });
+    if (url.pathname === '/v1/workspace/today')
+      return route.fulfill({
+        json: today(url.searchParams.get('view') ?? 'management'),
+      });
     return undefined;
   });
+  // Heute opens on the person's default viewpoint with the step to take.
+  const heute = page.getByRole('region', { name: /^Today/ });
+  await expect(
+    heute.getByRole('link', {
+      name: 'Open order file: Order SO-00000012 for Synthetic Customer is blocked',
+    }),
+  ).toBeVisible();
+  await expect(heute.getByText(/RE-1001/)).toHaveCount(0);
+  await heute.getByRole('button', { name: 'Purchasing' }).click();
+  await expect(
+    heute.getByRole('link', { name: /^Check invoice: Check invoice RE-1001/ }),
+  ).toBeVisible();
+  await expect(heute).toContainText('(supplier invoices)');
   const main = page.getByRole('main');
-  const mine = main.getByRole('list').first();
+  const mine = main
+    .getByRole('region', { name: /My tasks/ })
+    .getByRole('list')
+    .first();
   await expect(main.getByRole('heading', { name: /My tasks/ })).toBeVisible();
   const order = mine.getByRole('link', { name: /SO-00000012/ });
   await expect(order).toContainText(
@@ -155,6 +189,8 @@ test('fixture: in a shared area an item is taken over and the person can mark th
           incomplete: [],
         },
       });
+    if (url.pathname === '/v1/workspace/today')
+      return route.fulfill({ json: today('management') });
     if (
       url.pathname ===
         `/v1/workspace/tasks/${encodeURIComponent(blocked.id)}/take-over` &&
@@ -257,6 +293,10 @@ test('fixture: a mail to the assistant opens as the person’s request and is ma
           me: away,
           incomplete: [],
         },
+      });
+    if (url.pathname === '/v1/workspace/today')
+      return route.fulfill({
+        json: { ...today('management'), items: [], incomplete: [] },
       });
     if (url.pathname === `/v1/documents/assistant/requests/${requestId}`)
       return route.fulfill({ json: mailed });

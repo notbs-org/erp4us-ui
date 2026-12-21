@@ -851,39 +851,40 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       });
     // Tasks, take-over and absence (core#826), derived from the owners'
     // lists the person may read.
+    const empty = activeMode === 'empty' || grant.tenant_id !== tenant;
+    const sources = () =>
+      empty
+        ? {}
+        : {
+            board: allowed('sales.order.read')
+              ? activeScenario.orderBoard.handle(
+                  '/v1/sales/board/sales-order',
+                  new URLSearchParams(),
+                ).json
+              : null,
+            mails: allowed('documents.mail.process')
+              ? activeScenario.mail(
+                  'GET',
+                  '/v1/documents/mail/work',
+                  new URLSearchParams({ state: 'new', limit: '50' }),
+                )?.json
+              : null,
+            invoices: allowed('procurement.supplier-invoice.read')
+              ? activeScenario.supplierInvoices.handle(
+                  'GET',
+                  '/v1/procurement/supplier-invoices',
+                  new URLSearchParams(),
+                ).json
+              : null,
+          };
     if (
       path.startsWith('/v1/workspace/tasks') ||
+      path === '/v1/workspace/today' ||
       path === '/v1/workspace/absence' ||
       path === '/v1/workspace/absences'
     )
       return scoped([], async () => {
         const body = method === 'PUT' ? await json(request) : undefined;
-        const empty = activeMode === 'empty' || grant.tenant_id !== tenant;
-        const sources = () =>
-          empty
-            ? {}
-            : {
-                board: allowed('sales.order.read')
-                  ? activeScenario.orderBoard.handle(
-                      '/v1/sales/board/sales-order',
-                      new URLSearchParams(),
-                    ).json
-                  : null,
-                mails: allowed('documents.mail.process')
-                  ? activeScenario.mail(
-                      'GET',
-                      '/v1/documents/mail/work',
-                      new URLSearchParams({ state: 'new', limit: '50' }),
-                    )?.json
-                  : null,
-                invoices: allowed('procurement.supplier-invoice.read')
-                  ? activeScenario.supplierInvoices.handle(
-                      'GET',
-                      '/v1/procurement/supplier-invoices',
-                      new URLSearchParams(),
-                    ).json
-                  : null,
-              };
         const result = activeScenario.tasks.handle(
           method,
           path,
@@ -892,6 +893,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           {
             id: activeScenario.session.actor_id,
           },
+          query,
         );
         if (!result) return unsupported();
         return send(response, result.status, result.json);
@@ -2299,12 +2301,35 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       return scoped([planRead], () =>
         activeMode === 'empty' ? missing() : reply(frozen),
       );
+    // With include=all every member reads the derived inbox; the shortage
+    // notice only with the planning permissions, as in Registry.
+    const shortageReader = allowed(planRead, 'manufacturing.plan.read');
+    if (get && path === `${notificationPath}/settings`)
+      return scoped([], () => {
+        const answer = activeScenario.tasks.settings('GET');
+        return send(response, answer.status, answer.json);
+      });
+    if (method === 'PUT' && path === `${notificationPath}/settings`)
+      return scoped([], async () => {
+        const answer = activeScenario.tasks.settings(
+          'PUT',
+          await json(request),
+        );
+        return send(response, answer.status, answer.json);
+      });
     if (get && [notificationPath, `${notificationPath}/count`].includes(path)) {
-      return scoped([planRead, 'manufacturing.plan.read'], () => {
-        const entries =
-          activeMode === 'empty'
+      const all = query.get('include') === 'all';
+      return scoped(all ? [] : [planRead, 'manufacturing.plan.read'], () => {
+        const shortages =
+          activeMode === 'empty' ||
+          !shortageReader ||
+          activeScenario.tasks.shortagesOff()
             ? []
             : [{ ...notification, state: activeScenario.notificationState }];
+        const entries = [
+          ...shortages,
+          ...(all ? activeScenario.tasks.notifications(sources()) : []),
+        ].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
         return reply(
           path === notificationPath
             ? { items: entries, nextCursor: null }
@@ -2317,18 +2342,24 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         );
       });
     }
-    if (
-      method === 'PUT' &&
-      path === `${notificationPath}/${notification.id}/state`
-    )
-      return scoped([planRead, 'manufacturing.plan.read'], async () => {
+    const marked = new RegExp(`^${notificationPath}/(${uuid})/state$`).exec(
+      path,
+    );
+    if (method === 'PUT' && marked)
+      return scoped([], async () => {
         if (activeMode === 'empty') return missing();
         const body = await json(request);
         if (!['read', 'acknowledged'].includes(body?.state))
           return reject(422, 'invalid_notification_state');
-        if (activeScenario.notificationState !== 'acknowledged')
-          activeScenario.notificationState = body.state;
-        return send(response, 204);
+        if (marked[1] === notification.id) {
+          if (!shortageReader) return reject(403, 'simulation_denied');
+          if (activeScenario.notificationState !== 'acknowledged')
+            activeScenario.notificationState = body.state;
+          return send(response, 204);
+        }
+        return activeScenario.tasks.mark(marked[1], body.state, sources())
+          ? send(response, 204)
+          : missing();
       });
     if (get && path === modelStatusPath)
       return scoped([modelAdmin], () =>

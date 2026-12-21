@@ -144,6 +144,32 @@ const en: Record<string, string> = {
   'task.supplier-invoice-overdue':
     'Invoice {invoice} from {supplier} is due for payment',
   'task.sales-invoice-overdue': 'Invoice {invoice} to {customer} is overdue',
+  'task.quotation-follow-up': 'Ask {customer} about quotation {quotation}',
+  'task.sales-order-ship': 'Ship order {order} to {customer}',
+  'task.supplier-confirmation-mail':
+    'Apply the confirmation from {from}: {subject}',
+  'task.reorder': 'Reorder {article}: below its minimum stock',
+  'task.assembly-order-complete':
+    'Assemble {article} for order {order} ({assembly_order})',
+  'task.assistant-proposal': '{summary}',
+  // Notifications (Registry workspace inbox)
+  'notification.task.taken-over': '{person} took over a task of your area',
+  'notification.task.back-to-area':
+    '{person} is away: the task is open in your area again',
+  'notification.sales-order.blocked': 'Order {order} of {customer} is blocked',
+  'notification.sales-order.at-risk': 'Order {order} of {customer} is at risk',
+  'notification.mail.high-priority':
+    'High-priority mail from {from}: {subject}',
+  'notification.mail.assigned': 'Mail from {from} was assigned: {subject}',
+  'notification.purchase-order.confirmed':
+    '{supplier} confirmed purchase order {purchase_order} for {date}',
+  'notification.purchase-order.overdue':
+    'Purchase order {purchase_order} from {supplier} is overdue',
+  'notification.sales-invoice.overdue':
+    'Invoice {invoice} to {customer} is overdue',
+  'notification.assistant.proposal-ready': 'The assistant prepared: {summary}',
+  'notification.export.finished':
+    'The export of {invoices} invoices from {from} to {to} is ready',
   // Customer and supplier files (Registry workspace)
   'partner-file.sales-order': 'Order {number?#|draft}',
   'partner-file.sales-order#detail':
@@ -327,6 +353,35 @@ const de: Record<string, string> = {
     'Rechnung {invoice} von {supplier} ist zur Zahlung fällig',
   'task.sales-invoice-overdue':
     'Rechnung {invoice} an {customer} ist überfällig',
+  'task.quotation-follow-up':
+    'Bei {customer} zu Angebot {quotation} nachfassen',
+  'task.sales-order-ship': 'Auftrag {order} an {customer} liefern',
+  'task.supplier-confirmation-mail':
+    'Bestätigung von {from} übernehmen: {subject}',
+  'task.reorder': '{article} nachbestellen: unter Mindestbestand',
+  'task.assembly-order-complete':
+    '{article} für Auftrag {order} montieren ({assembly_order})',
+  'task.assistant-proposal': '{summary}',
+  'notification.task.taken-over':
+    '{person} hat eine Aufgabe aus deinem Bereich übernommen',
+  'notification.task.back-to-area':
+    '{person} ist abwesend: die Aufgabe ist wieder in deinem Bereich offen',
+  'notification.sales-order.blocked':
+    'Auftrag {order} von {customer} ist blockiert',
+  'notification.sales-order.at-risk':
+    'Auftrag {order} von {customer} ist gefährdet',
+  'notification.mail.high-priority': 'Wichtige Mail von {from}: {subject}',
+  'notification.mail.assigned': 'Mail von {from} wurde zugeordnet: {subject}',
+  'notification.purchase-order.confirmed':
+    '{supplier} hat Bestellung {purchase_order} für {date} bestätigt',
+  'notification.purchase-order.overdue':
+    'Bestellung {purchase_order} von {supplier} ist überfällig',
+  'notification.sales-invoice.overdue':
+    'Rechnung {invoice} an {customer} ist überfällig',
+  'notification.assistant.proposal-ready':
+    'Der Assistent hat vorbereitet: {summary}',
+  'notification.export.finished':
+    'Der Export von {invoices} Rechnungen vom {from} bis {to} ist fertig',
   'partner-file.sales-order': 'Auftrag {number?#|(Entwurf)}',
   'partner-file.sales-order#detail':
     '{total} {currency}{due_date? · Liefertermin #}',

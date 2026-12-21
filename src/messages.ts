@@ -59,6 +59,7 @@ import { measuredDe, measuredEn } from './measured-definition-messages';
 import { salesOrderDe, salesOrderEn } from './sales-order-messages';
 import { recordFileDe, recordFileEn } from './record-file-messages';
 import { workspaceTasksDe, workspaceTasksEn } from './workspace-tasks-messages';
+import { workspaceTodayDe, workspaceTodayEn } from './workspace-today-messages';
 import { salesInvoiceDe, salesInvoiceEn } from './sales-invoice-messages';
 import { openItemsDe, openItemsEn } from './open-items-messages';
 import {
@@ -133,6 +134,7 @@ const en = {
   ...salesOrderEn,
   ...recordFileEn,
   ...workspaceTasksEn,
+  ...workspaceTodayEn,
   ...salesInvoiceEn,
   ...supplierInvoiceEn,
   ...openItemsEn,
@@ -1031,7 +1033,7 @@ const en = {
   greetingMorning: 'Good morning',
   greetingAfternoon: 'Good afternoon',
   greetingEvening: 'Good evening',
-  attentionToday: 'Today',
+  attentionToday: 'At a glance',
   attentionUnconfirmed: 'Purchase orders awaiting supplier confirmation',
   attentionQuotations: 'Quotations expiring within 7 days',
   attentionReorder: 'Articles to reorder',
@@ -1482,6 +1484,7 @@ const de: typeof en = {
   ...salesOrderDe,
   ...recordFileDe,
   ...workspaceTasksDe,
+  ...workspaceTodayDe,
   ...salesInvoiceDe,
   ...supplierInvoiceDe,
   ...openItemsDe,
@@ -2415,7 +2418,7 @@ const de: typeof en = {
   greetingMorning: 'Guten Morgen',
   greetingAfternoon: 'Guten Tag',
   greetingEvening: 'Guten Abend',
-  attentionToday: 'Heute',
+  attentionToday: 'Auf einen Blick',
   attentionUnconfirmed: 'Bestellungen ohne Lieferantenbestätigung',
   attentionQuotations: 'Angebote, die in 7 Tagen ablaufen',
   attentionReorder: 'Artikel zum Nachbestellen',

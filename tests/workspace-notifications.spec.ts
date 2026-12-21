@@ -74,6 +74,12 @@ async function session(page: Page) {
   );
 }
 
+const settings = {
+  kinds: [{ code: 'inventory.material-shortage', enabled: true }],
+  toasts: true,
+  browser: false,
+};
+
 const badge = (page: Page) => page.locator('#workspace-notification-count');
 const toggle = (page: Page) =>
   page.getByRole('contentinfo').getByRole('button', {
@@ -102,6 +108,8 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
       expect(headers['x-nabs-organization']).toBe(organization);
       expect(headers['cookie']).toBeUndefined();
       const { pathname, searchParams } = new URL(request.url());
+      if (pathname === `${inbox}/settings`)
+        return route.fulfill({ json: settings });
       const state = states.get(bearer) ?? 'unread';
       if (pathname === `${inbox}/count`)
         return route.fulfill({
@@ -237,6 +245,8 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
   await session(page);
   await page.route(notificationRoutes, (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
+    if (pathname.endsWith('/settings'))
+      return route.fulfill({ json: settings });
     if (pathname.endsWith('/count'))
       return route.fulfill({
         json: { total: 1000, unread: 1000, truncated: true },
@@ -325,10 +335,15 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
   await page.route(notificationRoutes, async (route) => {
     const headers = route.request().headers();
     const { pathname, search } = new URL(route.request().url());
+    // Any member reads the inbox; the owner decides about this organization.
+    if (headers['x-nabs-organization'] === other)
+      return route.fulfill({ status: 403 });
     expect(headers['x-nabs-organization']).toBe(organization);
     if (headers['x-nabs-tenant'] === other)
       return route.fulfill({ status: 403 });
     expect(headers['x-nabs-tenant']).toBe(tenant);
+    if (pathname.endsWith('/settings'))
+      return route.fulfill({ json: settings });
     if (pathname.endsWith('/count')) countRequests++;
     if (hold) {
       heldReads.push(pathname + search);
@@ -376,8 +391,8 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
   ).toBeVisible();
   await expect(badge(page)).toHaveText('Notifications unavailable');
 
-  const listPath = `${inbox}?limit=25`;
-  const countPath = `${inbox}/count`;
+  const listPath = `${inbox}?limit=25&include=all`;
+  const countPath = `${inbox}/count?include=all`;
   // A held Playwright route can delay requestfailed. Fetch signals expose
   // cancellation immediately and distinguish it from the request timeout.
   const signals = await page.evaluateHandle(
@@ -428,8 +443,6 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
     drawer(page).getByText('Notifications access denied'),
   ).toBeVisible();
   await page.keyboard.press('Escape');
-  const before = countRequests;
   await page.getByLabel('Company and organization').selectOption('2');
   await expect(badge(page)).toHaveText('Notifications access denied');
-  expect(countRequests).toBe(before);
 });

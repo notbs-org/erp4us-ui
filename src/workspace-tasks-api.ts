@@ -3,7 +3,9 @@ import {
   duplicatesRoute,
 } from './assistant-package-api';
 import type { ActionName } from './action-icon';
+import { assemblyOrdersRoute } from './assembly-order-api';
 import { inboundMailRoute } from './mail-api';
+import { reorderRoute } from './order-purchasing-api';
 import { mailRecordLink } from './mail-work-links';
 import {
   ownerRead,
@@ -71,6 +73,7 @@ export const taskSources = [
   'purchase-orders',
   'supplier-invoices',
   'sales-invoices',
+  'reorder',
 ] as const;
 export type TaskSource = (typeof taskSources)[number];
 
@@ -110,7 +113,7 @@ function decodeRef(value: unknown): TaskRecord | null {
   };
 }
 
-function decodeTask(value: unknown): WorkTask | null {
+export function decodeTask(value: unknown): WorkTask | null {
   if (!object(value)) return null;
   const { id, kind, record, area, title, detail, due, severity, shared } =
     value;
@@ -324,6 +327,11 @@ const icons: Record<string, ActionName> = {
   'article-duplicate': 'copy',
   'partner-duplicate': 'copy',
   'assistant-request': 'mail',
+  'quotation-follow-up': 'reply',
+  'sales-order-ship': 'dispatch',
+  'supplier-confirmation-mail': 'confirm',
+  reorder: 'reorder',
+  'assembly-order-complete': 'assemble',
 };
 
 /** The icon of a step; a new kind shows a neutral one. */
@@ -355,5 +363,10 @@ export function taskLink(
       route: [assistantRequestRoute, record.id],
       queryParams: scope,
     };
+  if (record.kind === 'assembly-order')
+    return { route: [assemblyOrdersRoute, record.id], queryParams: scope };
+  // Only the reorder proposal names an article as a step's record.
+  if (record.kind === 'article')
+    return { route: [reorderRoute], queryParams: scope };
   return mailRecordLink({ ...record, number: record.number ?? null }, scope);
 }

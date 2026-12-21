@@ -60,6 +60,22 @@ function derive({ board, mails, invoices }) {
           { ...common, severity: 'problem' },
         ),
       );
+    else if (
+      card.stage === 'shipment' &&
+      card.due &&
+      card.due <=
+        new Date(Date.now() + 2 * 86400_000).toISOString().slice(0, 10)
+    )
+      items.push(
+        item(
+          'sales-order-ship',
+          card.record,
+          'warehouse',
+          { order, customer },
+          `Ship order ${order} to ${customer}`,
+          { due: card.due },
+        ),
+      );
     else if (card.severity === 'at_risk')
       items.push(
         item(
@@ -137,7 +153,86 @@ function derive({ board, mails, invoices }) {
   );
 }
 
+// "Heute" (registry-v1 /v1/workspace/today): the same items from one role's
+// viewpoint, sorted by business impact like Registry.
+const views = {
+  management: new Set([
+    'sales-order-blocked',
+    'sales-order-at-risk',
+    'sales-order-ship',
+    'supplier-invoice-overdue',
+  ]),
+  sales: new Set(['sales-order-confirm', 'sales-order-at-risk']),
+  purchasing: new Set([
+    'sales-order-blocked',
+    'supplier-invoice-check',
+    'supplier-invoice-overdue',
+  ]),
+  warehouse: new Set(['sales-order-ship']),
+};
+const base = {
+  'sales-order-blocked': 900,
+  'sales-order-at-risk': 700,
+  'sales-order-ship': 650,
+  'supplier-invoice-overdue': 600,
+  'sales-order-confirm': 500,
+  'supplier-invoice-check': 350,
+  'mail-new': 250,
+};
+function impact(entry) {
+  const severity = { problem: 60, warning: 30, info: 0 }[entry.severity] ?? 0;
+  const today = new Date().toISOString().slice(0, 10);
+  const late = entry.due
+    ? Math.round((Date.parse(today) - Date.parse(entry.due)) / 86400_000)
+    : null;
+  const urgency =
+    late === null
+      ? 0
+      : late > 0
+        ? 40 + Math.min(late, 5) * 8
+        : late === 0
+          ? 40
+          : late >= -2
+            ? 20
+            : 0;
+  return (base[entry.kind] ?? 200) + severity + urgency;
+}
+
+// Notifications Registry derives from the same lists (include=all). Only
+// the read state is kept.
+function notices(items) {
+  const out = [];
+  for (const entry of items) {
+    const code =
+      entry.kind === 'sales-order-blocked'
+        ? 'sales-order.blocked'
+        : entry.kind === 'sales-order-at-risk'
+          ? 'sales-order.at-risk'
+          : entry.kind === 'mail-new' && entry.severity === 'warning'
+            ? 'mail.high-priority'
+            : null;
+    if (!code) continue;
+    out.push({
+      id: entry.record.id,
+      code,
+      category: code.startsWith('mail') ? 'business-event' : 'business-alert',
+      severity: 'warning',
+      occurredAt: entry.since ?? entry.derived_at,
+      title: {
+        key: `notification.${code}`,
+        params: entry.title.params,
+        text: entry.title.text,
+      },
+      ...(entry.detail ? { detail: entry.detail } : {}),
+      record: entry.record,
+    });
+  }
+  return out;
+}
+
 export function createTaskScenario({ shared, me, colleagues }) {
+  const read = new Map();
+  let settings = { disabled: new Set(), toasts: true, browser: false };
   const takeOvers = new Map();
   const absences = new Map();
   const today = () => new Date().toISOString().slice(0, 10);
@@ -234,7 +329,92 @@ export function createTaskScenario({ shared, me, colleagues }) {
           return { id: taken.id, name: taken.name };
       return undefined;
     },
-    handle(method, path, body, sources, actor) {
+    /** Record notifications for include=all, without disabled kinds. */
+    notifications(sources) {
+      return notices(derive(sources))
+        .filter((entry) => !settings.disabled.has(entry.code))
+        .map((entry) => ({ ...entry, state: read.get(entry.id) ?? 'unread' }));
+    },
+    /** Whether the person switched the shortage notice off. */
+    shortagesOff: () => settings.disabled.has('inventory.material-shortage'),
+    /** Marks a record notification; false when there is none. */
+    mark(id, state, sources) {
+      if (!notices(derive(sources)).some((entry) => entry.id === id))
+        return false;
+      if (read.get(id) !== 'acknowledged') read.set(id, state);
+      return true;
+    },
+    settings(method, body) {
+      const codes = [
+        'inventory.material-shortage',
+        'task.taken-over',
+        'task.back-to-area',
+        'sales-order.blocked',
+        'sales-order.at-risk',
+        'mail.high-priority',
+        'mail.assigned',
+        'purchase-order.confirmed',
+        'purchase-order.overdue',
+        'sales-invoice.overdue',
+        'assistant.proposal-ready',
+        'export.finished',
+      ];
+      if (method === 'PUT') {
+        if (
+          !Array.isArray(body?.kinds) ||
+          typeof body.toasts !== 'boolean' ||
+          typeof body.browser !== 'boolean' ||
+          body.kinds.some(
+            (kind) =>
+              !codes.includes(kind?.code) || typeof kind.enabled !== 'boolean',
+          )
+        )
+          return { status: 422, json: { error: 'invalid_settings' } };
+        settings = {
+          disabled: new Set(
+            body.kinds.filter((kind) => !kind.enabled).map((kind) => kind.code),
+          ),
+          toasts: body.toasts,
+          browser: body.browser,
+        };
+      }
+      return {
+        status: 200,
+        json: {
+          kinds: codes.map((code) => ({
+            code,
+            enabled: !settings.disabled.has(code),
+          })),
+          toasts: settings.toasts,
+          browser: settings.browser,
+        },
+      };
+    },
+    handle(method, path, body, sources, actor, query = new URLSearchParams()) {
+      if (path === '/v1/workspace/today' && method === 'GET') {
+        const offered = ['management', 'sales', 'purchasing', 'warehouse'];
+        const view = query.get('view') ?? 'management';
+        if (!offered.includes(view))
+          return { status: 400, json: { error: 'unknown_view' } };
+        const items = derive(sources())
+          .filter(
+            (entry) =>
+              views[view].has(entry.kind) ||
+              (view !== 'management' && entry.area === view),
+          )
+          .map((entry) => ({ ...entry, impact: impact(entry) }))
+          .sort((a, b) => b.impact - a.impact);
+        return {
+          status: 200,
+          json: {
+            view,
+            default: 'management',
+            views: offered,
+            items,
+            incomplete: [],
+          },
+        };
+      }
       if (path === '/v1/workspace/tasks' && method === 'GET') {
         return { status: 200, json: sections(sources()) };
       }

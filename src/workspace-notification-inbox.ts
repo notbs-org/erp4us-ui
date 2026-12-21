@@ -1,4 +1,4 @@
-import { ActionIcon } from './action-icon';
+import { ActionIcon, type ActionName } from './action-icon';
 import {
   Component,
   computed,
@@ -7,7 +7,14 @@ import {
   inject,
   linkedSignal,
   output,
+  signal,
 } from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import type { PlanSelection } from './material-shortages-api';
+import type { OwnerText } from './record-file-api';
+import { recordTitle } from './record-texts';
+import { taskLink } from './workspace-tasks-api';
 import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { materialShortagesRoute } from './material-shortages-api';
@@ -19,6 +26,7 @@ import {
   advanceNotificationState,
   readNotificationPage,
   type NotificationPage,
+  type NotificationSettings,
   type NotificationUpdate,
   type WorkspaceNotification,
 } from './workspace-notifications-api';
@@ -35,9 +43,185 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
   acknowledged: 'notificationsAcknowledged',
 };
 
+const icons: Record<string, ActionName> = {
+  'inventory.material-shortage': 'warning',
+  'task.taken-over': 'takeOver',
+  'task.back-to-area': 'absent',
+  'sales-order.blocked': 'stop',
+  'sales-order.at-risk': 'warning',
+  'purchase-order.confirmed': 'confirm',
+  'purchase-order.overdue': 'late',
+  'sales-invoice.overdue': 'invoice',
+  'mail.high-priority': 'mail',
+  'mail.assigned': 'link',
+  'assistant.proposal-ready': 'prepare',
+  'export.finished': 'download',
+};
+
+/** Which kinds the person wants, toasts and browser notifications. */
+@Component({
+  selector: 'nabs-notification-settings',
+  imports: [ActionIcon, Feedback, HlmButtonImports, HlmCheckbox],
+  template: `
+    <div class="toolbar">
+      <button
+        hlmBtn
+        variant="outline"
+        size="icon-sm"
+        type="button"
+        autofocus
+        [attr.aria-label]="t()('inboxBack')"
+        [title]="t()('inboxBack')"
+        (click)="closed.emit()"
+      >
+        <nabs-action-icon action="back" />
+      </button>
+      <h3>{{ t()('inboxSettings') }}</h3>
+    </div>
+    <p class="hint">{{ t()('inboxSettingsHelp') }}</p>
+    @if (draft(); as settings) {
+      <ul class="kinds">
+        @for (kind of settings.kinds; track kind.code) {
+          <li>
+            <label>
+              <hlm-checkbox
+                [checked]="kind.enabled"
+                (checkedChange)="toggle(kind.code, $event)"
+              />
+              {{ kindLabel(kind.code) }}
+            </label>
+          </li>
+        }
+      </ul>
+      <ul class="kinds">
+        <li>
+          <label>
+            <hlm-checkbox
+              [checked]="settings.toasts"
+              (checkedChange)="change({ toasts: $event })"
+            />
+            {{ t()('inboxToasts') }}
+          </label>
+        </li>
+        @if (browserSupported) {
+          <li>
+            <label>
+              <hlm-checkbox
+                [checked]="settings.browser"
+                (checkedChange)="browser($event)"
+              />
+              {{ t()('inboxBrowser') }}
+            </label>
+          </li>
+        }
+      </ul>
+      @if (blocked()) {
+        <nabs-feedback [message]="t()('inboxBrowserBlocked')" />
+      }
+    } @else {
+      <nabs-feedback [message]="t()('notificationsLoading')" />
+    }
+    <nabs-feedback
+      [tone]="notice() === 'inboxSettingsFailed' ? 'error' : 'neutral'"
+      [message]="notice() ? t()(notice()!) : ''"
+    />
+  `,
+  styles: `
+    :host {
+      display: block;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+    .hint {
+      font-size: 0.875rem;
+    }
+    .kinds {
+      list-style: none;
+      margin: 0 0 var(--space-3);
+      padding: 0;
+      display: grid;
+      gap: var(--space-2);
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      cursor: pointer;
+    }
+  `,
+})
+export class NotificationSettingsPanel {
+  private readonly notifications = inject(WorkspaceNotifications);
+  protected readonly t = inject(Preferences).t;
+  readonly closed = output<void>();
+  protected readonly draft = linkedSignal(() => this.notifications.settings());
+  protected readonly notice = signal<Message | null>(null);
+  protected readonly browserSupported = typeof Notification !== 'undefined';
+  protected readonly blocked = signal(
+    this.browserSupported && Notification.permission === 'denied',
+  );
+
+  protected kindLabel(code: string) {
+    const key = `inboxKind_${code}` as Message;
+    const label = this.t()(key);
+    return label === key ? code : label;
+  }
+
+  protected toggle(code: string, enabled: boolean) {
+    const settings = this.draft();
+    if (!settings) return;
+    void this.store({
+      ...settings,
+      kinds: settings.kinds.map((kind) =>
+        kind.code === code ? { ...kind, enabled } : kind,
+      ),
+    });
+  }
+
+  protected change(part: Partial<NotificationSettings>) {
+    const settings = this.draft();
+    if (settings) void this.store({ ...settings, ...part });
+  }
+
+  /** Browser notifications only after the person allows them here. */
+  protected async browser(on: boolean) {
+    if (on && Notification.permission !== 'granted') {
+      const permission = await Notification.requestPermission();
+      this.blocked.set(permission === 'denied');
+      if (permission !== 'granted') {
+        this.draft.set(this.notifications.settings());
+        return;
+      }
+    }
+    this.change({ browser: on });
+  }
+
+  private async store(settings: NotificationSettings) {
+    this.draft.set(settings);
+    this.notice.set(null);
+    const saved = await this.notifications.save(settings);
+    this.notice.set(saved ? 'inboxSettingsSaved' : 'inboxSettingsFailed');
+    if (!saved) this.draft.set(this.notifications.settings());
+  }
+}
+
 @Component({
   selector: 'nabs-workspace-notification-inbox',
-  imports: [ActionIcon, RouterLink, Feedback, StatusLabel],
+  imports: [
+    ActionIcon,
+    HlmButtonImports,
+    NotificationSettingsPanel,
+    RouterLink,
+    Feedback,
+    StatusLabel,
+  ],
   template: `
     @if (access().kind === 'disabled') {
       <p>{{ t()('notificationsDisabled') }}</p>
@@ -45,58 +229,132 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
       <p>{{ t()('notificationsUnknown') }}</p>
     } @else if (access().kind === 'denied') {
       <p>{{ t()('notificationsDenied') }}</p>
+    } @else if (settingsOpen()) {
+      <nabs-notification-settings (closed)="settingsOpen.set(false)" />
     } @else {
-      <p>{{ t()('selectScope') }}: {{ scopeLabel() }}</p>
-      <p>{{ t()('notificationsPersonalState') }}</p>
-      <button
-        #refresh
-        type="button"
-        [attr.aria-disabled]="busy() || null"
-        (click)="reload()"
-      >
-        <nabs-action-icon action="retry" />
-        {{ t()('notificationsRefresh') }}
-      </button>
+      <div class="toolbar">
+        <p class="scope">{{ t()('selectScope') }}: {{ scopeLabel() }}</p>
+        <button
+          #refresh
+          hlmBtn
+          variant="outline"
+          size="icon-sm"
+          type="button"
+          [attr.aria-label]="t()('notificationsRefresh')"
+          [title]="t()('notificationsRefresh')"
+          [attr.aria-disabled]="busy() || null"
+          (click)="reload()"
+        >
+          <nabs-action-icon action="retry" />
+        </button>
+        @if (unread().length) {
+          <button
+            hlmBtn
+            variant="outline"
+            size="icon-sm"
+            type="button"
+            [attr.aria-label]="t()('inboxMarkAllRead')"
+            [title]="t()('inboxMarkAllRead')"
+            [attr.aria-disabled]="busy() || null"
+            (click)="markAll(refresh)"
+          >
+            <nabs-action-icon action="check" />
+          </button>
+        }
+        <button
+          hlmBtn
+          variant="outline"
+          size="icon-sm"
+          type="button"
+          [attr.aria-label]="t()('inboxSettings')"
+          [title]="t()('inboxSettings')"
+          (click)="settingsOpen.set(true)"
+        >
+          <nabs-action-icon action="settings" />
+        </button>
+      </div>
+      <p class="hint">{{ t()('inboxKeyboard') }}</p>
       <nabs-feedback [message]="actionMessage()" />
       <nabs-feedback [message]="pageMessage()" />
       @let current = result();
       @if (current?.kind === 'page' && current?.items?.length) {
-        <ul class="alerts">
+        <ul class="alerts" (keydown)="move($event)">
           @for (item of current.items; track item.id) {
-            <li class="card">
-              <h3 [id]="'notification-' + item.id">
-                {{ t()('notificationsShortage') }}
-              </h3>
-              <p>{{ uncoveredLabel(item.uncoveredMaterials) }}</p>
-              <p class="plan-reference">
-                {{ t()('shortagesPlanId') }}:
-                <code>{{ item.evidence.plan }}</code>
-              </p>
-              <p class="controls">
-                <nabs-status-label
-                  [tone]="item.state === 'unread' ? 'warning' : 'neutral'"
-                  [icon]="null"
-                >
-                  {{ t()(stateLabels[item.state]) }}
-                </nabs-status-label>
-                <time [attr.datetime]="item.occurredAt">{{
-                  dateLabel(item.occurredAt)
-                }}</time>
-              </p>
-              <a
-                class="button"
-                [routerLink]="evidenceLink(item)"
-                [queryParams]="scopeQuery()"
-                [attr.aria-describedby]="'notification-' + item.id"
-                (click)="followEvidence($event)"
-                ><nabs-action-icon action="review" />
-                {{ t()('notificationsEvidence') }}
-              </a>
-              @if (item.state !== 'acknowledged') {
+            <li
+              class="alert"
+              [class.unread]="item.state === 'unread'"
+              [attr.data-code]="item.code"
+            >
+              <nabs-action-icon
+                class="kind"
+                [class.warning]="item.severity === 'warning'"
+                [action]="icon(item)"
+              />
+              <div class="body">
+                <h3 [id]="'notification-' + item.id">
+                  @if (item.kind === 'shortage') {
+                    {{ t()('notificationsShortage') }}
+                  } @else {
+                    <bdi>{{ text(item.title) }}</bdi>
+                  }
+                </h3>
+                @if (item.kind === 'shortage') {
+                  <p>{{ uncoveredLabel(item.uncoveredMaterials) }}</p>
+                  <p class="plan-reference">
+                    {{ t()('shortagesPlanId') }}:
+                    <code>{{ item.evidence.plan }}</code>
+                  </p>
+                } @else if (item.detail) {
+                  <p>
+                    <bdi>{{ text(item.detail) }}</bdi>
+                  </p>
+                }
+                <p class="controls">
+                  <nabs-status-label
+                    [tone]="item.state === 'unread' ? 'warning' : 'neutral'"
+                    [icon]="null"
+                  >
+                    {{ t()(stateLabels[item.state]) }}
+                  </nabs-status-label>
+                  <time [attr.datetime]="item.occurredAt">{{
+                    dateLabel(item.occurredAt)
+                  }}</time>
+                </p>
                 <div class="controls">
+                  @if (item.kind === 'shortage') {
+                    <a
+                      hlmBtn
+                      size="sm"
+                      class="no-underline"
+                      data-open
+                      [routerLink]="evidenceLink(item.evidence)"
+                      [queryParams]="scopeQuery()"
+                      [attr.aria-describedby]="'notification-' + item.id"
+                      (click)="follow($event)"
+                      ><nabs-action-icon action="review" />
+                      {{ t()('notificationsEvidence') }}
+                    </a>
+                  } @else if (link(item); as target) {
+                    <a
+                      hlmBtn
+                      size="sm"
+                      class="no-underline"
+                      data-open
+                      [routerLink]="target.route"
+                      [queryParams]="target.queryParams"
+                      [attr.aria-describedby]="'notification-' + item.id"
+                      (click)="follow($event)"
+                      ><nabs-action-icon action="open" />
+                      {{ t()('inboxOpen') }}
+                    </a>
+                  }
                   @if (item.state === 'unread') {
                     <button
+                      hlmBtn
+                      variant="outline"
+                      size="sm"
                       type="button"
+                      data-open
                       [attr.aria-disabled]="busy() || null"
                       [attr.aria-describedby]="'notification-' + item.id"
                       (click)="advance(item, 'read', refresh)"
@@ -105,17 +363,22 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
                       {{ t()('notificationsMarkRead') }}
                     </button>
                   }
-                  <button
-                    type="button"
-                    [attr.aria-disabled]="busy() || null"
-                    [attr.aria-describedby]="'notification-' + item.id"
-                    (click)="advance(item, 'acknowledged', refresh)"
-                  >
-                    <nabs-action-icon action="check" />
-                    {{ t()('notificationsAcknowledge') }}
-                  </button>
+                  @if (item.state !== 'acknowledged') {
+                    <button
+                      hlmBtn
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      [attr.aria-disabled]="busy() || null"
+                      [attr.aria-describedby]="'notification-' + item.id"
+                      (click)="advance(item, 'acknowledged', refresh)"
+                    >
+                      <nabs-action-icon action="finish" />
+                      {{ t()('notificationsAcknowledge') }}
+                    </button>
+                  }
                 </div>
-              }
+              </div>
             </li>
           }
         </ul>
@@ -124,6 +387,9 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
         <div class="controls">
           @if (canGoBack()) {
             <button
+              hlmBtn
+              variant="outline"
+              size="sm"
               type="button"
               [attr.aria-disabled]="busy() || null"
               (click)="previous(refresh)"
@@ -134,6 +400,9 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
           }
           @if (current?.kind === 'page' && current?.nextCursor; as cursor) {
             <button
+              hlmBtn
+              variant="outline"
+              size="sm"
               type="button"
               [attr.aria-disabled]="busy() || null"
               (click)="next(cursor, refresh)"
@@ -149,15 +418,66 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
   styles: `
     :host {
       display: block;
+      --action-icon-size: 1.1rem;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .scope {
+      flex: 1;
+      margin: 0;
+      color: var(--muted-foreground, inherit);
+      font-size: 0.875rem;
+    }
+    .hint {
+      margin-block: var(--space-1) var(--space-2);
+      font-size: 0.8125rem;
+      opacity: 0.75;
     }
     .alerts {
+      margin: 0;
       padding: 0;
       list-style: none;
       display: grid;
+      gap: 0;
+      border: var(--border-width) solid var(--edge);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .alert {
+      display: flex;
       gap: var(--space-3);
+      padding: var(--space-3);
+    }
+    .alert + .alert {
+      border-block-start: var(--border-width) solid var(--edge);
+    }
+    .alert.unread {
+      background: color-mix(in srgb, var(--primary, #2563eb) 6%, transparent);
+    }
+    .alert .kind {
+      flex: none;
+      margin-block-start: 2px;
+      color: var(--primary, currentColor);
+    }
+    .alert .kind.warning {
+      color: var(--warning);
+    }
+    .body {
+      min-inline-size: 0;
+      flex: 1;
+    }
+    .body p {
+      margin-block: var(--space-1) 0;
+      overflow-wrap: anywhere;
     }
     .alerts h3 {
-      margin-block: 0 var(--space-2);
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      overflow-wrap: anywhere;
     }
     .plan-reference {
       overflow-wrap: anywhere;
@@ -167,18 +487,11 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
       flex-wrap: wrap;
       align-items: center;
       gap: var(--space-2);
-    }
-    .alerts .controls:last-child {
       margin-block-start: var(--space-2);
-    }
-    button,
-    .button {
-      white-space: normal;
-      text-align: start;
     }
     @media (max-width: 760px) {
       button,
-      .button {
+      a {
         min-block-size: max(var(--control), 44px);
       }
     }
@@ -192,6 +505,13 @@ export class WorkspaceNotificationInbox {
   protected readonly access = this.notifications.access;
   protected readonly stateLabels = stateLabels;
   readonly evidenceOpened = output<void>();
+  protected readonly settingsOpen = signal(false);
+  protected readonly unread = computed(() => {
+    const result = this.result();
+    return result?.kind === 'page'
+      ? result.items.filter((item) => item.state === 'unread')
+      : [];
+  });
 
   protected readonly scopeLabel = computed(() => {
     const access = this.access();
@@ -310,20 +630,61 @@ export class WorkspaceNotificationInbox {
     ).replace('{count}', this.number().format(count));
   }
 
-  protected evidenceLink(item: WorkspaceNotification) {
-    const { order, line, plan } = item.evidence;
-    return [materialShortagesRoute, order, line, plan];
+  protected evidenceLink(plan: PlanSelection) {
+    const { order, line, plan: id } = plan;
+    return [materialShortagesRoute, order, line, id];
   }
 
-  protected followEvidence(event: MouseEvent) {
+  protected icon(item: WorkspaceNotification): ActionName {
+    return icons[item.code] ?? 'notifications';
+  }
+
+  protected text(text: OwnerText) {
+    return recordTitle(this.preferences.locale(), text);
+  }
+
+  protected link(item: WorkspaceNotification) {
+    return item.kind === 'record'
+      ? taskLink(item.record, this.scopeQuery())
+      : null;
+  }
+
+  /** Opening an entry closes the popup; its state changes only by the
+   * person's own command. */
+  protected follow(event: MouseEvent) {
     if (
-      event.button === 0 &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.shiftKey &&
-      !event.altKey
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
     )
-      this.evidenceOpened.emit();
+      return;
+    this.evidenceOpened.emit();
+  }
+
+  /** Arrow keys move between the entries' first actions. */
+  protected move(event: KeyboardEvent) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const list = event.currentTarget as HTMLElement;
+    const entries = [...list.querySelectorAll<HTMLElement>('li')]
+      .map((entry) => entry.querySelector<HTMLElement>('[data-open]'))
+      .filter((target): target is HTMLElement => !!target);
+    if (!entries.length) return;
+    event.preventDefault();
+    const current = entries.findIndex((target) =>
+      target.closest('li')?.contains(document.activeElement),
+    );
+    const next =
+      current < 0
+        ? 0
+        : (current + (event.key === 'ArrowDown' ? 1 : -1) + entries.length) %
+          entries.length;
+    entries[next]?.focus();
+  }
+
+  protected async markAll(focus: HTMLButtonElement) {
+    for (const item of this.unread()) await this.advance(item, 'read', focus);
   }
 
   protected reload() {

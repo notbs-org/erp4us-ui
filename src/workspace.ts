@@ -7,6 +7,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { WorkspaceAttention } from './workspace-attention';
 import { WorkspaceTasks } from './workspace-tasks';
+import { WorkspaceToday } from './workspace-today';
 import { WorkspaceRecords } from './workspace-records';
 import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
@@ -25,6 +26,7 @@ import { recordReturnTarget } from './record-links';
     PageHeading,
     WorkspaceAttention,
     WorkspaceTasks,
+    WorkspaceToday,
     RouterLink,
   ],
   template: `
@@ -79,6 +81,7 @@ import { recordReturnTarget } from './record-links';
     }
     @if (api.freshCredential() && api.grant()) {
       <div class="goal-home">
+        <nabs-workspace-today />
         <nabs-workspace-tasks />
         <nabs-workspace-attention />
         @for (group of records.groups(); track group.label) {

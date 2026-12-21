@@ -69,6 +69,7 @@ import {
   LucideBadgeCheck,
   LucideArrowRightLeft,
   LucideTag,
+  LucideSettings,
 } from '@lucide/angular';
 
 const icons = {
@@ -130,6 +131,7 @@ const icons = {
   search: LucideSearch,
   send: LucideSend,
   service: LucideWrench,
+  settings: LucideSettings,
   star: LucideStar,
   tag: LucideTag,
   takeOver: LucideUserCheck,

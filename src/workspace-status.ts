@@ -146,9 +146,15 @@ import { WorkspaceNotifications } from './workspace-notifications';
         <h2 id="workspace-notifications-title">
           {{ t()('shellNotifications') }}
         </h2>
-        <button type="button" autofocus (click)="closeNotifications(drawer)">
+        <button
+          type="button"
+          class="icon-button"
+          autofocus
+          [title]="t()('shellClose')"
+          [attr.aria-label]="t()('shellClose')"
+          (click)="closeNotifications(drawer)"
+        >
           <nabs-action-icon action="cancel" />
-          {{ t()('shellClose') }}
         </button>
       </div>
       @if (inboxOpen()) {
@@ -157,6 +163,32 @@ import { WorkspaceNotifications } from './workspace-notifications';
         />
       }
     </dialog>
+    <div class="toasts" role="status" aria-live="polite">
+      @for (toast of notifications.toasts(); track toast.id) {
+        <div class="toast">
+          <nabs-action-icon action="notifications" />
+          <span>{{ notifications.text(toast) }}</span>
+          <button
+            type="button"
+            class="icon-button"
+            [title]="t()('inboxShow')"
+            [attr.aria-label]="t()('inboxShow')"
+            (click)="notifications.dismiss(toast.id); openNotifications(drawer)"
+          >
+            <nabs-action-icon action="open" />
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            [title]="t()('shellClose')"
+            [attr.aria-label]="t()('shellClose')"
+            (click)="notifications.dismiss(toast.id)"
+          >
+            <nabs-action-icon action="cancel" />
+          </button>
+        </div>
+      }
+    </div>
   `,
   styles: `
     .status-metadata,
@@ -196,18 +228,58 @@ import { WorkspaceNotifications } from './workspace-notifications';
     }
 
     dialog {
-      inset: 0 0 0 auto;
-      margin: 0;
-      inline-size: min(100%, 28rem);
-      max-inline-size: 100%;
-      block-size: 100%;
-      max-block-size: 100%;
+      margin: 6rem auto auto;
+      inline-size: min(44rem, calc(100vw - 2rem));
+      max-block-size: calc(100dvh - 8rem);
       background: var(--surface);
       color: var(--ink);
-      border: 0;
-      border-inline-start: var(--border-width) solid var(--edge-strong);
+      border: var(--border-width) solid var(--edge-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.25);
       padding: var(--space-4);
       font-size: 1rem;
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .panel-heading h2 {
+      margin: 0;
+    }
+
+    .toasts {
+      position: fixed;
+      inset-block-end: 3.5rem;
+      inset-inline-end: var(--space-4);
+      z-index: 50;
+      display: grid;
+      gap: var(--space-2);
+      inline-size: min(24rem, calc(100vw - 2rem));
+    }
+
+    .toasts:empty {
+      display: none;
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      background: var(--surface);
+      color: var(--ink);
+      border: var(--border-width) solid var(--edge-strong);
+      border-radius: var(--radius-md);
+      box-shadow: 0 0.75rem 1.5rem rgb(0 0 0 / 0.2);
+    }
+
+    .toast span {
+      flex: 1;
+      font-size: 0.9375rem;
     }
 
     dialog::backdrop {
@@ -294,7 +366,7 @@ export class WorkspaceStatus {
   readonly health = inject(ApplicationHealth);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
-  private readonly notifications = inject(WorkspaceNotifications);
+  protected readonly notifications = inject(WorkspaceNotifications);
   protected readonly compactCount = computed(() => {
     const count = this.notifications.count();
     return count.kind === 'count'

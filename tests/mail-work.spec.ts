@@ -224,9 +224,11 @@ test('fixture: a changed partner text drops the earlier hit, also when it answer
     assign.getByRole('button', { name: 'Link only this mail' }),
   ).toHaveCount(0);
   await atlas.click();
+  // The mail is from VectorDrive: a valid hit is not yet the right one.
+  await expect(assign.getByRole('note')).toContainText('Neither the sender');
   await assign
     .getByRole('button', {
-      name: 'Tie the sender to Atlas Handling Technologies GmbH from now on',
+      name: 'Tie the sender to Atlas Handling Technologies GmbH anyway',
     })
     .click();
   await expect(block).toContainText('Assigned to');
