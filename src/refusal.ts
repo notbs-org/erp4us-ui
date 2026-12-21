@@ -14,11 +14,14 @@ export interface Refusal {
 }
 
 // Problem members a known refusal puts into its translated text.
-const facts = ['customer', 'currency'] as const;
+const facts = ['customer', 'currency', 'sku'] as const;
 
 const known: Readonly<Record<string, Message>> = {
   'sales-quotation-id-in-use': 'refusalSalesQuotationIdInUse',
   'sales-quotation-lines': 'refusalSalesQuotationLines',
+  'sales-line-price-missing': 'refusalSalesLinePriceMissing',
+  'sales-line-unit': 'refusalSalesLineUnit',
+  'sales-line-article-unknown': 'refusalSalesLineArticleUnknown',
   'sales-customer-currency-unsupported': 'refusalSalesCustomerCurrency',
   'sales-quotation-not-editable': 'refusalSalesQuotationNotEditable',
   'sales-quotation-not-issuable': 'refusalSalesQuotationNotIssuable',

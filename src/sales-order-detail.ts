@@ -85,6 +85,7 @@ import {
 } from './sales-order-command-api';
 import { deliveryDateGrants } from './delivery-date-api';
 import { DeliveryDateProposal } from './delivery-date-proposal';
+import { FormattedText } from './formatted-text';
 import { OrderServices } from './order-services';
 import { canIssueInvoices, OrderInvoicing } from './order-invoicing';
 import { OrderShipping } from './order-shipping';
@@ -133,6 +134,7 @@ type ReadResult =
     PartialFulfillment,
     OrderRemainder,
     DeliveryDateProposal,
+    FormattedText,
     OrderServices,
     OrderInvoicing,
     ProcessStrip,
@@ -570,6 +572,12 @@ type ReadResult =
                   <span class="block font-mono text-xs text-muted-foreground">{{
                     salesArticle(line)
                   }}</span>
+                  @if (line.text; as text) {
+                    <nabs-formatted-text
+                      class="mt-1 text-muted-foreground"
+                      [text]="text"
+                    />
+                  }
                 </div>
               </dd>
               <dt>{{ t()('planningPieces') }}</dt>
@@ -636,6 +644,12 @@ type ReadResult =
                       class="block font-mono text-xs text-muted-foreground"
                       >{{ salesArticle(line) }}</span
                     >
+                    @if (line.text; as text) {
+                      <nabs-formatted-text
+                        class="mt-1 text-muted-foreground"
+                        [text]="text"
+                      />
+                    }
                   </div>
                 </div>
               </ng-template>
@@ -1213,16 +1227,27 @@ export class SalesOrderDetail {
       (shipment) => !billed.has(shipment.id.toLowerCase()),
     );
   });
+  // A service is billed once it is done, without a delivery note.
+  protected readonly unbilledServices = computed(() => {
+    const order = this.order();
+    const billed = new Set(order?.billedServiceIds);
+    return (order?.fulfillment?.services ?? []).filter(
+      (service) => service.done && !billed.has(service.lineId.toLowerCase()),
+    );
+  });
   private readonly billable = computed(
     () =>
-      this.order()?.status !== 'draft' &&
-      !!this.order()?.fulfillment?.shipments.length &&
+      this.order()?.status === 'confirmed' &&
+      (!!this.order()?.fulfillment?.shipments.length ||
+        !!this.order()?.fulfillment?.services.some((item) => item.done)) &&
       this.order()?.revision !== undefined &&
       !!this.scopeQuery() &&
       canIssueInvoices(this.api.grant()?.permissions ?? []),
   );
   protected readonly invoiceable = computed(
-    () => this.billable() && this.unbilled().length > 0,
+    () =>
+      this.billable() &&
+      this.unbilled().length + this.unbilledServices().length > 0,
   );
   // Change and cancel need the owner revision and every line ID; Sales
   // decides whether the order may still change (nothing shipped).
@@ -1231,9 +1256,10 @@ export class SalesOrderDetail {
     if (
       !order ||
       order.status === 'cancelled' ||
-      // Sales takes no change or cancellation once something shipped.
-      (order.fulfillment !== null &&
-        order.fulfillment.status !== 'not_shipped') ||
+      // Sales takes no change or cancellation once something shipped or a
+      // service is billed.
+      !!order.fulfillment?.shipments.length ||
+      order.billedServiceIds.length > 0 ||
       order.revision === undefined ||
       !this.scopeQuery()
     )
@@ -1386,8 +1412,8 @@ export class SalesOrderDetail {
       },
     ];
   }
-  // Billing starts with the first delivery note and is done once every
-  // delivery note is on an invoice.
+  // Billing starts with the first delivery note or service done and is done
+  // once each of them is on an invoice.
   private invoiceTask(): WorkTask[] {
     if (!this.billable()) return [];
     return [

@@ -12,6 +12,7 @@ const site = {
 // Synthetic Sales quotations (sales-v1.yaml, core#541). Sales owns
 // numbering, prices, validity and expiry; this scenario mirrors those rules.
 const root = '/v1/sales/quotations';
+const textsPath = '/v1/sales/quotation-line-texts';
 const productsPath = '/v1/manufacturing/products';
 const grants = {
   read: 'sales.quotation.read',
@@ -46,10 +47,19 @@ const uuid =
 const result = (status, json) => ({ status, json });
 const ok = (json) => result(200, json);
 const fail = (status, error) => result(status, { error });
+const refused = ({ problem, sku }) =>
+  result(422, {
+    type: `https://notbs.org/problems/${problem}`,
+    title: 'Article without a sales price',
+    status: 422,
+    detail: `${sku} has no sales price in EUR. Enter a price on the line.`,
+    sku,
+  });
 
 export function quotationPermission(method, path, body) {
   if (path === productsPath)
     return method === 'GET' ? ['manufacturing.plan.read'] : null;
+  if (path === textsPath) return method === 'GET' ? [grants.read] : null;
   if (path !== root && !path.startsWith(`${root}/`)) return null;
   const [first, action] = path.slice(root.length + 1).split('/');
   if (
@@ -100,24 +110,27 @@ const piecesPattern = /^(?:[1-9][0-9]{0,2}|1000)$/;
  * once, half-even; subtotal is the sum of the nets. */
 export function priceOffer(customer, lines, documentDiscount) {
   const priced = lines.map((line, index) => {
+    const unit = line.unit ?? 'EA';
     const price = scaled(line.price, 6);
     const off = scaled(line.discount ?? '0', 2);
     const net = halfEven(
-      BigInt(line.pieces) * price * (10000n - off),
-      100000000n,
+      scaled(line.pieces, 2) * price * (10000n - off),
+      10000000000n,
     );
     return {
       id: `51000000-0000-4000-8000-${String(line.key ?? index + 1).padStart(12, '0')}`,
       sku: line.product.sku,
       ...(line.articleVersion
         ? { article_version: line.articleVersion }
-        : { product_revision: line.product.revision }),
+        : line.product.revision
+          ? { product_revision: line.product.revision }
+          : {}),
       name: line.product.name,
-      quantity: { value: line.pieces, unit: 'EA' },
+      quantity: { value: line.pieces, unit },
       unit_price: {
         amount: canonical(line.price),
         currency: 'EUR',
-        per: { value: '1', unit: 'EA' },
+        per: { value: '1', unit },
       },
       ...(line.discount ? { discount_percent: line.discount } : {}),
       net,
@@ -126,6 +139,7 @@ export function priceOffer(customer, lines, documentDiscount) {
         ? { price_break_from: { value: line.breakFrom, unit: 'EA' } }
         : {}),
       ...(line.manual ? { manual_price: true } : {}),
+      ...(line.text ? { text: line.text } : {}),
     };
   });
   const subtotal = priced.reduce((sum, line) => sum + line.net, 0n);
@@ -258,7 +272,20 @@ export function createQuotationScenario(
               key: 103,
               price: '139',
               manual: true,
+              text: 'Ersatz für die **vorhandenen Antriebe**, mit Einbausatz.',
             }),
+            {
+              key: 104,
+              product: {
+                sku: 'NM-SERVICE-COMM',
+                name: 'Commissioning on site',
+              },
+              unit: 'LS',
+              pieces: '1',
+              price: '450',
+              manual: true,
+              text: 'Inbetriebnahme vor Ort:\n\n- Aufstellung und Anschluss\n- Probelauf mit deinen Teilen\n- *Einweisung* der Bediener',
+            },
           ],
           '2',
         ),
@@ -313,20 +340,23 @@ export function createQuotationScenario(
     const lines = [];
     for (const [index, line] of input.lines.entries()) {
       const price = line?.unit_price;
+      const unit = line?.quantity?.unit;
       if (
         !keysWithin(
           line,
           ['sku', 'quantity'],
-          ['product_revision', 'unit_price', 'discount_percent'],
+          ['product_revision', 'unit_price', 'discount_percent', 'text'],
         ) ||
         !keysWithin(line.quantity, ['value', 'unit']) ||
-        line.quantity.unit !== 'EA' ||
-        !/^[1-9][0-9]*$/.test(line.quantity.value) ||
+        !['EA', 'H', 'LS'].includes(unit) ||
+        !/^[0-9]+(?:\.[0-9]{1,2})?$/.test(line.quantity.value) ||
+        (line.text !== undefined &&
+          (typeof line.text !== 'string' || !line.text)) ||
         (price !== undefined &&
           (!keysWithin(price, ['amount', 'currency', 'per']) ||
             price.currency !== 'EUR' ||
             !pricePattern.test(price.amount) ||
-            !isDeepStrictEqual(price.per, { value: '1', unit: 'EA' }))) ||
+            !isDeepStrictEqual(price.per, { value: '1', unit }))) ||
         (line.discount_percent !== undefined &&
           !percentPattern.test(line.discount_percent))
       )
@@ -334,26 +364,30 @@ export function createQuotationScenario(
       // Without a product revision Sales prices a Master Data article.
       const article =
         line.product_revision === undefined
-          ? articles.find(
-              (row) =>
-                row.sku === line.sku &&
-                row.commercial?.sales_price?.per?.value === '1',
-            )
+          ? articles.find((row) => row.sku === line.sku)
           : null;
       const item = article
         ? {
             sku: article.sku,
             revision: null,
             name: article.name,
-            price_eur: article.commercial.sales_price.amount,
+            price_eur:
+              article.commercial?.sales_price?.per.unit === unit
+                ? article.commercial.sales_price.amount
+                : undefined,
           }
         : quotationProducts.find(
             (row) =>
               row.sku === line.sku && row.revision === line.product_revision,
           );
-      if (!item || !piecesPattern.test(line.quantity.value)) return undefined;
+      const service = article?.commercial?.kind === 'service';
+      if (!item || service === (unit === 'EA')) return undefined;
+      if (unit !== 'H' && !piecesPattern.test(line.quantity.value))
+        return undefined;
+      if (!price && !item.price_eur)
+        return { problem: 'sales-line-price-missing', sku: line.sku };
       lines.push({
-        ...(article
+        ...(article && !service
           ? {
               articleVersion: {
                 article_id: article.id,
@@ -367,6 +401,9 @@ export function createQuotationScenario(
         price: price?.amount ?? item.price_eur,
         discount: line.discount_percent,
         key: index + 1,
+        unit,
+        manual: !!price,
+        text: line.text,
       });
     }
     if (!customers.includes(input.customer_id)) return undefined;
@@ -389,6 +426,23 @@ export function createQuotationScenario(
     body,
     { empty = false, customers = [] } = {},
   ) => {
+    if (path === textsPath) {
+      const sku = query.get('sku');
+      const used = new Map();
+      for (const row of empty ? [] : [...records.values()].map(view))
+        for (const line of row.offer.lines)
+          if (line.sku === sku && line.text && !used.has(line.text))
+            used.set(line.text, {
+              text: line.text,
+              customer: row.offer.customer.name,
+              used_at: row.updated_at,
+              quotation_id: row.id,
+              ...(row.quotation_number
+                ? { quotation_number: row.quotation_number }
+                : {}),
+            });
+      return ok({ items: [...used.values()].slice(0, 10) });
+    }
     if (path === productsPath) return ok(empty ? [] : quotationProducts);
     const [id, action] = path.slice(root.length + 1).split('/');
     if (method === 'GET' && path === root) {
@@ -408,7 +462,14 @@ export function createQuotationScenario(
             .sort((a, b) => a.id.localeCompare(b.id));
       const page = rows.slice(0, limit);
       return ok({
-        items: page.map(view),
+        // Pages leave the line texts out.
+        items: page.map((row) => ({
+          ...view(row),
+          offer: {
+            ...row.offer,
+            lines: row.offer.lines.map(({ text: _text, ...line }) => line),
+          },
+        })),
         next_after: rows.length > page.length ? page.at(-1).id : null,
       });
     }
@@ -417,6 +478,7 @@ export function createQuotationScenario(
       const offer = offerFrom(body.offer, customers);
       if (offer === null) return fail(400, 'invalid_offer');
       if (!offer) return fail(422, 'invalid_offer');
+      if (offer.problem) return refused(offer);
       const previous = commands.get(body.id);
       if (previous)
         return previous.actor === actor &&
@@ -461,6 +523,7 @@ export function createQuotationScenario(
       const offer = offerFrom(body.offer, customers);
       if (offer === null) return fail(400, 'invalid_offer');
       if (!offer) return fail(422, 'invalid_offer');
+      if (offer.problem) return refused(offer);
       Object.assign(row, {
         offer,
         revision: row.revision + 1,
@@ -545,7 +608,7 @@ function quotationPdf(row) {
     '',
     ...row.offer.lines.map(
       (line) =>
-        `${line.sku}${line.article_version ? ` ${line.article_version.label}` : `/${line.product_revision}`}  ${line.quantity.value} EA x EUR ${line.unit_price.amount}` +
+        `${line.sku}${line.article_version ? ` ${line.article_version.label}` : `/${line.product_revision}`}  ${line.quantity.value} ${line.quantity.unit} x EUR ${line.unit_price.amount}` +
         `${line.discount_percent ? ` -${line.discount_percent} %` : ''} = EUR ${line.net.amount}`,
     ),
     '',

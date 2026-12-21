@@ -171,6 +171,21 @@ const commercialFacts = {
     serial_numbered: true,
     updated_at: '2026-12-01T09:00:00Z',
   },
+  // A service sold by the hour or, at an own price, as a flat rate.
+  'NM-SERVICE-COMM': {
+    kind: 'service',
+    sales_price: {
+      amount: '95',
+      currency: 'EUR',
+      per: { value: '1', unit: 'H' },
+    },
+    updated_at: '2026-12-01T09:00:00Z',
+  },
+};
+/** Templates for the text of quotation lines, by SKU. */
+export const salesTexts = {
+  'NM-PACKER':
+    '**Verpackungsstation mit Schaltschrank.** Enthalten sind:\n\n- Aufstellung und Verdrahtung\n- Einweisung vor Ort',
 };
 export const articles = [
   ['NM-ENDPLATE', 'Motor mounting end plate'],
@@ -191,6 +206,7 @@ export const articles = [
   ['NM-TERMINAL', 'Terminal block'],
   ['NM-VALVE', 'Solenoid valve 24 V'],
   ['NM-WASHER', 'Lock washer M8'],
+  ['NM-SERVICE-COMM', 'Commissioning on site'],
 ].map(([sku, name], index) => ({
   id: id(index + 1),
   sku,

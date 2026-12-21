@@ -90,8 +90,9 @@ export const salesInvoiceEn = {
   taskPayment: 'Payment',
   invoiceCreate: 'Create invoice',
   invoiceCreateHelp:
-    'The invoice bills every delivery note not billed yet, at the order’s prices and each article’s VAT rate. When everything is billed, it is the final invoice.',
-  invoiceChooseNotes: 'Bill only some delivery notes',
+    'The invoice bills every delivery note and every service done that is not billed yet, at the order’s prices and each article’s VAT rate. When everything is billed, it is the final invoice.',
+  invoiceChooseNotes: 'Bill only some of them',
+  invoicePerformedOn: 'done on {date}',
   invoiceShippedOn: 'shipped {date}',
   invoiceVatRates: 'VAT per line',
   invoicePaymentDaysInput: 'Payment terms in days',
@@ -201,8 +202,9 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   taskPayment: 'Zahlungseingang',
   invoiceCreate: 'Rechnung erstellen',
   invoiceCreateHelp:
-    'Die Rechnung berechnet alle noch nicht berechneten Lieferscheine zu den Preisen des Auftrags und dem USt.-Satz des Artikels. Ist danach alles berechnet, ist sie die Schlussrechnung.',
-  invoiceChooseNotes: 'Nur einzelne Lieferscheine berechnen',
+    'Die Rechnung berechnet alle noch nicht berechneten Lieferscheine und erledigten Dienstleistungen zu den Preisen des Auftrags und dem USt.-Satz des Artikels. Ist danach alles berechnet, ist sie die Schlussrechnung.',
+  invoiceChooseNotes: 'Nur einzelne davon berechnen',
+  invoicePerformedOn: 'erledigt am {date}',
   invoiceShippedOn: 'versendet am {date}',
   invoiceVatRates: 'USt. je Position',
   invoicePaymentDaysInput: 'Zahlungsziel in Tagen',

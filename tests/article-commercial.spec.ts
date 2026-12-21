@@ -80,6 +80,24 @@ async function serve(page: Page, grants: string[], commercial?: object) {
     };
     return route.fulfill({ json: article });
   });
+  let salesText = '';
+  await page.route(`**/v1/articles/${articleId}/sales-text`, (route) => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      if (body.expected_revision !== article.revision)
+        return route.fulfill({ status: 409, json: {} });
+      article = { ...article, revision: article.revision + 1 };
+      salesText = body.text ?? '';
+    }
+    return route.fulfill({
+      json: {
+        article_id: articleId,
+        revision: article.revision,
+        ...(salesText ? { text: salesText } : {}),
+      },
+    });
+  });
   await page.route('**/v1/partners/*', (route) => {
     const id = new URL(route.request().url()).pathname.split('/').at(-1);
     const match = [supplier, other].find((partner) => partner.id === id);
@@ -315,4 +333,34 @@ test('Prices by quantity show from 1 EA on, are edited as rows and refused break
       'Prices by quantity use the currency and unit of their price.',
     ),
   ).toBeVisible();
+});
+
+test('The sales text is written, replaced and removed at the reviewed revision', async ({
+  page,
+}) => {
+  const writes = await serve(page, [...base, write]);
+  const section = page.locator('#article-sales-text');
+  await expect(section).toContainText('No sales text yet.');
+  await section.getByRole('button', { name: 'Add text' }).click();
+  const text = section.getByLabel('Sales text', { exact: true });
+  await text.fill('Bracket for the **24 V drive**  ');
+  await section.getByRole('button', { name: 'Save' }).click();
+  await expect(section).toContainText('Bracket for the 24 V drive');
+  await expect(section).toContainText('Sales text saved.');
+  // The price form works on at the new revision.
+  await page.getByRole('button', { name: 'Edit prices and supplier' }).click();
+  await page
+    .locator('#article-commercial')
+    .getByRole('button', { name: 'Save' })
+    .click();
+  await expect.poll(() => writes.length).toBe(2);
+  await section.getByRole('button', { name: 'Edit sales text' }).click();
+  await text.fill('');
+  await section.getByRole('button', { name: 'Save' }).click();
+  await expect(section).toContainText('No sales text yet.');
+  expect(writes).toEqual([
+    { expected_revision: 4, text: 'Bracket for the **24 V drive**' },
+    expect.objectContaining({ expected_revision: 5, kind: 'goods' }),
+    { expected_revision: 6, text: null },
+  ]);
 });

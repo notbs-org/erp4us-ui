@@ -1,15 +1,16 @@
 import { decodeTags } from './tag-values';
 import { priceBreakFrom } from './price-breaks';
-import { ownerRead, ownerRequest, ownerWrite } from './owner-client';
+import { ownerRead, ownerWrite } from './owner-client';
 import type { Refusal } from './refusal';
-import { readBoundedJson } from './bounded-json';
 import { readOwnerPdf } from './owner-pdf';
 import { actorName } from './actor-name';
 import { decodeCommercial } from './article-commercial-api';
+import { documentText } from './document-text-api';
 import {
   isDirectoryId,
+  isLineQuantity,
+  isLineUnit,
   isPriceBasis,
-  isServiceHours,
   offeredVersion,
   type LineUnit,
 } from './sales-api';
@@ -50,7 +51,7 @@ export type QuotationLine = {
   product_revision: string | null;
   offeredVersion: string | null;
   name: string;
-  // Hours (H) for a Master Data service (core#684), else whole EA.
+  // Hours (H) or flat rates (LS) for a Master Data service, else whole EA.
   unit: LineUnit;
   pieces: string;
   // EUR per `price_per` EA as Sales reports it; may carry more than two
@@ -65,6 +66,8 @@ export type QuotationLine = {
   price_break_from: string | null;
   /** The price was entered for this line instead of taken from the catalog. */
   manual_price: boolean;
+  /** What the line covers, on reads of one quotation; pages leave it out. */
+  text: string | null;
 };
 
 export type QuotationOffer = {
@@ -122,6 +125,7 @@ export type QuotationLineInput = {
     per: { value: string; unit: LineUnit };
   };
   discount_percent?: string;
+  text?: string;
 };
 
 export type QuotationOfferInput = {
@@ -188,8 +192,6 @@ function canonicalDecimal(value: string, decimals: number, digits: number) {
 }
 export const isQuotationRevision = (value: string) =>
   /^[A-Za-z0-9._-]{1,32}(?![\s\S])/.test(value);
-export const isQuotationPieces = (value: string) =>
-  /^(?:[1-9][0-9]{0,2}|1000)$/.test(value);
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -249,11 +251,11 @@ function decodeLine(line: unknown): QuotationLine | null {
         !isQuotationRevision(line.product_revision))) ||
     !text(line.name) ||
     !object(line.quantity) ||
-    (line.quantity.unit !== 'EA' && line.quantity.unit !== 'H') ||
+    !isLineUnit(line.quantity.unit) ||
     typeof line.quantity.value !== 'string' ||
     !(line.quantity.unit === 'EA'
       ? /^[1-9]\d{0,9}$/.test(line.quantity.value)
-      : isServiceHours(line.quantity.value)) ||
+      : isLineQuantity(line.quantity.value, line.quantity.unit)) ||
     !object(line.unit_price) ||
     line.unit_price.currency !== 'EUR' ||
     !unitAmount(line.unit_price.amount) ||
@@ -265,7 +267,8 @@ function decodeLine(line: unknown): QuotationLine | null {
     return null;
   const net = eur(line.net);
   const version = offeredVersion(line, line.quantity.unit);
-  if (net === null || version === false) return null;
+  const lineText = documentText(line.text);
+  if (net === null || version === false || lineText === 'invalid') return null;
   return {
     id: line.id.toLowerCase(),
     sku: line.sku,
@@ -281,6 +284,7 @@ function decodeLine(line: unknown): QuotationLine | null {
     net,
     price_break_from: priceBreakFrom(line.price_break_from, line.quantity.unit),
     manual_price: line.manual_price === true,
+    text: lineText,
   };
 }
 
@@ -364,6 +368,7 @@ function decodeOffer(value: unknown): QuotationOffer | null {
         net: total,
         price_break_from: null,
         manual_price: false,
+        text: null,
       },
     ],
     currency,
@@ -469,7 +474,8 @@ const call = (headers: Record<string, string>, signal: AbortSignal) => ({
   headers,
   signal,
   timeout: 8000,
-  limit: 64 * 1024,
+  // Up to 50 lines, each with a text.
+  limit: 256 * 1024,
 });
 const unknownAsUnavailable = <K extends string>(kind: K) =>
   (kind === 'unknown' ? 'unavailable' : kind) as
@@ -689,64 +695,96 @@ export function quotationExpiringSoon(quotation: Quotation, now = Date.now()) {
 }
 
 /** A Master Data article Sales can quote as it is, without a product
- * revision: Sales prices it from its EUR sales price per N EA (core#671,
- * core#673). */
+ * revision: Sales prices it from its EUR sales price (core#671, core#673).
+ * Without one, the line needs its own price. */
 export type SellableArticle = {
+  id: string;
   sku: string;
   name: string;
-  price: string;
-  per: string;
-  // H for a service sold in hours.
-  unit: LineUnit;
+  /** A service is sold in hours or flat rates, goods in pieces. */
+  service: boolean;
+  price: { amount: string; per: string; unit: LineUnit } | null;
 };
 export type SellableArticleLookup =
   | { kind: 'found'; article: SellableArticle }
-  | { kind: 'invalid' | 'missing' | 'unpriced' | 'denied' | 'unavailable' };
+  | { kind: 'missing' | 'denied' | 'unavailable' };
 
 export async function findSellableArticle(
   sku: string,
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<SellableArticleLookup> {
-  if (!isQuotationSku(sku)) return { kind: 'invalid' };
-  try {
-    const response = await ownerRequest(
-      `/v1/articles:find-by-sku?${new URLSearchParams({ sku })}`,
-      { headers, signal, timeout: 8000, credentials: 'omit' },
-    );
-    if (response.status !== 200) {
-      await response.body?.cancel();
-      if (response.status === 404) return { kind: 'missing' };
-      if (response.status === 400) return { kind: 'invalid' };
-      if (response.status === 401 || response.status === 403)
-        return { kind: 'denied' };
-      return { kind: 'unavailable' };
-    }
-    const body = await readBoundedJson(response, 64 * 1024);
-    // Only the exact, case-sensitive SKU identifies the Article.
-    if (!object(body) || body.sku !== sku || !text(body.name))
-      return { kind: 'unavailable' };
-    const commercial = decodeCommercial(body);
-    if (commercial === 'invalid') return { kind: 'unavailable' };
-    const price = commercial?.salesPrice;
-    if (
-      !price ||
-      price.currency !== 'EUR' ||
-      (price.per.unit !== 'EA' && price.per.unit !== 'H') ||
-      !isPriceBasis(price.per.value)
-    )
-      return { kind: 'unpriced' };
-    return {
-      kind: 'found',
-      article: {
+  if (!isQuotationSku(sku)) return { kind: 'missing' };
+  const read = await ownerRead(
+    `/v1/articles:find-by-sku?${new URLSearchParams({ sku })}`,
+    { headers, signal, timeout: 8000, credentials: 'omit', limit: 64 * 1024 },
+    (body): SellableArticle | null => {
+      // Only the exact, case-sensitive SKU identifies the Article.
+      if (
+        !object(body) ||
+        body.sku !== sku ||
+        !text(body.name) ||
+        !isDirectoryId(body.id)
+      )
+        return null;
+      const commercial = decodeCommercial(body);
+      if (commercial === 'invalid') return null;
+      const service = commercial?.kind === 'service';
+      const price = commercial?.salesPrice;
+      const unit = price?.per.unit;
+      return {
+        id: body.id.toLowerCase(),
         sku,
         name: body.name,
-        price: price.amount,
-        per: price.per.value,
-        unit: price.per.unit,
-      },
-    };
-  } catch {
-    return { kind: 'unavailable' };
-  }
+        service,
+        price:
+          price &&
+          price.currency === 'EUR' &&
+          isLineUnit(unit) &&
+          service === (unit !== 'EA') &&
+          isPriceBasis(price.per.value)
+            ? { amount: price.amount, per: price.per.value, unit }
+            : null,
+      };
+    },
+  );
+  return read.kind === 'ok'
+    ? { kind: 'found', article: read.value }
+    : { kind: read.kind };
+}
+
+export type ArticleSuggestions =
+  | { kind: 'found'; articles: { sku: string; name: string }[] }
+  | { kind: 'denied' | 'unavailable' };
+
+/** Articles whose number or name matches the text, an exact number first. */
+export async function suggestArticles(
+  query: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<ArticleSuggestions> {
+  const found = await ownerWrite(
+    '/v1/articles:search',
+    { query, limit: 10, exact_sku_first: true },
+    { headers, signal, timeout: 8000, credentials: 'omit' },
+    (body) => {
+      if (!object(body) || !Array.isArray(body.matches)) return null;
+      const articles: { sku: string; name: string }[] = [];
+      for (const row of body.matches) {
+        if (
+          !object(row) ||
+          typeof row.sku !== 'string' ||
+          !isQuotationSku(row.sku) ||
+          !text(row.name)
+        )
+          return null;
+        articles.push({ sku: row.sku, name: row.name });
+      }
+      return articles;
+    },
+  );
+  if (found.kind === 'ok') return { kind: 'found', articles: found.value };
+  // Nothing in the text can be searched for, such as "--".
+  if (found.kind === 'invalid') return { kind: 'found', articles: [] };
+  return { kind: found.kind === 'denied' ? 'denied' : 'unavailable' };
 }

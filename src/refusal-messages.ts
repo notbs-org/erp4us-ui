@@ -3,10 +3,15 @@
 export const refusalEn = {
   refusalSalesQuotationIdInUse:
     'This quotation ID is already taken. Create the quotation again.',
+  refusalSalesLinePriceMissing:
+    '{sku} has no catalog price. Enter a price for it.',
+  refusalSalesLineUnit:
+    '{sku} is sold in another unit: goods in pieces, services in hours or as a flat rate.',
+  refusalSalesLineArticleUnknown: '{sku} is unknown or discontinued.',
   refusalSalesCustomerCurrency:
     '{customer} bills in {currency}. Quotations are currently only possible for EUR customers.',
   refusalSalesQuotationLines:
-    'The customer, an article, a quantity or the requested date cannot be quoted. The customer must be active, every article sellable with a sales price in EUR, every quantity between 1 and 1000 and the requested date today or later.',
+    'The customer, a quantity or the requested date cannot be quoted. The customer must be active, every quantity at most 1000 and the requested date today or later.',
   refusalSalesQuotationNotEditable:
     'Only a draft quotation at its current revision can be changed. Reload it; an issued quotation stays as it is.',
   refusalSalesQuotationNotIssuable:
@@ -63,10 +68,15 @@ export const refusalEn = {
 export const refusalDe: typeof refusalEn = {
   refusalSalesQuotationIdInUse:
     'Diese Angebots-ID ist schon vergeben. Lege das Angebot neu an.',
+  refusalSalesLinePriceMissing:
+    '{sku} hat keinen Katalogpreis. Gib dafür einen Preis ein.',
+  refusalSalesLineUnit:
+    '{sku} wird in einer anderen Einheit verkauft: Waren in Stück, Dienstleistungen in Stunden oder pauschal.',
+  refusalSalesLineArticleUnknown: '{sku} ist unbekannt oder abgekündigt.',
   refusalSalesCustomerCurrency:
     '{customer} rechnet in {currency} ab. Angebote sind derzeit nur für EUR-Kunden möglich.',
   refusalSalesQuotationLines:
-    'Kunde, Artikel, Menge oder Wunschtermin lassen sich nicht anbieten. Der Kunde muss aktiv sein, jeder Artikel verkaufbar mit Verkaufspreis in EUR, jede Menge zwischen 1 und 1000 und der Wunschtermin heute oder später.',
+    'Kunde, Menge oder Wunschtermin lassen sich nicht anbieten. Der Kunde muss aktiv sein, jede Menge höchstens 1000 und der Wunschtermin heute oder später.',
   refusalSalesQuotationNotEditable:
     'Nur ein Angebotsentwurf in seiner aktuellen Fassung lässt sich ändern. Lade ihn neu; ein ausgegebenes Angebot bleibt, wie es ist.',
   refusalSalesQuotationNotIssuable:

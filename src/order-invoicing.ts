@@ -46,6 +46,7 @@ export type InvoicingOrder = {
   lines: readonly { id?: string; sku: string; name: string | null }[];
   fulfillment: Fulfillment | null;
   billedShipmentIds?: readonly string[];
+  billedServiceIds?: readonly string[];
 };
 
 const failures = {
@@ -62,10 +63,11 @@ export function canIssueInvoices(permissions: readonly string[]) {
   return invoiceIssueGrants.every((grant) => permissions.includes(grant));
 }
 
-// Issue an invoice for a shipped order (core#768). Sales bills every
-// delivery note not billed yet (core#855), or the notes the person chose for
-// a partial invoice, prices the delivered quantities, takes each article's
-// VAT rate unless one is chosen and decides whether the invoice is final.
+// Issue an invoice for an order (core#768). Sales bills every delivery note
+// and every service done that is not billed yet (core#855), or those the
+// person chose for a partial invoice, prices the quantities, takes each
+// article's VAT rate unless one is chosen and decides whether the invoice is
+// final.
 @Component({
   selector: 'nabs-order-invoicing',
   imports: [
@@ -134,9 +136,9 @@ export function canIssueInvoices(permissions: readonly string[]) {
               >{{ t()('invoicePaymentDaysHint') }}</small
             >
           </div>
-          @if (shipments().length > 1) {
-            <!-- Sales bills every note not billed yet (core#855); choosing
-                 notes is only for a partial invoice. -->
+          @if (shipments().length + services().length > 1) {
+            <!-- Sales bills everything not billed yet (core#855); choosing
+                 is only for a partial invoice. -->
             <div hlmCollapsible class="grid gap-2">
               <button
                 hlmCollapsibleTrigger
@@ -164,6 +166,24 @@ export function canIssueInvoices(permissions: readonly string[]) {
                           t()('invoiceShippedOn').replace(
                             '{date}',
                             format().instant(shipment.shippedAt)
+                          )
+                        }}</span
+                      >
+                    </label>
+                  }
+                  @for (service of services(); track service.id) {
+                    <label hlmLabel class="font-normal">
+                      <hlm-checkbox
+                        [checked]="chosen().includes(service.id)"
+                        [disabled]="busy()"
+                        (checkedChange)="choose(service.id, $event)"
+                      />
+                      <span
+                        ><strong>{{ service.name }}</strong> ·
+                        {{
+                          t()('invoicePerformedOn').replace(
+                            '{date}',
+                            format().instant(service.at)
                           )
                         }}</span
                       >
@@ -268,14 +288,37 @@ export class OrderInvoicing {
       (shipment) => !billed.has(shipment.id.toLowerCase()),
     );
   });
+  // Services done and not on an invoice yet, by their order line.
+  protected readonly services = computed(() => {
+    const order = this.order();
+    const billed = new Set(order.billedServiceIds);
+    return (order.fulfillment?.services ?? []).flatMap((service) => {
+      const line = order.lines.find((item) => item.id === service.lineId);
+      return service.done && !billed.has(service.lineId.toLowerCase())
+        ? [
+            {
+              id: service.lineId,
+              name: line?.name ?? line?.sku ?? '',
+              at: service.done.at,
+            },
+          ]
+        : [];
+    });
+  });
+  // The chosen delivery notes and services, by shipment or line ID.
   protected readonly chosen = signal<string[]>([]);
-  // One VAT rate per order line delivered with a chosen note.
+  // One VAT rate per order line delivered with a chosen note or done.
   protected readonly billedLines = computed(() => {
     const chosen = this.chosen();
     const ids = new Set(
       this.shipments()
         .filter((shipment) => chosen.includes(shipment.id))
-        .flatMap((shipment) => shipment.lines.map((line) => line.lineId)),
+        .flatMap((shipment) => shipment.lines.map((line) => line.lineId))
+        .concat(
+          this.services()
+            .map((service) => service.id)
+            .filter((id) => chosen.includes(id)),
+        ),
     );
     return this.order().lines.flatMap((line) =>
       line.id && ids.has(line.id)
@@ -306,7 +349,7 @@ export class OrderInvoicing {
         this.lifetime = new AbortController();
         this.busy.set(false);
         this.message.set(null);
-        // Without a choice Sales bills every note not billed yet.
+        // Without a choice Sales bills everything not billed yet.
         this.chosen.set([]);
       });
     });
@@ -353,6 +396,9 @@ export class OrderInvoicing {
     const input = {
       revision: order.revision,
       shipmentIds,
+      serviceLineIds: this.services()
+        .map((service) => service.id)
+        .filter((id) => this.chosen().includes(id)),
       vatRates: this.billedLines().map((line) => ({
         lineId: line.id,
         percent: this.vat(line.id).value,

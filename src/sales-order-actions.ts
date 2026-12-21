@@ -40,14 +40,13 @@ import {
 } from './sales-order-command-api';
 import {
   readPlanningProducts,
-  isServiceHours,
+  isLineQuantity,
   maxSalesOrderLines,
   type LineUnit,
 } from './sales-api';
 import {
   canonicalPercent,
   canonicalUnitPrice,
-  isQuotationPieces,
   isQuotationRevision,
   isQuotationSku,
   type QuotationLineInput,
@@ -65,9 +64,15 @@ export type ActionOrder = {
     offeredVersion: string | null;
     name: string | null;
     pieces: string;
-    // Hours of a service line, else whole EA.
+    // Hours or flat rates of a service line, else whole EA.
     unit: LineUnit;
   }[];
+};
+
+const quantityLabels: Record<LineUnit, Message> = {
+  EA: 'planningPieces',
+  H: 'serviceHours',
+  LS: 'quotationSellFlat',
 };
 
 const failures = {
@@ -145,7 +150,7 @@ const maxReason = 500;
                   maxlength="7"
                   [formControl]="quantities.controls[line.id]"
                   [attr.aria-label]="
-                    t()(line.unit === 'H' ? 'serviceHours' : 'planningPieces') +
+                    t()(quantityLabels[line.unit]) +
                     ' · ' +
                     (line.name ?? line.sku) +
                     version
@@ -351,6 +356,7 @@ const maxReason = 500;
   `,
 })
 export class SalesOrderActions {
+  protected readonly quantityLabels = quantityLabels;
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   readonly order = input.required<ActionOrder>();
@@ -478,7 +484,7 @@ export class SalesOrderActions {
       if (
         !isQuotationSku(sku) ||
         !isQuotationRevision(revision) ||
-        !isQuotationPieces(pieces) ||
+        !isLineQuantity(pieces, 'EA') ||
         (priceText && price === null) ||
         (discountText && discount === null)
       )
@@ -546,9 +552,9 @@ export class SalesOrderActions {
         (count === 0 ||
           count > maxSalesOrderLines ||
           !kept.every((line) =>
-            line.unit === 'H'
-              ? isServiceHours(line.pieces)
-              : piecesPattern.test(line.pieces),
+            line.unit === 'EA'
+              ? piecesPattern.test(line.pieces)
+              : isLineQuantity(line.pieces, line.unit),
           ))) ||
       (date !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(date))
     ) {

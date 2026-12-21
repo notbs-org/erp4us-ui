@@ -69,6 +69,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { DocumentTitle } from './document-title';
+import { FormattedText } from './formatted-text';
 import { WorkspaceRecords } from './workspace-records';
 
 type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
@@ -86,6 +87,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     BusinessDocuments,
     DeliveryDateProposal,
     Feedback,
+    FormattedText,
     HlmButtonImports,
     HlmInputImports,
     HlmLabelImports,
@@ -389,6 +391,12 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   <span class="block font-mono text-xs text-muted-foreground">{{
                     salesArticle(line)
                   }}</span>
+                  @if (line.text; as text) {
+                    <nabs-formatted-text
+                      class="mt-1 text-muted-foreground"
+                      [text]="text"
+                    />
+                  }
                 </div>
               </div>
             </ng-template>
@@ -887,7 +895,7 @@ export class SalesQuotationDetail {
           sort: (line) => Number(line.pieces),
           // Hours of services and pieces of goods share the column.
           label: t(
-            saved?.offer.lines.some((line) => line.unit === 'H')
+            saved?.offer.lines.some((line) => line.unit !== 'EA')
               ? 'salesQuantity'
               : 'planningPieces',
           ),

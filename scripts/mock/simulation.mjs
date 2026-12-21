@@ -89,6 +89,7 @@ import {
   supplier,
   tenant,
   warehouse,
+  salesTexts,
 } from './novamotion.mjs';
 import {
   articleImages,
@@ -243,6 +244,7 @@ const uuid = '[a-f0-9-]{36}';
 const articlePath = new RegExp(
   `^/v1/articles/(${uuid})(/rename|/set-commercial)?$`,
 );
+const salesTextPath = new RegExp(`^/v1/articles/(${uuid})/sales-text$`);
 const articleUnitsPath = new RegExp(
   `^/v1/articles/(${uuid})/(unit-roles|purchase-pack-rule)$`,
 );
@@ -594,6 +596,7 @@ function initialScenario(mode) {
     tasks,
     tags: createTags(),
     orderBoard,
+    salesTexts: new Map(Object.entries(salesTexts)),
     quotations: createQuotationScenario(
       session.actor_id,
       customer,
@@ -1703,6 +1706,34 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         },
       );
     }
+    const salesText = salesTextPath.exec(path);
+    if (salesText && (get || method === 'PUT'))
+      return scoped(
+        [get ? articleRead : 'master-data.article-commercial.write'],
+        async () => {
+          const found = records.find(({ id }) => id === salesText[1]);
+          if (!found) return missing();
+          if (!get) {
+            const body = await json(request);
+            if (body?.expected_revision !== found.revision)
+              return reject(409, 'stale_revision');
+            found.revision += 1;
+            activeScenario.salesTexts.set(found.sku, body.text);
+          }
+          const text = activeScenario.salesTexts.get(found.sku);
+          return reply({
+            article_id: found.id,
+            revision: found.revision,
+            ...(text
+              ? {
+                  text,
+                  updated_at: '2026-12-01T09:00:00Z',
+                  updated_by: session.actor_id,
+                }
+              : {}),
+          });
+        },
+      );
     const article = articlePath.exec(path);
     if (get && article && !article[2])
       return scoped([articleRead], () => {

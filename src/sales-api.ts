@@ -2,9 +2,15 @@ import { decodeTags, normalizeTag, sameTag } from './tag-values';
 import { priceBreakFrom } from './price-breaks';
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
-import { decodeFulfillment, isServiceHours } from './order-shipping-api';
+import {
+  decodeFulfillment,
+  isLineQuantity,
+  isLineUnit,
+  type LineUnit,
+} from './order-shipping-api';
+import { documentText } from './document-text-api';
 
-export { isServiceHours };
+export { isLineQuantity, isLineUnit, type LineUnit };
 import { readOwnerPdf } from './owner-pdf';
 import { receiptId } from './purchase-receipt-api';
 import { actorName } from './actor-name';
@@ -155,9 +161,6 @@ export function salesMoney(value: unknown): string | null {
     : null;
 }
 
-/** A Sales line unit: whole pieces of goods, or hours of a service. */
-export type LineUnit = 'EA' | 'H';
-
 // Only Sales knows the release that was priced. Never substitute the current
 // Master Data release, a Manufacturing revision or the version shipped.
 export function offeredVersion(
@@ -208,8 +211,8 @@ const exactPrice = (value: unknown): value is string =>
  * `net` values (core#648). Whole EA from 1 through 1000. The price is per
  * `price_per` EA: 1 unless Master Data or the actor priced the article per a
  * larger basis, e.g. EUR 23.78 per 100 EA (core#673). A Master Data
- * service is sold in hours (H) with up to two decimals, priced per hour
- * (core#684). */
+ * service is sold in hours (H) with up to two decimals or as whole flat
+ * rates (LS), priced per that unit (core#684). */
 export function salesLineValues(
   line: Record<string, unknown>,
   // Order lines converted from a quotation hold up to ten digits (core#657).
@@ -240,9 +243,9 @@ export function salesLineValues(
   const net = salesMoney(line['net']);
   const unit = isObject(quantity) ? quantity['unit'] : null;
   const value = isObject(quantity) ? quantity['value'] : null;
-  return (unit === 'EA' || unit === 'H') &&
+  return isLineUnit(unit) &&
     typeof value === 'string' &&
-    (unit === 'EA' ? pieces.test(value) : isServiceHours(value)) &&
+    (unit === 'EA' ? pieces.test(value) : isLineQuantity(value, unit)) &&
     isObject(price) &&
     price['currency'] === 'EUR' &&
     exactPrice(price['amount']) &&
@@ -290,7 +293,8 @@ function decodeLine(line: unknown, many: boolean) {
   const values = salesLineValues(line, many);
   if (!values) return null;
   const version = offeredVersion(line, values.unit);
-  if (version === false) return null;
+  const text = documentText(line['text']);
+  if (version === false || text === 'invalid') return null;
   return {
     id: isDirectoryId(line.id) ? line.id : undefined,
     name: typeof line.name === 'string' ? line.name : null,
@@ -311,6 +315,8 @@ function decodeLine(line: unknown, many: boolean) {
     // Which quantity break priced the line, or a price entered for it.
     price_break_from: priceBreakFrom(line['price_break_from'], values.unit),
     manual_price: line['manual_price'] === true,
+    // What the line covers, on reads of one order; pages leave it out.
+    text,
   };
 }
 export type SalesLine = NonNullable<ReturnType<typeof decodeLine>>;
@@ -348,6 +354,7 @@ function decodeOrder(value: unknown, listed?: string | null) {
   const delivery = value['delivery_date'];
   // Delivery notes already on an invoice (core#858); absent when none.
   const billed = value['billed_shipment_ids'];
+  const billedServices = value['billed_service_ids'];
   // Shipped and open quantities (Sales 4.1); a malformed one fails the read.
   const lineIds = decoded.flatMap((line) => (line.id ? [line.id] : []));
   const fulfillment =
@@ -373,6 +380,9 @@ function decodeOrder(value: unknown, listed?: string | null) {
     (delivery !== undefined && !isDate(delivery)) ||
     (billed !== undefined &&
       (!Array.isArray(billed) || !billed.every(isDirectoryId))) ||
+    (billedServices !== undefined &&
+      (!Array.isArray(billedServices) ||
+        !billedServices.every(isDirectoryId))) ||
     (status === 'cancelled') !== (cancellation !== undefined) ||
     (cancellation !== undefined &&
       (!isObject(cancellation) ||
@@ -402,6 +412,9 @@ function decodeOrder(value: unknown, listed?: string | null) {
     fulfillment,
     billedShipmentIds: Array.isArray(billed)
       ? (billed as string[]).map((note) => note.toLowerCase())
+      : [],
+    billedServiceIds: Array.isArray(billedServices)
+      ? (billedServices as string[]).map((line) => line.toLowerCase())
       : [],
     cancellation: isObject(cancellation)
       ? {
@@ -487,7 +500,7 @@ function decodeReductions(value: unknown): OrderReduction[] {
       const unit = isObject(from) ? from['unit'] : null;
       return isObject(from) &&
         isObject(to) &&
-        (unit === 'EA' || unit === 'H') &&
+        isLineUnit(unit) &&
         to['unit'] === unit &&
         typeof from['value'] === 'string' &&
         typeof to['value'] === 'string'
@@ -498,7 +511,7 @@ function decodeReductions(value: unknown): OrderReduction[] {
               name: reductionText(line['name']),
               from: from['value'],
               to: to['value'],
-              unit: unit as LineUnit,
+              unit,
             },
           ]
         : [];

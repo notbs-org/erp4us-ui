@@ -221,7 +221,10 @@ export function eurPerEach(
   };
 }
 
-export function isEurPerEach(price: CommercialPrice, unit: 'EA' | 'H' = 'EA') {
+export function isEurPerEach(
+  price: CommercialPrice,
+  unit: 'EA' | 'H' | 'LS' = 'EA',
+) {
   return (
     price.currency === 'EUR' &&
     price.per.value === '1' &&

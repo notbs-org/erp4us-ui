@@ -13,6 +13,17 @@ export const orderShippingGrants = {
   ship: 'inventory.shipment.write',
 } as const;
 
+/** A Sales line unit: whole pieces of goods; hours or whole flat rates of a
+ * service. */
+export type LineUnit = 'EA' | 'H' | 'LS';
+export const isLineUnit = (value: unknown): value is LineUnit =>
+  value === 'EA' || value === 'H' || value === 'LS';
+
+/** What Sales accepts on one line: 1 to 1000 whole pieces or flat rates, or
+ * hours with at most two decimals. */
+export const isLineQuantity = (value: string, unit: LineUnit) =>
+  unit === 'H' ? isServiceHours(value) : /^(?:[1-9]\d{0,2}|1000)$/.test(value);
+
 /** Hours of a service line: above 0 through 1000, at most two decimals. */
 export const isServiceHours = (value: string) =>
   /^(?:1000|[1-9]\d{0,2}(?:\.\d{1,2})?|0\.(?:[1-9]\d?|0[1-9]))$/.test(value);
@@ -221,26 +232,28 @@ export type FulfillmentStatus = (typeof fulfillmentStates)[number];
 /** A service line of the order: never shipped, marked done in Sales. */
 export interface ServiceLine {
   lineId: string;
-  hours: string;
+  quantity: string;
+  unit: LineUnit;
   done: { at: string; by: string | null } | null;
 }
 
 function decodeService(value: unknown): ServiceLine | null {
   if (!object(value) || !isAnyId(value['line_id'])) return null;
   const { ordered, status } = value;
-  const hours =
-    object(ordered) &&
-    ordered['unit'] === 'H' &&
-    typeof ordered['value'] === 'string' &&
-    isServiceHours(ordered['value'])
-      ? ordered['value']
-      : null;
-  if (!hours || (status !== 'open' && status !== 'done')) return null;
-  if (status === 'open') return { lineId: value['line_id'], hours, done: null };
+  const unit = object(ordered) ? ordered['unit'] : null;
+  const quantity = object(ordered) ? ordered['value'] : null;
+  if (
+    (unit !== 'H' && unit !== 'LS') ||
+    typeof quantity !== 'string' ||
+    !isLineQuantity(quantity, unit) ||
+    (status !== 'open' && status !== 'done')
+  )
+    return null;
+  const line = { lineId: value['line_id'], quantity, unit } as const;
+  if (status === 'open') return { ...line, done: null };
   if (!isInstant(value['done_at'])) return null;
   return {
-    lineId: value['line_id'],
-    hours,
+    ...line,
     done: {
       at: value['done_at'],
       by: isAnyId(value['done_by']) ? value['done_by'] : null,

@@ -3,6 +3,7 @@ import {
   decodeSalesOrder,
   decodeSalesRow,
   requestSales,
+  type LineUnit,
   type SalesOrder,
 } from './sales-api';
 import type { QuotationLineInput } from './sales-quotation-api';
@@ -14,7 +15,7 @@ export const salesOrderCancelGrant = 'sales.order.cancel';
 // A kept line by ID with its new quantity, or a new line priced like a
 // quotation line (catalog price unless overridden).
 export type OrderLineChange =
-  { id: string; pieces: string; unit?: 'EA' | 'H' } | QuotationLineInput;
+  { id: string; pieces: string; unit?: LineUnit } | QuotationLineInput;
 export type OrderChange = {
   deliveryDate?: string;
   // The complete line set to keep; lines left out are removed by Sales.
@@ -131,7 +132,7 @@ export function cancelOrderRemainder(
   order: { id: string; revision: number },
   commandId: string,
   reason: string,
-  lines: { id: string; quantity: string; unit: 'EA' | 'H' }[] | null,
+  lines: { id: string; quantity: string; unit: LineUnit }[] | null,
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {

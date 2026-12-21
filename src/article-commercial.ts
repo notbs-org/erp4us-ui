@@ -247,12 +247,31 @@ const kindLabels: Record<ArticleKind, Message> = {
               }
             </hlm-native-select>
           </div>
+          @if (service()) {
+            <div class="field">
+              <label hlmLabel for="article-commercial-unit">{{
+                t()('quotationSellAs')
+              }}</label>
+              <hlm-native-select
+                selectId="article-commercial-unit"
+                class="min-w-0 max-w-full"
+                formControlName="serviceUnit"
+              >
+                <option hlmNativeSelectOption value="H">
+                  {{ t()('quotationSellHours') }}
+                </option>
+                <option hlmNativeSelectOption value="LS">
+                  {{ t()('quotationSellFlat') }}
+                </option>
+              </hlm-native-select>
+            </div>
+          }
           @for (field of priceFields; track field.control) {
             <div class="field">
               <label hlmLabel [for]="'article-commercial-' + field.control"
                 >{{ t()(field.label) }}
                 @if (service()) {
-                  ({{ t()('articlePerHour') }})
+                  ({{ t()(flat() ? 'articleFlatRate' : 'articlePerHour') }})
                 }
               </label>
               @if (kept()[field.control]; as saved) {
@@ -287,12 +306,18 @@ const kindLabels: Record<ArticleKind, Message> = {
                         <tr hlmTr>
                           <th hlmTh scope="col" class="whitespace-normal">
                             {{ t()('articleBreakFromInput') }}
-                            ({{ service() ? 'h' : 'EA' }})
+                            ({{
+                              service()
+                                ? flat()
+                                  ? t()('articleFlatRate')
+                                  : 'h'
+                                : 'EA'
+                            }})
                           </th>
                           <th hlmTh scope="col" class="whitespace-normal">
                             {{
                               t()(
-                                service()
+                                service() && !flat()
                                   ? 'articleBreakPriceHour'
                                   : 'articleBreakPriceInput'
                               )
@@ -685,6 +710,8 @@ export class ArticleCommercialFacts {
   }>({ salesPrice: null, purchasePrice: null });
   protected readonly form = new FormGroup({
     kind: new FormControl<ArticleKind>('goods', { nonNullable: true }),
+    // A service is sold by the hour or as a flat rate.
+    serviceUnit: new FormControl<'H' | 'LS'>('H', { nonNullable: true }),
     salesPrice: new FormControl('', { nonNullable: true }),
     purchasePrice: new FormControl('', { nonNullable: true }),
     leadTime: new FormControl('', { nonNullable: true }),
@@ -696,6 +723,12 @@ export class ArticleCommercialFacts {
   protected readonly service = toSignal(
     this.form.controls.kind.valueChanges.pipe(
       map((kind) => kind === 'service'),
+    ),
+    { initialValue: false },
+  );
+  protected readonly flat = toSignal(
+    this.form.controls.serviceUnit.valueChanges.pipe(
+      map((unit) => unit === 'LS'),
     ),
     { initialValue: false },
   );
@@ -774,6 +807,8 @@ export class ArticleCommercialFacts {
     }).format(Number(value.amount));
     if (value.per.unit === 'H' && value.per.value === '1')
       return `${value.currency} ${amount} ${this.t()('articlePerHour')}`;
+    if (value.per.unit === 'LS' && value.per.value === '1')
+      return `${value.currency} ${amount} ${this.t()('articleFlatRate')}`;
     return `${value.currency} ${amount} ${this.t()('articlePricePer')} ${value.per.value} ${value.per.unit}`;
   }
 
@@ -790,7 +825,11 @@ export class ArticleCommercialFacts {
 
   protected startEdit() {
     const facts = this.facts();
-    const unit = facts?.kind === 'service' ? 'H' : 'EA';
+    const flat = [facts?.salesPrice, facts?.purchasePrice].some(
+      (price) => price?.per.unit === 'LS',
+    );
+    const serviceUnit = flat ? 'LS' : 'H';
+    const unit = facts?.kind === 'service' ? serviceUnit : 'EA';
     const editable = (price: CommercialPrice | null | undefined) =>
       price && isEurPerEach(price, unit) ? price.amount : '';
     const foreign = (price: CommercialPrice | null | undefined) =>
@@ -801,6 +840,7 @@ export class ArticleCommercialFacts {
     });
     this.form.reset({
       kind: facts?.kind ?? 'goods',
+      serviceUnit,
       salesPrice: editable(facts?.salesPrice),
       purchasePrice: editable(facts?.purchasePrice),
       leadTime:
@@ -875,7 +915,7 @@ export class ArticleCommercialFacts {
     if (!rows.length) return stored.length ? [] : undefined;
     if (!price) return 'articleBreaksNeedPrice';
     if (rows.length > maxPriceBreaks) return 'articleBreaksMax';
-    const unit = price.per.unit === 'H' ? 'H' : 'EA';
+    const unit = price.per.unit === 'EA' ? 'EA' : this.serviceUnit();
     let previous = 1;
     const steps: PriceBreak[] = [];
     for (const row of rows) {
@@ -889,6 +929,10 @@ export class ArticleCommercialFacts {
     return steps;
   }
 
+  private serviceUnit() {
+    return this.form.controls.serviceUnit.value;
+  }
+
   private input(facts: ArticleCommercial | null): CommercialInput | Message {
     const value = this.form.getRawValue();
     const priced = (
@@ -898,7 +942,10 @@ export class ArticleCommercialFacts {
       if (saved) return saved;
       const text = value[control].trim();
       return text
-        ? (eurPerEach(text, value.kind === 'service' ? 'H' : 'EA') ?? 'invalid')
+        ? (eurPerEach(
+            text,
+            value.kind === 'service' ? value.serviceUnit : 'EA',
+          ) ?? 'invalid')
         : null;
     };
     const sales = priced('salesPrice');

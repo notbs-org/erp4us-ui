@@ -21,7 +21,7 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { refusalText, type Refusal } from './refusal';
 import { Preferences } from './preferences';
-import { isServiceHours, type LineUnit, type SalesOrder } from './sales-api';
+import { isLineQuantity, type LineUnit, type SalesOrder } from './sales-api';
 import {
   cancelOrderRemainder,
   salesOrderCancelGrant,
@@ -176,7 +176,7 @@ interface RemainderRow {
                       "
                     />
                     <span class="text-muted-foreground">{{
-                      row.unit === 'H' ? 'h' : row.unit
+                      format().unit(row.unit)
                     }}</span>
                   </span>
                 } @else {
@@ -314,10 +314,10 @@ export class OrderRemainder {
         ? [
             {
               ...base,
-              unit: 'H' as const,
-              ordered: service.hours,
-              delivered: service.done ? service.hours : '0',
-              open: service.done ? '0' : service.hours,
+              unit: service.unit,
+              ordered: service.quantity,
+              delivered: service.done ? service.quantity : '0',
+              open: service.done ? '0' : service.quantity,
             },
           ]
         : [];
@@ -400,9 +400,9 @@ export class OrderRemainder {
     }));
     const valid = wanted.every(({ row, quantity }) => {
       const shape =
-        row.unit === 'H'
-          ? quantity === '0' || isServiceHours(quantity)
-          : /^(?:0|[1-9]\d{0,3})$/.test(quantity);
+        row.unit === 'EA'
+          ? /^(?:0|[1-9]\d{0,3})$/.test(quantity)
+          : quantity === '0' || isLineQuantity(quantity, row.unit);
       return (
         shape &&
         Number(quantity) >= Number(row.delivered) &&

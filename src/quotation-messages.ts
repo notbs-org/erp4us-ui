@@ -26,9 +26,7 @@ export const quotationEn = {
   quotationSaveChanges: 'Save changes',
   quotationChooseCustomer: 'Find and choose a customer first.',
   quotationChooseProduct: 'Choose an article',
-  quotationEnterArticleSku: 'Enter the article no.',
-  quotationNoProductMatch:
-    'No article matches. An exact article no. is looked up in Master Data.',
+  quotationNoProductMatch: 'No article matches this number or name.',
   quotationPiecesHelp: 'Whole pieces from 1 to 1,000.',
   quotationPriceByOwner:
     'When you save the draft, Sales checks customer details and catalog prices and calculates net amounts and the total.',
@@ -38,11 +36,8 @@ export const quotationEn = {
   quotationLineLimit: 'A quotation holds at most 50 lines.',
   quotationUnitPriceInput: 'Unit price in EUR (optional)',
   quotationUnitPriceHelp:
-    'Leave the price blank for the catalog price, or enter a price per piece or hour with up to six decimals.',
+    'Leave the price blank for the catalog price, or enter a price per piece, hour or flat rate with up to six decimals.',
   quotationSavedPrice: 'Saved price',
-  quotationArticleMissing: 'Master Data has no article with this number.',
-  quotationArticleUnpriced:
-    'This article has no EUR sales price per EA or per hour in Master Data, so Sales cannot price it.',
   quotationArticleDenied: 'You may not read Master Data articles.',
   quotationArticleUnavailable: 'Master Data did not answer. Try again.',
   quotationLineDiscountInput: 'Line discount in % (optional)',
@@ -133,6 +128,35 @@ export const quotationEn = {
     'A quotation moves from draft to issued. The customer’s answer makes it accepted or declined; without an answer it expires after its validity date. An accepted quotation becomes a confirmed order.',
   quotationGuideSearch:
     'Use the central search to find a quotation by number, customer or article. Select a column heading to sort the current page.',
+  documentTextAdd: 'Add text',
+  documentText: 'Text for the customer',
+  documentTextFormat: 'Format',
+  documentTextBold: 'Bold',
+  documentTextItalic: 'Italic',
+  documentTextBullets: 'Bullet list',
+  documentTextNumbers: 'Numbered list',
+  documentTextUse: 'Use a text',
+  documentTextRemove: 'Remove text',
+  documentTextHelp:
+    'Printed under the article name on the quotation, order confirmation and invoice.',
+  documentTextPreview: 'Preview',
+  documentTextTemplate: 'Sales text of the article',
+  documentTextSample: 'Text',
+  documentTextTooLong: 'The text is longer than 2,000 characters.',
+  documentTextHtml:
+    'HTML is not supported. Use the buttons for bold, italic and lists.',
+  documentTextLink: 'Links and images are not supported.',
+  documentTextControl: 'The text has characters that cannot be printed.',
+  quotationSellAs: 'Sell by',
+  quotationSellHours: 'Hours',
+  quotationSellFlat: 'Flat rate',
+  quotationCatalogPrice: 'Catalog price',
+  quotationNoCatalogPrice: 'No catalog price. Enter a price.',
+  quotationPriceMissing:
+    'Enter a price for every article without a catalog price.',
+  quotationUnitPriceRequired: 'Unit price in EUR',
+  quotationTextInvalid: 'A line text cannot be used. Check the note below it.',
+  quotationFindArticle: 'Article no. or name',
 };
 
 export const quotationDe: Record<keyof typeof quotationEn, string> = {
@@ -164,9 +188,8 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationSaveChanges: 'Änderungen speichern',
   quotationChooseCustomer: 'Zuerst einen Kunden suchen und auswählen.',
   quotationChooseProduct: 'Artikel auswählen',
-  quotationEnterArticleSku: 'Artikelnummer eingeben',
   quotationNoProductMatch:
-    'Kein Artikel passt. Eine genaue Artikelnummer wird in den Stammdaten gesucht.',
+    'Kein Artikel passt zu dieser Nummer oder diesem Namen.',
   quotationPiecesHelp: 'Ganze Stück von 1 bis 1.000.',
   quotationPriceByOwner:
     'Beim Speichern des Entwurfs prüft der Vertrieb die Kundendaten und Katalogpreise und berechnet die Nettobeträge und die Gesamtsumme.',
@@ -176,12 +199,8 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationLineLimit: 'Ein Angebot hat höchstens 50 Positionen.',
   quotationUnitPriceInput: 'Preis pro Einheit in EUR (optional)',
   quotationUnitPriceHelp:
-    'Für den Katalogpreis das Preisfeld leer lassen. Eigene Preise pro Stück oder Stunde mit bis zu sechs Nachkommastellen eingeben.',
+    'Für den Katalogpreis das Preisfeld leer lassen. Eigene Preise pro Stück, Stunde oder Pauschale mit bis zu sechs Nachkommastellen eingeben.',
   quotationSavedPrice: 'Gespeicherter Preis',
-  quotationArticleMissing:
-    'Die Stammdaten kennen keinen Artikel mit dieser Artikelnummer.',
-  quotationArticleUnpriced:
-    'Dieser Artikel hat in den Stammdaten keinen Verkaufspreis in EUR pro EA oder Stunde, daher kann er nicht bepreist werden.',
   quotationArticleDenied: 'Du darfst keine Stammdaten-Artikel lesen.',
   quotationArticleUnavailable:
     'Die Stammdaten haben nicht geantwortet. Bitte erneut versuchen.',
@@ -273,4 +292,35 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
     'Ein Angebot geht vom Entwurf in die Ausgabe. Die Antwort des Kunden macht es angenommen oder abgelehnt; ohne Antwort läuft es nach dem Gültigkeitsdatum ab. Ein angenommenes Angebot wird zum bestätigten Auftrag.',
   quotationGuideSearch:
     'Suche oben nach Angebotsnummer, Kunde oder Artikel. Über die Spaltenüberschrift sortierst du die aktuelle Seite.',
+  documentTextAdd: 'Text hinzufügen',
+  documentText: 'Text für den Kunden',
+  documentTextFormat: 'Formatierung',
+  documentTextBold: 'Fett',
+  documentTextItalic: 'Kursiv',
+  documentTextBullets: 'Aufzählung',
+  documentTextNumbers: 'Nummerierte Liste',
+  documentTextUse: 'Text übernehmen',
+  documentTextRemove: 'Text entfernen',
+  documentTextHelp:
+    'Steht in Angebot, Auftragsbestätigung und Rechnung unter dem Artikelnamen.',
+  documentTextPreview: 'Vorschau',
+  documentTextTemplate: 'Verkaufstext des Artikels',
+  documentTextSample: 'Text',
+  documentTextTooLong: 'Der Text ist länger als 2.000 Zeichen.',
+  documentTextHtml:
+    'HTML geht hier nicht. Nutze die Schaltflächen für fett, kursiv und Listen.',
+  documentTextLink: 'Links und Bilder gehen hier nicht.',
+  documentTextControl:
+    'Der Text enthält Zeichen, die sich nicht drucken lassen.',
+  quotationSellAs: 'Verkaufen nach',
+  quotationSellHours: 'Stunden',
+  quotationSellFlat: 'Pauschal',
+  quotationCatalogPrice: 'Katalogpreis',
+  quotationNoCatalogPrice: 'Kein Katalogpreis. Gib einen Preis ein.',
+  quotationPriceMissing:
+    'Gib für jeden Artikel ohne Katalogpreis einen Preis ein.',
+  quotationUnitPriceRequired: 'Preis pro Einheit in EUR',
+  quotationTextInvalid:
+    'Ein Positionstext geht so nicht. Sieh dir den Hinweis darunter an.',
+  quotationFindArticle: 'Artikelnummer oder Name',
 };

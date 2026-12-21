@@ -22,11 +22,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { partnerSearchQuery, type PartnerReference } from './partner-api';
@@ -34,15 +36,16 @@ import { Preferences } from './preferences';
 import { Values } from './values';
 import { findPartners } from './sales-customer-search';
 import {
-  isServiceHours,
+  isLineQuantity,
   readPlanningProducts,
   type LineUnit,
 } from './sales-api';
+import { DocumentTextEditor } from './document-text-editor';
+import { canonicalText, textProblem } from './document-text';
 import {
   canonicalPercent,
   canonicalUnitPrice,
   findSellableArticle,
-  isQuotationPieces,
   isQuotationRevision,
   isQuotationSku,
   maxQuotationLines,
@@ -50,6 +53,8 @@ import {
   type QuotationLineInput,
   type QuotationOffer,
   type QuotationOfferInput,
+  suggestArticles,
+  type SellableArticle,
 } from './sales-quotation-api';
 import { Feedback } from './ui';
 
@@ -59,18 +64,10 @@ interface Product {
   revision: string;
   name: string;
   price_eur: string | null;
-  // The price basis in EA when it is not 1 (e.g. "100").
-  per?: string;
-  // H for a Master Data service sold in hours (core#684).
-  unit?: LineUnit;
 }
 
 type ArticleStatus =
-  | 'busy'
-  | 'quotationArticleMissing'
-  | 'quotationArticleUnpriced'
-  | 'quotationArticleDenied'
-  | 'quotationArticleUnavailable';
+  'busy' | 'quotationArticleDenied' | 'quotationArticleUnavailable';
 
 type Customer = Pick<PartnerReference, 'id' | 'code' | 'name'>;
 
@@ -88,6 +85,9 @@ type LineForm = FormGroup<{
   pieces: FormControl<string>;
   price: FormControl<string>;
   discount: FormControl<string>;
+  // How a service is sold: by the hour or as a flat rate. Goods: EA.
+  unit: FormControl<LineUnit>;
+  text: FormControl<string>;
 }>;
 
 const lineForm = (line?: QuotationLine): LineForm =>
@@ -102,11 +102,16 @@ const lineForm = (line?: QuotationLine): LineForm =>
       validators: Validators.required,
     }),
     // Empty: Sales prices the line from the catalog when it saves. A saved
-    // price is shown beside the field, never copied into an override.
-    price: new FormControl('', { nonNullable: true }),
+    // catalog price is shown beside the field, never copied into an override;
+    // a price the person entered stays theirs.
+    price: new FormControl(line?.manual_price ? line.unit_price : '', {
+      nonNullable: true,
+    }),
     discount: new FormControl(line?.discount_percent ?? '', {
       nonNullable: true,
     }),
+    unit: new FormControl<LineUnit>(line?.unit ?? 'EA', { nonNullable: true }),
+    text: new FormControl(line?.text ?? '', { nonNullable: true }),
   });
 
 // The actor chooses the customer and the lines: released product revisions,
@@ -118,11 +123,13 @@ const lineForm = (line?: QuotationLine): LineForm =>
     DateField,
     RequiredFields,
     ActionIcon,
+    DocumentTextEditor,
     Feedback,
     HlmButtonImports,
     HlmComboboxImports,
     HlmInputImports,
     HlmLabelImports,
+    HlmNativeSelectImports,
     ReactiveFormsModule,
     HlmCardImports,
     NgTemplateOutlet,
@@ -188,11 +195,11 @@ const lineForm = (line?: QuotationLine): LineForm =>
           <!-- On wide forms the lines read as a document table. -->
           <div
             aria-hidden="true"
-            class="hidden gap-x-3 border-b pb-1 text-xs font-medium text-muted-foreground @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_var(--action-height)]"
+            class="hidden gap-x-3 border-b pb-1 text-xs font-medium text-muted-foreground @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_7.75rem_9rem_5.5rem_var(--action-height)]"
           >
             <span>{{ t()('quotationLineProduct') }}</span>
             <span>{{
-              t()(anyHours() ? 'salesQuantity' : 'planningPieces')
+              t()(anyService() ? 'salesQuantity' : 'planningPieces')
             }}</span>
             <span>{{ t()('salesUnitPrice') }}</span>
             <span>{{ t()('quotationLineDiscount') }}</span>
@@ -200,7 +207,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
           @for (line of lines.controls; track line; let i = $index) {
             @let id = headingId() + '-line-' + i;
             <fieldset
-              class="m-0 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 rounded-md border border-border p-3 @md:grid-cols-3 @2xl:rounded-none @2xl:border-0 @2xl:border-b @2xl:px-0 @2xl:py-2 @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_var(--action-height)]"
+              class="m-0 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 rounded-md border border-border p-3 @md:grid-cols-3 @2xl:rounded-none @2xl:border-0 @2xl:border-b @2xl:px-0 @2xl:py-2 @2xl:grid-cols-[minmax(0,1fr)_7.75rem_9rem_5.5rem_var(--action-height)]"
               [formGroupName]="i"
             >
               <legend class="px-1 text-sm font-semibold @2xl:sr-only">
@@ -215,18 +222,13 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 <hlm-combobox
                   formControlName="product"
                   [itemToString]="productLabel"
+                  [filter]="serverFiltered"
                   (searchChange)="findArticle($event)"
                 >
                   <hlm-combobox-input
                     class="min-h-(--control) max-[761px]:min-h-[44px]"
                     [inputId]="id + '-product'"
-                    [placeholder]="
-                      t()(
-                        api.canPlan()
-                          ? 'quotationChooseProduct'
-                          : 'quotationEnterArticleSku'
-                      )
-                    "
+                    [placeholder]="t()('quotationFindArticle')"
                     [triggerAriaLabel]="t()('quotationChooseProduct')"
                   />
                   <hlm-combobox-content *hlmComboboxPortal>
@@ -240,7 +242,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                       }}</hlm-combobox-empty>
                     }
                     <div hlmComboboxList>
-                      @for (item of options(); track item.key) {
+                      @for (item of matches(); track item.key) {
                         <hlm-combobox-item [value]="item.key">{{
                           item.label
                         }}</hlm-combobox-item>
@@ -253,7 +255,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
               >
                 <label hlmLabel class="@2xl:sr-only" [for]="id + '-pieces'">{{
-                  t()(unitOf(i) === 'H' ? 'serviceHours' : 'planningPieces')
+                  t()(quantityLabels[unitOf(i)])
                 }}</label>
                 <input
                   hlmInput
@@ -264,30 +266,49 @@ const lineForm = (line?: QuotationLine): LineForm =>
                   autocomplete="off"
                   [aria-describedby]="headingId() + '-pieces-help'"
                 />
+                @if (serviceAt(i)) {
+                  <hlm-native-select
+                    formControlName="unit"
+                    [selectId]="id + '-unit'"
+                    [aria-label]="t()('quotationSellAs')"
+                  >
+                    <option hlmNativeSelectOption value="H">
+                      {{ t()('quotationSellHours') }}
+                    </option>
+                    <option hlmNativeSelectOption value="LS">
+                      {{ t()('quotationSellFlat') }}
+                    </option>
+                  </hlm-native-select>
+                }
               </div>
               <div
                 class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
               >
                 <label hlmLabel class="@2xl:sr-only" [for]="id + '-price'">{{
-                  t()('quotationUnitPriceInput')
+                  t()(
+                    priceNeeded(i)
+                      ? 'quotationUnitPriceRequired'
+                      : 'quotationUnitPriceInput'
+                  )
                 }}</label>
                 <input
                   hlmInput
                   [id]="id + '-price'"
                   formControlName="price"
+                  [required]="priceNeeded(i)"
                   inputmode="decimal"
                   autocomplete="off"
                   [aria-describedby]="
                     headingId() +
                     '-price-help' +
-                    (savedPrice(i) ? ' ' + id + '-saved' : '')
+                    (priceNote(i) ? ' ' + id + '-price-note' : '')
                   "
                 />
-                @if (savedPrice(i); as price) {
+                @if (priceNote(i); as note) {
                   <small
                     class="text-sm text-muted-foreground @2xl:text-xs"
-                    [id]="id + '-saved'"
-                    >{{ t()('quotationSavedPrice') }}: {{ price }}</small
+                    [id]="id + '-price-note'"
+                    >{{ note }}</small
                   >
                 }
               </div>
@@ -325,13 +346,20 @@ const lineForm = (line?: QuotationLine): LineForm =>
                   }}</span>
                 </button>
               }
+              <nabs-document-text-editor
+                class="@md:col-span-full"
+                [control]="line.controls.text"
+                [inputId]="id + '-text'"
+                [sku]="skuOf(i)"
+                [suffix]="': ' + t()('quotationLine') + ' ' + (i + 1)"
+              />
             </fieldset>
           }
         </div>
         <div class="grid gap-1 text-sm text-muted-foreground">
           <small [id]="headingId() + '-pieces-help'"
             >{{ t()('quotationPiecesHelp') }}
-            @if (anyHours()) {
+            @if (anyService()) {
               {{ t()('quotationHoursHelp') }}
             }
           </small>
@@ -540,7 +568,7 @@ export class QuotationOfferForm {
   clear() {
     this.customer.set(null);
     this.lines.clear();
-    this.lines.push(lineForm());
+    this.lines.push(this.watched(lineForm()));
     this.saved.set([]);
     this.form.reset();
     this.local.set(null);
@@ -567,62 +595,109 @@ export class QuotationOfferForm {
     value: Customer | null | undefined,
   ) => !!item && item.id === value?.id;
   protected readonly products = signal<Product[]>([]);
-  // Master Data articles found by their exact SKU in this form.
-  private readonly articles = signal<Product[]>([]);
+  // Master Data articles found by number or name in this form.
+  private readonly articles = signal<{ sku: string; name: string }[]>([]);
+  // The chosen ones with their sales price, by SKU.
+  private readonly known = signal<ReadonlyMap<string, SellableArticle>>(
+    new Map(),
+  );
+  // What the open list shows: the typed text and what Master Data found.
+  private readonly search = signal('');
+  private readonly found = signal<string[]>([]);
   protected readonly articleStatus = signal<ArticleStatus | null>(null);
   private customerSearch: { timer?: number; request?: AbortController } = {};
   private articleSearch: { timer?: number; request?: AbortController } = {};
   // Saved lines stay selectable even when the catalog no longer lists them.
   private readonly catalogue = computed(() => {
-    const catalog = [...this.products(), ...this.articles()];
-    const known = new Set(
-      catalog.map((item) => `${item.sku}@${item.revision}`),
-    );
-    const saved = new Map<string, Product>();
-    for (const line of this.initial()?.lines ?? []) {
-      const key = `${line.sku}@${line.product_revision ?? ''}`;
-      if (!known.has(key))
-        saved.set(key, {
-          sku: line.sku,
-          // Empty for a Master Data article without a product revision.
-          revision: line.product_revision ?? '',
-          name: line.name,
-          price_eur: null,
-          unit: line.unit,
-        });
-    }
-    return [...catalog, ...saved.values()];
+    const catalog = new Map<string, Product>();
+    const add = (item: Product) => {
+      const key = `${item.sku}@${item.revision}`;
+      if (!catalog.has(key)) catalog.set(key, item);
+    };
+    this.products().forEach(add);
+    // An article without a product revision is priced by Master Data.
+    for (const { sku, name } of this.articles())
+      add({ sku, name, revision: '', price_eur: null });
+    for (const line of this.initial()?.lines ?? [])
+      add({
+        sku: line.sku,
+        name: line.name,
+        revision: line.product_revision ?? '',
+        price_eur: null,
+      });
+    return catalog;
   });
   protected readonly options = computed(() =>
-    this.catalogue().map((item) => ({
-      key: `${item.sku}@${item.revision}`,
+    [...this.catalogue()].map(([key, item]) => ({
+      key,
       label:
         `${item.sku} · ${item.name}` +
         (item.revision ? ` (${item.revision})` : '') +
         (item.price_eur
-          ? ` · ${this.format().unitPrice(item.price_eur, item.per, item.unit ?? 'EA', 'EUR')}`
+          ? ` · ${this.format().unitPrice(item.price_eur, '1', 'EA', 'EUR')}`
           : ''),
     })),
   );
+  /** The choices for the typed text: own matches first, then the articles
+   * Master Data found by number or name. */
+  protected readonly matches = computed(() => {
+    const text = this.search().toLowerCase();
+    const options = this.options();
+    if (!text) return options;
+    const own = options.filter(({ label }) =>
+      label.toLowerCase().includes(text),
+    );
+    const found = new Set(this.found());
+    return [
+      ...own,
+      ...options.filter(
+        (option) => found.has(option.key) && !own.includes(option),
+      ),
+    ];
+  });
   private readonly labels = computed(
     () => new Map(this.options().map(({ key, label }) => [key, label])),
   );
-  private readonly units = computed(
-    () =>
-      new Map(
-        this.catalogue().map((item) => [
-          `${item.sku}@${item.revision}`,
-          item.unit ?? 'EA',
-        ]),
-      ),
-  );
-  /** Hours for a service line, pieces otherwise. */
-  protected unitOf(index: number): LineUnit {
-    const key = this.lines.at(index)?.controls.product.value ?? '';
-    return this.units().get(key) ?? 'EA';
+  protected readonly quantityLabels = {
+    EA: 'planningPieces',
+    H: 'serviceHours',
+    LS: 'quotationSellFlat',
+  } as const satisfies Record<LineUnit, Message>;
+  /** The article of a line without a product revision. */
+  protected skuOf(index: number) {
+    const [sku = ''] = (
+      this.lines.at(index)?.controls.product.value ?? ''
+    ).split('@');
+    return isQuotationSku(sku) ? sku : null;
   }
-  protected anyHours() {
-    return this.lines.controls.some((_, index) => this.unitOf(index) === 'H');
+  private articleAt(index: number) {
+    const key = this.lines.at(index)?.controls.product.value ?? '';
+    return key.endsWith('@') ? this.known().get(key.slice(0, -1)) : undefined;
+  }
+  protected unitOf(index: number): LineUnit {
+    return this.lines.at(index)?.controls.unit.value ?? 'EA';
+  }
+  protected serviceAt(index: number) {
+    return this.unitOf(index) !== 'EA';
+  }
+  protected anyService() {
+    return this.lines.controls.some((_, index) => this.serviceAt(index));
+  }
+  /** Sales has no price for the article in this unit. */
+  protected priceNeeded(index: number) {
+    const article = this.articleAt(index);
+    return !!article && article.price?.unit !== this.unitOf(index);
+  }
+  protected priceNote(index: number) {
+    if (this.priceNeeded(index))
+      return blank(this.lines.at(index).controls.price.value)
+        ? this.t()('quotationNoCatalogPrice')
+        : null;
+    const price = this.articleAt(index)?.price;
+    if (price)
+      return `${this.t()('quotationCatalogPrice')}: ${this.format().unitPrice(price.amount, price.per, price.unit, 'EUR')}`;
+    const saved = this.savedPrice(index);
+    return saved ? `${this.t()('quotationSavedPrice')}: ${saved}` : null;
   }
   protected readonly productLabel = (key: string) =>
     this.labels().get(key) ?? key.replace(/@$/, '');
@@ -641,7 +716,11 @@ export class QuotationOfferForm {
   private readonly saved = signal<
     { amount: string; per: string; unit: LineUnit }[]
   >([]);
-  protected readonly lines = new FormArray<LineForm>([lineForm()]);
+  private readonly destroyed = inject(DestroyRef);
+  private readonly lifetime = new AbortController();
+  protected readonly lines = new FormArray<LineForm>([
+    this.watched(lineForm()),
+  ]);
   protected readonly form = new FormGroup({
     lines: this.lines,
     discount: new FormControl('', { nonNullable: true }),
@@ -655,8 +734,11 @@ export class QuotationOfferForm {
       untracked(() => {
         this.customer.set(offer?.customer ?? null);
         this.lines.clear();
-        for (const line of offer?.lines ?? [undefined])
-          this.lines.push(lineForm(line));
+        for (const line of offer?.lines ?? [undefined]) {
+          const form = this.watched(lineForm(line));
+          this.lines.push(form);
+          if (line) void this.learn(form, true);
+        }
         this.saved.set(
           offer?.lines.map((line) => ({
             amount: line.unit_price,
@@ -668,20 +750,18 @@ export class QuotationOfferForm {
         this.form.controls.deliveryDate.reset(offer?.deliveryDate ?? '');
       });
     });
-    effect((onCleanup) => {
+    effect(() => {
       const prefill = this.prefill();
       if (!prefill) return;
-      const controller = new AbortController();
-      onCleanup(() => controller.abort());
       untracked(() => {
         if (prefill.customer) this.customer.set(prefill.customer);
         if (!prefill.lines.length) return;
         this.lines.clear();
         for (const { sku, pieces } of prefill.lines) {
-          const form = lineForm();
+          const form = this.watched(lineForm());
           form.controls.pieces.setValue(pieces);
           this.lines.push(form);
-          void this.addArticle(form, sku, controller.signal);
+          form.controls.product.setValue(`${sku}@`);
         }
       });
     });
@@ -729,7 +809,8 @@ export class QuotationOfferForm {
       );
     });
     this.form.valueChanges.subscribe(() => this.local.set(null));
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyed.onDestroy(() => {
+      this.lifetime.abort();
       stop(this.customerSearch);
       stop(this.articleSearch);
     });
@@ -771,85 +852,98 @@ export class QuotationOfferForm {
     };
   }
 
-  // When no product matches, an exact SKU is looked up in Master Data; a
-  // sellable article becomes a choice without a product revision.
+  /** Finds articles by number or name in Master Data while typing. */
   protected findArticle(search: string) {
     stop(this.articleSearch);
     this.articleStatus.set(null);
-    const typed = search.trim();
-    // Article numbers are upper case; a lower-case entry means the same one.
-    const sku = isQuotationSku(typed) ? typed : typed.toUpperCase();
-    const text = sku.toLowerCase();
+    this.found.set([]);
+    const text = search.trim();
+    this.search.set(text);
     if (
-      !isQuotationSku(sku) ||
-      this.options().some(({ label }) => label.toLowerCase().includes(text))
+      !/[\p{L}\p{N}]/u.test(text) ||
+      text.length > 120 ||
+      this.options().some(({ label }) => label === text) ||
+      !this.api.credentialStillCurrent()
     )
       return;
     const request = new AbortController();
-    this.articleStatus.set('busy');
+    if (!this.matches().length) this.articleStatus.set('busy');
     this.articleSearch = {
       request,
       timer: window.setTimeout(async () => {
-        const found = await findSellableArticle(
-          sku,
+        const found = await suggestArticles(
+          text,
           this.api.requestHeaders(),
           request.signal,
         );
         if (request.signal.aborted) return;
         if (found.kind !== 'found') {
           this.articleStatus.set(
-            (
-              {
-                invalid: 'quotationArticleMissing',
-                missing: 'quotationArticleMissing',
-                unpriced: 'quotationArticleUnpriced',
-                denied: 'quotationArticleDenied',
-                unavailable: 'quotationArticleUnavailable',
-              } as const
-            )[found.kind],
+            found.kind === 'denied'
+              ? 'quotationArticleDenied'
+              : 'quotationArticleUnavailable',
           );
           return;
         }
-        const { article } = found;
         this.articleStatus.set(null);
-        this.articles.update((items) => [
-          ...items.filter((item) => item.sku !== article.sku),
-          {
-            sku: article.sku,
-            revision: '',
-            name: article.name,
-            price_eur: article.price,
-            per: article.per,
-            unit: article.unit,
-          },
-        ]);
+        // A Manufacturing product is offered with its revision instead.
+        const products = new Set(this.products().map((item) => item.sku));
+        const articles = found.articles.filter(({ sku }) => !products.has(sku));
+        this.list(articles);
+        this.found.set(articles.map(({ sku }) => `${sku}@`));
       }, searchDelay),
     };
   }
 
-  /** A prefilled line's article, chosen once it is known with its name. */
-  private async addArticle(line: LineForm, sku: string, signal: AbortSignal) {
-    const found = await findSellableArticle(
-      sku,
-      this.api.requestHeaders(),
-      signal,
-    );
-    if (signal.aborted) return;
-    if (found.kind === 'found') {
-      const { article } = found;
-      this.articles.update((items) => [
-        ...items.filter((item) => item.sku !== article.sku),
-        {
-          sku: article.sku,
-          revision: '',
-          name: article.name,
-          price_eur: article.price,
-          per: article.per,
-          unit: article.unit,
-        },
-      ]);
+  private list(articles: { sku: string; name: string }[]) {
+    this.articles.update((items) => [
+      ...items.filter((item) => articles.every(({ sku }) => sku !== item.sku)),
+      ...articles,
+    ]);
+  }
+
+  /** A line's article was chosen: read how it is sold and at what price. */
+  private async learn(line: LineForm, keepUnit = false) {
+    const key = line.controls.product.value;
+    const sku = key.split('@')[0] ?? '';
+    // Manufacturing products are sold in pieces.
+    if (!key.endsWith('@')) {
+      line.controls.unit.setValue('EA');
+      return;
     }
-    line.controls.product.setValue(`${sku}@`);
+    let article = this.known().get(sku);
+    if (!article) {
+      if (!isQuotationSku(sku) || !this.api.credentialStillCurrent()) return;
+      const found = await findSellableArticle(
+        sku,
+        this.api.requestHeaders(),
+        this.lifetime.signal,
+      );
+      // Sales checks the article again; without its facts the person decides.
+      if (this.lifetime.signal.aborted || found.kind !== 'found') return;
+      article = found.article;
+      const { name } = article;
+      this.known.update((map) => new Map(map).set(sku, found.article));
+      this.list([{ sku, name }]);
+    }
+    if (line.controls.product.value !== key || keepUnit) return;
+    line.controls.unit.setValue(
+      article.price?.unit ?? (article.service ? 'H' : 'EA'),
+    );
+  }
+
+  /** A new line that reads its article once one is chosen. */
+  private watched(line: LineForm) {
+    const { product } = line.controls;
+    let last = product.value;
+    product.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyed))
+      .subscribe((value) => {
+        if (value === last) return;
+        last = value;
+        void this.learn(line);
+      });
+    return line;
   }
 
   protected savedPrice(index: number) {
@@ -861,7 +955,7 @@ export class QuotationOfferForm {
 
   protected addLine() {
     if (this.lines.length >= maxQuotationLines) return;
-    this.lines.push(lineForm());
+    this.lines.push(this.watched(lineForm()));
   }
 
   protected removeLine(index: number) {
@@ -878,7 +972,15 @@ export class QuotationOfferForm {
     }
     const lines: QuotationLineInput[] = [];
     for (const [index, value] of this.lines.getRawValue().entries()) {
-      const line = this.line(value, this.unitOf(index));
+      if (blank(value.price) && this.priceNeeded(index)) {
+        this.local.set('quotationPriceMissing');
+        return;
+      }
+      if (textProblem(value.text)) {
+        this.local.set('quotationTextInvalid');
+        return;
+      }
+      const line = this.line(value, value.unit);
       if (!line) {
         // An empty required field is marked and counted by the form.
         this.local.set(blank(value.pieces) ? null : 'quotationInvalid');
@@ -908,11 +1010,17 @@ export class QuotationOfferForm {
       pieces: string;
       price: string;
       discount: string;
+      text: string;
     },
     unit: LineUnit,
   ): QuotationLineInput | null {
     const [sku = '', revision = ''] = value.product.split('@');
-    const pieces = value.pieces.trim();
+    // "2,50" hours is Sales' "2.5".
+    const pieces =
+      unit === 'H'
+        ? (canonicalUnitPrice(value.pieces) ?? '')
+        : value.pieces.trim();
+    const text = canonicalText(value.text);
     const priceText = value.price.trim();
     const discountText = value.discount.trim();
     const price = priceText ? canonicalUnitPrice(priceText) : null;
@@ -920,7 +1028,7 @@ export class QuotationOfferForm {
     if (
       !isQuotationSku(sku) ||
       (revision !== '' && !isQuotationRevision(revision)) ||
-      !(unit === 'EA' ? isQuotationPieces(pieces) : isServiceHours(pieces)) ||
+      !isLineQuantity(pieces, unit) ||
       (priceText && price === null) ||
       (discountText && discount === null)
     )
@@ -940,6 +1048,7 @@ export class QuotationOfferForm {
           }
         : {}),
       ...(discount !== null ? { discount_percent: discount } : {}),
+      ...(text ? { text } : {}),
     };
   }
 }

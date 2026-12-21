@@ -1,5 +1,11 @@
 import { ownerRead, ownerWrite, type OwnerRead } from './owner-client';
-import { isDirectoryId } from './sales-api';
+import { documentText } from './document-text-api';
+import {
+  isDirectoryId,
+  isLineQuantity,
+  isLineUnit,
+  type LineUnit,
+} from './sales-api';
 
 // Customer invoices and incoming payments (sales-v1.yaml, core#768). Sales
 // owns numbering, terms, VAT, totals, balances and the overdue status; the
@@ -117,12 +123,16 @@ export type InvoiceLine = {
   sku: string;
   name: string;
   quantity: string;
+  unit: LineUnit;
   unitPrice: string;
   per: string;
   discountPercent: string | null;
   orderDiscount: string;
   net: string;
   vatPercent: string;
+  /** When a service was done; goods name their delivery notes. */
+  performedAt: string | null;
+  text: string | null;
 };
 export type Invoice = {
   id: string;
@@ -158,17 +168,24 @@ function decodeLine(value: unknown): InvoiceLine | null {
   const orderDiscount = money(value['order_discount']);
   const net = money(value['net']);
   const discount = value['discount_percent'];
+  const unit = object(quantity) ? quantity['unit'] : null;
+  const performedAt = value['performed_at'];
+  const lineText = documentText(value['text']);
   if (
     !isDirectoryId(value['line_id']) ||
     !text(value['sku'], 64) ||
     !text(value['name'], 300) ||
     !object(quantity) ||
-    quantity['unit'] !== 'EA' ||
+    !isLineUnit(unit) ||
     typeof quantity['value'] !== 'string' ||
-    !/^[1-9]\d{0,3}$/.test(quantity['value']) ||
+    !(unit === 'EA'
+      ? /^[1-9]\d{0,3}$/.test(quantity['value'])
+      : isLineQuantity(quantity['value'], unit)) ||
     unitPrice === null ||
     !object(per) ||
-    per['unit'] !== 'EA' ||
+    per['unit'] !== unit ||
+    (performedAt !== undefined && !instant(performedAt)) ||
+    lineText === 'invalid' ||
     typeof per['value'] !== 'string' ||
     !/^[1-9]\d{0,5}$/.test(per['value']) ||
     (discount !== null && discount !== undefined && !percent(discount)) ||
@@ -182,12 +199,15 @@ function decodeLine(value: unknown): InvoiceLine | null {
     sku: value['sku'],
     name: value['name'],
     quantity: quantity['value'],
+    unit,
     unitPrice,
     per: per['value'],
     discountPercent: typeof discount === 'string' ? discount : null,
     orderDiscount,
     net,
     vatPercent: value['vat_percent'],
+    performedAt: performedAt ?? null,
+    text: lineText,
   };
 }
 
@@ -219,8 +239,8 @@ export function decodeInvoice(value: unknown): Invoice | null {
     days > 365 ||
     !date(value['due_date']) ||
     typeof value['final_invoice'] !== 'boolean' ||
+    // None on an invoice for services only.
     !Array.isArray(notes) ||
-    !notes.length ||
     notes.length > 50 ||
     !Array.isArray(lines) ||
     !lines.length ||
@@ -462,6 +482,8 @@ export function recordPayment(
 export type IssueInput = {
   revision: number;
   shipmentIds: string[];
+  /** Services done, by their order line. */
+  serviceLineIds: string[];
   vatRates: { lineId: string; percent: string }[];
   paymentDays?: number;
 };
@@ -480,10 +502,16 @@ export function issueInvoice(
     {
       command_id: commandId,
       expected_revision: input.revision,
-      // Without notes Sales bills every note not billed yet (core#855).
-      ...(input.shipmentIds.length
+      // Without a choice Sales bills everything delivered or done that is
+      // not billed yet (core#855).
+      ...(input.shipmentIds.length || input.serviceLineIds.length
         ? {
-            shipment_ids: input.shipmentIds,
+            ...(input.shipmentIds.length
+              ? { shipment_ids: input.shipmentIds }
+              : {}),
+            ...(input.serviceLineIds.length
+              ? { service_line_ids: input.serviceLineIds }
+              : {}),
             vat_rates: input.vatRates.map(({ lineId, percent }) => ({
               line_id: lineId,
               percent,

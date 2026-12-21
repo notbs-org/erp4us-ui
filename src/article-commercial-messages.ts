@@ -1,6 +1,15 @@
 // Article commercial facts (core#647) and the supplier lookup they use.
 export const articleCommercialEn = {
   articleCommercial: 'Prices and supplier',
+  articleSalesText: 'Sales text',
+  articleSalesTextIntro:
+    'What the customer reads about the article. When you write a quotation, you can take it over as the text of a line and change it there.',
+  articleSalesTextNone: 'No sales text yet.',
+  articleSalesTextEdit: 'Edit sales text',
+  articleSalesTextSaved:
+    'Sales text saved. Existing quotations keep their text.',
+  articleSalesTextDenied: 'You cannot change the sales text in this company.',
+  articleSalesTextInvalid: 'This text cannot be used. Check the note below it.',
   articleCommercialIntro:
     'What kind of article this is, its sales and purchase price and the preferred supplier.',
   articleKind: 'Article kind',
@@ -98,6 +107,17 @@ export const articleCommercialDe: Record<
   string
 > = {
   articleCommercial: 'Preise und Lieferant',
+  articleSalesText: 'Verkaufstext',
+  articleSalesTextIntro:
+    'Was der Kunde über den Artikel liest. Im Angebot kannst du ihn als Text einer Position übernehmen und dort anpassen.',
+  articleSalesTextNone: 'Noch kein Verkaufstext.',
+  articleSalesTextEdit: 'Verkaufstext bearbeiten',
+  articleSalesTextSaved:
+    'Verkaufstext gespeichert. Bestehende Angebote behalten ihren Text.',
+  articleSalesTextDenied:
+    'Du kannst den Verkaufstext in dieser Firma nicht ändern.',
+  articleSalesTextInvalid:
+    'Dieser Text geht so nicht. Sieh dir den Hinweis darunter an.',
   articleCommercialIntro:
     'Art des Artikels, Verkaufs- und Einkaufspreis und bevorzugter Lieferant.',
   articleKind: 'Artikelart',

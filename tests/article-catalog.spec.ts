@@ -201,6 +201,10 @@ for (const viewport of [
             preferred: false,
           },
         });
+      if (url.pathname === `/v1/articles/${motor.id}/sales-text`)
+        return route.fulfill({
+          json: { article_id: motor.id, revision: motor.revision },
+        });
       expect(url.pathname).toBe(`/v1/articles/${motor.id}`);
       return route.fulfill({ json: motor });
     });

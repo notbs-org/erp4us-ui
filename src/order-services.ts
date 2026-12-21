@@ -29,8 +29,9 @@ const failures: Record<
   unavailable: 'serviceDoneFailed',
 };
 
-// The order's service lines (core#684): hours sold, never reserved or
-// shipped; someone marks each one done once the work is finished.
+// The order's service lines (core#684): hours or flat rates sold, never
+// reserved or shipped; someone marks each one done once the work is
+// finished, and then it can be invoiced.
 @Component({
   selector: 'nabs-order-services',
   imports: [
@@ -73,13 +74,13 @@ const failures: Record<
         </ng-template>
         <ng-template
           [nabsCellOf]="rows()"
-          [sortValue]="(row) => +row.hours"
+          [sortValue]="(row) => +row.quantity"
           nabsCell="serviceHours"
-          [label]="t()('serviceHours')"
+          [label]="t()('salesQuantity')"
           let-row
           numeric
         >
-          {{ format().quantity(row.hours, 'H') }}
+          {{ format().quantity(row.quantity, row.unit) }}
         </ng-template>
         <ng-template
           [nabsCellOf]="rows()"

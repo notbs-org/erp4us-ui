@@ -297,9 +297,7 @@ test('fixture: a shipped order issues an invoice for a chosen delivery note', as
   const form = main.locator('#order-invoicing-form');
   // Without a choice Sales bills every note not billed yet; a partial
   // invoice chooses its notes.
-  await form
-    .getByRole('button', { name: 'Bill only some delivery notes' })
-    .click();
+  await form.getByRole('button', { name: 'Bill only some of them' }).click();
   await form.getByRole('checkbox', { name: /DN-00000042/ }).click();
   await form.getByLabel(/Sensor kit/).selectOption('7');
   await form.getByRole('button', { name: 'Issue invoice' }).click();
@@ -317,6 +315,107 @@ test('fixture: a shipped order issues an invoice for a chosen delivery note', as
       },
     },
   ]);
+});
+
+test('fixture: a service done is invoiced without a delivery note', async ({
+  page,
+  baseURL,
+}) => {
+  const { posted } = await serve(page, baseURL, [
+    'sales.order.read',
+    'sales.invoice.read',
+    'sales.invoice.issue',
+    'master-data.company-profile.read',
+  ]);
+  const [service, open] = ['313', '314'].map(
+    (id) => `00000000-0000-4000-8000-000000000${id}`,
+  );
+  const flat = { value: '1', unit: 'LS' };
+  const serviceLine = {
+    sku: 'SRV-1',
+    name: 'Commissioning',
+    quantity: flat,
+    unit_price: { ...money('450.00'), per: flat },
+    net: money('450.00'),
+    text: 'With **training**',
+  };
+  await page.route('**/v1/sales/order-directory**', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            order_number: 'SO-00000111',
+            order: {
+              ...order,
+              lines: [service, open].map((id) => ({ ...serviceLine, id })),
+              fulfillment: {
+                status: 'not_shipped',
+                lines: [],
+                shipments: [],
+                services: [
+                  {
+                    line_id: service,
+                    ordered: flat,
+                    status: 'done',
+                    done_at: '2026-12-18T08:00:00Z',
+                    done_by: customer.id,
+                  },
+                  { line_id: open, ordered: flat, status: 'open' },
+                ],
+              },
+            },
+          },
+        ],
+        next_after: null,
+      },
+    }),
+  );
+  const issued = {
+    ...invoice(customer.id, 'INV-00000043', 0, '19'),
+    delivery_notes: [],
+    lines: [
+      {
+        ...serviceLine,
+        line_id: service,
+        discount_percent: null,
+        order_discount: money('0.00'),
+        vat_percent: '19',
+        performed_at: '2026-12-18T08:00:00Z',
+      },
+    ],
+  };
+  await page.route(`**/v1/sales/orders/${orderId}/invoices`, (route) => {
+    posted.push({
+      path: new URL(route.request().url()).pathname,
+      body: route.request().postDataJSON(),
+    });
+    return route.fulfill({
+      status: 201,
+      json: { ...issued, id: posted[0].body['command_id'] },
+    });
+  });
+  await page.route('**/v1/sales/invoices/*', (route) =>
+    route.fulfill({ json: { ...issued, id: posted[0]?.body['command_id'] } }),
+  );
+  const main = page.getByRole('main');
+  await visit(page, `/sales/orders/${orderId}?${query}`);
+  await main.getByRole('button', { name: 'Create invoice' }).first().click();
+  await main.getByRole('button', { name: 'Issue invoice' }).click();
+  await expect(page).toHaveURL(/\/sales\/invoices\/[0-9a-f-]{36}\?/);
+  expect(posted).toEqual([
+    {
+      path: `/v1/sales/orders/${orderId}/invoices`,
+      body: {
+        command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        expected_revision: 2,
+      },
+    },
+  ]);
+  const row = main.getByRole('row', { name: /Commissioning/ });
+  await expect(row).toContainText('done on Dec 18, 2026');
+  await expect(row).toContainText('With training');
+  await expect(row).toContainText(/1\sflat rate/);
+  await expect(main).not.toContainText('Delivery notes');
 });
 
 test('fixture: an invoice bills every unbilled delivery note without a choice', async ({

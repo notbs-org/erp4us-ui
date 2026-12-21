@@ -25,6 +25,7 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
 import { ArticleApi, isArticleId } from './article-api';
 import { DocumentTitle } from './document-title';
+import { FormattedText } from './formatted-text';
 import type { Message } from './messages';
 import { refusalText, type Refusal } from './refusal';
 import type { OwnerFailure, OwnerWrite } from './owner-client';
@@ -38,7 +39,7 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
-import { RecordList, type RecordColumn } from './record-list';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { RecordMail } from './record-mail';
 import { salesOrdersRoute } from './sales-api';
 import {
@@ -84,6 +85,7 @@ const today = () => new Date().toISOString().slice(0, 10);
     MailConversation,
     ActionIcon,
     Feedback,
+    FormattedText,
     HlmButtonImports,
     HlmInputImports,
     HlmLabelImports,
@@ -91,6 +93,7 @@ const today = () => new Date().toISOString().slice(0, 10);
     ProcessStrip,
     ReactiveFormsModule,
     RecordLayout,
+    RecordCell,
     RecordList,
     RecordMail,
     RouterLink,
@@ -208,17 +211,19 @@ const today = () => new Date().toISOString().slice(0, 10);
                 )
               }}
             </dd>
-            <dt>{{ t()('invoiceDeliveryNotes') }}</dt>
-            <dd>
-              @for (note of saved.deliveryNotes; track note.shipmentId) {
-                <span class="block"
-                  >{{ note.number }} ·
-                  <span class="text-muted-foreground">{{
-                    format().instant(note.shippedAt)
-                  }}</span></span
-                >
-              }
-            </dd>
+            @if (saved.deliveryNotes.length) {
+              <dt>{{ t()('invoiceDeliveryNotes') }}</dt>
+              <dd>
+                @for (note of saved.deliveryNotes; track note.shipmentId) {
+                  <span class="block"
+                    >{{ note.number }} ·
+                    <span class="text-muted-foreground">{{
+                      format().instant(note.shippedAt)
+                    }}</span></span
+                  >
+                }
+              </dd>
+            }
             <dt>{{ t()('invoiceTotal') }}</dt>
             <dd class="font-semibold">{{ format().money(saved.total) }}</dd>
             @if (item) {
@@ -371,7 +376,28 @@ const today = () => new Date().toISOString().slice(0, 10);
             [columns]="lineColumns()"
             [rows]="saved.lines"
             [key]="lineKey"
-          />
+          >
+            <ng-template [nabsCellOf]="saved.lines" nabsCell="article" let-line>
+              {{ line.name }}
+              <span class="block font-mono text-xs text-muted-foreground">{{
+                line.sku
+              }}</span>
+              @if (line.performedAt; as performed) {
+                <span class="block text-sm font-normal text-muted-foreground">{{
+                  t()('invoicePerformedOn').replace(
+                    '{date}',
+                    format().date(performed.slice(0, 10))
+                  )
+                }}</span>
+              }
+              @if (line.text; as text) {
+                <nabs-formatted-text
+                  class="mt-1 text-muted-foreground"
+                  [text]="text"
+                />
+              }
+            </ng-template>
+          </nabs-record-list>
           <dl
             class="ms-auto mt-3 grid max-w-sm grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:text-end [&_dd]:tabular-nums [&_dt]:text-muted-foreground"
           >
@@ -573,7 +599,10 @@ export class SalesInvoiceDetail {
               }
             : null,
       },
-      shipment: { state: invoice ? 'done' : undefined },
+      // An invoice for services only has no delivery.
+      shipment: {
+        state: invoice?.deliveryNotes.length ? 'done' : undefined,
+      },
       invoice: { state: !invoice ? undefined : paid ? 'done' : 'current' },
     });
   });
@@ -629,16 +658,20 @@ export class SalesInvoiceDetail {
       },
       {
         key: 'quantity',
-        label: t('planningPieces'),
+        label: t(
+          lines.some((line) => line.unit !== 'EA')
+            ? 'salesQuantity'
+            : 'planningPieces',
+        ),
         numeric: true,
-        value: (line) => format.quantity(line.quantity, 'EA'),
+        value: (line) => format.quantity(line.quantity, line.unit),
         sort: (line) => Number(line.quantity),
       },
       {
         key: 'price',
         label: t('salesUnitPrice'),
         numeric: true,
-        value: (line) => format.unitPrice(line.unitPrice, line.per, 'EA'),
+        value: (line) => format.unitPrice(line.unitPrice, line.per, line.unit),
         sort: (line) => Number(line.unitPrice),
       },
       ...(lines.some((line) => line.discountPercent)

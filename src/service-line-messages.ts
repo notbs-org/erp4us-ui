@@ -2,9 +2,11 @@
 export const serviceLineEn = {
   articleKindService: 'Service',
   articlePerHour: 'per hour',
+  articleFlatRate: 'flat rate',
   salesQuantity: 'Quantity',
   serviceHours: 'Hours',
-  quotationHoursHelp: 'Services in hours with up to two decimals, e.g. 2.5.',
+  quotationHoursHelp:
+    'Services in hours with up to two decimals, e.g. 2.5, or as a flat rate.',
   orderServices: 'Services',
   serviceName: 'Service',
   serviceStatus: 'Status',
@@ -22,10 +24,11 @@ export const serviceLineEn = {
 export const serviceLineDe: typeof serviceLineEn = {
   articleKindService: 'Dienstleistung',
   articlePerHour: 'pro Stunde',
+  articleFlatRate: 'pauschal',
   salesQuantity: 'Menge',
   serviceHours: 'Stunden',
   quotationHoursHelp:
-    'Dienstleistungen in Stunden mit bis zu zwei Nachkommastellen, z. B. 2,5.',
+    'Dienstleistungen in Stunden mit bis zu zwei Nachkommastellen, z. B. 2,5, oder pauschal.',
   orderServices: 'Dienstleistungen',
   serviceName: 'Dienstleistung',
   serviceStatus: 'Status',

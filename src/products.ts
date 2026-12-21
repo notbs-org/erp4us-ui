@@ -42,6 +42,7 @@ import {
   type Result,
 } from './article-api';
 import { ArticleCommercialFacts } from './article-commercial';
+import { ArticleSalesText } from './article-sales-text';
 import {
   articleCommercialWrite,
   articleKinds,
@@ -186,6 +187,7 @@ export class Products {
     ActionGroup,
     NgTemplateOutlet,
     ArticleCommercialFacts,
+    ArticleSalesText,
     ArticleShelfStock,
     ArticleGallery,
     ArticlePicture,
@@ -386,6 +388,10 @@ export class Products {
                 [article]="record"
                 (refreshedArticle)="acceptManagementReadback($event)"
                 (kind)="articleKind.set({ article: record.id, kind: $event })"
+              />
+              <nabs-article-sales-text
+                [article]="record"
+                (refreshedArticle)="acceptManagementReadback($event)"
               />
             }
             @if (unitRoles.allowed('read')) {

@@ -121,7 +121,8 @@ const en: Record<string, string> = {
   'sales-order.next.propose-date':
     'Propose {ready_date} as the new delivery date to the customer, or ask {supplier?#|the supplier} to deliver {part} earlier.',
   'sales-order.next.ship': 'Ship the order: all parts are there.',
-  'sales-order.next.invoice': 'Invoice the shipped goods.',
+  'sales-order.next.do-service': 'Do “{service}” and mark it done.',
+  'sales-order.next.invoice': 'Invoice what was delivered or done.',
   'sales-order.next.await-payment': "Wait for the customer's payment.",
   // Open steps of the task list (work-item-v1, Registry workspace tasks)
   'task.mail-new': 'New mail: {subject}',
@@ -330,7 +331,10 @@ const de: Record<string, string> = {
   'sales-order.next.propose-date':
     'Dem Kunden den {ready_date} als neuen Liefertermin vorschlagen oder {supplier?#|den Lieferanten} bitten, {part} früher zu liefern.',
   'sales-order.next.ship': 'Auftrag versenden: alle Teile sind da.',
-  'sales-order.next.invoice': 'Rechnung für die versendete Ware stellen.',
+  'sales-order.next.do-service':
+    '„{service}“ erledigen und als erledigt markieren.',
+  'sales-order.next.invoice':
+    'Rechnung für Geliefertes und Erledigtes stellen.',
   'sales-order.next.await-payment': 'Auf die Zahlung des Kunden warten.',
   'task.mail-new': 'Neue Mail: {subject}',
   'task.article-duplicate': 'Mögliche Artikel-Dublette: {left} und {right}',

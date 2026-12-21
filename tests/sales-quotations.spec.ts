@@ -408,6 +408,57 @@ async function visit(page: Page, target: string) {
   }, target);
 }
 
+/** Master Data finds these articles by number or name. */
+async function serveArticles(
+  page: Page,
+  articles: Record<string, unknown>[],
+  salesTexts: Record<string, string> = {},
+) {
+  const searches: string[] = [];
+  await page.route('**/v1/articles:search', (route) => {
+    const { query } = route.request().postDataJSON() as { query: string };
+    searches.push(query);
+    const matches = articles
+      .filter(({ sku, name }) =>
+        `${sku} ${name}`.toLowerCase().includes(query.toLowerCase()),
+      )
+      .map(({ id, sku, name, revision }) => ({ id, sku, name, revision }));
+    return route.fulfill({ json: { matches, truncated: false } });
+  });
+  await page.route('**/v1/articles:find-by-sku?*', (route) => {
+    const sku = new URL(route.request().url()).searchParams.get('sku');
+    const article = articles.find((item) => item.sku === sku);
+    return article
+      ? route.fulfill({ json: article })
+      : route.fulfill({ status: 404, json: {} });
+  });
+  await page.route('**/v1/articles/*/sales-text', (route) => {
+    const id = new URL(route.request().url()).pathname.split('/')[3];
+    const article = articles.find((item) => item.id === id);
+    const text = salesTexts[String(article?.sku)];
+    return route.fulfill({
+      json: { article_id: id, revision: 1, ...(text ? { text } : {}) },
+    });
+  });
+  return searches;
+}
+const article = (
+  number: number,
+  sku: string,
+  name: string,
+  commercial?: object,
+) => ({
+  id: `52000000-0000-4000-8000-${String(number).padStart(12, '0')}`,
+  sku,
+  name,
+  revision: 1,
+  ...(commercial ? { commercial } : {}),
+});
+const salesPrice = (amount: string, per: string, unit: string) => ({
+  ...money(amount),
+  per: { value: per, unit },
+});
+
 test('Quotation directory lists owner states, searches loaded rows and opens records by goal', async ({
   page,
 }) => {
@@ -986,42 +1037,16 @@ test('A customer billing in another currency is named with its currency', async 
   ).toBeVisible();
 });
 
-test('A Master Data article is quoted by SKU without a product revision', async ({
+test('A Master Data article is found by number or name and quoted without a product revision', async ({
   page,
 }) => {
   const calls = await serveQuotations(page);
-  const lookups: string[] = [];
-  await page.route('**/v1/articles:find-by-sku?*', (route) => {
-    const sku = new URL(route.request().url()).searchParams.get('sku') ?? '';
-    lookups.push(sku);
-    if (sku === 'PRT-3028')
-      return route.fulfill({
-        json: {
-          id: '52000000-0000-4000-8000-000000003028',
-          sku,
-          name: 'Synthetic cable tie',
-          revision: 2,
-          commercial: {
-            kind: 'bought_in_part',
-            sales_price: {
-              amount: '23.78',
-              currency: 'EUR',
-              per: { value: '100', unit: 'EA' },
-            },
-          },
-        },
-      });
-    if (sku === 'MCH-0001')
-      return route.fulfill({
-        json: {
-          id: '52000000-0000-4000-8000-000000000001',
-          sku,
-          name: 'Synthetic machine',
-          revision: 1,
-        },
-      });
-    return route.fulfill({ status: 404, json: {} });
-  });
+  const searches = await serveArticles(page, [
+    article(3028, 'PRT-3028', 'Synthetic cable tie', {
+      kind: 'bought_in_part',
+      sales_price: salesPrice('23.78', '100', 'EA'),
+    }),
+  ]);
   await signIn(page, allGrants);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations?${scope}`);
@@ -1029,27 +1054,21 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
   const product = first.getByRole('combobox', { name: 'Article and revision' });
-  const listbox = page.getByRole('listbox');
-  // No catalog product matches, so the exact SKU is asked of Master Data.
+  const option = page
+    .getByRole('listbox')
+    .getByRole('option', { name: 'PRT-3028 · Synthetic cable tie' });
   await product.fill('PRT-9999');
   await expect(
-    page.getByText('Master Data has no article with this number.'),
+    page.getByText('No article matches this number or name.'),
   ).toBeVisible();
-  await product.fill('MCH-0001');
-  await expect(
-    page.getByText('This article has no EUR sales price per EA or per hour'),
-  ).toBeVisible();
-  await product.fill('PRT-3028');
-  await listbox
-    .getByRole('option', {
-      name: /^PRT-3028 · Synthetic cable tie · EUR\s23\.78\s\/\s100\sEA$/,
-    })
-    .click();
-  await expect(product).toHaveValue(
-    /^PRT-3028 · Synthetic cable tie · EUR\s23\.78\s\/\s100\sEA$/,
-  );
+  await product.fill('cable tie');
+  await expect(option).toBeVisible();
+  await product.fill('prt-3028');
+  await option.click();
+  await expect(product).toHaveValue('PRT-3028 · Synthetic cable tie');
+  await expect(first).toContainText(/Catalog price: EUR\s23\.78\s\/\s100\sEA/);
   await first.getByLabel('Pieces').fill('250');
-  expect(lookups).toEqual(['PRT-9999', 'MCH-0001', 'PRT-3028']);
+  expect(searches).toEqual(['PRT-9999', 'cable tie']);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
@@ -1065,6 +1084,174 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   expect(
     (created[0].body as { offer: { lines: unknown[] } }).offer.lines,
   ).toEqual([{ sku: 'PRT-3028', quantity: { value: '250', unit: 'EA' } }]);
+});
+
+test('Lines take own prices, a flat rate and formatted texts, and keep them when the draft is edited', async ({
+  page,
+}) => {
+  await serveQuotations(page);
+  const template = '**Enthält den Industrie-PC.**\n\n- Aufbau\n- Verdrahtung';
+  await serveArticles(
+    page,
+    [
+      article(1, 'LE-B-001', 'Control cabinet'),
+      article(2, 'LE-D-003', 'Assembly on site', {
+        kind: 'service',
+        sales_price: salesPrice('110', '1', 'H'),
+      }),
+    ],
+    { 'LE-B-001': template },
+  );
+  await page.route('**/v1/sales/quotation-line-texts?*', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            text: 'Used before',
+            customer: 'Fixture Customer GmbH',
+            used_at: '2026-12-10T08:00:00Z',
+            quotation_id: ids.issued,
+            quotation_number: 'SQ-00000001',
+          },
+        ],
+      },
+    }),
+  );
+  // Sales prices the lines; the stand-in answers with what was sent.
+  type Line = {
+    sku: string;
+    quantity: { value: string; unit: string };
+    unit_price: { amount: string };
+    text?: string;
+  };
+  const sent: { method: string; lines: Line[] }[] = [];
+  let saved: Record<string, unknown> | undefined;
+  await page.route('**/v1/sales/quotations**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'GET')
+      return saved && request.url().includes(String(saved.id))
+        ? route.fulfill({ json: saved })
+        : route.fallback();
+    const body = request.postDataJSON();
+    const lines = body.offer.lines as Line[];
+    sent.push({ method: request.method(), lines });
+    saved = {
+      id: body.id ?? saved?.id,
+      revision: (body.expected_revision ?? 0) + 1,
+      status: 'draft',
+      created_at: '2026-12-14T08:00:00Z',
+      updated_at: '2026-12-14T08:00:00Z',
+      offer: {
+        customer: { ...customer, revision: 1, profile: { currency: 'EUR' } },
+        lines: lines.map((line, index) => ({
+          ...line,
+          id: `51000000-0000-4000-8000-00000000070${index}`,
+          name: line.sku,
+          net: money(`${line.unit_price.amount}.00`),
+          manual_price: true,
+        })),
+        currency: 'EUR',
+        subtotal: money('64100.00'),
+        total: money('64100.00'),
+      },
+    };
+    return route.fulfill({ status: body.id ? 201 : 200, json: saved });
+  });
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations/new?${scope}`);
+  await chooseCustomer(page);
+  const choose = async (line: Locator, name: string, option: RegExp) => {
+    await line
+      .getByRole('combobox', { name: 'Article and revision' })
+      .fill(name);
+    await page
+      .getByRole('listbox')
+      .getByRole('option', { name: option })
+      .click();
+  };
+  const first = main.getByRole('group', { name: 'Line 1' });
+  await choose(first, 'cabinet', /^LE-B-001/);
+  await expect(first).toContainText('No catalog price. Enter a price.');
+  await main.getByRole('button', { name: 'Create quotation' }).click();
+  expect(sent).toHaveLength(0);
+  await first.getByLabel('Unit price in EUR').fill('8900');
+  await first.getByRole('button', { name: 'Add text: Line 1' }).click();
+  await first.getByRole('button', { name: 'Use a text' }).click();
+  await expect(
+    page.getByRole('menuitem', { name: /Used before.*SQ-00000001/ }),
+  ).toBeVisible();
+  await page
+    .getByRole('menuitem', { name: /Sales text of the article/ })
+    .click();
+  const text = first.getByLabel('Text for the customer');
+  await expect(text).toHaveValue(template);
+  const preview = first.getByRole('region', { name: 'Preview' });
+  await expect(preview.getByRole('listitem')).toHaveText([
+    'Aufbau',
+    'Verdrahtung',
+  ]);
+
+  await main.getByRole('button', { name: 'Add line' }).click();
+  const second = main.getByRole('group', { name: 'Line 2' });
+  await choose(second, 'assembly', /^LE-D-003/);
+  await expect(second.getByLabel('Hours', { exact: true })).toHaveValue('1');
+  await second.getByLabel('Hours', { exact: true }).fill('1,50');
+  await expect(second).toContainText(/Catalog price: EUR\s110\.00\s\/\sh/);
+  // As a flat rate the hourly price does not help.
+  await second.getByLabel('Sell by').selectOption('LS');
+  await expect(second).toContainText('No catalog price. Enter a price.');
+  await second.getByLabel('Flat rate', { exact: true }).fill('1');
+  await second.getByLabel('Unit price in EUR').fill('55200');
+  await second.getByRole('button', { name: 'Add text: Line 2' }).click();
+  const own = second.getByLabel('Text for the customer');
+  await own.fill('Montage\nEinweisung');
+  await own.press('ControlOrMeta+a');
+  await second.getByRole('button', { name: 'Bullet list' }).click();
+  await expect(own).toHaveValue('- Montage\n- Einweisung');
+  await own.press('End');
+  await own.press('Enter');
+  await second.getByRole('button', { name: 'Bold' }).click();
+  await expect(own).toHaveValue('- Montage\n- Einweisung\n**Text**');
+  await page.keyboard.type('Neu');
+  await expect(own).toHaveValue('- Montage\n- Einweisung\n**Neu**');
+  await own.fill('<b>x</b>');
+  await expect(second).toContainText('HTML is not supported');
+  await main.getByRole('button', { name: 'Create quotation' }).click();
+  await expect(main).toContainText('A line text cannot be used.');
+  await own.fill('Montage ');
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  await main.getByRole('button', { name: 'Create quotation' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
+  ).toBeVisible();
+  const lines = [
+    {
+      sku: 'LE-B-001',
+      quantity: { value: '1', unit: 'EA' },
+      unit_price: salesPrice('8900', '1', 'EA'),
+      text: template,
+    },
+    {
+      sku: 'LE-D-003',
+      quantity: { value: '1', unit: 'LS' },
+      unit_price: salesPrice('55200', '1', 'LS'),
+      text: 'Montage',
+    },
+  ];
+  expect(sent).toEqual([{ method: 'POST', lines }]);
+  await expect(main).toContainText(/1\sflat rate/);
+  await expect(
+    main.getByRole('listitem').filter({ hasText: 'Aufbau' }),
+  ).toBeVisible();
+
+  // Editing keeps the entered prices and texts.
+  await main.getByRole('button', { name: 'Edit draft' }).click();
+  await main.getByRole('button', { name: 'Save changes' }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toEqual({ method: 'PUT', lines });
 });
 
 // The unchanged standard sales role from the Registry access catalog: no
@@ -1124,27 +1311,12 @@ test('The standard sales role quotes a catalog article without planning read', a
     planning.push(route.request().url());
     return route.fulfill({ status: 403, json: {} });
   });
-  await page.route('**/v1/articles:find-by-sku?*', (route) => {
-    const sku = new URL(route.request().url()).searchParams.get('sku');
-    return sku === 'NM-SENSOR'
-      ? route.fulfill({
-          json: {
-            id: '52000000-0000-4000-8000-000000000042',
-            sku,
-            name: 'Synthetic sensor',
-            revision: 1,
-            commercial: {
-              kind: 'spare_part',
-              sales_price: {
-                amount: '21.9',
-                currency: 'EUR',
-                per: { value: '1', unit: 'EA' },
-              },
-            },
-          },
-        })
-      : route.fulfill({ status: 404, json: {} });
-  });
+  await serveArticles(page, [
+    article(42, 'NM-SENSOR', 'Synthetic sensor', {
+      kind: 'spare_part',
+      sales_price: salesPrice('21.9', '1', 'EA'),
+    }),
+  ]);
   await signIn(page, salesRole);
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations?${scope}`);
@@ -1152,7 +1324,7 @@ test('The standard sales role quotes a catalog article without planning read', a
   await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
   const product = first.getByRole('combobox', { name: 'Article and revision' });
-  await expect(product).toHaveAttribute('placeholder', 'Enter the article no.');
+  await expect(product).toHaveAttribute('placeholder', 'Article no. or name');
   // A lower-case entry finds the same article number.
   await product.fill('nm-sensor');
   await page
@@ -1180,24 +1352,12 @@ test('A Master Data service is quoted in hours with decimals', async ({
   page,
 }) => {
   const calls = await serveQuotations(page);
-  await page.route('**/v1/articles:find-by-sku?*', (route) =>
-    route.fulfill({
-      json: {
-        id: '52000000-0000-4000-8000-000000000684',
-        sku: 'SRV-COMM',
-        name: 'Synthetic commissioning',
-        revision: 1,
-        commercial: {
-          kind: 'service',
-          sales_price: {
-            amount: '95',
-            currency: 'EUR',
-            per: { value: '1', unit: 'H' },
-          },
-        },
-      },
+  await serveArticles(page, [
+    article(684, 'SRV-COMM', 'Synthetic commissioning', {
+      kind: 'service',
+      sales_price: salesPrice('95', '1', 'H'),
     }),
-  );
+  ]);
   // Sales prices the hours; the stand-in answers with the service line.
   let created: unknown;
   await page.route('**/v1/sales/quotations**', async (route) => {
@@ -1255,7 +1415,7 @@ test('A Master Data service is quoted in hours with decimals', async ({
   await page
     .getByRole('listbox')
     .getByRole('option', {
-      name: /^SRV-COMM · Synthetic commissioning · EUR\s95\.00\s\/\sh$/,
+      name: 'SRV-COMM · Synthetic commissioning',
     })
     .click();
   await first.getByLabel('Hours').fill('2.5');
