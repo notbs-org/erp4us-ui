@@ -1,3 +1,4 @@
+import { decodeTags, tagQuery } from './tag-values';
 import { actorName } from './actor-name';
 import { isArticleId, type Article } from './article-api';
 import { pimRequest } from './article-pim-editor';
@@ -73,6 +74,7 @@ export interface DocumentRecord {
   references: DocumentReference[];
   created_at: string;
   updated_at: string;
+  tags?: string[];
 }
 export type DocumentVersion = DocumentFile & {
   document_id: string;
@@ -337,6 +339,7 @@ function documentRecord(
     references: linked,
     created_at,
     updated_at,
+    tags: decodeTags(raw['tags']),
   };
 }
 
@@ -504,7 +507,9 @@ export function listDocuments(
     params.set('entity_kind', filters.subject.kind);
     params.set('entity_id', filters.subject.id);
   }
-  if (filters.q) params.set('q', filters.q);
+  const tag = filters.q ? tagQuery(filters.q) : null;
+  if (tag) params.set('tag', tag);
+  else if (filters.q) params.set('q', filters.q);
   if (filters.category) params.set('category', filters.category);
   if (filters.mediaType) params.set('media_type', filters.mediaType);
   if (filters.sort) params.set('sort', filters.sort);

@@ -1,3 +1,4 @@
+import { RecordTags } from './record-tags';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
@@ -96,6 +97,7 @@ const auditOutcomes: Record<string, Message> = {
 @Component({
   selector: 'nabs-document-detail',
   imports: [
+    RecordTags,
     RequiredFields,
     ActionIcon,
     ActionGroup,

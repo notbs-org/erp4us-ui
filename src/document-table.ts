@@ -6,6 +6,7 @@ import type { DocumentRecord } from './documents-api';
 import { DocumentsContext } from './documents-context';
 import { Preferences } from './preferences';
 import { RecordList, RecordCell, type RecordColumn } from './record-list';
+import { TagChips } from './record-tags';
 
 export interface DocumentLink {
   readonly route: readonly string[];
@@ -17,7 +18,7 @@ export interface DocumentLink {
 // each title opens the document's own bookmarkable detail.
 @Component({
   selector: 'nabs-document-table',
-  imports: [RouterLink, RecordList, RecordCell, LucideDownload],
+  imports: [RouterLink, RecordList, RecordCell, LucideDownload, TagChips],
   template: `
     <nabs-record-list
       listId="documents"
@@ -39,6 +40,7 @@ export interface DocumentLink {
           <span>{{ document.title }}</span>
         </a>
         <small>{{ document.current.file_name }}</small>
+        <nabs-tag-chips [tags]="document.tags ?? []" />
       </ng-template>
       <ng-template [nabsCellOf]="rows()" nabsCell="updated" let-document>
         <time [attr.datetime]="document.updated_at">{{

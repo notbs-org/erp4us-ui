@@ -1,3 +1,4 @@
+import { createTags, decorateTags, handleTags } from './tags.mjs';
 import { contractedOrder } from './contracted.mjs';
 import { readShelves, shelvesPermission } from './shelves.mjs';
 import { createMailScenario, mailPermission } from './mail.mjs';
@@ -576,6 +577,7 @@ function initialScenario(mode) {
       session.display_name,
     ),
     tasks,
+    tags: createTags(),
     orderBoard,
     quotations: createQuotationScenario(
       session.actor_id,
@@ -777,6 +779,24 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         return reject(503, 'simulation_unavailable');
       return action();
     };
+    if (
+      path === '/v1/tags' ||
+      path.startsWith('/v1/tags/') ||
+      path.endsWith(':tag')
+    ) {
+      const answer = handleTags(activeScenario.tags, {
+        method,
+        path,
+        body:
+          method === 'POST' || method === 'PUT' ? await json(request) : null,
+        allowed,
+      });
+      if (answer)
+        return answer.status === 403
+          ? reject(403, 'simulation_denied')
+          : send(response, answer.status, answer.json);
+    }
+    decorateTags(activeScenario.tags, method, path, query.get('tag'), response);
     const assemblyAccess =
       activeScenario.assembly && grant.tenant_id === tenant
         ? activeScenario.assembly.permission(method, path, query)
@@ -1390,12 +1410,20 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             return send(response, result.status, result.json, result.headers);
           matches = result.articles;
         }
-        const { lifecycle, preferred } = body.filters ?? {};
+        const { lifecycle, preferred, tag } = body.filters ?? {};
+        const tagged = (article) =>
+          !tag ||
+          (activeScenario.tags.records.get(`article:${article.id}`) ?? []).some(
+            (known) => known.toLowerCase() === tag.toLowerCase(),
+          );
         const items = matches.filter(
           (article) =>
             !catalog ||
-            ((!lifecycle ||
-              lifecycle.includes(article.management?.lifecycle ?? 'active')) &&
+            (tagged(article) &&
+              (!lifecycle ||
+                lifecycle.includes(
+                  article.management?.lifecycle ?? 'active',
+                )) &&
               (preferred === undefined ||
                 preferred === (article.management?.preferred ?? false))),
         );

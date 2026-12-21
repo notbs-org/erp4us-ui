@@ -1,3 +1,5 @@
+import { TagChips } from './record-tags';
+import { tagQuery } from './tag-values';
 import { MailNewBlock } from './mail-new-block';
 import {
   afterNextRender,
@@ -98,6 +100,7 @@ type Loaded =
 
 @Component({
   imports: [
+    TagChips,
     ActionIcon,
     Feedback,
     FilterBar,
@@ -236,6 +239,9 @@ type Loaded =
                 } @else {
                   {{ t()('quotationValidityOnIssue') }}
                 }
+              </ng-template>
+              <ng-template [nabsCellOf]="items" nabsCell="tags" let-item>
+                <nabs-tag-chips [tags]="item.tags" />
               </ng-template>
               <ng-template [nabsCellOf]="items" nabsCell="status" let-item>
                 @let state = quotationStatus(item.status);
@@ -399,6 +405,7 @@ export class SalesQuotations {
       this.status.set(status);
     }
   }
+  private readonly tag = computed(() => tagQuery(this.query()));
   protected readonly filtered = computed(
     () => !!this.query() || !!this.status() || this.expiring(),
   );
@@ -411,7 +418,8 @@ export class SalesQuotations {
   protected readonly rows = computed(() => {
     const loaded = this.loaded();
     if (loaded.kind !== 'ready') return null;
-    const term = this.query().toLocaleLowerCase();
+    // "#tag" is answered by Sales; the loaded page holds only those.
+    const term = this.tag() ? '' : this.query().toLocaleLowerCase();
     const status = this.status();
     const expiring = this.expiring();
     const now = Date.now();
@@ -509,6 +517,11 @@ export class SalesQuotations {
         summary: 'status',
         sort: (item) => t(this.quotationStatus(item.status).label),
       },
+      {
+        key: 'tags',
+        label: t('tags'),
+        sort: (item) => item.tags.join(' '),
+      },
     ];
   });
 
@@ -560,17 +573,21 @@ export class SalesQuotations {
     effect((onCleanup) => {
       this.api.scopedContext();
       this.reloads();
+      const tag = this.tag();
       if (!this.canRead() || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       this.load = controller;
       this.loadingMore.set(false);
       onCleanup(() => controller.abort());
       this.loaded.set({ kind: 'loading' });
-      void listQuotations(this.api.requestHeaders(), controller.signal).then(
-        (page) => {
-          if (!controller.signal.aborted) this.loaded.set(page);
-        },
-      );
+      void listQuotations(
+        this.api.requestHeaders(),
+        controller.signal,
+        undefined,
+        tag ? { tag } : undefined,
+      ).then((page) => {
+        if (!controller.signal.aborted) this.loaded.set(page);
+      });
     });
   }
 
@@ -591,10 +608,12 @@ export class SalesQuotations {
     const controller = this.load;
     if (loaded.kind !== 'ready' || !controller || this.loadingMore()) return;
     this.loadingMore.set(true);
+    const tag = this.tag();
     const page = await listQuotations(
       this.api.requestHeaders(),
       controller.signal,
       cursor,
+      tag ? { tag } : undefined,
     );
     if (controller.signal.aborted) return;
     this.loadingMore.set(false);

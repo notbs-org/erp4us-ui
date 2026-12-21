@@ -1,3 +1,4 @@
+import { tagQuery } from './tag-values';
 import { MailNewBlock } from './mail-new-block';
 import { ActionIcon } from './action-icon';
 import { PurchaseOrderChanges } from './purchase-order-changes';
@@ -49,6 +50,7 @@ import {
   type Crumb,
 } from './ui';
 import { OrderPurchaseList } from './order-purchase-list';
+import { RecordTags } from './record-tags';
 import {
   orderPurchasingGrants,
   readOrderPurchaseOrder,
@@ -76,6 +78,7 @@ type PurchaseListMode = 'sales' | 'overdue' | 'unconfirmed' | 'issued';
     ActionIcon,
     HlmButtonImports,
     OrderPurchaseList,
+    RecordTags,
     Feedback,
     FilterBar,
     ListPanel,
@@ -200,6 +203,9 @@ export class PurchaseDirectory {
       ...(mode === 'issued' && applied
         ? [{ key: 'search', label: `“${applied}”` }]
         : []),
+      ...(this.tag() && mode !== 'issued'
+        ? [{ key: 'tag', label: '#' + this.tag() }]
+        : []),
     ];
   });
   protected readonly searchBy = new FormControl<
@@ -213,13 +219,25 @@ export class PurchaseDirectory {
     // Keep search text out of scoped directory links.
     url: 'memory',
     available: computed(() => !this.reference() && !!this.access().grant),
-    query: computed(() => (this.mode() === 'issued' ? this.applied() : '')),
+    query: computed(() => {
+      const tag = this.tag();
+      if (tag) return '#' + tag;
+      return this.mode() === 'issued' ? this.applied() : '';
+    }),
     filters: this.searchFilters,
     search: (text) => void this.searchIssued(text),
     clear: () => this.clear(),
   };
+  /** "#tag" lists the purchase orders for sales orders and stock with it. */
+  protected readonly tag = signal<string | null>(null);
   private async searchIssued(text: string) {
     const context = this.api.scopedContext();
+    const tag = tagQuery(text);
+    this.tag.set(tag);
+    if (tag) {
+      if (this.mode() === 'issued') await this.show('sales');
+      return;
+    }
     // A purchase order number opens that order, wherever it was raised.
     if (this.searchBy.value !== 'supplier' && this.searchBy.value !== 'sku') {
       const number = text.trim().toUpperCase();
@@ -575,6 +593,7 @@ export class PurchaseDirectory {
   }
 
   protected clear() {
+    this.tag.set(null);
     this.searchBy.reset();
     if (this.mode() !== 'issued') {
       void this.show('sales');

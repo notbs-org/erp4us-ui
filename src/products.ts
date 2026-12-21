@@ -1,3 +1,4 @@
+import { RecordTags } from './record-tags';
 import { ActionIcon } from './action-icon';
 import { blank, onlyMissing, RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
@@ -505,6 +506,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
 
 @Component({
   imports: [
+    RecordTags,
     RequiredFields,
     ActionIcon,
     ActionGroup,
@@ -611,6 +613,14 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             <dl class="entity-details">
               <dt><nabs-term term="sku" /></dt>
               <dd>{{ record.sku }}</dd>
+              <dt>{{ t()('tags') }}</dt>
+              <dd>
+                <nabs-record-tags
+                  kind="article"
+                  [id]="record.id"
+                  [tags]="record.tags ?? []"
+                />
+              </dd>
               <!-- The version (v1.0) in the heading names the article; the
                    record's change counter is not shown (BOMs pin their own
                    revision codes). -->

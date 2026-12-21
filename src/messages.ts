@@ -30,6 +30,7 @@ import { shelfDe, shelfEn } from './shelf-messages';
 import { quoteDe, quoteEn } from './quote-messages';
 import { aiModelsDe, aiModelsEn } from './workspace-models-messages';
 import { companyProfileDe, companyProfileEn } from './company-profile-messages';
+import { tagsDe, tagsEn } from './tags-messages';
 import {
   masterDataImportDe,
   masterDataImportEn,
@@ -105,6 +106,7 @@ const en = {
   ...assemblyEn,
   ...aiModelsEn,
   ...companyProfileEn,
+  ...tagsEn,
   ...masterDataImportEn,
   ...stockCorrectionEn,
   ...serviceLineEn,
@@ -1452,6 +1454,7 @@ const de: typeof en = {
   ...assemblyDe,
   ...aiModelsDe,
   ...companyProfileDe,
+  ...tagsDe,
   ...masterDataImportDe,
   ...stockCorrectionDe,
   ...serviceLineDe,

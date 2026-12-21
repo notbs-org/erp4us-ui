@@ -10,6 +10,7 @@ import {
   type StandardKind,
 } from './article-pim';
 import { readBoundedJson } from './bounded-json';
+import { tagQuery } from './tag-values';
 
 export type CatalogFilter =
   | { kind: 'browse'; skuPrefix: string; name: string }
@@ -180,6 +181,8 @@ export async function readPimCatalog(
       ...criterion,
     }),
   );
+  // "#Ersatzteil" asks for the articles with that tag.
+  const tag = tagQuery(query);
   try {
     const response = await fetch('/v1/articles:catalog', {
       method: 'POST',
@@ -194,10 +197,11 @@ export async function readPimCatalog(
       cache: 'no-store',
       redirect: 'error',
       body: JSON.stringify({
-        query: query || undefined,
+        query: (!tag && query) || undefined,
         filters: {
           lifecycle: filters.lifecycle ? [filters.lifecycle] : undefined,
           preferred: filters.preferred,
+          tag: tag ?? undefined,
         },
         classification: classification && {
           class_id: classification.reference.id,

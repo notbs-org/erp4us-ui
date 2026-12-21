@@ -36,6 +36,7 @@ import {
   type RecordColumn,
 } from './record-list';
 import { PageStepper, type PageSize } from './page-stepper';
+import { TagChips } from './record-tags';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { Values } from './values';
 
@@ -52,6 +53,7 @@ import { Values } from './values';
     RecordList,
     RecordCell,
     RecordHeading,
+    TagChips,
     PageStepper,
     RouterLink,
     ReactiveFormsModule,
@@ -113,6 +115,11 @@ export class BomDirectory {
           key: 'effectivity',
           label: t('bomEffectiveOn'),
           sort: (row) => row.valid_from,
+        },
+        {
+          key: 'tags',
+          label: t('tags'),
+          sort: (row) => row.tags?.join(' '),
         },
       ];
     },

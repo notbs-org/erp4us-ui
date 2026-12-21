@@ -40,6 +40,12 @@
     [released]="item.status === 'released'"
   />
   <div class="facts">
+    <dl class="entity-details">
+      <dt>{{ t()('tags') }}</dt>
+      <dd>
+        <nabs-record-tags kind="bom" [id]="item.sku" [tags]="item.tags ?? []" />
+      </dd>
+    </dl>
     @if (item.based_on_revision || item.note) {
       <dl class="entity-details">
         @if (item.based_on_revision; as from) {

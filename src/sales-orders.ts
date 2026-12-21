@@ -1,3 +1,4 @@
+import { tagQuery } from './tag-values';
 import { MailNewBlock } from './mail-new-block';
 import { blank, RequiredFields } from './required-fields';
 import { ActionIcon, RowAction } from './action-icon';
@@ -26,6 +27,7 @@ import type { PartnerReference } from './partner-api';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { TagChips } from './record-tags';
 import { status, Values } from './values';
 import {
   confirmSalesOrder,
@@ -134,6 +136,7 @@ function localToday() {
 
 @Component({
   imports: [
+    TagChips,
     RequiredFields,
     MailNewBlock,
     ActionIcon,
@@ -416,6 +419,7 @@ function localToday() {
               @if (row.kind === 'partial-delivery') {
                 <small>{{ t()('partialDelivery') }}</small>
               }
+              <nabs-tag-chips class="ms-1" [tags]="order.tags" />
             </ng-template>
             <ng-template
               [nabsCellOf]="message === 'busy' ? null : rows()"
@@ -735,9 +739,11 @@ export class SalesOrders {
     placeholder: 'searchPlaceholderOrders',
     url: 'shared',
     available: this.api.canReadSales,
-    query: computed(() =>
-      this.appliedCustomer() ? '' : (this.appliedFilter()?.value ?? ''),
-    ),
+    query: computed(() => {
+      const filter = this.appliedFilter();
+      if (this.appliedCustomer() || !filter) return '';
+      return filter.field === 'tag' ? `#${filter.value}` : filter.value;
+    }),
     filters: this.searchFilters,
     search: (text) => this.searchFromWorkspace(text),
     clear: () => this.browseOrders(),
@@ -746,6 +752,13 @@ export class SalesOrders {
   private searchFromWorkspace(text: string) {
     if (!text) {
       this.browseOrders();
+      return;
+    }
+    const tag = tagQuery(text);
+    if (tag) {
+      this.filterField.setValue('tag');
+      this.filterValue.setValue(tag);
+      this.searchOrders();
       return;
     }
     const field = this.searchBy.value;

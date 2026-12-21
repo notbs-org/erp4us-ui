@@ -1,3 +1,4 @@
+import { RecordTags } from './record-tags';
 import { ActionIcon } from './action-icon';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -35,6 +36,7 @@ import { DocumentTitle } from './document-title';
     BomImportOrigin,
     Feedback,
     PageHeading,
+    RecordTags,
     RouterLink,
   ],
   templateUrl: './bom-detail.html',

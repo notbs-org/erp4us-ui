@@ -1,3 +1,4 @@
+import { decodeTags, tagQuery } from './tag-values';
 import { validRevision, validSku, type RevisionPin } from './bom-revision-api';
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
@@ -27,6 +28,8 @@ export interface BomSummary extends BomReference {
   effective?: boolean;
   // A reference revision: others of its family are checked against it.
   reference?: { family: string };
+  // Tags belong to the product's structure (its SKU), not one revision.
+  tags?: string[];
 }
 
 export interface BomLine {
@@ -280,6 +283,7 @@ export function bomSummary(value: unknown): BomSummary | null {
     valid_to,
     effective,
     ...(typeof family === 'string' ? { reference: { family } } : {}),
+    ...(row['tags'] === undefined ? {} : { tags: decodeTags(row['tags']) }),
   };
 }
 
@@ -395,7 +399,9 @@ export function readBomDirectory(
     sort: filters.sort,
     limit: String(limit),
   });
-  if (filters.q) query.set('q', filters.q);
+  const tag = filters.q ? tagQuery(filters.q) : null;
+  if (tag) query.set('tag', tag);
+  else if (filters.q) query.set('q', filters.q);
   if (filters.sku) query.set('sku', filters.sku);
   if (filters.asOf) query.set('as_of', filters.asOf);
   if (cursor) {

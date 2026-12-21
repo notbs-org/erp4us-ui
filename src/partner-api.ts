@@ -1,5 +1,6 @@
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { decodeTags, tagQuery } from './tag-values';
 
 export const partnersRoute = '/partners';
 export const partnerRead = 'master-data.partner.read';
@@ -13,6 +14,7 @@ export interface PartnerReference {
   code: string;
   name: string;
   roles: PartnerRole[];
+  tags?: string[];
 }
 
 const searchLimit = 10;
@@ -53,7 +55,14 @@ function decodeReference(
       return null;
     decodedRoles.push(role);
   }
-  return { id: id.toLowerCase(), code, name, roles: decodedRoles };
+  const tags = decodeTags(value['tags']);
+  return {
+    id: id.toLowerCase(),
+    code,
+    name,
+    roles: decodedRoles,
+    ...(tags.length ? { tags } : {}),
+  };
 }
 
 export function partnerSearchQuery(value: string): string | null {
@@ -148,7 +157,9 @@ export async function listPartners(
 ): Promise<PartnerPage> {
   const query = new URLSearchParams({ limit: String(pageSize) });
   if (role) query.set('role', role);
-  if (text) query.set('query', text);
+  const tag = tagQuery(text);
+  if (tag) query.set('tag', tag);
+  else if (text) query.set('query', text);
   if (sort === 'name') query.set('sort', sort);
   if (after) {
     query.set('after', after.code);

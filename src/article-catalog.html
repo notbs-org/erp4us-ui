@@ -151,6 +151,9 @@
             }
           </span>
         </ng-template>
+        <ng-template [nabsCellOf]="result.items" nabsCell="tags" let-article>
+          <nabs-tag-chips [tags]="article.tags ?? []" />
+        </ng-template>
         <ng-template [nabsCellOf]="result.items" nabsCell="status" let-article>
           @if (article.management; as management) {
             <nabs-status-label [tone]="lifecycleTone(management.lifecycle)">{{

@@ -62,6 +62,16 @@
       </p>
     }
   }
+  @for (raisedOrder of ordered; track raisedOrder.id) {
+    <p class="flex flex-wrap items-center gap-2">
+      <span class="text-muted-foreground">{{ t()('tags') }}</span>
+      <nabs-record-tags
+        kind="purchase-order"
+        [id]="raisedOrder.id"
+        [tags]="raisedOrder.tags"
+      />
+    </p>
+  }
   <nabs-stock-purchase-orders
     [orders]="ordered"
     (ordersChange)="raised.set($event)"
@@ -144,6 +154,7 @@
       <nabs-order-purchase-list
         [caption]="t()(listTitles[mode()])"
         [view]="view"
+        [tag]="tag()"
       />
     }
   </section>

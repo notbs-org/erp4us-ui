@@ -1,3 +1,4 @@
+import { decodeTags } from './tag-values';
 import { actorName } from './actor-name';
 import { priceBreakFrom, type CheaperBreak } from './price-breaks';
 import {
@@ -460,6 +461,7 @@ export function decodeOrderPurchaseOrder(value: unknown) {
     return null;
   return {
     id: value['purchase_order_id'],
+    tags: decodeTags(value['tags']),
     number: number as string | null,
     /** null: a purchase order for stock. */
     salesOrderId: value['sales_order_id'] as string | null,
@@ -569,6 +571,7 @@ export function listOrderPurchaseOrders(
     salesOrderId?: string;
     overdue?: boolean;
     unconfirmed?: boolean;
+    tag?: string;
     after?: string;
     limit?: number;
   },
@@ -580,6 +583,7 @@ export function listOrderPurchaseOrders(
   if (filter.salesOrderId) query.set('sales_order_id', filter.salesOrderId);
   if (filter.overdue) query.set('overdue', 'true');
   if (filter.unconfirmed) query.set('unconfirmed', 'true');
+  if (filter.tag) query.set('tag', filter.tag);
   if (filter.after) query.set('after', filter.after);
   return ownerRead(
     `${root}/order-purchase-orders?${query}`,

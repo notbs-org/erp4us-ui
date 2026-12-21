@@ -64,6 +64,7 @@ import { Feedback, PageHeading, StatusLabel, type Crumb } from './ui';
 import { mailAddress } from './mail-api';
 import { PartnerMail } from './partner-mail';
 import { DocumentTitle } from './document-title';
+import { RecordTags } from './record-tags';
 
 const roles: readonly PartnerRole[] = ['customer', 'supplier'];
 
@@ -107,6 +108,7 @@ function sameProfile(
 
 @Component({
   imports: [
+    RecordTags,
     RequiredFields,
     ActionIcon,
     ActionGroup,
@@ -187,6 +189,14 @@ function sameProfile(
                 } @empty {
                   {{ t()('partnerNoRole') }}
                 }
+              </dd>
+              <dt>{{ t()('tags') }}</dt>
+              <dd>
+                <nabs-record-tags
+                  kind="partner"
+                  [id]="row.id"
+                  [tags]="row.tags ?? []"
+                />
               </dd>
             </dl>
             @if (confirmRole(); as role) {

@@ -1,3 +1,4 @@
+import { sameTag } from './tag-values';
 import { readBoundedJson } from './bounded-json';
 import {
   decodePartialOrder,
@@ -83,7 +84,9 @@ function decodeRow(
     const matches =
       filter.field === 'sku'
         ? order.lines.some((line) => line.sku === filter.value)
-        : values[filter.field] === filter.value;
+        : filter.field === 'tag'
+          ? order.tags.some((tag) => sameTag(tag, filter.value))
+          : values[filter.field] === filter.value;
     if (!matches) return null;
   }
   return { kind, order, total };

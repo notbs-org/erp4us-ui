@@ -1,3 +1,8 @@
+import { orderPurchasingGrants } from './order-purchasing-api';
+import { bomReadGrant } from './bom-explorer-api';
+import { documentReadGrant } from './documents-api';
+import { tagQuery } from './tag-values';
+import { readTaggedHits, type TaggedHit } from './tag-search';
 import {
   Component,
   computed,
@@ -1251,6 +1256,7 @@ export class WorkspaceGoalInput {
     recordsMore: boolean;
     classes: ClassificationCandidate[];
     mails: MailHit[];
+    tagged?: TaggedHit[];
   } | null>(null);
   private liveTimer?: ReturnType<typeof setTimeout>;
   private liveRequest?: AbortController;
@@ -1384,6 +1390,19 @@ export class WorkspaceGoalInput {
           query: scope,
         })),
       );
+      const tag = tagQuery(live.query);
+      if (tag)
+        add(
+          'tagged',
+          `${t('tagSearchGroup')} #${tag}`,
+          (live.tagged ?? []).map((hit) => ({
+            kind: 'record',
+            title: hit.title,
+            detail: `${t(hit.kind)} · ${hit.detail}`,
+            route: hit.route,
+            query: hit.query,
+          })),
+        );
       add(
         'mails',
         t('searchMails'),
@@ -2041,8 +2060,9 @@ export class WorkspaceGoalInput {
   private scheduleLive() {
     this.stopLive();
     const text = this.input.value.trim();
-    // Business numbers find their records even when they also name a goal.
-    if (recordNumberQuery(text) && !this.expanded()) {
+    // Business numbers find their records even when they also name a goal;
+    // "#Ersatzteil" finds everything with that tag.
+    if ((recordNumberQuery(text) || tagQuery(text)) && !this.expanded()) {
       this.liveTimer = setTimeout(() => void this.readLive(text), 220);
       return;
     }
@@ -2065,6 +2085,65 @@ export class WorkspaceGoalInput {
     this.liveRequest = request;
     const context = this.api.scopedContext();
     const headers = this.api.requestHeaders();
+    const tag = tagQuery(query);
+    if (tag) {
+      const scope = recordScopeQuery(this.api.grant()) ?? {};
+      const permissions = this.api.grant()?.permissions ?? [];
+      const [articles, partners, tagged] = await Promise.all([
+        this.api.canSearchArticles()
+          ? readArticleCatalog(
+              { kind: 'search', query: `#${tag}` },
+              null,
+              'relevance',
+              headers,
+              request.signal,
+            ).catch(() => null)
+          : null,
+        this.api.canReadPartners()
+          ? listPartners(
+              headers,
+              request.signal,
+              { role: '', text: `#${tag}`, sort: 'code' },
+              null,
+            ).catch(() => null)
+          : null,
+        readTaggedHits(
+          tag,
+          {
+            quotations: permissions.includes(quotationGrants.read),
+            orders: this.api.canReadSales(),
+            purchaseOrders: permissions.includes(orderPurchasingGrants.read),
+            boms: permissions.includes(bomReadGrant),
+            documents: permissions.includes(documentReadGrant),
+          },
+          scope,
+          headers,
+          request.signal,
+        ).catch(() => []),
+      ]);
+      if (
+        request.signal.aborted ||
+        context !== this.api.scopedContext() ||
+        !this.api.credentialStillCurrent()
+      )
+        return;
+      const articleItems =
+        articles && 'page' in articles ? articles.page.items : [];
+      const partnerItems = partners?.kind === 'ready' ? partners.items : [];
+      this.live.set({
+        query,
+        articles: articleItems.slice(0, 4),
+        articlesMore: articleItems.length > 4,
+        partners: partnerItems.slice(0, 4),
+        partnersMore: partnerItems.length > 4,
+        records: [],
+        recordsMore: false,
+        classes: [],
+        mails: [],
+        tagged,
+      });
+      return;
+    }
     const number = recordNumberQuery(query);
     if (number) {
       const records = await readRecordHits(

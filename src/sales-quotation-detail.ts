@@ -1,3 +1,4 @@
+import { RecordTags } from './record-tags';
 import { MailConversation } from './mail-conversation';
 import { RequiredFields } from './required-fields';
 import { PriceBreakNote } from './price-break-note';
@@ -71,6 +72,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
   imports: [
+    RecordTags,
     RequiredFields,
     MailConversation,
     ActionIcon,
@@ -320,6 +322,14 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 }}</time>
               </dd>
             }
+            <dt>{{ t()('tags') }}</dt>
+            <dd>
+              <nabs-record-tags
+                kind="quotation"
+                [id]="saved.id"
+                [tags]="saved.tags"
+              />
+            </dd>
           </dl>
           @if (saved.status === 'draft') {
             <p class="mt-3 mb-0 text-muted-foreground">

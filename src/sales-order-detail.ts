@@ -1,3 +1,4 @@
+import { RecordTags } from './record-tags';
 import { MailConversation } from './mail-conversation';
 import { OrderRisk } from './order-risk';
 import type { RecordStage } from './record-file-api';
@@ -109,6 +110,7 @@ type ReadResult =
 
 @Component({
   imports: [
+    RecordTags,
     OrderRisk,
     MailConversation,
     LucideFolderOpen,
@@ -272,6 +274,14 @@ type ReadResult =
             <dt>{{ t()('salesOrderTotal') }}</dt>
             <dd class="font-semibold">
               {{ format().money(saved.total, saved.currency) }}
+            </dd>
+            <dt>{{ t()('tags') }}</dt>
+            <dd>
+              <nabs-record-tags
+                kind="order"
+                [id]="saved.id"
+                [tags]="saved.tags"
+              />
             </dd>
           </dl>
           @if (saved.cancellation; as cancellation) {
@@ -754,6 +764,10 @@ type ReadResult =
       </nabs-record-layout>
     }
     @if (partialOrder(); as saved) {
+      <p class="flex flex-wrap items-center gap-2">
+        <span class="text-muted-foreground">{{ t()('tags') }}</span>
+        <nabs-record-tags kind="order" [id]="saved.id" [tags]="saved.tags" />
+      </p>
       @if (saved.status === 'confirmed') {
         <nabs-partial-fulfillment [order]="saved" />
       } @else {

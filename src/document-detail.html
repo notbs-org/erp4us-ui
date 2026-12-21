@@ -117,6 +117,14 @@
           documents.date(document.updated_at)
         }}</time>
       </dd>
+      <dt>{{ t()('tags') }}</dt>
+      <dd>
+        <nabs-record-tags
+          kind="document"
+          [id]="document.document_id"
+          [tags]="document.tags ?? []"
+        />
+      </dd>
     </dl>
     @if (format.mail) {
       <p>{{ t()('documentsMailDownloadOnly') }}</p>

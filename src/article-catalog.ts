@@ -73,6 +73,7 @@ import {
 import { Feedback, ListPanel, StatusLabel } from './ui';
 import { type CatalogColumn, articleColumns } from './catalog-columns';
 import { CatalogTraits } from './catalog-traits';
+import { TagChips } from './record-tags';
 import {
   type ArticleSearchSelection,
   catalogSearchTerm,
@@ -106,6 +107,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     RecordList,
     RecordCell,
     RecordHeading,
+    TagChips,
   ],
   templateUrl: './article-catalog.html',
   styles: `
@@ -269,6 +271,7 @@ export class ArticleCatalog implements OnInit {
     choices.push(
       { id: 'standard', label: 'pimStandardKind' },
       { id: 'images', label: 'catalogImages' },
+      { id: 'tags', label: 'tags' },
     );
     return choices;
   });
@@ -320,6 +323,7 @@ export class ArticleCatalog implements OnInit {
               ? this.lifecycleLabel(row.management.lifecycle)
               : null;
           if (id === 'images') return row.management?.images;
+          if (id === 'tags') return row.tags?.join(' ') ?? null;
           if (id === 'standard')
             return row.management?.standardKind
               ? t(standardLabels[row.management.standardKind])
@@ -339,6 +343,8 @@ export class ArticleCatalog implements OnInit {
             return t(standardLabels[row.management.standardKind]);
           if (id === 'images' && row.management?.images !== undefined)
             return this.count(row.management.images);
+          if (id === 'tags')
+            return (row.tags ?? []).map((tag) => '#' + tag).join(' ');
           return t('svcUnknown');
         },
         summary:

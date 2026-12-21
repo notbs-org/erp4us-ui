@@ -1,3 +1,4 @@
+import { decodeTags } from './tag-values';
 import { positivePieces } from './order-admission-api';
 import { receiptId } from './purchase-receipt-api';
 import { isDirectoryId, isOrderNumber, salesLineValues } from './sales-api';
@@ -65,6 +66,7 @@ export function decodePartialOrder(raw: unknown, id: string) {
       name: customer['name'],
     },
     lines: [...decoded.values()],
+    tags: decodeTags(raw['tags']),
   };
   if (status === 'confirmed' && revision === 2 && isOrderNumber(order_number))
     return { ...snapshot, status, revision, orderNumber: order_number };

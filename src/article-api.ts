@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal, untracked } from '@angular/core';
 import { browserFixtureAccess } from './browser-fixture-profile';
 import type { Message } from './messages';
+import { decodeTags } from './tag-values';
 import { Preferences } from './preferences';
 import { receiptRead, receiptSourceRead } from './purchase-receipt-api';
 
@@ -13,6 +14,7 @@ export interface Article extends Registration {
   revision: number;
   /** The highest released version (core#753); absent from older owners. */
   currentVersion?: { id: string; label: string };
+  tags?: string[];
 }
 export type Result = { article: Article } | { error: Message };
 export const isArticleId = (id: string) =>
@@ -39,19 +41,24 @@ export function decodeArticle(value: unknown): Article | null {
     current && typeof current === 'object'
       ? (current as { id?: unknown; label?: unknown })
       : null;
+  const tags = decodeTags((value as { tags?: unknown }).tags);
+  const article: Article = {
+    id,
+    sku,
+    name,
+    revision,
+    ...(tags.length ? { tags } : {}),
+  };
   return version &&
     typeof version.id === 'string' &&
     isArticleId(version.id) &&
     typeof version.label === 'string' &&
     /^v\d{1,6}\.\d{1,6}$/.test(version.label)
     ? {
-        id,
-        sku,
-        name,
-        revision,
+        ...article,
         currentVersion: { id: version.id, label: version.label },
       }
-    : { id, sku, name, revision };
+    : article;
 }
 
 interface RenameArticle {

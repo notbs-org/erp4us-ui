@@ -26,6 +26,7 @@ import { recordScopeQuery } from './record-links';
 import { salesOrdersRoute } from './sales-api';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { Feedback, StatusLabel } from './ui';
+import { TagChips } from './record-tags';
 
 // Purchase orders raised for Sales orders (core#660) and for stock
 // (core#720), optionally only those requiring attention.
@@ -40,6 +41,7 @@ import { Feedback, StatusLabel } from './ui';
     PageStepper,
     RouterLink,
     StatusLabel,
+    TagChips,
   ],
   template: `
     @if (message() === 'busy') {
@@ -87,6 +89,9 @@ import { Feedback, StatusLabel } from './ui';
                 t()('purchaseUnconfirmed')
               }}</nabs-status-label>
             }
+          </ng-template>
+          <ng-template [nabsCellOf]="list" nabsCell="tags" let-order>
+            <nabs-tag-chips [tags]="order.tags" />
           </ng-template>
           <ng-template [nabsCellOf]="list" nabsCell="sales" let-order>
             @if (!order.salesOrderId) {
@@ -138,6 +143,8 @@ export class OrderPurchaseList {
   protected readonly t = this.preferences.t;
   protected readonly salesOrdersRoute = salesOrdersRoute;
   readonly view = input.required<'sales' | 'overdue' | 'unconfirmed'>();
+  /** Only the orders with this tag. */
+  readonly tag = input<string | null>(null);
   /** The list's name, the heading it is shown under. */
   readonly caption = input.required<string>();
   // Cursors of the pages before the current one; the owner's cursor ahead.
@@ -177,6 +184,7 @@ export class OrderPurchaseList {
     // A new filter starts again at the first page.
     effect(() => {
       this.view();
+      this.tag();
       this.pageSize();
       this.api.scopedContext();
       untracked(() => {
@@ -193,7 +201,8 @@ export class OrderPurchaseList {
         this.api.grant()?.permissions.includes(orderPurchasingGrants.read) ??
         false;
       const limit = this.pageSize();
-      untracked(() => void this.load(allowed, view, after, limit));
+      const tag = this.tag();
+      untracked(() => void this.load(allowed, view, after, limit, tag));
     });
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
@@ -203,6 +212,7 @@ export class OrderPurchaseList {
     view: 'sales' | 'overdue' | 'unconfirmed',
     after: string | undefined,
     limit: PageSize,
+    tag: string | null,
   ) {
     this.lifetime.abort();
     this.lifetime = new AbortController();
@@ -218,6 +228,7 @@ export class OrderPurchaseList {
       {
         overdue: view === 'overdue',
         unconfirmed: view === 'unconfirmed',
+        tag: tag ?? undefined,
         after,
         limit,
       },
@@ -309,6 +320,11 @@ export class OrderPurchaseList {
           key: 'sales',
           label: t('orderPurchaseListSalesOrder'),
           sort: (order) => order.salesOrderId,
+        },
+        {
+          key: 'tags',
+          label: t('tags'),
+          sort: (order) => order.tags.join(' '),
         },
       ];
     },

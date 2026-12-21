@@ -1,3 +1,4 @@
+import { decodeTags, normalizeTag, sameTag } from './tag-values';
 import { priceBreakFrom } from './price-breaks';
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
@@ -20,6 +21,7 @@ export const salesFilters = {
   customer_id: 'salesCustomerId',
   sku: 'sku',
   order_id: 'salesOrderId',
+  tag: 'tags',
 } as const;
 export type SalesFilter = { field: keyof typeof salesFilters; value: string };
 export type SalesOrderKind = 'legacy' | 'partial-delivery';
@@ -63,6 +65,8 @@ export function validSalesFilter({ field, value }: SalesFilter): boolean {
       return /^[A-Z0-9-]{1,32}(?![\s\S])/.test(value);
     case 'sku':
       return /^[A-Z0-9-]{1,64}(?![\s\S])/.test(value);
+    case 'tag':
+      return normalizeTag(value) === value;
   }
 }
 
@@ -383,6 +387,7 @@ function decodeOrder(value: unknown, listed?: string | null) {
     decoded.length === 1 && decoded[0]?.unit === 'EA' ? decoded[0] : null;
   return {
     id,
+    tags: decodeTags(value['tags']),
     status: status as 'draft' | 'confirmed' | 'cancelled',
     currency,
     total,
@@ -576,6 +581,8 @@ export function matchesSalesFilter(
   };
   if (filter.field === 'sku')
     return order.lines.some((line) => line.sku === filter.value);
+  if (filter.field === 'tag')
+    return order.tags.some((tag) => sameTag(tag, filter.value));
   return values[filter.field] === filter.value;
 }
 

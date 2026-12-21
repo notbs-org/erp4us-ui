@@ -97,6 +97,13 @@
         /></ng-template>
         <ng-template
           [nabsCellOf]="page()?.items ?? null"
+          nabsCell="tags"
+          let-row
+        >
+          <nabs-tag-chips [tags]="row.tags ?? []" />
+        </ng-template>
+        <ng-template
+          [nabsCellOf]="page()?.items ?? null"
           nabsCell="status"
           let-row
         >

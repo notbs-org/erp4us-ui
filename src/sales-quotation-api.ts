@@ -1,3 +1,4 @@
+import { decodeTags } from './tag-values';
 import { priceBreakFrom } from './price-breaks';
 import { ownerRead, ownerRequest, ownerWrite } from './owner-client';
 import type { Refusal } from './refusal';
@@ -79,6 +80,7 @@ export type QuotationOffer = {
 
 export type Quotation = {
   id: string;
+  tags: string[];
   revision: number;
   status: QuotationStatus;
   createdAt: string;
@@ -442,6 +444,7 @@ export function decodeQuotation(value: unknown): Quotation | null {
   }
   return {
     id: id.toLowerCase(),
+    tags: decodeTags(value['tags']),
     revision: value.revision as number,
     status: status as QuotationStatus,
     createdAt: created_at,
@@ -477,7 +480,8 @@ export async function listQuotations(
   signal: AbortSignal,
   after?: string,
   // Issued quotations only: one number exactly, or the numbers it starts.
-  filter?: { quotation_number: string } | { number_prefix: string },
+  filter?:
+    { quotation_number: string } | { number_prefix: string } | { tag: string },
 ): Promise<QuotationPage> {
   const query = new URLSearchParams({ limit: String(quotationPageSize) });
   if (after) query.set('after', after);

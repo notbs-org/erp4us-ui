@@ -46,7 +46,8 @@ import {
   recordLinkScope,
   recordScopeStatus,
 } from './record-links';
-import { RecordList, type RecordColumn } from './record-list';
+import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { TagChips } from './record-tags';
 import { Feedback, ListPanel, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { bookmarkSearchTerm } from './workspace-search-state';
@@ -69,6 +70,8 @@ type CatalogView = PartnerSelection & {
     PageStepper,
     PageHeading,
     RecordList,
+    RecordCell,
+    TagChips,
     RegisterPartner,
   ],
   template: `
@@ -173,7 +176,11 @@ type CatalogView = PartnerSelection & {
             [rows]="visibleItems()"
             [columns]="columns()"
             [key]="partnerKey"
-          />
+          >
+            <ng-template nabsCell="tags" [nabsCellOf]="visibleItems()" let-row>
+              <nabs-tag-chips [tags]="row.tags ?? []" />
+            </ng-template>
+          </nabs-record-list>
         }
         <div class="actions">
           @if (view(); as selection) {
@@ -256,6 +263,11 @@ export class Partners implements OnInit {
         label: this.t()('partnerRole'),
         summary: 'status',
         value: (row) => this.roleLabels(row.roles),
+      },
+      {
+        key: 'tags',
+        label: this.t()('tags'),
+        value: (row) => (row.tags ?? []).map((tag) => '#' + tag).join(' '),
       },
     ],
   );
