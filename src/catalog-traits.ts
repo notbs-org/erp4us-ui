@@ -42,6 +42,7 @@ type Choice = {
 export class CatalogTraits {
   private readonly api = inject(ArticleApi);
   private readonly t = inject(Preferences).t;
+  private readonly locale = inject(Preferences).locale;
   private readonly context = computed(() =>
     this.api.canReadClassification() &&
     this.api.canSearchArticles() &&
@@ -81,7 +82,7 @@ export class CatalogTraits {
       { key: 'category', label: category.name },
       ...this.choices().map(({ filter, name }) => ({
         key: filter.attributeId,
-        label: `${name}: ${filter.type === 'integer_interval' || filter.type === 'decimal_interval' ? intervalLabel(filter) : nominalLabel(filter, this.t())}`,
+        label: `${name}: ${filter.type === 'integer_interval' || filter.type === 'decimal_interval' ? intervalLabel(filter) : nominalLabel(filter, this.t(), this.locale())}`,
       })),
     ];
   });
@@ -211,7 +212,7 @@ export class CatalogTraits {
     if (!nominal) return null;
     if (nominal.type === 'integer' || nominal.type === 'decimal')
       return Number(nominal.value);
-    return nominalLabel(nominal, this.t());
+    return nominalLabel(nominal, this.t(), this.locale());
   }
 
   value(id: string, attributeId: string) {
@@ -221,7 +222,7 @@ export class CatalogTraits {
     const item = assignment.values.find(
       (value) => value.attribute_id === attributeId,
     );
-    return item ? nominalLabel(item.nominal, this.t()) : '—';
+    return item ? nominalLabel(item.nominal, this.t(), this.locale()) : '—';
   }
 
   facets(showCounts: boolean): ListFacet[] {

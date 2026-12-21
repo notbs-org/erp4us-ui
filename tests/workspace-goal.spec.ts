@@ -1,3 +1,4 @@
+import { registryPageRead } from './support/registry-page-reads';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Route } from '@playwright/test';
 import { forgetWorkspaceSignIn } from './support/preview-browser';
@@ -241,7 +242,9 @@ async function openWorkspace(page: Page, workspaceArticleSearch = false) {
 const articleSearch = '/v1/articles:search';
 // Typing runs read-only live lookups; goals themselves must not read owners.
 const liveLookup = (path: string) =>
-  path === '/v1/articles:catalog' || path.startsWith('/v1/partners');
+  path === '/v1/articles:catalog' ||
+  path.startsWith('/v1/partners') ||
+  registryPageRead(path);
 const motor = { ...article, name: 'Motor 48V', sku: 'NM-1010' };
 const gearbox = {
   ...article,
@@ -450,7 +453,11 @@ test('fixture: literal article search distinguishes incomplete, empty, rejected 
   });
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;
-    if (/^\/v[12]\//.test(path) && path !== '/v1/session')
+    if (
+      /^\/v[12]\//.test(path) &&
+      path !== '/v1/session' &&
+      !registryPageRead(path)
+    )
       businessRequests.push(`${request.method()} ${path}`);
   });
   await openWorkspace(page, true);
@@ -510,7 +517,11 @@ test('fixture: a late article answer cannot survive a scope change and a purchas
   });
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;
-    if (/^\/v[12]\//.test(path) && path !== '/v1/session')
+    if (
+      /^\/v[12]\//.test(path) &&
+      path !== '/v1/session' &&
+      !registryPageRead(path)
+    )
       requests.push(`${request.method()} ${path}`);
   });
   await openWorkspace(page, true);

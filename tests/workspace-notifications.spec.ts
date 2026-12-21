@@ -169,9 +169,7 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
     });
   });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await connectStockReader(page, token, undefined, {
-    workspaceNotifications: true,
-  });
+  await connectStockReader(page, token, undefined);
   await expect(badge(page)).toHaveText('1 unread');
   await toggle(page).focus();
   await page.keyboard.press('Enter');
@@ -217,9 +215,7 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
   try {
     const secondPage = await second.newPage();
     await ownerFixture(secondPage);
-    await connectStockReader(secondPage, alternateToken, undefined, {
-      workspaceNotifications: true,
-    });
+    await connectStockReader(secondPage, alternateToken, undefined);
     await expect(badge(secondPage)).toHaveText('1 unread');
     await toggle(secondPage).press('Enter');
     await expect(
@@ -278,9 +274,7 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
     });
   });
   await page.setViewportSize({ width: 360, height: 780 });
-  await connectStockReader(page, token, undefined, {
-    workspaceNotifications: true,
-  });
+  await connectStockReader(page, token, undefined);
   await setWorkspaceLanguage(page, 'de');
   await personalSettings(page).click();
   await page.getByLabel('Farbschema').selectOption('dark');
@@ -358,16 +352,7 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
         : { items: [], nextCursor: null },
     });
   });
-  await connectStockReader(page, token);
-  await expect(badge(page)).toHaveText('Notifications disabled');
-  await toggle(page).press('Enter');
-  await expect(drawer(page).getByText('Notifications disabled')).toBeVisible();
-  expect(countRequests).toBe(0);
-  await page.keyboard.press('Escape');
-
-  await stubWorkspaceSignIn(page, token, undefined, {
-    workspaceNotifications: true,
-  });
+  await stubWorkspaceSignIn(page, token);
   await holdWorkspaceAccessOnLoad(page);
   await page.goto('/local-access');
   await expect(badge(page)).toHaveText('Sign in to check notifications');

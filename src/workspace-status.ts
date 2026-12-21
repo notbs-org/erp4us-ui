@@ -386,8 +386,6 @@ export class WorkspaceStatus {
           '{count}',
           new Intl.NumberFormat(this.preferences.locale()).format(count.unread),
         );
-      case 'disabled':
-        return t('notificationsDisabled');
       case 'denied':
         return t('notificationsDenied');
       case 'loading':

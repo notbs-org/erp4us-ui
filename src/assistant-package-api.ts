@@ -89,7 +89,8 @@ function duplicateRecord(value: unknown): DuplicateRecord | null {
   const id = text(value['id']);
   const code = text(value['code']);
   const name = text(value['name']);
-  const facts = list(value['facts'], (fact) => {
+  // Facts are optional; a record without them has none to show.
+  const facts = list(value['facts'] ?? [], (fact) => {
     if (!object(fact)) return null;
     const key = text(fact['key'], 64);
     const shown = text(fact['value']);

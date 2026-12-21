@@ -1029,7 +1029,7 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
     catalogRegion.getByRole('link', { name: /NM-SCREW/ }),
   ).toBeVisible();
   await expect(
-    catalogRegion.getByText('9007199254740993.000001 KG', { exact: true }),
+    catalogRegion.getByText('9007199254740993,000001 KG', { exact: true }),
   ).toBeVisible();
   await expect(
     catalogRegion.locator('bdi').filter({ hasText: /^Nein$/ }),

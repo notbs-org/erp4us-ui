@@ -46,7 +46,6 @@ import { RecordList, RecordCell } from './record-list';
 import { TableScroll } from './table-scroll';
 import { SortHeading, TableSort } from './table-sort';
 import { Feedback, ListPanel, StatusLabel } from './ui';
-import { BrowserIdentity } from './browser-identity';
 import { Values } from './values';
 import { readAbsences } from './workspace-tasks-api';
 import { AbsenceDialog } from './workspace-tasks';
@@ -559,17 +558,12 @@ function userName(user: AccessUser) {
 })
 export class AdministrationUsers {
   private readonly api = inject(ArticleApi);
-  private readonly identity = inject(BrowserIdentity);
   private readonly format = inject(Values).format;
   private readonly absenceDialog = viewChild.required<AbsenceDialog>('absence');
   /** Who is away today (Registry workspace, core#826). */
   readonly absences = signal<ReadonlyMap<string, string | null>>(new Map());
   // Away only matters where several people share the work.
-  readonly absenceAvailable = computed(
-    () =>
-      !!this.identity.available()?.workspacePreferences &&
-      (this.users()?.length ?? 0) > 1,
-  );
+  readonly absenceAvailable = computed(() => (this.users()?.length ?? 0) > 1);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
   readonly context = accessContext();
@@ -689,7 +683,6 @@ export class AdministrationUsers {
 
   private async loadAbsences(request: AccessCall) {
     this.absences.set(new Map());
-    if (!this.identity.available()?.workspacePreferences) return;
     const read = await readAbsences(request);
     if (!request.signal.aborted && read.kind === 'ok')
       this.absences.set(read.value);

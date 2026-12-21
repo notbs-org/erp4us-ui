@@ -703,7 +703,13 @@ export class MailAssignDialog {
   protected readonly partnerSearch: LookupSearch<Choice> = async (
     text,
     signal,
-  ) => (await this.findPartner(text, signal)).slice(0, 6).map(hitOf);
+  ) => {
+    const found = await this.findPartner(text, signal);
+    // A failed search is not "no partner".
+    return found
+      ? found.slice(0, 6).map(hitOf)
+      : { note: this.t()('unavailable') };
+  };
   /** Nothing found, and whether the sender's address is known at all. */
   protected readonly partnerEmpty = computed(() => {
     const none = this.t()('mwAssignPartnerNone');
@@ -851,6 +857,7 @@ export class MailAssignDialog {
       searchPartners(headers, signal, 'supplier', text),
       readLearnedSenders({ text }, headers, signal),
     ]);
+    if (customers.kind !== 'ready' && suppliers.kind !== 'ready') return null;
     const partners = new Map<
       string,
       { id: string; code: string; name: string }

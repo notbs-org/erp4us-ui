@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 
 // Likely duplicates (master-data-v1), the assistant mailbox (documents-v1)
 // and proposals for new records (registry-v1), all synthetic (core#881).
-const article = (id, code, name, facts) => ({ id, code, name, facts });
+// Master Data leaves `facts` out when a record has none.
+const article = (id, code, name, facts) => ({
+  id,
+  code,
+  name,
+  ...(facts ? { facts } : {}),
+});
 const articleDuplicates = [
   {
     id: 'a1b2c3d4-0000-4000-8000-000000000101',
@@ -20,6 +26,23 @@ const articleDuplicates = [
         'NM-VALVE-24',
         'Ventil Magnet 24V DC',
         [{ key: 'supplier_article_number', value: 'MV 24/2' }],
+      ),
+    ],
+  },
+  {
+    id: 'a1b2c3d4-0000-4000-8000-000000000102',
+    kind: 'article',
+    reasons: ['similar_name'],
+    records: [
+      article(
+        'a1b2c3d4-0000-4000-8000-000000000003',
+        'NM-SERVO-5K',
+        'Servoantrieb 5 kW',
+      ),
+      article(
+        'a1b2c3d4-0000-4000-8000-000000000004',
+        'NM-SERVO-1K5',
+        'Servoantrieb 1,5 kW',
       ),
     ],
   },

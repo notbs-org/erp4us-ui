@@ -9,7 +9,6 @@ import {
   type TemplateRef,
 } from '@angular/core';
 import { ArticleApi } from './article-api';
-import { BrowserIdentity } from './browser-identity';
 import { ListPreferences } from './list-preferences';
 
 /** The current directory lends its column chooser to the shell's settings rail. */
@@ -36,7 +35,6 @@ export function listColumns<Id extends string>(
   },
 ) {
   const api = inject(ArticleApi);
-  const identity = inject(BrowserIdentity);
   const config = computed(() => {
     const { list, available, defaults } = definition();
     const actor = api.actorId();
@@ -84,7 +82,7 @@ export function listColumns<Id extends string>(
   effect((cleanup) => {
     const key = storage();
     const context = api.scopedContext();
-    if (!key || !identity.available()?.workspacePreferences) {
+    if (!key) {
       remote.set(null);
       return;
     }

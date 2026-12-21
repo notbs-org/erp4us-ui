@@ -160,6 +160,7 @@ export class ClassifiedArticleCatalog {
   readonly className = input.required<string>();
   readonly scopeLabel = input.required<string>();
   protected readonly t = inject(Preferences).t;
+  private readonly locale = inject(Preferences).locale;
   protected readonly lifecycleLabels = lifecycleLabels;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
@@ -483,7 +484,7 @@ export class ClassifiedArticleCatalog {
       return intervalLabel(filter);
     return filter.type === 'multi_select'
       ? filter.value
-      : nominalLabel(filter, this.t());
+      : nominalLabel(filter, this.t(), this.locale());
   }
 
   protected addFilter(form: HTMLFormElement) {

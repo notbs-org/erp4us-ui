@@ -61,7 +61,7 @@ const day = () => new Date().toISOString().slice(0, 10);
     TaskException,
   ],
   template: `
-    @if (feed.enabled() && feed.scopeQuery()) {
+    @if (feed.scopeQuery()) {
       @let today = shown();
       <section aria-labelledby="today-view-title" class="grid gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">

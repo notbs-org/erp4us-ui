@@ -222,9 +222,7 @@ export class NotificationSettingsPanel {
     Feedback,
   ],
   template: `
-    @if (access().kind === 'disabled') {
-      <p>{{ t()('notificationsDisabled') }}</p>
-    } @else if (access().kind === 'unknown') {
+    @if (access().kind === 'unknown') {
       <p>{{ t()('notificationsUnknown') }}</p>
     } @else if (access().kind === 'denied') {
       <p>{{ t()('notificationsDenied') }}</p>

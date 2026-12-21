@@ -86,7 +86,7 @@ async function serve(
     ['sales.order.read'],
     respond,
     [],
-    { settings: { workspacePreferences: true } },
+    { settings: {} },
   );
 }
 

@@ -1,3 +1,4 @@
+import { answerRegistryPageReads } from './support/registry-page-reads';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {
@@ -245,7 +246,7 @@ for (const design of designs) {
       const drawer = page.getByRole('dialog', { name: 'Notifications' });
       const close = drawer.getByRole('button', { name: 'Close', exact: true });
       await expect(close).toBeFocused();
-      await expect(drawer).toContainText('Notifications disabled');
+      await expect(drawer).toContainText('Sign in to check notifications');
       await page.locator('#content').evaluate((main) => main.focus());
       await expect(close).toBeFocused();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -594,6 +595,7 @@ test('a long verified display name stays plain text and usable in the mobile set
       },
     });
   });
+  await answerRegistryPageReads(page);
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('long-name-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
@@ -721,7 +723,7 @@ test('the verified workspace goal is separate from header preferences', async ({
   await expect(
     page
       .getByRole('contentinfo')
-      .getByText('Notifications disabled', { exact: true }),
+      .getByRole('button', { name: 'Notifications' }),
   ).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

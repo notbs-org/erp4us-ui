@@ -1,3 +1,4 @@
+import { answerRegistryPageReads } from './support/registry-page-reads';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import {
@@ -93,6 +94,7 @@ test('administration lists its areas in the module navigation and shows the syst
       });
     return route.fulfill({ status: 403 });
   });
+  await answerRegistryPageReads(page);
 
   await test.step('a former tab link opens its new place and focuses it after sign-in', async () => {
     await page.goto('/administration#messaging');

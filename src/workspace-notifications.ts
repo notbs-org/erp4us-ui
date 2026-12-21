@@ -9,7 +9,6 @@ import {
   untracked,
 } from '@angular/core';
 import { ArticleApi } from './article-api';
-import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
 import { recordTitle } from './record-texts';
 import {
@@ -33,11 +32,8 @@ const TOAST_MS = 8_000;
 @Injectable({ providedIn: 'root' })
 export class WorkspaceNotifications {
   private readonly api = inject(ArticleApi);
-  private readonly identity = inject(BrowserIdentity);
   private readonly preferences = inject(Preferences);
   readonly access = computed(() => {
-    if (!this.identity.available()?.workspaceNotifications)
-      return { kind: 'disabled' } as const;
     if (!this.api.signedIn()) return { kind: 'unknown' } as const;
     const grant = this.api.grant();
     if (!grant) return { kind: 'denied' } as const;

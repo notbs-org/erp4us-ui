@@ -1,3 +1,4 @@
+import { LinePicture } from './line-picture';
 import { RecordTags } from './record-tags';
 import { MailConversation } from './mail-conversation';
 import { OrderRisk } from './order-risk';
@@ -110,6 +111,7 @@ type ReadResult =
 
 @Component({
   imports: [
+    LinePicture,
     RecordTags,
     OrderRisk,
     MailConversation,
@@ -558,13 +560,16 @@ type ReadResult =
               class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
             >
               <dt>{{ t()('salesArticleVersion') }}</dt>
-              <dd>
-                @if (line.name) {
-                  {{ line.name }}
-                }
-                <span class="block font-mono text-xs text-muted-foreground">{{
-                  salesArticle(line)
-                }}</span>
+              <dd class="flex items-center gap-3">
+                <nabs-line-picture [sku]="line.sku" />
+                <div class="min-w-0">
+                  @if (line.name) {
+                    {{ line.name }}
+                  }
+                  <span class="block font-mono text-xs text-muted-foreground">{{
+                    salesArticle(line)
+                  }}</span>
+                </div>
               </dd>
               <dt>{{ t()('planningPieces') }}</dt>
               <dd>{{ format().quantity(line.pieces, line.unit) }}</dd>
@@ -620,12 +625,18 @@ type ReadResult =
                 nabsCell="product"
                 let-line
               >
-                @if (line.name) {
-                  {{ line.name }}
-                }
-                <span class="block font-mono text-xs text-muted-foreground">{{
-                  salesArticle(line)
-                }}</span>
+                <div class="flex items-center gap-3">
+                  <nabs-line-picture [sku]="line.sku" />
+                  <div class="min-w-0">
+                    @if (line.name) {
+                      {{ line.name }}
+                    }
+                    <span
+                      class="block font-mono text-xs text-muted-foreground"
+                      >{{ salesArticle(line) }}</span
+                    >
+                  </div>
+                </div>
               </ng-template>
               <ng-template [nabsCellOf]="saved.lines" nabsCell="price" let-line>
                 {{

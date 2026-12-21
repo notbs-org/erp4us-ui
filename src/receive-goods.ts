@@ -37,6 +37,8 @@ type Row = ReceiptLine & {
   name: string;
   pieces: FormControl<string>;
   shelf: FormControl<string>;
+  /** The proposed shelf; cancel goes back to it. */
+  proposedShelf: string;
 };
 
 /**
@@ -154,7 +156,7 @@ type Row = ReceiptLine & {
               variant="outline"
               type="button"
               [disabled]="busy()"
-              (click)="open.set(false)"
+              (click)="cancel()"
             >
               <nabs-action-icon action="cancel" />{{ t()('cancel') }}
             </button>
@@ -215,6 +217,7 @@ export class ReceiveGoods {
               name: names.get(line.lineId) ?? line.sku,
               pieces: new FormControl(line.open, { nonNullable: true }),
               shelf: new FormControl('', { nonNullable: true }),
+              proposedShelf: '',
             })),
         );
         if (shelves) void this.loadShelves();
@@ -232,8 +235,21 @@ export class ReceiveGoods {
     });
     if (signal.aborted || read.kind !== 'ok') return;
     this.shelves.set(read.value.flatMap((warehouse) => warehouse.shelves));
-    for (const row of this.rows())
-      row.shelf.setValue(fullestShelf(read.value, row.sku, row.revision) ?? '');
+    for (const row of this.rows()) {
+      row.proposedShelf = fullestShelf(read.value, row.sku, row.revision) ?? '';
+      row.shelf.setValue(row.proposedShelf);
+    }
+  }
+
+  /** Discard what was typed: reopening shows the proposal again. */
+  protected cancel() {
+    for (const row of this.rows()) {
+      row.pieces.setValue(row.open);
+      row.shelf.setValue(row.proposedShelf);
+    }
+    this.message.set(null);
+    this.refused.set(null);
+    this.open.set(false);
   }
 
   protected format(pieces: string) {

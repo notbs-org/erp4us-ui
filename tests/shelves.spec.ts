@@ -282,6 +282,17 @@ test('A goods receipt is booked with the open quantity onto the shelf where the 
   await expect(main.getByLabel('Onto shelf for Der stille Hafen')).toHaveValue(
     novels.location_id,
   );
+  // Cancel discards what was typed: reopening shows the proposal again.
+  await main.getByLabel('Received now of Der stille Hafen').fill('1');
+  await main.getByLabel('Onto shelf for Der stille Hafen').selectOption('');
+  await main.getByRole('button', { name: 'Cancel' }).click();
+  await main.getByRole('button', { name: 'Book goods receipt' }).click();
+  await expect(main.getByLabel('Received now of Der stille Hafen')).toHaveValue(
+    '3',
+  );
+  await expect(main.getByLabel('Onto shelf for Der stille Hafen')).toHaveValue(
+    novels.location_id,
+  );
   await main.getByRole('button', { name: 'Book receipt' }).click();
   await expect(main.getByText('Nothing received yet.')).toHaveCount(0);
   expect(posts).toHaveLength(1);

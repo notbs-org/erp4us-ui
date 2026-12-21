@@ -1,3 +1,4 @@
+import { registryPageRead } from './support/registry-page-reads';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { parseWorkspaceGoal } from '../src/workspace-goal';
@@ -105,7 +106,8 @@ test('fixture: a missing stock threshold offers the scoped form without reading 
       /^\/v[12]\//.test(path) &&
       path !== '/v1/session' &&
       path !== '/v1/articles:catalog' &&
-      !path.startsWith('/v1/partners')
+      !path.startsWith('/v1/partners') &&
+      !registryPageRead(path)
     )
       businessRequests.push(path);
   });

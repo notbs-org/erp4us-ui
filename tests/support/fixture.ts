@@ -1,4 +1,5 @@
 import { expect, type Page, type Route } from '@playwright/test';
+import { registryPageRead } from './registry-page-reads';
 import { holdWorkspaceAccessOnLoad } from './workspace-preferences';
 
 const fixtureMarker = 'synthetic-walkthrough';
@@ -18,7 +19,6 @@ interface FixtureProfile {
     workspaceArticleSearch?: true;
     workspaceAssistant?: true;
     purchaseSupplyEvidence?: true;
-    workspacePreferences?: true;
   };
 }
 
@@ -58,6 +58,20 @@ export async function openFixtureWorkspace(
 
       const headers = request.headers();
       if (headers.authorization === `Bearer ${fixtureMarker}`) {
+        // Every page asks Registry for notifications, tasks and list
+        // preferences. A walkthrough that does not answer them has none.
+        if (method === 'GET' && registryPageRead(url.pathname)) {
+          const scoped =
+            headers['x-nabs-tenant'] === selectedScope.tenant_id &&
+            headers['x-nabs-organization'] === selectedScope.organization_id;
+          try {
+            const response = scoped ? respond(route, url) : undefined;
+            if (response) return await response;
+          } catch {
+            // A walkthrough that rejects every other read.
+          }
+          return route.fulfill({ status: 404 });
+        }
         if (method === 'GET' && url.pathname === '/v1/session') {
           return route.fulfill({
             json: {

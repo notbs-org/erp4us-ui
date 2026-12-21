@@ -353,7 +353,7 @@
                           ) {
                             @if (constraint.range; as range) {
                               · {{ t()('classificationRange') }}
-                              {{ range.min }} – {{ range.max }}
+                              {{ bound(range.min) }} – {{ bound(range.max) }}
                             }
                           }
                         </small>

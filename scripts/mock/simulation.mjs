@@ -677,8 +677,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         clientId,
         workspaceAssistant: true,
         workspaceArticleSearch: true,
-        workspaceNotifications: true,
-        workspacePreferences: true,
         workspaceAttention: true,
         stockThresholdWarehouse: {
           tenant_id: tenant,

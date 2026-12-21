@@ -154,7 +154,7 @@ async function serve(page: Page, baseURL: string | undefined) {
       });
     },
     [],
-    { settings: { workspacePreferences: true } },
+    { settings: {} },
   );
   return { scenario, changes, unexpected };
 }

@@ -28,7 +28,6 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
 import { RecordIcon, recordKind } from './record-icon';
 import { ArticleApi } from './article-api';
-import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
 import type { OwnerRead } from './owner-client';
 import { Preferences } from './preferences';
@@ -75,13 +74,9 @@ const STALE_MS = 10_000;
 @Injectable({ providedIn: 'root' })
 export class WorkspaceTasksFeed {
   private readonly api = inject(ArticleApi);
-  private readonly identity = inject(BrowserIdentity);
   private readonly attempt = signal(0);
-  readonly enabled = computed(
-    () => !!this.identity.available()?.workspacePreferences,
-  );
   private readonly scope = computed(() => {
-    if (!this.enabled() || !this.api.freshCredential()) return null;
+    if (!this.api.freshCredential()) return null;
     const query = recordScopeQuery(this.api.grant());
     return query
       ? { query, key: JSON.stringify([this.api.scopedContext(), query]) }
@@ -541,7 +536,7 @@ export class AbsenceEntry {
     TaskException,
   ],
   template: `
-    @if (feed.enabled() && feed.scopeQuery()) {
+    @if (feed.scopeQuery()) {
       @let list = feed.list();
       @let rest = sections();
       <section aria-labelledby="tasks-mine-title" class="grid gap-2">

@@ -113,12 +113,34 @@ const reasonNames: Readonly<Record<string, Message>> = {
     />
     @for (kind of kinds(); track kind) {
       @let found = results()[kind];
+      @let articles = kind === 'articles';
       <nabs-section
         [title]="
           t()(kind === 'articles' ? 'duplicatesArticles' : 'duplicatesPartners')
         "
       >
-        @if (found) {
+        @if (found === 'failed') {
+          <nabs-feedback
+            tone="error"
+            [message]="
+              t()(
+                articles
+                  ? 'duplicatesArticlesFailed'
+                  : 'duplicatesPartnersFailed'
+              )
+            "
+          />
+          <button
+            hlmBtn
+            variant="outline"
+            size="sm"
+            type="button"
+            (click)="load()"
+          >
+            <nabs-action-icon action="retry" />
+            {{ t()('duplicatesRetry') }}
+          </button>
+        } @else if (found) {
           @if (!found.complete) {
             <p class="note">
               {{
@@ -173,7 +195,13 @@ const reasonNames: Readonly<Record<string, Message>> = {
               }
             </article>
           } @empty {
-            <p>{{ t()('duplicatesNone') }}</p>
+            <p>
+              {{
+                t()(
+                  articles ? 'duplicatesArticlesNone' : 'duplicatesPartnersNone'
+                ).replace('{count}', '' + found.checked)
+              }}
+            </p>
           }
         }
       </nabs-section>
@@ -223,7 +251,7 @@ const reasonNames: Readonly<Record<string, Message>> = {
 })
 export class DuplicatesPage extends ScopedPage {
   protected readonly results = signal<
-    Partial<Record<DuplicateKind, Duplicates>>
+    Partial<Record<DuplicateKind, Duplicates | 'failed'>>
   >({});
   protected readonly notice = signal<Message | null>(null);
   protected readonly working = signal(false);
@@ -254,16 +282,15 @@ export class DuplicatesPage extends ScopedPage {
     this.results.set({});
     this.notice.set('busy');
     const signal = this.lifetime.signal;
-    const found: Partial<Record<DuplicateKind, Duplicates>> = {};
-    let failed = false;
+    // Each kind answers on its own: a failed one does not hide the other.
+    const found: Partial<Record<DuplicateKind, Duplicates | 'failed'>> = {};
     for (const kind of untracked(this.kinds)) {
       const read = await readDuplicates(kind, this.call());
       if (signal.aborted) return;
-      if (read.kind === 'ok') found[kind] = read.value;
-      else failed = true;
+      found[kind] = read.kind === 'ok' ? read.value : 'failed';
     }
     this.results.set(found);
-    this.notice.set(failed ? 'duplicatesFailed' : null);
+    this.notice.set(null);
   }
 
   protected async dismiss(kind: DuplicateKind, candidate: DuplicateCandidate) {
@@ -276,7 +303,7 @@ export class DuplicatesPage extends ScopedPage {
     }
     this.results.update((results) => {
       const current = results[kind];
-      return current
+      return current && current !== 'failed'
         ? {
             ...results,
             [kind]: {

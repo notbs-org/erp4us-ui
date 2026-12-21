@@ -40,6 +40,7 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
+import { LinePicture } from './line-picture';
 import { salesArticle, salesOrdersRoute } from './sales-api';
 import {
   convertQuotation,
@@ -72,6 +73,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
   imports: [
+    LinePicture,
     RecordTags,
     RequiredFields,
     MailConversation,
@@ -386,10 +388,15 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               nabsCell="product"
               let-line
             >
-              {{ line.name }}
-              <span class="block font-mono text-xs text-muted-foreground">{{
-                salesArticle(line)
-              }}</span>
+              <div class="flex items-center gap-3">
+                <nabs-line-picture [sku]="line.sku" />
+                <div class="min-w-0">
+                  {{ line.name }}
+                  <span class="block font-mono text-xs text-muted-foreground">{{
+                    salesArticle(line)
+                  }}</span>
+                </div>
+              </div>
             </ng-template>
             <ng-template
               [nabsCellOf]="saved.offer.lines"

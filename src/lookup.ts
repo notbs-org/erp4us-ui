@@ -136,12 +136,12 @@ export class Lookup<T = unknown> {
     this.typed.set(text);
     this.hits.set([]);
     this.note.set(null);
-    this.searching.set(false);
-    if (text.trim().length < lookupMinimum) return;
+    // "Nothing found" only once the search has answered, not while it waits.
+    this.searching.set(text.trim().length >= lookupMinimum);
+    if (!this.searching()) return;
     const request = new AbortController();
     this.request = request;
     this.timer = window.setTimeout(async () => {
-      this.searching.set(true);
       const answer = await this.search()(text.trim(), request.signal).catch(
         () => ({ note: this.t()('unavailable') }),
       );

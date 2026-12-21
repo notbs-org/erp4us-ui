@@ -34,7 +34,7 @@ import {
   type ResolvedClass,
   type SavedAssignment,
 } from './article-classification-api';
-import { nominalLabel } from './article-classification-messages';
+import { localDecimal, nominalLabel } from './article-classification-messages';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeQuery } from './record-links';
@@ -194,6 +194,7 @@ export class ArticleAssignmentSection {
   readonly articleId = input.required<string>();
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  private readonly locale = inject(Preferences).locale;
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, {
     requireSync: true,
   });
@@ -380,8 +381,13 @@ export class ArticleAssignmentSection {
       ({ attribute_id }) => attribute_id === slotId,
     )?.nominal;
     return nominal
-      ? nominalLabel(nominal, this.t())
+      ? nominalLabel(nominal, this.t(), this.locale())
       : this.t()('assignmentUnknownValue');
+  }
+
+  /** A bound of a decimal range as it is typed: "0,5" in German. */
+  protected bound(value: string | number) {
+    return localDecimal(this.locale(), String(value));
   }
 
   protected schemaFailure(
@@ -517,7 +523,11 @@ export class ArticleAssignmentSection {
         continue;
       }
       const control = new FormControl(
-        nominal && nominal.type !== 'multi_select' ? String(nominal.value) : '',
+        !nominal || nominal.type === 'multi_select'
+          ? ''
+          : nominal.type === 'decimal'
+            ? localDecimal(this.locale(), nominal.value)
+            : String(nominal.value),
         {
           nonNullable: true,
           validators: [

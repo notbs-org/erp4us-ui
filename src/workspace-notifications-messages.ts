@@ -1,6 +1,5 @@
 export const notificationsEn = {
   notificationsUnknown: 'Sign in to check notifications',
-  notificationsDisabled: 'Notifications disabled',
   notificationsDenied: 'Notifications access denied',
   notificationsLoading: 'Checking unread count',
   notificationsUnavailable: 'Notifications unavailable',
@@ -35,7 +34,6 @@ export const notificationsEn = {
 
 export const notificationsDe: typeof notificationsEn = {
   notificationsUnknown: 'Zum Prüfen der Benachrichtigungen anmelden',
-  notificationsDisabled: 'Benachrichtigungen deaktiviert',
   notificationsDenied: 'Kein Zugriff auf die Benachrichtigungen',
   notificationsLoading: 'Anzahl ungelesener Meldungen wird geprüft',
   notificationsUnavailable: 'Benachrichtigungen nicht verfügbar',

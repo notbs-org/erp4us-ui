@@ -39,8 +39,6 @@ interface Settings {
   workspaceIntentFixture: boolean;
   workspaceIntentGateway: boolean;
   workspaceAssistant: boolean;
-  workspaceNotifications: boolean;
-  workspacePreferences: boolean;
   workspaceAttention: boolean;
 }
 interface Pending {
@@ -96,8 +94,6 @@ const HTTPS_METADATA_FIELDS = new Set([
   'clientId',
   'workspaceOrigin',
   'workspaceAssistant',
-  'workspaceNotifications',
-  'workspacePreferences',
   'workspaceAttention',
 ]);
 
@@ -208,14 +204,6 @@ export class BrowserIdentity {
       const httpsMetadata = 'workspaceOrigin' in config;
       const assistantFlag =
         'workspaceAssistant' in config ? config.workspaceAssistant : undefined;
-      const notificationsFlag =
-        'workspaceNotifications' in config
-          ? config.workspaceNotifications
-          : undefined;
-      const preferencesFlag =
-        'workspacePreferences' in config
-          ? config.workspacePreferences
-          : undefined;
       const attentionFlag =
         'workspaceAttention' in config ? config.workspaceAttention : undefined;
       if (httpsMetadata) {
@@ -227,11 +215,7 @@ export class BrowserIdentity {
           !isHttpsIssuer(issuer) ||
           Object.keys(config).some((key) => !HTTPS_METADATA_FIELDS.has(key)) ||
           (assistantFlag !== undefined && typeof assistantFlag !== 'boolean') ||
-          (attentionFlag !== undefined && typeof attentionFlag !== 'boolean') ||
-          (preferencesFlag !== undefined &&
-            typeof preferencesFlag !== 'boolean') ||
-          (notificationsFlag !== undefined &&
-            typeof notificationsFlag !== 'boolean')
+          (attentionFlag !== undefined && typeof attentionFlag !== 'boolean')
         )
           return null;
       } else if (
@@ -297,8 +281,6 @@ export class BrowserIdentity {
           config.workspaceIntentGateway === true,
         workspaceAssistant:
           (httpsMetadata || isLoopback()) && assistantFlag === true,
-        workspaceNotifications: notificationsFlag === true,
-        workspacePreferences: preferencesFlag === true,
         workspaceAttention: attentionFlag === true,
         stockThresholdWarehouse: decodeStockWarehouse(
           'stockThresholdWarehouse' in config
