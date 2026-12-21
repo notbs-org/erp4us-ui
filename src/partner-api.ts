@@ -348,7 +348,27 @@ function decodePartner(
   };
 }
 
-type NewPartner = { code: string; name: string; roles: PartnerRole[] };
+type WireAddress = {
+  street: string;
+  postal_code: string;
+  city: string;
+  country: string;
+};
+/** Address and terms sent with a new partner (partner-profile-v1). */
+export type NewPartnerProfile = {
+  address: WireAddress;
+  delivery_address: WireAddress;
+  contact?: string;
+  payment_days?: number;
+  currency?: string;
+  language?: string;
+};
+type NewPartner = {
+  code: string;
+  name: string;
+  roles: PartnerRole[];
+  profile?: NewPartnerProfile;
+};
 /** Empty terms are left out: Master Data then applies the company default. */
 export type PartnerTermsEdit = {
   [Key in keyof PartnerProfile]: PartnerProfile[Key] | null;

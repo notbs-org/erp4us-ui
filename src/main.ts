@@ -1001,6 +1001,16 @@ const routes: Routes = [
     data: { module: 'master-data', panel: 'partner-guide' },
   },
   {
+    path: `${partnersRoute.slice(1)}/new`,
+    loadComponent: () =>
+      import('./partner-new').then((page) => page.PartnerNew),
+    canDeactivate: [
+      (page: import('./partner-new').PartnerNew) =>
+        !page.busy() && (!page.dirty() || window.confirm(page.t()('discard'))),
+    ],
+    data: { module: 'master-data', panel: 'partner-guide' },
+  },
+  {
     path: `${partnersRoute.slice(1)}/:id/file`,
     loadComponent: () =>
       import('./partner-file').then((page) => page.PartnerFile),
@@ -1115,6 +1125,17 @@ const routes: Routes = [
     path: `${salesInvoicesRoute.slice(1)}/:invoiceId`,
     component: SalesInvoiceDetail,
     data: { module: 'sales', panel: 'sales-invoice-guide' },
+  },
+  {
+    path: `${salesQuotationsRoute.slice(1)}/new`,
+    loadComponent: () =>
+      import('./quotation-new').then((page) => page.QuotationNew),
+    canDeactivate: [
+      (page: import('./quotation-new').QuotationNew) =>
+        !page.saving() &&
+        (!page.dirty() || window.confirm(page.t()('discard'))),
+    ],
+    data: { module: 'sales', panel: 'sales-quotation-guide' },
   },
   {
     path: `${salesQuotationsRoute.slice(1)}/:quotationId`,

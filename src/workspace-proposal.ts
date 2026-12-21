@@ -653,7 +653,8 @@ export class WorkspaceProposal {
   protected async edit() {
     const draft = this.proposal().draft;
     if (this.state().kind !== 'open' || !draft || !this.current()) return;
-    const route = draft.kind === 'article' ? articleNewRoute : [partnersRoute];
+    const route =
+      draft.kind === 'article' ? articleNewRoute : [partnersRoute, 'new'];
     const opened = await this.router.navigate(route, {
       queryParams: this.scopeQuery(),
       state: { assistantDraft: draft },

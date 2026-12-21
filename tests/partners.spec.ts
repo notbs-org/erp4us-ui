@@ -124,18 +124,79 @@ test('fixture: register both partner roles on mobile and open the scoped readbac
   await goal.fill('Browse suppliers');
   await goal.press('Enter');
   const main = page.getByRole('main');
-  await main.getByRole('button', { name: 'Register partner' }).click();
-  const code = main.getByRole('textbox', { name: 'Partner code', exact: true });
-  await expect(code).toBeFocused();
-  await code.fill(created.code);
+  await main.getByRole('link', { name: 'New partner' }).click();
+  await expect(
+    main.getByRole('heading', { name: 'New business partner' }),
+  ).toBeVisible();
   await main.getByLabel('Name', { exact: true }).fill(created.name);
+  const code = main.getByRole('textbox', { name: 'Partner code', exact: true });
+  await code.fill(created.code);
   await expect(main.getByRole('checkbox', { name: 'Supplier' })).toBeChecked();
   const customer = main.getByRole('checkbox', { name: 'Customer' });
+  await expect(customer).not.toBeChecked();
   await customer.click();
   await expect(customer).toBeChecked();
-  await main.getByRole('button', { name: 'Save partner' }).click();
+  await main.getByRole('button', { name: 'Create partner' }).click();
   await expect(page).toHaveURL(`${scopedDetail}&role=supplier`);
   await expect(main.getByRole('heading', { name: created.name })).toBeVisible();
+});
+
+test('fixture: a new customer keeps its address and terms, and Create and next starts over', async ({
+  page,
+}) => {
+  const created = { ...last, roles: ['customer'] };
+  const posted: unknown[] = [];
+  await page.route(list, (route) =>
+    route.fulfill({ json: { items: [], next_after: null } }),
+  );
+  await page.route(searchRoute, (route) =>
+    route.fulfill({ json: { items: [], next_after: null } }),
+  );
+  await page.route('**/v1/partners:register', (route) => {
+    posted.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 201,
+      headers: { Location: ownerDetail },
+      json: created,
+    });
+  });
+  await connect(page, [
+    'master-data.partner.read',
+    'master-data.partner.register',
+  ]);
+  const goal = await openWorkspaceSearch(page);
+  await goal.fill('Browse customers');
+  await goal.press('Enter');
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: 'New partner' }).click();
+  const name = main.getByLabel('Name', { exact: true });
+  await name.fill(created.name);
+  const code = main.getByRole('textbox', { name: 'Partner code', exact: true });
+  await expect(code).toHaveValue(/^SYNTHETIC/);
+  await code.fill(created.code);
+  await expect(main.getByRole('checkbox', { name: 'Customer' })).toBeChecked();
+  await main.getByLabel('Street and number').fill(address.street);
+  await main.getByLabel('Postal code').fill(address.postal_code);
+  await main.getByLabel('City').fill(address.city);
+  await main.getByLabel('Country code').fill('de');
+  await main.getByLabel('Payment term in days').fill('30');
+  await main.getByRole('button', { name: 'Create and next' }).click();
+  await expect(page.getByText(`${created.code} created.`)).toBeVisible();
+  expect(posted).toEqual([
+    {
+      code: created.code,
+      name: created.name,
+      roles: ['customer'],
+      profile: {
+        address,
+        delivery_address: address,
+        payment_days: 30,
+      },
+    },
+  ]);
+  await expect(page).toHaveURL(/\/partners\/new\?/);
+  await expect(name).toHaveValue('');
+  await expect(name).toBeFocused();
 });
 
 test('fixture: page by role and open the scoped profile by keyboard', async ({

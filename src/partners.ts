@@ -19,7 +19,12 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationStart,
+  Router,
+  RouterLink,
+} from '@angular/router';
 import { ArticleApi } from './article-api';
 import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
@@ -41,7 +46,6 @@ import {
 import { PageSearch } from './page-search';
 import { PageStepper, type PageSize } from './page-stepper';
 import { Preferences } from './preferences';
-import { RegisterPartner } from './register-partner';
 import {
   partnerCatalogQuery,
   partnerRoleParam,
@@ -79,14 +83,23 @@ type CatalogView = PartnerSelection & {
     RecordCell,
     TagChips,
     BulkTags,
-    RegisterPartner,
+    RouterLink,
   ],
   template: `
     @if (!search()) {
       <nabs-page-heading
         [title]="t()('partners')"
         [description]="t()('partnersIntro')"
-      />
+      >
+        @if (canRegister()) {
+          <a
+            class="button primary"
+            [routerLink]="[route, 'new']"
+            [queryParams]="detailQuery()"
+            ><nabs-action-icon action="create" />{{ t()('partnerNew') }}</a
+          >
+        }
+      </nabs-page-heading>
     }
     @if (accessError(); as error) {
       <nabs-feedback [message]="t()(error)" />
@@ -249,9 +262,6 @@ type CatalogView = PartnerSelection & {
           }
         </div>
       </section>
-      @if (!search() && canRegister()) {
-        <nabs-register-partner [role]="view().role" />
-      }
     }
   `,
   styles: `

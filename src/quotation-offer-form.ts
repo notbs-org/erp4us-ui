@@ -21,7 +21,9 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -122,290 +124,390 @@ const lineForm = (line?: QuotationLine): LineForm =>
     HlmInputImports,
     HlmLabelImports,
     ReactiveFormsModule,
+    HlmCardImports,
+    NgTemplateOutlet,
   ],
   template: `
     <form
-      class="grid min-w-0 gap-4 rounded-lg border bg-card p-4 text-card-foreground"
+      [class]="
+        page()
+          ? 'new-record'
+          : 'grid min-w-0 gap-4 rounded-lg border bg-card p-4 text-card-foreground'
+      "
       [formGroup]="form"
       (ngSubmit)="submit()"
     >
-      <h2
-        #heading
-        class="m-0 text-base font-semibold"
-        [id]="headingId()"
-        tabindex="-1"
-      >
-        {{ title() }}
-      </h2>
-      @if (api.freshCredential() && api.canReadPartners()) {
-        <div class="grid gap-2">
-          <label hlmLabel [for]="headingId() + '-customer'">{{
-            t()('salesCustomerDiscovery')
-          }}</label>
-          <hlm-combobox
-            [value]="customer()"
-            (valueChange)="customer.set($event ?? null)"
-            (searchChange)="findCustomers($event)"
-            [filter]="serverFiltered"
-            [itemToString]="customerLabel"
-            [isItemEqualToValue]="sameCustomer"
-            [disabled]="busy()"
+      <ng-template #customerPart>
+        @if (api.freshCredential() && api.canReadPartners()) {
+          <div class="grid gap-2">
+            <label hlmLabel [for]="headingId() + '-customer'">{{
+              t()('salesCustomerDiscovery')
+            }}</label>
+            <hlm-combobox
+              [value]="customer()"
+              (valueChange)="customer.set($event ?? null)"
+              (searchChange)="findCustomers($event)"
+              [filter]="serverFiltered"
+              [itemToString]="customerLabel"
+              [isItemEqualToValue]="sameCustomer"
+              [disabled]="busy()"
+            >
+              <hlm-combobox-input
+                class="min-h-(--control) max-[761px]:min-h-[44px]"
+                [inputId]="headingId() + '-customer'"
+                [placeholder]="t()('chooseCustomer')"
+                [triggerAriaLabel]="t()('chooseCustomer')"
+              />
+              <hlm-combobox-content *hlmComboboxPortal>
+                @if (customerStatus(); as status) {
+                  <hlm-combobox-status>{{ t()(status) }}</hlm-combobox-status>
+                }
+                <div hlmComboboxList>
+                  @for (item of customers(); track item.id) {
+                    <hlm-combobox-item [value]="item"
+                      ><bdi>{{ customerLabel(item) }}</bdi></hlm-combobox-item
+                    >
+                  }
+                </div>
+              </hlm-combobox-content>
+            </hlm-combobox>
+          </div>
+        } @else {
+          <p class="m-0">
+            <strong>{{ t()('customer') }}:</strong>&ngsp;
+            @if (customer(); as chosen) {
+              <bdi>{{ chosen.code }}</bdi> · <bdi>{{ chosen.name }}</bdi>
+            } @else {
+              {{ t()('quotationChooseCustomer') }}
+            }
+          </p>
+        }
+      </ng-template>
+      <ng-template #linesPart>
+        <div formArrayName="lines" class="grid gap-3 @2xl:gap-0">
+          <!-- On wide forms the lines read as a document table. -->
+          <div
+            aria-hidden="true"
+            class="hidden gap-x-3 border-b pb-1 text-xs font-medium text-muted-foreground @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_var(--action-height)]"
           >
-            <hlm-combobox-input
-              class="min-h-(--control) max-[761px]:min-h-[44px]"
-              [inputId]="headingId() + '-customer'"
-              [placeholder]="t()('chooseCustomer')"
-              [triggerAriaLabel]="t()('chooseCustomer')"
-            />
-            <hlm-combobox-content *hlmComboboxPortal>
-              @if (customerStatus(); as status) {
-                <hlm-combobox-status>{{ t()(status) }}</hlm-combobox-status>
-              }
-              <div hlmComboboxList>
-                @for (item of customers(); track item.id) {
-                  <hlm-combobox-item [value]="item"
-                    ><bdi>{{ customerLabel(item) }}</bdi></hlm-combobox-item
+            <span>{{ t()('quotationLineProduct') }}</span>
+            <span>{{
+              t()(anyHours() ? 'salesQuantity' : 'planningPieces')
+            }}</span>
+            <span>{{ t()('salesUnitPrice') }}</span>
+            <span>{{ t()('quotationLineDiscount') }}</span>
+          </div>
+          @for (line of lines.controls; track line; let i = $index) {
+            @let id = headingId() + '-line-' + i;
+            <fieldset
+              class="m-0 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 rounded-md border border-border p-3 @md:grid-cols-3 @2xl:rounded-none @2xl:border-0 @2xl:border-b @2xl:px-0 @2xl:py-2 @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_var(--action-height)]"
+              [formGroupName]="i"
+            >
+              <legend class="px-1 text-sm font-semibold @2xl:sr-only">
+                {{ t()('quotationLine') }} {{ i + 1 }}
+              </legend>
+              <div
+                class="mb-2 grid min-w-0 gap-2 @md:col-span-3 @2xl:col-span-1 @2xl:mb-0"
+              >
+                <label hlmLabel class="@2xl:sr-only" [for]="id + '-product'">{{
+                  t()('planningProduct')
+                }}</label>
+                <hlm-combobox
+                  formControlName="product"
+                  [itemToString]="productLabel"
+                  (searchChange)="findArticle($event)"
+                >
+                  <hlm-combobox-input
+                    class="min-h-(--control) max-[761px]:min-h-[44px]"
+                    [inputId]="id + '-product'"
+                    [placeholder]="
+                      t()(
+                        api.canPlan()
+                          ? 'quotationChooseProduct'
+                          : 'quotationEnterArticleSku'
+                      )
+                    "
+                    [triggerAriaLabel]="t()('quotationChooseProduct')"
+                  />
+                  <hlm-combobox-content *hlmComboboxPortal>
+                    @if (articleStatus(); as status) {
+                      <hlm-combobox-status>{{
+                        t()(status)
+                      }}</hlm-combobox-status>
+                    } @else {
+                      <hlm-combobox-empty>{{
+                        t()('quotationNoProductMatch')
+                      }}</hlm-combobox-empty>
+                    }
+                    <div hlmComboboxList>
+                      @for (item of options(); track item.key) {
+                        <hlm-combobox-item [value]="item.key">{{
+                          item.label
+                        }}</hlm-combobox-item>
+                      }
+                    </div>
+                  </hlm-combobox-content>
+                </hlm-combobox>
+              </div>
+              <div
+                class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
+              >
+                <label hlmLabel class="@2xl:sr-only" [for]="id + '-pieces'">{{
+                  t()(unitOf(i) === 'H' ? 'serviceHours' : 'planningPieces')
+                }}</label>
+                <input
+                  hlmInput
+                  [id]="id + '-pieces'"
+                  formControlName="pieces"
+                  required
+                  [attr.inputmode]="unitOf(i) === 'H' ? 'decimal' : 'numeric'"
+                  autocomplete="off"
+                  [aria-describedby]="headingId() + '-pieces-help'"
+                />
+              </div>
+              <div
+                class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
+              >
+                <label hlmLabel class="@2xl:sr-only" [for]="id + '-price'">{{
+                  t()('quotationUnitPriceInput')
+                }}</label>
+                <input
+                  hlmInput
+                  [id]="id + '-price'"
+                  formControlName="price"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [aria-describedby]="
+                    headingId() +
+                    '-price-help' +
+                    (savedPrice(i) ? ' ' + id + '-saved' : '')
+                  "
+                />
+                @if (savedPrice(i); as price) {
+                  <small
+                    class="text-sm text-muted-foreground @2xl:text-xs"
+                    [id]="id + '-saved'"
+                    >{{ t()('quotationSavedPrice') }}: {{ price }}</small
                   >
                 }
               </div>
-            </hlm-combobox-content>
-          </hlm-combobox>
-        </div>
-      } @else {
-        <p class="m-0">
-          <strong>{{ t()('customer') }}:</strong>&ngsp;
-          @if (customer(); as chosen) {
-            <bdi>{{ chosen.code }}</bdi> · <bdi>{{ chosen.name }}</bdi>
-          } @else {
-            {{ t()('quotationChooseCustomer') }}
-          }
-        </p>
-      }
-      <div formArrayName="lines" class="grid gap-3 @2xl:gap-0">
-        <!-- On wide forms the lines read as a document table. -->
-        <div
-          aria-hidden="true"
-          class="hidden gap-x-3 border-b pb-1 text-xs font-medium text-muted-foreground @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_var(--action-height)]"
-        >
-          <span>{{ t()('quotationLineProduct') }}</span>
-          <span>{{
-            t()(anyHours() ? 'salesQuantity' : 'planningPieces')
-          }}</span>
-          <span>{{ t()('salesUnitPrice') }}</span>
-          <span>{{ t()('quotationLineDiscount') }}</span>
-        </div>
-        @for (line of lines.controls; track line; let i = $index) {
-          @let id = headingId() + '-line-' + i;
-          <fieldset
-            class="m-0 grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 rounded-md border border-border p-3 @md:grid-cols-3 @2xl:rounded-none @2xl:border-0 @2xl:border-b @2xl:px-0 @2xl:py-2 @2xl:grid-cols-[minmax(0,1fr)_5rem_9rem_6rem_var(--action-height)]"
-            [formGroupName]="i"
-          >
-            <legend class="px-1 text-sm font-semibold @2xl:sr-only">
-              {{ t()('quotationLine') }} {{ i + 1 }}
-            </legend>
-            <div
-              class="mb-2 grid min-w-0 gap-2 @md:col-span-3 @2xl:col-span-1 @2xl:mb-0"
-            >
-              <label hlmLabel class="@2xl:sr-only" [for]="id + '-product'">{{
-                t()('planningProduct')
-              }}</label>
-              <hlm-combobox
-                formControlName="product"
-                [itemToString]="productLabel"
-                (searchChange)="findArticle($event)"
+              <div
+                class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
               >
-                <hlm-combobox-input
-                  class="min-h-(--control) max-[761px]:min-h-[44px]"
-                  [inputId]="id + '-product'"
-                  [placeholder]="
-                    t()(
-                      api.canPlan()
-                        ? 'quotationChooseProduct'
-                        : 'quotationEnterArticleSku'
-                    )
-                  "
-                  [triggerAriaLabel]="t()('quotationChooseProduct')"
+                <label hlmLabel class="@2xl:sr-only" [for]="id + '-discount'">{{
+                  t()('quotationLineDiscountInput')
+                }}</label>
+                <input
+                  hlmInput
+                  [id]="id + '-discount'"
+                  formControlName="discount"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [aria-describedby]="headingId() + '-discount-help'"
                 />
-                <hlm-combobox-content *hlmComboboxPortal>
-                  @if (articleStatus(); as status) {
-                    <hlm-combobox-status>{{ t()(status) }}</hlm-combobox-status>
-                  } @else {
-                    <hlm-combobox-empty>{{
-                      t()('quotationNoProductMatch')
-                    }}</hlm-combobox-empty>
-                  }
-                  <div hlmComboboxList>
-                    @for (item of options(); track item.key) {
-                      <hlm-combobox-item [value]="item.key">{{
-                        item.label
-                      }}</hlm-combobox-item>
-                    }
-                  </div>
-                </hlm-combobox-content>
-              </hlm-combobox>
-            </div>
-            <div
-              class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
-            >
-              <label hlmLabel class="@2xl:sr-only" [for]="id + '-pieces'">{{
-                t()(unitOf(i) === 'H' ? 'serviceHours' : 'planningPieces')
-              }}</label>
-              <input
-                hlmInput
-                [id]="id + '-pieces'"
-                formControlName="pieces"
-                required
-                [attr.inputmode]="unitOf(i) === 'H' ? 'decimal' : 'numeric'"
-                autocomplete="off"
-                [aria-describedby]="headingId() + '-pieces-help'"
-              />
-            </div>
-            <div
-              class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
-            >
-              <label hlmLabel class="@2xl:sr-only" [for]="id + '-price'">{{
-                t()('quotationUnitPriceInput')
-              }}</label>
-              <input
-                hlmInput
-                [id]="id + '-price'"
-                formControlName="price"
-                inputmode="decimal"
-                autocomplete="off"
-                [aria-describedby]="
-                  headingId() +
-                  '-price-help' +
-                  (savedPrice(i) ? ' ' + id + '-saved' : '')
-                "
-              />
-              @if (savedPrice(i); as price) {
-                <small
-                  class="text-sm text-muted-foreground @2xl:text-xs"
-                  [id]="id + '-saved'"
-                  >{{ t()('quotationSavedPrice') }}: {{ price }}</small
+              </div>
+              @if (lines.length > 1) {
+                @let remove = t()('quotationRemoveLine') + ' ' + (i + 1);
+                <button
+                  hlmBtn
+                  size="sm"
+                  class="col-span-full justify-self-end self-start @2xl:col-span-1 @2xl:w-(--action-height) @2xl:px-0"
+                  variant="ghost"
+                  type="button"
+                  (click)="removeLine(i)"
+                  [disabled]="busy()"
+                  [attr.aria-label]="remove"
+                  [title]="remove"
                 >
+                  <nabs-action-icon action="remove" />
+                  <span class="@2xl:sr-only">{{
+                    t()('quotationRemoveLine')
+                  }}</span>
+                </button>
               }
-            </div>
-            <div
-              class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
-            >
-              <label hlmLabel class="@2xl:sr-only" [for]="id + '-discount'">{{
-                t()('quotationLineDiscountInput')
-              }}</label>
-              <input
-                hlmInput
-                [id]="id + '-discount'"
-                formControlName="discount"
-                inputmode="decimal"
-                autocomplete="off"
-                [aria-describedby]="headingId() + '-discount-help'"
-              />
-            </div>
-            @if (lines.length > 1) {
-              @let remove = t()('quotationRemoveLine') + ' ' + (i + 1);
-              <button
-                hlmBtn
-                size="sm"
-                class="col-span-full justify-self-end self-start @2xl:col-span-1 @2xl:w-(--action-height) @2xl:px-0"
-                variant="ghost"
-                type="button"
-                (click)="removeLine(i)"
-                [disabled]="busy()"
-                [attr.aria-label]="remove"
-                [title]="remove"
-              >
-                <nabs-action-icon action="remove" />
-                <span class="@2xl:sr-only">{{
-                  t()('quotationRemoveLine')
-                }}</span>
-              </button>
-            }
-          </fieldset>
-        }
-      </div>
-      <div class="grid gap-1 text-sm text-muted-foreground">
-        <small [id]="headingId() + '-pieces-help'"
-          >{{ t()('quotationPiecesHelp') }}
-          @if (anyHours()) {
-            {{ t()('quotationHoursHelp') }}
+            </fieldset>
           }
-        </small>
-        <small [id]="headingId() + '-price-help'">{{
-          t()('quotationUnitPriceHelp')
-        }}</small>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          hlmBtn
-          variant="outline"
-          type="button"
-          (click)="addLine()"
-          [disabled]="busy() || lines.length >= maxLines"
-          [attr.aria-describedby]="
-            lines.length >= maxLines ? headingId() + '-line-limit' : null
-          "
-        >
-          <nabs-action-icon action="create" />
-          {{ t()('quotationAddLine') }}
-        </button>
-        @if (lines.length >= maxLines) {
+        </div>
+        <div class="grid gap-1 text-sm text-muted-foreground">
+          <small [id]="headingId() + '-pieces-help'"
+            >{{ t()('quotationPiecesHelp') }}
+            @if (anyHours()) {
+              {{ t()('quotationHoursHelp') }}
+            }
+          </small>
+          <small [id]="headingId() + '-price-help'">{{
+            t()('quotationUnitPriceHelp')
+          }}</small>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            (click)="addLine()"
+            [disabled]="busy() || lines.length >= maxLines"
+            [attr.aria-describedby]="
+              lines.length >= maxLines ? headingId() + '-line-limit' : null
+            "
+          >
+            <nabs-action-icon action="create" />
+            {{ t()('quotationAddLine') }}
+          </button>
+          @if (lines.length >= maxLines) {
+            <small
+              class="text-sm text-muted-foreground"
+              [id]="headingId() + '-line-limit'"
+              >{{ t()('quotationLineLimit') }}</small
+            >
+          }
+        </div>
+      </ng-template>
+      <ng-template #termsPart>
+        <div class="grid max-w-xs gap-2">
+          <label hlmLabel [for]="headingId() + '-delivery-date'">{{
+            t()('quotationConvertDeliveryDate')
+          }}</label>
+          <nabs-date-field
+            [inputId]="headingId() + '-delivery-date'"
+            formControlName="deliveryDate"
+            [min]="today"
+          />
+        </div>
+        <div class="grid max-w-xs gap-2">
+          <label hlmLabel [for]="headingId() + '-document-discount'">{{
+            t()('quotationDocumentDiscountInput')
+          }}</label>
+          <input
+            hlmInput
+            [id]="headingId() + '-document-discount'"
+            formControlName="discount"
+            inputmode="decimal"
+            autocomplete="off"
+            [aria-describedby]="headingId() + '-discount-help'"
+          />
           <small
             class="text-sm text-muted-foreground"
-            [id]="headingId() + '-line-limit'"
-            >{{ t()('quotationLineLimit') }}</small
+            [id]="headingId() + '-discount-help'"
+            >{{ t()('quotationDiscountHelp') }}</small
           >
-        }
-      </div>
-      <div class="grid max-w-xs gap-2">
-        <label hlmLabel [for]="headingId() + '-delivery-date'">{{
-          t()('quotationConvertDeliveryDate')
-        }}</label>
-        <nabs-date-field
-          [inputId]="headingId() + '-delivery-date'"
-          formControlName="deliveryDate"
-          [min]="today"
+        </div>
+      </ng-template>
+      <ng-template #feedbackPart>
+        <nabs-feedback
+          [tone]="message() === 'busy' ? 'neutral' : 'error'"
+          [message]="notice()"
         />
-      </div>
-      <div class="grid max-w-xs gap-2">
-        <label hlmLabel [for]="headingId() + '-document-discount'">{{
-          t()('quotationDocumentDiscountInput')
-        }}</label>
-        <input
-          hlmInput
-          [id]="headingId() + '-document-discount'"
-          formControlName="discount"
-          inputmode="decimal"
-          autocomplete="off"
-          [aria-describedby]="headingId() + '-discount-help'"
-        />
-        <small
-          class="text-sm text-muted-foreground"
-          [id]="headingId() + '-discount-help'"
-          >{{ t()('quotationDiscountHelp') }}</small
+      </ng-template>
+      @if (page()) {
+        <div class="main-column">
+          <section
+            hlmCard
+            [attr.aria-labelledby]="headingId() + '-customer-title'"
+          >
+            <div hlmCardHeader>
+              <h2 hlmCardTitle [id]="headingId() + '-customer-title'">
+                {{ t()('customer') }}
+              </h2>
+            </div>
+            <div hlmCardContent class="stack">
+              <ng-container [ngTemplateOutlet]="customerPart" />
+            </div>
+          </section>
+          <section
+            hlmCard
+            [attr.aria-labelledby]="headingId() + '-lines-title'"
+          >
+            <div hlmCardHeader>
+              <h2 hlmCardTitle [id]="headingId() + '-lines-title'">
+                {{ t()('quotationLines') }}
+              </h2>
+            </div>
+            <div hlmCardContent class="stack">
+              <ng-container [ngTemplateOutlet]="linesPart" />
+            </div>
+          </section>
+        </div>
+        <aside class="side-column">
+          <section
+            hlmCard
+            [attr.aria-labelledby]="headingId() + '-terms-title'"
+          >
+            <div hlmCardHeader>
+              <h2 hlmCardTitle [id]="headingId() + '-terms-title'">
+                {{ t()('quotationNewTerms') }}
+              </h2>
+            </div>
+            <div hlmCardContent class="stack">
+              <ng-container [ngTemplateOutlet]="termsPart" />
+            </div>
+          </section>
+        </aside>
+        <div class="action-bar">
+          <button
+            hlmBtn
+            type="submit"
+            [disabled]="busy()"
+            (click)="submitNext(false)"
+          >
+            <nabs-action-icon action="create" />
+            {{ submitLabel() }}
+          </button>
+          <button
+            hlmBtn
+            variant="outline"
+            type="submit"
+            [disabled]="busy()"
+            (click)="submitNext(true)"
+          >
+            <nabs-action-icon action="create" />
+            {{ t()('articleNewCreateNext') }}
+          </button>
+          <ng-container [ngTemplateOutlet]="feedbackPart" />
+          <button
+            hlmBtn
+            variant="outline"
+            class="cancel"
+            type="button"
+            (click)="cancelled.emit()"
+            [disabled]="busy()"
+          >
+            <nabs-action-icon action="cancel" />
+            {{ t()('cancel') }}
+          </button>
+        </div>
+      } @else {
+        <h2
+          #heading
+          class="m-0 text-base font-semibold"
+          [id]="headingId()"
+          tabindex="-1"
         >
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <button hlmBtn type="submit" [disabled]="busy()">
-          <nabs-action-icon action="save" />
-          {{ submitLabel() }}
-        </button>
-        <button
-          hlmBtn
-          variant="outline"
-          type="button"
-          (click)="cancelled.emit()"
-          [disabled]="busy()"
-        >
-          <nabs-action-icon action="cancel" />
-          {{ t()('cancel') }}
-        </button>
-      </div>
-      <nabs-feedback
-        [tone]="message() === 'busy' ? 'neutral' : 'error'"
-        [message]="notice()"
-      />
+          {{ title() }}
+        </h2>
+        <ng-container [ngTemplateOutlet]="customerPart" />
+        <ng-container [ngTemplateOutlet]="linesPart" />
+        <ng-container [ngTemplateOutlet]="termsPart" />
+        <div class="flex flex-wrap gap-2">
+          <button hlmBtn type="submit" [disabled]="busy()">
+            <nabs-action-icon action="save" />
+            {{ submitLabel() }}
+          </button>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            (click)="cancelled.emit()"
+            [disabled]="busy()"
+          >
+            <nabs-action-icon action="cancel" />
+            {{ t()('cancel') }}
+          </button>
+        </div>
+        <ng-container [ngTemplateOutlet]="feedbackPart" />
+      }
     </form>
   `,
+  styleUrl: './record-new.css',
   host: { class: '@container block' },
 })
 export class QuotationOfferForm {
@@ -420,11 +522,32 @@ export class QuotationOfferForm {
   readonly detail = input<string | null>(null);
   readonly submitted = output<QuotationOfferInput>();
   readonly cancelled = output<void>();
-  private readonly heading =
-    viewChild.required<ElementRef<HTMLElement>>('heading');
+  /** Laid out as the new quotation page: cards and a sticky action bar. */
+  readonly page = input(false);
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  /** Whether the person asked to start the next quotation after saving. */
+  readonly next = signal(false);
 
   focusHeading() {
-    this.heading().nativeElement.focus();
+    this.heading()?.nativeElement.focus();
+  }
+
+  protected submitNext(next: boolean) {
+    this.next.set(next);
+  }
+
+  /** Starts over with an empty quotation. */
+  clear() {
+    this.customer.set(null);
+    this.lines.clear();
+    this.lines.push(lineForm());
+    this.saved.set([]);
+    this.form.reset();
+    this.local.set(null);
+  }
+
+  dirty() {
+    return this.form.dirty || !!this.customer();
   }
 
   protected readonly api = inject(ArticleApi);

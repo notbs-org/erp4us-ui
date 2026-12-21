@@ -1,4 +1,20 @@
 export const partnerPageEn = {
+  partnerNew: 'New partner',
+  partnerNewTitle: 'New business partner',
+  partnerNewIntro:
+    'Only name, number and role are required. You can add the address and terms later.',
+  partnerNewFromAssistant:
+    'Filled in from the assistant’s proposal. Check it and create the partner.',
+  partnerNewBasics: 'Basics',
+  partnerNewNameHint: 'The company name as it appears on documents.',
+  partnerNewCodeHint:
+    '1–32 characters: A–Z, digits or hyphens, such as NM-SUP.',
+  partnerNewRoleMissing: 'Choose at least one role: customer or supplier.',
+  partnerNewAddressHint: 'For quotations, orders and invoices',
+  partnerNewTermsInvalid:
+    'Enter the payment period in days (0–365), a three-letter currency such as EUR and a two-letter language such as de, or leave them empty.',
+  partnerNewCreate: 'Create partner',
+  partnerNewCreated: '{code} created.',
   partnerFacts: 'Partner',
   partnerTerms: 'Commercial terms',
   partnerAddresses: 'Addresses',
@@ -39,6 +55,22 @@ export const partnerPageEn = {
 };
 
 export const partnerPageDe: Record<keyof typeof partnerPageEn, string> = {
+  partnerNew: 'Neuer Partner',
+  partnerNewTitle: 'Neuer Geschäftspartner',
+  partnerNewIntro:
+    'Pflicht sind nur Name, Nummer und Rolle. Anschrift und Konditionen kannst du später ergänzen.',
+  partnerNewFromAssistant:
+    'Aus dem Vorschlag des Assistenten übernommen. Prüfe die Angaben und lege den Partner an.',
+  partnerNewBasics: 'Grunddaten',
+  partnerNewNameHint: 'Der Firmenname, wie er auf Belegen steht.',
+  partnerNewCodeHint:
+    '1–32 Zeichen: A–Z, Ziffern oder Bindestrich, z. B. NM-SUP.',
+  partnerNewRoleMissing: 'Wähle mindestens eine Rolle: Kunde oder Lieferant.',
+  partnerNewAddressHint: 'Für Angebote, Bestellungen und Rechnungen',
+  partnerNewTermsInvalid:
+    'Gib das Zahlungsziel in Tagen (0–365), eine Währung mit drei Buchstaben wie EUR und eine Sprache mit zwei Buchstaben wie de an oder lass die Felder leer.',
+  partnerNewCreate: 'Partner anlegen',
+  partnerNewCreated: '{code} angelegt.',
   partnerFacts: 'Geschäftspartner',
   partnerTerms: 'Konditionen',
   partnerAddresses: 'Anschriften',

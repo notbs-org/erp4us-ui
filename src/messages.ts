@@ -524,7 +524,6 @@ const en = {
     'This search or sort is unavailable. Try browsing by partner code, or choose one role for a limited lookup.',
   partnerLegacySearch:
     'This service offers only a limited lookup in its default order, without more pages or sorting.',
-  partnerCreate: 'Register partner',
   partnerEdit: 'Edit partner details',
   partnerSave: 'Save partner',
   partnerReload: 'Reload partner',
@@ -1576,7 +1575,6 @@ const de: typeof en = {
     'Diese Suche oder Sortierung ist nicht verfügbar. Verwende die Sortierung nach Partnernummer oder wähle eine Rolle für eine begrenzte Suche.',
   partnerLegacySearch:
     'Dieser Dienst bietet nur eine begrenzte Suche in seiner Standardreihenfolge, ohne weitere Seiten oder Sortierung.',
-  partnerCreate: 'Geschäftspartner registrieren',
   partnerEdit: 'Geschäftspartnerdaten bearbeiten',
   partnerSave: 'Geschäftspartner speichern',
   partnerReload: 'Geschäftspartner erneut laden',

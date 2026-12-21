@@ -1,0 +1,104 @@
+/* The create pages in the style of the new article page: cards in a main
+   and a side column, a sticky action bar at the bottom. */
+:host {
+  display: block;
+}
+small {
+  color: var(--muted);
+}
+.new-record {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(16rem, 1fr);
+  gap: var(--section-gap);
+  align-items: start;
+}
+.main-column,
+.side-column {
+  display: grid;
+  gap: var(--section-gap);
+  min-inline-size: 0;
+}
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-3);
+}
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.field {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.address-line {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr) minmax(0, 0.6fr);
+  gap: var(--space-3);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  min-block-size: 2.25rem;
+  align-items: center;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+}
+.error {
+  color: var(--error);
+}
+.similar {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warning) 14%, var(--surface));
+  font-size: 0.875rem;
+}
+.similar a {
+  font-weight: 600;
+}
+.action-bar {
+  grid-column: 1 / -1;
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-3) var(--space-2);
+  border-block-start: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px);
+}
+.action-bar .cancel {
+  margin-inline-start: auto;
+}
+@media (max-width: 960px) {
+  .new-record,
+  .fields,
+  .address-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

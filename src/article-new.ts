@@ -31,6 +31,7 @@ import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { debounceTime, map } from 'rxjs';
 import { ActionIcon } from './action-icon';
 import { ArticleApi, isLoopback, type Article } from './article-api';
+import { ArticleNewUnits } from './article-new-units';
 import { readArticleCatalog, type CatalogArticle } from './article-catalog-api';
 import {
   listClassification,
@@ -127,6 +128,7 @@ type ClassChoice = { id: string; revision: number; name: string };
 @Component({
   imports: [
     ActionIcon,
+    ArticleNewUnits,
     AssignmentFields,
     Feedback,
     HlmButton,
@@ -310,6 +312,8 @@ type ClassChoice = { id: string; revision: number; name: string };
               }
             </div>
           </section>
+
+          <nabs-article-new-units [service]="service()" />
 
           @if (canClassify()) {
             <section hlmCard aria-labelledby="article-new-attributes">
@@ -638,7 +642,7 @@ type ClassChoice = { id: string; revision: number; name: string };
             hlmBtn
             type="submit"
             [disabled]="busy() || !!skuError()"
-            (click)="andNext = false"
+            (click)="createNext(false)"
           >
             <nabs-action-icon action="save" />
             {{ t()('articleNewCreate') }}
@@ -648,7 +652,7 @@ type ClassChoice = { id: string; revision: number; name: string };
             variant="outline"
             type="submit"
             [disabled]="busy() || !!skuError()"
-            (click)="andNext = true"
+            (click)="createNext(true)"
           >
             <nabs-action-icon action="create" />
             {{ t()('articleNewCreateNext') }}
@@ -892,6 +896,7 @@ export class ProductRegistration {
   private readonly nameField =
     viewChild.required<ElementRef<HTMLInputElement>>('name');
   private readonly api = inject(ArticleApi);
+  private readonly unitsPart = viewChild(ArticleNewUnits);
   private readonly router = inject(Router);
   private readonly identity = inject(BrowserIdentity);
   private readonly searchCenter = inject(SearchCenter);
@@ -902,6 +907,10 @@ export class ProductRegistration {
   protected readonly imageAccept = imageTypes.join(',');
   protected skuTyped = false;
   protected andNext = false;
+  // A handler that returns false would cancel the submit.
+  protected createNext(next: boolean) {
+    this.andNext = next;
+  }
   private readonly controller = new AbortController();
 
   private readonly has = (grant: string) =>
@@ -952,8 +961,16 @@ export class ProductRegistration {
   });
   protected readonly kind = signal<ArticleKind>('goods');
   protected readonly service = computed(() => this.kind() === 'service');
+  /** A service is priced in its unit: per hour or as a flat rate. */
+  private readonly serviceUnit = computed(() =>
+    this.unitsPart()?.stockUnit() === 'LS' ? 'LS' : 'H',
+  );
   protected readonly perUnit = computed<Message>(() =>
-    this.service() ? 'articleNewPerHour' : 'articleNewPerEach',
+    !this.service()
+      ? 'articleNewPerEach'
+      : this.serviceUnit() === 'LS'
+        ? 'articleNewPerFlat'
+        : 'articleNewPerHour',
   );
   protected readonly supplier = signal<PartnerReference | null>(null);
   protected readonly tags = signal<string[]>([]);
@@ -1233,6 +1250,7 @@ export class ProductRegistration {
       !!this.tags().length ||
       !!this.pictures().length ||
       !!this.files().length ||
+      !!this.unitsPart()?.dirty() ||
       !!this.attributes()?.some(({ control }) => control.dirty)
     );
   }
@@ -1258,7 +1276,9 @@ export class ProductRegistration {
     const kind = this.kind();
     const service = kind === 'service';
     const price = (text: string) =>
-      text.trim() ? (eurPerEach(text, service ? 'H' : 'EA') ?? 'bad') : null;
+      text.trim()
+        ? (eurPerEach(text, service ? this.serviceUnit() : 'EA') ?? 'bad')
+        : null;
     const sales = price(value.salesPrice);
     const purchase = service ? null : price(value.purchasePrice);
     if (sales === 'bad' || purchase === 'bad')
@@ -1310,6 +1330,11 @@ export class ProductRegistration {
       this.status.set(commercial);
       return;
     }
+    const units = this.unitsPart()?.value() ?? null;
+    if (units === 'invalid') {
+      this.status.set('articleNewUnitsInvalid');
+      return;
+    }
     // Wrong values stop the save; empty required attributes do not, since
     // only number and name are needed to create the article.
     const wrong = this.attributes()?.find(
@@ -1323,7 +1348,10 @@ export class ProductRegistration {
     this.status.set('busy');
     this.busy.set(true);
     const context = this.api.scopedContext();
-    const result = await this.api.register(this.form.getRawValue());
+    const result = await this.api.register({
+      ...this.form.getRawValue(),
+      ...(units && { units }),
+    });
     if (context !== this.api.scopedContext()) {
       this.busy.set(false);
       return;

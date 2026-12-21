@@ -175,7 +175,7 @@ async function lookupUnit(page: Page, id: string, code: string) {
   ).toBeVisible();
 }
 
-test('the legacy article page makes no unit-role requests without opt-in', async ({
+test('the article page makes no unit-role requests without the read grant', async ({
   page,
 }) => {
   let reads = 0;
@@ -184,7 +184,11 @@ test('the legacy article page makes no unit-role requests without opt-in', async
     reads++;
     return missing(route, 'Article unit roles not found');
   });
-  await setup(page, permissions, false);
+  await setup(
+    page,
+    permissions.filter((grant) => grant !== read),
+    false,
+  );
   await expect(page.getByRole('region', { name: 'Article units' })).toHaveCount(
     0,
   );
@@ -552,11 +556,11 @@ test('a scope change discards an open editor and its late pack response', async 
     history.pushState(null, '', path);
     dispatchEvent(new PopStateEvent('popstate'));
   }, `/products/${article_id}?tenant=${tenant_id}&organization=${other}#units`);
-  await expect(
-    page.getByText(
-      /You do not have access to this article’s unit configuration/,
-    ),
-  ).toBeVisible();
+  // Without the read grant there, the article page shows no unit section.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Article units' })).toHaveCount(
+    0,
+  );
   await expect(
     page.getByRole('button', { name: 'Save unit configuration' }),
   ).toHaveCount(0);

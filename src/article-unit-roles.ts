@@ -24,6 +24,7 @@ import {
   type ArticleUnitRoles,
   type ReviseArticleUnitRoles,
 } from './article-unit-roles-api';
+import { UnitCatalog } from './units-api';
 import { BusinessReferenceSelect } from './business-reference-select';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -103,7 +104,10 @@ export class ArticleUnitRolesSection implements OnInit {
   readonly pack = signal<PackState>({ kind: 'loading' });
   readonly lookup = signal<Message | null>(null);
   readonly foundUnit = signal('');
-  readonly unitOptions = signal<{ id: string; code: string }[]>([]);
+  readonly unitOptions = signal<{ id: string; code: string; name?: string }[]>(
+    [],
+  );
+  readonly units = inject(UnitCatalog);
   readonly unitId = field();
   readonly form = new FormGroup({
     stockUnit: field(),
@@ -205,7 +209,19 @@ export class ArticleUnitRolesSection implements OnInit {
     const units = roles
       ? Array.from(new Set([roles.stock.unit, roles.sales.unit]))
       : [];
-    this.unitOptions.set(units.map((code) => ({ id: code, code })));
+    // The standard and registered units of the company, then any other
+    // unit this article already uses.
+    const listed = (this.units.units() ?? []).map(({ code, name }) => ({
+      id: code,
+      code,
+      ...(name !== code && { name }),
+    }));
+    this.unitOptions.set([
+      ...listed,
+      ...units
+        .filter((code) => !listed.some((unit) => unit.code === code))
+        .map((code) => ({ id: code, code })),
+    ]);
     this.unitId.reset('');
     this.lookup.set(null);
     this.notice.set(null);

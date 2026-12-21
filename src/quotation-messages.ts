@@ -11,6 +11,11 @@ export const quotationEn = {
     'Prepare an offer for a customer, issue it with a validity date, record the customer’s answer and turn an accepted offer into a confirmed order.',
   quotation: 'Quotation',
   quotationNew: 'New quotation',
+  quotationNewIntro:
+    'Choose the customer and the lines. Sales takes prices from the catalog unless you enter one.',
+  quotationNewTerms: 'Terms',
+  quotationCreate: 'Create quotation',
+  quotationNewCreated: 'Quotation draft for {customer} saved.',
   quotationFromMail: 'Filled in from the mail “{subject}”. Check it and save.',
   quotationFromMailPartly:
     'Filled in what the mail “{subject}” names. Add the rest, check it and save.',
@@ -143,6 +148,11 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
     'Ein Angebot für einen Kunden vorbereiten, mit Gültigkeit ausgeben, die Antwort des Kunden festhalten und ein angenommenes Angebot in einen bestätigten Auftrag überführen.',
   quotation: 'Angebot',
   quotationNew: 'Neues Angebot',
+  quotationNewIntro:
+    'Wähle den Kunden und die Positionen. Ohne eigenen Preis nimmt der Verkauf den Katalogpreis.',
+  quotationNewTerms: 'Konditionen',
+  quotationCreate: 'Angebot anlegen',
+  quotationNewCreated: 'Angebotsentwurf für {customer} gespeichert.',
   quotationFromMail:
     'Aus der E-Mail „{subject}“ übernommen. Bitte prüfen und speichern.',
   quotationFromMailPartly:

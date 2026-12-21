@@ -468,15 +468,17 @@ In the assignment editor, check **Record a known selection** and select zero or 
 
 The browser fixtures cover the localized editor, explicit empty and omitted values, exact filter transport, owner denial and cancellation on scope change. The proof creates only disposable data. Joined multi-select acceptance through real HTTPS/OIDC remains separate. Once a scope uses the type, retain a multi-select-aware Master Data owner when rolling back the UI.
 
-### Article units — isolated opt-in
+### Article units
 
 Open an existing Article under **Products** to read its stock increment and effective purchasing and sales defaults. **View help** explains the fields and gives exact quantity examples in English and German. Unconfigured Articles, including service-only Articles, can stay unconfigured. An owner-confirmed absence, access denial and unavailable evidence appear separately.
 
-The [Master Data contract from Backend #376](https://github.com/notbs-org/core/blob/0748f19acaea2e0f930661012eb521088afca86f/docs/development/article-unit-roles.md) requires `master-data.article-unit-roles.read` in the selected scope. A steward also needs `master-data.article-unit-roles.write` to edit and explicitly save against the displayed configuration revision. To select an additional stock or sales unit, look up its registered ID under `master-data.unit.read`. The owner exposes a scoped exact ID read; there is no unit list or code search.
+The [Master Data contract from Backend #376](https://github.com/notbs-org/core/blob/0748f19acaea2e0f930661012eb521088afca86f/docs/development/article-unit-roles.md) requires `master-data.article-unit-roles.read` in the selected scope. A steward also needs `master-data.article-unit-roles.write` to edit and explicitly save against the displayed configuration revision. Units are chosen from the owner's unit list (`GET /v1/units` under `master-data.unit.read`): the standard units with German or English names, then the units the organization registered. The section shows whenever the scope grants `master-data.article-unit-roles.read`.
+
+The new article page sets the stock unit (default Stück, Stunde for a service) and, optionally, a purchase or sales unit with its conversion, e.g. 1 Karton = 12 Stück. Master Data writes them with the registration; this needs `master-data.article-unit-roles.write`, and `master-data.article-pack-rule.write` for a purchase unit.
 
 Purchasing inherits stock unless the steward explicitly chooses a pack override. With `master-data.article-pack-rule.read`, the owner exposes the current rule for that Article for selection. A recorded pin can be kept even if a newer rule exists. Discovering any other historical revision would require an authorized historical lookup from Master Data. Pack revisions are evidence for the unit configuration; saving it does not revise the legacy pack rule, the Article's general fields, quotes or inventory. After a conflict or uncertain save, read the current configuration before editing again. For an uncertain save, the UI compares that read with the submitted revision and settings.
 
-In a disposable loopback profile with compatible Master Data, set `articleUnitRoles: true` in the existing public `demo-oidc.json` for `http://127.0.0.1:4200`. The flag defaults to off and changes no grants. Removing it disables the section and leaves recorded owner revisions intact. No shipped profile, Alpha.2 pin or model route opts in. `npm run test:e2e -- tests/article-unit-roles.spec.ts` uses browser fixtures. The [exact Backend main run](https://github.com/notbs-org/core/actions/runs/48196310860/attempts/1) passed with the real owner and store and synthetic identity. A joined opt-in browser run through real HTTPS/OIDC still requires a reviewed profile with the added scoped grants.
+`npm run test:e2e -- tests/article-unit-roles.spec.ts` uses browser fixtures.
 
 ## Workspace shell
 
