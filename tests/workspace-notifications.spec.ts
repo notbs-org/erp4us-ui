@@ -179,7 +179,7 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
     drawer(page).getByRole('button', { name: 'Close', exact: true }),
   ).toBeFocused();
   const evidence = drawer(page).getByRole('link', {
-    name: 'Open frozen shortage evidence',
+    name: 'Open evidence',
   });
   await expect(evidence).toHaveAttribute('href', evidenceLink);
   await page.keyboard.press('Escape');
@@ -197,14 +197,16 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
   await drawer(page)
     .getByRole('button', { name: 'Mark as read' })
     .press('Enter');
-  await expect(drawer(page).getByText('Read', { exact: true })).toBeVisible();
+  await expect(
+    drawer(page).getByRole('button', { name: 'Mark as read' }),
+  ).toHaveCount(0);
   await expect(badge(page)).toHaveText('0 unread');
   await drawer(page)
     .getByRole('button', { name: 'Acknowledge', exact: true })
     .press('Enter');
   await expect(
-    drawer(page).getByText('Acknowledged', { exact: true }),
-  ).toBeVisible();
+    drawer(page).getByRole('button', { name: 'Acknowledge', exact: true }),
+  ).toHaveCount(0);
   await expect(
     drawer(page).getByRole('button', { name: 'Refresh notifications' }),
   ).toBeFocused();
@@ -221,7 +223,7 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
     await expect(badge(secondPage)).toHaveText('1 unread');
     await toggle(secondPage).press('Enter');
     await expect(
-      drawer(secondPage).getByText('Unread', { exact: true }),
+      drawer(secondPage).getByRole('button', { name: 'Mark as read' }),
     ).toBeVisible();
   } finally {
     await second.close();

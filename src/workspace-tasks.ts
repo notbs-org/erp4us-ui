@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   Injectable,
+  input,
   output,
   signal,
   untracked,
@@ -116,6 +117,13 @@ export class WorkspaceTasksFeed {
     );
   });
   readonly scopeQuery = computed(() => this.scope()?.query ?? null);
+  /** Counts every reload so "Heute" reads again with the list. */
+  readonly reloads = this.attempt.asReadonly();
+  /** Items "Heute" shows: the sections below leave them out, so each item
+   * has one place on the start page. */
+  readonly inToday = signal<ReadonlySet<string>>(new Set());
+  readonly busy = signal<string | null>(null);
+  readonly notice = signal<Message | null>(null);
 
   constructor() {
     effect((cleanup) => {
@@ -151,6 +159,186 @@ export class WorkspaceTasksFeed {
       signal: AbortSignal.timeout(15000),
     };
   }
+
+  async takeOver(task: WorkTask) {
+    await this.change(task, () => takeOverTask(task.id, this.call()));
+  }
+
+  async release(task: WorkTask) {
+    await this.change(task, () => releaseTask(task.id, this.call()));
+  }
+
+  private async change(
+    task: WorkTask,
+    command: () => Promise<{ kind: string }>,
+  ) {
+    this.busy.set(task.id);
+    this.notice.set(null);
+    const result = await command();
+    this.busy.set(null);
+    if (result.kind !== 'ok')
+      this.notice.set(
+        result.kind === 'missing' || result.kind === 'conflict'
+          ? 'tasksChanged'
+          : 'tasksActionFailed',
+      );
+    // The owner decides the sections; read them again either way.
+    this.reload();
+  }
+}
+
+export type TaskMode = 'mine' | 'unowned' | 'others';
+
+/** Take over an open item of the area, or give one back. */
+@Component({
+  selector: 'nabs-task-actions',
+  imports: [ActionIcon, HlmButtonImports],
+  template: `
+    @let item = task();
+    @if (mode() === 'unowned') {
+      <button
+        hlmBtn
+        variant="outline"
+        size="sm"
+        type="button"
+        [disabled]="feed.busy() === item.id"
+        [attr.aria-label]="t()('tasksTakeOverFor').replace('{title}', title())"
+        (click)="feed.takeOver(item)"
+      >
+        <nabs-action-icon action="takeOver" />
+        {{ t()('tasksTakeOver') }}
+      </button>
+    } @else if (mode() === 'mine' && item.shared && item.takenOverBy) {
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon-sm"
+        type="button"
+        [disabled]="feed.busy() === item.id"
+        [title]="t()('tasksRelease')"
+        [attr.aria-label]="t()('tasksReleaseFor').replace('{title}', title())"
+        (click)="feed.release(item)"
+      >
+        <nabs-action-icon action="undo" />
+      </button>
+    }
+  `,
+  styles: `
+    :host {
+      display: contents;
+    }
+  `,
+})
+export class TaskActions {
+  readonly task = input.required<WorkTask>();
+  readonly mode = input.required<TaskMode>();
+  protected readonly feed = inject(WorkspaceTasksFeed);
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
+  protected readonly title = computed(() =>
+    recordTitle(this.preferences.locale(), this.task().title),
+  );
+}
+
+/** A step with evidence is an exception: the records it rests on and the
+ * next permitted actions, e.g. a late part that puts an order at risk. */
+@Component({
+  selector: 'nabs-task-exception',
+  imports: [ActionIcon, HlmButtonImports, RouterLink],
+  template: `
+    @if (exception(); as more) {
+      <div
+        class="flex flex-wrap items-center gap-x-3 gap-y-2 ps-12 pe-3 pb-3 text-sm"
+        [attr.data-exception]="task().kind"
+      >
+        <span class="text-muted-foreground">
+          {{ t()('orderRiskEvidence') }}:
+          @for (ref of more.evidence; track ref.key) {
+            @if (!$first) {
+              ·
+            }
+            @if (ref.link; as target) {
+              <a
+                class="font-medium"
+                [routerLink]="target.route"
+                [queryParams]="target.queryParams"
+                >{{ ref.label }}</a
+              >
+            } @else {
+              <span>{{ ref.label }}</span>
+            }
+          }
+        </span>
+        <span class="flex flex-wrap gap-2">
+          @if (more.propose; as target) {
+            <a
+              hlmBtn
+              size="sm"
+              class="no-underline"
+              [routerLink]="target.route"
+              [queryParams]="target.queryParams"
+              fragment="sales-order-delivery-date"
+            >
+              <nabs-action-icon action="deliveryDate" />
+              {{ t()('orderRiskPropose') }}
+            </a>
+          }
+          @if (more.purchase; as target) {
+            <a
+              hlmBtn
+              variant="outline"
+              size="sm"
+              class="no-underline"
+              [routerLink]="target.route"
+              [queryParams]="target.queryParams"
+            >
+              <nabs-action-icon action="open" />
+              {{ t()('orderRiskOpenPurchase') }}
+            </a>
+          }
+        </span>
+      </div>
+    }
+  `,
+  styles: `
+    :host {
+      display: contents;
+    }
+  `,
+})
+export class TaskException {
+  readonly task = input.required<WorkTask>();
+  private readonly feed = inject(WorkspaceTasksFeed);
+  private readonly api = inject(ArticleApi);
+  protected readonly t = inject(Preferences).t;
+  protected readonly exception = computed(() => {
+    const task = this.task();
+    if (!task.refs.length) return null;
+    const scope = this.feed.scopeQuery();
+    const t = this.t();
+    const permissions = this.api.grant()?.permissions ?? [];
+    const purchase = task.refs.find(
+      (ref) => ref.kind === 'order-purchase-order',
+    );
+    return {
+      evidence: task.refs.map((ref) => ({
+        key: `${ref.kind}:${ref.id}`,
+        label: mailRecordLabel(t, {
+          kind: ref.kind,
+          number: ref.number ?? null,
+        }),
+        link: evidenceLink(ref, scope),
+      })),
+      propose:
+        task.kind === 'sales-order-at-risk' &&
+        scope &&
+        permissions.includes(salesOrderChangeGrant) &&
+        deliveryDateGrants.every((grant) => permissions.includes(grant))
+          ? { route: [salesOrdersRoute, task.record.id], queryParams: scope }
+          : null,
+      purchase: purchase ? evidenceLink(purchase, scope) : null,
+    };
+  });
 }
 
 /** "Abwesend bis …" for oneself (account menu) or, by an administrator, for
@@ -331,8 +519,6 @@ export class AbsenceEntry {
   }
 }
 
-type Mode = 'mine' | 'unowned' | 'others';
-
 /** "Meine Aufgaben" on the start page. With one person in an area there is
  * nothing to take over: everything is simply mine. */
 @Component({
@@ -351,34 +537,37 @@ type Mode = 'mine' | 'unowned' | 'others';
     NgTemplateOutlet,
     RecordIcon,
     RouterLink,
+    TaskActions,
+    TaskException,
   ],
   template: `
     @if (feed.enabled() && feed.scopeQuery()) {
       @let list = feed.list();
+      @let rest = sections();
       <section aria-labelledby="tasks-mine-title" class="grid gap-2">
         <h2
           id="tasks-mine-title"
           class="flex items-center gap-2 text-lg font-semibold"
         >
           {{ t()('tasksMine') }}
-          @if (list?.mine?.length) {
-            <span hlmBadge variant="secondary">{{ list!.mine.length }}</span>
+          @if (rest?.mine?.length) {
+            <span hlmBadge variant="secondary">{{ rest!.mine.length }}</span>
           }
         </h2>
         @if (list) {
           @if (list.me.absent) {
             <nabs-feedback [message]="absentText(list.me)" />
           }
-          @if (list.mine.length) {
+          @if (rest!.mine.length) {
             <ng-container
               *ngTemplateOutlet="
                 rows;
-                context: { $implicit: list.mine, mode: 'mine' }
+                context: { $implicit: rest!.mine, mode: 'mine' }
               "
             />
           } @else {
             <p class="m-0 text-sm text-muted-foreground">
-              {{ t()('tasksNothing') }}
+              {{ t()(list.mine.length ? 'tasksInToday' : 'tasksNothing') }}
             </p>
           }
         } @else if (feed.loading()) {
@@ -404,25 +593,29 @@ type Mode = 'mine' | 'unowned' | 'others';
             class="flex items-center gap-2 text-lg font-semibold"
           >
             {{ t()('tasksUnowned') }}
-            @if (list!.unowned.length) {
+            @if (rest!.unowned.length) {
               <span hlmBadge variant="secondary">{{
-                list!.unowned.length
+                rest!.unowned.length
               }}</span>
             }
           </h2>
-          @if (list!.unowned.length) {
+          @if (rest!.unowned.length) {
             <ng-container
               *ngTemplateOutlet="
                 rows;
-                context: { $implicit: list!.unowned, mode: 'unowned' }
+                context: { $implicit: rest!.unowned, mode: 'unowned' }
               "
             />
           } @else {
             <p class="m-0 text-sm text-muted-foreground">
-              {{ t()('tasksUnownedNothing') }}
+              {{
+                t()(
+                  list!.unowned.length ? 'tasksInToday' : 'tasksUnownedNothing'
+                )
+              }}
             </p>
           }
-          @if (list!.others.length) {
+          @if (rest!.others.length) {
             <div hlmCollapsible class="grid gap-2">
               <button
                 hlmCollapsibleTrigger
@@ -435,14 +628,14 @@ type Mode = 'mine' | 'unowned' | 'others';
                 ></svg>
                 {{ t()('tasksOthers') }}
                 <span hlmBadge variant="outline">{{
-                  list!.others.length
+                  rest!.others.length
                 }}</span>
               </button>
               <hlm-collapsible-content>
                 <ng-container
                   *ngTemplateOutlet="
                     rows;
-                    context: { $implicit: list!.others, mode: 'others' }
+                    context: { $implicit: rest!.others, mode: 'others' }
                   "
                 />
               </hlm-collapsible-content>
@@ -455,9 +648,10 @@ type Mode = 'mine' | 'unowned' | 'others';
           {{ t()('tasksIncomplete').replace('{sources}', sources) }}
         </p>
       }
+      @let notice = feed.notice();
       <nabs-feedback
-        [tone]="notice() === 'tasksActionFailed' ? 'error' : 'neutral'"
-        [message]="notice() ? t()(notice()!) : ''"
+        [tone]="notice === 'tasksActionFailed' ? 'error' : 'neutral'"
+        [message]="notice ? t()(notice) : ''"
       />
     }
 
@@ -498,91 +692,9 @@ type Mode = 'mine' | 'unowned' | 'others';
                   />
                 </div>
               }
-              @if (mode === 'unowned') {
-                <button
-                  hlmBtn
-                  variant="outline"
-                  size="sm"
-                  type="button"
-                  [disabled]="busy() === task.id"
-                  [attr.aria-label]="
-                    t()('tasksTakeOverFor').replace('{title}', title(task))
-                  "
-                  (click)="takeOver(task)"
-                >
-                  <nabs-action-icon action="takeOver" />
-                  {{ t()('tasksTakeOver') }}
-                </button>
-              } @else if (mode === 'mine' && task.shared && task.takenOverBy) {
-                @let releaseLabel =
-                  t()('tasksReleaseFor').replace('{title}', title(task));
-                <button
-                  hlmBtn
-                  variant="ghost"
-                  size="icon-sm"
-                  type="button"
-                  [disabled]="busy() === task.id"
-                  [title]="t()('tasksRelease')"
-                  [attr.aria-label]="releaseLabel"
-                  (click)="release(task)"
-                >
-                  <nabs-action-icon action="undo" />
-                </button>
-              }
+              <nabs-task-actions [task]="asTask(task)" [mode]="mode" />
             </div>
-            @if (exception(task); as more) {
-              <div
-                class="flex flex-wrap items-center gap-x-3 gap-y-2 ps-12 pe-3 pb-3 text-sm"
-                [attr.data-exception]="task.kind"
-              >
-                <span class="text-muted-foreground">
-                  {{ t()('orderRiskEvidence') }}:
-                  @for (ref of more.evidence; track ref.key) {
-                    @if (!$first) {
-                      ·
-                    }
-                    @if (ref.link; as target) {
-                      <a
-                        class="font-medium"
-                        [routerLink]="target.route"
-                        [queryParams]="target.queryParams"
-                        >{{ ref.label }}</a
-                      >
-                    } @else {
-                      <span>{{ ref.label }}</span>
-                    }
-                  }
-                </span>
-                <span class="flex flex-wrap gap-2">
-                  @if (more.propose; as target) {
-                    <a
-                      hlmBtn
-                      size="sm"
-                      class="no-underline"
-                      [routerLink]="target.route"
-                      [queryParams]="target.queryParams"
-                      fragment="sales-order-delivery-date"
-                    >
-                      <nabs-action-icon action="deliveryDate" />
-                      {{ t()('orderRiskPropose') }}
-                    </a>
-                  }
-                  @if (more.purchase; as target) {
-                    <a
-                      hlmBtn
-                      variant="outline"
-                      size="sm"
-                      class="no-underline"
-                      [routerLink]="target.route"
-                      [queryParams]="target.queryParams"
-                    >
-                      <nabs-action-icon action="open" />
-                      {{ t()('orderRiskOpenPurchase') }}
-                    </a>
-                  }
-                </span>
-              </div>
-            }
+            <nabs-task-exception [task]="asTask(task)" />
           </li>
         }
       </ul>
@@ -692,8 +804,6 @@ export class WorkspaceTasks {
   protected readonly t = this.preferences.t;
   protected readonly format = inject(Values).format;
   protected readonly day = today();
-  protected readonly busy = signal<string | null>(null);
-  protected readonly notice = signal<Message | null>(null);
   protected readonly icon = taskIcon;
   protected readonly recordKind = recordKind;
   protected readonly initials = personInitials;
@@ -705,6 +815,20 @@ export class WorkspaceTasks {
   protected severityLabel(task: WorkTask): Message | null {
     return task.severity === 'info' ? null : `tasksSeverity_${task.severity}`;
   }
+
+  /** The sections without what "Heute" already shows. */
+  protected readonly sections = computed(() => {
+    const list = this.feed.list();
+    if (!list) return null;
+    const shown = this.feed.inToday();
+    const rest = (tasks: readonly WorkTask[]) =>
+      tasks.filter((task) => !shown.has(task.id));
+    return {
+      mine: rest(list.mine),
+      unowned: rest(list.unowned),
+      others: rest(list.others),
+    };
+  });
 
   protected readonly incomplete = computed(() => {
     const sources = this.feed.list()?.incomplete ?? [];
@@ -750,66 +874,9 @@ export class WorkspaceTasks {
     return taskLink(task.record, this.feed.scopeQuery());
   }
 
-  private readonly api = inject(ArticleApi);
-  /** A step with evidence is an exception: the records it rests on and the
-   * next permitted actions, e.g. a late part that puts an order at risk. */
-  protected exception(task: WorkTask) {
-    if (!task.refs.length) return null;
-    const scope = this.feed.scopeQuery();
-    const t = this.t();
-    const permissions = this.api.grant()?.permissions ?? [];
-    const purchase = task.refs.find(
-      (ref) => ref.kind === 'order-purchase-order',
-    );
-    return {
-      evidence: task.refs.map((ref) => ({
-        key: `${ref.kind}:${ref.id}`,
-        label: mailRecordLabel(t, {
-          kind: ref.kind,
-          number: ref.number ?? null,
-        }),
-        link: evidenceLink(ref, scope),
-      })),
-      propose:
-        task.kind === 'sales-order-at-risk' &&
-        scope &&
-        permissions.includes(salesOrderChangeGrant) &&
-        deliveryDateGrants.every((grant) => permissions.includes(grant))
-          ? { route: [salesOrdersRoute, task.record.id], queryParams: scope }
-          : null,
-      purchase: purchase ? evidenceLink(purchase, scope) : null,
-    };
-  }
-
   protected absentText(me: Absence) {
     return me.until
       ? this.t()('tasksAbsent').replace('{date}', this.format().date(me.until))
       : this.t()('tasksAbsentOpen');
-  }
-
-  protected async takeOver(task: WorkTask) {
-    await this.change(task, () => takeOverTask(task.id, this.feed.call()));
-  }
-
-  protected async release(task: WorkTask) {
-    await this.change(task, () => releaseTask(task.id, this.feed.call()));
-  }
-
-  private async change(
-    task: WorkTask,
-    command: () => Promise<{ kind: string }>,
-  ) {
-    this.busy.set(task.id);
-    this.notice.set(null);
-    const result = await command();
-    this.busy.set(null);
-    if (result.kind !== 'ok')
-      this.notice.set(
-        result.kind === 'missing' || result.kind === 'conflict'
-          ? 'tasksChanged'
-          : 'tasksActionFailed',
-      );
-    // The owner decides the sections; read them again either way.
-    this.feed.reload();
   }
 }

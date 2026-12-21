@@ -129,18 +129,21 @@ test('fixture: working alone, everything open is simply My tasks', async ({
     heute.getByRole('link', { name: /^Check invoice: Check invoice RE-1001/ }),
   ).toBeVisible();
   await expect(heute).toContainText('(supplier invoices)');
+  const row = heute.getByRole('listitem').filter({ hasText: 'SO-00000012' });
+  await expect(row).toContainText(
+    'Order SO-00000012 for Synthetic Customer is blocked',
+  );
+  await expect(row).toContainText('1 part is neither in stock nor ordered.');
+  await expect(row).toContainText('(overdue)');
+  // One place per item: My tasks leaves out what Heute shows.
   const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: /My tasks/ })).toBeVisible();
   const mine = main
     .getByRole('region', { name: /My tasks/ })
     .getByRole('list')
     .first();
-  await expect(main.getByRole('heading', { name: /My tasks/ })).toBeVisible();
-  const order = mine.getByRole('link', { name: /SO-00000012/ });
-  await expect(order).toContainText(
-    'Order SO-00000012 for Synthetic Customer is blocked',
-  );
-  await expect(order).toContainText('1 part is neither in stock nor ordered.');
-  await expect(order).toContainText('(overdue)');
+  await expect(mine.getByRole('link', { name: /SO-00000012/ })).toHaveCount(0);
+  await expect(mine.getByRole('link', { name: /RE-1001/ })).toHaveCount(0);
   await expect(mine.getByRole('link', { name: /Call back/ })).toBeVisible();
   await expect(main).toContainText(
     'Not everything could be read (mail); those tasks are missing here.',
@@ -156,7 +159,7 @@ test('fixture: working alone, everything open is simply My tasks', async ({
   expect(audit.violations).toEqual([]);
 
   // An order opens its file.
-  await order.click();
+  await row.getByRole('link', { name: /^Open order file:/ }).click();
   await expect(page).toHaveURL(
     new RegExp(
       `/sales/orders/${orderId}/file\\?tenant=${scope.tenant_id}&organization=${scope.organization_id}$`,

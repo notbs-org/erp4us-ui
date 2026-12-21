@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   signal,
@@ -29,7 +30,13 @@ import {
   type TodayItem,
   type TodayView,
 } from './workspace-today-api';
-import { WorkspaceTasksFeed } from './workspace-tasks';
+import {
+  TaskActions,
+  TaskException,
+  WorkspaceTasksFeed,
+  type TaskMode,
+} from './workspace-tasks';
+import type { WorkTask } from './workspace-tasks-api';
 import { taskIcon } from './workspace-tasks-api';
 
 const day = () => new Date().toISOString().slice(0, 10);
@@ -50,6 +57,8 @@ const day = () => new Date().toISOString().slice(0, 10);
     LucideCalendar,
     RecordIcon,
     RouterLink,
+    TaskActions,
+    TaskException,
   ],
   template: `
     @if (feed.enabled() && feed.scopeQuery()) {
@@ -171,29 +180,39 @@ const day = () => new Date().toISOString().slice(0, 10);
                         }
                       </span>
                     </div>
-                    @if (step(item); as next) {
+                    @let own = owned().get(item.id);
+                    @if (step(item) || own) {
                       <div hlmItemActions>
-                        <a
-                          hlmBtn
-                          size="sm"
-                          [variant]="$first ? 'default' : 'outline'"
-                          class="no-underline"
-                          [routerLink]="next.route"
-                          [queryParams]="next.queryParams"
-                          [fragment]="next.fragment"
-                          [title]="t()(next.label)"
-                          [attr.aria-label]="
-                            t()(next.label) + ': ' + text(item.title)
-                          "
-                        >
-                          <nabs-action-icon [action]="next.icon" />
-                          <span class="max-sm:sr-only">{{
-                            t()(next.label)
-                          }}</span>
-                        </a>
+                        @if (step(item); as next) {
+                          <a
+                            hlmBtn
+                            size="sm"
+                            [variant]="$first ? 'default' : 'outline'"
+                            class="no-underline"
+                            [routerLink]="next.route"
+                            [queryParams]="next.queryParams"
+                            [fragment]="next.fragment"
+                            [title]="t()(next.label)"
+                            [attr.aria-label]="
+                              t()(next.label) + ': ' + text(item.title)
+                            "
+                          >
+                            <nabs-action-icon [action]="next.icon" />
+                            <span class="max-sm:sr-only">{{
+                              t()(next.label)
+                            }}</span>
+                          </a>
+                        }
+                        @if (own) {
+                          <nabs-task-actions
+                            [task]="own.task"
+                            [mode]="own.mode"
+                          />
+                        }
                       </div>
                     }
                   </div>
+                  <nabs-task-exception [task]="item" />
                 </li>
               }
             </ul>
@@ -289,6 +308,18 @@ export class WorkspaceToday {
     return read?.kind === 'ok' ? read.value : this.last();
   });
 
+  /** Items of the person's task list: taking over or giving back happens
+   * here, since the list below leaves them out. */
+  protected readonly owned = computed(() => {
+    const list = this.feed.list();
+    const owned = new Map<string, { task: WorkTask; mode: TaskMode }>();
+    for (const task of list?.mine ?? [])
+      owned.set(task.id, { task, mode: 'mine' });
+    for (const task of list?.unowned ?? [])
+      owned.set(task.id, { task, mode: 'unowned' });
+    return owned;
+  });
+
   protected readonly incomplete = computed(() =>
     (this.shown()?.incomplete ?? [])
       .map((source) => {
@@ -304,6 +335,7 @@ export class WorkspaceToday {
       const scope = this.feed.scopeQuery();
       const selected = this.selected();
       this.attempt();
+      this.feed.reloads();
       if (!scope || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       cleanup(() => controller.abort());
@@ -317,6 +349,11 @@ export class WorkspaceToday {
         },
       );
     });
+    effect(() => {
+      const items = this.shown()?.items ?? [];
+      this.feed.inToday.set(new Set(items.map((item) => item.id)));
+    });
+    inject(DestroyRef).onDestroy(() => this.feed.inToday.set(new Set()));
   }
 
   protected choose(view: TodayView | null | undefined) {
