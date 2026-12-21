@@ -122,6 +122,10 @@ export function assistantPackagePermission(method, path) {
     return ['master-data.article.register'];
   if (path === '/v1/partners:dismiss-duplicate' && method === 'POST')
     return ['master-data.partner.register'];
+  if (path === '/v1/articles:merge' && method === 'POST')
+    return ['master-data.article.merge'];
+  if (path === '/v1/partners:merge' && method === 'POST')
+    return ['master-data.partner.merge'];
   if (path === '/v1/documents/assistant/senders')
     return ['documents.mail.configure'];
   if (path.startsWith('/v1/documents/assistant/requests'))
@@ -141,6 +145,34 @@ export function simulateAssistantPackage(state, method, path, query, body) {
         items: all.filter(({ id }) => !state.dismissed.has(id)),
         checked: path.startsWith('/v1/articles') ? 184 : 61,
         complete: true,
+      },
+    };
+  }
+  if (path.endsWith(':merge')) {
+    const all = path.startsWith('/v1/articles')
+      ? articleDuplicates
+      : partnerDuplicates;
+    const found = all.find(
+      ({ records }) =>
+        records.some(({ id }) => id === body?.duplicate_id) &&
+        records.some(({ id }) => id === body?.kept_id) &&
+        body.duplicate_id !== body.kept_id,
+    );
+    if (!found) return { status: 404, json: { title: 'Not found' } };
+    const side = (wanted) => {
+      const { id, code, name } = found.records.find(({ id }) => id === wanted);
+      return { id, code, name };
+    };
+    const replayed = state.dismissed.has(found.id);
+    state.dismissed.add(found.id);
+    return {
+      status: 200,
+      json: {
+        kept: side(body.kept_id),
+        merged: side(body.duplicate_id),
+        moved_tags: replayed ? 0 : 1,
+        moved_images: 0,
+        replayed,
       },
     };
   }
@@ -199,7 +231,7 @@ export function prepareFromSource(body) {
   const base = {
     id,
     status: 'pending',
-    expires_at: new Date(Date.now() + 900_000).toISOString(),
+    expires_at: new Date(Date.now() + 86_400_000).toISOString(),
     confirm: `/v1/workspace/proposals/${id}/confirmation`,
   };
   const supplier = /lieferant|supplier/i.test(body.text ?? '');
@@ -246,7 +278,7 @@ export function prepareFromSource(body) {
   }
   if (body.document_id) {
     const summary =
-      'Aus Angebot 4711 (Angebot-4711.pdf): Artikel MV-24-2 „Magnetventil 24 V DC“ als Entwurf anlegen. Die Datei nennt einen Preis von 1234.50 EUR; Preise und Lieferant trägst du nach dem Bestätigen am Artikel ein.';
+      'Aus Angebot 4711 (Angebot-4711.pdf): Artikel MV-24-2 „Magnetventil 24 V DC“ als Entwurf anlegen. Nach dem Bestätigen bekommt der Artikel auch den Einkaufspreis 1.234,50 € je Stück und den Lieferanten L-30018 (Beispielwerk Ventile GmbH) mit 21 Tagen Lieferzeit.';
     return {
       summary,
       proposal: {
@@ -264,7 +296,14 @@ export function prepareFromSource(body) {
             { key: 'supplier_article_number', value: 'MV 24/2' },
             { key: 'price', value: { amount: '1234.50', currency: 'EUR' } },
             { key: 'manufacturer', value: 'Beispielwerk' },
+            { key: 'lead_time_days', value: '21' },
+            { key: 'supplier', value: 'L-30018 (Beispielwerk Ventile GmbH)' },
           ],
+          attributes: [
+            { name: 'Nennspannung', value: '24 V DC' },
+            { name: 'Anschluss', value: 'G 1/4' },
+          ],
+          tags: ['Ersatzteil'],
           similar: ['NM-VALVE-24 (Ventil Magnet 24V DC)'],
           source: {
             kind: 'document',
@@ -347,5 +386,54 @@ export function storageStatus() {
       ],
     },
     storage: { reachable: true, objects: 214, bytes: 187_302_144 },
+  };
+}
+
+/** "tagge die Motoren mit #Antrieb": the records found by words, tagged
+ * only after confirmation (registry-v1 record_tagging). */
+export function prepareTagging(text, articles, vocabulary) {
+  const asked =
+    /^(?:tagge|markiere|tag)\s+(?:die\s+|den\s+|das\s+|alle\s+|the\s+|all\s+)?(.+?)\s+(?:mit|als|with|as)\s+#(\S+)$/i.exec(
+      text.trim(),
+    );
+  if (!asked) return null;
+  const word = asked[1].toLowerCase().replace(/(?:en|n|s|e)$/, '');
+  const records = articles
+    .filter(({ name, sku }) => `${name} ${sku}`.toLowerCase().includes(word))
+    .slice(0, 20)
+    .map(({ id, sku, name }) => ({ id, code: sku, name }));
+  if (!records.length) return null;
+  const known = [...vocabulary.values()].find(
+    ({ name }) => name.toLowerCase() === asked[2].toLowerCase(),
+  );
+  const tag = known?.name ?? asked[2];
+  const id = randomUUID();
+  const list = records.map(({ code, name }) => `${code} (${name})`).join(', ');
+  const summary = `${records.length} Artikel mit #${tag} taggen: ${list}.${
+    known
+      ? ''
+      : ` #${tag} ist ein neuer Tag; er kommt mit dem Bestätigen in den Wortschatz.`
+  }`;
+  return {
+    summary,
+    proposal: {
+      id,
+      status: 'pending',
+      expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+      confirm: `/v1/workspace/proposals/${id}/confirmation`,
+      command: 'record_tagging',
+      summary,
+      permission: 'master-data.tag.assign',
+      details: {
+        tag,
+        new_tag: !known,
+        resource: 'article',
+        records,
+      },
+    },
+    request: {
+      path: '/v1/articles:tag',
+      body: { ids: records.map(({ id }) => id), add: [tag] },
+    },
   };
 }

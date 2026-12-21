@@ -2059,3 +2059,147 @@ test('fixture: "Can we deliver order 12 on Friday?" shows the reason and its evi
     `/purchase-orders/PO-00000031?tenant=${tenant}&organization=${organization}`,
   );
 });
+
+const sourceFile = '00000000-0000-4000-8000-0000000000f1';
+function articleProposal(status = 'pending') {
+  return {
+    id: proposalId,
+    command: 'article_registration',
+    status,
+    summary:
+      'From quotation 4711: create article FIX-VALVE "Synthetic valve" as a draft.',
+    details: {
+      article: {
+        sku: 'FIX-VALVE',
+        name: 'Synthetic valve',
+        lifecycle: 'draft',
+      },
+      facts: [
+        { key: 'supplier_article_number', value: 'SV 24/2' },
+        {
+          key: 'price',
+          value: {
+            amount: '412.50',
+            currency: 'EUR',
+            per: { value: '1', unit: 'EA' },
+          },
+        },
+        { key: 'lead_time_days', value: '21' },
+        { key: 'supplier', value: 'SUP-SYN (Synthetic Supplies)' },
+      ],
+      attributes: [{ name: 'Voltage', value: '24 V DC' }],
+      tags: ['Spare part'],
+      commercial: {},
+      similar: [],
+      source: { kind: 'document', id: sourceFile, label: 'Quotation 4711' },
+    },
+    permission: 'master-data.article.register',
+    expires_at: new Date(Date.now() + 24 * 3_600_000).toISOString(),
+    confirm: confirmation,
+  };
+}
+
+test('fixture: an article from a file shows price, supplier, lead time and tags, and says what was not taken over', async ({
+  page,
+}) => {
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({
+        answer: articleProposal().summary,
+        proposal: articleProposal(),
+      }),
+    }),
+  );
+  await routeProposal(page, (route) =>
+    route.fulfill({
+      status: 201,
+      json: {
+        proposal: articleProposal('confirmed'),
+        replayed: false,
+        result: {
+          service: 'master-data',
+          status: 201,
+          body: { id: motor.id, sku: 'FIX-VALVE' },
+          incomplete: ['tags'],
+        },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'Create an article from quotation 4711?');
+  const proposal = panel.getByRole('region', {
+    name: 'Prepared: new article',
+  });
+  for (const shown of [
+    'Supplier article numberSV 24/2',
+    'Price in the sourceEUR 412.50',
+    'Lead time in days21',
+    'SupplierSUP-SYN (Synthetic Supplies)',
+    'Attributes in the sourceVoltage: 24 V DC',
+    'Suggested tags#Spare part',
+  ])
+    await expect(proposal).toContainText(shown);
+  await proposal.getByRole('button', { name: 'Create' }).click();
+  await expect(proposal.getByRole('status')).toContainText(
+    'Confirmed and saved.',
+  );
+  await expect(proposal.getByRole('alert')).toHaveText(
+    'Created, but not everything was taken over. Add it on the record: tags.',
+  );
+});
+
+test('fixture: tagging records by words is prepared, then tagged on Tag', async ({
+  page,
+}) => {
+  const tagging = (status = 'pending') => ({
+    id: proposalId,
+    command: 'record_tagging',
+    status,
+    summary: 'Tag 2 articles with #Drive: FIX-MOTOR, FIX-SERVO.',
+    details: {
+      tag: 'Drive',
+      new_tag: true,
+      resource: 'article',
+      records: [
+        { id: motor.id, code: 'FIX-MOTOR', name: 'Synthetic motor' },
+        { id: sourceFile, code: 'FIX-SERVO', name: 'Synthetic servo drive' },
+      ],
+    },
+    permission: 'master-data.tag.assign',
+    expires_at: new Date(Date.now() + 24 * 3_600_000).toISOString(),
+    confirm: confirmation,
+  });
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({
+        answer: tagging().summary,
+        proposal: tagging(),
+      }),
+    }),
+  );
+  const calls = await routeProposal(page, (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        proposal: tagging('confirmed'),
+        replayed: false,
+        result: { service: 'master-data', status: 200, body: { items: [] } },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page, ['master-data.tag.assign']);
+  await ask(prompt, 'Tag the drives with #Drive?');
+  const proposal = panel.getByRole('region', {
+    name: 'Prepared: tag records',
+  });
+  await expect(proposal).toContainText('New tag#Drive');
+  await expect(proposal).toContainText(
+    'Article no.: FIX-SERVO · Article: Synthetic servo drive',
+  );
+  expect(calls).toEqual([]);
+  await proposal.getByRole('button', { name: 'Tag', exact: true }).click();
+  await expect(proposal.getByRole('status')).toContainText(
+    'Confirmed and saved.',
+  );
+  expect(calls).toEqual([`POST ${confirmation}`]);
+});

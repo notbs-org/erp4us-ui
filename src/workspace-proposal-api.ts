@@ -1,6 +1,7 @@
 import { usersManageGrant } from './access-api';
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { normalizeTag } from './tag-values';
 import { importRoute, stockImportRoute } from './master-data-import-api';
 import { isPurchaseOrderNumber } from './purchase-directory-api';
 import { assemblyOrdersRoute } from './assembly-order-api';
@@ -30,7 +31,8 @@ export type ProposalCommand =
   | 'assembly_order'
   | 'assembly_completion'
   | 'article_registration'
-  | 'partner_registration';
+  | 'partner_registration'
+  | 'record_tagging';
 export type ProposalStatus =
   'pending' | 'expired' | 'confirming' | 'confirmed' | 'rejected' | 'cancelled';
 export type ProposalFact =
@@ -42,10 +44,23 @@ export type ProposalFact =
   | 'ready'
   | 'open'
   | 'unitPrice'
-  | 'net';
-// What a new article or partner takes over from its source (core#881).
+  | 'net'
+  | 'number';
+// What a new article or partner takes over from its source (core#881), and
+// the tag a tagging proposal adds.
 export type ProposalDetail =
-  'supplierNumber' | 'price' | 'manufacturer' | 'code' | 'address' | 'contact';
+  | 'supplierNumber'
+  | 'price'
+  | 'manufacturer'
+  | 'leadTime'
+  | 'supplier'
+  | 'attributes'
+  | 'code'
+  | 'address'
+  | 'contact'
+  | 'tags'
+  | 'tag'
+  | 'newTag';
 export type ProposalSource = {
   kind: 'document' | 'sales-quotation' | 'assistant-request';
   id: string;
@@ -98,6 +113,8 @@ export type ProposalCandidate = {
 // What a confirmation created, with a Workspace page where one exists.
 export type ProposalOutcome = {
   firstPassword?: string;
+  // What a registration could not take over after the record was created.
+  incomplete?: ('commercial' | 'tags' | 'document')[];
   text: string | null;
   link: readonly [string, string] | null;
 };
@@ -134,6 +151,7 @@ const commands: readonly ProposalCommand[] = [
   'assembly_completion',
   'article_registration',
   'partner_registration',
+  'record_tagging',
 ];
 const statuses: readonly ProposalStatus[] = [
   'pending',
@@ -317,7 +335,50 @@ const detailKeys: Readonly<Record<string, ProposalDetail>> = {
   supplier_article_number: 'supplierNumber',
   price: 'price',
   manufacturer: 'manufacturer',
+  lead_time_days: 'leadTime',
+  supplier: 'supplier',
 };
+
+const validTag = (tag: unknown): tag is string =>
+  typeof tag === 'string' && normalizeTag(tag) === tag;
+
+function tags(value: unknown): string | null {
+  if (!Array.isArray(value)) return null;
+  const shown = value
+    .slice(0, 8)
+    .filter(validTag)
+    .map((tag) => `#${tag}`);
+  return shown.length ? shown.join(' ') : null;
+}
+
+// The tag and the records a tagging proposal changes (registry-v1 record_tagging).
+function tagging(details: Record<string, unknown>) {
+  const tag = validTag(details['tag']) ? details['tag'] : null;
+  const resource = details['resource'];
+  if (!tag || (resource !== 'article' && resource !== 'partner')) return null;
+  const records = Array.isArray(details['records'])
+    ? details['records'].slice(0, 20).flatMap((entry): ProposalLine[] => {
+        if (!record(entry)) return [];
+        const code = text(entry['code'], 64);
+        const name = text(entry['name']);
+        if (!code) return [];
+        const line: ProposalLine = [
+          { fact: resource === 'article' ? 'sku' : 'number', value: code },
+        ];
+        if (name) line.push({ fact: 'name', value: name });
+        return [line];
+      })
+    : [];
+  if (!records.length) return null;
+  return {
+    detail: {
+      fact:
+        details['new_tag'] === true ? ('newTag' as const) : ('tag' as const),
+      value: `#${tag}`,
+    },
+    records,
+  };
+}
 
 // The facts a new article or partner takes over, as the owner will store them.
 function registration(
@@ -333,6 +394,21 @@ function registration(
         const value = amount(fact['value']);
         if (key && value) shown.push({ fact: key, value });
       }
+    if (Array.isArray(details['attributes'])) {
+      const attributes = details['attributes']
+        .slice(0, 8)
+        .filter(record)
+        .map((entry) => {
+          const name = text(entry['name'], 100);
+          const value = text(entry['value'], 100);
+          return name && value ? `${name}: ${value}` : null;
+        })
+        .filter((entry): entry is string => entry !== null);
+      if (attributes.length)
+        shown.push({ fact: 'attributes', value: attributes.join('; ') });
+    }
+    const suggested = tags(details['tags']);
+    if (suggested) shown.push({ fact: 'tags', value: suggested });
     return shown;
   }
   const partner = record(details['partner']) ? details['partner'] : {};
@@ -352,6 +428,8 @@ function registration(
   }
   const contact = text(profile['contact']);
   if (contact) shown.push({ fact: 'contact', value: contact });
+  const suggested = tags(details['tags']);
+  if (suggested) shown.push({ fact: 'tags', value: suggested });
   return shown;
 }
 
@@ -377,6 +455,8 @@ export function decodeProposal(value: unknown): Proposal | null {
     return null;
   const comparison =
     command === 'supplier_confirmation' ? comparisons(details['lines']) : [];
+  const tagged = command === 'record_tagging' ? tagging(details) : null;
+  if (command === 'record_tagging' && !tagged) return null;
   const number = reference(details);
   if (
     (command === 'add_user' || command === 'set_user_roles') &&
@@ -423,7 +503,9 @@ export function decodeProposal(value: unknown): Proposal | null {
                     ])
                   : command === 'article_registration'
                     ? lines([details['article']])
-                    : lines(details['lines']),
+                    : tagged
+                      ? tagged.records
+                      : lines(details['lines']),
           total: null,
           // The order date a delivery date proposal sets.
           expected:
@@ -450,7 +532,9 @@ export function decodeProposal(value: unknown): Proposal | null {
     details:
       command === 'article_registration' || command === 'partner_registration'
         ? registration(command, details)
-        : [],
+        : tagged
+          ? [tagged.detail]
+          : [],
     similar: Array.isArray(details['similar'])
       ? details['similar']
           .slice(0, 5)
@@ -608,6 +692,13 @@ export async function confirmProposal(
         return { kind: 'failed', status: 0 };
       const body = value['result']['body'];
       const result = outcome(confirmed.command, body);
+      const incomplete = value['result']['incomplete'];
+      if (Array.isArray(incomplete)) {
+        const missing = (['commercial', 'tags', 'document'] as const).filter(
+          (part) => incomplete.includes(part),
+        );
+        if (missing.length) result.incomplete = missing;
+      }
       if (
         confirmed.command === 'add_user' &&
         value['replayed'] === false &&

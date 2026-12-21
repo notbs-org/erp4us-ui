@@ -76,6 +76,8 @@ const permissions = [
   'master-data.tag.read',
   'master-data.tag.define',
   'master-data.tag.assign',
+  'master-data.article.merge',
+  'master-data.partner.merge',
   'sales.tag.assign',
   'procurement.tag.assign',
   'manufacturing.tag.assign',

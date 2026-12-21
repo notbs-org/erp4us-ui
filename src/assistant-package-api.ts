@@ -34,6 +34,8 @@ export const duplicateGrants = {
   partners: 'master-data.partner.read',
   dismissArticles: 'master-data.article.register',
   dismissPartners: 'master-data.partner.register',
+  mergeArticles: 'master-data.article.merge',
+  mergePartners: 'master-data.partner.merge',
 } as const;
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -134,6 +136,60 @@ export function dismissDuplicate(
       right_id: candidate.records[1].id,
     },
     call,
+  );
+}
+
+export type DuplicateMerged = {
+  kept: { id: string; code: string; name: string };
+  merged: { id: string; code: string; name: string };
+  moved_tags: number;
+  moved_images: number;
+  replayed: boolean;
+};
+
+function mergedSide(value: unknown) {
+  if (!object(value)) return null;
+  const id = text(value['id']);
+  const code = text(value['code']);
+  const name = text(value['name']);
+  return id && uuid.test(id) && code && name ? { id, code, name } : null;
+}
+
+function decodeMerged(value: unknown): DuplicateMerged | null {
+  if (!object(value)) return null;
+  const kept = mergedSide(value['kept']);
+  const merged = mergedSide(value['merged']);
+  const tags = value['moved_tags'];
+  const images = value['moved_images'];
+  return kept &&
+    merged &&
+    count(tags) &&
+    count(images) &&
+    typeof value['replayed'] === 'boolean'
+    ? {
+        kept,
+        merged,
+        moved_tags: tags,
+        moved_images: images,
+        replayed: value['replayed'],
+      }
+    : null;
+}
+
+/** Merges the duplicate into the kept record. Master Data keeps the duplicate
+ * for history: an article becomes obsolete with the kept one as its
+ * successor, a partner is marked as merged. */
+export function mergeDuplicate(
+  kind: DuplicateKind,
+  duplicate: DuplicateRecord,
+  kept: DuplicateRecord,
+  call: OwnerCall,
+) {
+  return ownerWrite(
+    `/v1/${kind}:merge`,
+    { duplicate_id: duplicate.id, kept_id: kept.id },
+    call,
+    decodeMerged,
   );
 }
 

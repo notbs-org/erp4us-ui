@@ -56,6 +56,7 @@ const facts: Readonly<Record<ProposalFact, Message>> = {
   open: 'assistantFactOpen',
   unitPrice: 'assistantFactUnitPrice',
   net: 'assistantFactNet',
+  number: 'assistantDetailCode',
 };
 const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
   supplier_confirmation: 'assistantSupplierConfirmation',
@@ -75,19 +76,35 @@ const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
   assembly_completion: 'assistantProposalAssemblyCompletion',
   article_registration: 'assistantProposalArticle',
   partner_registration: 'assistantProposalPartner',
+  record_tagging: 'assistantProposalTagging',
 };
 const details: Readonly<Record<ProposalDetail, Message>> = {
   supplierNumber: 'assistantDetailSupplierNumber',
   price: 'assistantDetailPrice',
   manufacturer: 'assistantDetailManufacturer',
+  leadTime: 'assistantDetailLeadTime',
+  supplier: 'assistantDetailSupplier',
+  attributes: 'assistantDetailAttributes',
   code: 'assistantDetailCode',
   address: 'assistantDetailAddress',
   contact: 'assistantDetailContact',
+  tags: 'assistantDetailTags',
+  tag: 'assistantDetailTag',
+  newTag: 'assistantDetailNewTag',
+};
+// What a registration could not take over; the person adds it on the record.
+const missingParts: Readonly<
+  Record<NonNullable<ProposalOutcome['incomplete']>[number], Message>
+> = {
+  commercial: 'assistantMissingCommercial',
+  tags: 'assistantMissingTags',
+  document: 'assistantMissingDocument',
 };
 // What confirming changes, where the summary does not say it.
 const effects: Partial<Record<Proposal['command'], Message>> = {
   article_registration: 'assistantProposalArticleEffect',
   partner_registration: 'assistantProposalPartnerEffect',
+  record_tagging: 'assistantProposalTaggingEffect',
 };
 // Where the proposal's facts come from, as a Workspace page.
 const sourceRoutes: Readonly<Record<ProposalSource['kind'], string>> = {
@@ -121,6 +138,10 @@ const decisionLabels: Partial<
   },
   partner_registration: {
     confirm: 'assistantProposalCreate',
+    cancel: 'assistantProposalCancel',
+  },
+  record_tagging: {
+    confirm: 'assistantProposalTag',
     cancel: 'assistantProposalCancel',
   },
 };
@@ -275,6 +296,12 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               <bdi>{{ reference }}</bdi>
             }
           </p>
+          @if (current.outcome.incomplete; as missing) {
+            <p class="result" role="alert">
+              {{ t()('assistantProposalIncomplete') }}
+              {{ missingText(missing) }}
+            </p>
+          }
           @if (current.outcome.firstPassword; as password) {
             <nabs-first-password
               [password]="password"
@@ -437,6 +464,10 @@ export class WorkspaceProposal {
     const money = /^([A-Z]{3}) (\d{1,18}(?:\.\d{1,18})?)$/.exec(value);
     return money ? this.format().money(money[2], money[1]) : value;
   }
+  protected missingText(missing: NonNullable<ProposalOutcome['incomplete']>) {
+    const t = this.t();
+    return missing.map((part) => t(missingParts[part])).join(', ') + '.';
+  }
   protected readonly commandTitles = commandTitles;
   protected readonly detailNames = details;
   protected readonly effects = effects;
@@ -506,12 +537,16 @@ export class WorkspaceProposal {
   protected readonly expiresIso = computed(() =>
     new Date(this.proposal().expiresAt).toISOString(),
   );
-  protected readonly expiresText = computed(() =>
-    new Intl.DateTimeFormat(this.preferences.locale(), {
+  // A proposal lasts a working day: past today it names the day as well.
+  protected readonly expiresText = computed(() => {
+    const expires = new Date(this.proposal().expiresAt);
+    const today = new Date().toDateString() === expires.toDateString();
+    return new Intl.DateTimeFormat(this.preferences.locale(), {
+      ...(today ? {} : { weekday: 'short', day: 'numeric', month: 'short' }),
       hour: '2-digit',
       minute: '2-digit',
-    }).format(this.proposal().expiresAt),
-  );
+    }).format(expires);
+  });
   private readonly abort = new AbortController();
 
   constructor() {

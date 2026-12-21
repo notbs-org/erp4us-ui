@@ -5,6 +5,7 @@ import {
   assistantPackagePermission,
   newAssistantPackage,
   prepareFromSource,
+  prepareTagging,
   simulateAssistantPackage,
   storageStatus,
 } from './assistant-package.mjs';
@@ -2545,6 +2546,48 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         )
           return reject(422, 'invalid_assistant_request');
         const text = body.text.trim();
+        const tagging = prepareTagging(
+          text,
+          activeScenario.catalog ?? [],
+          activeScenario.tags.vocabulary,
+        );
+        if (tagging && allowed('master-data.tag.assign')) {
+          activeScenario.pendingProposal = {
+            grant,
+            proposal: tagging.proposal,
+            confirmFromMail: (state) => {
+              const answer = handleTags(state.tags, {
+                method: 'POST',
+                path: tagging.request.path,
+                body: tagging.request.body,
+                allowed: () => true,
+              });
+              return {
+                service: 'master-data',
+                status: answer.status,
+                body: answer.json,
+              };
+            },
+          };
+          return reply({
+            kind: 'assistant_answer',
+            source: 'deterministic',
+            grounding: 'verified',
+            answer: tagging.summary,
+            proposal: tagging.proposal,
+            sources: [],
+            steps: [
+              {
+                step: 1,
+                tool: 'record_tagging',
+                arguments: {},
+                evidence: '/v1/articles:search',
+                outcome: 'found',
+                data_truncated: false,
+              },
+            ],
+          });
+        }
         const todayGerman =
           /^was (?:steht heute an|ist heute wichtig|(?:braucht|erfordert) heute meine aufmerksamkeit)\??$/i.test(
             text,

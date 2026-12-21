@@ -7,7 +7,22 @@ export const assistantPackageEn = {
   assistantProposalOpenArticle: 'Open article',
   assistantProposalOpenPartner: 'Open partner',
   assistantProposalArticleEffect:
-    'Creates the article as a draft. Prices and the supplier follow on the article.',
+    'Creates the article as a draft. A purchase price and supplier shown above are set on it; the file is attached.',
+  assistantProposalTagging: 'Prepared: tag records',
+  assistantProposalTaggingEffect:
+    'Adds the tag to these records. Nothing else changes.',
+  assistantProposalTag: 'Tag',
+  assistantProposalIncomplete:
+    'Created, but not everything was taken over. Add it on the record:',
+  assistantMissingCommercial: 'purchase price and supplier',
+  assistantMissingTags: 'tags',
+  assistantMissingDocument: 'link to the file',
+  assistantDetailLeadTime: 'Lead time in days',
+  assistantDetailSupplier: 'Supplier',
+  assistantDetailAttributes: 'Attributes in the source',
+  assistantDetailTags: 'Suggested tags',
+  assistantDetailTag: 'Tag',
+  assistantDetailNewTag: 'New tag',
   assistantProposalPartnerEffect:
     'Creates the partner with this number. Payment terms follow the company defaults.',
   assistantProposalSimilar: 'Similar records exist. Check them first:',
@@ -69,6 +84,18 @@ export const assistantPackageEn = {
   duplicatesIncomplete: 'Only the first {count} records were compared.',
   duplicatesIgnore: 'Not a duplicate',
   duplicatesIgnored: 'Remembered: not a duplicate.',
+  duplicatesMerge: 'Merge',
+  duplicatesMergeChoose: 'Which record do you keep?',
+  duplicatesMergeArticleEffect:
+    'The other article becomes obsolete with the kept one as its successor. Its tags and pictures move over; orders and documents keep their reference.',
+  duplicatesMergePartnerEffect:
+    'The other partner is marked as merged and no longer offered. Its tags move over; its history stays visible on the kept partner.',
+  duplicatesMergeKeep: 'Keep {code}',
+  duplicatesMergeCancel: 'Cancel',
+  duplicatesMerged: 'Merged: {merged} now points to {kept}.',
+  duplicatesMergeRefused:
+    'Master Data did not merge these records. One of them may already be merged, obsolete or blocked; reload the page.',
+  duplicatesMergeFailed: 'The records could not be merged. Try again.',
   duplicatesFailed: 'The duplicates could not be loaded. Try again.',
   duplicatesReason_same_name: 'same name',
   duplicatesReason_similar_name: 'similar name',
@@ -107,7 +134,22 @@ export const assistantPackageDe: Record<
   assistantProposalOpenArticle: 'Artikel öffnen',
   assistantProposalOpenPartner: 'Partner öffnen',
   assistantProposalArticleEffect:
-    'Legt den Artikel als Entwurf an. Preise und Lieferant trägst du danach am Artikel ein.',
+    'Legt den Artikel als Entwurf an. Einkaufspreis und Lieferant von oben kommen mit an den Artikel, die Datei wird angehängt.',
+  assistantProposalTagging: 'Vorbereitet: Datensätze taggen',
+  assistantProposalTaggingEffect:
+    'Fügt diesen Datensätzen den Tag hinzu. Sonst ändert sich nichts.',
+  assistantProposalTag: 'Taggen',
+  assistantProposalIncomplete:
+    'Angelegt, aber nicht alles wurde übernommen. Trag es am Datensatz nach:',
+  assistantMissingCommercial: 'Einkaufspreis und Lieferant',
+  assistantMissingTags: 'Tags',
+  assistantMissingDocument: 'Verknüpfung mit der Datei',
+  assistantDetailLeadTime: 'Lieferzeit in Tagen',
+  assistantDetailSupplier: 'Lieferant',
+  assistantDetailAttributes: 'Merkmale laut Quelle',
+  assistantDetailTags: 'Vorgeschlagene Tags',
+  assistantDetailTag: 'Tag',
+  assistantDetailNewTag: 'Neuer Tag',
   assistantProposalPartnerEffect:
     'Legt den Partner mit dieser Nummer an. Zahlungsbedingungen folgen den Firmenvorgaben.',
   assistantProposalSimilar: 'Ähnliche Einträge gibt es schon. Prüf sie zuerst:',
@@ -174,6 +216,19 @@ export const assistantPackageDe: Record<
   duplicatesIncomplete: 'Verglichen wurden nur die ersten {count} Einträge.',
   duplicatesIgnore: 'Keine Dublette',
   duplicatesIgnored: 'Gemerkt: keine Dublette.',
+  duplicatesMerge: 'Zusammenführen',
+  duplicatesMergeChoose: 'Welchen Datensatz behältst du?',
+  duplicatesMergeArticleEffect:
+    'Der andere Artikel wird obsolet und verweist auf den behaltenen als Nachfolger. Seine Tags und Bilder wandern mit; Aufträge und Belege behalten ihren Bezug.',
+  duplicatesMergePartnerEffect:
+    'Der andere Partner wird als zusammengeführt markiert und nicht mehr angeboten. Seine Tags wandern mit; seine Historie bleibt beim behaltenen Partner sichtbar.',
+  duplicatesMergeKeep: '{code} behalten',
+  duplicatesMergeCancel: 'Abbrechen',
+  duplicatesMerged: 'Zusammengeführt: {merged} verweist jetzt auf {kept}.',
+  duplicatesMergeRefused:
+    'Die Stammdaten haben diese Datensätze nicht zusammengeführt. Einer ist vielleicht schon zusammengeführt, obsolet oder gesperrt; lade die Seite neu.',
+  duplicatesMergeFailed:
+    'Die Datensätze konnten nicht zusammengeführt werden. Versuch es noch einmal.',
   duplicatesFailed:
     'Die Dubletten konnten nicht geladen werden. Versuch es noch einmal.',
   duplicatesReason_same_name: 'gleicher Name',

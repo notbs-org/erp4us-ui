@@ -23,6 +23,7 @@ import {
   duplicateGrants,
   finishAssistantRequest,
   listAssistantRequests,
+  mergeDuplicate,
   readAssistantRequest,
   readAssistantSenders,
   readDuplicates,
@@ -34,6 +35,7 @@ import {
   type AssistantSender,
   type DuplicateCandidate,
   type DuplicateKind,
+  type DuplicateRecord,
   type Duplicates,
   type StorageStatus,
 } from './assistant-package-api';
@@ -108,8 +110,14 @@ const reasonNames: Readonly<Record<string, Message>> = {
       [description]="t()('duplicatesLead')"
     />
     <nabs-feedback
-      [message]="notice() ? t()(notice()!) : ''"
-      [tone]="notice() === 'duplicatesFailed' ? 'error' : 'neutral'"
+      [message]="notice() ? t()(notice()!) : merged()"
+      [tone]="
+        merged() && !notice()
+          ? 'success'
+          : notice() === 'duplicatesIgnored' || notice() === 'busy'
+            ? 'neutral'
+            : 'error'
+      "
     />
     @for (kind of kinds(); track kind) {
       @let found = results()[kind];
@@ -158,18 +166,82 @@ const reasonNames: Readonly<Record<string, Message>> = {
                   </dl>
                 }
               </div>
-              @if (canDismiss(kind)) {
-                <button
-                  hlmBtn
-                  variant="outline"
-                  size="sm"
-                  type="button"
-                  [disabled]="working()"
-                  (click)="dismiss(kind, candidate)"
+              @if (merging() === candidate.id) {
+                <div
+                  class="merge"
+                  role="group"
+                  [attr.aria-label]="t()('duplicatesMerge')"
                 >
-                  <nabs-action-icon action="stop" />
-                  {{ t()('duplicatesIgnore') }}
-                </button>
+                  <p>{{ t()('duplicatesMergeChoose') }}</p>
+                  <p class="note">
+                    {{
+                      t()(
+                        kind === 'articles'
+                          ? 'duplicatesMergeArticleEffect'
+                          : 'duplicatesMergePartnerEffect'
+                      )
+                    }}
+                  </p>
+                  <div class="actions">
+                    @for (record of candidate.records; track record.id) {
+                      <button
+                        hlmBtn
+                        size="sm"
+                        type="button"
+                        [disabled]="working()"
+                        (click)="merge(kind, candidate, record)"
+                      >
+                        <nabs-action-icon action="confirm" />
+                        {{
+                          t()('duplicatesMergeKeep').replace(
+                            '{code}',
+                            record.code
+                          )
+                        }}
+                      </button>
+                    }
+                    <button
+                      hlmBtn
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      [disabled]="working()"
+                      (click)="merging.set(null)"
+                    >
+                      <nabs-action-icon action="cancel" />
+                      {{ t()('duplicatesMergeCancel') }}
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <div class="actions">
+                  @if (canMerge(kind)) {
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      [disabled]="working()"
+                      (click)="merging.set(candidate.id)"
+                    >
+                      <nabs-action-icon action="move" />
+                      {{ t()('duplicatesMerge') }}
+                    </button>
+                  }
+                  @if (canDismiss(kind)) {
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      [disabled]="working()"
+                      (click)="dismiss(kind, candidate)"
+                    >
+                      <nabs-action-icon action="stop" />
+                      {{ t()('duplicatesIgnore') }}
+                    </button>
+                  }
+                </div>
               }
             </article>
           } @empty {
@@ -216,8 +288,20 @@ const reasonNames: Readonly<Record<string, Message>> = {
       font-size: 0.875rem;
       color: var(--muted-foreground);
     }
-    button {
-      justify-self: start;
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+    .merge {
+      display: grid;
+      gap: var(--space-2);
+      border: var(--border-width) solid var(--edge);
+      border-radius: var(--radius);
+      padding: var(--space-3);
+    }
+    .merge p {
+      margin: 0;
     }
   `,
 })
@@ -227,6 +311,9 @@ export class DuplicatesPage extends ScopedPage {
   >({});
   protected readonly notice = signal<Message | null>(null);
   protected readonly working = signal(false);
+  /** The pair whose kept record the person is choosing. */
+  protected readonly merging = signal<string | null>(null);
+  protected readonly merged = signal('');
   protected readonly kinds = computed(() =>
     (['articles', 'partners'] as const).filter((kind) =>
       this.may(duplicateGrants[kind]),
@@ -266,14 +353,57 @@ export class DuplicatesPage extends ScopedPage {
     this.notice.set(failed ? 'duplicatesFailed' : null);
   }
 
+  protected canMerge(kind: DuplicateKind) {
+    return this.may(
+      kind === 'articles'
+        ? duplicateGrants.mergeArticles
+        : duplicateGrants.mergePartners,
+    );
+  }
+
+  protected async merge(
+    kind: DuplicateKind,
+    candidate: DuplicateCandidate,
+    kept: DuplicateRecord,
+  ) {
+    const duplicate = candidate.records.find((record) => record !== kept);
+    if (!duplicate) return;
+    this.working.set(true);
+    this.merged.set('');
+    const written = await mergeDuplicate(kind, duplicate, kept, this.call());
+    this.working.set(false);
+    this.merging.set(null);
+    if (written.kind !== 'ok') {
+      this.notice.set(
+        written.kind === 'conflict' || written.kind === 'invalid'
+          ? 'duplicatesMergeRefused'
+          : 'duplicatesMergeFailed',
+      );
+      return;
+    }
+    this.forget(kind, candidate);
+    this.merged.set(
+      this.t()('duplicatesMerged')
+        .replace('{merged}', written.value.merged.code)
+        .replace('{kept}', written.value.kept.code),
+    );
+    this.notice.set(null);
+  }
+
   protected async dismiss(kind: DuplicateKind, candidate: DuplicateCandidate) {
     this.working.set(true);
+    this.merged.set('');
     const written = await dismissDuplicate(kind, candidate, this.call());
     this.working.set(false);
     if (written.kind !== 'ok') {
       this.notice.set('duplicatesFailed');
       return;
     }
+    this.forget(kind, candidate);
+    this.notice.set('duplicatesIgnored');
+  }
+
+  private forget(kind: DuplicateKind, candidate: DuplicateCandidate) {
     this.results.update((results) => {
       const current = results[kind];
       return current
@@ -286,7 +416,6 @@ export class DuplicatesPage extends ScopedPage {
           }
         : results;
     });
-    this.notice.set('duplicatesIgnored');
   }
 }
 

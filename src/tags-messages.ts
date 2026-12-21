@@ -21,6 +21,20 @@ export const tagsEn = {
   tagKindPurchaseOrder: 'Purchase order',
   tagKindBom: 'Bill of materials',
   tagKindDocument: 'Document',
+  bulkTagTitle: 'Tag the selected records',
+  bulkTagSelected: '{count} selected',
+  bulkTagLabel: 'Tag for the selected records',
+  bulkTagPlaceholder: 'Tag, e.g. Drive',
+  bulkTagAssign: 'Assign tag',
+  bulkTagClear: 'Clear selection',
+  bulkTagDone: 'Tagged {count} records with #{tag}.',
+  bulkTagDenied: 'You may not tag these records.',
+  bulkTagMissing: 'One of the records no longer exists. Reload the list.',
+  bulkTagInvalid:
+    'A tag has up to 40 characters without commas or #, and a record has at most 20 tags.',
+  bulkTagFailed: 'The tag could not be saved. Try again in a moment.',
+  bulkTagPick: 'Select',
+  bulkTagPickRow: 'Select {code}',
 };
 
 export const tagsDe: typeof tagsEn = {
@@ -47,4 +61,20 @@ export const tagsDe: typeof tagsEn = {
   tagKindPurchaseOrder: 'Bestellung',
   tagKindBom: 'Stückliste',
   tagKindDocument: 'Dokument',
+  bulkTagTitle: 'Ausgewählte Datensätze taggen',
+  bulkTagSelected: '{count} ausgewählt',
+  bulkTagLabel: 'Tag für die ausgewählten Datensätze',
+  bulkTagPlaceholder: 'Tag, z. B. Antrieb',
+  bulkTagAssign: 'Tag zuweisen',
+  bulkTagClear: 'Auswahl aufheben',
+  bulkTagDone: '{count} Datensätze mit #{tag} getaggt.',
+  bulkTagDenied: 'Du darfst diese Datensätze nicht taggen.',
+  bulkTagMissing:
+    'Einen der Datensätze gibt es nicht mehr. Lade die Liste neu.',
+  bulkTagInvalid:
+    'Ein Tag hat bis zu 40 Zeichen ohne Komma oder #, ein Datensatz höchstens 20 Tags.',
+  bulkTagFailed:
+    'Der Tag konnte nicht gespeichert werden. Versuch es gleich noch einmal.',
+  bulkTagPick: 'Auswählen',
+  bulkTagPickRow: '{code} auswählen',
 };
