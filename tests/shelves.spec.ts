@@ -191,6 +191,8 @@ test('A goods receipt is booked with the open quantity onto the shelf where the 
     currency: 'EUR',
     total: { amount: '39.60', currency: 'EUR' },
     expected_date: '2027-01-06',
+    due_date: '2027-01-06',
+    due_date_source: 'expected',
     overdue: false,
     lines: [
       {

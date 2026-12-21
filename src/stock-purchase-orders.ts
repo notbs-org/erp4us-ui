@@ -9,6 +9,8 @@ import {
   signal,
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTableImports } from '@spartan-ng/helm/table';
+import { PurchaseDue } from './purchase-due';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
@@ -23,83 +25,124 @@ import { Feedback, StatusLabel } from './ui';
 import { RecordMail } from './record-mail';
 import { statuses, Values } from './values';
 
-// Purchase orders for stock just drafted on this page, with their lines and
-// the explicit Issue command. Every figure is Procurement's answer.
+// Purchase orders with their facts, lines and the explicit Issue command:
+// the purchase-order detail, and the drafts just made for stock or a reorder.
+// Every figure is Procurement's answer.
 @Component({
   selector: 'nabs-stock-purchase-orders',
   imports: [
     ActionIcon,
     HlmButtonImports,
+    HlmTableImports,
     Feedback,
     PriceBreakNote,
+    PurchaseDue,
     RecordMail,
     StatusLabel,
   ],
   template: `
-    <ul class="orders">
-      @for (order of orders(); track order.id) {
-        <li>
-          <p class="m-0">
-            <strong>{{ order.number ?? t()('orderPurchasingDraft') }}</strong>
-            · <bdi>{{ order.supplier.name }}</bdi> ·
+    @for (order of orders(); track order.id) {
+      <section
+        class="order"
+        [attr.aria-label]="order.number ?? t()('orderPurchasingDraft')"
+      >
+        <dl
+          class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+        >
+          <dt>{{ t()('orderPurchaseListSupplier') }}</dt>
+          <dd>
+            <bdi>{{ order.supplier.name }}</bdi>
+            <bdi class="font-mono text-muted-foreground">
+              {{ order.supplier.code }}</bdi
+            >
+          </dd>
+          <dt>{{ t()('purchaseOrderSummary') }}</dt>
+          <dd class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold">{{
+              order.number ?? t()('orderPurchasingDraft')
+            }}</span>
             <nabs-status-label
               [tone]="purchaseStatus[order.state].tone"
               [icon]="purchaseStatus[order.state].icon"
               >{{ t()(purchaseStatus[order.state].label) }}</nabs-status-label
             >
-            · {{ t()('orderPurchasingExpected') }}
-            {{ format().date(order.expectedDate) }} ·
-            {{ format().money(order.total, order.currency) }}
-          </p>
-          <ul class="lines">
-            @for (line of order.lines; track $index) {
-              <li>
-                {{ format().quantity(line.quantity, 'EA') }} ×
-                @if (line.sku) {
-                  {{ line.sku }} ·
-                  @if (line.version; as version) {
-                    {{ version.label }} ·
-                  }
-                }
-                {{ line.name }}
-                @if (line.supplierArticleNumber; as number) {
-                  ({{ t()('orderPurchasingSupplierNumber') }}
-                  <bdi>{{ number }}</bdi>)
-                }
-                ·
-                {{
-                  format().unitPrice(
-                    line.unitPrice,
-                    line.pricePer,
-                    'EA',
-                    order.currency
-                  )
-                }}
-                <nabs-price-break-note
-                  [from]="line.priceBreakFrom"
-                  [cheaper]="line.cheaperBreak"
-                  [quantity]="line.quantity"
-                  [net]="line.net"
-                  [currency]="order.currency"
-                />
-              </li>
-            }
-          </ul>
-          @if (order.number && order.state !== 'draft') {
-            <nabs-record-mail
-              [record]="{ kind: 'order-purchase-order', id: order.id }"
-              [number]="order.number"
-              [partnerId]="order.supplier.id"
-              [pdfPath]="pdfPath(order)"
-              [sendable]="order.state !== 'cancelled'"
-              [articleVersions]="orderedVersions(order.lines)"
-              audience="supplier"
-            />
+          </dd>
+          <dt>{{ t()('orderPurchasingExpected') }}</dt>
+          <dd>
+            <nabs-purchase-due [order]="order" />
+          </dd>
+          @if (order.confirmation?.supplierReference; as reference) {
+            <dt>{{ t()('orderPurchasingSupplierReference') }}</dt>
+            <dd>
+              <bdi>{{ reference }}</bdi>
+            </dd>
           }
-          @if (order.state === 'draft' && canIssue()) {
+          <dt>{{ t()('orderPurchasingTotal') }}</dt>
+          <dd>{{ format().money(order.total, order.currency) }}</dd>
+        </dl>
+        <div class="overflow-x-auto">
+          <table hlmTable [attr.aria-label]="t()('purchaseOrderLines')">
+            <thead hlmTHead>
+              <tr hlmTr>
+                <th hlmTh scope="col">{{ t()('purchaseOrderQuantity') }}</th>
+                <th hlmTh scope="col">{{ t()('purchaseOrderArticle') }}</th>
+                <th hlmTh scope="col">
+                  {{ t()('purchaseOrderSupplierNumber') }}
+                </th>
+                <th hlmTh scope="col">{{ t()('orderPurchasingUnitPrice') }}</th>
+                <th hlmTh scope="col">{{ t()('purchaseOrderNet') }}</th>
+                <th hlmTh scope="col">{{ t()('orderPurchasingExpected') }}</th>
+              </tr>
+            </thead>
+            <tbody hlmTBody>
+              @for (line of order.lines; track $index) {
+                <tr hlmTr>
+                  <td hlmTd class="tabular-nums">
+                    {{ format().quantity(line.quantity, 'EA') }}
+                  </td>
+                  <td hlmTd class="whitespace-normal">
+                    @if (line.sku) {
+                      <span class="font-mono">{{ line.sku }}</span>
+                      @if (line.version; as version) {
+                        · {{ version.label }}
+                      }
+                      <br />
+                    }
+                    {{ line.name }}
+                  </td>
+                  <td hlmTd>
+                    <bdi>{{ line.supplierArticleNumber ?? '' }}</bdi>
+                  </td>
+                  <td hlmTd class="whitespace-normal tabular-nums">
+                    {{
+                      format().unitPrice(
+                        line.unitPrice,
+                        line.pricePer,
+                        'EA',
+                        order.currency
+                      )
+                    }}
+                    <nabs-price-break-note
+                      [from]="line.priceBreakFrom"
+                      [cheaper]="line.cheaperBreak"
+                      [quantity]="line.quantity"
+                      [net]="line.net"
+                      [currency]="order.currency"
+                    />
+                  </td>
+                  <td hlmTd class="tabular-nums">
+                    {{ format().money(line.net, order.currency) }}
+                  </td>
+                  <td hlmTd>{{ format().date(line.dueDate) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (order.state === 'draft' && canIssue()) {
+          <p class="m-0 flex flex-wrap items-center gap-2">
             <button
               hlmBtn
-              variant="outline"
               type="button"
               aria-describedby="stock-orders-issue-help"
               [disabled]="busy()"
@@ -108,10 +151,21 @@ import { statuses, Values } from './values';
               <nabs-action-icon action="publish" />
               {{ t()('orderPurchasingIssue') }}
             </button>
-          }
-        </li>
-      }
-    </ul>
+          </p>
+        }
+        @if (order.number && order.state !== 'draft') {
+          <nabs-record-mail
+            [record]="{ kind: 'order-purchase-order', id: order.id }"
+            [number]="order.number"
+            [partnerId]="order.supplier.id"
+            [pdfPath]="pdfPath(order)"
+            [sendable]="order.state !== 'cancelled'"
+            [articleVersions]="orderedVersions(order.lines)"
+            audience="supplier"
+          />
+        }
+      </section>
+    }
     @if (canIssue() && hasDraft()) {
       <p id="stock-orders-issue-help" class="text-sm text-muted-foreground">
         {{ t()('orderPurchasingIssueHelp') }}
@@ -124,18 +178,13 @@ import { statuses, Values } from './values';
   `,
   styles: `
     :host {
-      display: block;
+      display: grid;
+      gap: var(--section-gap, var(--space-4));
       overflow-wrap: anywhere;
     }
-    .orders {
+    .order {
       display: grid;
       gap: var(--space-3);
-      margin: 0;
-      padding-inline-start: var(--space-4);
-    }
-    .lines {
-      margin-block: var(--space-1) var(--space-2);
-      padding-inline-start: var(--space-4);
     }
   `,
 })

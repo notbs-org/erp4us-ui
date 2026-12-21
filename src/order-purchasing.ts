@@ -1,3 +1,4 @@
+import { PurchaseDue } from './purchase-due';
 import { PriceBreakNote } from './price-break-note';
 import { ActionIcon } from './action-icon';
 import {
@@ -84,6 +85,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
   imports: [
     ActionIcon,
     PriceBreakNote,
+    PurchaseDue,
     HlmInputImports,
     HlmLabelImports,
     HlmButtonImports,
@@ -291,7 +293,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 }}</nabs-status-label>
               }
               · {{ t()('orderPurchasingExpected') }}
-              {{ format().date(order.expectedDate) }} ·
+              <nabs-purchase-due [order]="order" /> ·
               {{ format().money(order.total, order.currency) }}
               @if (order.cancellation; as cancellation) {
                 <br />{{ t()('orderPurchasingCancelReason') }}:

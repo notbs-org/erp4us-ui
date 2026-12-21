@@ -391,14 +391,21 @@ function decodeConfirmation(value: unknown, lineIds: (string | null)[]) {
       : null,
   );
   if (lines.some((line) => !line)) return undefined;
+  const mail = value['mail_id'];
+  if (mail !== undefined && mail !== null && !text(mail, 64)) return undefined;
   return {
     deliveryDate: value['delivery_date'],
     supplierReference: value['supplier_reference'] as string | null,
+    /** The mail the confirmation came with, when it came by mail. */
+    mailId: (mail as string | undefined) ?? null,
     lines: lines as { lineId: string; deliveryDate: string }[],
     confirmedAt: value['confirmed_at'],
     ...stepActor(value, 'confirmed_by'),
   };
 }
+
+const dueSources = ['confirmed', 'expected'] as const;
+type DueSource = (typeof dueSources)[number];
 
 export type OrderPurchaseOrder = NonNullable<
   ReturnType<typeof decodeOrderPurchaseOrder>
@@ -436,6 +443,8 @@ export function decodeOrderPurchaseOrder(value: unknown) {
     total === null ||
     !lines ||
     !isDate(value['expected_date']) ||
+    !isDate(value['due_date']) ||
+    !dueSources.includes(value['due_date_source'] as DueSource) ||
     typeof value['overdue'] !== 'boolean' ||
     !isInstant(value['created_at']) ||
     (issuedAt !== null && !isInstant(issuedAt)) ||
@@ -460,8 +469,20 @@ export function decodeOrderPurchaseOrder(value: unknown) {
     currency: code,
     total,
     expectedDate: value['expected_date'],
+    /** The one date every reader shows: the supplier's confirmed date when
+     * there is one, else the expected date (core#663). */
+    dueDate: value['due_date'] as string,
+    dueSource: value['due_date_source'] as DueSource,
     overdue: value['overdue'],
-    lines,
+    lines: lines.map((line, index) => {
+      const due = (value['lines'] as Record<string, unknown>[])[index]?.[
+        'due_date'
+      ];
+      return {
+        ...line,
+        dueDate: isDate(due) ? due : (value['due_date'] as string),
+      };
+    }),
     confirmation,
     issuedAt: issuedAt as string | null,
     ...stepActor(value, 'issued_by'),

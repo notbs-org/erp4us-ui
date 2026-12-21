@@ -1,3 +1,4 @@
+import { PurchaseDue } from './purchase-due';
 import { MailNewBlock } from './mail-new-block';
 import { ActionIcon } from './action-icon';
 import { WorkspaceRecords } from './workspace-records';
@@ -61,6 +62,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
   imports: [
     MailNewBlock,
     ActionIcon,
+    PurchaseDue,
     Feedback,
     HlmButtonImports,
     ListPanel,
@@ -153,26 +155,19 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
                 order.supplier.code
               }}</bdi>
             </dd>
-            <!-- Both dates with their origin: what we ordered for, and what
-                 the supplier confirmed, which counts. -->
+            <!-- What we ordered for, and the one due date with its origin:
+                 the supplier's confirmation counts once there is one. -->
             <dt>{{ t()('goodsReceiptOrderedFor') }}</dt>
             <dd>
               {{ format().date(order.expectedDate) }}
             </dd>
-            @if (order.confirmation; as confirmation) {
-              <dt>{{ t()('goodsReceiptConfirmed') }}</dt>
-              <dd>
-                <span
-                  class="rounded-md bg-primary/10 px-1.5 py-0.5 font-semibold text-primary"
-                  >{{ format().date(confirmation.deliveryDate) }}</span
-                >
-              </dd>
-            } @else if (
-              status.expectedDate && status.expectedDate !== order.expectedDate
-            ) {
-              <dt>{{ t()('goodsReceiptExpected') }}</dt>
-              <dd>{{ format().date(status.expectedDate) }}</dd>
-            }
+            <dt>{{ t()('goodsReceiptExpected') }}</dt>
+            <dd>
+              <nabs-purchase-due
+                [order]="order"
+                [class.font-semibold]="order.dueSource === 'confirmed'"
+              />
+            </dd>
             <dt>{{ t()('goodsReceiptForSalesOrder') }}</dt>
             <dd>
               @if (salesParent(); as link) {
@@ -487,10 +482,7 @@ export class GoodsReceipt {
     if (!saved) return [];
     const t = this.t();
     const { order, receipts } = saved;
-    const expected =
-      order.confirmation?.deliveryDate ??
-      receipts.expectedDate ??
-      order.expectedDate;
+    const expected = order.dueDate;
     const booked = receipts.receipts;
     const tasks: WorkTask[] = [
       {
@@ -576,10 +568,8 @@ export class GoodsReceipt {
         {
           key: 'expected',
           label: t('goodsReceiptExpected'),
-          value: (order) =>
-            date(order.confirmation?.deliveryDate ?? order.expectedDate),
-          sort: (order) =>
-            order.confirmation?.deliveryDate ?? order.expectedDate,
+          value: (order) => date(order.dueDate),
+          sort: (order) => order.dueDate,
         },
       ];
     },

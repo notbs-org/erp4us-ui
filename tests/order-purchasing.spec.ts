@@ -85,6 +85,8 @@ const draft = {
   currency: 'EUR',
   total: eur('4800.00'),
   expected_date: '2027-01-05',
+  due_date: '2027-01-05',
+  due_date_source: 'expected',
   overdue: false,
   lines: [{ ...purchaseLine, line_id: '00000000-0000-4000-8000-000000000542' }],
   created_at: '2026-12-15T09:30:00Z',
@@ -97,6 +99,7 @@ const issued = {
   revision: 2,
   state: 'issued',
   expected_date: '2027-01-06',
+  due_date: '2027-01-06',
   overdue: true,
   issued_at: '2026-12-16T08:00:00Z',
   issued_by: '00000000-0000-4000-8000-000000000541',
@@ -444,6 +447,8 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
   const confirmed = {
     ...open,
     revision: 3,
+    due_date: '2027-01-12',
+    due_date_source: 'confirmed',
     confirmation: {
       delivery_date: '2027-01-12',
       supplier_reference: 'AB-7781',
