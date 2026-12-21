@@ -28,7 +28,12 @@ export function releaseStock(versions) {
     .sort((a, b) => a.sku.localeCompare(b.sku))
     .map(({ sku, revision, physical, available }) => ({
       warehouse_id: warehouse,
+      warehouse_code: null,
+      warehouse_name: null,
       location_id: null,
+      location_code: null,
+      location_name: null,
+      location_path: null,
       sku,
       revision,
       unit: 'EA',

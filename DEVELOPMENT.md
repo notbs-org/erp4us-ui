@@ -105,7 +105,10 @@ npm run test:e2e
 ```
 
 The browser tests start `npm start` and answer every API call with synthetic
-fixtures; they need no backend.
+fixtures; they need no backend. `tests/mock-contracts.spec.ts` walks the mock
+sandbox and checks each successful answer against the services' contracts in
+`tests/contracts`. After a contract change in core, copy them again with
+`node scripts/sync-contracts.mjs <core checkout>` and fix the sandbox.
 
 [UI CI](.github/workflows/ci.yml) runs the same on pull requests and `main`:
 `checks` (format, lint, typecheck, build) and `e2e` (the browser tests in three

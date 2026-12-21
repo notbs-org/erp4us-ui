@@ -338,6 +338,9 @@ export function createInvoiceScenario(customer, actor, actorName) {
     return {
       invoice_id: invoice.id,
       invoice_number: invoice.invoice_number,
+      order_id: invoice.order_id,
+      order_number: invoice.order_number,
+      issued_at: invoice.issued_at,
       customer: invoice.customer.name,
       due_date: invoice.due_date,
       total: invoice.total,

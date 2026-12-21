@@ -93,7 +93,7 @@ function conversation(day) {
   });
   const analysis = (type, step, purpose, role, summary, priority, lines) => ({
     type,
-    ...(lines ? { lines } : {}),
+    lines: lines ?? [],
     step,
     purpose,
     role,

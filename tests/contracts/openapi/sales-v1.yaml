@@ -1,0 +1,2141 @@
+openapi: 3.1.0
+info:
+  title: Not Another Business System — Sales
+  version: 4.20.0
+  description: Scoped quotations and orders with up to 50 lines in exact values (whole EA quantities for goods and hours (H, two decimals) for Master Data services, EUR unit prices per a whole number of EA (the price basis, e.g. per 100 EA) or per hour, line and document discounts, EUR line nets, subtotal and total). An accepted quotation converts into an order with all its lines. Malformed values are rejected with 400; a well-formed quantity outside 1–1000 EA is rejected with 422. Orders can be changed or cancelled until something ships; Inventory's shipments show on the order as shipped and open quantities with a printable delivery note; each confirmation, change and cancellation of a confirmed order publishes an order event with every goods line; service lines are never reserved or shipped and are marked done in Sales instead. Confirmation commits the commercial snapshot and a pending order event, not an inventory reservation. Refusals (409, 422) of quotation, order, invoice and payment commands are application/problem+json whose type is https://notbs.org/problems/ followed by a stable code (for example sales-quotation-expired) and whose detail says in English what to change.
+security:
+  - AccessToken: []
+paths:
+  /v1/sales/invoices/{id}/xml:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/DirectoryUuid'}}
+    get:
+      operationId: exportSalesInvoiceXml
+      description: Requires sales.invoice.read. Standalone ZUGFeRD EN 16931 XML alongside the PDF. Prices are net per billed lot. A zero rate denotes zero-rated supply.
+      responses:
+        '200':
+          description: Cross Industry Invoice
+          content:
+            application/xml:
+              schema: {type: string}
+        '400': {description: Invalid scope or ID}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '404': {description: No such invoice}
+        '422': {description: The issued snapshot lacks required details such as the seller VAT ID}
+        '503': {description: Storage unavailable}
+  /v1/sales/invoices/by-number/{number}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - {name: number, in: path, required: true, schema: {type: string, pattern: '^INV-[0-9]{8,19}$'}}
+    get:
+      operationId: findSalesInvoice
+      description: Requires sales.invoice.read. Exact invoice number within the verified organization.
+      responses:
+        '200': { $ref: '#/components/responses/Invoice' }
+        '400': {description: Invalid scope}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '404': {description: No such invoice}
+        '503': {description: Storage unavailable}
+  /v1/sales/invoices/{id}/pdf:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/DirectoryUuid'}}
+    get:
+      operationId: printSalesInvoice
+      description: Requires sales.invoice.read. Prints the issued snapshot and its saved letterhead revision in the customer's document language (German for de, else English). Documents uses this route for printable sales-invoice mail attachments.
+      responses:
+        '200':
+          description: Invoice PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '400': {description: Invalid scope or ID}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '404': {description: No such invoice}
+        '503': {description: Storage unavailable}
+  /v1/sales/invoices:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: listSalesInvoices
+      description: Requires sales.invoice.read. Sorted by invoice ID. Overdue means a balance remains after the due date (UTC), including on partially paid invoices. paid together with unpaid or overdue is 400.
+      parameters:
+        - {name: after, in: query, schema: {$ref: '#/components/schemas/DirectoryUuid'}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 25}}
+        - {name: unpaid, in: query, description: Only invoices with a balance., schema: {type: boolean, default: false}}
+        - {name: overdue, in: query, description: Only overdue invoices., schema: {type: boolean, default: false}}
+        - {name: paid, in: query, description: Only settled invoices., schema: {type: boolean, default: false}}
+        - {name: count_only, in: query, description: 'Answer only count, the number of invoices the filters match, with no items.', schema: {type: boolean, default: false}}
+        - {name: customer_id, in: query, description: Only the invoices of this customer; combines with the other filters., schema: {$ref: '#/components/schemas/DirectoryUuid'}}
+      responses:
+        '200':
+          description: Invoice balances
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_after]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/InvoiceItem'}}
+                  next_after: {type: [string, 'null'], format: uuid}
+                  count: {type: integer, minimum: 0, description: Only with count_only.}
+        '400': {description: Invalid scope or query}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '503': {description: Storage unavailable}
+  /v1/sales/invoices/open-items:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: listSalesOpenItems
+      description: >-
+        Requires sales.invoice.read. Receivables: customer invoices with a balance, earliest due date
+        first, at most 500 (truncated says there are more). Procurement answers payables in the same
+        item shape at /v1/procurement/supplier-invoices/open-items, so a view can merge both. No ledger
+        is kept; the balance comes from the payments recorded on the invoice.
+      parameters:
+        - {name: overdue, in: query, description: Only overdue items., schema: {type: boolean, default: false}}
+        - {name: due_until, in: query, description: Only items due on or before this date (overdue ones included)., schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Open receivables
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OpenItems'}
+        '400': {description: Invalid scope or query}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '503': {description: Storage unavailable}
+  /v1/sales/invoice-exports:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: listSalesInvoiceExports
+      description: Requires sales.invoice.export and sales.invoice.read. The export log, newest first.
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200':
+          description: Export runs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/InvoiceExport'}}
+        '400': {description: Invalid scope or query}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '503': {description: Storage unavailable}
+    post:
+      operationId: startSalesInvoiceExport
+      description: >-
+        Requires sales.invoice.export and sales.invoice.read. Logs an export of the customer
+        invoices issued in a period (UTC invoice dates) for the tax advisor; no posting is stored.
+        The booking batch and the archive are then generated on demand from the run. If an earlier
+        export overlaps the period, the request is a 409 problem naming it unless overlap is
+        skip_exported (only invoices no earlier export holds) or repeat. An identical retry by the
+        same person returns the run (200).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StartInvoiceExport'}
+      responses:
+        '201': &salesExportRun
+          description: The logged export
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InvoiceExport'}
+        '200': *salesExportRun
+        '400': {description: Invalid scope or request}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '409': {description: 'Problem: an earlier export overlaps the period, or the command ID was used for another request'}
+        '413': {description: Command body over 4 KiB}
+        '415': {description: Unsupported command media type}
+        '422': {description: 'Problem: invalid period or settings, no invoices to export, or more than 1000'}
+        '503': {description: Storage unavailable}
+  /v1/sales/invoice-exports/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/DirectoryUuid'}}
+    get:
+      operationId: getSalesInvoiceExport
+      description: Requires sales.invoice.export and sales.invoice.read.
+      responses:
+        '200': *salesExportRun
+        '400': {description: Invalid scope or ID}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '404': {description: No such export}
+        '503': {description: Storage unavailable}
+  /v1/sales/invoice-exports/{id}/booking-batch:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/DirectoryUuid'}}
+    get:
+      operationId: downloadSalesBookingBatch
+      description: >-
+        Requires sales.invoice.export and sales.invoice.read. The run's booking-batch CSV (format
+        700, category 21, version 13; semicolons, Windows-1252, CRLF): the header line, the column
+        names, then one row per invoice and VAT rate with the gross amount, S (debit), EUR, the
+        configured customer account and revenue account, the tax key, the invoice date (DDMM), the
+        invoice number (document field 1), the due date (DDMMYY, document field 2) and the
+        customer's name.
+      responses:
+        '200':
+          description: Booking batch
+          content:
+            text/csv: {schema: {type: string, format: binary}}
+        '400': {description: Invalid scope or ID}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '404': {description: No such export}
+        '503': {description: Storage unavailable}
+  /v1/sales/invoice-exports/{id}/archive:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/DirectoryUuid'}}
+    get:
+      operationId: downloadSalesInvoiceArchive
+      description: >-
+        Requires sales.invoice.export and sales.invoice.read. A ZIP with the booking batch and, per
+        invoice, documents/<invoice number>.pdf and, when the invoice has a letterhead,
+        documents/<invoice number>.xml (EN 16931).
+      responses:
+        '200':
+          description: Archive
+          content:
+            application/zip: {schema: {type: string, format: binary}}
+        '400': {description: Invalid scope or ID}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '404': {description: No such export}
+        '503': {description: Storage unavailable}
+  /v1/sales/invoices/{id}/payments:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/DirectoryUuid'}}
+    get:
+      operationId: getInvoicePayments
+      description: Requires sales.invoice.read.
+      responses:
+        '200':
+          description: Current balance and payments in recording order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item, payments]
+                properties:
+                  item: {$ref: '#/components/schemas/InvoiceItem'}
+                  payments: {type: array, items: {$ref: '#/components/schemas/Payment'}}
+        '400': {description: Invalid scope or ID}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '404': {description: No such invoice}
+        '503': {description: Storage unavailable}
+    post:
+      operationId: recordInvoicePayment
+      description: Confirm an incoming payment. Requires sales.payment.record and sales.invoice.read.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecordPayment'}
+      responses:
+        '200':
+          description: Saved receipt including the balance at recording time. An identical retry by the same actor returns this receipt.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+        '400': {description: Invalid scope or request}
+        '401': {description: Missing or invalid bearer token}
+        '403': {description: Missing permission in this scope}
+        '404': {description: No such invoice}
+        '409': {description: 'Payment exceeds balance, command ID reused or balance changed concurrently'}
+        '413': {description: Command body over 16 KiB}
+        '415': {description: Unsupported command media type}
+        '422': {description: Invalid reference or amount or payment date in the future}
+        '503': {description: Storage unavailable}
+  /v1/sales/orders/{id}/invoices:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/DirectoryUuid'}}
+    post:
+      operationId: issueSalesInvoice
+      description: >-
+        Confirm issuance for whole delivery notes of this order. Requires sales.invoice.issue,
+        sales.order.read and master-data.company-profile.read. Uses the order's prices, discounts
+        and customer payment days unless payment_days is supplied. Include one VAT rate for
+        each distinct delivered line. A new invoice takes its ID from command_id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssueInvoice' }
+      responses:
+        '201': { $ref: '#/components/responses/Invoice' }
+        '200': { $ref: '#/components/responses/Invoice' }
+        '400': { description: 'Invalid scope, ID or command shape' }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing permission in this scope }
+        '404': { description: No such order }
+        '409': { description: Only an identical retry by the same actor succeeds for a used command ID. The order must be confirmed at the expected revision and the deliveries must be unbilled. }
+        '413': { description: Command body over 16 KiB }
+        '415': { description: Unsupported command media type }
+        '422': { description: 'Invalid terms, VAT, amounts or delivery selection' }
+        '503': { description: Storage or company profile unavailable }
+  /v1/sales/invoices/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/DirectoryUuid'}}
+    get:
+      operationId: getSalesInvoice
+      description: Requires sales.invoice.read.
+      responses:
+        '200': { $ref: '#/components/responses/Invoice' }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing permission in this scope }
+        '404': { description: No such invoice }
+        '503': { description: Storage unavailable }
+  /v1/sales/quotations:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    post:
+      operationId: createSalesQuotation
+      description: Requires sales.quotation.draft.write and upstream customer and product read grants. The creator can retry the identical command to recover the original draft.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateQuotation' }
+      responses:
+        '201': { $ref: '#/components/responses/Quotation' }
+        '200': { $ref: '#/components/responses/Quotation' }
+        '409': { description: Quotation ID in use by another actor or command }
+        '422': { $ref: '#/components/responses/QuotationRefused' }
+        default: { $ref: '#/components/responses/QuotationFailure' }
+    get:
+      operationId: listSalesQuotations
+      description: Requires sales.quotation.read. The exclusive cursor sorts by quotation UUID within the verified scope. quotation_number selects the one issued quotation with that number (an empty page if there is none; GET /v1/sales/quotations/by-number/{number} reads it directly). number_prefix selects the issued quotations whose number starts with it (S, SQ, SQ- or SQ- and up to 19 digits, case ignored), paged like the plain list. At most one of the two is accepted. pending selects the quotations waiting for a step, paged like the plain list. customer_id selects one customer's quotations and combines with the other filters.
+      parameters:
+        - in: query
+          name: customer_id
+          schema: { $ref: '#/components/schemas/DirectoryUuid' }
+        - in: query
+          name: after
+          schema: { $ref: '#/components/schemas/DirectoryUuid' }
+        - in: query
+          name: quotation_number
+          schema: { $ref: '#/components/schemas/QuotationNumber' }
+        - in: query
+          name: number_prefix
+          schema: { type: string, pattern: '^([sS]|[sS][qQ]|[sS][qQ]-[0-9]{0,19})$' }
+        - in: query
+          name: pending
+          description: 'Quotations waiting for a step: issue (drafts) or convert (accepted, no order yet). Not together with a number filter.'
+          schema: { type: string, enum: [issue, convert] }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
+      responses:
+        '200':
+          description: A scoped page of quotations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_after]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Quotation' } }
+                  next_after:
+                    oneOf:
+                      - $ref: '#/components/schemas/DirectoryUuid'
+                      - type: 'null'
+        default: { $ref: '#/components/responses/QuotationFailure' }
+  /v1/sales/quotations/by-number/{number}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { name: number, in: path, required: true, schema: { $ref: '#/components/schemas/QuotationNumber' } }
+    get:
+      operationId: findSalesQuotation
+      description: Requires sales.quotation.read. The issued quotation with this exact number within the verified organization, as GET /v1/sales/quotations/{id} returns it. A link can name the number instead of the ID.
+      responses:
+        '200': { $ref: '#/components/responses/Quotation' }
+        '404': { $ref: '#/components/responses/QuotationMissing' }
+        default: { $ref: '#/components/responses/QuotationFailure' }
+  /v1/sales/quotations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/QuotationId'
+    get:
+      operationId: getSalesQuotation
+      description: Requires sales.quotation.read.
+      responses:
+        '200': { $ref: '#/components/responses/Quotation' }
+        '404': { $ref: '#/components/responses/QuotationMissing' }
+        default: { $ref: '#/components/responses/QuotationFailure' }
+    put:
+      operationId: updateSalesQuotationDraft
+      description: Requires sales.quotation.draft.write and upstream customer and product read grants. Replaces the offer and resolves fresh snapshots at the expected draft revision.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateQuotation' }
+      responses:
+        '200': { $ref: '#/components/responses/Quotation' }
+        '404': { $ref: '#/components/responses/QuotationMissing' }
+        '409': { $ref: '#/components/responses/QuotationConflict' }
+        '422': { $ref: '#/components/responses/QuotationRefused' }
+        default: { $ref: '#/components/responses/QuotationFailure' }
+  /v1/sales/quotations/{id}/document-attach-check:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: checkSalesQuotationDocumentAttachment
+      description: Requires sales.quotation.read and sales.quotation.draft.write. Checks the saved quotation in the verified scope, regardless of lifecycle state. This request does not change the quotation or create a document link.
+      responses:
+        '204': { $ref: '#/components/responses/DocumentAttachmentAllowed' }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing a required scoped grant }
+        '404': { $ref: '#/components/responses/QuotationMissing' }
+        '503': { description: Storage unavailable }
+  /v1/sales/quotations/{id}/issue:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/QuotationId'
+    post:
+      operationId: issueSalesQuotation
+      description: Requires sales.quotation.issue. Freezes the draft, assigns a number and records the exclusive validity deadline (must be in the future, else 422). Also reads the Master Data company profile with the caller's credentials (master-data.company-profile.read) and records its revision as `letterhead_revision`; without a profile the quotation is issued without letterhead. Does not deliver the quotation; the printable document is available from `/pdf` afterwards.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssueQuotation' }
+      responses:
+        '200': { $ref: '#/components/responses/Quotation' }
+        '404': { $ref: '#/components/responses/QuotationMissing' }
+        '409': { $ref: '#/components/responses/QuotationConflict' }
+        '422': { description: Validity instant is malformed or is not in the future }
+        default: { $ref: '#/components/responses/QuotationFailure' }
+  /v1/sales/quotations/{id}/accept:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/QuotationId'
+    post:
+      operationId: acceptSalesQuotation
+      description: Requires sales.quotation.record-decision. Records customer acceptance of the effective issued revision. The same actor repeating the same decision with the same expected revision gets the current quotation again (200).
+      requestBody: { $ref: '#/components/requestBodies/QuotationDecision' }
+      responses:
+        '200': { $ref: '#/components/responses/Quotation' }
+        '404': { $ref: '#/components/responses/QuotationMissing' }
+        '409': { $ref: '#/components/responses/QuotationConflict' }
+        '422': { $ref: '#/components/responses/QuotationExpired' }
+        default: { $ref: '#/components/responses/QuotationFailure' }
+  /v1/sales/quotations/{id}/decline:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/QuotationId'
+    post:
+      operationId: declineSalesQuotation
+      description: Requires sales.quotation.record-decision. Records customer refusal of the effective issued revision. The same actor repeating the same decision with the same expected revision gets the current quotation again (200).
+      requestBody: { $ref: '#/components/requestBodies/QuotationDecision' }
+      responses:
+        '200': { $ref: '#/components/responses/Quotation' }
+        '404': { $ref: '#/components/responses/QuotationMissing' }
+        '409': { $ref: '#/components/responses/QuotationConflict' }
+        '422': { $ref: '#/components/responses/QuotationExpired' }
+        default: { $ref: '#/components/responses/QuotationFailure' }
+  /v1/sales/quotations/{id}/conversion:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/QuotationId'
+    post:
+      operationId: convertSalesQuotation
+      description: Requires sales.quotation.convert, sales.order.draft.create and sales.order.confirm. Creates the confirmed order from the accepted revision with every line, quantity, price, line and document discount and the totals; nothing is entered again and no second confirmation is needed. The order gets its number and its order-confirmed event in the same write, like POST /v1/sales/orders/{id}/confirmation under the conversion's command ID. An optional delivery date (not in the past) is set on the order; without one the order keeps the quotation's requested delivery date while it has not passed. The order ID defaults to the command ID. A retry must repeat the same command, order ID and delivery date and returns the current order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConvertQuotation' }
+      responses:
+        '201': { $ref: '#/components/responses/Order' }
+        '200': { $ref: '#/components/responses/Order' }
+        '404': { $ref: '#/components/responses/QuotationMissing' }
+        '409': { description: 'Stale revision, invalid state, reused order ID or non-matching conversion retry' }
+        '422': { description: 'The delivery date is in the past' }
+        default: { $ref: '#/components/responses/QuotationFailure' }
+  /v1/sales/quotations/{id}/pdf:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/QuotationId'
+    get:
+      operationId: getSalesQuotationPdf
+      description: Requires sales.quotation.read. The printable quotation (A4 PDF) of an issued quotation, rendered from the frozen issued snapshot and its number, date, validity and requested delivery date (without one, the delivery date is printed as still to be clarified), in the customer's document language (German for de, else English), with the letterhead (logo, sender line, company footer) of the company profile revision it was issued with. The bytes are the same on every read, also after the profile changed. Drafts have no document (409). Not stored in Documents.
+      responses:
+        '200':
+          description: The quotation document
+          headers:
+            Content-Disposition: { required: true, schema: { type: string, pattern: '^inline; filename="SQ-[0-9]+\.pdf"$' } }
+            Cache-Control: { required: true, schema: { type: string, const: no-store } }
+          content:
+            application/pdf:
+              schema: { type: string, contentMediaType: application/pdf }
+        '404': { $ref: '#/components/responses/QuotationMissing' }
+        '409': { description: The quotation is still a draft }
+        default: { $ref: '#/components/responses/QuotationFailure' }
+  /v1/sales/partial-orders:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    post:
+      operationId: createPartialSalesOrder
+      description: Requires sales.order.draft.create plus the scoped catalog grants. Saves an unnumbered draft with explicit partial-delivery terms.
+      externalDocs: { url: ../partial-fulfillment-reference.md }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePartialOrder' }
+      responses:
+        '200': { $ref: '#/components/responses/PartialOrder' }
+        '201': { $ref: '#/components/responses/PartialOrder' }
+        '409': { description: 'Changed draft command or creator, or replay window expired.' }
+        default: { $ref: '#/components/responses/PartialOrderFailure' }
+  /v1/sales/partial-orders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPartialSalesOrder
+      description: Requires sales.order.read. Returns the commercial snapshot; shipment evidence is owned by Inventory.
+      responses:
+        '200': { $ref: '#/components/responses/PartialOrder' }
+        '404': { description: No partial order in the verified scope. }
+        default: { $ref: '#/components/responses/PartialOrderFailure' }
+  /v1/sales/partial-orders/by-number/{number}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: number, required: true, schema: { $ref: '#/components/schemas/OrderNumber' } }
+    get:
+      operationId: findPartialSalesOrder
+      description: Requires sales.order.read. The confirmed partial-delivery order with this exact number within the verified organization, read like GET /v1/sales/partial-orders/{id}. A link can name the number instead of the ID.
+      responses:
+        '200': { $ref: '#/components/responses/PartialOrder' }
+        '400': { description: Invalid scope or number }
+        '404': { description: No confirmed partial-delivery order with this number in this organization. }
+        default: { $ref: '#/components/responses/PartialOrderFailure' }
+  /v1/sales/partial-orders/{id}/confirmation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: confirmPartialSalesOrder
+      description: Requires sales.order.confirm. Atomically allocates a number from the existing scoped order series and freezes the lines and their pending Sales order-confirmed facts. An exact authorized replay within seven days returns the same snapshot and number.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [command_id, expected_revision]
+              properties:
+                command_id: { type: string, format: uuid }
+                expected_revision: { type: integer, minimum: 1, maximum: 4294967295 }
+      responses:
+        '200': { $ref: '#/components/responses/PartialOrder' }
+        '404': { description: No partial order in the verified scope. }
+        '409': { description: 'Stale revision, changed confirmation command or actor, or replay window expired.' }
+        default: { $ref: '#/components/responses/PartialOrderFailure' }
+  /v1/sales/partial-orders/{id}/lines/{line_id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: line_id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getConfirmedPartialSalesLine
+      description: Requires sales.order.read. Returns the exact immutable fact for Inventory's explicit admission. No customer information, price or stock status is returned.
+      responses:
+        '200':
+          description: Frozen confirmed line.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConfirmedPartialLine' }
+        '404': { description: No matching line of this partial order in the verified scope. }
+        '409': { description: The line is still a draft. }
+        default: { $ref: '#/components/responses/PartialOrderFailure' }
+  /v1/sales/orders:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    post:
+      operationId: createSalesOrderDraft
+      description: Requires sales.order.draft.create and permission to resolve the customer and product in this organization. Order ID is client-generated for safe retries. Identical retries by the creator return the saved draft; reusing its ID for a different command or actor is a conflict. Price and customer details are read from their owning APIs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateDraft' }
+      responses:
+        '201': { $ref: '#/components/responses/Draft' }
+        '200': { $ref: '#/components/responses/Draft' }
+        '400': { description: Invalid scope or command shape }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '409': { description: Conflicting order ID }
+        '413': { description: Command body exceeds the preview limit }
+        '415': { description: Unsupported command media type }
+        '422': { description: Unknown or ineligible customer/product revision or invalid quantity }
+        '503': { description: Storage or owning service unavailable }
+    get:
+      operationId: listSalesOrderDrafts
+      description: Requires sales.order.read. The exclusive cursor sorts by order ID and cannot change the authorized scope.
+      parameters:
+        - in: query
+          name: after
+          schema: { type: string, format: uuid }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
+      responses:
+        '200':
+          description: Page of sales orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_after]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Order' }
+                  next_after: { type: [string, 'null'], format: uuid }
+        '400': { description: Invalid scope or cursor }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '503': { description: Storage unavailable }
+  /v1/sales/orders/by-number/{number}:
+    get:
+      operationId: findSalesOrder
+      description: Requires sales.order.read. The confirmed order with this exact number within the verified organization, read like GET /v1/sales/orders/{id}. A link can name the number instead of the ID.
+      parameters:
+        - $ref: '#/components/parameters/Tenant'
+        - $ref: '#/components/parameters/Organization'
+        - { name: number, in: path, required: true, schema: { $ref: '#/components/schemas/OrderNumber' } }
+      responses:
+        '200': { $ref: '#/components/responses/Order' }
+        '400': { description: Invalid scope or number }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No confirmed order with this number in this organization }
+        '503': { description: Storage unavailable }
+  /v1/sales/orders/{id}:
+    get:
+      operationId: getSalesOrderDraft
+      description: Requires sales.order.read. Adds the billed delivery notes and, with sales.invoice.read, the order's invoices.
+      parameters:
+        - $ref: '#/components/parameters/Tenant'
+        - $ref: '#/components/parameters/Organization'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/Order' }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No matching order in this organization }
+        '503': { description: Storage unavailable }
+  /v1/sales/orders/{id}/document-attach-check:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: checkSalesOrderDocumentAttachment
+      description: Requires sales.order.read and sales.order.draft.create. Checks a saved order in the verified scope, including a confirmed order. This request does not change the order or create a document link.
+      responses:
+        '204': { $ref: '#/components/responses/DocumentAttachmentAllowed' }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing a required scoped grant }
+        '404': { description: No matching order in the verified scope }
+        '503': { description: Storage unavailable }
+  /v1/sales/orders/{id}/confirmation:
+    post:
+      operationId: confirmSalesOrder
+      description: Requires sales.order.confirm. Atomically stores the confirmation, its business number and its pending JetStream event (`sales.event.order.confirmed.v2` with every line). Repeating the original command ID and expected revision as the same actor returns the original confirmation and number, without another event or number allocation. Confirmations made before numbering was introduced have no number. The command does not wait for broker acknowledgement or reserve stock. It reads the Master Data company profile with the caller's credentials (master-data.company-profile.read) and records its revision for the order's documents.
+      parameters:
+        - $ref: '#/components/parameters/Tenant'
+        - $ref: '#/components/parameters/Organization'
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [command_id, expected_revision]
+              properties:
+                command_id: { type: string, format: uuid }
+                expected_revision: { type: integer, minimum: 1, maximum: 4294967295 }
+      responses:
+        '200':
+          description: Saved confirmation
+          headers:
+            Sales-Order-Number:
+              description: Assigned business number, also returned on exact confirmation replay. Absent for confirmations made before numbering was introduced.
+              schema: { $ref: '#/components/schemas/OrderNumber' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { description: Invalid scope or command shape }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No matching order in this organization }
+        '409': { description: The expected revision is stale or a different command already confirmed the order }
+        '413': { description: Command body exceeds the preview limit }
+        '415': { description: Unsupported command media type }
+        '503': { description: Storage unavailable }
+  /v1/sales/orders/{id}/change:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+    post:
+      operationId: changeSalesOrder
+      description: >-
+        Requires sales.order.change. Changes a draft or confirmed order before anything ships: the
+        delivery date and/or the complete line set. Kept lines are named by ID with their new
+        quantity (discounts stay; a manual price stays; a catalog price of a Master Data article
+        with quantity breaks, or one priced from a break, takes the break the new quantity reaches
+        at today's catalog price, else the price stays); new lines are priced from the catalog like
+        quotation lines; lines not named are removed. The document discount stays and the totals are
+        computed again. The revision increases by one. On a confirmed order the change and a
+        pending `sales.event.order.changed.v1` event with every line are stored atomically.
+        Repeating the same command ID with the same body as the same actor returns the saved
+        result.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeOrder' }
+      responses:
+        '200': { $ref: '#/components/responses/Order' }
+        '400': { description: 'Invalid scope, ID or command shape' }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No matching order in this organization }
+        '409': { description: 'The expected revision is stale or the command ID was used for another command' }
+        '413': { description: 'Command body over 32 KiB' }
+        '415': { description: Unsupported command media type }
+        '422': { description: 'The order is cancelled or something has shipped, the delivery date is in the past, a kept line ID is unknown or repeated, a quantity is outside 1–1000 EA, more than 50 lines, or an unknown article' }
+        '503': { description: 'Storage or catalog unavailable' }
+  /v1/sales/orders/{id}/cancellation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+    post:
+      operationId: cancelSalesOrder
+      description: >-
+        Requires sales.order.cancel. Cancels a draft or confirmed order before anything ships,
+        with a reason. The revision increases by one and a cancelled order takes no further
+        command. On a confirmed order a pending `sales.event.order.cancelled.v1` event is stored
+        atomically. Repeating the same command as the same actor returns the saved result.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelOrder' }
+      responses:
+        '200': { $ref: '#/components/responses/Order' }
+        '400': { description: 'Invalid scope, ID or command shape' }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No matching order in this organization }
+        '409': { description: 'The expected revision is stale or the command ID was used for another command' }
+        '413': { description: 'Command body over 32 KiB' }
+        '415': { description: Unsupported command media type }
+        '422': { description: 'The order is already cancelled or something has shipped' }
+        '503': { description: Storage unavailable }
+  /v1/sales/orders/{id}/remainder-cancellation:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+    post:
+      operationId: cancelSalesOrderRemainder
+      description: >-
+        Requires sales.order.cancel. Cancels the open rest of a confirmed order the customer no
+        longer wants, also after shipping started, with a reason: the named lines shrink to their
+        new quantity, or every line to what shipped when none is named. A service line marked done
+        counts as delivered in full. A line cannot go below what was delivered; a line nothing was
+        delivered of and reduced to 0 is removed. The revision
+        increases by one, the order keeps the reduction in `reductions`, and a pending
+        `sales.event.order.changed.v1` event with the remaining lines is stored atomically, so
+        Inventory releases the reservations to waiting orders once. Repeating the same command as
+        the same actor returns the saved result.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReduceOrder' }
+      responses:
+        '200': { $ref: '#/components/responses/Order' }
+        '400': { description: 'Invalid scope, ID or command shape' }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No matching order in this organization }
+        '409': { description: 'The expected revision is stale or the command ID was used for another command' }
+        '413': { description: 'Command body over 32 KiB' }
+        '415': { description: Unsupported command media type }
+        '422': { description: 'The order is a draft or cancelled, a line is unknown, below what shipped or not reduced, nothing is open, or every line would go (cancel the order instead)' }
+        '503': { description: Storage unavailable }
+  /v1/sales/orders/{id}/service-lines/{line_id}/done:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+      - { in: path, name: line_id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+    post:
+      operationId: markSalesOrderServiceDone
+      description: >-
+        Requires sales.order.service-done. Marks a service line (a Master Data service sold in
+        hours) of a confirmed order done, with who and when, without a body. Service lines are
+        never reserved or shipped and get no delivery note. The order revision and the order
+        events are unchanged. Marking a done line again returns the order as it is.
+      responses:
+        '200': { $ref: '#/components/responses/Order' }
+        '400': { description: 'Invalid scope or ID' }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No matching order or line in this organization }
+        '422': { description: 'The order is a draft or cancelled, or the line is goods, not a service' }
+        '503': { description: Storage unavailable }
+  /v1/sales/orders/{id}/pdf:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+    get:
+      operationId: getSalesOrderConfirmationPdf
+      description: Requires sales.order.read. The order confirmation (A4 PDF) of a confirmed or cancelled order at its current revision, with every line, the totals and the delivery date, in the customer's document language (German for de, else English); a cancelled order is marked as cancelled. It prints the letterhead of the company profile revision recorded at confirmation. Drafts have none (409). Not stored in Documents.
+      responses:
+        '200':
+          description: The order confirmation document
+          headers:
+            Content-Disposition: { required: true, schema: { type: string, pattern: '^inline; filename="SO-[0-9]+-r[0-9]+\.pdf"$' } }
+            Cache-Control: { required: true, schema: { type: string, const: no-store } }
+          content:
+            application/pdf:
+              schema: { type: string, contentMediaType: application/pdf }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No matching order in this organization }
+        '409': { description: 'The order is a draft or has no order number' }
+        '503': { description: Storage unavailable }
+  /v1/sales/orders/{id}/file:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+    get:
+      operationId: getSalesOrderFile
+      description: >
+        Requires sales.order.read. The order file: the order's timeline merged with the
+        timelines of the records that belong to it, newest first. Sales adds its quotation
+        (with sales.quotation.read) and invoices with payments (with sales.invoice.read);
+        Procurement's part (the purchase orders raised for the order), Inventory's part (the
+        goods receipts of those purchase orders and those that reserved stock for the order,
+        kind goods-receipt) and Documents' part (the mail and the linked documents at the order
+        and at each linked record) are read from their timeline APIs with the caller's own
+        token, so they need procurement.purchase-order.read, inventory.reservation.read and
+        documents.mail.read (documents also documents.document.read). A part that cannot be read is named in incomplete and its entries
+        are left out. links lists the linked records with their state and the path of their own
+        timeline. Reads never write.
+      responses:
+        '200':
+          description: The order file
+          content:
+            application/json:
+              schema: { $ref: '../schemas/record-timeline-v1.json' }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No matching order in this organization }
+        '503': { description: Storage unavailable }
+  /v1/sales/board/{kind}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: kind, required: true, schema: { type: string, enum: [sales-order] } }
+    get:
+      operationId: getSalesOrderBoard
+      description: >
+        Requires sales.order.read. The order board: every order that is not cancelled (newest
+        300) in its stage of the company's order process, with columns and counts in process
+        order, a severity summary and one card per order (customer, value, due date, progress,
+        severity with reasons, path of the order file). Stages: received (draft), procurement
+        (confirmed, not every part reserved), shipment (ready or partly shipped), invoicing,
+        payment, done. Before anything ships, Procurement's availability and purchase orders
+        for the order are read with the caller's token (procurement.purchase-order.read and
+        inventory.reservation.read): a part neither reserved nor ordered blocks the order; a
+        purchase order due after the delivery date, an overdue purchase order, a passed
+        delivery date or an overdue invoice put it at risk. A line built by an open assembly
+        order is at risk when the assembly is ready after the delivery date
+        (sales-order.reason.assembly-after-due): Procurement's delivery date proposal for the
+        order dates it as the day its last component is there plus the assembly lead time, and
+        Manufacturing names the assembly order (manufacturing.assembly-order.read; without it
+        the reason has no number). Its params name assembly_order, ready_date, due_date, part,
+        supply_date, date_basis, purchase_order and lead_time_days; record is the purchase order
+        holding the part up and refs the assembly order. That purchase order adds no second
+        reason. The severity starts with the order's confirmation, so a repeated supplier
+        confirmation is the same exception. Facts that cannot be read are named in incomplete. next_step is a short hint derived from the same facts, most
+        pressing first: confirm a draft, for a part nobody ordered (sku, missing) the step that
+        is possible: assemble an order line Manufacturing can assemble
+        (sales-order.next.assemble-part, manufacturing.assembly-order.read), set the preferred
+        supplier of a part Procurement's purchase proposal cannot buy
+        (sales-order.next.set-supplier), else order it (sales-order.next.order-part), send a
+        drafted purchase order (supplier), ask the supplier of a purchase order due after the
+        delivery date or overdue (purchase_order, supplier, supply_date, due_date), propose
+        the ready date of a late assembly as the new delivery date (sales-order.next.propose-date:
+        ready_date, due_date, purchase_order, supplier, part), agree a new date or ship a late
+        order, remind an overdue invoice; else the stage's own step (wait
+        for goods, ship, invoice, wait for payment). assignee names who took the card's current step over (Registry's
+        work items, read with the caller's token; left out when Registry is not there). Columns
+        and summary count the orders matching customer_id and the due range; stage and severity
+        select the cards. Reads never write.
+      parameters:
+        - { in: query, name: stage, schema: { type: string, enum: [received, procurement, shipment, invoicing, payment, done] } }
+        - { in: query, name: severity, schema: { type: string, enum: [ok, at_risk, blocked] } }
+        - { in: query, name: customer_id, schema: { type: string, format: uuid } }
+        - { in: query, name: due_from, schema: { type: string, format: date } }
+        - { in: query, name: due_to, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: The board
+          content:
+            application/json:
+              schema: { $ref: '../schemas/record-stage-v1.json' }
+        '400': { description: Invalid scope or filter }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: Unknown kind }
+        '503': { description: Storage unavailable }
+  /v1/sales/stage/{kind}/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: kind, required: true, schema: { type: string, enum: [sales-order] } }
+      - { in: path, name: id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+    get:
+      operationId: getSalesOrderStage
+      description: >
+        Requires sales.order.read. One order's card as on the board, with the stages of the
+        process, for the process bar of the order file. A cancelled order is in no stage (409).
+      responses:
+        '200':
+          description: The order's stage
+          content:
+            application/json:
+              schema: { $ref: '../schemas/record-stage-v1.json#/$defs/OneStage' }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: Unknown kind or no matching order in this organization }
+        '409': { description: The order is cancelled }
+        '503': { description: Storage unavailable }
+  /v1/sales/timeline/{kind}/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: kind, required: true, schema: { type: string, enum: [sales-order, sales-quotation, sales-invoice] } }
+      - { in: path, name: id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+    get:
+      operationId: getSalesRecordTimeline
+      description: >
+        The own timeline of a Sales record, read from the facts the record keeps (created,
+        confirmed, changed, cancelled, shipped, service done, issued, decided, converted,
+        payments). Requires the record's read permission: sales.order.read,
+        sales.quotation.read or sales.invoice.read. An order's links show its quotation and,
+        with sales.invoice.read, its invoices.
+      responses:
+        '200':
+          description: The record's timeline
+          content:
+            application/json:
+              schema: { $ref: '../schemas/record-timeline-v1.json' }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: Unknown kind or no matching record in this organization }
+        '503': { description: Storage unavailable }
+  /v1/sales/orders/{id}/shipments/{shipment_id}/delivery-note:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+      - { in: path, name: shipment_id, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+    get:
+      operationId: getSalesOrderDeliveryNotePdf
+      description: >-
+        Requires sales.order.read. The delivery note (A4 PDF) of one shipment of the order, as
+        Inventory reported it in inventory.event.shipment.recorded.v1: the delivery address,
+        the order number and per shipped line what was ordered, delivered now, delivered in
+        total and is still open; no prices, in the customer's document language (German for de, else English). It prints the letterhead the order was confirmed with. The same shipment always renders the same bytes.
+        A shipment shows here shortly after Inventory recorded it. Not stored in Documents.
+      responses:
+        '200':
+          description: The delivery note document
+          headers:
+            Content-Disposition: { required: true, schema: { type: string, pattern: '^inline; filename="DN-[0-9]{8}\.pdf"$' } }
+            Cache-Control: { required: true, schema: { type: string, const: no-store } }
+          content:
+            application/pdf:
+              schema: { type: string, contentMediaType: application/pdf }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No matching order or no such shipment of it (yet) in this organization }
+        '409': { description: The order has no order number }
+        '503': { description: Storage unavailable }
+  /v1/sales/order-directory:
+    get:
+      operationId: searchSalesOrderDirectory
+      description: >
+        Requires sales.order.read in the verified tenant and organization. Use at most one exact,
+        case-sensitive filter. With no filter, lists all single-line orders in the authorized scope. Customer
+        code and SKU come from the captured snapshots. Use order_number for exact business-number
+        lookup, or order_id to recover the projection by technical ID. A missing or foreign order
+        returns an empty page. Results are ordered by technical order ID; continue with next_after
+        and the same scope and filter. The cursor is exclusive. Pages do not represent a frozen
+        snapshot of concurrent writes; newly matching rows before the cursor require a fresh search.
+      externalDocs:
+        url: ../sales-order-directory-v1.md
+      parameters:
+        - $ref: '#/components/parameters/Tenant'
+        - $ref: '#/components/parameters/Organization'
+        - in: query
+          name: order_number
+          schema: { $ref: '#/components/schemas/OrderNumber' }
+        - in: query
+          name: order_id
+          schema: { $ref: '#/components/schemas/DirectoryUuid' }
+        - in: query
+          name: customer_id
+          schema: { $ref: '#/components/schemas/DirectoryUuid' }
+        - in: query
+          name: customer_code
+          schema: { type: string, pattern: '^[A-Z0-9-]{1,32}(?![\s\S])' }
+        - in: query
+          name: sku
+          schema: { type: string, pattern: '^[A-Z0-9-]{1,32}(?![\s\S])' }
+        - in: query
+          name: after
+          schema: { $ref: '#/components/schemas/DirectoryUuid' }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
+      responses:
+        '200':
+          description: Scoped directory page
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_after]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items: { $ref: '#/components/schemas/DirectoryEntry' }
+                  next_after: { type: [string, 'null'], format: uuid }
+        '400': { description: 'Invalid scope, filter (including multiple filters), cursor or limit' }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '503': { description: Storage unavailable }
+  /v1/sales/order-directory/combined:
+    get:
+      operationId: searchCombinedSalesOrderDirectory
+      description: >
+        Requires sales.order.read in the verified tenant and organization. Lists orders and
+        partial-delivery orders. With no filter, lists all visible orders including drafts. Use at
+        most one exact, case-sensitive filter; sku matches any saved line. An exact order_number
+        lookup needs no technical ID and cannot be paginated. An unknown or out-of-scope value
+        returns an empty page. Late orders come first on every list: confirmed, past their delivery
+        date (UTC) and goods still to ship, earliest delivery date first (`late: true`). Then every
+        other order by canonical order UUID ascending, legacy before partial-delivery for equal IDs.
+        Continue with the exclusive next_after cursor, the same scope and the same filter. Pages are
+        not a frozen snapshot: an order that becomes late or ships meanwhile can move.
+      externalDocs:
+        url: ../sales-order-directory-v1.md
+      parameters:
+        - $ref: '#/components/parameters/Tenant'
+        - $ref: '#/components/parameters/Organization'
+        - in: query
+          name: order_number
+          schema: { $ref: '#/components/schemas/OrderNumber' }
+        - in: query
+          name: order_id
+          schema: { $ref: '#/components/schemas/DirectoryUuid' }
+        - in: query
+          name: customer_id
+          schema: { $ref: '#/components/schemas/DirectoryUuid' }
+        - in: query
+          name: customer_code
+          schema: { type: string, pattern: '^[A-Z0-9-]{1,32}(?![\s\S])' }
+        - in: query
+          name: sku
+          schema: { type: string, pattern: '^[A-Z0-9-]{1,32}(?![\s\S])' }
+        - in: query
+          name: after
+          description: The previous page's next_after. Omit for order_number lookups.
+          schema: { $ref: '#/components/schemas/CombinedDirectoryCursor' }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
+      responses:
+        '200':
+          description: Scoped directory page
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_after]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items: { $ref: '#/components/schemas/CombinedDirectoryEntry' }
+                  next_after:
+                    oneOf:
+                      - $ref: '#/components/schemas/CombinedDirectoryCursor'
+                      - type: 'null'
+        '400': { description: 'Invalid scope, filter, cursor or limit' }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '409':
+          description: More than one visible order has the exact business number. No order is selected.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code]
+                properties:
+                  code: { const: ambiguous_order_number }
+        '503': { description: Storage unavailable }
+  /v1/assistant/tools:
+    get:
+      operationId: listAssistantToolsSales
+      tags: [Assistant]
+      description: >
+        The assistant's typed read tools of this owner that the caller may run in the requested
+        scope (top_customers with sales.order.read; open_quotations with sales.quotation.read;
+        open_invoices, overdue_invoices and
+        monthly_revenue with sales.invoice.read). Invoice reads take no arguments. Revenue is
+        the net value of invoices issued this calendar month to date in UTC. An authenticated
+        caller without any of their permissions gets an empty list. open_quotations takes no
+        arguments and lists up to 50 issued, unexpired quotations awaiting a decision, with the full count.
+        overdue_orders (sales.order.read) takes no arguments and lists up to 50 confirmed orders
+        whose delivery date has passed with goods not fully shipped, most overdue first, with the
+        full count.
+      parameters:
+        - { in: header, name: X-Nabs-Tenant, required: true, schema: { type: string, format: uuid } }
+        - { in: header, name: X-Nabs-Organization, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The tools.
+          content:
+            application/json:
+              schema: { $ref: '../schemas/assistant-tools-v1.json#/$defs/Catalog' }
+        '400': { description: Invalid tenant or organization header. }
+        '401': { description: No valid bearer token. }
+  /v1/assistant/tools/{name}:
+    post:
+      operationId: runAssistantToolSales
+      tags: [Assistant]
+      description: >
+        Runs one read tool with the caller's own credentials and the permission its catalog entry
+        names. Arguments are checked against the tool's parameters; nothing is written.
+      parameters:
+        - { in: header, name: X-Nabs-Tenant, required: true, schema: { type: string, format: uuid } }
+        - { in: header, name: X-Nabs-Organization, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: name, required: true, schema: { $ref: '../schemas/assistant-tools-v1.json#/$defs/Name' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: The typed result.
+          content:
+            application/json:
+              schema: { $ref: '../schemas/assistant-tools-v1.json#/$defs/Table' }
+        '400': { description: Invalid scope headers or a body that is not JSON. }
+        '401': { description: No valid bearer token. }
+        '403': { description: The caller lacks the tool's permission. }
+        '404': { description: No such tool. }
+        '422': { description: 'Unknown, missing or invalid arguments.' }
+        '503': { description: Persistence unavailable. }
+components:
+  securitySchemes:
+    AccessToken: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Tenant: { name: X-Nabs-Tenant, in: header, required: true, schema: { type: string, format: uuid } }
+    Organization: { name: X-Nabs-Organization, in: header, required: true, schema: { type: string, format: uuid } }
+    QuotationId: { name: id, in: path, required: true, schema: { $ref: '#/components/schemas/DirectoryUuid' } }
+  requestBodies:
+    QuotationDecision:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/QuotationDecisionCommand' }
+  responses:
+    Invoice:
+      description: Issued invoice as saved, including on an exact replay.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Invoice' }
+    DocumentAttachmentAllowed:
+      description: This saved record may be linked by the caller. The decision applies only to this request.
+      headers:
+        Cache-Control: { required: true, schema: { type: string, const: no-store } }
+    PartialOrder:
+      description: Scoped multi-line Sales snapshot. A create replay returns the original draft with its original line IDs.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/PartialOrder' }
+    PartialOrderFailure:
+      description: Invalid request (400), identity or permission denied (401 or 403), operation disabled (404), body too large (413), wrong media type (415), ineligible line or catalog reference (422), or storage or owner unavailable (503).
+    Quotation:
+      description: Saved offer snapshot and lifecycle evidence
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Quotation' }
+    QuotationMissing: { description: No matching quotation in the authorized scope }
+    QuotationConflict: { description: Stale revision or lifecycle transition not permitted }
+    QuotationExpired: { description: The issued quotation is past valid_until and can no longer be accepted or declined }
+    QuotationRefused:
+      description: >
+        Invalid customer, article, quantity or requested delivery date (sales-quotation-lines),
+        or the customer bills in a currency other than EUR: then the problem type ends in
+        sales-customer-currency-unsupported and the problem names the customer's code in
+        `customer` and its currency in `currency`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/CustomerCurrencyProblem' }
+    QuotationFailure: { description: 'Invalid request (400), identity or permission denied (401 or 403), body over 32 KiB (413), wrong media type (415), invalid offer or unknown customer or article (422), or storage or owner unavailable (503)' }
+    Draft:
+      description: Saved draft with captured references
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Draft' }
+    Order:
+      description: Saved order snapshot and current confirmation status
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Order' }
+  schemas:
+    InvoiceItem:
+      type: object
+      required: [invoice_id, invoice_number, order_id, order_number, issued_at, customer, due_date, total, remaining, status]
+      properties:
+        invoice_id: { $ref: '#/components/schemas/DirectoryUuid' }
+        invoice_number: { type: string }
+        order_id: { $ref: '#/components/schemas/DirectoryUuid' }
+        order_number: { type: string }
+        issued_at: { type: string, format: date-time }
+        customer: { type: string }
+        due_date: { type: string, format: date }
+        net: { $ref: '#/components/schemas/Money', description: The amount before VAT. }
+        total: { $ref: '#/components/schemas/Money' }
+        remaining: { $ref: '#/components/schemas/Money' }
+        status: { type: string, enum: [open, partly_paid, paid, overdue] }
+    OpenItems:
+      type: object
+      required: [as_of, items, totals, truncated]
+      properties:
+        as_of: {type: string, format: date}
+        items:
+          type: array
+          items:
+            type: object
+            required: [invoice_id, direction, document_number, partner_name, invoice_date, due_date, overdue_days, total, open_amount, status, order_id, order_number]
+            properties:
+              invoice_id: {$ref: '#/components/schemas/DirectoryUuid'}
+              direction: {const: receivable}
+              document_number: {type: string}
+              partner_name: {type: string}
+              invoice_date: {type: string, format: date}
+              due_date: {type: string, format: date}
+              overdue_days: {type: integer, minimum: 0, description: Days past the due date; 0 when not overdue.}
+              total: {$ref: '#/components/schemas/Money'}
+              open_amount: {$ref: '#/components/schemas/Money'}
+              status: {type: string, enum: [open, partly_paid, overdue]}
+              order_id: {$ref: '#/components/schemas/DirectoryUuid'}
+              order_number: {type: string}
+        totals:
+          type: array
+          description: Per currency, over the listed items.
+          items:
+            type: object
+            required: [currency, count, open, overdue_count, overdue]
+            properties:
+              currency: {type: string}
+              count: {type: integer, minimum: 0}
+              open: {$ref: '#/components/schemas/Money'}
+              overdue_count: {type: integer, minimum: 0}
+              overdue: {$ref: '#/components/schemas/Money'}
+        truncated: {type: boolean}
+    BookingBatchSettings:
+      type: object
+      additionalProperties: false
+      description: >-
+        The company's minimal account mapping for the booking batch; anything missing stays empty
+        for the tax advisor to complete.
+      properties:
+        advisor_number: {type: string, pattern: '^[0-9]{4,7}$', description: 1001–9999999.}
+        client_number: {type: string, pattern: '^[0-9]{1,5}$', description: 1–99999.}
+        account_length: {type: integer, minimum: 4, maximum: 8, default: 4}
+        partner_account: {type: string, pattern: '^[0-9]{1,9}$', description: Customer (or supplier) account on every row.}
+        accounts:
+          type: object
+          description: 'Revenue (or expense) account per VAT rate, e.g. {"19": "8400", "7": "8300"}.'
+          maxProperties: 10
+          additionalProperties: {type: string, pattern: '^[0-9]{1,9}$'}
+        tax_keys:
+          type: object
+          description: 'Tax key per VAT rate. Replaces the defaults (19 → 3, 7 → 2 for customer invoices; 19 → 9, 7 → 8 for supplier invoices); {} sends none.'
+          maxProperties: 10
+          additionalProperties: {type: string, pattern: '^[0-9]{1,4}$'}
+    StartInvoiceExport:
+      type: object
+      additionalProperties: false
+      required: [command_id, from, to]
+      properties:
+        command_id: {$ref: '#/components/schemas/DirectoryUuid'}
+        from: {type: string, format: date}
+        to: {type: string, format: date, description: 'In the calendar year of from, and not after today (UTC).'}
+        settings: {$ref: '#/components/schemas/BookingBatchSettings'}
+        overlap: {type: string, enum: [skip_exported, repeat]}
+    InvoiceExport:
+      type: object
+      required: [id, from, to, created_at, created_by, settings, earlier_exports, documents, invoice_count]
+      properties:
+        id: {$ref: '#/components/schemas/DirectoryUuid'}
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        created_at: {type: string, format: date-time}
+        created_by: {$ref: '#/components/schemas/DirectoryUuid'}
+        created_by_name: {type: string}
+        settings: {$ref: '#/components/schemas/BookingBatchSettings'}
+        overlap: {type: string, enum: [skip_exported, repeat]}
+        earlier_exports: {type: array, items: {type: string, format: uuid}, description: Earlier exports whose period overlaps this one.}
+        documents:
+          type: array
+          items:
+            type: object
+            required: [invoice_id, document_number]
+            properties:
+              invoice_id: {$ref: '#/components/schemas/DirectoryUuid'}
+              document_number: {type: string}
+        invoice_count: {type: integer, minimum: 1}
+    RecordPayment:
+      type: object
+      additionalProperties: false
+      required: [command_id, amount, payment_date, reference]
+      properties:
+        command_id: { $ref: '#/components/schemas/DirectoryUuid' }
+        amount:
+          $ref: '#/components/schemas/Money'
+          properties:
+            amount: { not: { const: '0.00' } }
+        payment_date: { type: string, format: date, description: No later than today in UTC. }
+        reference: { type: string, minLength: 1, maxLength: 140, description: Trimmed text without control characters. }
+    Payment:
+      type: object
+      required: [payment, recorded_by, recorded_at, remaining]
+      properties:
+        payment: { $ref: '#/components/schemas/RecordPayment' }
+        recorded_by: { $ref: '#/components/schemas/DirectoryUuid' }
+        recorded_by_name: { $ref: '#/components/schemas/ActorName' }
+        recorded_at: { type: string, format: date-time }
+        remaining: { $ref: '#/components/schemas/Money' }
+    IssueInvoice:
+      type: object
+      additionalProperties: false
+      required: [command_id, expected_revision]
+      properties:
+        command_id: { $ref: '#/components/schemas/DirectoryUuid' }
+        expected_revision: { type: integer, minimum: 1, maximum: 4294967295 }
+        payment_days: { type: integer, minimum: 0, maximum: 365 }
+        shipment_ids:
+          description: The delivery notes to bill. Omitted or empty, the invoice bills every delivery note of the order not billed yet (at most 50, oldest first); with none left the command is refused (422).
+          type: array
+          minItems: 0
+          maxItems: 50
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/DirectoryUuid' }
+        vat_rates:
+          description: Rates for some or all billed goods lines, each for a line the invoice bills. A Master Data article line without one takes the article's VAT rate (19 when the article names none); a Manufacturing product line takes 19.
+          type: array
+          minItems: 0
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [line_id, percent]
+            properties:
+              line_id: { $ref: '#/components/schemas/DirectoryUuid' }
+              percent: { $ref: '#/components/schemas/Percent' }
+    Invoice:
+      type: object
+      required: [id, invoice_number, order_id, order_number, issued_at, issued_by, letterhead_revision, customer, payment_days, due_date, final_invoice, delivery_notes, lines, taxes, net, vat, total]
+      properties:
+        id: { $ref: '#/components/schemas/DirectoryUuid' }
+        invoice_number: { type: string, pattern: '^INV-[0-9]{8,19}$' }
+        order_id: { $ref: '#/components/schemas/DirectoryUuid' }
+        order_number: { type: string }
+        issued_at: { type: string, format: date-time }
+        issued_by: { $ref: '#/components/schemas/DirectoryUuid' }
+        issued_by_name: { $ref: '#/components/schemas/ActorName' }
+        letterhead_revision: { type: [integer, 'null'], minimum: 1 }
+        customer: { $ref: '#/components/schemas/CommercialSnapshot/properties/customer' }
+        payment_days: { type: integer, minimum: 0, maximum: 365 }
+        due_date: { type: string, format: date, description: UTC issue date plus payment days. }
+        final_invoice: { type: boolean, description: All goods on the order have now been billed. }
+        delivery_notes:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [shipment_id, delivery_note_number, shipped_at]
+            properties:
+              shipment_id: { $ref: '#/components/schemas/DirectoryUuid' }
+              delivery_note_number: { type: string }
+              shipped_at: { type: string, format: date-time }
+        lines:
+          description: The difference in cumulative rounded line nets less the incremental order discount, allocated in order line order.
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [line_id, sku, name, quantity, unit_price, discount_percent, order_discount, net, vat_percent]
+            properties:
+              line_id: { $ref: '#/components/schemas/DirectoryUuid' }
+              sku: { type: string }
+              name: { type: string }
+              quantity: { $ref: '#/components/schemas/LineQuantity', properties: { unit: { const: EA } } }
+              unit_price: { $ref: '#/components/schemas/QuotationUnitPrice' }
+              discount_percent:
+                oneOf:
+                  - { type: 'null' }
+                  - { $ref: '#/components/schemas/DiscountPercent' }
+              order_discount: { $ref: '#/components/schemas/Money' }
+              net: { $ref: '#/components/schemas/Money' }
+              vat_percent: { $ref: '#/components/schemas/Percent' }
+        taxes:
+          description: VAT rounded once per rate per invoice, half-up.
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [percent, taxable, amount]
+            properties:
+              percent: { $ref: '#/components/schemas/Percent' }
+              taxable: { $ref: '#/components/schemas/Money' }
+              amount: { $ref: '#/components/schemas/Money' }
+        net: { $ref: '#/components/schemas/Money' }
+        vat: { $ref: '#/components/schemas/Money' }
+        total: { $ref: '#/components/schemas/Money' }
+    PartialLineInput:
+      type: object
+      additionalProperties: false
+      required: [sku, product_revision, quantity]
+      properties:
+        sku: { type: string, pattern: '^[A-Z0-9-]{1,32}(?![\s\S])' }
+        product_revision: { type: string, pattern: '^[A-Za-z0-9._-]{1,32}(?![\s\S])' }
+        quantity: { $ref: '#/components/schemas/LineQuantity' }
+    CreatePartialOrder:
+      type: object
+      additionalProperties: false
+      required: [id, customer_id, shipment_terms, lines]
+      properties:
+        id: { type: string, format: uuid }
+        customer_id: { type: string, format: uuid }
+        shipment_terms: { const: partial-delivery }
+        lines:
+          type: array
+          minItems: 2
+          maxItems: 8
+          items: { $ref: '#/components/schemas/PartialLineInput' }
+    PartialOrder:
+      type: object
+      required: [id, status, revision, created_at, customer, shipment_terms, lines, currency, total]
+      properties:
+        id: { type: string, format: uuid }
+        status: { enum: [draft, confirmed] }
+        revision: { enum: [1, 2] }
+        created_at: { type: string, format: date-time }
+        customer: { $ref: '#/components/schemas/CommercialSnapshot/properties/customer' }
+        shipment_terms: { const: partial-delivery }
+        lines:
+          type: array
+          minItems: 2
+          maxItems: 8
+          items:
+            allOf:
+              - $ref: '#/components/schemas/CommercialSnapshot/properties/line'
+              - not: { required: [shipment_terms] }
+        currency: { const: EUR }
+        total:
+          description: Exact sum of the line nets in the document currency.
+          $ref: '#/components/schemas/Money'
+        order_number: { $ref: '#/components/schemas/OrderNumber' }
+        confirmed_at: { type: string, format: date-time }
+      if:
+        properties:
+          status: { const: confirmed }
+      then:
+        required: [order_number, confirmed_at]
+        properties:
+          revision: { const: 2 }
+      else:
+        properties:
+          revision: { const: 1 }
+        not:
+          anyOf:
+            - required: [order_number]
+            - required: [confirmed_at]
+    ConfirmedPartialLine:
+      type: object
+      required: [order_id, line_id, order_revision, confirmation_event_id, sku, product_revision, unit, pieces, shipment_terms]
+      properties:
+        order_id: { type: string, format: uuid }
+        line_id: { type: string, format: uuid }
+        order_revision: { const: 2 }
+        confirmation_event_id: { type: string, format: uuid }
+        sku: { $ref: '#/components/schemas/PartialLineInput/properties/sku' }
+        product_revision: { $ref: '#/components/schemas/PartialLineInput/properties/product_revision' }
+        unit: { const: EA }
+        pieces: { $ref: '#/components/schemas/WholePieces' }
+        shipment_terms: { const: partial-delivery }
+    QuotationNumber:
+      type: string
+      pattern: '^SQ-(?!00000000(?![\s\S]))(?:[0-9]{8}|[1-9][0-9]{8,18})(?![\s\S])'
+    ExpectedQuotationRevision: { type: integer, minimum: 1, maximum: 4294967295 }
+    DiscountPercent:
+      description: Percent off, canonical decimal text from 0 through 100 with at most two fractional digits, e.g. "2.5". Outside the range is 422.
+      $ref: '#/components/schemas/Percent'
+    Percent:
+      type: string
+      pattern: '^(?:100|[1-9]?[0-9](?:\.[0-9]?[1-9])?)(?![\s\S])'
+    QuotationUnitPrice:
+      description: Price in EUR per `per` (a whole number of EA, e.g. per 1 or per 100 EA), not negative, up to six fractional digits.
+      allOf:
+        - $ref: '#/components/schemas/UnitPrice'
+        - properties:
+            amount: { not: { pattern: '^-' } }
+    QuotationLineInput:
+      type: object
+      additionalProperties: false
+      required: [sku, quantity]
+      properties:
+        sku: { type: string, pattern: '^[A-Z0-9-]{1,32}(?![\s\S])' }
+        product_revision:
+          description: >-
+            The Manufacturing product revision of the article. Omitted, the line names a Master
+            Data article and uses its Master Data sales price (EUR per a whole number of EA, e.g.
+            per 100 EA); an article without one is not sellable.
+          type: string
+          pattern: '^[A-Za-z0-9._-]{1,32}(?![\s\S])'
+        quantity: { $ref: '#/components/schemas/LineQuantity' }
+        unit_price:
+          description: Overrides the catalog sales price for this line (the line is marked manual_price). Omitted, the line uses the sales price of the product revision or Master Data article when the draft is saved, or the Master Data quantity break the line quantity reaches.
+          $ref: '#/components/schemas/QuotationUnitPrice'
+        discount_percent: { $ref: '#/components/schemas/DiscountPercent' }
+    CustomerCurrencyProblem:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        customer: { type: string, description: The customer's code, for example K-10002 }
+        currency: { type: string, description: The customer's currency, for example CHF }
+    QuotationOfferInput:
+      type: object
+      additionalProperties: false
+      required: [customer_id, lines]
+      properties:
+        customer_id: { $ref: '#/components/schemas/DirectoryUuid' }
+        lines:
+          description: 1 to 50 lines in this order. The same article may appear on several lines.
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/QuotationLineInput' }
+        discount_percent:
+          description: Document discount on the sum of the line nets.
+          $ref: '#/components/schemas/DiscountPercent'
+        delivery_date:
+          description: The delivery date the customer asked for, today or later. Printed on the quotation; the order converted from it keeps this date unless the conversion names another or the date has passed.
+          $ref: '#/components/schemas/DeliveryDate'
+    OfferedArticleVersion:
+      description: Master Data release when the goods line was priced. Retained on conversion and quantity changes. Absent for services, Manufacturing revisions and older lines.
+      type: object
+      required: [article_id, version_id, label]
+      properties:
+        article_id: { type: string, format: uuid }
+        version_id: { type: string, format: uuid }
+        label: { type: string, pattern: '^v[1-9][0-9]*\.(0|[1-9][0-9]*)$' }
+      example: { article_id: 'bc8d3c28-4953-410f-af87-d06e3cdab042', version_id: 'da79df37-5119-4bf8-a911-bbb2626170e0', label: v1.2 }
+    QuotationLine:
+      type: object
+      required: [id, sku, name, quantity, unit_price, net]
+      properties:
+        id: { type: string, format: uuid }
+        sku: { type: string }
+        product_revision: { type: string, description: Absent for a Master Data article sold without a Manufacturing product revision. }
+        article_version: { $ref: '#/components/schemas/OfferedArticleVersion' }
+        name: { type: string }
+        quantity: { $ref: '#/components/schemas/LineQuantity' }
+        unit_price: { $ref: '#/components/schemas/QuotationUnitPrice' }
+        discount_percent: { $ref: '#/components/schemas/DiscountPercent' }
+        net:
+          description: 'quantity × unit_price / per × (1 − discount_percent / 100), computed exactly and rounded once, half-up (ties away from zero), to the currency''s minor digits. Saved quotations and orders keep their amounts.'
+          $ref: '#/components/schemas/Money'
+        price_break_from:
+          description: The catalog price came from the article's quantity break starting at this quantity. Absent for the single price, a manual price and older lines.
+          $ref: '#/components/schemas/LineQuantity'
+        manual_price:
+          description: The price was entered for this line instead of taken from the catalog. Absent means false.
+          type: boolean
+    QuotationOffer:
+      description: 'One customer, one currency and 1 to 50 priced lines. Each line net is rounded once (half-up, ties away from zero). subtotal is the exact sum of the line nets. A document discount amount is subtotal × percent / 100, rounded once (half-up); total = subtotal − discount.amount. Quotations stored with a single line read in this shape with subtotal = total.'
+      type: object
+      required: [customer, lines, currency, subtotal, total]
+      properties:
+        customer: { $ref: '#/components/schemas/CommercialSnapshot/properties/customer' }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/QuotationLine' }
+        currency:
+          description: The one currency of this document; every amount uses it.
+          const: EUR
+        subtotal: { $ref: '#/components/schemas/Money' }
+        discount:
+          type: object
+          required: [percent, amount]
+          properties:
+            percent: { $ref: '#/components/schemas/DiscountPercent' }
+            amount: { $ref: '#/components/schemas/Money' }
+        total:
+          description: Net total after the document discount.
+          $ref: '#/components/schemas/Money'
+        delivery_date:
+          description: The delivery date the customer asked for in the quotation; absent when none was given.
+          $ref: '#/components/schemas/DeliveryDate'
+    CreateQuotation:
+      type: object
+      additionalProperties: false
+      required: [id, offer]
+      properties:
+        id: { $ref: '#/components/schemas/DirectoryUuid' }
+        offer: { $ref: '#/components/schemas/QuotationOfferInput' }
+    UpdateQuotation:
+      type: object
+      additionalProperties: false
+      required: [expected_revision, offer]
+      properties:
+        expected_revision: { $ref: '#/components/schemas/ExpectedQuotationRevision' }
+        offer: { $ref: '#/components/schemas/QuotationOfferInput' }
+    IssueQuotation:
+      type: object
+      additionalProperties: false
+      required: [expected_revision, valid_until]
+      properties:
+        expected_revision: { $ref: '#/components/schemas/ExpectedQuotationRevision' }
+        valid_until: { type: string, format: date-time }
+    QuotationDecisionCommand:
+      type: object
+      additionalProperties: false
+      required: [expected_revision]
+      properties:
+        expected_revision: { $ref: '#/components/schemas/ExpectedQuotationRevision' }
+    ConvertQuotation:
+      type: object
+      additionalProperties: false
+      required: [expected_revision, command_id]
+      properties:
+        expected_revision: { $ref: '#/components/schemas/ExpectedQuotationRevision' }
+        command_id: { $ref: '#/components/schemas/DirectoryUuid' }
+        order_id: { $ref: '#/components/schemas/DirectoryUuid', description: The new order's ID; the command ID when left out. }
+        delivery_date: { $ref: '#/components/schemas/DeliveryDate' }
+    QuotationSource:
+      type: object
+      required: [id, quotation_number, accepted_revision]
+      properties:
+        id: { $ref: '#/components/schemas/DirectoryUuid' }
+        quotation_number: { $ref: '#/components/schemas/QuotationNumber' }
+        accepted_revision: { $ref: '#/components/schemas/ExpectedQuotationRevision' }
+    Quotation:
+      type: object
+      required: [id, revision, status, created_at, updated_at, offer]
+      properties:
+        id: { $ref: '#/components/schemas/DirectoryUuid' }
+        revision: { $ref: '#/components/schemas/ExpectedQuotationRevision' }
+        status: { enum: [draft, issued, accepted, declined, expired] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        offer: { $ref: '#/components/schemas/QuotationOffer' }
+        quotation_number: { $ref: '#/components/schemas/QuotationNumber' }
+        issued_at: { type: string, format: date-time }
+        issued_by: { $ref: '#/components/schemas/DirectoryUuid' }
+        issued_by_name: { $ref: '#/components/schemas/ActorName' }
+        issued_revision: { $ref: '#/components/schemas/ExpectedQuotationRevision' }
+        letterhead_revision: { type: integer, minimum: 1, description: The company profile revision the issued quotation prints; absent when none was set up }
+        valid_until: { type: string, format: date-time, description: Exclusive cutoff for an undecided offer }
+        decision:
+          type: object
+          required: [outcome, decided_at, recorded_by, revision]
+          properties:
+            outcome: { enum: [accepted, declined] }
+            decided_at: { type: string, format: date-time }
+            recorded_by: { $ref: '#/components/schemas/DirectoryUuid' }
+            recorded_by_name: { $ref: '#/components/schemas/ActorName' }
+            revision: { $ref: '#/components/schemas/ExpectedQuotationRevision' }
+        conversion:
+          type: object
+          required: [order_id, converted_at, converted_by]
+          properties:
+            order_id: { $ref: '#/components/schemas/DirectoryUuid' }
+            converted_at: { type: string, format: date-time }
+            converted_by: { $ref: '#/components/schemas/DirectoryUuid' }
+            converted_by_name: { $ref: '#/components/schemas/ActorName' }
+    ActorName:
+      description: >-
+        The actor's display name as their access token gave it when they did the step (name,
+        else preferred_username, else email), recorded with the step and never looked up again.
+        Absent when the token had none and on steps recorded before 4.4.0.
+      type: string
+      minLength: 1
+      maxLength: 120
+    DirectoryUuid:
+      type: string
+      format: uuid
+      not: { const: '00000000-0000-0000-0000-000000000000' }
+    OrderNumber:
+      description: Sales-only number allocated at confirmation within one tenant and organization.
+      type: string
+      pattern: '^SO-(?!00000000(?![\s\S]))(?:[0-9]{8}|[1-9][0-9]{8,18})(?![\s\S])'
+    DirectoryEntry:
+      type: object
+      additionalProperties: false
+      required: [order_number, order]
+      properties:
+        order_number:
+          description: Null for drafts and orders confirmed before numbering was introduced.
+          oneOf:
+            - $ref: '#/components/schemas/OrderNumber'
+            - type: 'null'
+        order: { $ref: '#/components/schemas/Order' }
+    CombinedDirectoryCursor:
+      type: string
+      description: Opaque; `late:<delivery date>:<order ID>` while late orders are listed, else `<order ID>:<kind>`.
+      pattern: '^((?!00000000-0000-0000-0000-000000000000:)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:(legacy|partial-delivery)|late:[0-9]{4}-[0-9]{2}-[0-9]{2}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?![\s\S])'
+    CombinedDirectoryEntry:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind, order_number, order, late]
+          properties:
+            kind: { const: legacy }
+            order_number: { $ref: '#/components/schemas/DirectoryEntry/properties/order_number' }
+            order: { $ref: '#/components/schemas/Order' }
+            late: { type: boolean, description: 'Confirmed, past its delivery date (UTC) and goods still to ship.' }
+        - type: object
+          additionalProperties: false
+          required: [kind, order_number, order, late]
+          properties:
+            kind: { const: partial-delivery }
+            late: { const: false, description: Partial-delivery orders have no delivery date. }
+            order_number:
+              description: The saved order number, or null for a draft.
+              oneOf:
+                - $ref: '#/components/schemas/OrderNumber'
+                - type: 'null'
+            order: { $ref: '#/components/schemas/PartialOrder' }
+    CreateDraft:
+      type: object
+      additionalProperties: false
+      required: [id, customer_id, sku, product_revision, quantity]
+      properties:
+        id: { type: string, format: uuid }
+        customer_id: { type: string, format: uuid }
+        sku: { type: string, pattern: '^[A-Z0-9-]{1,32}$' }
+        product_revision: { type: string, pattern: '^[A-Za-z0-9._-]{1,32}$' }
+        quantity: { $ref: '#/components/schemas/LineQuantity' }
+    LineQuantity:
+      description: >-
+        Sales rule for one line: whole EA from 1 through 1000 for goods, or hours (H) above 0
+        through 1000 with at most two decimals for a Master Data service, e.g. 2.5 H. The unit
+        follows the price basis of the article.
+      $ref: '../schemas/business-values-v1.json#/$defs/Quantity'
+      oneOf:
+        - properties:
+            value: { pattern: '^(?:[1-9][0-9]{0,2}|1000)(?![\s\S])' }
+            unit: { const: EA }
+        - properties:
+            value: { pattern: '^(?:1000|[1-9][0-9]{0,2}(?:\.[0-9]{1,2})?|0\.(?:[1-9][0-9]?|0[1-9]))(?![\s\S])' }
+            unit: { const: H }
+    UnitPrice:
+      description: Catalog price in EUR per `per`, frozen when the line is priced. `per` is the price basis, a whole number of EA (e.g. EUR 23.78 per 100 EA) or hours for a service (e.g. EUR 95 per 1 H); prices stored before price bases have `per` 1 EA.
+      $ref: '../schemas/business-values-v1.json#/$defs/UnitPrice'
+      properties:
+        currency: { const: EUR }
+        per:
+          properties:
+            value: { pattern: '^[1-9][0-9]{0,17}(?![\s\S])' }
+            unit: { enum: [EA, H] }
+    Money:
+      description: EUR amount with exactly two fractional digits.
+      $ref: '../schemas/business-values-v1.json#/$defs/Money'
+      properties:
+        amount: { pattern: '^(?:0|[1-9][0-9]{0,17})\.[0-9]{2}(?![\s\S])' }
+        currency: { const: EUR }
+    WholePieces:
+      description: Exact whole EA in canonical decimal notation, from 1 through 1000.
+      type: string
+      pattern: '^(?:[1-9][0-9]{0,2}|1000)(?![\s\S])'
+    Draft:
+      allOf:
+        - $ref: '#/components/schemas/Snapshot'
+        - properties:
+            status: { const: draft }
+            revision: { const: 1 }
+    Order:
+      allOf:
+        - $ref: '#/components/schemas/Snapshot'
+        - oneOf:
+            - properties:
+                status: { const: draft }
+              not:
+                anyOf:
+                  - required: [confirmed_at]
+                  - required: [confirmation_event_id]
+                  - required: [cancellation]
+            - required: [confirmed_at, confirmation_event_id]
+              properties:
+                status: { const: confirmed }
+                revision: { minimum: 2 }
+                confirmed_at: { type: string, format: date-time }
+                confirmation_event_id: { type: string, format: uuid }
+              not: { required: [cancellation] }
+            - required: [cancellation]
+              properties:
+                status: { const: cancelled }
+                revision: { minimum: 2 }
+    Snapshot:
+      type: object
+      allOf:
+        - $ref: '#/components/schemas/CommercialSnapshot'
+      required: [id, status, revision, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        order_number:
+          $ref: '#/components/schemas/OrderNumber'
+          description: The business number, from the confirmation on. Absent for drafts and for orders confirmed before numbering was introduced.
+        status: { enum: [draft, confirmed, cancelled] }
+        revision:
+          description: 1 for a new draft; every change, confirmation and cancellation adds one.
+          type: integer
+          minimum: 1
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time, description: Time of the last change }
+        delivery_date: { $ref: '#/components/schemas/DeliveryDate' }
+        source_quotation: { $ref: '#/components/schemas/QuotationSource' }
+        fulfillment: { $ref: '#/components/schemas/Fulfillment' }
+        billed_shipment_ids:
+          description: Delivery notes already billed on an invoice, on the order read and the directories; absent when none.
+          type: array
+          items: { type: string, format: uuid }
+        invoices:
+          description: The order's invoices, oldest first. Only on the order read, and only for callers who also hold sales.invoice.read.
+          type: array
+          items: { $ref: '#/components/schemas/InvoiceItem' }
+        cancellation:
+          type: object
+          required: [reason, cancelled_at, cancelled_by]
+          properties:
+            reason: { type: string, minLength: 1, maxLength: 500 }
+            cancelled_at: { type: string, format: date-time }
+            cancelled_by: { type: string, format: uuid }
+            cancelled_by_name: { $ref: '#/components/schemas/ActorName' }
+        reductions:
+          description: Open rests the customer no longer wanted, cancelled after shipping started, in order.
+          type: array
+          items:
+            type: object
+            required: [reason, reduced_at, reduced_by, revision, lines]
+            properties:
+              reason: { type: string, minLength: 1, maxLength: 500 }
+              reduced_at: { type: string, format: date-time }
+              reduced_by: { type: string, format: uuid }
+              reduced_by_name: { $ref: '#/components/schemas/ActorName' }
+              revision: { type: integer, minimum: 2 }
+              lines:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  required: [line_id, from, to]
+                  properties:
+                    line_id: { $ref: '#/components/schemas/DirectoryUuid' }
+                    sku: { type: string, description: "The line's SKU at the reduction; absent on reductions recorded before 4.3.0." }
+                    name: { type: string, description: "The line's name at the reduction; absent on reductions recorded before 4.3.0." }
+                    from: { $ref: '#/components/schemas/LineQuantity' }
+                    to: { $ref: '#/components/schemas/ShippedQuantity' }
+    ShippedQuantity:
+      description: Whole EA, from 0 through 1000.
+      $ref: '../schemas/business-values-v1.json#/$defs/Quantity'
+      properties:
+        value: { pattern: '^(?:0|[1-9][0-9]{0,2}|1000)(?![\s\S])' }
+        unit: { const: EA }
+    Fulfillment:
+      description: >-
+        Shipped and open quantities of a confirmed or cancelled order, from the shipments
+        Inventory reported; drafts have none. not_shipped until something ships, shipped once
+        nothing is open on any line, partly_shipped in between. An order with a shipment takes
+        no further change or cancellation. `lines` are the goods lines; service lines are listed
+        in `services` as open until someone marks them done, and do not count for the status.
+      type: object
+      additionalProperties: false
+      required: [status, lines, shipments]
+      properties:
+        status: { enum: [not_shipped, partly_shipped, shipped] }
+        services:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [line_id, ordered, status]
+            properties:
+              line_id: { $ref: '#/components/schemas/DirectoryUuid' }
+              ordered: { $ref: '#/components/schemas/LineQuantity' }
+              status: { enum: [open, done] }
+              done_at: { type: string, format: date-time }
+              done_by: { type: string, format: uuid }
+              done_by_name: { $ref: '#/components/schemas/ActorName' }
+        lines:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [line_id, ordered, shipped, open]
+            properties:
+              line_id: { $ref: '#/components/schemas/DirectoryUuid' }
+              ordered: { $ref: '#/components/schemas/LineQuantity' }
+              shipped: { $ref: '#/components/schemas/ShippedQuantity' }
+              open: { $ref: '#/components/schemas/ShippedQuantity' }
+        shipments:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [shipment_id, delivery_note_number, shipped_at, lines]
+            properties:
+              shipment_id: { $ref: '#/components/schemas/DirectoryUuid' }
+              delivery_note_number: { type: string, pattern: '^DN-[0-9]{8}(?![\s\S])' }
+              shipped_at: { type: string, format: date-time }
+              lines:
+                type: array
+                minItems: 1
+                maxItems: 50
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [line_id, sku, product_revision, quantity, shipped_total]
+                  properties:
+                    line_id: { $ref: '#/components/schemas/DirectoryUuid' }
+                    sku: { type: string }
+                    product_revision: { oneOf: [{ type: string }, { type: 'null' }] }
+                    quantity: { $ref: '#/components/schemas/LineQuantity', description: Delivered with this shipment. }
+                    shipped_total: { $ref: '#/components/schemas/LineQuantity', description: Delivered for the line so far. }
+                    serials:
+                      type: array
+                      maxItems: 200
+                      description: One per unit of a serial-numbered article, printed on the delivery note.
+                      items:
+                        type: object
+                        required: [serial_number]
+                        properties:
+                          serial_number: { type: string, minLength: 1, maxLength: 64 }
+    DeliveryDate:
+      description: Requested delivery date for the whole order (ISO calendar date); set at conversion or by a change, never in the past when set.
+      type: string
+      format: date
+      pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])'
+    OrderLine:
+      type: object
+      required: [id, sku, name, quantity, unit_price, net]
+      properties:
+        id: { type: string, format: uuid }
+        sku: { type: string }
+        product_revision: { type: string, description: Absent for a Master Data article sold without a Manufacturing product revision. }
+        article_version: { $ref: '#/components/schemas/OfferedArticleVersion' }
+        name: { type: string }
+        quantity: { $ref: '#/components/schemas/LineQuantity' }
+        unit_price: { $ref: '#/components/schemas/QuotationUnitPrice' }
+        discount_percent: { $ref: '#/components/schemas/DiscountPercent' }
+        net:
+          description: 'quantity × unit_price / per × (1 − discount_percent / 100), rounded once (half-up, ties away from zero) to the currency''s minor digits.'
+          $ref: '#/components/schemas/Money'
+        price_break_from:
+          description: The catalog price came from the article's quantity break starting at this quantity. Absent for the single price, a manual price and older lines.
+          $ref: '#/components/schemas/LineQuantity'
+        manual_price:
+          description: The price was entered for this line instead of taken from the catalog. Absent means false.
+          type: boolean
+    CommercialSnapshot:
+      description: 'One customer, one currency and 1 to 50 priced lines, computed like a quotation offer. Orders stored with one line read in this shape with subtotal = total.'
+      type: object
+      required: [customer, lines, currency, subtotal, total]
+      properties:
+        customer:
+          type: object
+          required: [id, revision, code, name, profile]
+          properties:
+            id: { type: string, format: uuid }
+            revision: { type: integer, minimum: 1 }
+            code: { type: string }
+            name: { type: string }
+            profile: { $ref: '../schemas/partner-profile-v1.json' }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/OrderLine' }
+        line:
+          deprecated: true
+          description: The only line of a single-line order, for readers of the earlier one-line shape. Omitted when the order has several lines; read `lines`.
+          $ref: '#/components/schemas/OrderLine'
+        currency:
+          description: The one currency of this document; every amount uses it.
+          const: EUR
+        subtotal: { $ref: '#/components/schemas/Money' }
+        discount: { $ref: '#/components/schemas/QuotationOffer/properties/discount' }
+        total:
+          description: Net total after the document discount.
+          $ref: '#/components/schemas/Money'
+    ChangeOrder:
+      type: object
+      additionalProperties: false
+      required: [command_id, expected_revision]
+      minProperties: 3
+      properties:
+        command_id: { $ref: '#/components/schemas/DirectoryUuid' }
+        expected_revision: { type: integer, minimum: 1, maximum: 4294967295 }
+        delivery_date: { $ref: '#/components/schemas/DeliveryDate' }
+        lines:
+          description: The complete new line set. Lines of the order not named here are removed.
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            oneOf:
+              - description: Keep a line with a new quantity.
+                type: object
+                additionalProperties: false
+                required: [id, quantity]
+                properties:
+                  id: { $ref: '#/components/schemas/DirectoryUuid' }
+                  quantity: { $ref: '#/components/schemas/LineQuantity' }
+              - description: Add a line, priced like a quotation line.
+                $ref: '#/components/schemas/QuotationLineInput'
+    ReduceOrder:
+      type: object
+      additionalProperties: false
+      required: [command_id, expected_revision, reason]
+      properties:
+        command_id: { $ref: '#/components/schemas/DirectoryUuid' }
+        expected_revision: { type: integer, minimum: 1, maximum: 4294967295 }
+        reason: { $ref: '#/components/schemas/CancelOrder/properties/reason' }
+        lines:
+          description: The lines to shrink, each to its new ordered quantity (at least what shipped, less than before). Omitted, every line shrinks to what shipped.
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, quantity]
+            properties:
+              id: { $ref: '#/components/schemas/DirectoryUuid' }
+              quantity: { $ref: '#/components/schemas/ShippedQuantity' }
+    CancelOrder:
+      type: object
+      additionalProperties: false
+      required: [command_id, expected_revision, reason]
+      properties:
+        command_id: { $ref: '#/components/schemas/DirectoryUuid' }
+        expected_revision: { type: integer, minimum: 1, maximum: 4294967295 }
+        reason:
+          description: 1 to 500 characters without leading or trailing white space or control characters.
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: '^[^\s\x00-\x1f\x7f](?:[^\x00-\x1f\x7f]*[^\s\x00-\x1f\x7f])?(?![\s\S])'

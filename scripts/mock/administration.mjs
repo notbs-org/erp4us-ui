@@ -677,7 +677,7 @@ export async function simulateAdministration(
         article_relay_heartbeat: {
           state: 'fresh',
           interval_seconds: 15,
-          instance_id: 'relay-1',
+          instance_id: '00000000-0000-4000-8000-000000067701',
           age_seconds: 4,
         },
       }),
@@ -717,7 +717,22 @@ export async function simulateAdministration(
                 storage_bytes: bytes,
                 index_bytes: Math.round(bytes / 4),
               },
-              indexes: [{}, {}],
+              indexes: [
+                {
+                  name: '_id_',
+                  key_count: 1,
+                  unique: true,
+                  sparse: false,
+                  hidden: false,
+                },
+                {
+                  name: null,
+                  key_count: 2,
+                  unique: false,
+                  sparse: false,
+                  hidden: false,
+                },
+              ],
             })),
           },
         ],
@@ -727,24 +742,45 @@ export async function simulateAdministration(
     return respond(
       200,
       observed({
-        server: { state: 'reachable', observer_connection: 'connected' },
+        server: {
+          state: 'reachable',
+          observer_connection: 'connected',
+          observer_successful_connections: 1,
+        },
         jetstream: {
           readiness: 'ready',
           account_storage: { memory_bytes: 0, file_bytes: 24_117_760 },
           stream: {
-            name: 'NABS_EVENTS',
+            name: 'NABS_BUSINESS_EVENTS_V1',
             metrics: {
               messages: 18342,
               bytes: 24_117_760,
+              storage: 'file',
               max_bytes: 1_073_741_824,
+              subject_filter: 'v1.business.*.*.event.*.*.*',
+              other_subject_filters: false,
             },
           },
-          consumers: ['inventory-sales', 'procurement-material-plans'].map(
-            (name) => ({
-              name,
-              metrics: { pending: 0, ack_pending: 0, redelivered: 0 },
-            }),
-          ),
+          consumers: [
+            'article-receipts',
+            'inventory-sales-v1',
+            'procurement-material-plans-v1',
+          ].map((name, index) => ({
+            name,
+            metrics: {
+              pending: 0,
+              ack_pending: 0,
+              redelivered: 0,
+              delivered_consumer_sequence: 120 + index,
+              ack_floor_consumer_sequence: 120 + index,
+            },
+          })),
+        },
+        unobserved: {
+          connections: 'unavailable',
+          traffic_rates: 'unavailable',
+          quarantine: 'unavailable',
+          correlation_history: 'unavailable',
         },
       }),
     );

@@ -1,6 +1,14 @@
 import { isDeepStrictEqual } from 'node:util';
 import { articles } from './novamotion.mjs';
 
+// A synthetic customer address, as the Master Data partner profile has one.
+const site = {
+  street: 'Werkstrasse 4',
+  postal_code: '70173',
+  city: 'Stuttgart',
+  country: 'DE',
+};
+
 // Synthetic Sales quotations (sales-v1.yaml, core#541). Sales owns
 // numbering, prices, validity and expiry; this scenario mirrors those rules.
 const root = '/v1/sales/quotations';
@@ -125,7 +133,11 @@ export function priceOffer(customer, lines, documentDiscount) {
     ? halfEven(subtotal * scaled(documentDiscount, 2), 10000n)
     : 0n;
   return {
-    customer: { ...customer, revision: 1, profile: { currency: 'EUR' } },
+    customer: {
+      ...customer,
+      revision: 1,
+      profile: { address: site, delivery_address: site, currency: 'EUR' },
+    },
     lines: priced.map((line) => ({ ...line, net: money(line.net) })),
     currency: 'EUR',
     subtotal: money(subtotal),

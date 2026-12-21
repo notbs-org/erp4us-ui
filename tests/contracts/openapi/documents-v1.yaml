@@ -1,0 +1,1602 @@
+openapi: 3.1.0
+info:
+  title: Not Another Business System — Documents
+  version: 1.16.0
+  description: Immutable, checksum-verified business documents with owner-authorized references. Bytes live in private object storage and are only reachable through a short-lived, actor-bound URL and grant redeemed at this service. All current references must be readable to return a document or its versions. Upload and link changes additionally require separate attach authorization for the affected references. If an owner cannot answer, the request fails closed.
+security:
+  - AccessToken: []
+paths:
+  /v1/documents/uploads:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    post:
+      operationId: stageDocumentUpload
+      description: Requires documents.upload and owner read and attach authorization for every proposed or current reference. Declares a new document or a new version and its expected checksum, size and media type. A repeated command_id with the identical declaration returns the original upload with 200 after authorization; a different declaration returns 409. A new version needs an unchanged current version. Replaying a released upload requires current owner read authorization.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StageUpload' }
+      responses:
+        '201': { $ref: '#/components/responses/Upload' }
+        '200': { $ref: '#/components/responses/Upload' }
+        '409': { description: 'Command replayed with a different declaration, or the document has a newer version' }
+        '413': { description: The declared size exceeds the configured maximum }
+        '422': { description: 'Invalid declaration, unsupported media type or an unconfigured reference kind' }
+        '429': { description: Too many uploads are in progress }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/uploads/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getDocumentUpload
+      description: Requires documents.upload. Only the staging actor can read an upload, to recover after an interruption. Active or expired attempts require current read and attach authorization; released attempts require current read authorization.
+      responses:
+        '200': { $ref: '#/components/responses/Upload' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/uploads/{id}/content:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    put:
+      operationId: putDocumentUploadContent
+      description: Requires documents.upload and current owner read and attach authorization. The Content-Type must equal the declared media type. Size, SHA-256 and the file structure are verified before anything is stored; a rejected body leaves the upload staged for another attempt. Repeating a successful write returns 200, subject to current read authorization if already released.
+      requestBody:
+        required: true
+        content:
+          application/pdf: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/jpeg: { schema: { type: string, format: binary } }
+          text/plain: { schema: { type: string, format: binary } }
+          text/csv: { schema: { type: string, format: binary } }
+          application/json: { schema: { type: string, format: binary } }
+          message/rfc822: { schema: { type: string, format: binary } }
+          application/vnd.ms-outlook: { schema: { type: string, format: binary } }
+      responses:
+        '200': { $ref: '#/components/responses/Upload' }
+        '409': { description: A write is in flight or the upload reached its retry limit }
+        '410': { description: The upload expired }
+        '413': { description: The content exceeds the configured maximum }
+        '422': { description: 'Content type, size, checksum or structure differs from the declaration' }
+        '503': { description: Object storage or mail validation is unavailable; retry the same request }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/uploads/{id}/finalize:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: finalizeDocumentUpload
+      description: Requires documents.upload and current owner read and attach authorization. Re-verifies the stored bytes, then atomically publishes the immutable version, the document record and an audit entry. A repeated finalize by the same actor returns the released version and current readable document with 200. Exactly one concurrent finalize wins a given expected version; other uploads for that version are rejected with 409.
+      responses:
+        '201': { $ref: '#/components/responses/Released' }
+        '200': { $ref: '#/components/responses/Released' }
+        '409': { description: 'No content has been stored yet, or the document changed concurrently' }
+        '410': { description: The upload expired or was cleaned up }
+        '422': { description: The stored bytes or the upload no longer verify }
+        '503': { description: 'Object storage, an owner or mail validation is unavailable; retry the same request' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: listDocuments
+      description: Requires documents.document.read. Listing the whole scope also requires documents.directory.read; filtering by an entity requires owner read authorization for that entity. In either mode, rows require current owner read authorization for all of their references. Text search matches word prefixes of the title and current file name. Follow next_cursor even after a short or empty page; each page scans a bounded number of candidates. The opaque cursor is bound to the actor, scope and filters and expires after 15 minutes.
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 200 }
+        - in: query
+          name: category
+          schema: { $ref: '#/components/schemas/CategoryCode' }
+        - in: query
+          name: entity_kind
+          schema: { $ref: '#/components/schemas/EntityKind' }
+        - in: query
+          name: entity_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: media_type
+          schema: { type: string }
+        - in: query
+          name: sort
+          schema: { type: string, enum: [updated_desc, created_desc, title_asc, title_desc], default: updated_desc }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - in: query
+          name: cursor
+          schema: { type: string }
+      responses:
+        '200':
+          description: A scoped page of documents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Document' } }
+                  next_cursor:
+                    oneOf:
+                      - { type: string }
+                      - { type: 'null' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/search:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    post:
+      operationId: searchDocuments
+      description: >
+        Requires documents.document.read and documents.version.read. Returns the best passages of
+        the current versions of documents in the scope, each from a document whose current
+        references are all readable to the caller, exactly as for GET /v1/documents/{id}; other
+        documents are left out silently. With documents.mail.read, received mail that names every
+        word of the query exactly is listed in mails, and so is mail tied to the quotation, order
+        or other record whose number is asked, or whose analysis found the customer's order
+        reference that is asked; mail received before its text was kept is
+        indexed once in the background after start. A passage naming a business reference of the
+        query exactly ranks above all others. Text is extracted in the background after a version is
+        released (PDF text, text/plain, text/csv, mail subject and body), so a new version becomes
+        searchable shortly after finalize. Without an embedding model passages are ranked by
+        keywords (ranking keyword); with one, keyword matches and recently indexed passages are
+        ranked together by meaning (ranking hybrid). The candidate set is bounded. incomplete is
+        true when an owner could not answer and matching documents were left out.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentSearch' }
+      responses:
+        '200':
+          description: Matching passages, best first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentSearchResult' }
+        '422': { description: 'The query is empty, too long or has control characters, or limit is out of range' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/admin/search-status:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: getDocumentSearchStatus
+      description: >
+        Requires documents.search.admin. Whether search ranks by meaning (embedding on) or by
+        keywords only, and why, for the administration. Call times and errors are kept in memory
+        since Documents started; no document text, model names or provider messages are returned.
+      responses:
+        '200':
+          description: Search status of the scope
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentSearchStatus' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getDocument
+      description: Requires documents.document.read and current owner read authorization for every reference. Otherwise the document is reported as not found or the owner is reported as unavailable.
+      responses:
+        '200': { $ref: '#/components/responses/Document' }
+        default: { $ref: '#/components/responses/Failure' }
+    patch:
+      operationId: updateDocumentMetadata
+      description: Requires documents.metadata.write and current owner read authorization. Changes only metadata, never stored bytes or versions. An empty description or category clears it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatchDocument' }
+      responses:
+        '200': { $ref: '#/components/responses/Document' }
+        '409': { description: The expected revision is stale }
+        '422': { description: Invalid metadata or unknown category }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: listDocumentVersions
+      description: Requires documents.document.read and current owner read authorization. Returns the first 1000 immutable versions in ascending order; an individual version remains addressable by number.
+      responses:
+        '200':
+          description: The version history
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Version' } }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/{id}/versions/{version}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/VersionNumber'
+    get:
+      operationId: getDocumentVersion
+      description: Requires documents.document.read.
+      responses:
+        '200':
+          description: One immutable version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Version' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/{id}/versions/{version}/download-grants:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/VersionNumber'
+    post:
+      operationId: createDocumentDownloadGrant
+      description: Requires documents.version.read and owner read authorization. The short-lived Documents URL and grant are bound to the requesting actor, tenant and organization. The service stores only a hash of the grant secret.
+      responses:
+        '201':
+          description: A short-lived grant
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DownloadGrant' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/downloads/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: redeemDocumentDownloadGrant
+      description: Requires documents.version.read and the grant secret in the POST body. An unmatched URL or grant, or one used by another actor, tenant or organization, returns 404. Copy attempts within the same tenant and organization leave a denial audit entry. Owner authorization and the stored SHA-256 are verified again before bytes are returned; the URL must still be unexpired.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RedeemGrant' }
+      responses:
+        '200':
+          description: The original verified bytes as an attachment. Native mail content remains untrusted and must not be rendered inline; this endpoint does not parse or extract MIME parts.
+          headers:
+            X-Document-Sha256: { schema: { $ref: '#/components/schemas/Sha256' } }
+            Content-Disposition: { schema: { type: string } }
+            X-Content-Type-Options: { schema: { type: string, enum: [nosniff] } }
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            '*/*': { schema: { type: string, format: binary } }
+        '410': { description: The grant expired }
+        '503': { description: 'Object storage or an owner is unavailable, or the stored bytes failed verification' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/{id}/links:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: addDocumentLink
+      description: Requires documents.link.write and owner read and attach authorization for all current references and the new reference. Adding an existing reference with the current revision is idempotent. A document has at most 10 references.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddLink' }
+      responses:
+        '200': { $ref: '#/components/responses/Document' }
+        '409': { description: The expected revision is stale or the reference limit is reached }
+        '422': { description: The reference kind has no configured owner }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/{id}/versions/{version}/purchase-orders/{purchase_order_id}/mail-evidence:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/VersionNumber'
+      - in: path
+        name: purchase_order_id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: readPurchaseOrderMailEvidence
+      description: >
+        Requires documents.version.read and current owner read authorization for all
+        document references, including the specified linked v1 issued purchase order.
+        For a released EML within the 256 KiB raw limit, verifies the original bytes
+        before parsing and returns only untrusted plain-text evidence. Unsupported
+        media and oversized versions can be identified from metadata. No Procurement
+        preview or write is called. Unusable mail returns an explicit outcome for
+        manual review.
+      responses:
+        '200':
+          description: Read-only extraction outcome with immutable version provenance
+          headers:
+            Cache-Control: { schema: { const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PurchaseOrderMailEvidence' }
+        '404': { description: The version or required readable purchase-order link is unavailable to the caller }
+        '503': { description: An owner or the store is unavailable or extraction is busy }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/{id}/versions/{version}/purchase-orders/{purchase_order_id}/pdf-evidence:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/VersionNumber'
+      - in: path
+        name: purchase_order_id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: readPurchaseOrderPdfEvidence
+      description: >
+        Requires documents.version.read and current owner read authorization for every
+        reference, including the specified linked v1 issued purchase order. Reads one
+        immutable version and verifies the original bytes before PDF parsing. Returns
+        one bounded, untrusted excerpt from a single unambiguous text page. Does not
+        render, follow external references, interpret actions, run OCR, or change an order.
+      responses:
+        '200':
+          description: Read-only extraction outcome with immutable version provenance
+          headers:
+            Cache-Control: { schema: { const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PurchaseOrderPdfEvidence' }
+        '404': { description: The version or required readable purchase-order link is unavailable to the caller }
+        '503': { description: 'Owner, storage or extraction capacity is unavailable' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/{id}/links/{kind}/{entity}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+      - in: path
+        name: kind
+        required: true
+        schema: { $ref: '#/components/schemas/EntityKind' }
+      - in: path
+        name: entity
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      operationId: removeDocumentLink
+      description: Requires documents.link.write and owner read and attach authorization for all current references, including the one being removed. At least one reference must remain.
+      parameters:
+        - in: query
+          name: expected_revision
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/Document' }
+        '409': { description: The expected revision is stale or this is the last reference }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/{id}/audit:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: listDocumentAudit
+      description: Requires documents.audit.read and read access to the document. Newest first.
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - in: query
+          name: cursor
+          schema: { type: string }
+      responses:
+        '200':
+          description: A page of audit entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
+                  next_cursor:
+                    oneOf:
+                      - { type: string }
+                      - { type: 'null' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/categories:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: listDocumentCategories
+      parameters:
+        - { name: Accept-Language, in: header, required: false, schema: { type: string, example: 'de-DE,de;q=0.9' } }
+      description: Requires documents.document.read. Every organization has the built-in categories drawing, supplier-quote and data-sheet; further categories are configured per organization. A configured category with a built-in code replaces it. A built-in category's name follows Accept-Language (de or en, the first of the two; English otherwise), e.g. Zeichnung for de; a configured category keeps the name it was given.
+      responses:
+        '200':
+          description: The built-in and configured categories, sorted by code
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Category' } }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      operationId: createDocumentCategory
+      description: Requires documents.category.manage.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCategory' }
+      responses:
+        '201':
+          description: The created category
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '409': { description: The category code exists }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mailbox:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: getMailbox
+      description: Requires documents.mail.read. The company's IMAP inbox and SMTP account as configured by the operator, without passwords, and the outcome of the last inbox poll. Without a configured mailbox `configured` is false.
+      responses:
+        '200':
+          description: The mailbox status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mailbox' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mailbox/settings:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: getMailboxSettings
+      description: Requires documents.mail.configure. The company's mailbox settings and where they come from. `file` is the operator's mail file on the server, which wins and cannot be changed here; `panel` was saved through this API. `editable` is false for the file and when this installation has no key for stored passwords. Passwords are never returned, only whether one is set.
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailboxSettings' }
+        default: { $ref: '#/components/responses/Failure' }
+    put:
+      operationId: saveMailboxSettings
+      description: Requires documents.mail.configure. Logs in to the IMAP folder and authenticates at the SMTP server with the new settings, and saves them only if both work; the poller and sender use them from then on without a restart. A password is write-only; leave it out to keep the stored one. Passwords are stored encrypted with a key that is not in the database.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MailboxSettingsInput' }
+      responses:
+        '200':
+          description: The saved settings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailboxSettings' }
+        '409': { description: 'The mailbox is set in the mail file, or this installation has no key for stored passwords' }
+        '422':
+          description: 'A field is invalid or a password is missing; or a login failed, then the problem names the result of each side in `imap` and `smtp` and nothing was saved'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/MailboxSettingsRefused' }
+        default: { $ref: '#/components/responses/Failure' }
+    delete:
+      operationId: removeMailboxSettings
+      description: Requires documents.mail.configure. Switches off the mailbox saved through this API; stored mail stays.
+      responses:
+        '204': { description: The mailbox is switched off }
+        '409': { description: 'The mailbox is set in the mail file, or this installation has no key for stored passwords' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mailboxes:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: listMailboxes
+      description: 'Requires documents.mail.configure. Every mailbox of the company with its purposes, where they come from, and the purposes that no enabled mailbox carries and fall back to general. A company with one mailbox for everything has one entry with all purposes.'
+      responses:
+        '200': { description: The mailboxes, content: { application/json: { schema: { $ref: '#/components/schemas/MailboxList' } } } }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      operationId: addMailbox
+      description: 'Requires documents.mail.configure. Logs in to both servers first and adds the mailbox only if both work. At most 20 per company.'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MailboxInput' } } } }
+      responses:
+        '201': { description: The added mailbox, content: { application/json: { schema: { $ref: '#/components/schemas/MailboxEntry' } } } }
+        '409': { description: 'The company''s mailboxes are set in the mail file, this installation has no key for stored passwords, or the company has 20 mailboxes' }
+        '422': { description: 'A field is invalid or a login failed (see MailboxSettingsRefused)', content: { application/problem+json: { schema: { $ref: '#/components/schemas/MailboxSettingsRefused' } } } }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mailboxes/{mailbox}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { name: mailbox, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: updateMailbox
+      description: 'Requires documents.mail.configure. Replaces the mailbox''s settings and purposes after logging in to both servers; a left-out password keeps the stored one.'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MailboxInput' } } } }
+      responses:
+        '200': { description: The saved mailbox, content: { application/json: { schema: { $ref: '#/components/schemas/MailboxEntry' } } } }
+        '409': { description: 'The mailboxes are set in the mail file, or this installation has no key for stored passwords' }
+        '422': { description: 'A field is invalid or a login failed', content: { application/problem+json: { schema: { $ref: '#/components/schemas/MailboxSettingsRefused' } } } }
+        default: { $ref: '#/components/responses/Failure' }
+    delete:
+      operationId: removeMailbox
+      description: Requires documents.mail.configure. Removes the mailbox; mail received through it stays.
+      responses:
+        '204': { description: Removed }
+        '409': { description: 'The mailboxes are set in the mail file, or this installation has no key for stored passwords' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mailboxes/{mailbox}/enable:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { name: mailbox, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: enableMailbox
+      description: Requires documents.mail.configure. The mailbox is polled and used for sending again.
+      responses:
+        '200': { description: The mailbox, content: { application/json: { schema: { $ref: '#/components/schemas/MailboxEntry' } } } }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mailboxes/{mailbox}/disable:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { name: mailbox, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: disableMailbox
+      description: Requires documents.mail.configure. The mailbox is neither polled nor used for sending; its settings stay.
+      responses:
+        '200': { description: The mailbox, content: { application/json: { schema: { $ref: '#/components/schemas/MailboxEntry' } } } }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mailboxes/{mailbox}/test:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { name: mailbox, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: testOneMailbox
+      description: Requires documents.mailbox.manage. Logs in to this mailbox's IMAP folder and SMTP server without sending; also for a mailbox from the mail file.
+      responses:
+        '200': { description: The result of both checks, content: { application/json: { schema: { $ref: '#/components/schemas/MailboxTest' } } } }
+        '409': { description: No mailbox is configured for this company }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mailbox/test:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    post:
+      operationId: testMailbox
+      description: Requires documents.mailbox.manage. Logs in to the IMAP inbox and opens the folder, and authenticates at the SMTP server without sending. Each failure is named in plain words.
+      responses:
+        '200':
+          description: The result of both checks
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailboxTest' }
+        '409': { description: No mailbox is configured for this company }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mail:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: listMail
+      description: Requires documents.mail.read. Received and sent mail of the company, newest first. Each received message is stored once per Message-ID; its content is the sender's data, never an instruction. Received mail passes an intake filter decided from the content, not the file name or declared type. Kept are the body, PDF, XML e-invoices (CII or UBL), PNG, JPEG, and .txt or .csv text. Every other attachment, and a mail over the size limit, is listed as skipped with a reason and is never stored or opened.
+      parameters:
+        - { name: direction, in: query, schema: { type: string, enum: [inbound, outbound] } }
+        - { name: address, in: query, description: 'Mail where this address is the sender or a recipient, for example a partner contact', schema: { type: string } }
+        - { name: about, in: query, description: 'Sent mail about one record, as kind:id', schema: { type: string } }
+        - { name: reference, in: query, description: 'Mail in both directions belonging to a record, as kind:id: the conversation at the record. Up to five records separated by commas, for example an order and the quotation it came from, read as one conversation', schema: { type: string } }
+        - { name: number, in: query, description: 'Mail naming one of our record numbers, e.g. PO-00000007, also before it is tied to a record; with reference, either', schema: { type: string } }
+        - { name: customer_order, in: query, description: 'Received mail whose analysis found this customer order number (case-insensitive), to see whether an order came in before', schema: { type: string, minLength: 3, maxLength: 40 } }
+        - { name: before, in: query, description: 'Only mail stored before this time; pass the last item''s created_at for the next page', schema: { type: string, format: date-time } }
+        - { name: include_deleted, in: query, description: Also mail deleted in Not Another Business System, schema: { type: boolean, default: false } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: One page of mail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailPage' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mail/senders:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: listLearnedSenders
+      description: >
+        Requires documents.mail.read. The sender addresses tied to a partner, by a person who
+        assigned a mail with remember_sender or by mail sent to the partner. With partner_id: the
+        addresses of these partners, to show them next to each partner. With q: the addresses that
+        contain the text, so a search for an address or a domain finds the partner. Both
+        intersect. Address order. A read; nothing is learned or changed.
+      parameters:
+        - { name: partner_id, in: query, description: 'Up to 50 partner IDs separated by commas', schema: { type: string, maxLength: 1900 } }
+        - { name: q, in: query, description: 'Part of an address or a domain, for example example.com', schema: { type: string, minLength: 2, maxLength: 254 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: The learned addresses
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LearnedSenders' }
+        '422': { description: 'Neither partner_id nor q, or an invalid value' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mail/outbound:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    post:
+      operationId: sendMail
+      description: Requires documents.mail.send and read authorization for every attached document; a printable record is read from its owner with the caller's credentials. Sends a plain-text mail and stores the sent `.eml` with its Message-ID and the records it is about (`references`). The from-mailbox is the one the answered mail came in on for a reply, else the first enabled mailbox with the purpose (given, or from the kind of `about`; quotation and order to sales, purchase order to purchasing, invoice and reminder to invoices_out), else general. Idempotent per command_id; a repeated command returns the stored mail with 200 and sends again only after a failed attempt. A different mail under the same command_id returns 409. A send interrupted for more than five minutes is shown as failed, because it may have been delivered; a person decides about the retry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendMail' }
+      responses:
+        '201': { description: 'The mail was accepted and attempted; state says sent or failed', content: { application/json: { schema: { $ref: '#/components/schemas/Mail' } } } }
+        '200': { description: The stored mail of a repeated command, content: { application/json: { schema: { $ref: '#/components/schemas/Mail' } } } }
+        '409': { description: 'No mailbox is configured, the mail is being sent, or the command_id was used with a different mail' }
+        '413': { description: The attachments exceed the configured size limit }
+        '422': { description: 'Invalid recipients, subject, text or attachments' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mail/work:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+    get:
+      operationId: listMailWork
+      description: Requires documents.mail.process. Received mail to work on in a process step, highest priority first, then oldest first. A purpose belongs to one predefined role (sales and invoices_out to sales, purchasing and invoices_in to purchasing, service and general to administrator). counts gives the new mail per purpose over the whole company.
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [new, assigned, done], default: new } }
+        - { name: purpose, in: query, schema: { $ref: '#/components/schemas/MailPurpose' } }
+        - { name: role, in: query, description: 'Every purpose this role works', schema: { type: string, enum: [sales, purchasing, administrator] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        '200':
+          description: The work list
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailWorkPage' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mail/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getMail
+      description: Requires documents.mail.read. One stored message with its plain text (at most 16 KiB). An HTML body is reduced to text; scripts, styles, images and links are never loaded.
+      responses:
+        '200':
+          description: The message
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mail' }
+        default: { $ref: '#/components/responses/Failure' }
+    delete:
+      operationId: deleteMail
+      description: Requires documents.mail.process. Hides a received mail, removes its stored attachments that no other kept mail holds, and moves it to the mailbox's trash folder on the next poll (see trash; an error stays visible and is retried). Repeating returns the deleted mail. A mail a record was created from (a supplier invoice from its e-invoice) cannot be deleted; mark it done.
+      responses:
+        '200': { description: The deleted mail, content: { application/json: { schema: { $ref: '#/components/schemas/Mail' } } } }
+        '409': { description: 'A record was created from the mail, its e-invoice is still being handed over, or it changed meanwhile' }
+        '422': { description: Not a received mail }
+        '503': { description: Document storage is unavailable; retry }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mail/{id}/assign:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: assignMail
+      description: Requires documents.mail.process. Ties a received mail to records (source person, high confidence; a matching candidate is dropped), to the purpose that works it, and/or to the partner who sent it (later mail from the address is tied to the partner unless remember_sender is false). A new mail becomes assigned. Without a purpose, the purpose follows the first named record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignMail' }
+      responses:
+        '200': { description: The changed mail, content: { application/json: { schema: { $ref: '#/components/schemas/Mail' } } } }
+        '409': { description: 'The mail was deleted, or changed meanwhile; load it again' }
+        '422': { description: 'Not a received mail, or invalid input' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mail/{id}/priority:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: setMailPriority
+      description: Requires documents.mail.process. Sets the priority of a received mail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MailPriority' }
+      responses:
+        '200': { description: The changed mail, content: { application/json: { schema: { $ref: '#/components/schemas/Mail' } } } }
+        '409': { description: 'The mail was deleted, or changed meanwhile; load it again' }
+        '422': { description: 'Not a received mail, or invalid input' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mail/{id}/done:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: markMailDone
+      description: Requires documents.mail.process. Marks a received mail as worked; repeating returns it unchanged.
+      responses:
+        '200': { description: The changed mail, content: { application/json: { schema: { $ref: '#/components/schemas/Mail' } } } }
+        '409': { description: 'The mail was deleted, or changed meanwhile; load it again' }
+        '422': { description: 'Not a received mail, or invalid input' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/timeline/{kind}/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - { in: path, name: kind, required: true, schema: { $ref: '#/components/schemas/EntityKind' } }
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getMailTimeline
+      description: >
+        Requires documents.mail.read. The mail at one record as timeline entries, newest first,
+        at most 100: mail received or sent that is tied to the record (and, with number, mail
+        naming the record's number before it was tied). Each entry's record is the mail
+        (kind mail), source mail, refs the record; its kept attachments link to the attachment
+        download. A failed send is a problem. Deleted mail is left out. With
+        documents.document.read the documents linked to the record follow (at most 100, only
+        those whose every linked record the caller may read, as in the directory): kind
+        document, source document, document.linked at the time of linking and
+        document.revised for a later current version, with the file as an attachment naming
+        document_id. Without documents.document.read, or when a record owner cannot answer,
+        incomplete names documents.
+      parameters:
+        - { name: number, in: query, description: 'The record''s number, e.g. SO-00000012; a value that is not one of our numbers for this kind is ignored', schema: { type: string } }
+      responses:
+        '200':
+          description: The mail timeline
+          content:
+            application/json:
+              schema: { $ref: '../schemas/record-timeline-v1.json' }
+        default: { $ref: '#/components/responses/Failure' }
+  /v1/documents/mail/{id}/attachments/{index}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Organization'
+      - $ref: '#/components/parameters/Id'
+      - { name: index, in: path, required: true, description: Position in the mail's attachments, schema: { type: integer, minimum: 0 } }
+    get:
+      operationId: getMailAttachment
+      description: Requires documents.mail.read. The stored bytes of one accepted attachment of a received mail, always as a download with the media type found in its content. Skipped attachments and sent mail return 404.
+      responses:
+        '200':
+          description: The attachment
+          headers:
+            X-Document-Sha256: { schema: { type: string } }
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            application/xml: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            text/plain: { schema: { type: string, format: binary } }
+            text/csv: { schema: { type: string, format: binary } }
+        default: { $ref: '#/components/responses/Failure' }
+components:
+  securitySchemes:
+    AccessToken: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Tenant: { name: X-Nabs-Tenant, in: header, required: true, schema: { type: string, format: uuid } }
+    Organization: { name: X-Nabs-Organization, in: header, required: true, schema: { type: string, format: uuid } }
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    VersionNumber: { name: version, in: path, required: true, schema: { type: integer, minimum: 1 } }
+  responses:
+    Upload:
+      description: The upload
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Upload' }
+    Released:
+      description: The released document and version
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [document, version]
+            additionalProperties: false
+            properties:
+              document: { $ref: '#/components/schemas/Document' }
+              version: { $ref: '#/components/schemas/Version' }
+    Document:
+      description: The document
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Document' }
+    Failure:
+      description: 'Problem. 400 invalid input, 401 unauthenticated, 403 missing grant in the scope, 404 not found, not owner-authorized or outside the scope, 503 a required dependency is unavailable.'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    MailEndpoint:
+      type: object
+      required: [host, port, tls, user]
+      additionalProperties: false
+      properties:
+        host: { type: string }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        tls: { type: string, enum: [tls, starttls, none] }
+        user: { type: string }
+        folder: { type: string }
+        from: { type: string }
+    Mailbox:
+      type: object
+      required: [configured, imap, smtp, last_poll_at, last_success_at, last_error]
+      additionalProperties: false
+      properties:
+        configured: { type: boolean }
+        imap: { oneOf: [{ $ref: '#/components/schemas/MailEndpoint' }, { type: 'null' }] }
+        smtp: { oneOf: [{ $ref: '#/components/schemas/MailEndpoint' }, { type: 'null' }] }
+        last_poll_at: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+        last_success_at: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+        last_error: { oneOf: [{ type: string }, { type: 'null' }] }
+        mailboxes: { type: array, description: 'Every mailbox of the company with its own poll result; the fields above repeat the `default` (or first) one', items: { $ref: '#/components/schemas/MailboxStatus' } }
+        fallback_purposes: { type: array, description: 'Purposes no enabled mailbox carries; their mail goes through the general mailbox', items: { $ref: '#/components/schemas/MailPurpose' } }
+    MailPurpose:
+      type: string
+      enum: [sales, purchasing, invoices_in, invoices_out, service, general]
+      description: 'What a mailbox is for. invoices_in are supplier invoices, invoices_out our invoices and payment reminders.'
+    MailboxStatus:
+      type: object
+      required: [id, name, purposes, enabled, imap, smtp, last_poll_at, last_success_at, last_error, trash_failures]
+      additionalProperties: false
+      properties:
+        trash_failures: { type: integer, minimum: 0, description: Deleted mails whose move to the trash folder has an error }
+        id: { type: string }
+        name: { oneOf: [{ type: string }, { type: 'null' }] }
+        purposes: { type: array, items: { $ref: '#/components/schemas/MailPurpose' } }
+        enabled: { type: boolean }
+        imap: { $ref: '#/components/schemas/MailEndpoint' }
+        smtp: { $ref: '#/components/schemas/MailEndpoint' }
+        last_poll_at: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+        last_success_at: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+        last_error: { oneOf: [{ type: string }, { type: 'null' }] }
+    MailboxEntry:
+      type: object
+      required: [id, name, purposes, enabled, imap, smtp, updated_at]
+      additionalProperties: false
+      properties:
+        id: { type: string, description: 'Stable within the company; `default` for the mailbox taken over from the single-mailbox settings' }
+        name: { oneOf: [{ type: string }, { type: 'null' }] }
+        purposes: { type: array, minItems: 1, items: { $ref: '#/components/schemas/MailPurpose' } }
+        enabled: { type: boolean, description: A disabled mailbox is neither polled nor used for sending }
+        imap: { $ref: '#/components/schemas/MailSettingsEndpoint' }
+        smtp: { $ref: '#/components/schemas/MailSettingsEndpoint' }
+        updated_at: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+    MailboxList:
+      type: object
+      required: [source, editable, items, fallback_purposes]
+      additionalProperties: false
+      properties:
+        source: { type: string, enum: [file, panel, none] }
+        editable: { type: boolean }
+        items: { type: array, items: { $ref: '#/components/schemas/MailboxEntry' } }
+        fallback_purposes: { type: array, items: { $ref: '#/components/schemas/MailPurpose' } }
+    MailboxInput:
+      type: object
+      required: [purposes, imap, smtp]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 80 }
+        purposes: { type: array, minItems: 1, items: { $ref: '#/components/schemas/MailPurpose' } }
+        enabled: { type: boolean, default: true }
+        imap:
+          type: object
+          required: [host, port, tls, user]
+          additionalProperties: false
+          properties:
+            host: { type: string }
+            port: { type: integer, minimum: 1, maximum: 65535 }
+            tls: { type: string, enum: [tls, starttls, none] }
+            user: { type: string }
+            password: { type: string, writeOnly: true, description: Leave out to keep the stored password }
+            folder: { type: string, default: INBOX }
+            trash_folder: { type: string, default: Trash, description: 'Where a mail deleted in Not Another Business System is moved; it stays restorable in the mail program' }
+        smtp: { $ref: '#/components/schemas/MailboxSettingsInput/properties/smtp' }
+    MailReference:
+      type: object
+      required: [kind, id, source, confidence]
+      additionalProperties: false
+      properties:
+        kind: { type: string, description: 'Record kind, e.g. order-purchase-order, sales-quotation, sales-order, sales-invoice, supplier-invoice, partner, serial-number' }
+        id: { oneOf: [{ type: string, format: uuid }, { type: 'null' }], description: Unknown for a number that is not tied to a record yet }
+        number: { type: string }
+        source: { type: string, enum: [thread, number, sender, domain, person, e_invoice, sent], description: 'thread: the mail answers a stored mail; number: our record number is in the subject or text; sender: the address is tied to a partner; domain: a candidate partner, the only one tied to addresses of the sender''s domain; person: a person assigned it; e_invoice: created from its e-invoice; sent: named when sending' }
+        confidence: { type: string, enum: [high, medium, low] }
+    MailWork:
+      type: object
+      required: [state, priority, purpose, role]
+      additionalProperties: false
+      properties:
+        state: { type: string, enum: [new, assigned, done, deleted] }
+        priority: { type: string, enum: [high, normal, low] }
+        purpose: { $ref: '#/components/schemas/MailPurpose' }
+        role: { type: string, description: 'The predefined role that works this purpose: sales, purchasing or administrator' }
+    MailAnalysis:
+      type: object
+      description: 'What a received mail is and where it belongs. Rules decide at intake; a configured model refines it in the background within its monthly token budget. E-invoices, bulk mail and mails that were not taken are decided by rules only. The model only sorts: it never changes records, and a type it found routes the mail only when no record or e-invoice decided it and no person acted on it.'
+      required: [type, step, purpose, role, priority, summary, customer_order_number, lines, source, model_state, analysed_at]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [customer_request, customer_order, order_change, supplier_confirmation, delivery_note, supplier_invoice, payment_reminder, complaint, newsletter, other] }
+        step: { oneOf: [{ type: string, enum: [quotations, sales-orders, sales-invoices, purchase-orders, goods-receipts, supplier-invoices, service] }, { type: 'null' }], description: 'The process step whose list shows the mail; null: only the full list for administrators' }
+        purpose: { oneOf: [{ $ref: '#/components/schemas/MailPurpose' }, { type: 'null' }], description: The purpose this type belongs to }
+        role: { oneOf: [{ type: string }, { type: 'null' }], description: The predefined role of that purpose }
+        priority: { type: string, enum: [high, normal, low], description: Suggested priority }
+        summary: { oneOf: [{ type: string, maxLength: 240 }, { type: 'null' }], description: 'One plain sentence in the mail''s language, from the model only; the sender''s data, shown as text' }
+        customer_order_number: { oneOf: [{ type: string }, { type: 'null' }], description: 'For customer orders and order changes: the customer''s own order number as written in the mail' }
+        lines:
+          type: array
+          maxItems: 20
+          description: 'For customer requests, from the model only: what the customer asks a price for, with the article as written in the mail. Not checked against master data; the assistant does that before it prepares a quotation.'
+          items:
+            type: object
+            required: [quantity, article]
+            additionalProperties: false
+            properties:
+              quantity: { type: integer, minimum: 1, maximum: 1000 }
+              article: { type: string, maxLength: 80 }
+        source: { type: string, enum: [rules, model] }
+        model_state: { type: string, enum: [pending, done, disabled, skipped, budget, unavailable, invalid], description: 'pending: waits for the model; disabled: no model configured; skipped: decided by rules; budget: the monthly token budget is used up; unavailable or invalid: the model failed, the rules decided' }
+        analysed_at: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+    MailHistoryEntry:
+      type: object
+      required: [at, actor_id, action]
+      additionalProperties: false
+      properties:
+        at: { type: string, format: date-time }
+        actor_id: { oneOf: [{ type: string }, { type: 'null' }], description: None for the system's own steps }
+        action: { type: string }
+        detail: { type: string }
+    MailSettingsEndpoint:
+      type: object
+      required: [host, port, tls, user, password_set]
+      additionalProperties: false
+      properties:
+        host: { type: string }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        tls: { type: string, enum: [tls, starttls, none] }
+        user: { type: string }
+        folder: { type: string, description: IMAP only }
+        trash_folder: { type: string, description: IMAP only; not in the single-mailbox settings }
+        from: { type: string, description: SMTP only; the sender address }
+        password_set: { type: boolean }
+    MailboxSettings:
+      type: object
+      required: [source, editable, imap, smtp, updated_at]
+      additionalProperties: false
+      properties:
+        source: { type: string, enum: [file, panel, none] }
+        editable: { type: boolean }
+        imap: { oneOf: [{ $ref: '#/components/schemas/MailSettingsEndpoint' }, { type: 'null' }] }
+        smtp: { oneOf: [{ $ref: '#/components/schemas/MailSettingsEndpoint' }, { type: 'null' }] }
+        updated_at: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+    MailboxSettingsInput:
+      type: object
+      required: [imap, smtp]
+      additionalProperties: false
+      properties:
+        imap:
+          type: object
+          required: [host, port, tls, user]
+          additionalProperties: false
+          properties:
+            host: { type: string }
+            port: { type: integer, minimum: 1, maximum: 65535 }
+            tls: { type: string, enum: [tls, starttls, none] }
+            user: { type: string }
+            password: { type: string, writeOnly: true, description: Leave out to keep the stored password }
+            folder: { type: string, default: INBOX }
+        smtp:
+          type: object
+          required: [host, port, tls, user, from]
+          additionalProperties: false
+          properties:
+            host: { type: string }
+            port: { type: integer, minimum: 1, maximum: 65535 }
+            tls: { type: string, enum: [tls, starttls, none] }
+            user: { type: string }
+            password: { type: string, writeOnly: true, description: Leave out to keep the stored password }
+            from: { type: string, description: The sender address }
+    MailboxSettingsRefused:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        imap: { $ref: '#/components/schemas/MailCheck' }
+        smtp: { $ref: '#/components/schemas/MailCheck' }
+    MailCheck:
+      type: object
+      required: [ok, error]
+      additionalProperties: false
+      properties:
+        ok: { type: boolean }
+        error: { oneOf: [{ type: string }, { type: 'null' }] }
+    MailboxTest:
+      type: object
+      required: [imap, smtp]
+      additionalProperties: false
+      properties:
+        imap: { $ref: '#/components/schemas/MailCheck' }
+        smtp: { $ref: '#/components/schemas/MailCheck' }
+    MailAttachment:
+      type: object
+      required: [file_name, media_type, size_bytes, document_id, version]
+      additionalProperties: false
+      properties:
+        file_name: { type: string }
+        media_type: { type: string }
+        size_bytes: { type: integer, minimum: 0 }
+        document_id: { oneOf: [{ type: string, format: uuid }, { type: 'null' }] }
+        version: { oneOf: [{ type: integer, minimum: 1 }, { type: 'null' }] }
+        status: { type: string, enum: [accepted, skipped], description: 'Received mail only. accepted: stored and downloadable; skipped: never stored or opened, see reason' }
+        kind: { type: string, enum: [pdf, e_invoice, png, jpeg, text, csv], description: 'The type found in the content of an accepted attachment' }
+        reason: { type: string, description: 'Why the attachment was skipped, in plain words, for example "archives are not processed"' }
+        sha256: { type: string, description: 'Checksum of the stored bytes of an accepted attachment' }
+        removed: { type: boolean, description: The stored bytes were removed when the mail was deleted }
+    Mail:
+      type: object
+      required: [id, direction, state, message_id, from, to, subject, attachments, about, command_id, size_bytes, attempts, error, created_at, sent_at]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        direction: { type: string, enum: [inbound, outbound] }
+        state: { type: string, enum: [received, skipped, sending, sent, failed], description: 'skipped: a received mail that was not taken, see reason' }
+        message_id: { type: string }
+        from: { type: string }
+        to: { type: array, items: { type: string } }
+        subject: { type: string }
+        attachments: { type: array, items: { $ref: '#/components/schemas/MailAttachment' } }
+        about: { oneOf: [{ $ref: '#/components/schemas/Reference' }, { type: 'null' }] }
+        command_id: { oneOf: [{ type: string }, { type: 'null' }] }
+        size_bytes: { type: integer, minimum: 0 }
+        attempts: { type: integer, minimum: 0 }
+        error: { oneOf: [{ type: string }, { type: 'null' }] }
+        created_at: { type: string, format: date-time }
+        sent_at: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+        reason: { type: string, description: 'Why a received mail was skipped' }
+        text: { type: string, description: 'Only on a single message: its plain text, as the sender wrote it' }
+        mailbox_id: { oneOf: [{ type: string }, { type: 'null' }], description: The mailbox it came in on or went out from }
+        purposes: { type: array, items: { $ref: '#/components/schemas/MailPurpose' }, description: That mailbox's purposes at the time }
+        in_reply_to: { oneOf: [{ type: string }, { type: 'null' }], description: The Message-ID this mail answers }
+        reply_to_mail: { oneOf: [{ type: string, format: uuid }, { type: 'null' }], description: The received mail a sent reply answers }
+        references: { type: array, items: { $ref: '#/components/schemas/MailReference' }, description: Records the mail belongs to }
+        candidates: { type: array, items: { $ref: '#/components/schemas/MailReference' }, description: 'Weak signals (a number not tied to a record, a serial number); never attached without a person' }
+        sender_known: { type: boolean, description: 'Received mail: false when the sender is neither tied to a partner nor someone the company wrote to' }
+        work: { $ref: '#/components/schemas/MailWork' }
+        analysis: { $ref: '#/components/schemas/MailAnalysis' }
+        history: { type: array, items: { $ref: '#/components/schemas/MailHistoryEntry' } }
+        trash:
+          type: object
+          description: 'A deleted mail: its move to the mailbox''s trash folder'
+          required: [state, attempts, error, updated_at]
+          additionalProperties: false
+          properties:
+            state: { type: string, enum: [pending, moved, not_found, failed], description: 'not_found: it was no longer in the folder; failed: delete it in the mail program' }
+            attempts: { type: integer, minimum: 0 }
+            error: { oneOf: [{ type: string }, { type: 'null' }] }
+            updated_at: { type: string, format: date-time }
+        handoffs:
+          type: array
+          description: E-invoice attachments handed to the supplier invoice check automatically
+          items:
+            type: object
+            required: [attachment_index, state, supplier_invoice_id, detail, attempts]
+            additionalProperties: false
+            properties:
+              attachment_index: { type: integer, minimum: 0 }
+              state: { type: string, enum: [pending, done, refused, failed] }
+              supplier_invoice_id: { oneOf: [{ type: string, format: uuid }, { type: 'null' }] }
+              detail: { oneOf: [{ type: string }, { type: 'null' }] }
+              attempts: { type: integer, minimum: 0 }
+    MailWorkPage:
+      type: object
+      required: [items, counts]
+      additionalProperties: false
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Mail' } }
+        counts:
+          type: array
+          items:
+            type: object
+            required: [purpose, role, new, high]
+            additionalProperties: false
+            properties:
+              purpose: { $ref: '#/components/schemas/MailPurpose' }
+              role: { type: string }
+              new: { type: integer, minimum: 0 }
+              high: { type: integer, minimum: 0, description: Of those with high priority }
+    AssignMail:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        references:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [kind, id]
+            additionalProperties: false
+            properties:
+              kind: { type: string }
+              id: { type: string, format: uuid }
+              number: { type: string, maxLength: 40 }
+        purpose: { $ref: '#/components/schemas/MailPurpose' }
+        partner: { type: string, format: uuid }
+        remember_sender: { type: boolean, default: true, description: 'With partner: whether later mail from this sender is tied to the partner too. false links only this mail.' }
+    MailPriority:
+      type: object
+      required: [priority]
+      additionalProperties: false
+      properties:
+        priority: { type: string, enum: [high, normal, low] }
+    LearnedSenders:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required: [address, domain, partner_id, learned_at]
+            additionalProperties: false
+            properties:
+              address: { type: string, maxLength: 254, examples: [orders@example.com] }
+              domain: { type: string, maxLength: 253, examples: [example.com] }
+              partner_id: { type: string, format: uuid }
+              learned_at: { type: [string, 'null'], format: date-time }
+    MailPage:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Mail' } }
+    SendMail:
+      type: object
+      required: [command_id, to, subject, text]
+      additionalProperties: false
+      properties:
+        command_id: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$' }
+        to: { type: array, minItems: 1, maxItems: 10, items: { type: string } }
+        subject: { type: string, minLength: 1, maxLength: 200 }
+        text: { type: string, minLength: 1, maxLength: 20000 }
+        attachments:
+          type: array
+          maxItems: 5
+          items:
+            oneOf:
+              - type: object
+                description: A stored document version
+                required: [document_id, version]
+                additionalProperties: false
+                properties:
+                  document_id: { type: string, format: uuid }
+                  version: { type: integer, minimum: 1 }
+              - type: object
+                description: 'A printable file of a record, read from its configured owner with the caller''s credentials. `print` pdf (default) reads `{path}/pdf`, for example an issued quotation or a sales-invoice. `xml` reads a sales-invoice''s EN 16931 XML from `{path}/xml` (application/xml, accepted only as a CII or UBL e-invoice without a document type declaration). `delivery-note` reads the delivery note of a sales-order''s shipment from `{path}/shipments/{shipment_id}/delivery-note`.'
+                required: [kind, id]
+                additionalProperties: false
+                properties:
+                  kind: { $ref: '#/components/schemas/EntityKind' }
+                  id: { type: string, format: uuid }
+                  print: { type: string, enum: [pdf, xml, delivery-note], default: pdf, description: 'xml only with kind sales-invoice; delivery-note only with kind sales-order and shipment_id' }
+                  shipment_id: { type: string, format: uuid, description: 'The shipment of the sales-order; only with print delivery-note' }
+        about: { oneOf: [{ $ref: '#/components/schemas/Reference' }, { type: 'null' }] }
+        reply_to: { type: string, format: uuid, description: 'A received mail this answers: the mail goes out from the mailbox it came in on with In-Reply-To and References, the subject gets "Re: ", and it keeps that mail''s records' }
+        purpose: { $ref: '#/components/schemas/MailPurpose' }
+        references:
+          type: array
+          maxItems: 10
+          description: 'More records the mail is about. A partner here ties the recipients'' addresses to that partner for later received mail.'
+          items:
+            type: object
+            required: [kind, id]
+            additionalProperties: false
+            properties:
+              kind: { $ref: '#/components/schemas/EntityKind' }
+              id: { type: string, format: uuid }
+              number: { type: string, pattern: '^[A-Z0-9-]{1,40}$' }
+    Problem:
+      $ref: '../schemas/problem-v1.json'
+    Sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+    PurchaseOrderMailEvidence:
+      type: object
+      additionalProperties: false
+      required: [document_id, version, purchase_order_id, sha256, media_type, status]
+      properties:
+        document_id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        purchase_order_id: { type: string, format: uuid }
+        sha256: { $ref: '#/components/schemas/Sha256' }
+        media_type: { type: string }
+        status:
+          type: string
+          enum: [text_available, ambiguous_plain_text, malformed_mail, mail_too_large, text_too_large, unsupported_msg, unsupported_media_type, no_plain_text, unsupported_encoding, binary_text]
+        mime_part:
+          type: integer
+          minimum: 1
+          maximum: 32
+          description: One-based part number in MIME tree order; 1 is the outer message.
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: Untrusted decoded text, at most 4096 UTF-8 bytes and 32 lines; render as text only.
+      if:
+        properties: { status: { const: text_available } }
+      then:
+        required: [mime_part, text]
+      else:
+        not:
+          anyOf:
+            - required: [mime_part]
+            - required: [text]
+    PurchaseOrderPdfEvidence:
+      type: object
+      additionalProperties: false
+      required: [document_id, version, purchase_order_id, sha256, media_type, status]
+      properties:
+        document_id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        purchase_order_id: { type: string, format: uuid }
+        sha256: { $ref: '#/components/schemas/Sha256' }
+        media_type: { type: string }
+        status:
+          type: string
+          enum: [text_available, ambiguous_text, malformed_pdf, encrypted_pdf, scan_or_no_text, unsupported_pdf, unsupported_media_type, pdf_limit_exceeded]
+        page:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: One-based page in PDF page-tree order.
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: Untrusted excerpt, at most 4096 UTF-8 bytes and 32 lines; render as text only.
+      if:
+        properties: { status: { const: text_available } }
+      then:
+        required: [page, text]
+        properties: { media_type: { const: application/pdf } }
+      else:
+        not:
+          anyOf:
+            - required: [page]
+            - required: [text]
+    EntityKind:
+      type: string
+      pattern: '^[a-z][a-z0-9-]*$'
+      maxLength: 32
+      description: Each kind needs trusted owner configuration. Shipped owner decisions cover article, partner, company-profile, sales-quotation, sales-invoice (printable), sales-order, purchase-order and order-purchase-order (printable) under the documented record namespaces.
+    CategoryCode: { type: string, pattern: '^[a-z][a-z0-9-]*$', maxLength: 40 }
+    MediaType:
+      type: string
+      description: >
+        Native `.eml` uses `message/rfc822`. Validation checks a bounded,
+        newline-terminated outer header block (maximum 64 KiB, 998 bytes per line)
+        with nonempty From and Date fields and a blank separator. `.msg` uses
+        `application/vnd.ms-outlook` and accepts a strict compound-file subset
+        with top-level Outlook mail (IPM.Note) properties, capped at 4 MiB or
+        the configured file limit, whichever is smaller. Message bodies and
+        attachments are opaque; the service preserves the original bytes.
+      enum:
+        - application/pdf
+        - image/png
+        - image/jpeg
+        - text/plain
+        - text/csv
+        - application/json
+        - message/rfc822
+        - application/vnd.ms-outlook
+    Reference:
+      type: object
+      required: [kind, id]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/EntityKind' }
+        id: { type: string, format: uuid }
+    NewDocument:
+      type: object
+      required: [title, references]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, minLength: 1, maxLength: 2000 }
+        category: { $ref: '#/components/schemas/CategoryCode' }
+        references: { type: array, minItems: 1, maxItems: 10, items: { $ref: '#/components/schemas/Reference' } }
+    StageUpload:
+      type: object
+      required: [command_id, file_name, media_type, size_bytes, sha256]
+      additionalProperties: false
+      description: 'Provide either document (a new document) or document_id with expected_version (a new version).'
+      properties:
+        command_id: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$' }
+        document: { $ref: '#/components/schemas/NewDocument' }
+        document_id: { type: string, format: uuid }
+        expected_version: { type: integer, minimum: 1 }
+        file_name: { type: string, minLength: 1, maxLength: 255 }
+        media_type: { $ref: '#/components/schemas/MediaType' }
+        size_bytes: { type: integer, minimum: 1 }
+        sha256: { $ref: '#/components/schemas/Sha256' }
+    Upload:
+      type: object
+      required: [upload_id, document_id, state, expected_version, file_name, media_type, size_bytes, sha256, content_path, expires_at, version, reason]
+      additionalProperties: false
+      properties:
+        upload_id: { type: string, format: uuid }
+        document_id: { type: string, format: uuid }
+        state: { type: string, enum: [staged, stored, released, rejected, expired] }
+        expected_version: { type: integer, minimum: 0 }
+        file_name: { type: string }
+        media_type: { $ref: '#/components/schemas/MediaType' }
+        size_bytes: { type: integer }
+        sha256: { $ref: '#/components/schemas/Sha256' }
+        content_path: { type: string }
+        expires_at: { type: string, format: date-time }
+        version:
+          oneOf:
+            - { type: integer }
+            - { type: 'null' }
+        reason:
+          oneOf:
+            - { type: string }
+            - { type: 'null' }
+    LinkedReference:
+      type: object
+      required: [kind, id, linked_at]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/EntityKind' }
+        id: { type: string, format: uuid }
+        linked_at: { type: string, format: date-time }
+    Document:
+      type: object
+      required: [document_id, title, description, category, revision, current, references, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        document_id: { type: string, format: uuid }
+        title: { type: string }
+        description:
+          oneOf:
+            - { type: string }
+            - { type: 'null' }
+        category:
+          oneOf:
+            - { $ref: '#/components/schemas/CategoryCode' }
+            - { type: 'null' }
+        revision: { type: integer, minimum: 1, description: 'Metadata and reference revision for optimistic concurrency, not the file version.' }
+        current:
+          type: object
+          required: [version, file_name, media_type, size_bytes, released_at, released_by, released_by_name]
+          additionalProperties: false
+          properties:
+            version: { type: integer, minimum: 1 }
+            file_name: { type: string }
+            media_type: { $ref: '#/components/schemas/MediaType' }
+            size_bytes: { type: integer }
+            released_at:
+              description: When the current version was released; null for versions released before 1.7.
+              oneOf:
+                - { type: string, format: date-time }
+                - { type: 'null' }
+            released_by:
+              description: Who released the current version; null for versions released before 1.7.
+              oneOf:
+                - { type: string, format: uuid }
+                - { type: 'null' }
+            released_by_name:
+              description: The uploader's display name from the sign-in token; null when the token had none.
+              oneOf:
+                - { type: string }
+                - { type: 'null' }
+        references: { type: array, items: { $ref: '#/components/schemas/LinkedReference' } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    DocumentSearch:
+      type: object
+      required: [query]
+      additionalProperties: false
+      properties:
+        query: { type: string, minLength: 1, maxLength: 300 }
+        limit: { type: integer, minimum: 1, maximum: 10, default: 5 }
+    DocumentSearchResult:
+      type: object
+      required: [passages, mails, ranking, incomplete]
+      additionalProperties: false
+      properties:
+        passages: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/Passage' } }
+        mails:
+          description: >
+            Received mail whose subject, text or accepted attachment names every word of the
+            query exactly (a business reference such as SIM-663AD5F5 is one word), newest first.
+            Empty without documents.mail.read. Mail received before 1.15 is not included.
+          type: array
+          maxItems: 10
+          items: { $ref: '#/components/schemas/MailSearchHit' }
+        ranking: { type: string, enum: [keyword, hybrid] }
+        incomplete: { type: boolean }
+    MailSearchHit:
+      type: object
+      required: [mail_id, subject, from, received_at, snippet]
+      additionalProperties: false
+      properties:
+        mail_id: { type: string, format: uuid }
+        subject: { type: string }
+        from: { type: string }
+        received_at: { type: string, format: date-time }
+        file_name: { type: string, description: The accepted attachment the words are in; absent when they are in the mail itself. }
+        snippet: { type: string, description: Text around the first word found; sender data, plain text only. }
+    DocumentSearchStatus:
+      type: object
+      required: [embedding, reason, keywords_only, vector_size, last_success_at, last_error, passages]
+      additionalProperties: false
+      properties:
+        embedding: { type: string, enum: ['on', 'off'] }
+        reason:
+          description: >
+            Why embedding is off: no embedding configuration, a configuration Documents could not
+            load (it started with keywords only), or the latest call could not reach the model.
+            Null when on.
+          oneOf:
+            - { type: string, enum: [not_configured, invalid_configuration, unreachable] }
+            - { type: 'null' }
+        keywords_only: { type: boolean, description: Search ranks by keywords only, because embedding is off or no passage has an embedding yet. }
+        vector_size:
+          description: The vector size the model makes, configured or learned from its first answer; null until known.
+          oneOf:
+            - { type: integer, minimum: 1, maximum: 65535 }
+            - { type: 'null' }
+        last_success_at:
+          oneOf:
+            - { type: string, format: date-time }
+            - { type: 'null' }
+        last_error:
+          oneOf:
+            - type: object
+              required: [kind, at]
+              additionalProperties: false
+              properties:
+                kind: { type: string, enum: [unavailable, rejected], description: 'unavailable: unreachable or too slow; rejected: the model answered without a usable vector.' }
+                at: { type: string, format: date-time }
+            - { type: 'null' }
+        passages:
+          type: object
+          required: [total, with_embedding]
+          additionalProperties: false
+          properties:
+            total: { type: integer, minimum: 0, description: Indexed passages of the scope. }
+            with_embedding: { type: integer, minimum: 0, description: Of those, the ones with a vector of the current model. The rest are embedded in the background or stay keyword-only. }
+    Passage:
+      type: object
+      required: [document_id, version, page, title, file_name, media_type, snippet, score, download_grant_path]
+      additionalProperties: false
+      properties:
+        document_id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        page:
+          description: The 1-based page of a PDF; null for formats without pages.
+          oneOf:
+            - { type: integer, minimum: 1 }
+            - { type: 'null' }
+        title: { type: string }
+        file_name: { type: string }
+        media_type: { $ref: '#/components/schemas/MediaType' }
+        snippet: { type: string, maxLength: 210, description: A short excerpt of the passage around the first matching word. }
+        score: { type: number, minimum: 0, maximum: 1, description: Relative relevance within this result. }
+        download_grant_path: { type: string, description: Relative Documents URL to request a download grant for this version (documents.version.read). }
+    Version:
+      type: object
+      required: [document_id, version, file_name, media_type, size_bytes, sha256, released_at, released_by, released_by_name]
+      additionalProperties: false
+      properties:
+        document_id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        file_name: { type: string }
+        media_type: { $ref: '#/components/schemas/MediaType' }
+        size_bytes: { type: integer }
+        sha256: { $ref: '#/components/schemas/Sha256' }
+        released_at: { type: string, format: date-time }
+        released_by: { type: string, format: uuid }
+        released_by_name:
+          description: The uploader's display name from the sign-in token; null when the token had none.
+          oneOf:
+            - { type: string }
+            - { type: 'null' }
+    PatchDocument:
+      type: object
+      required: [expected_revision]
+      minProperties: 2
+      additionalProperties: false
+      properties:
+        expected_revision: { type: integer, minimum: 1 }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        category: { type: string, maxLength: 40 }
+    AddLink:
+      type: object
+      required: [expected_revision, reference]
+      additionalProperties: false
+      properties:
+        expected_revision: { type: integer, minimum: 1 }
+        reference: { $ref: '#/components/schemas/Reference' }
+    DownloadGrant:
+      type: object
+      required: [grant, redeem_path, expires_at]
+      additionalProperties: false
+      properties:
+        grant: { type: string, pattern: '^[0-9a-f]{64}$', description: 'A secret bearer value. Never log or share it.' }
+        redeem_path: { type: string, description: 'Relative Documents URL for POST redemption. The ID in the path is not a credential.' }
+        expires_at: { type: string, format: date-time }
+    RedeemGrant:
+      type: object
+      required: [grant]
+      additionalProperties: false
+      properties:
+        grant: { type: string, pattern: '^[0-9a-f]{64}$' }
+    AuditEntry:
+      type: object
+      required: [at, actor_id, action, outcome, reason, version]
+      additionalProperties: false
+      properties:
+        at: { type: string, format: date-time }
+        actor_id: { type: string, format: uuid }
+        action: { type: string }
+        outcome: { type: string }
+        reason:
+          oneOf:
+            - { type: string }
+            - { type: 'null' }
+        version:
+          oneOf:
+            - { type: integer }
+            - { type: 'null' }
+    CreateCategory:
+      type: object
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code: { $ref: '#/components/schemas/CategoryCode' }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string, minLength: 1, maxLength: 500 }
+    Category:
+      type: object
+      required: [code, name, description, created_at]
+      additionalProperties: false
+      properties:
+        code: { $ref: '#/components/schemas/CategoryCode' }
+        name: { type: string }
+        description:
+          oneOf:
+            - { type: string }
+            - { type: 'null' }
+        created_at: { type: string, format: date-time }

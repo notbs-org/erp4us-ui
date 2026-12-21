@@ -1,3 +1,4 @@
+import { exact } from './contracted.mjs';
 import { syntheticPdf } from './quotations.mjs';
 // Purchasing for a confirmed Sales order (core#660) in the NovaMotion
 // simulation: availability, the proposal per preferred supplier, drafts,
@@ -348,13 +349,26 @@ export function createOrderPurchasingScenario(
   };
   const open = (entry) => ['issued', 'partly_received'].includes(entry.state);
   const unconfirmed = (entry) => open(entry) && !entry.confirmation;
+  // One due date for every reader, with where it comes from (core#663).
   const view = (entry) => {
     stamp();
+    const confirmation = entry.confirmation;
+    const due = confirmation?.delivery_date ?? entry.expected_date;
     return {
       ...entry,
-      overdue:
-        open(entry) &&
-        (entry.confirmation?.delivery_date ?? entry.expected_date) < today,
+      due_date: due,
+      due_date_source: confirmation ? 'confirmed' : 'expected',
+      lines: entry.lines.map((item) => ({
+        ...item,
+        unit_price: item.unit_price && {
+          ...item.unit_price,
+          amount: exact(item.unit_price.amount),
+        },
+        due_date:
+          confirmation?.lines.find(({ line_id }) => line_id === item.line_id)
+            ?.delivery_date ?? due,
+      })),
+      overdue: open(entry) && due < today,
     };
   };
   const find = (path) =>
@@ -432,6 +446,7 @@ export function createOrderPurchasingScenario(
         ...(pieces
           ? [
               {
+                article_id: '00000000-0000-4000-8000-000000041801',
                 sku: sensor.sku,
                 product_revision: 'A',
                 name: sensor.name,
@@ -444,6 +459,7 @@ export function createOrderPurchasingScenario(
             ]
           : []),
         {
+          article_id: '00000000-0000-4000-8000-000000041802',
           sku: 'NM-FERRULE',
           product_revision: null,
           name: 'Cable ferrule',

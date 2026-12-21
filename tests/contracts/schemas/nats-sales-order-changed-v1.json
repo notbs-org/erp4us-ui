@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A confirmed order was changed before shipment. Carries the new revision and the complete line set; lines not listed were removed. Apply the highest revision; ignore older or repeated ones.",
+  "$ref": "nats-envelope-v1.json",
+  "allOf": [{ "$ref": "nats-sales-order-confirmed-v2.json#/$defs/releaseSnapshot" }],
+  "required": [
+    "tenantId",
+    "organizationId",
+    "actor"
+  ],
+  "$defs": {
+    "orderLine": {
+      "not": { "required": ["productRevision", "articleVersion"] },
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lineId",
+        "sku",
+        "quantity"
+      ],
+      "properties": {
+        "articleVersion": { "$ref": "nats-sales-order-confirmed-v2.json#/$defs/articleVersion" },
+        "lineId": {
+          "$ref": "nats-envelope-v1.json#/$defs/id"
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "not": {
+            "pattern": "[^A-Z0-9-]"
+          }
+        },
+        "productRevision": {
+          "description": "The Manufacturing product revision. Absent for a Master Data article sold without one; Inventory keeps its stock without a product revision.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "not": {
+            "pattern": "[^A-Za-z0-9._-]"
+          }
+        },
+        "quantity": {
+          "$ref": "business-values-v1.json#/$defs/Quantity",
+          "description": "Whole pieces of the count unit, 1 to 1000. The unit is EA.",
+          "properties": {
+            "value": {
+              "pattern": "^(?:[1-9][0-9]{0,2}|1000)(?![\\s\\S])"
+            },
+            "unit": {
+              "const": "EA"
+            }
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "messageType": {
+      "pattern": "^v1\\.business\\.[0-9a-f-]{36}\\.sales\\.event\\.order\\.changed\\.v1$"
+    },
+    "protocolVersion": {
+      "const": "1.0.0"
+    },
+    "schemaVersion": {
+      "enum": ["1.0.0", "1.1.0"]
+    },
+    "sourceService": {
+      "const": "nabs.sales"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "orderId",
+        "revision",
+        "lines"
+      ],
+      "properties": {
+        "customerId": { "$ref": "nats-envelope-v1.json#/$defs/id" },
+        "orderId": {
+          "$ref": "nats-envelope-v1.json#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 3
+        },
+        "deliveryDate": {
+          "description": "Requested delivery date (ISO calendar date), if agreed.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])",
+          "format": "date"
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/orderLine"
+          },
+          "description": "Every line of the order at this revision; line IDs are unique. Only goods lines: service lines (sold in hours) are never reserved or shipped, so an order of services only has none."
+        }
+      }
+    }
+  }
+}

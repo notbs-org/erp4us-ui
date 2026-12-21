@@ -1,3 +1,4 @@
+import { contractedOrder } from './contracted.mjs';
 import { createMailScenario, mailPermission } from './mail.mjs';
 import {
   prepareAnswer,
@@ -242,6 +243,21 @@ const classifiedSearchPath = new RegExp(
   `^/v1/classification/classes/(${uuid})/revisions/([0-9]+)/articles:search$`,
 );
 const stockPath = `/v1/inventory/warehouses/${warehouse}/stock-threshold`;
+// Who registered a Master Data record and when (article-v1, partner-v1).
+const recordFacts = {
+  created_by: '77ced91e-b988-4121-a4ed-f77055df87f5',
+  created_at: '2026-11-02T08:00:00Z',
+  schema_version: 1,
+};
+const poolPlace = {
+  warehouse_id: warehouse,
+  warehouse_code: null,
+  warehouse_name: null,
+  location_id: null,
+  location_code: null,
+  location_name: null,
+  location_path: null,
+};
 
 export function send(response, status, value, headers = {}) {
   response.writeHead(status, {
@@ -1292,7 +1308,14 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               `${code} ${name}`.toLowerCase().includes(term.toLowerCase()),
           );
     const scopedPartner = (partner) => ({
+      ...recordFacts,
       ...partner,
+      tenant_id: tenant,
+      organization_id: organization,
+    });
+    const scopedArticle = (article) => ({
+      ...recordFacts,
+      ...article,
       tenant_id: tenant,
       organization_id: organization,
     });
@@ -1370,9 +1393,10 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         const items = matches.filter(
           (article) =>
             !catalog ||
-            ((!lifecycle || lifecycle.includes(article.management.lifecycle)) &&
+            ((!lifecycle ||
+              lifecycle.includes(article.management?.lifecycle ?? 'active')) &&
               (preferred === undefined ||
-                preferred === article.management.preferred)),
+                preferred === (article.management?.preferred ?? false))),
         );
         if (body.sort === 'name')
           items.sort(
@@ -1388,7 +1412,25 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           if (exact > 0) items.unshift(...items.splice(exact, 1));
         }
         const rows = catalog
-          ? items
+          ? items.map((article) => {
+              const facts = article.management ?? {
+                lifecycle: 'active',
+                preferred: false,
+              };
+              return {
+                ...article,
+                management: {
+                  new_document_use:
+                    facts.lifecycle === 'active' ? 'allowed' : 'discouraged',
+                  standard_kind: 'regular',
+                  standard_references: [],
+                  has_image: false,
+                  image_count: 0,
+                  replacement_count: 0,
+                  ...facts,
+                },
+              };
+            })
           : items.map(({ id, sku, name, revision }) => ({
               id,
               sku,
@@ -1447,13 +1489,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             hasMore: false,
           });
         const found = records.find(({ sku }) => sku === query.get('sku'));
-        return found
-          ? reply({
-              ...found,
-              tenant_id: tenant,
-              organization_id: organization,
-            })
-          : missing();
+        return found ? reply(scopedArticle(found)) : missing();
       });
     const history = articleHistoryPath.exec(path);
     if (get && history)
@@ -1498,6 +1534,9 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                 found.management.lifecycle === 'active'
                   ? 'allowed'
                   : 'discouraged',
+              image_count: 0,
+              images_revision: 0,
+              replacement_count: 0,
             })
           : missing();
       });
@@ -1522,7 +1561,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         const found = records.find(({ id }) => id === article[1]);
         return found
           ? reply({
-              ...found,
+              ...scopedArticle(found),
               current_version: activeScenario.articleVersions.currentVersion(
                 found.id,
               ),
@@ -1648,11 +1687,14 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               : directoryStock
                   .filter(({ sku }) => sku.startsWith(prefix))
                   .map(({ sku, revision, available, physical }) => ({
-                    warehouse_id: warehouse,
+                    // Pool stock of a warehouse without a layout.
+                    ...poolPlace,
                     sku,
                     revision,
-                    available,
+                    unit: 'EA',
                     physical,
+                    reserved: null,
+                    available,
                   })),
           next_after: null,
         });
@@ -1695,7 +1737,10 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           ...activeScenario.orderBoard.entries,
         ].find(({ order_number }) => order_number === orderByNumber[1]);
         if (!entry) return send(response, 404, { code: 'not_found' });
-        return reply({ ...entry.order, order_number: entry.order_number });
+        return reply({
+          ...contractedOrder(entry.order),
+          order_number: entry.order_number,
+        });
       });
     if (
       get &&
@@ -1713,7 +1758,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                 {
                   kind: 'legacy',
                   order_number: orderNumber,
-                  order: salesOrder,
+                  order: contractedOrder(salesOrder),
                 },
                 ...[
                   ...extraOrders,
@@ -1726,13 +1771,17 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   activeScenario.invoices.entry,
                   activeScenario.fulfilledOrder.entry,
                   ...activeScenario.orderBoard.entries,
-                ].map((entry) => ({ kind: 'legacy', ...entry })),
+                ].map((entry) => ({
+                  kind: 'legacy',
+                  ...entry,
+                  order: contractedOrder(entry.order),
+                })),
               ];
         if (combined && activeMode === 'partial-fulfillment')
           rows.push({
             kind: 'partial-delivery',
             order_number: partialOrder.order_number,
-            order: partialOrder,
+            order: contractedOrder(partialOrder),
           });
         const key = ({ kind, order }) =>
           combined ? `${order.id}:${kind}` : order.id;
