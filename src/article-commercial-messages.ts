@@ -44,7 +44,6 @@ export const articleCommercialEn = {
   articlePriceHelp: 'Up to six decimals. Empty removes the price.',
   articlePriceKept:
     'This price uses another currency or basis and is kept as saved.',
-  articleSupplierChoose: 'Choose a supplier below or keep none.',
   articleSupplierRemove: 'Remove supplier',
   articleCommercialReplaces:
     'Saving replaces all commercial facts at the revision you reviewed.',
@@ -144,8 +143,6 @@ export const articleCommercialDe: Record<
   articlePriceHelp: 'Bis zu sechs Nachkommastellen. Leer entfernt den Preis.',
   articlePriceKept:
     'Dieser Preis nutzt eine andere Währung oder Basis und bleibt wie gespeichert.',
-  articleSupplierChoose:
-    'Unten einen Lieferanten wählen oder keinen festlegen.',
   articleSupplierRemove: 'Lieferanten entfernen',
   articleCommercialReplaces:
     'Speichern ersetzt alle Handelsdaten zur geprüften Revision.',

@@ -158,7 +158,6 @@ export const orderPurchasingEn = {
   stockOrderNewIntro:
     'A purchase order without a Sales order, with exactly the lines you enter. Article lines go into the warehouse; text lines are bought but never stocked.',
   stockOrderSupplier: 'Supplier',
-  stockOrderSupplierChoose: 'Choose the supplier.',
   stockOrderLines: 'Lines',
   stockOrderLineKind: 'Line kind',
   stockOrderLineArticle: 'Article',
@@ -343,7 +342,6 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     stockOrderNewIntro:
       'Eine Bestellung ohne Kundenauftrag, mit genau den Positionen, die du eingibst. Artikelpositionen gehen ins Lager; Textpositionen werden gekauft, aber nie eingelagert.',
     stockOrderSupplier: 'Lieferant',
-    stockOrderSupplierChoose: 'Wähle den Lieferanten.',
     stockOrderLines: 'Positionen',
     stockOrderLineKind: 'Positionsart',
     stockOrderLineArticle: 'Artikel',

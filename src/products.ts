@@ -277,17 +277,10 @@ const registrationKinds: Record<ArticleKind, Message> = {
               inputmode="decimal"
               autocomplete="off"
             />
-            <span>{{ t()('articlePreferredSupplier') }}</span>
-            <p class="m-0">
-              @if (supplier(); as picked) {
-                <bdi>{{ picked.code }}</bdi> · <bdi>{{ picked.name }}</bdi>
-              } @else {
-                {{ t()('articleSupplierChoose') }}
-              }
-            </p>
             <nabs-sales-customer-search
               fieldId="new-article-supplier"
               role="supplier"
+              [label]="t()('articlePreferredSupplier')"
               [disabled]="busy()"
               (selected)="supplier.set($event)"
             />

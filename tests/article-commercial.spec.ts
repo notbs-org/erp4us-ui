@@ -158,7 +158,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   expect(writes).toEqual([]);
   await facts.getByLabel('Sales price in EUR per EA (optional)').fill('21,50');
   // The supplier is chosen while typing, right in the form.
-  await facts.getByRole('combobox', { name: 'Supplier' }).fill('ALT');
+  await facts.getByRole('combobox', { name: 'Preferred supplier' }).fill('ALT');
   await page.getByRole('option', { name: /ALT-SUP/ }).click();
   await facts.getByLabel('Lead time in days').fill('21');
   await facts.getByLabel('Supplier article number (optional)').fill('ALT 88/2');

@@ -77,7 +77,7 @@ export async function findPartners(
           <ng-container [ngTemplateOutlet]="choices" />
         } @else {
           <label hlmLabel class="mb-1.5 block" [for]="fieldId()">{{
-            t()(role())
+            label() ?? t()(role())
           }}</label>
           <nabs-lookup
             [inputId]="fieldId()"
@@ -103,6 +103,8 @@ export async function findPartners(
 export class SalesCustomerSearch {
   readonly fieldId = input.required<string>();
   readonly disabled = input(false);
+  // The field's own label, when the form names the partner more exactly.
+  readonly label = input<string | null>(null);
   // When the central Workspace search supplies the text, no second input is shown.
   readonly external = input(false);
   // Customers by default; Article commercial facts look up suppliers.

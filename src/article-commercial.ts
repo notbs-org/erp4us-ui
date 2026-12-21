@@ -395,25 +395,21 @@ const kindLabels: Record<ArticleKind, Message> = {
             >{{ t()('articlePriceHelp') }} {{ t()('articleBreakHelp') }}</small
           >
           <!-- A service is never bought from a supplier. -->
-          <fieldset class="field" [hidden]="service()">
-            <legend class="text-sm font-semibold">
-              {{ t()('articlePreferredSupplier') }}
-            </legend>
-            <p class="m-0">
-              @if (chosen(); as picked) {
-                <bdi>{{ picked.code }}</bdi> · <bdi>{{ picked.name }}</bdi>
-              } @else if (keepRecorded()) {
-                {{ t()('articleSupplierRecorded') }}
-              } @else {
-                {{ t()('articleSupplierChoose') }}
-              }
-            </p>
+          <div class="field" [hidden]="service()">
             <nabs-sales-customer-search
               fieldId="article-commercial-supplier"
               role="supplier"
+              [label]="t()('articlePreferredSupplier')"
               [disabled]="busy()"
               (selected)="chooseSupplier($event)"
             />
+            @if (chosen(); as picked) {
+              <p class="m-0 text-sm">
+                <bdi>{{ picked.code }}</bdi> · <bdi>{{ picked.name }}</bdi>
+              </p>
+            } @else if (keepRecorded()) {
+              <p class="m-0 text-sm">{{ t()('articleSupplierRecorded') }}</p>
+            }
             @if (chosen() || keepRecorded()) {
               <div>
                 <button
@@ -460,7 +456,7 @@ const kindLabels: Record<ArticleKind, Message> = {
                 >{{ t()('articleSupplierArticleNumberHelp') }}</small
               >
             }
-          </fieldset>
+          </div>
           @if (!service()) {
             <div class="field">
               <label hlmLabel for="article-commercial-minimum">{{

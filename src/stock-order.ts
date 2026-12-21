@@ -69,24 +69,13 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         [formGroup]="form"
         (ngSubmit)="create()"
       >
-        <fieldset class="grid gap-2">
-          <legend class="font-semibold">
-            {{ t()('stockOrderSupplier') }}
-          </legend>
-          <p class="m-0">
-            @if (supplier(); as chosen) {
-              <bdi>{{ chosen.code }}</bdi> · <bdi>{{ chosen.name }}</bdi>
-            } @else {
-              {{ t()('stockOrderSupplierChoose') }}
-            }
-          </p>
-          <nabs-sales-customer-search
-            fieldId="stock-order-supplier"
-            role="supplier"
-            [disabled]="busy()"
-            (selected)="supplier.set($event)"
-          />
-        </fieldset>
+        <nabs-sales-customer-search
+          fieldId="stock-order-supplier"
+          role="supplier"
+          [label]="t()('stockOrderSupplier')"
+          [disabled]="busy()"
+          (selected)="supplier.set($event)"
+        />
         <fieldset class="grid gap-3" formArrayName="lines">
           <legend class="font-semibold">{{ t()('stockOrderLines') }}</legend>
           <small id="stock-order-price-help">{{
