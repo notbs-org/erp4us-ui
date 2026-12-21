@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
+  expectScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -52,7 +53,7 @@ async function openAdministration(page: Page, platformPermissions: string[]) {
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-model-status');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
   const administration = page.getByRole('link', { name: 'Administration' });
   if (platformPermissions.length) {
     await administration.press('Enter');

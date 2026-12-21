@@ -55,11 +55,7 @@ async function signIn(page: Page, grants: string[]) {
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('synthetic-company-demo');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await selectCompanyScope(
-    page.getByLabel('Company and organization'),
-    tenant,
-    organization,
-  );
+  await selectCompanyScope(page, tenant, organization);
 }
 
 async function openCompany(page: Page) {

@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { parseWorkspaceGoal } from '../src/workspace-goal';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  chooseScope,
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -149,9 +150,7 @@ test('fixture: a missing stock threshold offers the scoped form without reading 
   await closeWorkspaceSearch(page);
   await setWorkspaceLanguage(page, 'en');
   // The other organization has the read grant, but no configured warehouse.
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ value: '1' });
+  await chooseScope(page, { value: '1' });
   await openWorkspaceSearch(page);
   await expect(input).toHaveValue('');
   await expect(notice).toBeEmpty();
@@ -304,7 +303,6 @@ test('fixture: a pending read cannot repopulate the answer after a scope round t
     .getByRole('link', { name: 'Check stock below a threshold' })
     .click();
   const select = page.getByLabel('Warehouse', { exact: true });
-  const scope = page.getByLabel('Company and organization');
   await select.selectOption(warehouse);
   const started = page.waitForRequest((request) =>
     request.url().endsWith(stockUrl),
@@ -315,9 +313,9 @@ test('fixture: a pending read cannot repopulate the answer after a scope round t
     predicate: (request) => request.url().endsWith(stockUrl),
   });
   try {
-    await scope.selectOption({ index: 1 });
+    await chooseScope(page, { index: 1 });
     await cancelled;
-    await scope.selectOption({ index: 0 });
+    await chooseScope(page, { index: 0 });
   } finally {
     release();
   }
@@ -336,7 +334,6 @@ test('fixture: no read without opt-in, permission or matching tenant and organiz
   const link = page.getByRole('link', {
     name: 'Check stock below a threshold',
   });
-  const scope = page.getByLabel('Company and organization');
   await connect(page, { optedIn: false });
   await openWorkspaceSearch(page);
   await expect(link).toHaveCount(0);
@@ -351,7 +348,7 @@ test('fixture: no read without opt-in, permission or matching tenant and organiz
   await page.getByRole('button', { name: 'Check available stock' }).click();
   await expect(page.getByRole('table')).toBeVisible();
   for (const index of [1, 2]) {
-    await scope.selectOption({ index });
+    await chooseScope(page, { index });
     await openWorkspaceSearch(page);
     await expect(link).toHaveCount(0);
     await expect(select).toHaveCount(0);
@@ -363,7 +360,7 @@ test('fixture: no read without opt-in, permission or matching tenant and organiz
       page.getByText(/not available in the selected access/i),
     ).toBeVisible();
   }
-  await scope.selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await expect(select).toHaveValue('');
   await expect(page.getByRole('table')).toHaveCount(0);
   expect(reads).toHaveLength(1);

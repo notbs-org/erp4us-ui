@@ -8,8 +8,11 @@ import {
 } from './support/administration';
 import { test } from '@playwright/test';
 import {
+  choosePreference,
+  chooseScope,
+  expectScope,
+  scopeSwitcher,
   openWorkspaceAccess,
-  personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -47,7 +50,7 @@ async function useCredential(page: Page) {
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-administrator');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
 }
 
 test('administration lists its areas in the module navigation and shows the system on one page', async ({
@@ -156,17 +159,16 @@ test('administration lists its areas in the module navigation and shows the syst
     });
     await expect(named).toContainText('Selected');
     await expect(unnamed).not.toContainText('Selected');
-    const picker = page.getByLabel('Company and organization');
-    await picker.focus();
-    await picker.selectOption('1');
+    await chooseScope(page, '1');
     await expect(unnamed).toContainText('Selected');
     await expect(named).not.toContainText('Selected');
-    await expect(picker).toBeFocused();
+    // Choosing returns focus to the switcher.
+    await expect(await scopeSwitcher(page)).toBeFocused();
     await page.getByText('Technical scope IDs').click();
     await expect(page.getByRole('main')).toContainText(
       `${tenant} / ${otherOrganization}`,
     );
-    await picker.selectOption('0');
+    await chooseScope(page, '0');
   });
 
   await test.step('former tab links redirect to their new entry', async () => {
@@ -209,9 +211,7 @@ test('administration lists its areas in the module navigation and shows the syst
     const messaging = page.getByRole('region', { name: 'JetStream-Zähler' });
     await expect(messaging).toContainText('10.079');
     await expect(messaging).toContainText(/13,9\sMB \(13\.916\.312 Byte\)/);
-    await personalSettings(page).click();
-    await page.getByLabel('Farbschema').selectOption('dark');
-    await personalSettings(page).click();
+    await choosePreference(page, /^Farbschema/, 'Dunkles Design');
     await page.setViewportSize({ width: 360, height: 800 });
     for (const [route, title] of [
       ['/administration/users', 'Benutzer'],

@@ -475,42 +475,37 @@ export class AbsenceDialog {
   }
 }
 
-/** The account menu entry: only where someone else works the same area. */
+/** The absence dialog behind the account menu entry; the entry shows only
+ * where someone else works the same area or you are marked absent. */
 @Component({
   selector: 'nabs-absence-entry',
-  imports: [ActionIcon, AbsenceDialog, HlmButtonImports],
-  template: `
-    @let me = feed.me();
-    @if (me && (feed.shared() || me.absent)) {
-      <button
-        hlmBtn
-        variant="outline"
-        size="sm"
-        type="button"
-        class="mb-3 w-full justify-start"
-        (click)="opened.emit(); dialog.open(me)"
-      >
-        <nabs-action-icon action="absent" />
-        {{ label(me) }}
-      </button>
-    }
-    <nabs-absence-dialog #dialog (saved)="feed.reload()" />
-  `,
+  imports: [AbsenceDialog],
+  template: `<nabs-absence-dialog #dialog (saved)="feed.reload()" />`,
 })
 export class AbsenceEntry {
   protected readonly feed = inject(WorkspaceTasksFeed);
   private readonly t = inject(Preferences).t;
   private readonly format = inject(Values).format;
-  readonly opened = output();
+  private readonly dialog = viewChild.required(AbsenceDialog);
+  readonly available = computed(() => {
+    const me = this.feed.me();
+    return !!me && (this.feed.shared() || me.absent);
+  });
 
-  label(me: Absence) {
-    if (!me.absent) return this.t()('absenceMenu');
+  label(): string {
+    const me = this.feed.me();
+    if (!me?.absent) return this.t()('absenceMenu');
     return me.until
       ? this.t()('absenceMenuUntil').replace(
           '{date}',
           this.format().date(me.until),
         )
       : this.t()('absenceMenuOpen');
+  }
+
+  open() {
+    const me = this.feed.me();
+    if (me) this.dialog().open(me);
   }
 }
 

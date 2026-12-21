@@ -3,6 +3,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import configuredQuote from './fixtures/supplier-quote-configured-units.json';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  chooseScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -462,8 +463,7 @@ test('fixture: direct issued review distinguishes failures and cancels obsolete 
   }
   expect(batchReads()).toEqual([]);
 
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
   await openInSession(page, issuedLink);
   await expect(main).toContainText(
     'Select the company and organization from the link',
@@ -474,10 +474,10 @@ test('fixture: direct issued review distinguishes failures and cancels obsolete 
     [503, 'The issued purchase review is unavailable.'],
   ] as const) {
     api.state.getBatch = (route) => route.fulfill({ status });
-    await scope.selectOption('0');
+    await chooseScope(page, '0');
     await expect(main).toContainText(message);
     await expect(batchEvidence(page)).toHaveCount(0);
-    if (status !== 503) await scope.selectOption('1');
+    if (status !== 503) await chooseScope(page, '1');
   }
   api.state.getBatch = (route) => route.fulfill({ json: batch });
   await check(page).press('Enter');
@@ -503,7 +503,7 @@ test('fixture: direct issued review distinguishes failures and cancels obsolete 
     predicate: (request) => new URL(request.url()).pathname === purchasePath,
   });
   try {
-    await scope.selectOption('1');
+    await chooseScope(page, '1');
     await aborted;
     await expect(main).toContainText(
       'Select the company and organization from the link',
@@ -959,7 +959,7 @@ test('scope switching prevents a delayed issued record from appearing in another
   };
   await signInOnReservation(page, 'issuer');
   await expect.poll(() => !!release).toBe(true);
-  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(
     page.getByText('All required stages are approved.', { exact: false }),
   ).toBeVisible();
@@ -1288,7 +1288,7 @@ test('fixture: the English Workspace question sends only the selected scoped fil
   await expect(offers).toContainText('80.30');
   expect(api.calls.filter(({ path }) => path === discoveryPath)).toEqual([]);
   expect(api.posts()).toEqual([]);
-  await page.getByLabel('Company and organization').selectOption('1');
+  await chooseScope(page, '1');
   await expect(panel).toHaveCount(0);
   await openWorkspaceSearch(page);
   await goal.fill(question);
@@ -1637,10 +1637,10 @@ test('fixture: late offer responses cannot cross a line change or organization s
   await expect(page.getByText('STALE-OFFER')).toHaveCount(0);
 
   await startDelayed(2);
-  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(panel).toHaveCount(0);
   await finishDelayed(1);
-  await page.getByLabel('Company and organization').selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await expect(lineChoice).toHaveValue('');
   await expect(page.getByText('STALE-OFFER')).toHaveCount(0);
   expect(
@@ -1761,7 +1761,7 @@ test('fixture: quote inspection stays read-only for a scoped reader and clears o
   await expect(findOffers(page)).toHaveCount(0);
   expect(api.calls.some(({ path }) => path === discoveryPath)).toBe(false);
   await expect(panel.getByLabel('Saved draft ID')).toHaveCount(0);
-  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(panel).toHaveCount(0);
   await expect(
     page.getByText(/All required stages are approved/),

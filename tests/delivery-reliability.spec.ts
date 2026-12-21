@@ -18,6 +18,7 @@ import {
   tenant,
 } from './support/supplier-confirmation-fixture';
 import {
+  chooseScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -420,9 +421,7 @@ for (const transition of ['scope', 'session'] as const) {
     await request;
     try {
       if (transition === 'scope') {
-        await page
-          .getByLabel('Company and organization')
-          .selectOption({ index: 1 });
+        await chooseScope(page, { index: 1 });
       } else {
         await page.clock.fastForward(61_000);
       }
@@ -736,9 +735,7 @@ test('fixture: changing organization during the probe discards the review and pr
   await page.getByRole('button', { name: action }).click();
   await pending;
   try {
-    await page
-      .getByLabel('Company and organization')
-      .selectOption({ index: 1 });
+    await chooseScope(page, { index: 1 });
     await expect(
       page.getByRole('heading', { name: 'Review the supplier confirmation' }),
     ).toHaveCount(0);

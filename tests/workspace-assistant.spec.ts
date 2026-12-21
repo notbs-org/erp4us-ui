@@ -10,7 +10,9 @@ import {
 import { articleAnswer } from './fixtures/assistant-evidence.mjs';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
-  personalSettings,
+  choosePreference,
+  chooseScope,
+  closeDrawer,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import {
@@ -212,10 +214,8 @@ test('fixture: a question in the central search opens scoped owner evidence by k
   await expect(workspaceSearchDialog(page)).toBeHidden();
 
   await page.setViewportSize({ width: 360, height: 800 });
-  const settings = personalSettings(page);
-  await settings.click();
-  await page.getByLabel('Theme').selectOption('dark');
-  await settings.click();
+  await choosePreference(page, /^Theme/, 'Dark theme');
+  await closeDrawer(page);
   await setWorkspaceLanguage(page, 'de');
   const germanPrompt = await openWorkspaceSearch(page);
   await ask(germanPrompt, example);
@@ -365,9 +365,7 @@ test('fixture: cancel keeps the question retryable and a company switch starts e
   await prompt.press('Escape');
   await prompt.press('Escape');
   await expect(workspaceSearchDialog(page)).toBeHidden();
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'Other company / Service' });
+  await chooseScope(page, { label: 'Other company / Service' });
   await openWorkspaceSearch(page);
   await expect(prompt).toHaveValue('');
   await expect(panel).toBeHidden();

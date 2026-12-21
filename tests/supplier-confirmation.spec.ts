@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { formatDate } from '../src/values';
 import {
+  chooseScope,
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -515,7 +516,7 @@ test('fixture: German direct fields fit a narrow viewport and clear on scope cha
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(scan.violations).toEqual([]);
-  await page.getByLabel('Mandant und Organisation').selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   // The linked line belongs to the previous scope; its form goes with it.
   await expect(review).toHaveCount(0);
   await expect(mode).toHaveCount(0);
@@ -714,9 +715,7 @@ for (const scenario of [
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();
       expect(scan.violations).toEqual([]);
-      await page
-        .getByLabel('Mandant und Organisation')
-        .selectOption({ index: 1 });
+      await chooseScope(page, { index: 1 });
       // The linked line and its excerpt stay with the previous scope.
       await expect(
         page.getByRole('textbox', { name: 'Quellauszug' }),
@@ -759,9 +758,7 @@ test('fixture: a pending issued-line read cannot publish a review after scope ch
     await expect(
       page.getByRole('button', { name: 'Check', exact: true }),
     ).toBeDisabled();
-    await page
-      .getByLabel('Company and organization')
-      .selectOption({ index: 1 });
+    await chooseScope(page, { index: 1 });
     await expect(page.getByRole('status')).toContainText(
       'The access context changed',
     );

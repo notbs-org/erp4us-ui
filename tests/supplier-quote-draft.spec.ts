@@ -36,7 +36,9 @@ import {
   savedRegion,
 } from './support/supplier-quote';
 import {
+  chooseScope,
   openWorkspaceAccess,
+  openWorkspaceHome,
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -649,10 +651,9 @@ test('fixture: configured quote failures stay distinct and uncertain save reuses
   preview = { json: reviewResponse };
   await review.press('Enter');
   await expect(save).toBeVisible();
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(save).toHaveCount(0);
-  await scope.selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await fillSupplierQuote(page, configuredTerms);
   await review.press('Enter');
   await save.press('Enter');
@@ -761,8 +762,7 @@ test('fixture: denied scope, malformed owner evidence, scope changes and expiry 
     name: halfUpSaveButton,
     exact: true,
   });
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await fillSupplierQuote(page, halfUpTerms);
   response = { status: 403 };
   await preview.press('Enter');
@@ -770,7 +770,7 @@ test('fixture: denied scope, malformed owner evidence, scope changes and expiry 
     page.getByText(/Access denied for this supplier quote action/),
   ).toBeVisible();
   await expect(save).toHaveCount(0);
-  await scope.selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await fillSupplierQuote(page, halfUpTerms);
   for (const json of [
     { ...reviewedFixture.review_response, review_token: 'invalid' },
@@ -790,9 +790,9 @@ test('fixture: denied scope, malformed owner evidence, scope changes and expiry 
   response = { json: reviewedFixture.review_response };
   await preview.press('Enter');
   await expect(save).toBeVisible();
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(save).toHaveCount(0);
-  await scope.selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await fillSupplierQuote(page, halfUpTerms);
   await preview.press('Enter');
   await expect(save).toBeVisible();
@@ -989,8 +989,7 @@ test('fixture: a saved quote bookmark reopens only in its verified scope', async
     .press('Enter');
   await expect(page).toHaveURL(target);
   await expect(amount).toBeVisible();
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
   await expect(amount).toHaveCount(0);
   await expect(main).toContainText(
     'Select the company and organization from the link',
@@ -1002,10 +1001,10 @@ test('fixture: a saved quote bookmark reopens only in its verified scope', async
     [503, /unavailable/],
   ] as const) {
     status = result;
-    await scope.selectOption('0');
+    await chooseScope(page, '0');
     await expect(main).toContainText(message);
     await expect(amount).toHaveCount(0);
-    await scope.selectOption('1');
+    await chooseScope(page, '1');
   }
   let release = () => {};
   const delayed = new Promise<void>((resolve) => {
@@ -1021,12 +1020,12 @@ test('fixture: a saved quote bookmark reopens only in its verified scope', async
     { times: 1 },
   );
   const requested = page.waitForRequest(`**${ownerPath}`);
-  await scope.selectOption('0');
+  await chooseScope(page, '0');
   await requested;
   const aborted = page.waitForEvent('requestfailed', {
     predicate: (request) => new URL(request.url()).pathname === ownerPath,
   });
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
   try {
     await aborted;
     await expect(amount).toHaveCount(0);
@@ -1305,13 +1304,12 @@ test('fixture: switching scope aborts a pending policy preview; expiry clears re
   await page.getByRole('button', { name: policyPreviewButton }).press('Enter');
   await requested;
   await page.keyboard.press('Escape');
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(page.getByText(/access scope changed/)).toBeVisible();
   release();
   await canceled;
   await complete;
-  await scope.selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await expect(page.getByLabel('Quantity', { exact: true })).toHaveValue('');
   await expect(
     page.getByRole('region', { name: policyReviewRegion }),
@@ -1380,7 +1378,7 @@ test('fixture: all existing v1 quote operations reject revision 2 evidence', asy
   await expect(saved.getByText('EUR 1.005', { exact: true })).toBeVisible();
   await expect(saved.getByText('EUR 1.00', { exact: true })).toBeVisible();
   await expect(saved.getByText(/Revision 1.*even digit/)).toBeVisible();
-  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(page.getByText(/access scope changed/)).toBeVisible();
   await expect(saved).toHaveCount(0);
 });
@@ -1419,8 +1417,7 @@ test('fixture: an uncertain save keeps exactly one command across scope and rout
   await page.getByRole('button', { name: saveButton }).click();
   await expect(page.getByText(/save could not be confirmed/)).toBeVisible();
   await expect(page.getByLabel('Quantity', { exact: true })).toBeDisabled();
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(page.getByText(/access scope changed/)).toBeVisible();
   await expect(page.getByRole('button', { name: retryButton })).toHaveCount(0);
   await expect(page.getByText(/Draft ID for recovery/)).toHaveCount(0);
@@ -1428,10 +1425,8 @@ test('fixture: an uncertain save keeps exactly one command across scope and rout
   await page.getByLabel('Saved draft ID').fill(draftId);
   await page.getByRole('button', { name: 'Read saved draft' }).click();
   await expect(page.getByText(/draft was not found/)).toBeVisible();
-  await page
-    .getByRole('link', { name: 'Not Another Business System', exact: true })
-    .click();
-  await scope.selectOption({ index: 0 });
+  await openWorkspaceHome(page);
+  await chooseScope(page, { index: 0 });
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: quoteTitle }).click();
   await page.getByRole('button', { name: retryButton }).click();
@@ -1557,11 +1552,10 @@ test('fixture: a scope change discards an in-flight owner preview', async ({
   await page.getByRole('button', { name: previewButton }).click();
   await requested;
   await page.keyboard.press('Escape');
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(page.getByText(/access scope changed/)).toBeVisible();
   releasePreview();
-  await scope.selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await expect(page.getByLabel('Quantity', { exact: true })).toHaveValue('');
   await expect(page.getByRole('region', { name: reviewRegion })).toHaveCount(0);
   await expect(page.getByRole('button', { name: saveButton })).toHaveCount(0);
@@ -1727,12 +1721,11 @@ test('fixture: cancelling replacement preserves the article and switching scope 
   await code.press('Enter');
   await requested;
   await page.keyboard.press('Escape');
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(page.getByLabel('Article ID')).toHaveValue('');
   await expect(code).toHaveCount(0);
   releaseSuppliers();
-  await scope.selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await expect(page.getByLabel('Matching articles')).toHaveCount(0);
   await expect(page.getByLabel('Matching suppliers')).toHaveCount(0);
   await expect(page.getByLabel('Supplier ID')).toHaveValue('');

@@ -93,11 +93,7 @@ async function serve(page: Page, grants: string[], commercial?: object) {
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('synthetic-commercial-demo');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await selectCompanyScope(
-    page.getByLabel('Company and organization'),
-    tenant,
-    organization,
-  );
+  await selectCompanyScope(page, tenant, organization);
   await page.evaluate((path) => {
     window.history.pushState(null, '', path);
     window.dispatchEvent(new PopStateEvent('popstate'));

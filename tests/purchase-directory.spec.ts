@@ -7,7 +7,7 @@ import {
 } from './support/workspace-search';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
-  personalSettings,
+  choosePreference,
   selectCompanyScope,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -90,11 +90,7 @@ async function signIn(page: Page, grants: string[]) {
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('synthetic-directory-demo');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await selectCompanyScope(
-    page.getByLabel('Company and organization'),
-    tenant,
-    organization,
-  );
+  await selectCompanyScope(page, tenant, organization);
 }
 
 test('Today opens the matching owner filter, keeps favorites in scope and distinguishes missing evidence from zero', async ({
@@ -158,8 +154,7 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   await connectStockReader(page, 'synthetic-today', undefined, {
     workspaceAttention: true,
   });
-  const picker = page.getByLabel('Company and organization');
-  await selectCompanyScope(picker, tenant, organization);
+  await selectCompanyScope(page, tenant, organization);
   const home = page
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Workspace', exact: true });
@@ -251,7 +246,7 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   await closeWorkspaceSearch(page);
   await home.click();
   await expect(favorites).toBeVisible();
-  await selectCompanyScope(picker, tenant, otherOrganization);
+  await selectCompanyScope(page, tenant, otherOrganization);
   await expect.poll(() => scopes.at(-1)).toBe(otherOrganization);
   await expect(today).toContainText('Nothing needs your attention right now.');
   await expect(today.getByRole('link')).toHaveCount(0);
@@ -260,7 +255,7 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   await expect(options).toHaveCount(0);
   await closeWorkspaceSearch(page);
   response = 503;
-  await selectCompanyScope(picker, tenant, organization);
+  await selectCompanyScope(page, tenant, organization);
   await expect(today).toContainText('Some counts could not be loaded.');
   await expect(main).not.toContainText(number);
   response = 403;
@@ -270,7 +265,7 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   await openWorkspaceSearch(page);
   await expect(options).toHaveCount(0);
   await closeWorkspaceSearch(page);
-  await selectCompanyScope(picker, tenant, restricted);
+  await selectCompanyScope(page, tenant, restricted);
   await expect(today).toHaveCount(0);
   expect(scopes).not.toContain(restricted);
 });
@@ -399,10 +394,9 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
 
   await page.setViewportSize({ width: 390, height: 844 });
   await setWorkspaceLanguage(page, 'de');
-  const settings = personalSettings(page);
-  await settings.click();
-  await page.getByLabel('Farbschema').selectOption('dark');
-  await settings.click();
+  await choosePreference(page, /^Farbschema/, 'Dunkles Design');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   const lines = page.getByRole('table', { name: 'Ausgelöste Positionen' });
   await expect(lines.getByRole('row', { name: /FIX-A/ })).toBeVisible();
   const action = lines.getByRole('link', { name: /FIX-A/ }).last();
@@ -454,8 +448,7 @@ test('Purchase directory distinguishes old owner, denied, empty and stale contex
   await page.getByRole('link', { name: number }).click();
   await expect(page.getByRole('heading', { name: number })).toBeVisible();
   await expect(page.getByText('Historic Supplier')).toBeVisible();
-  const scope = page.getByLabel('Company and organization');
-  await selectCompanyScope(scope, tenant, otherOrganization);
+  await selectCompanyScope(page, tenant, otherOrganization);
   await expect(page.getByText('Historic Supplier')).toHaveCount(0);
   await expect(
     page.getByText(/select.*company and organization/i).first(),

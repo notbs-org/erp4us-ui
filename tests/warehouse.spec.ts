@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
+  chooseScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -62,9 +63,7 @@ async function connect(page: Page, permissions = reader) {
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-warehouse-reader');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'Synthetic Works / Operations' });
+  await chooseScope(page, { label: 'Synthetic Works / Operations' });
 }
 
 test('fixture: stock versions follow the exact warehouse and revision and retry only their own read', async ({
@@ -457,9 +456,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
-  await page
-    .getByLabel('Mandant und Organisation')
-    .selectOption({ label: 'Synthetic Works / Other' });
+  await chooseScope(page, { label: 'Synthetic Works / Other' });
   await expect(
     main.getByText('Synthetic Works / Operations', { exact: true }),
   ).toBeVisible();
@@ -704,14 +701,10 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   });
   await expect(commitment.getByText('SYNTHETIC-ORDER')).toBeVisible();
   const readsBeforeSwitch = readCount;
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'Second company / Other' });
+  await chooseScope(page, { label: 'Second company / Other' });
   await expect(commitment).toHaveCount(0);
   expect(readCount).toBe(readsBeforeSwitch);
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'Synthetic Works / Operations' });
+  await chooseScope(page, { label: 'Synthetic Works / Operations' });
   await expect(commitment.getByText('SYNTHETIC-ORDER')).toBeVisible();
   await page.reload();
   await connect(page, permissions);

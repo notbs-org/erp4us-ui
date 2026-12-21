@@ -2,8 +2,14 @@ import { answerRegistryPageReads } from './support/registry-page-reads';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {
+  chooseScope,
+  choosePreference,
+  chosenScope,
+  openPersonalSettings,
   openProductsPage,
+  openSidebar,
   personalSettings,
+  scopeSwitcher,
 } from './support/workspace-preferences';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 import {
@@ -23,7 +29,10 @@ test('keyboard navigation, focus, unsigned context and persistent preferences', 
   ).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
-  await expect(page.getByRole('banner')).toContainText('No company selected');
+  // Unsigned, the switcher at the top of the sidebar names no company.
+  await expect(page.locator('[data-sidebar="header"]')).toContainText(
+    'No company selected',
+  );
   await expect(page.getByLabel('Demo token')).toHaveCount(0);
   await page
     .getByRole('navigation', { name: 'Modules' })
@@ -37,8 +46,18 @@ test('keyboard navigation, focus, unsigned context and persistent preferences', 
   await expect(
     rail.getByRole('link', { name: 'Users', exact: true }),
   ).toHaveCount(0);
+  // The chevron folds a module's sub-areas away and back.
+  const entries = rail.getByRole('button', {
+    name: 'Sub-areas of Master data',
+  });
+  await expect(entries).toHaveAttribute('aria-expanded', 'true');
+  await entries.press('Enter');
+  await expect(entries).toHaveAttribute('aria-expanded', 'false');
+  await expect(articles).toBeHidden();
+  await entries.press('Enter');
+  await expect(articles).toBeVisible();
   const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' });
-  await expect(crumbs).toHaveText(/Master data\s*›\s*Articles/);
+  await expect(crumbs).toHaveText(/Master data\s*Articles/);
   await expect(crumbs.getByRole('link', { name: 'Master data' })).toHaveCount(
     1,
   );
@@ -49,41 +68,49 @@ test('keyboard navigation, focus, unsigned context and persistent preferences', 
   await expect(panelTitle).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
-  await rail
-    .getByRole('button', { name: 'Collapse module labels' })
-    .press('Enter');
-  // The icon rail opens a module's sub-areas in a popover by keyboard,
-  // click or touch; Escape closes it and returns to the module.
+  const collapse = page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Collapse module labels' });
+  await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+  await collapse.press('Enter');
+  // The icon rail opens a module's sub-areas in a menu by keyboard, click
+  // or touch; Escape closes it and returns to the module.
   const masterData = rail.getByRole('button', { name: 'Master data' });
-  await expect(masterData).toHaveAttribute('title', 'Master data');
   await expect(articles).toBeHidden();
   await masterData.press('Enter');
   await expect(masterData).toHaveAttribute('aria-expanded', 'true');
-  const flyout = rail.getByRole('group', { name: 'Master data' });
-  await expect(flyout.getByRole('link', { name: 'Master data' })).toBeFocused();
-  await expect(articles).toBeVisible();
+  const flyout = page.getByRole('menu', { name: 'Master data' });
+  await expect(
+    flyout.getByRole('menuitem', { name: 'Master data' }),
+  ).toBeFocused();
+  const flyoutArticles = flyout.getByRole('menuitem', {
+    name: 'Articles',
+    exact: true,
+  });
+  await expect(flyoutArticles).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(articles).toBeHidden();
+  await expect(flyout).toBeHidden();
   await expect(masterData).toBeFocused();
   await masterData.click();
-  await articles.click();
-  await expect(articles).toBeHidden();
+  await flyoutArticles.click();
+  await expect(flyout).toBeHidden();
   await expect(page).toHaveURL(/\/products$/);
+  // The account menu at the bottom of the sidebar holds the preferences.
   const preferences = personalSettings(page);
   await preferences.press('Enter');
+  const account = page.getByRole('menu');
+  await expect(account).toBeVisible();
+  const language = page.getByRole('menuitem', { name: /^Language/ });
+  await expect(language).toBeFocused();
+  await language.press('ArrowRight');
   await expect(
-    page.getByRole('region', { name: 'Personal settings' }),
-  ).toBeVisible();
-  await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Language', { exact: true })).toBeFocused();
-  await page.getByLabel('Language', { exact: true }).selectOption('de');
-  await page.getByLabel('Farbschema').selectOption('dark');
-  await page.getByLabel('Anzeigedichte').selectOption('compact');
-  await page.keyboard.press('Escape');
+    page.getByRole('menuitemradio', { name: 'English' }),
+  ).toBeFocused();
+  await page.getByRole('menuitemradio', { name: 'Deutsch' }).press('Enter');
+  await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(preferences).toBeFocused();
-  await expect(
-    page.getByRole('region', { name: 'Persönliche Einstellungen' }),
-  ).toBeHidden();
+  await choosePreference(page, /^Farbschema/, 'Dunkles Design');
+  await choosePreference(page, /^Anzeigedichte/, 'Kompakt');
   await page.reload();
   await expect(
     page.getByRole('heading', { name: 'Artikel', exact: true }),
@@ -101,26 +128,17 @@ test('keyboard navigation, focus, unsigned context and persistent preferences', 
     page.getByRole('button', { name: 'Modulbeschriftungen ausklappen' }),
   ).toBeVisible();
   await preferences.press('Enter');
-  for (const label of ['Sprache', 'Farbschema', 'Anzeigedichte']) {
-    await page.keyboard.press('Tab');
-    await expect(page.getByLabel(label, { exact: true })).toBeFocused();
-  }
-  await page.keyboard.press('Tab');
   await expect(
-    page
-      .getByRole('banner')
-      .getByRole('link', { name: 'Arbeitsbereich-Zugang' }),
-  ).toBeFocused();
-  await page.keyboard.press('Enter');
+    page.getByRole('menuitem', { name: 'Arbeitsbereich-Zugang' }),
+  ).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Arbeitsbereich-Zugang' }).click();
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === '/local-access' &&
       url.searchParams.get('returnTo') === '/products',
   );
   await expect(page.getByRole('main')).toBeFocused();
-  await expect(
-    page.getByRole('region', { name: 'Persönliche Einstellungen' }),
-  ).toBeHidden();
+  await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
 test('cancelled navigation preserves unsubmitted edits', async ({ page }) => {
@@ -180,15 +198,20 @@ for (const design of designs) {
     if (design.width < 400) {
       await page.setViewportSize({ width: 320, height: 720 });
       const modules = page.getByRole('navigation', { name: 'Modules' });
-      const menu = modules.getByRole('button', { name: 'Menu' });
+      const menu = page.getByRole('banner').getByRole('button', {
+        name: 'Menu',
+      });
       const masterData = modules.getByRole('link', { name: 'Master data' });
       await expect(masterData).toBeHidden();
       // The Menu opens a modal drawer over the content: nothing below moves,
       // focus starts in the drawer and comes back to the Menu button.
       const content = page.locator('#content');
       const before = await content.boundingBox();
+      // The modal drawer hides the rest from assistive technology, so read
+      // the Menu button's state directly.
+      const trigger = page.locator('button[data-sidebar="trigger"]');
       await menu.press('Enter');
-      await expect(menu).toHaveAttribute('aria-expanded', 'true');
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
       const menuDrawer = page.getByRole('dialog', { name: 'Menu' });
       await expect(
         menuDrawer.getByRole('button', { name: 'Close', exact: true }),
@@ -199,11 +222,13 @@ for (const design of designs) {
       await page.keyboard.press('Escape');
       await expect(menuDrawer).toBeHidden();
       await expect(masterData).toBeHidden();
-      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
       await expect(menu).toBeFocused();
       // A click on the backdrop beside the drawer closes it as well.
       await menu.click();
-      await expect(menuDrawer).toBeVisible();
+      await expect(
+        menuDrawer.getByRole('link', { name: 'Workspace' }),
+      ).toBeVisible();
       await page.mouse.click(310, 400);
       await expect(menuDrawer).toBeHidden();
       await expect(menu).toBeFocused();
@@ -264,7 +289,7 @@ for (const design of designs) {
         .click();
       await expect(page).toHaveURL(/\/$/);
       await expect(menuDrawer).toBeHidden();
-      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     }
   });
 }
@@ -297,8 +322,19 @@ async function openScopedWorkspace(page: Page) {
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('shell-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
-  await page.getByRole('link', { name: 'Not Another Business System' }).click();
+  await expect(workspaceSearchTrigger(page)).toBeVisible();
+  await openSidebar(
+    page,
+    page
+      .getByRole('navigation', { name: 'Modules' })
+      .getByRole('link', { name: 'Workspace', exact: true }),
+  );
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Workspace', exact: true })
+    .click();
+  // On a phone the drawer closes after navigation; let it settle.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
 test('ordinary OIDC sign-in renews on activity and never treats access expiry as idle timeout', async ({
@@ -492,7 +528,9 @@ test('personal settings show only a current owner-verified session', async ({
   await submit('verified-fixture');
   await expect(settings).toHaveAccessibleName(named);
   await page.getByRole('button', { name: 'Clear session credential' }).click();
-  await expect(header.getByLabel('Company and organization')).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: /^Company and organization: / }),
+  ).toBeHidden();
   await expect(settings).toHaveAccessibleName(signedOut);
 
   await submit('verified-fixture');
@@ -507,7 +545,9 @@ test('personal settings show only a current owner-verified session', async ({
     );
     await submit('replacement-fixture');
     await cancelled;
-    await expect(header.getByLabel('Company and organization')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /^Company and organization: / }),
+    ).toBeVisible();
   } finally {
     releasePrevious();
   }
@@ -520,7 +560,9 @@ test('personal settings show only a current owner-verified session', async ({
   expect((await denial).status()).toBe(403);
   await expect(settings).toHaveAccessibleName(signedOut);
   await submit('malformed-fixture');
-  await expect(header.getByLabel('Company and organization')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Company and organization: / }),
+  ).toBeVisible();
   await expect(settings).toHaveAccessibleName(signedOut);
   for (const index of invalidNames.keys()) {
     await submit(`invalid-name-${index}`);
@@ -546,8 +588,11 @@ test('a single unnamed company shows a neutral name without a number', async ({
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('unnamed-company-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  const scope = page.getByRole('banner').getByLabel('Company and organization');
-  await expect(scope.locator('option')).toHaveText(['Company']);
+  // One company: the switcher names it and offers it as the only choice.
+  const scope = await scopeSwitcher(page);
+  await expect(scope).toHaveAccessibleName('Company and organization: Company');
+  await scope.click();
+  await expect(page.getByRole('menuitemradio')).toHaveText(['Company']);
 });
 
 test('a long verified display name stays plain text and usable in the mobile settings', async ({
@@ -601,60 +646,47 @@ test('a long verified display name stays plain text and usable in the mobile set
   await page.getByRole('button', { name: 'Use for this session' }).click();
   const header = page.getByRole('banner');
   const preferences = personalSettings(page);
-  const scope = header.getByLabel('Company and organization');
+  await openSidebar(page, preferences);
   await expect(preferences).toHaveAccessibleName(`Personal settings · ${name}`);
   await expect(preferences.getByText(name, { exact: true })).toBeVisible();
-  await expect(scope.locator('option').first()).toHaveText(
+  const scope = await scopeSwitcher(page);
+  await scope.click();
+  await expect(page.getByRole('menuitemradio')).toHaveText([
     `${company} / Assembly and Distribution`,
-  );
-  await expect(scope.locator('option').last()).toHaveText('Company (2)');
+    'Company (2)',
+  ]);
+  await page.keyboard.press('Escape');
   // The start page has its own search field; other pages use the header's.
+  await page.keyboard.press('Escape');
   await openProductsPage(page);
   const search = header.locator('nabs-workspace-goal .search-trigger');
   await expect(search).toHaveCount(1);
+  const menu = page.locator('button[data-sidebar="trigger"]');
   for (const viewport of [320, 390, 901, 1440]) {
     await page.setViewportSize({ width: viewport, height: 844 });
-    // Wait for the breakpoint observer to move the shared navigation.
-    await expect(
-      page
-        .locator(viewport > 760 ? '.shell-body' : 'header')
-        .getByRole('navigation', { name: 'Modules' }),
-    ).toBeVisible();
     const searchBox = await search.boundingBox();
-    const scopeBox = await scope.boundingBox();
-    const accountBox = await preferences.boundingBox();
-    expect(searchBox).not.toBeNull();
-    expect(scopeBox).not.toBeNull();
-    expect(accountBox).not.toBeNull();
-    if (!searchBox || !scopeBox || !accountBox) continue;
-    expect(searchBox.x + searchBox.width / 2).toBeCloseTo(viewport / 2, 0);
-    expect(accountBox.x + accountBox.width).toBeGreaterThan(viewport - 24);
+    const menuBox = await menu.boundingBox();
+    if (!searchBox || !menuBox) throw new Error('Missing header controls');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await expect(search).toBeInViewport({ ratio: 1 });
     if (viewport > 900) {
-      expect(scopeBox.x + scopeBox.width).toBeLessThan(searchBox.x);
-      expect(searchBox.x + searchBox.width).toBeLessThan(accountBox.x);
-      expect(accountBox.y).toBeGreaterThanOrEqual(searchBox.y);
-    } else {
-      expect(accountBox.y + accountBox.height).toBeLessThan(searchBox.y);
-      expect(scopeBox.x + scopeBox.width).toBeLessThan(accountBox.x);
-      const menu = header.getByRole('button', { name: 'Menu', exact: true });
-      await expect(menu).toBeInViewport({ ratio: 1 });
-      const menuBox = await menu.boundingBox();
-      const toolsBox = await header.locator('#page-tools').boundingBox();
-      if (!menuBox || !toolsBox) throw new Error('Missing phone controls');
-      expect(menuBox.y).toBeCloseTo(searchBox.y, 0);
-      expect(menuBox.x + menuBox.width).toBeLessThan(searchBox.x);
-      expect(searchBox.x + searchBox.width).toBeLessThan(toolsBox.x);
+      // Wide: the sidebar stays beside the page, the search in the header.
+      await expect(preferences).toBeInViewport({ ratio: 1 });
+      await expect(scope).toBeInViewport({ ratio: 1 });
+      // Wait for the sidebar to finish sliding in before measuring.
+      await expect
+        .poll(async () => {
+          const [m, s] = [await menu.boundingBox(), await search.boundingBox()];
+          return !!m && !!s && m.x + m.width < s.x && m.y < s.y + s.height;
+        })
+        .toBe(true);
+    } else if (viewport <= 760) {
+      // Phone: the search gets its own row below the Menu button.
+      await expect(preferences).toBeHidden();
+      expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(searchBox.y);
       if (viewport === 390) {
         const article = page.getByRole('link', { name: 'NM-BEARING' });
         await expect(article).toBeInViewport({ ratio: 1 });
-        // Measure the visible number inside the taller touch target.
-        const numberTop = await article.evaluate((el) => {
-          const text = document.createRange();
-          text.selectNodeContents(el);
-          return text.getBoundingClientRect().top;
-        });
-        expect(numberTop).toBeGreaterThan(0);
-        expect(numberTop).toBeLessThan(200);
       }
       await search.press('Enter');
       await expect(workspaceGoal(page)).toBeFocused();
@@ -663,27 +695,18 @@ test('a long verified display name stays plain text and usable in the mobile set
     }
   }
   await page.setViewportSize({ width, height: 720 });
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
+  await openSidebar(page, preferences);
   await expect(preferences).toHaveAccessibleName(`Personal settings · ${name}`);
   await expect(preferences).toBeInViewport({ ratio: 1 });
-  await expect(scope).toBeInViewport({ ratio: 1 });
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', width);
 
   await preferences.press('Enter');
-  await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Language', { exact: true })).toBeFocused();
-  await page.getByLabel('Language', { exact: true }).selectOption('de');
-  const settings = header.getByRole('region', {
-    name: 'Persönliche Einstellungen',
-  });
-  await expect(settings).toBeVisible();
+  await choosePreference(page, /^Language/, 'Deutsch');
   await expect(preferences).toHaveAccessibleName(
     `Persönliche Einstellungen · ${name}`,
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.keyboard.press('Escape');
-  await expect(settings).toBeHidden();
-  await expect(preferences).toBeFocused();
   // Besides the session, only the Products page read its catalog.
   expect(
     ownerRequests.filter(
@@ -706,18 +729,15 @@ test('the verified workspace goal is separate from header preferences', async ({
     'Personal settings · Signed in',
   );
   await expect(header).not.toContainText(actorId);
-  const scope = header.getByLabel('Company and organization');
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
   await expect(preferences).toHaveAccessibleName(
     'Personal settings · Signed in',
   );
-  await scope.selectOption('0');
+  await chooseScope(page, '0');
   await preferences.click();
-  await expect(header.getByLabel('Language')).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /^Language/ })).toBeVisible();
   await expect(
-    header
-      .getByRole('region', { name: 'Personal settings' })
-      .getByRole('link', { name: 'Workspace access' }),
+    page.getByRole('menuitem', { name: 'Workspace access' }),
   ).toBeVisible();
   await expect(goal).toBeVisible();
   await expect(
@@ -725,6 +745,13 @@ test('the verified workspace goal is separate from header preferences', async ({
       .getByRole('contentinfo')
       .getByRole('button', { name: 'Notifications' }),
   ).toBeVisible();
+  // The open menu floats in an overlay outside the page landmarks.
+  expect(
+    (await new AxeBuilder({ page }).disableRules(['region']).analyze())
+      .violations,
+  ).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -740,39 +767,47 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
   });
   const preferences = personalSettings(page);
   const goal = workspaceSearchTrigger(page);
-  const scope = page.getByRole('combobox', {
-    name: /^(Company and organization|Mandant und Organisation)$/,
-  });
+  const menu = page.locator('button[data-sidebar="trigger"]');
   for (const locale of ['en', 'de']) {
     await page.setViewportSize({ width: 320, height: 720 });
-    await preferences.press('Enter');
-    await page.getByLabel(/^(Language|Sprache)$/).selectOption(locale);
-    await page.getByLabel(/^(Density|Anzeigedichte)$/).selectOption('compact');
-    const settings = page.getByRole('region', {
-      name: locale === 'en' ? 'Personal settings' : 'Persönliche Einstellungen',
+    // On a phone the account menu sits in the Menu drawer.
+    await choosePreference(
+      page,
+      /^(Language|Sprache)/,
+      locale === 'en' ? 'English' : 'Deutsch',
+    );
+    await choosePreference(
+      page,
+      /^(Density|Anzeigedichte)/,
+      /^(Compact|Kompakt)$/,
+    );
+    await openPersonalSettings(page);
+    const access = page.getByRole('menuitem', {
+      name: locale === 'en' ? 'Workspace access' : 'Arbeitsbereich-Zugang',
     });
-    await expect(settings).toBeInViewport({ ratio: 1 });
-    await expect(
-      settings.getByRole('link', {
-        name: locale === 'en' ? 'Workspace access' : 'Arbeitsbereich-Zugang',
-      }),
-    ).toBeInViewport({ ratio: 1 });
+    await expect(access).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(preferences).toBeFocused();
     await expect(preferences).toHaveAccessibleName(
       locale === 'en'
         ? 'Personal settings · Signed in'
         : 'Persönliche Einstellungen · Angemeldet',
     );
+    await page.keyboard.press('Escape');
+    await expect(preferences).toBeHidden();
+    await expect(menu).toBeFocused();
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     await scroller.evaluate((el) => (el.scrollTop = 0));
 
     for (const width of [320, 375, 390]) {
       await page.setViewportSize({ width, height: 720 });
-      await expect(preferences).toBeInViewport({ ratio: 1 });
-      await expect(scope).toBeInViewport({ ratio: 1 });
-      await expect(scope).toHaveValue('0');
+      await expect(menu).toBeInViewport({ ratio: 1 });
       await expect(goal).toBeInViewport({ ratio: 1 });
+      expect(await chosenScope(page)).toBe(0);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.locator('html')).toHaveJSProperty('scrollWidth', width);
       expect(
         await scroller.evaluate((el) => el.scrollWidth - el.clientWidth),
@@ -782,7 +817,7 @@ test('mobile Workspace keeps verified scope, search and content usable in EN and
       expect(
         await footer.evaluate((el) => el.getBoundingClientRect().height),
       ).toBeLessThanOrEqual(64);
-      for (const control of [scope, preferences, goal, details]) {
+      for (const control of [menu, goal, details]) {
         expect(
           await control.evaluate((el) => el.getBoundingClientRect().height),
         ).toBeGreaterThanOrEqual(44);

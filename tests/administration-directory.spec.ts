@@ -4,7 +4,10 @@ import {
   navigateInApp,
   openAdministrationArea,
 } from './support/administration';
-import { openWorkspaceAccess } from './support/workspace-preferences';
+import {
+  expectScope,
+  openWorkspaceAccess,
+} from './support/workspace-preferences';
 import { searchPage } from './support/workspace-search';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -73,7 +76,7 @@ async function serve(
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-administrator');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
   await page.goBack();
   await expect(page).toHaveURL(path);
   return requested;

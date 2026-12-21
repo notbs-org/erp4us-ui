@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 import { fixtureAuthorizationRedirect } from './fixture-provider';
-import { holdWorkspaceAccessOnLoad } from './workspace-preferences';
+import {
+  expectScope,
+  holdWorkspaceAccessOnLoad,
+} from './workspace-preferences';
 
 const origin = 'http://127.0.0.1:4200';
 const issuer = 'https://127.0.0.1:9443/realms/nabs-preview';
@@ -100,5 +103,5 @@ export async function connectStockReader(
   await holdWorkspaceAccessOnLoad(page);
   await page.goto('/local-access');
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
 }

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { decodeAttributeConstraint } from '../src/article-classification-api';
 import {
+  chooseScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -374,8 +375,7 @@ test('changing scope discards review and a reader has no authoring action', asyn
   const name = page.getByLabel('Canonical name');
   await name.fill('Thread');
   await page.getByRole('button', { name: 'Review definition' }).press('Enter');
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(
     page.getByText(/does not grant permission to define/),
   ).toBeVisible();
@@ -389,7 +389,7 @@ test('changing scope discards review and a reader has no authoring action', asyn
   await expect(
     page.getByRole('link', { name: 'Create a reusable attribute' }),
   ).toHaveCount(0);
-  await scope.selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await page.getByRole('link', { name: 'Create a reusable attribute' }).click();
   await expect(name).toHaveValue('');
   expect(requests).toEqual([]);

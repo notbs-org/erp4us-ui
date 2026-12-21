@@ -394,11 +394,7 @@ async function signIn(page: Page, grants: string[]) {
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('synthetic-quotation-demo');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await selectCompanyScope(
-    page.getByLabel('Company and organization'),
-    tenant,
-    organization,
-  );
+  await selectCompanyScope(page, tenant, organization);
 }
 
 const scope = `tenant=${tenant}&organization=${organization}`;
@@ -1402,9 +1398,10 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
     'Accepted · by Jordan Example',
   );
 
-  // The breadcrumb bar and the process bar stay in place while the body
-  // scrolls, and an anchor stops below the bars.
+  // The header with the breadcrumb and the process bar stay in place while
+  // the body scrolls, and an anchor stops below the bars.
   const crumbs = page.locator('nabs-breadcrumb-bar');
+  const header = page.getByRole('banner');
   const strip = page.locator('nabs-process-strip');
   const scroller = page.locator('.shell-scroll');
   await page.setViewportSize({ width: 1280, height: 480 });
@@ -1412,10 +1409,13 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   await expect(crumbs).toBeInViewport();
   await expect(strip).toBeInViewport();
   const crumbBox = await crumbs.boundingBox();
+  const headerBox = await header.boundingBox();
   const stripBox = await strip.boundingBox();
-  if (!crumbBox || !stripBox) throw new Error('bars not laid out');
+  if (!crumbBox || !headerBox || !stripBox) {
+    throw new Error('bars not laid out');
+  }
   expect(crumbBox.height).toBeLessThanOrEqual(32);
-  expect(Math.abs(stripBox.y - crumbBox.y - crumbBox.height)).toBeLessThan(2);
+  expect(Math.abs(stripBox.y - headerBox.y - headerBox.height)).toBeLessThan(2);
   await tasks.getByRole('link', { name: 'Draft', exact: true }).click();
   await expect(page.locator('#quotation-offer')).toBeFocused();
   const target = await page.locator('#quotation-offer').boundingBox();

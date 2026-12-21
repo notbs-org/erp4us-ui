@@ -1,3 +1,9 @@
+import {
+  chooseScope,
+  expectScope,
+  inSidebar,
+  personalSettings,
+} from './support/workspace-preferences';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import {
@@ -202,11 +208,12 @@ for (const viewport of [
     await page.goto('/local-access');
     await page.getByLabel('Demo token').fill('synthetic-article-editor');
     await page.getByRole('button', { name: 'Use for this session' }).click();
-    const scope = page.getByLabel('Company and organization');
-    await expect(scope).toBeVisible();
-    await scope.selectOption({ label: 'NovaMotion / Main Works' });
+    await expectScope(page);
+    await chooseScope(page, { label: 'NovaMotion / Main Works' });
     const header = page.getByRole('banner');
-    await expect(header).toContainText('Alex Meyer');
+    await inSidebar(page, () =>
+      expect(personalSettings(page)).toContainText('Alex Meyer'),
+    );
     const goal = workspaceGoal(page);
     const main = page.getByRole('main');
     const articlesTab = main.getByRole('link', {
@@ -250,7 +257,7 @@ for (const viewport of [
     await expect(page).toHaveURL(filtered);
     await expect(motorLink).toBeVisible();
     const readsBeforeSwitch = calls.length;
-    await scope.selectOption({ label: 'NovaMotion / Service West' });
+    await chooseScope(page, { label: 'NovaMotion / Service West' });
     // A company change clears the shared search.
     await expect(page.locator('#workspace-goal')).toHaveValue('');
     await expect(motorLink).toHaveCount(0);
@@ -258,7 +265,7 @@ for (const viewport of [
       'Select the company and organization from the link',
     );
     expect(calls).toHaveLength(readsBeforeSwitch);
-    await scope.selectOption({ label: 'NovaMotion / Main Works' });
+    await chooseScope(page, { label: 'NovaMotion / Main Works' });
     await expect(motorLink).toBeVisible();
     await main
       .getByRole('button', { name: /Remove filter:.*Not preferred/ })
@@ -444,7 +451,7 @@ for (const viewport of [
         .slice(0, 2),
     ).toEqual([rename, `GET /v1/articles/${motor.id}`]);
 
-    await scope.selectOption({ label: 'NovaMotion / Service West' });
+    await chooseScope(page, { label: 'NovaMotion / Service West' });
     await expect(page).toHaveURL(href!);
     await expect(
       main.getByText('Select the company and organization from the link', {
@@ -454,7 +461,7 @@ for (const viewport of [
     await expect(main.getByRole('button', { name: 'Edit name' })).toHaveCount(
       0,
     );
-    await scope.selectOption({ value: '2' });
+    await chooseScope(page, { value: '2' });
     await expect(main.getByRole('heading', { name: 'Motor 48 V' })).toHaveCount(
       0,
     );

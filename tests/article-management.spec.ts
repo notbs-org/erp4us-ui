@@ -7,7 +7,7 @@ import {
   openFixtureWorkspace,
   scope,
 } from './support/fixture';
-import { openProductsPage } from './support/workspace-preferences';
+import { chooseScope, openProductsPage } from './support/workspace-preferences';
 
 const article = {
   id: '0136151f-6ef9-4cd7-b7bc-2e5e14ba3d07',
@@ -166,9 +166,7 @@ for (const viewport of [
     await expect(footer).toBeInViewport({
       ratio: viewport.name === 'mobile' ? 0.99 : 1,
     });
-    await page
-      .getByLabel('Company and organization')
-      .selectOption({ value: '1' });
+    await chooseScope(page, { value: '1' });
     await expect(policyRegion).toHaveCount(0);
     await expect(preview).toHaveCount(0);
     await expect(main).toContainText(

@@ -6,6 +6,7 @@ import {
   searchPage,
   workspaceSearchDialog,
 } from './support/workspace-search';
+import { openWorkspaceHome } from './support/workspace-preferences';
 
 // The central search must keep each page's own link rules: pages that accept
 // only their scope keep the search in memory instead of adding `q`.
@@ -278,9 +279,7 @@ test('fixture: searching warehouses by name from the header keeps the scoped lin
   await expect(input).toHaveValue('main');
   await expect(input).toBeFocused();
   await closeWorkspaceSearch(page);
-  await page
-    .getByRole('link', { name: 'Not Another Business System', exact: true })
-    .click();
+  await openWorkspaceHome(page);
   await expect(page.locator('.search-home-input')).toBeVisible();
   await openWorkspaceSearch(page);
   await expect(frequent).toHaveCount(0);

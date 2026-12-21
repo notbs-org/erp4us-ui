@@ -3,8 +3,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  choosePreference,
+  chooseScope,
+  closeDrawer,
   openWorkspaceAccess,
-  personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import { openAdministrationArea } from './support/administration';
@@ -175,10 +177,8 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
   expect(probes).toBe(2);
 
   await page.setViewportSize({ width: 360, height: 800 });
-  const settings = personalSettings(page);
-  await settings.click();
-  await page.getByLabel('Theme').selectOption('dark');
-  await settings.click();
+  await choosePreference(page, /^Theme/, 'Dark theme');
+  await closeDrawer(page);
   await setWorkspaceLanguage(page, 'de');
   await expect(
     main.getByRole('heading', { name: 'KI & Modelle' }),
@@ -253,8 +253,7 @@ test('fixture: scope changes discard a pending read and distinguish denial and u
   await openAdministrationArea(page, 'AI & models');
   const main = page.getByRole('main');
   await started;
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(
     main.getByText(/Model status is currently unavailable/),
   ).toBeVisible();
@@ -273,7 +272,7 @@ test('fixture: scope changes discard a pending read and distinguish denial and u
   await refresh.click();
   await expect(main.getByText(/Budget balances are unknown/)).toBeVisible();
   await expect(main.getByText('Consumed', { exact: true })).toHaveCount(0);
-  await scope.selectOption({ index: 2 });
+  await chooseScope(page, { index: 2 });
   await expect(main.getByText('Access denied to model status.')).toBeVisible();
   await expect(main.getByRole('article')).toHaveCount(0);
   await expect(refresh).toHaveCount(0);
@@ -525,10 +524,8 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   await expect(save).toBeDisabled();
 
   await page.setViewportSize({ width: 360, height: 844 });
-  const settings = personalSettings(page);
-  await settings.click();
-  await page.getByLabel('Theme').selectOption('dark');
-  await settings.click();
+  await choosePreference(page, /^Theme/, 'Dark theme');
+  await closeDrawer(page);
   await setWorkspaceLanguage(page, 'de');
   await expect(
     page.getByText('Überprüfung erforderlich', { exact: true }),
@@ -611,8 +608,7 @@ test('fixture: switching scope discards a pending edit and keeps the new policy 
   );
   await page.getByRole('button', { name: 'Save routing' }).press('Enter');
   await started;
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(
     page.getByText('Access denied to assistant routing.'),
   ).toBeVisible();
@@ -632,7 +628,7 @@ test('fixture: switching scope discards a pending edit and keeps the new policy 
   ).toBeVisible();
   await expect(standard).toHaveCount(0);
   await expect(page.getByText(/The save was not confirmed/)).toHaveCount(0);
-  await scope.selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await expect(standard).toHaveCount(0);
   await page.getByRole('button', { name: 'Change routing' }).click();
   await expect(standard).toHaveValue('');

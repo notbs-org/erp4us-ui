@@ -1,6 +1,5 @@
 import { AssemblySetting } from './assembly-setting';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
-import { AbsenceEntry } from './workspace-tasks';
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import {
@@ -23,26 +22,23 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import {
-  LucideBuilding2,
   LucideCalendarCheck,
   LucideFileCheck,
-  LucideChevronDown,
   LucideCircleHelp,
-  LucideCircleUserRound,
   LucideColumns3Cog,
   LucidePanelRightClose,
   LucidePanelRightOpen,
   LucideSettings,
   LucideListChecks,
   LucideListTree,
-  LucideLogIn,
-  LucideLogOut,
   LucideSearch,
   LucideShoppingCart,
   LucideTag,
   LucideX,
 } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmSeparator } from '@spartan-ng/helm/separator';
+import { HlmSidebarImports, HlmSidebarService } from '@spartan-ng/helm/sidebar';
 import { map } from 'rxjs';
 import {
   CurrentModule,
@@ -53,7 +49,6 @@ import {
 } from './navigation';
 
 type NavEntry = ModuleManifest['groups'][number]['entries'][number];
-import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { ArticleApi } from './article-api';
 import { classificationRoute } from './article-classification-api';
@@ -74,13 +69,11 @@ import { WorkspaceGoalInput } from './workspace-goal-input';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceStatus } from './workspace-status';
 import { SystemBanner } from './system-banner';
-import { recordReturnTarget } from './record-links';
 import { extendedSearchRoute } from './workspace-search-state';
 import { simulatedWorkspace } from './loopback-profile';
 import { BreadcrumbBar, PageCrumbs } from './breadcrumb-bar';
 import { DirectoryColumns } from './list-columns';
 import { ShellSidebar } from './shell-sidebar';
-import { SearchRankingSettings } from './search-ranking-settings';
 
 const narrowScreen = '(max-width: 760px)';
 
@@ -95,41 +88,37 @@ const narrowScreen = '(max-width: 760px)';
   },
   imports: [
     HlmButton,
+    HlmSeparator,
+    HlmSidebarImports,
     SystemBanner,
     RouterLink,
     RouterOutlet,
     NgComponentOutlet,
     NgTemplateOutlet,
-    LucideBuilding2,
     LucideCalendarCheck,
     LucideFileCheck,
-    LucideChevronDown,
     LucideCircleHelp,
-    LucideCircleUserRound,
     LucideColumns3Cog,
     LucidePanelRightClose,
     LucidePanelRightOpen,
     LucideSettings,
     LucideListChecks,
     LucideListTree,
-    LucideLogIn,
-    LucideLogOut,
     LucideSearch,
     LucideShoppingCart,
     LucideTag,
     LucideX,
     BreadcrumbBar,
     ShellSidebar,
-    SearchRankingSettings,
     WorkspaceGoalInput,
     WorkspaceStatus,
-    AbsenceEntry,
   ],
   templateUrl: './shell.html',
 })
 export class Shell {
   private readonly registration = inject(SHELL_REGISTRATION);
   readonly prefs = inject(Preferences);
+  protected readonly sidebar = inject(HlmSidebarService);
   protected readonly page = inject(PageCrumbs).current;
   readonly loopback = this.registration.localSetup;
   readonly simulatedWorkspace = simulatedWorkspace;
@@ -173,41 +162,6 @@ export class Shell {
   readonly visible = computed(() =>
     visibleModules(this.registration.modules, this.access()),
   );
-  readonly initials = computed(() => {
-    const name = this.api.signedIn() ? this.api.displayName() : null;
-    const words = name?.trim().split(/\s+/u).filter(Boolean) ?? [];
-    const [first, ...rest] = words;
-    return first
-      ? (first[0] + (rest.at(-1)?.[0] ?? '')).toLocaleUpperCase()
-      : null;
-  });
-  // Summarizes the verified grant per business area; no role names are inferred.
-  readonly accessSummary = computed(() => {
-    const areas: Record<string, Message> = {
-      'master-data': 'masterData',
-      inventory: 'warehouseWorkspace',
-      manufacturing: 'manufacturing',
-      procurement: 'purchaseDirectory',
-      sales: 'salesModule',
-      platform: 'administration',
-    };
-    const summary = new Map<string, boolean>();
-    const permissions = [
-      ...(this.api.grant()?.permissions ?? []),
-      ...this.api.diagnosticsPermissions(),
-    ];
-    for (const permission of permissions) {
-      const area = permission.split('.')[0];
-      if (!(area in areas)) continue;
-      const change = !/\.(read|list|search|preview)$/u.test(permission);
-      summary.set(area, (summary.get(area) ?? false) || change);
-    }
-    return [...summary].map(([area, change]) => ({
-      area,
-      label: areas[area],
-      change,
-    }));
-  });
   readonly routeData = signal<Record<string, unknown>>({});
   private readonly routePath = signal('/');
   private readonly breakpoints = inject(BreakpointObserver);
@@ -307,13 +261,7 @@ export class Shell {
   readonly panelOpen = computed(
     () => this.toolsVisible() && (this.settingsOpen() || this.helpOpen()),
   );
-  readonly menuOpen = signal(false);
   private readonly router = inject(Router);
-  readonly accessQuery = computed(() => ({
-    returnTo: recordReturnTarget(
-      this.router.lastSuccessfulNavigation()?.finalUrl?.toString(),
-    ),
-  }));
   private readonly focus = inject(FocusMonitor);
   private panelReturnTop?: number;
 
@@ -322,10 +270,10 @@ export class Shell {
     effect(() => {
       currentModule.trail.set(this.entryTrail());
     });
-    // The Menu drawer exists only on phones; a wider window closes it.
-    effect(() => {
-      if (!this.narrow()) this.menuOpen.set(false);
-    });
+    // The rail preference opens or collapses the sidebar; the trigger
+    // changes it there, so it is kept across visits.
+    this.sidebar.setOpen(this.prefs.rail() === 'open');
+    effect(() => this.prefs.rail.set(this.sidebar.open() ? 'open' : 'closed'));
     // The sticky sidebar may scroll on its own when it is taller than the
     // scroll area below the header and the breadcrumb bar.
     const destroyRef = inject(DestroyRef);
@@ -359,7 +307,8 @@ export class Shell {
         this.routePath.set(
           this.router.url.split(/[?#]/u)[0].replace(/\/$/u, '') || '/',
         );
-        this.menuOpen.set(false);
+        // Navigation closes the phone drawer.
+        this.sidebar.setOpenMobile(false);
         this.panelReturnTop = undefined;
         const previous =
           this.router.lastSuccessfulNavigation()?.previousNavigation;
@@ -380,10 +329,6 @@ export class Shell {
           this.main().nativeElement.scrollIntoView({ block: 'start' });
         }
       });
-  }
-
-  toggleRail() {
-    this.prefs.rail.update((value) => (value === 'open' ? 'closed' : 'open'));
   }
 
   retrySignIn() {

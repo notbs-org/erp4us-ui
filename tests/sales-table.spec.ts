@@ -2,6 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { partialOrder } from '../scripts/mock/partial-fulfillment.mjs';
 import {
+  chooseScope,
+  closeDrawer,
+  openSidebar,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -81,9 +84,10 @@ async function openSales(
     },
   );
   // Phones open the module tree from the Menu drawer.
-  if ((page.viewportSize()?.width ?? 1280) <= 760)
-    await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  await page.getByRole('link', { name: 'Sales', exact: true }).click();
+  const sales = page.getByRole('link', { name: 'Sales', exact: true });
+  await openSidebar(page, sales);
+  await sales.click();
+  await closeDrawer(page);
   return unexpected;
 }
 
@@ -642,8 +646,7 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
   }
   expect(reads).toEqual([]);
 
-  const scopePicker = page.getByLabel('Company and organization');
-  await scopePicker.selectOption('1');
+  await chooseScope(page, '1');
   await navigate(target);
   await expect(main).toContainText(
     'Select the company and organization from the link',
@@ -658,10 +661,10 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
       status === 200
         ? route.fulfill({ json: { items: [], next_after: null } })
         : route.fulfill({ status });
-    await scopePicker.selectOption('0');
+    await chooseScope(page, '0');
     await expect(main).toContainText(message);
     await expect(main).not.toContainText(orders[0].customer.name);
-    if (status !== 503) await scopePicker.selectOption('1');
+    if (status !== 503) await chooseScope(page, '1');
   }
   const retry = main.getByRole('button', { name: 'Read order again' });
   const detailUrl = `**${endpoint}${detailQuery}`;
@@ -682,7 +685,7 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
   await expect(
     main.getByRole('heading', { name: 'Legacy order · no order number' }),
   ).toBeVisible();
-  await scopePicker.selectOption('1');
+  await chooseScope(page, '1');
   await expect(main).not.toContainText(orders[0].customer.name);
 
   let release = () => {};
@@ -698,9 +701,9 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
     predicate: (request) => new URL(request.url()).pathname === endpoint,
   });
   try {
-    await scopePicker.selectOption('0');
+    await chooseScope(page, '0');
     await requested;
-    await scopePicker.selectOption('1');
+    await chooseScope(page, '1');
     await aborted;
     await expect(main).toContainText(
       'Select the company and organization from the link',

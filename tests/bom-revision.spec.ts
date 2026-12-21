@@ -9,6 +9,7 @@ import {
   grossApi,
 } from './support/bom-revisions';
 import {
+  chooseScope,
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -240,7 +241,7 @@ test('read-only scope ignores a delayed write response from the previous scope',
   const sent = page.waitForRequest(`**${bomApi}`);
   await page.getByRole('button', { name: 'Save new revision' }).click();
   await sent;
-  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   releaseWrite?.();
   await expect(page.getByText(/The access context changed/)).toBeVisible();
   await expect(

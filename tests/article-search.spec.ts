@@ -7,6 +7,7 @@ import {
   enterWorkspaceGoal,
   openWorkspaceSearch,
 } from './support/workspace-search';
+import { chooseScope } from './support/workspace-preferences';
 
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -382,7 +383,7 @@ test('query edits, verified scope changes and leaving search discard the context
   );
 
   await searchByName(page);
-  await page.locator('#organization-scope').selectOption('1');
+  await chooseScope(page, '1');
   await expect(followUpInput).toHaveCount(0);
   // The scope change closes the search; reopened, it starts empty.
   await expect(input).toBeHidden();
@@ -390,7 +391,7 @@ test('query edits, verified scope changes and leaving search discard the context
   await expect(input).toHaveValue('');
   await input.press('Escape');
   await expect(input).toBeHidden();
-  await page.locator('#organization-scope').selectOption('0');
+  await chooseScope(page, '0');
   await expect(followUpInput).toHaveCount(0);
 
   await searchByName(page);

@@ -15,10 +15,26 @@ body {
   margin: 0;
 }
 app-root {
+  display: block;
   height: 100dvh;
-  display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr);
+}
+/* The inset panel beside the sidebar: header, banner, the scrolling page
+   and the status bar, in one column the height of the window. */
+.shell {
+  block-size: 100dvh;
+  min-block-size: 0;
+}
+.inset {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  block-size: 100dvh;
+}
+@media (min-width: 761px) {
+  .inset {
+    block-size: calc(100dvh - 1rem);
+    border: 1px solid var(--edge);
+  }
 }
 app-root.provider-unreachable > :not(.provider-unreachable-page) {
   display: none !important;
@@ -177,61 +193,37 @@ fieldset:disabled button:where(:not([data-slot])) {
   background: var(--surface);
 }
 .topbar {
-  anchor-name: --workspace-header;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) min(42%, 38rem) minmax(0, 1fr);
+  /* The search sits in the true center; the breadcrumb truncates first. */
+  grid-template-columns: 1fr minmax(16rem, min(44rem, 52%)) 1fr;
   border-block-end: 1px solid var(--edge);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
 }
 .statusbar {
   display: flex;
   flex-wrap: wrap;
 }
-.workspace-start {
+.workspace-path {
   grid-column: 1;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-inline-size: 0;
 }
 .workspace-entry {
   grid-column: 2;
 }
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-size: 1.45rem;
-  font-weight: 700;
-  color: var(--ink);
-  text-decoration: none;
-  letter-spacing: -0.045em;
-}
-.organization {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.organization select {
-  min-inline-size: 0;
-  max-inline-size: min(100%, 22rem);
-  text-overflow: ellipsis;
-}
 .workspace-account {
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  font-size: 0.85rem;
-}
-.workspace-account:has(.simulation-label) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-size: 0.85rem;
 }
 .simulation-label {
   flex: none;
@@ -245,111 +237,9 @@ fieldset:disabled button:where(:not([data-slot])) {
 .simulation-label:hover {
   text-decoration: underline;
 }
-.simulation-label + .account-trigger {
-  min-inline-size: 0;
-}
-.account-trigger {
-  max-inline-size: 100%;
-  border-color: var(--edge);
-  padding-inline: var(--space-2);
-}
-.account-trigger svg:first-child {
-  inline-size: 1.4rem;
-  block-size: 1.4rem;
-  color: var(--accent);
-}
-.account-trigger svg:last-child {
-  inline-size: 0.85rem;
-}
-.account-trigger > :is(span, bdi) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.workspace-settings h2 {
-  margin: 0 0 var(--space-2);
-  font-size: 1rem;
-  overflow-wrap: anywhere;
-}
-.settings-user {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-3);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.settings-user small {
-  display: block;
-  color: var(--muted);
-  font-weight: 400;
-}
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  flex: none;
-  border-radius: 50%;
-  color: var(--on-accent);
-  background: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.settings-user .avatar {
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  font-size: 0.95rem;
-}
-.settings-access {
-  margin-block-end: var(--space-3);
-  padding-block-end: var(--space-3);
-  border-block-end: var(--border-width) solid var(--edge);
-}
-.settings-access dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-}
-.settings-access dd {
-  margin: 0;
-  color: var(--muted);
-}
-.workspace-settings {
-  inset: 3.75rem var(--space-3) auto auto;
-  margin: 0;
-  inline-size: min(18rem, calc(100% - 2 * var(--space-3)));
-  max-block-size: calc(100dvb - 5rem);
-  overflow: auto;
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--edge-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--elevation);
-}
-@supports (position-area: block-end span-all) {
-  .workspace-settings {
-    position-anchor: --workspace-header;
-    position-area: block-end span-all;
-    inset: auto;
-    justify-self: end;
-    align-self: start;
-    margin-inline-end: var(--space-3);
-  }
-}
-.workspace-settings select {
-  display: block;
-  inline-size: 100%;
-  margin-block-end: var(--space-2);
-}
-.workspace-account-actions {
-  display: grid;
-  gap: var(--space-2);
-  margin-block-start: var(--space-3);
-}
 .shell-scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
   /* Holds absolutely placed helpers (e.g. visually hidden inputs), so they
      never make the document itself scroll away under the header. */
   position: relative;
@@ -376,11 +266,8 @@ fieldset:disabled button:where(:not([data-slot])) {
 .shell-body {
   flex: 1 0 auto;
   display: grid;
-  grid-template-columns: 13.5rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
-}
-.shell-body.rail-collapsed {
-  grid-template-columns: 3.5rem minmax(0, 1fr);
 }
 /* The selected option of a list, e.g. in the central search. */
 .selected {
@@ -388,33 +275,8 @@ fieldset:disabled button:where(:not([data-slot])) {
   background: var(--accent-soft);
   font-weight: 700;
 }
-.path-bar {
-  display: flex;
-  align-items: center;
-  background: var(--surface);
-  border-block-end: 1px solid var(--edge);
-}
-.path-bar nabs-breadcrumb-bar {
-  flex: 1;
-  min-inline-size: 0;
-}
-.path-bar .tools-toggle {
-  display: grid;
-  place-items: center;
-  min-block-size: 26px;
-  min-inline-size: 28px;
-  margin-inline: auto var(--space-3);
-  padding: 0;
-  color: var(--muted);
-  border-color: transparent;
-}
-.path-bar .tools-toggle:hover,
-.path-bar .tools-toggle[aria-expanded='false'] {
-  color: var(--accent);
-}
 .content {
   min-width: 0;
-  grid-column: 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: stretch;
@@ -721,38 +583,14 @@ dd {
   .topbar :focus-visible {
     outline-offset: 0;
   }
-  .workspace-start,
   .topbar .page-controls {
     gap: var(--space-1);
-  }
-  .topbar .brand span,
-  .account-trigger > svg:last-child {
-    display: none;
-  }
-  .topbar .account-trigger {
-    inline-size: 44px;
-    padding: 0;
-  }
-  .account-trigger > :is(span:not(.avatar), bdi) {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  /* The second row reserves the same space on both sides of the goal,
-     even when just one tool is available or the tools are collapsed. */
-  .topbar nabs-shell-sidebar,
-  .topbar .page-controls {
-    grid-area: 2 / 1 / 3 / -1;
-    justify-self: start;
-  }
-  .topbar .page-controls {
+    grid-area: 2 / 2;
     justify-self: end;
   }
   .workspace-entry {
-    inline-size: min(38rem, 100% - 2 * (88px + var(--space-2)));
+    grid-column: 1;
+    inline-size: 100%;
   }
   .page-area {
     padding: var(--space-1);
@@ -760,7 +598,7 @@ dd {
   .page-controls button {
     min-inline-size: max(var(--control), 44px);
   }
-  .topbar :is(select, button, .button),
+  .topbar :is(button, .button),
   .page-controls button {
     min-block-size: max(var(--control), 44px);
   }

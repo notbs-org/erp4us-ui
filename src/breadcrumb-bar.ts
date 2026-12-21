@@ -8,7 +8,8 @@ import {
   type Signal,
   type TemplateRef,
 } from '@angular/core';
-import { RouterLink, type Params } from '@angular/router';
+import { type Params } from '@angular/router';
+import { HlmBreadcrumbImports } from '@spartan-ng/helm/breadcrumb';
 import { DocumentTitle } from './document-title';
 import type { Message } from './messages';
 import { CurrentModule } from './navigation';
@@ -55,90 +56,40 @@ export class PageCrumbs {
 }
 
 /**
- * The slim bar fixed below the header with the full path to this page, e.g.
- * `Sales › Quotations › SQ-00000002`. It starts with the module and its nav
- * entries down to the active one; the page header's own parents replace a
- * same-named entry (they may carry the record scope) or follow it. The
- * record's label, else the page title, closes the trail unlinked.
+ * The path to this page in the inset header, e.g.
+ * `Sales › Quotations › SQ-00000002` (spartan Breadcrumb). It starts with
+ * the module and its nav entries down to the active one; the page header's
+ * own parents replace a same-named entry (they may carry the record scope) or
+ * follow it. The record's label, else the page title, closes the trail
+ * unlinked.
  */
 @Component({
   selector: 'nabs-breadcrumb-bar',
-  imports: [RouterLink],
-  host: { '[hidden]': '!here()' },
+  imports: [HlmBreadcrumbImports],
+  host: { class: 'block min-w-0', '[hidden]': '!here()' },
   template: `
-    <nav [attr.aria-label]="t()('breadcrumbs')">
-      <ol role="list">
+    <nav hlmBreadcrumb [aria-label]="t()('breadcrumbs')">
+      <ol hlmBreadcrumbList class="flex-nowrap whitespace-nowrap">
         @for (item of trail(); track $index) {
-          <li>
+          <li hlmBreadcrumbItem class="min-w-0 shrink">
             <a
-              [routerLink]="item.route"
+              hlmBreadcrumbLink
+              class="truncate"
+              [link]="item.route"
               [queryParams]="item.queryParams"
               [fragment]="item.fragment"
-              >{{ text(item) }}</a><span class="separator" aria-hidden="true"
-              >›</span
+              >{{ text(item) }}</a
             >
           </li>
+          <li hlmBreadcrumbSeparator></li>
         }
-        <li class="here" aria-current="page">{{ here() }}</li>
+        <li hlmBreadcrumbItem class="min-w-0 shrink-[0.2]">
+          <span hlmBreadcrumbPage class="truncate font-semibold">{{
+            here()
+          }}</span>
+        </li>
       </ol>
     </nav>
-  `,
-  styles: `
-    :host {
-      display: block;
-      background: var(--surface);
-      font-size: 0.9rem;
-      line-height: 1.2;
-    }
-    nav {
-      display: flex;
-      align-items: center;
-      min-block-size: 30px;
-      padding-inline: var(--shell-inline);
-    }
-    ol {
-      display: flex;
-      align-items: center;
-      min-inline-size: 0;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      white-space: nowrap;
-    }
-    li {
-      display: flex;
-      align-items: center;
-      min-inline-size: 0;
-      flex: 0 1 auto;
-      color: var(--muted);
-    }
-    a {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 1.5rem;
-      min-inline-size: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: var(--muted);
-      text-decoration: none;
-      border-radius: var(--radius-sm);
-    }
-    a:hover {
-      color: var(--ink);
-      text-decoration: underline;
-    }
-    .separator {
-      flex: none;
-      padding-inline: 0.4rem;
-    }
-    .here {
-      flex-shrink: 0.2;
-      display: block;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: var(--ink);
-      font-weight: 600;
-    }
   `,
 })
 export class BreadcrumbBar {

@@ -1,7 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import {
+  chooseScope,
+  expectScope,
   openWorkspaceAccess,
+  openWorkspaceHome,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -126,7 +129,7 @@ async function setup(
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('article-units-browser-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
   if (optIn) {
     await page.unroute(metadata);
     await page.route(metadata, (route) =>
@@ -138,17 +141,13 @@ async function setup(
         },
       }),
     );
-    await page
-      .getByRole('link', { name: 'Not Another Business System', exact: true })
-      .click();
+    await openWorkspaceHome(page);
     await openWorkspaceAccess(page);
     await expect(
       page.getByRole('button', { name: 'Sign in with Keycloak' }),
     ).toBeVisible();
   }
-  await page
-    .getByRole('link', { name: 'Not Another Business System', exact: true })
-    .click();
+  await openWorkspaceHome(page);
   // Products opens an article on its own page.
   await page.evaluate(
     (path) => {
@@ -536,7 +535,7 @@ test('a scope change discards an open editor and its late pack response', async 
   await expect(
     page.getByText(/Looking up the current purchase pack rule/),
   ).toBeVisible();
-  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(page.getByRole('region', { name: 'Article units' })).toHaveCount(
     0,
   );

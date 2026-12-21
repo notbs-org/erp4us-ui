@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWorkspaceSearch } from './support/workspace-search';
+import { expectScope } from './support/workspace-preferences';
 
 // Tags belong to the record's owner: the partner page shows them, adds and
 // removes them with the owner's bulk change, and "#tag" narrows the list.
@@ -51,7 +52,7 @@ async function connect(page: Page) {
   await page.goto('/local-access');
   await page.locator('#credential').fill('synthetic-tag-reader');
   await page.locator('#credential').press('Enter');
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
 }
 
 test('fixture: tag a partner and find partners by #tag', async ({ page }) => {

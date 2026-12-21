@@ -12,7 +12,9 @@ import { connectStockReader } from './support/stock-threshold-signin';
 import { line, order, plan } from './support/supplier-confirmation-fixture';
 import { test } from '@playwright/test';
 import {
+  chooseScope,
   openWorkspaceAccess,
+  openWorkspaceHome,
   personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -232,9 +234,7 @@ async function openWorkspace(page: Page, workspaceArticleSearch = false) {
       })
       .click();
   }
-  await page
-    .getByRole('link', { name: 'Not Another Business System', exact: true })
-    .click();
+  await openWorkspaceHome(page);
   // The access page's header trigger disappears when home takes over search.
   await expect(page.locator('.search-home-input')).toBeVisible();
 }
@@ -471,9 +471,7 @@ test('fixture: literal article search distinguishes incomplete, empty, rejected 
     await expect(results.getByRole('link')).toHaveCount(links);
   }
   await closeWorkspaceSearch(page);
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ value: '2' });
+  await chooseScope(page, { value: '2' });
   await openWorkspaceSearch(page);
   await input.fill('Motro 48V');
   await input.press('Enter');
@@ -526,7 +524,6 @@ test('fixture: a late article answer cannot survive a scope change and a purchas
   });
   await openWorkspace(page, true);
   const input = await openWorkspaceSearch(page);
-  const scope = page.getByLabel('Company and organization');
   await input.fill('Motro 48V');
   const received = page.waitForRequest(
     (request) =>
@@ -537,7 +534,7 @@ test('fixture: a late article answer cannot survive a scope change and a purchas
   await received;
   try {
     await closeWorkspaceSearch(page);
-    await scope.selectOption({ value: '1' });
+    await chooseScope(page, { value: '1' });
     await openWorkspaceSearch(page);
     await expect(input).toHaveValue('');
   } finally {
@@ -546,7 +543,7 @@ test('fixture: a late article answer cannot survive a scope change and a purchas
   await replied;
   await expect(page.getByRole('link', { name: /Motor 48V/ })).toHaveCount(0);
   await closeWorkspaceSearch(page);
-  await scope.selectOption({ value: '0' });
+  await chooseScope(page, { value: '0' });
   await openWorkspaceSearch(page);
   await input.fill('Order 20 input sockets');
   await input.press('Enter');
@@ -654,7 +651,6 @@ test('fixture: the mobile global input opens the scoped article read and clears 
     await route.fulfill({ json: article });
   });
   await openWorkspace(page);
-  const scope = page.getByLabel('Company and organization');
   expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBe(
     page.viewportSize()?.width,
   );
@@ -691,9 +687,9 @@ test('fixture: the mobile global input opens the scoped article read and clears 
       hasText: /^Company \(1\)$/,
     }),
   ).toBeVisible();
-  // From the phone's help button, traverse the breadcrumb bar to the result.
+  // From the phone's Menu button, traverse the header to the result.
   const toggle = page.getByRole('button', { name: 'Hide settings and help' });
-  await page.getByRole('button', { name: 'View help' }).focus();
+  await page.locator('button[data-sidebar="trigger"]').focus();
   const crumbs = page
     .getByRole('navigation', { name: 'Breadcrumbs' })
     .getByRole('link');
@@ -701,8 +697,13 @@ test('fixture: the mobile global input opens the scoped article read and clears 
     await page.keyboard.press('Tab');
     await expect(crumb).toBeFocused();
   }
+  // The header reads in visual order: the toggle, then the search row.
   await page.keyboard.press('Tab');
   await expect(toggle).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(workspaceSearchTrigger(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'View help' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(result).toBeFocused();
   await expect(result).toBeInViewport();
@@ -710,7 +711,7 @@ test('fixture: the mobile global input opens the scoped article read and clears 
     page.getByRole('link', { name: 'Search ERP', exact: true }),
   ).toHaveCount(0);
   expect(methods).toEqual(['HEAD', 'GET']);
-  await scope.selectOption({ value: '1' });
+  await chooseScope(page, { value: '1' });
   await expect(result).toHaveCount(0);
   await openWorkspaceSearch(page);
   await expect(input).toHaveValue('');
@@ -751,9 +752,7 @@ test('fixture: incomplete article goals ask for missing details in the same fiel
 
   await closeWorkspaceSearch(page);
   await setWorkspaceLanguage(page, 'en');
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ value: '2' });
+  await chooseScope(page, { value: '2' });
   await openWorkspaceSearch(page);
   await expect(input).toHaveValue('');
   await expect(notice).toBeEmpty();
@@ -911,8 +910,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
     .toEqual([`POST ${previewPath}`, 'GET /v1/procurement/purchase-orders']);
 
   await setWorkspaceLanguage(page, 'en');
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ value: '1' });
+  await chooseScope(page, { value: '1' });
   await openWorkspaceSearch(page);
   await expect(input).toHaveValue('');
   await input.fill(prompt);
@@ -926,7 +924,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
     page.getByRole('link', { name: 'Prepare a purchase draft' }),
   ).toHaveCount(0);
   await closeWorkspaceSearch(page);
-  await scope.selectOption({ value: '2' });
+  await chooseScope(page, { value: '2' });
   await openWorkspaceSearch(page);
   await expect(input).toHaveValue('');
   await input.fill('Find article NM-1000');
@@ -940,7 +938,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
     'not available in the selected access scope',
   );
   await closeWorkspaceSearch(page);
-  await scope.selectOption({ value: '0' });
+  await chooseScope(page, { value: '0' });
   // A scope change drops the linked line along with its form.
   await expect(page.getByLabel('How to enter the confirmation')).toHaveCount(0);
   await expect(page.getByRole('main')).toContainText('Open a purchase order');

@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openWorkspaceAccess } from './support/workspace-preferences';
+import {
+  expectScope,
+  openWorkspaceAccess,
+} from './support/workspace-preferences';
 
 test('footer shares authorized diagnostics and keeps failed or stale evidence distinct', async ({
   page,
@@ -59,7 +62,7 @@ test('footer shares authorized diagnostics and keeps failed or stale evidence di
   const signIn = async (principal: string) => {
     await page.getByLabel('Demo token').fill(principal);
     await page.getByRole('button', { name: 'Use for this session' }).click();
-    await expect(page.getByLabel('Company and organization')).toBeVisible();
+    await expectScope(page);
   };
   const footer = page.getByRole('contentinfo');
   const tick = () => page.clock.fastForward(6100);

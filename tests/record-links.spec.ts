@@ -4,6 +4,8 @@ import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { ownerRecordRoute, recordReturnTarget } from '../src/record-links';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  chooseScope,
+  chosenScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -355,7 +357,6 @@ test('fixture: material plan reads require the exact verified scope and discard 
   });
   await connectStockReader(page, 'synthetic-plan-only-reader');
   const main = page.getByRole('main');
-  const picker = page.getByLabel('Company and organization');
   const navigate = (path: string) =>
     page.evaluate((target) => {
       history.pushState(null, '', target);
@@ -375,7 +376,7 @@ test('fixture: material plan reads require the exact verified scope and discard 
       'where you have permission to open this record',
     );
   }
-  await picker.selectOption('1');
+  await chooseScope(page, '1');
   await navigate(planBookmark);
   await expect(main).toContainText(
     'Select the company and organization from the link',
@@ -388,19 +389,19 @@ test('fixture: material plan reads require the exact verified scope and discard 
     [503, 'Inventory could not supply verified material plan data'],
   ] as const) {
     respond = (route) => route.fulfill({ status });
-    await picker.selectOption('0');
+    await chooseScope(page, '0');
     await expect(main).toContainText(message);
-    await picker.selectOption('1');
+    await chooseScope(page, '1');
   }
   respond = (route) =>
     route.fulfill({ json: { ...savedPlan, id: otherOrganization } });
-  await picker.selectOption('0');
+  await chooseScope(page, '0');
   await expect(main).toContainText('Inventory returned a different plan');
   await expect(main.getByRole('table')).toHaveCount(0);
-  await picker.selectOption('1');
+  await chooseScope(page, '1');
   respond = (route) =>
     route.fulfill({ json: { ...savedPlan, line_id: otherOrganization } });
-  await picker.selectOption('0');
+  await chooseScope(page, '0');
   const retry = main.getByRole('button', { name: 'Retry reading the plan' });
   await expect(retry).toBeVisible();
   respond = (route) => route.fulfill({ json: savedPlan });
@@ -409,7 +410,7 @@ test('fixture: material plan reads require the exact verified scope and discard 
   await expect(
     main.getByRole('link', { name: 'Check reservation' }),
   ).toHaveCount(0);
-  await picker.selectOption('1');
+  await chooseScope(page, '1');
   await expect(main.getByRole('table')).toHaveCount(0);
 
   let release = () => {};
@@ -425,9 +426,9 @@ test('fixture: material plan reads require the exact verified scope and discard 
     predicate: (request) => new URL(request.url()).pathname === ownerPlan,
   });
   try {
-    await picker.selectOption('0');
+    await chooseScope(page, '0');
     await requested;
-    await picker.selectOption('1');
+    await chooseScope(page, '1');
     await aborted;
     await expect(main).toContainText(
       'Select the company and organization from the link',
@@ -515,9 +516,8 @@ test('a direct reservation link waits for its verified company and organization 
     'Select the company and organization from the link',
   );
   expect(reads).toEqual([]);
-  const scope = page.getByLabel('Company and organization');
-  await expect(scope).toHaveValue('0');
-  await scope.selectOption('1');
+  await expect(await chosenScope(page)).toBe(0);
+  await chooseScope(page, '1');
   await expect(heading).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Plan and reserve materials' }),
@@ -526,7 +526,7 @@ test('a direct reservation link waits for its verified company and organization 
     .poll(() => reads)
     .toEqual([ownerReservation, `${ownerReservation}/material-plan`]);
 
-  await scope.selectOption('0');
+  await chooseScope(page, '0');
   await expect(heading).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Plan and reserve materials' }),
@@ -540,7 +540,7 @@ test('a direct reservation link waits for its verified company and organization 
   await expect(page.getByRole('main')).toContainText(
     'where you have permission to open this record',
   );
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
   await expect(heading).toHaveCount(0);
   expect(reads).toHaveLength(2);
 });

@@ -3,6 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
 import { test } from '@playwright/test';
 import {
+  chooseScope,
+  expectScope,
   openProductsPage,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -21,8 +23,7 @@ async function openArticle(page: Page, verifiedScope = false) {
   await page
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
-  if (verifiedScope)
-    await expect(page.getByLabel('Company and organization')).toBeVisible();
+  if (verifiedScope) await expectScope(page);
   await visit(page, `/products/${articleId}`);
 }
 
@@ -308,11 +309,11 @@ test('a scope change clears the result until the article is read again in its or
   await expect(
     page.getByRole('definition').filter({ hasText: article.sku }),
   ).toBeVisible();
-  await page.locator('#organization-scope').selectOption('1');
+  await chooseScope(page, '1');
   await expect(page.getByRole('definition')).toHaveCount(0);
   await expect(status(page)).toContainText('The access context changed.');
   expect(scopes).not.toContain(second);
-  await page.locator('#organization-scope').selectOption('0');
+  await chooseScope(page, '0');
   await page
     .getByRole('button', { name: 'Retry article retrieval' })
     .press('Enter');

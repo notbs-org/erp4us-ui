@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { test } from '@playwright/test';
 import {
+  chooseScope,
   holdWorkspaceAccessOnLoad,
   openWorkspaceSearch,
   setWorkspaceLanguage,
@@ -293,7 +294,7 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
   ).toContainText('Purchase evidence is unavailable in this runtime');
   expect(methods).toEqual(['GET']);
 
-  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(result).toHaveCount(0);
   await expect(
     page.getByText('Access to shortage evidence is denied', { exact: false }),
@@ -458,7 +459,7 @@ test('fixture: distinguishes denied, missing, stale and unavailable evidence and
   ).toBeFocused();
   expect(readCount).toBe(responses.length);
 
-  await page.getByLabel('Company and organization').selectOption({ index: 2 });
+  await chooseScope(page, { index: 2 });
   await expect(
     page.getByText('This plan had no uncovered leaf material at netting time.'),
   ).toHaveCount(0);
@@ -566,12 +567,12 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
   await read.click();
   await pending;
   await expect(purchase.getByText(issuedLine.purchase_line_id)).toHaveCount(0);
-  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(history).toHaveCount(0);
   await expect(
     page.getByText('Access to shortage evidence is denied', { exact: false }),
   ).toBeVisible();
-  await page.getByLabel('Company and organization').selectOption({ index: 2 });
+  await chooseScope(page, { index: 2 });
   await openWorkspaceSearch(page);
   await goal.fill(exactGoal);
   await goal.press('Enter');

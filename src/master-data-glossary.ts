@@ -1,3 +1,4 @@
+import { HlmPopoverImports } from '@spartan-ng/helm/popover';
 import { Component, computed, inject, input } from '@angular/core';
 import { LucideInfo } from '@lucide/angular';
 import type { Message } from './messages';
@@ -122,26 +123,33 @@ const terms = {
 
 export type GlossaryTerm = keyof typeof terms;
 
-let termCount = 0;
-
-// A business term with its shared glossary explanation one click away.
+// A business term with its shared glossary explanation one click away
+// (spartan Popover: click, touch or keyboard; Escape closes it).
 @Component({
   selector: 'nabs-term',
-  imports: [LucideInfo],
+  imports: [HlmPopoverImports, LucideInfo],
   template: `<span class="term"
     >{{ t()(entry().label)
-    }}<button
-      type="button"
-      class="term-info"
-      [attr.popovertarget]="id"
-      [attr.aria-label]="t()('termExplain') + ': ' + t()(entry().label)"
-      [title]="t()('termExplain')"
-    >
-      <svg lucideInfo aria-hidden="true"></svg></button
-    ><span [id]="id" popover class="term-popover"
-      ><strong>{{ t()(entry().label) }}</strong>
-      <span>{{ t()(entry().meaning) }}</span>
-      <span class="example">{{ t()(entry().example) }}</span></span
+    }}<hlm-popover align="start" sideOffset="4"
+      ><button
+        hlmPopoverTrigger
+        type="button"
+        class="term-info"
+        [attr.aria-label]="t()('termExplain') + ': ' + t()(entry().label)"
+        [title]="t()('termExplain')"
+      >
+        <svg lucideInfo aria-hidden="true"></svg>
+      </button>
+      <div
+        hlmPopoverContent
+        class="w-auto max-w-[min(24rem,calc(100vw-2rem))] gap-2 whitespace-normal"
+        [attr.aria-label]="t()(entry().label)"
+        *hlmPopoverPortal="let ctx"
+      >
+        <strong>{{ t()(entry().label) }}</strong>
+        <span>{{ t()(entry().meaning) }}</span>
+        <span class="text-muted-foreground">{{ t()(entry().example) }}</span>
+      </div></hlm-popover
     ></span
   >`,
   styles: `
@@ -171,35 +179,11 @@ let termCount = 0;
       inline-size: 0.85em;
       block-size: 0.85em;
     }
-
-    .term-popover {
-      max-inline-size: min(24rem, calc(100vw - 2rem));
-      padding: var(--space-4);
-      border: var(--border-width) solid var(--edge-strong);
-      border-radius: var(--radius);
-      color: var(--ink);
-      background: var(--surface);
-      box-shadow: var(--elevation);
-      font-size: 0.9rem;
-      font-weight: 400;
-      text-align: start;
-      white-space: normal;
-    }
-
-    .term-popover:popover-open {
-      display: grid;
-      gap: var(--space-2);
-    }
-
-    .example {
-      color: var(--muted);
-    }
   `,
 })
 export class Term {
   readonly term = input.required<GlossaryTerm>();
   protected readonly entry = computed(() => terms[this.term()]);
-  protected readonly id = `nabs-term-${++termCount}`;
   protected readonly t = inject(Preferences).t;
 }
 

@@ -10,6 +10,7 @@ import {
 import { parseWorkspaceGoal } from '../src/workspace-goal';
 import { connectStockReader } from './support/stock-threshold-signin';
 import {
+  chooseScope,
   openWorkspaceSearch,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -338,14 +339,13 @@ test('scope changes cancel a pending preview, clear inputs and require both gran
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: 'Supplier price-list preview' }).click();
   const { supplier, input, preview, rows } = controls(page);
-  const scope = page.getByLabel('Company and organization');
   await supplier.selectOption(supplierA);
   await input.fill(csv);
   try {
     const sent = page.waitForRequest(endpoint);
     await preview.click();
     await sent;
-    await scope.selectOption('1');
+    await chooseScope(page, '1');
     await expect(supplier).toHaveValue('');
     await expect(input).toHaveValue('');
     await expect(
@@ -361,7 +361,7 @@ test('scope changes cancel a pending preview, clear inputs and require both gran
     release.resolve();
   }
   await expect(rows).toHaveCount(0);
-  await scope.selectOption('2');
+  await chooseScope(page, '2');
   await expect(
     page.getByText(
       'You do not have access to this preview in the selected organization.',
@@ -372,7 +372,7 @@ test('scope changes cancel a pending preview, clear inputs and require both gran
   await expect(
     page.getByRole('link', { name: 'Supplier price-list preview' }),
   ).toHaveCount(0);
-  await scope.selectOption('0');
+  await chooseScope(page, '0');
   await expect(input).toHaveValue('');
   await expect(supplier).toHaveValue('');
 });

@@ -1,6 +1,10 @@
 import { expect, type Page, type Route } from '@playwright/test';
 import { registryPageRead } from './registry-page-reads';
-import { holdWorkspaceAccessOnLoad } from './workspace-preferences';
+import {
+  expectScope,
+  holdWorkspaceAccessOnLoad,
+  openWorkspaceHome,
+} from './workspace-preferences';
 
 const fixtureMarker = 'synthetic-walkthrough';
 export const scope = {
@@ -135,10 +139,8 @@ export async function openFixtureWorkspace(
     await page.getByLabel('Demo token').fill(fixtureMarker);
     await page.getByRole('button', { name: 'Use for this session' }).click();
   }
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
-  await page
-    .getByRole('link', { name: 'Not Another Business System', exact: true })
-    .click();
+  await expectScope(page);
+  await openWorkspaceHome(page);
   await expect(page).toHaveURL('/');
   return unexpected;
 }

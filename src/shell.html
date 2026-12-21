@@ -1,304 +1,208 @@
 <a class="skip" href="#content" (click)="skipToContent($event)">{{
   t()('skip')
 }}</a>
-<ng-template #sidebar>
-  <nabs-shell-sidebar
-    [modules]="visible()"
-    [current]="current()"
-    [activeEntry]="activeEntry()"
-    [collapsed]="prefs.rail() === 'closed' && !narrow()"
-    [menuOpen]="menuOpen()"
-    (railToggle)="toggleRail()"
-    (menuToggle)="menuOpen.set($event)"
-  />
-</ng-template>
-<header class="topbar">
-  <div class="workspace-start">
-    <a
-      class="brand"
-      routerLink="/"
-      aria-label="Not Another Business System"
-      title="Not Another Business System"
-    >
-      <img
-        class="on-light"
-        src="/brand/symbol.svg"
-        alt=""
-        width="34"
-        height="34"
-      />
-      <img
-        class="on-dark"
-        src="/brand/symbol-dark.svg"
-        alt=""
-        width="34"
-        height="34"
-      />
-    </a>
-    <span class="organization">
-      <svg lucideBuilding2 aria-hidden="true"></svg>
-      @let selectedGrant = api.grant();
-      @if (api.grants().length) {
-        <label class="sr-only" for="organization-scope">{{
-          t()('selectScope')
-        }}</label>
-        <select
-          id="organization-scope"
-          #scope
-          [value]="api.selectedIndex()"
-          [attr.title]="selectedGrant ? api.scopeLabel(selectedGrant) : null"
-          (change)="api.selectGrant(+scope.value)"
-        >
-          @for (grant of api.grants(); track $index) {
-            <option
-              [value]="$index"
-              [attr.data-tenant]="grant.tenant_id"
-              [attr.data-organization]="grant.organization_id"
-            >
-              {{ api.scopeLabel(grant) }}
-            </option>
-          }
-        </select>
-      } @else if (api.diagnosticsPermissions().length) {
-        {{ t()('platformContext') }}
-      } @else {
-        {{ t()('scope') }}
-      }
-    </span>
-  </div>
-  @if (narrow()) {
-    <ng-container [ngTemplateOutlet]="sidebar" />
-  }
-  @if (api.freshCredential() && api.grant()) {
-    <nabs-workspace-goal class="workspace-entry" [modules]="visible()">
-      <nav
-        class="workflow-links"
-        [attr.aria-label]="t()('workspaceWorkflowLinks')"
-      >
-        @if (goalNavigation.hasDestination('article-classes')) {
-          <a class="button" [routerLink]="classificationRoute">
-            <svg lucideListTree aria-hidden="true"></svg
-            >{{ t()('browseArticleClasses') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('stock')) {
-          <a class="button" [routerLink]="stockThresholdRoute">
-            <svg lucideSearch aria-hidden="true"></svg
-            >{{ t()('stockThresholdTitle') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('shortages')) {
-          <a class="button" [routerLink]="materialShortagesRoute">
-            <svg lucideListChecks aria-hidden="true"></svg
-            >{{ t()('materialShortages') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('bom-revision')) {
-          <a class="button" [routerLink]="bomRevisionRoute">
-            <svg lucideListChecks aria-hidden="true"></svg>
-            {{ t()('bomTitle') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('confirmation')) {
-          <a class="button" [routerLink]="supplierConfirmationRoute">
-            <svg lucideCalendarCheck aria-hidden="true"></svg
-            >{{ t()('supplierConfirmationEntry') }}
-          </a>
-        }
-        @if (supplierQuotesEnabled()) {
-          <a class="button" [routerLink]="supplierQuoteRoute">
-            <svg lucideFileCheck aria-hidden="true"></svg
-            >{{ t()('supplierQuoteTitle') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('supplier-prices')) {
-          <a class="button" [routerLink]="supplierPricesRoute">
-            <svg lucideTag aria-hidden="true"></svg
-            >{{ t()('supplierPricesEntry') }}
-          </a>
-        }
-        @if (goalNavigation.hasDestination('purchase')) {
-          <a class="button" [routerLink]="manualDraftRoute">
-            <svg lucideShoppingCart aria-hidden="true"></svg
-            >{{ t()('manualPurchaseTitle') }}
-          </a>
-        }
-      </nav>
-    </nabs-workspace-goal>
-  }
-  @let accountName =
-    api.signedIn() ? (api.displayName() ?? t()('shellSignedIn')) : null;
-  <div class="workspace-account">
-    @if (simulatedWorkspace) {
-      <a
-        class="simulation-label"
-        href="/__mock"
-        target="_blank"
-        rel="noopener"
-        [attr.aria-label]="t()('shellSimulation')"
-        [title]="t()('shellSimulation')"
-      >
-        {{ t()('simulationBadge') }}
-      </a>
-    }
-    <button
-      type="button"
-      class="account-trigger"
-      popovertarget="workspace-settings"
-      [attr.title]="accountName ?? t()('shellSettings')"
-    >
-      @if (initials(); as letters) {
-        <span class="avatar" aria-hidden="true">{{ letters }}</span>
-      } @else {
-        <svg lucideCircleUserRound aria-hidden="true"></svg>
-      }
-      <span [class.sr-only]="accountName">{{ t()('shellSettings') }}</span>
-      @if (accountName) {
-        <span class="sr-only"> · </span>
-        <bdi class="account-name">{{ accountName }}</bdi>
-      }
-      <svg lucideChevronDown aria-hidden="true"></svg>
-    </button>
-    <div
-      #settings
-      id="workspace-settings"
-      class="workspace-settings"
-      popover="auto"
-      role="region"
-      aria-labelledby="workspace-settings-heading"
-    >
-      @if (accountName) {
-        <div class="settings-user">
-          @if (initials(); as letters) {
-            <span class="avatar" aria-hidden="true">{{ letters }}</span>
-          }
-          <div>
-            <bdi>{{ accountName }}</bdi>
-            @if (api.grant(); as grant) {
-              <small
-                ><bdi>{{ api.scopeLabel(grant) }}</bdi></small
-              >
+<div
+  hlmSidebarWrapper
+  class="shell"
+  sidebarWidth="17rem"
+  sidebarWidthIcon="3.5rem"
+>
+  <hlm-sidebar
+    variant="inset"
+    collapsible="icon"
+    [srOnlySheetTitle]="t()('shellMenu')"
+    [srOnlySheetDescription]="t()('modules')"
+  >
+    <nabs-shell-sidebar
+      [modules]="visible()"
+      [current]="current()"
+      [activeEntry]="activeEntry()"
+    />
+  </hlm-sidebar>
+  <div hlmSidebarInset class="inset">
+    <header class="topbar">
+      <div class="workspace-path">
+        @let mobile = sidebar.isMobile();
+        @let railAction =
+          t()(
+            mobile
+              ? 'shellMenu'
+              : sidebar.open()
+                ? 'shellCollapseRail'
+                : 'shellExpandRail'
+          );
+        <button
+          hlmSidebarTrigger
+          [srOnlyText]="railAction"
+          [attr.title]="railAction"
+          [attr.aria-haspopup]="mobile ? 'dialog' : null"
+          [attr.aria-expanded]="mobile ? sidebar.openMobile() : sidebar.open()"
+        ></button>
+        <div hlmSeparator orientation="vertical" class="h-4"></div>
+        <nabs-breadcrumb-bar class="flex-1" />
+      </div>
+      @if (api.freshCredential() && api.grant()) {
+        <nabs-workspace-goal class="workspace-entry" [modules]="visible()">
+          <nav
+            class="workflow-links"
+            [attr.aria-label]="t()('workspaceWorkflowLinks')"
+          >
+            @if (goalNavigation.hasDestination('article-classes')) {
+              <a class="button" [routerLink]="classificationRoute">
+                <svg lucideListTree aria-hidden="true"></svg
+                >{{ t()('browseArticleClasses') }}
+              </a>
             }
-          </div>
-        </div>
-        @if (accessSummary().length) {
-          <section class="settings-access" aria-labelledby="settings-access">
-            <h2 id="settings-access">{{ t()('accountAccess') }}</h2>
-            <dl>
-              @for (entry of accessSummary(); track entry.area) {
-                <dt>{{ t()(entry.label) }}</dt>
-                <dd>
+            @if (goalNavigation.hasDestination('stock')) {
+              <a class="button" [routerLink]="stockThresholdRoute">
+                <svg lucideSearch aria-hidden="true"></svg
+                >{{ t()('stockThresholdTitle') }}
+              </a>
+            }
+            @if (goalNavigation.hasDestination('shortages')) {
+              <a class="button" [routerLink]="materialShortagesRoute">
+                <svg lucideListChecks aria-hidden="true"></svg
+                >{{ t()('materialShortages') }}
+              </a>
+            }
+            @if (goalNavigation.hasDestination('bom-revision')) {
+              <a class="button" [routerLink]="bomRevisionRoute">
+                <svg lucideListChecks aria-hidden="true"></svg>
+                {{ t()('bomTitle') }}
+              </a>
+            }
+            @if (goalNavigation.hasDestination('confirmation')) {
+              <a class="button" [routerLink]="supplierConfirmationRoute">
+                <svg lucideCalendarCheck aria-hidden="true"></svg
+                >{{ t()('supplierConfirmationEntry') }}
+              </a>
+            }
+            @if (supplierQuotesEnabled()) {
+              <a class="button" [routerLink]="supplierQuoteRoute">
+                <svg lucideFileCheck aria-hidden="true"></svg
+                >{{ t()('supplierQuoteTitle') }}
+              </a>
+            }
+            @if (goalNavigation.hasDestination('supplier-prices')) {
+              <a class="button" [routerLink]="supplierPricesRoute">
+                <svg lucideTag aria-hidden="true"></svg
+                >{{ t()('supplierPricesEntry') }}
+              </a>
+            }
+            @if (goalNavigation.hasDestination('purchase')) {
+              <a class="button" [routerLink]="manualDraftRoute">
+                <svg lucideShoppingCart aria-hidden="true"></svg
+                >{{ t()('manualPurchaseTitle') }}
+              </a>
+            }
+          </nav>
+        </nabs-workspace-goal>
+      }
+      <div class="workspace-account">
+        @if (simulatedWorkspace) {
+          <a
+            class="simulation-label"
+            href="/__mock"
+            target="_blank"
+            rel="noopener"
+            [attr.aria-label]="t()('shellSimulation')"
+            [title]="t()('shellSimulation')"
+          >
+            {{ t()('simulationBadge') }}
+          </a>
+        }
+        @if (hasTools()) {
+          @let action = t()(toolsVisible() ? 'hidePageTools' : 'showPageTools');
+          <button
+            hlmBtn
+            variant="ghost"
+            size="icon-sm"
+            type="button"
+            class="tools-toggle"
+            aria-controls="page-tools"
+            [attr.aria-expanded]="toolsVisible()"
+            [attr.aria-label]="action"
+            [title]="action"
+            (click)="toggleTools()"
+          >
+            @if (toolsVisible()) {
+              <svg lucidePanelRightClose aria-hidden="true"></svg>
+            } @else {
+              <svg lucidePanelRightOpen aria-hidden="true"></svg>
+            }
+          </button>
+        }
+      </div>
+      @if (narrow()) {
+        <ng-container [ngTemplateOutlet]="tools" />
+      }
+    </header>
+    <nabs-system-banner />
+    <div #scroller class="shell-scroll">
+      <div class="shell-body">
+        <div class="content" [class.with-panel]="panelOpen()">
+          <main #main id="content" tabindex="-1">
+            @if (!narrow()) {
+              <ng-container [ngTemplateOutlet]="tools" />
+            }
+            <div class="page-area"><router-outlet /></div>
+          </main>
+          @if (hasTools()) {
+            <aside
+              class="context"
+              id="context-panel"
+              [hidden]="!panelOpen()"
+              aria-labelledby="context-title"
+              (keydown.escape)="closePanel()"
+            >
+              <div class="panel-heading">
+                <h2 #panelTitle id="context-title" tabindex="-1">
                   {{
                     t()(
-                      entry.change ? 'accountAccessChange' : 'accountAccessView'
+                      settingsOpen()
+                        ? settingsLabel()
+                        : (contextPanel()?.title ?? 'help')
                     )
                   }}
-                </dd>
-              }
-            </dl>
-          </section>
-        }
-        <nabs-absence-entry (opened)="settings.hidePopover()" />
-      }
-      <h2 id="workspace-settings-heading">{{ t()('shellSettings') }}</h2>
-      <label for="language">{{ t()('language') }}</label>
-      <select
-        id="language"
-        #language
-        [value]="prefs.locale()"
-        (change)="prefs.locale.set(language.value === 'de' ? 'de' : 'en')"
-      >
-        <option value="en" lang="en">English</option>
-        <option value="de" lang="de">Deutsch</option>
-      </select>
-      <label for="theme">{{ t()('theme') }}</label>
-      <select
-        id="theme"
-        #theme
-        [value]="prefs.theme()"
-        (change)="
-          prefs.theme.set(
-            theme.value === 'light'
-              ? 'light'
-              : theme.value === 'dark'
-                ? 'dark'
-                : 'system'
-          )
-        "
-      >
-        <option value="system">{{ t()('systemTheme') }}</option>
-        <option value="light">{{ t()('lightTheme') }}</option>
-        <option value="dark">{{ t()('darkTheme') }}</option>
-      </select>
-      <label for="density">{{ t()('density') }}</label>
-      <select
-        id="density"
-        #density
-        [value]="prefs.density()"
-        (change)="
-          prefs.density.set(
-            density.value === 'compact' ? 'compact' : 'comfortable'
-          )
-        "
-      >
-        <option value="comfortable">{{ t()('comfortable') }}</option>
-        <option value="compact">{{ t()('compact') }}</option>
-      </select>
-      @if (simulatedWorkspace && api.actorId() && api.grant()) {
-        <nabs-search-ranking-settings />
-      }
-      @if (loopback || identity.available()) {
-        <div class="workspace-account-actions">
-          @if (!api.signedIn() || api.usingManualCredential()) {
-            <a
-              class="button"
-              routerLink="/local-access"
-              [queryParams]="accessQuery()"
-              (click)="settings.hidePopover()"
-            >
-              <svg lucideLogIn aria-hidden="true"></svg
-              >{{ t()('workspaceAccess') }}
-            </a>
-          }
-          @if (identity.available() && api.hasCredential()) {
-            <button
-              type="button"
-              (click)="settings.hidePopover(); identity.signOut()"
-            >
-              <svg lucideLogOut aria-hidden="true"></svg>{{ t()('signOut') }}
-            </button>
+                </h2>
+                <button
+                  type="button"
+                  [attr.aria-label]="t()('close')"
+                  (click)="closePanel()"
+                >
+                  <svg lucideX aria-hidden="true"></svg>
+                </button>
+              </div>
+              <!-- Keep the dynamic help outlet in the HTML namespace after the close icon. -->
+              <div>
+                @if (settingsOpen()) {
+                  @if (pageSettings(); as settings) {
+                    <ng-container [ngTemplateOutlet]="settings" />
+                  } @else {
+                    @for (chooser of directorySettings(); track chooser) {
+                      <ng-container [ngTemplateOutlet]="chooser" />
+                    }
+                  }
+                } @else if (contextPanel(); as panel) {
+                  @if (page()?.description(); as description) {
+                    <p class="mb-(--section-gap)">{{ description }}</p>
+                  }
+                  <ng-container *ngComponentOutlet="panel.component" />
+                }
+              </div>
+            </aside>
           }
         </div>
+      </div>
+      @if (narrow()) {
+        <ng-container [ngTemplateOutlet]="statusBar" />
       }
     </div>
+    @if (!narrow()) {
+      <ng-container [ngTemplateOutlet]="statusBar" />
+    }
   </div>
-  @if (narrow()) {
-    <ng-container [ngTemplateOutlet]="tools" />
-  }
-</header>
-<div class="path-bar">
-  <nabs-breadcrumb-bar />
-  @if (hasTools()) {
-    @let action = t()(toolsVisible() ? 'hidePageTools' : 'showPageTools');
-    <button
-      type="button"
-      class="tools-toggle"
-      aria-controls="page-tools"
-      [attr.aria-expanded]="toolsVisible()"
-      [attr.aria-label]="action"
-      [title]="action"
-      (click)="toggleTools()"
-    >
-      @if (toolsVisible()) {
-        <svg lucidePanelRightClose aria-hidden="true"></svg>
-      } @else {
-        <svg lucidePanelRightOpen aria-hidden="true"></svg>
-      }
-    </button>
-  }
 </div>
-<nabs-system-banner />
-
 <ng-template #tools>
   @if (hasTools()) {
     <div
@@ -346,75 +250,6 @@
   <footer nabsWorkspaceStatus class="statusbar"></footer>
 </ng-template>
 
-<div #scroller class="shell-scroll">
-  <div
-    class="shell-body"
-    [class.rail-collapsed]="prefs.rail() === 'closed' && !narrow()"
-  >
-    @if (!narrow()) {
-      <ng-container [ngTemplateOutlet]="sidebar" />
-    }
-    <div class="content" [class.with-panel]="panelOpen()">
-      <main #main id="content" tabindex="-1">
-        @if (!narrow()) {
-          <ng-container [ngTemplateOutlet]="tools" />
-        }
-        <div class="page-area"><router-outlet /></div>
-      </main>
-      @if (hasTools()) {
-        <aside
-          class="context"
-          id="context-panel"
-          [hidden]="!panelOpen()"
-          aria-labelledby="context-title"
-          (keydown.escape)="closePanel()"
-        >
-          <div class="panel-heading">
-            <h2 #panelTitle id="context-title" tabindex="-1">
-              {{
-                t()(
-                  settingsOpen()
-                    ? settingsLabel()
-                    : (contextPanel()?.title ?? 'help')
-                )
-              }}
-            </h2>
-            <button
-              type="button"
-              [attr.aria-label]="t()('close')"
-              (click)="closePanel()"
-            >
-              <svg lucideX aria-hidden="true"></svg>
-            </button>
-          </div>
-          <!-- Keep the dynamic help outlet in the HTML namespace after the close icon. -->
-          <div>
-            @if (settingsOpen()) {
-              @if (pageSettings(); as settings) {
-                <ng-container [ngTemplateOutlet]="settings" />
-              } @else {
-                @for (chooser of directorySettings(); track chooser) {
-                  <ng-container [ngTemplateOutlet]="chooser" />
-                }
-              }
-            } @else if (contextPanel(); as panel) {
-              @if (page()?.description(); as description) {
-                <p class="mb-(--section-gap)">{{ description }}</p>
-              }
-              <ng-container *ngComponentOutlet="panel.component" />
-            }
-          </div>
-        </aside>
-      }
-    </div>
-  </div>
-  @if (narrow()) {
-    <ng-container [ngTemplateOutlet]="statusBar" />
-  }
-</div>
-@if (!narrow()) {
-  <ng-container [ngTemplateOutlet]="statusBar" />
-}
 @if (identity.unreachable()) {
   <main class="provider-unreachable-page">
     <img

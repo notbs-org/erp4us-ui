@@ -1,3 +1,4 @@
+import { provideHlmSidebarConfig } from '@spartan-ng/helm/sidebar';
 import {
   administrationRedirect,
   apiAccessRoute,
@@ -1339,6 +1340,8 @@ bootstrapApplication(Shell, {
   providers: [
     provideRouter(routes),
     provideBrnButtonConfig({ size: 'sm' }),
+    // The phone breakpoint of the shell (760px) opens the sidebar as a sheet.
+    provideHlmSidebarConfig({ mobileBreakpoint: '760px' }),
     { provide: TitleStrategy, useClass: PageTitleStrategy },
     { provide: SHELL_REGISTRATION, useValue: registration },
   ],

@@ -332,7 +332,7 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
     .analyze();
   expect(audit.violations).toEqual([]);
   await selectCompanyScope(
-    page.getByLabel('Company and organization'),
+    page,
     automationScope.tenant_id,
     automationScope.organization_id,
   );

@@ -1,9 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import {
+  choosePreference,
+  chooseScope,
+  expectScope,
   openProductsPage,
   openWorkspaceAccess,
-  personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 import { openWorkspaceSearch, searchPage } from './support/workspace-search';
@@ -94,9 +96,7 @@ async function openSession(page: Page, allowed = true, articleRead = false) {
 async function connect(page: Page) {
   await page.locator('#credential').fill('synthetic-classification-reader');
   await page.locator('#credential').press('Enter');
-  await expect(
-    page.getByLabel(/Company and organization|Mandant und Organisation/),
-  ).toBeVisible();
+  await expectScope(page);
 }
 
 function ownerRead(route: Route) {
@@ -522,10 +522,7 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
     'Boolean',
   );
   await setWorkspaceLanguage(page, 'de');
-  const settings = personalSettings(page);
-  await settings.click();
-  await page.getByLabel('Farbschema').selectOption('dark');
-  await settings.click();
+  await choosePreference(page, /^Farbschema/, 'Dunkles Design');
   await page.setViewportSize({ width: 360, height: 800 });
   await expect(
     page.getByRole('heading', {
@@ -589,8 +586,7 @@ test('fixture: a bookmark waits for the linked scope and cancels pending definit
   ).toBeVisible();
   await openWorkspaceAccess(page);
   await connect(page);
-  const selected = page.getByLabel('Company and organization');
-  await selected.selectOption('1');
+  await chooseScope(page, '1');
   await openReturnLink(page);
   await expect(
     page.getByText(/Select the company and organization/),
@@ -604,9 +600,9 @@ test('fixture: a bookmark waits for the linked scope and cancels pending definit
     (request) => new URL(request.url()).pathname === slotPath,
   );
   try {
-    await selected.selectOption('0');
+    await chooseScope(page, '0');
     await requested;
-    await selected.selectOption('1');
+    await chooseScope(page, '1');
     await aborted;
     await expect(
       page.getByText(/Select the company and organization/),
@@ -1261,13 +1257,12 @@ test('fixture: catalog bookmark requires both grants and cancels an in-flight co
       .getByRole('button', { name: 'Apply filters', exact: true })
       .press('Enter');
     await requested;
-    const scope = page.getByLabel('Company and organization');
-    await scope.selectOption('1');
+    await chooseScope(page, '1');
     await aborted;
     await expect(
       page.getByText(/Select the company and organization/),
     ).toBeVisible();
-    await scope.selectOption('0');
+    await chooseScope(page, '0');
     const catalog = page.getByRole('region', {
       name: 'Find articles by classification',
     });
@@ -1365,13 +1360,12 @@ test('fixture: exact membership is a single scoped filter, distinguishes denial 
   try {
     await find.press('Enter');
     await requested;
-    const scope = page.getByLabel('Company and organization');
-    await scope.selectOption('1');
+    await chooseScope(page, '1');
     await aborted;
     await expect(
       page.getByText(/Select the company and organization/),
     ).toBeVisible();
-    await scope.selectOption('0');
+    await chooseScope(page, '0');
     await expect(attribute).toHaveValue('');
     await expect(result).toHaveCount(0);
     expect(calls).toBe(3);

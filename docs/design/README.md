@@ -11,10 +11,14 @@ by first name. **Today** lists counts from each area the user may read, each
 with an icon and a link to the filtered list; a single order may need
 attention for more than one reason. With nothing open it says so in one line.
 
-The [sidebar](../../src/shell-sidebar.ts) holds modules and their text entries.
-The collapsed rail opens a popover. On phones **Menu** opens the same tree in a
-drawer. Return focus to **Menu** on close. Status and notifications follow
-the content on phones.
+The [sidebar](../../src/shell-sidebar.ts) is the spartan Sidebar in its inset
+variant. The company switcher sits at its top, the modules with their text
+entries below, Administration at the bottom above the account menu. The
+collapsed rail opens a menu per module. On phones **Menu** opens the same tree
+in a sheet. Return focus to **Menu** on close. The inset header holds the
+sidebar toggle and the breadcrumb on the left, the wide search in the
+center and the side panel toggle on the right. Status
+and notifications follow the content on phones.
 
 ## Review a record
 
@@ -62,7 +66,7 @@ These editable, original SVGs are [maintainer-approved implementation references
 
 - [Process workspace](references/process-workspace.svg): show connected business destinations and the parent/subprocess path above the work. Use a separate vertical task list with text and icons for owner-backed completed, current, optional and blocked steps.
 - [Prompt states](references/prompt-states.svg), [compact search](references/search-01-collapsed.svg), [transient suggestions](references/search-02-suggestions.svg) and [expanded assistant](references/search-03-assistant-expanded.svg): start with one compact input, reveal suggestions on interaction and keep classic search independent of AI. Collapse and restore use the same verified scope and its current conversation. Scope changes clear old evidence; persisted history and the richer analysis view need their own contracts.
-- [User and tenant controls](references/user-menu-01-tenant-switcher.svg): keep the active scope and user readable where the session supplies names. Use one set of account controls with only the actions available to the signed-in user. Follow the [latest shell placement decision](https://github.com/notbs-org/ui/issues/261): logo and scope left, viewport-centered search, avatar and account menu at the right. The SVG's scope position is superseded by this placement.
+- [User and tenant controls](references/user-menu-01-tenant-switcher.svg): keep the active scope and user readable where the session supplies names. Use one set of account controls with only the actions available to the signed-in user. Put the company switcher at the top of the sidebar and the avatar with the account menu at its bottom.
 
 ## Shared building blocks
 

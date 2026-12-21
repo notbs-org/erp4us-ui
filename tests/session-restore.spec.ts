@@ -4,6 +4,7 @@ import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 import {
   holdWorkspaceAccessOnLoad,
+  openPersonalSettings,
   personalSettings,
 } from './support/workspace-preferences';
 
@@ -62,12 +63,12 @@ test('a reload restores the signed-in session through the provider without stori
   ]);
   expect(stored.join(' ')).not.toContain('synthetic-session-restore');
 
-  await personalSettings(page).click();
+  await openPersonalSettings(page);
   // The ID token from the sign-in ends the provider session without asking.
   const logout = page.waitForRequest((request) =>
     request.url().startsWith(`${issuer}/protocol/openid-connect/logout?`),
   );
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   const query = new URL((await logout).url()).searchParams;
   expect(query.get('id_token_hint')).toBe('synthetic-id-token');
   expect(query.get('post_logout_redirect_uri')).toMatch(/\/local-access$/);

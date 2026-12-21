@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { openWorkspaceAccess } from './workspace-preferences';
+import { expectScope, openWorkspaceAccess } from './workspace-preferences';
 
 export const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 export const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -48,7 +48,7 @@ export async function signIn(
   if (directPath) await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill(credential);
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
   if (directPath) await page.goBack();
 }
 

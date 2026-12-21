@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './support/fixture';
+import { openPersonalSettings } from './support/workspace-preferences';
 
 // "My tasks" (core#826, registry-workspace-tasks-v1): work belongs to an
 // area; a person only takes it over. Synthetic data only.
@@ -233,8 +234,8 @@ test('fixture: in a shared area an item is taken over and the person can mark th
   await expect(main.getByText('Nothing open in your area.')).toBeVisible();
   expect(writes).toEqual(['take-over']);
 
-  await page.getByRole('button', { name: /Personal settings/ }).click();
-  await page.getByRole('button', { name: 'Away …' }).click();
+  await openPersonalSettings(page);
+  await page.getByRole('menuitem', { name: 'Away …' }).click();
   const dialog = page.getByRole('dialog', { name: 'Away' });
   await dialog.getByLabel('Last day away (optional)').fill('2099-01-15');
   await dialog.getByRole('button', { name: 'Mark as away' }).click();

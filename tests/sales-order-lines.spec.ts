@@ -449,7 +449,8 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
     .locator('#sales-order-facts')
     .getByRole('button', { name: 'More actions' })
     .click();
-  await main.getByRole('button', { name: 'Cancel order' }).click();
+  // The three-dot menu opens in an overlay outside main.
+  await page.getByRole('button', { name: 'Cancel order' }).click();
   const cancel = main.getByRole('form', { name: 'Cancel order' });
   const confirm = cancel.getByRole('button', { name: 'Cancel this order' });
   await confirm.click();

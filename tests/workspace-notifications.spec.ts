@@ -6,9 +6,11 @@ import {
   stubWorkspaceSignIn,
 } from './support/stock-threshold-signin';
 import {
+  choosePreference,
+  chooseScope,
+  closeDrawer,
   holdWorkspaceAccessOnLoad,
   openWorkspaceAccess,
-  personalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -232,7 +234,7 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(page).toHaveURL(evidenceLink);
   await expect(page.getByText('FIX-PLATE', { exact: true })).toBeVisible();
-  await page.getByLabel('Company and organization').selectOption('1');
+  await chooseScope(page, '1');
   await expect(page.getByText('FIX-PLATE', { exact: true })).toHaveCount(0);
   expect(evidenceReads).toBe(2);
 });
@@ -276,9 +278,8 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
   await page.setViewportSize({ width: 360, height: 780 });
   await connectStockReader(page, token, undefined);
   await setWorkspaceLanguage(page, 'de');
-  await personalSettings(page).click();
-  await page.getByLabel('Farbschema').selectOption('dark');
-  await personalSettings(page).click();
+  await choosePreference(page, /^Farbschema/, 'Dunkles Design');
+  await closeDrawer(page);
   await expect(badge(page)).toHaveText('1.000 ungelesen (letzte 1.000)');
   await expect(toggle(page)).toHaveAccessibleName('Benachrichtigungen 1.000+');
   await expect(toggle(page)).toHaveAccessibleDescription(
@@ -418,7 +419,7 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
     await expect(drawer(page)).toBeHidden();
     await expect.poll(() => abortReason(listPath)).toBe('AbortError');
     expect(await abortReason(countPath)).toBeUndefined();
-    await page.getByLabel('Company and organization').selectOption('1');
+    await chooseScope(page, '1');
     await expect.poll(() => abortReason(countPath)).toBe('AbortError');
   } finally {
     release?.();
@@ -430,6 +431,6 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
     drawer(page).getByText('Notifications access denied'),
   ).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByLabel('Company and organization').selectOption('2');
+  await chooseScope(page, '2');
   await expect(badge(page)).toHaveText('Notifications access denied');
 });

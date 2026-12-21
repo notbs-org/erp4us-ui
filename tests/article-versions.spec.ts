@@ -142,11 +142,7 @@ async function serve(page: Page, grants: string[]) {
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('synthetic-versions-demo');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await selectCompanyScope(
-    page.getByLabel('Company and organization'),
-    tenant,
-    organization,
-  );
+  await selectCompanyScope(page, tenant, organization);
   await page.evaluate((path) => {
     window.history.pushState(null, '', path);
     window.dispatchEvent(new PopStateEvent('popstate'));
@@ -286,17 +282,9 @@ test('A draft version is released with one question and lists the open orders on
       .violations,
   ).toEqual([]);
   await tabs.getByRole('link', { name: 'Overview', exact: true }).click();
-  await selectCompanyScope(
-    page.getByLabel('Company and organization'),
-    tenant,
-    otherOrganization,
-  );
+  await selectCompanyScope(page, tenant, otherOrganization);
   await expect(versions).toHaveCount(0);
-  await selectCompanyScope(
-    page.getByLabel('Company and organization'),
-    tenant,
-    organization,
-  );
+  await selectCompanyScope(page, tenant, organization);
   await tabs
     .getByRole('link', { name: 'Versions and history', exact: true })
     .click();

@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openWorkspaceAccess } from './support/workspace-preferences';
+import {
+  chooseScope,
+  chosenScope,
+  openWorkspaceAccess,
+} from './support/workspace-preferences';
 import {
   automationScope,
   openFixtureWorkspace,
@@ -389,7 +393,7 @@ test('a reader can open a zero allocation; switching scope hides the record and 
     page.getByRole('button', { name: 'Review warehouse allocation' }),
   ).toHaveCount(0);
   const reads = fixture.reads();
-  await page.getByLabel('Company and organization').selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(
     page.getByRole('heading', { name: 'Original warehouse commitment' }),
   ).toHaveCount(0);
@@ -535,8 +539,7 @@ test('scope changes discard the review; releasing a positive hold restores free 
   const result = page.getByRole('region', {
     name: 'Settle the warehouse commitment',
   });
-  const selector = page.getByLabel('Company and organization');
-  const selected = await selector.inputValue();
+  const selected = String(await chosenScope(page));
   const reason = result.getByLabel('Settlement reason');
   const review = result.getByRole('button', { name: 'Review release' });
   await reason.fill('Release booked stock');
@@ -553,9 +556,9 @@ test('scope changes discard the review; releasing a positive hold restores free 
   const submit = result.getByRole('button', {
     name: 'Submit reviewed settlement',
   });
-  await selector.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(result).toHaveCount(0);
-  await selector.selectOption(selected);
+  await chooseScope(page, selected);
   await expect(reason).toHaveValue('');
   await expect(submit).toHaveCount(0);
   expect(fixture.settlementWrites).toEqual([]);

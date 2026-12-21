@@ -4,6 +4,7 @@ import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { connectStockReader } from './support/stock-threshold-signin';
 import { test } from '@playwright/test';
 import {
+  chooseScope,
   openWorkspaceAccess,
   openWorkspaceSearch,
   setWorkspaceLanguage,
@@ -267,8 +268,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   );
   await expect(main).toContainText('Company (2)');
   expect(operations).toEqual([]);
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
   await expect(description).toBeVisible();
   await expect(workspaceSearchTrigger(page)).toBeVisible();
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
@@ -285,7 +285,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   await expect(description).toBeVisible();
   expect(operations).toEqual(['GET', 'GET', 'GET']);
 
-  await scope.selectOption('0');
+  await chooseScope(page, '0');
   await expect(description).toHaveCount(0);
   await expect(main).toContainText(
     'Select the company and organization from the link',
@@ -294,13 +294,13 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   await page.reload();
   await expect(main).toContainText('Sign in to open this purchase draft.');
   await signInFromDraft();
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
   await expect(description).toBeVisible();
   expect(operations).toEqual(['GET', 'GET', 'GET', 'GET']);
 
-  await scope.selectOption('0');
+  await chooseScope(page, '0');
   ownerStatus = 503;
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
   await expect(main).toContainText('The service is unavailable');
   await expect(description).toHaveCount(0);
   ownerStatus = 404;
@@ -308,9 +308,9 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
     .getByRole('button', { name: 'Retry opening draft' })
     .press('Enter');
   await expect(main).toContainText('No draft was found for this ID');
-  await scope.selectOption('0');
+  await chooseScope(page, '0');
   ownerStatus = 403;
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
   await expect(main).toContainText(
     'requires permission in the selected organization',
   );
@@ -320,7 +320,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   await forgetWorkspaceSignIn(page);
   await page.reload();
   await signInFromDraft();
-  await scope.selectOption('1');
+  await chooseScope(page, '1');
   await expect(main).toContainText(
     'where you have permission to open this record',
   );
@@ -428,7 +428,6 @@ test('fixture: changing organization aborts a pending preview and clears a previ
   });
   const preview = page.getByRole('button', { name: 'Preview request' });
   const save = page.getByRole('button', { name: 'Save draft', exact: true });
-  const scope = page.getByLabel('Company and organization');
   await input.fill('Order 20 new input sockets for the machine');
   await preview.click();
   await expect(save).toBeVisible();
@@ -444,7 +443,7 @@ test('fixture: changing organization aborts a pending preview and clears a previ
     await expect(page.getByRole('status')).toHaveText(
       'Interpreting the request …',
     );
-    await scope.selectOption('1');
+    await chooseScope(page, '1');
     await canceled;
   } finally {
     release();
@@ -505,7 +504,7 @@ test('fixture: separates unavailable, denied and ambiguous previews', async ({
   await expect(
     page.getByRole('button', { name: 'Save draft', exact: true }),
   ).toHaveCount(0);
-  await page.getByLabel('Company and organization').selectOption('1');
+  await chooseScope(page, '1');
   await openWorkspaceSearch(page);
   await expect(
     page.getByRole('link', { name: 'Prepare a purchase draft' }),

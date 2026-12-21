@@ -22,6 +22,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmKbd } from '@spartan-ng/helm/kbd';
 import {
   NavigationEnd,
   NavigationStart,
@@ -212,6 +213,7 @@ function requestedArticleTerm(text: string) {
     ReactiveFormsModule,
     NgTemplateOutlet,
     RouterLink,
+    HlmKbd,
     LucideArrowLeft,
     LucideCornerDownLeft,
     LucideFilter,
@@ -236,9 +238,11 @@ function requestedArticleTerm(text: string) {
       aria-keyshortcuts="Control+K"
       (click)="openCenter()"
     >
-      <svg class="phone-search" lucideSearch aria-hidden="true"></svg>
+      <svg class="search-icon" lucideSearch aria-hidden="true"></svg>
       <span class="trigger-text">{{ placeholder() }}</span>
-      <kbd aria-hidden="true">Ctrl K</kbd>
+      <kbd hlmKbd class="shortcut" aria-hidden="true">{{
+        t()('searchShortcut')
+      }}</kbd>
     </button>
     <dialog
       #center
@@ -682,7 +686,7 @@ function requestedArticleTerm(text: string) {
       min-inline-size: 0;
     }
 
-    kbd {
+    kbd:not([data-slot]) {
       font: 0.75rem var(--font-mono);
       padding: 0 0.4em;
       border: var(--border-width) solid var(--edge);
@@ -692,27 +696,38 @@ function requestedArticleTerm(text: string) {
       background: var(--surface);
     }
 
+    /* The central search is the header's main element: wide, a little
+       taller than the other controls, with a clear edge. */
     .search-trigger {
       display: flex;
       align-items: center;
       gap: var(--space-2);
       inline-size: 100%;
-      min-block-size: 44px;
-      padding-inline: var(--space-4) var(--space-2);
+      min-block-size: 40px;
+      padding-inline: var(--space-3) var(--space-2);
       border: var(--border-width) solid var(--edge-strong);
       border-radius: var(--radius-lg);
       color: var(--muted);
       background: var(--nav);
+      box-shadow: 0 1px 2px rgb(16 24 40 / 6%);
       font-weight: 400;
       text-align: start;
       cursor: text;
     }
 
-    .phone-search {
-      display: none;
+    .search-icon {
+      flex: none;
+      inline-size: 1.15rem;
+      block-size: 1.15rem;
+      color: var(--accent);
     }
     .search-trigger:hover {
       border-color: var(--accent);
+    }
+    .search-trigger .shortcut {
+      flex: none;
+      border: var(--border-width) solid var(--edge);
+      background: var(--surface);
     }
 
     .trigger-text {
@@ -1116,6 +1131,9 @@ function requestedArticleTerm(text: string) {
     }
 
     @media (max-width: 760px), (any-pointer: coarse) {
+      .search-trigger {
+        min-block-size: 44px;
+      }
       .scope-chip button {
         min-inline-size: 44px;
         min-block-size: 44px;
@@ -1125,10 +1143,6 @@ function requestedArticleTerm(text: string) {
     @media (max-width: 760px) {
       .search-trigger {
         padding-inline: var(--space-2);
-      }
-      .phone-search {
-        display: block;
-        color: var(--accent);
       }
       .search-trigger kbd,
       .center-foot {

@@ -4,7 +4,10 @@ import type { AddressInfo } from 'node:net';
 import { expect, test, type Route } from '@playwright/test';
 import { createSimulation } from '../scripts/mock/simulation.mjs';
 import { Contracts } from './support/contracts';
-import { holdWorkspaceAccessOnLoad } from './support/workspace-preferences';
+import {
+  expectScope,
+  holdWorkspaceAccessOnLoad,
+} from './support/workspace-preferences';
 
 // The mock sandbox stands in for the services. Walk the workspace on it and
 // check every successful JSON answer against the services' contracts, so the
@@ -169,7 +172,7 @@ test('the mock sandbox answers as the services publish', async ({
   await holdWorkspaceAccessOnLoad(page);
   await page.goto('/local-access');
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
 
   // Each record page once per kind: IDs and numbers count as one place.
   const kind = (path: string) =>

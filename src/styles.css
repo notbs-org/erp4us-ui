@@ -48,6 +48,14 @@
   --color-border: var(--edge);
   --color-input: var(--edge-strong);
   --color-ring: var(--focus);
+  --color-sidebar: var(--nav);
+  --color-sidebar-foreground: var(--ink);
+  --color-sidebar-primary: var(--accent);
+  --color-sidebar-primary-foreground: var(--on-accent);
+  --color-sidebar-accent: var(--accent-soft);
+  --color-sidebar-accent-foreground: var(--accent);
+  --color-sidebar-border: var(--edge);
+  --color-sidebar-ring: var(--focus);
   --font-sans: var(--font-ui);
   --spacing: calc(1rem / 3.5);
   --text-xs: calc(12rem / 14);
@@ -97,11 +105,32 @@
   table[data-slot] {
     border-collapse: collapse;
   }
+  button[data-slot] {
+    border: 0 solid var(--color-border);
+  }
+  :is(ul, ol)[data-slot] {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
   /* Compact controls on desktop; touch keeps 44px tap targets. */
   @media (pointer: coarse) {
     :is(button, a, input, select)[data-slot] {
       min-block-size: 44px;
     }
+  }
+}
+
+/* Navigation links in the sidebar, breadcrumb and menus take their colour
+   from the component, not from the legacy link style. */
+@layer components {
+  a:is(
+    [data-slot^='sidebar'],
+    [data-slot^='breadcrumb'],
+    [data-slot^='dropdown-menu']
+  ) {
+    color: inherit;
+    text-decoration: none;
   }
 }
 
@@ -145,4 +174,23 @@ button.required-hint:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
+}
+
+/* The commands behind a three-dot disclosure (ActionGroup) read as a list:
+   left-aligned rows without button chrome. Unlayered, so it holds against
+   the button classes of the commands. */
+.action-menu :is(a, button) {
+  justify-content: flex-start;
+  height: auto;
+  min-block-size: var(--action-height);
+  padding: var(--space-2) var(--space-3);
+  white-space: normal;
+  text-align: start;
+  color: var(--ink);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.action-menu :is(a, button):is(:hover, :focus-visible) {
+  background: var(--accent-soft);
 }

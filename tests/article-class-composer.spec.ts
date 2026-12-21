@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { personalSettings } from './support/workspace-preferences';
+import {
+  chooseScope,
+  openPersonalSettings,
+} from './support/workspace-preferences';
 import { openWorkspaceSearch, searchPage } from './support/workspace-search';
 
 const classes = '/products/classifications';
@@ -46,8 +49,8 @@ async function signIn(page: Page, destination: string, canDefine = true) {
     }),
   );
   await page.goto(destination);
-  await personalSettings(page).click();
-  const access = page.getByRole('banner').getByRole('link', {
+  await openPersonalSettings(page);
+  const access = page.getByRole('menuitem', {
     name: 'Workspace access',
   });
   await expect(access).toHaveAttribute(
@@ -321,15 +324,14 @@ test('owner validation returns to editing and a scope change clears the reviewed
   await page.getByRole('button', { name: 'Back to editing' }).click();
   await expect(page.getByLabel('Canonical name')).toHaveValue('Motor');
   await review(page);
-  const scope = page.getByLabel('Company and organization');
-  await scope.selectOption({ index: 1 });
+  await chooseScope(page, { index: 1 });
   await expect(
     page.getByText(/does not grant permission to define/),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Publish class revision' }),
   ).toHaveCount(0);
-  await scope.selectOption({ index: 0 });
+  await chooseScope(page, { index: 0 });
   await expect(page.getByLabel('Canonical name')).toHaveValue('');
   await expect(page.getByRole('checkbox', { name: /Required:/ })).toHaveCount(
     0,

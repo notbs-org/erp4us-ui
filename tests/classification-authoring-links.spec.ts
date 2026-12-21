@@ -3,7 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 import {
-  personalSettings,
+  chooseScope,
+  chosenScope,
+  openPersonalSettings,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
@@ -51,8 +53,8 @@ const editors = [
 ];
 
 async function signInFromEditor(page: Page, target: string) {
-  await personalSettings(page).press('Enter');
-  const access = page.getByRole('banner').getByRole('link', {
+  await openPersonalSettings(page);
+  const access = page.getByRole('menuitem', {
     name: /^(Workspace access|Arbeitsbereich-Zugang)$/,
   });
   await expect(access).toHaveAttribute(
@@ -126,9 +128,6 @@ for (const editor of editors) {
     const target = `${editor.path}?${scope}`;
     const main = page.getByRole('main');
     const name = main.getByLabel(/^(Canonical name|Kanonischer Name)$/);
-    const picker = page.getByLabel(
-      /^(Company and organization|Mandant und Organisation)$/,
-    );
     await page.goto(target);
     await expect(main.getByRole('heading', { name: editor.en })).toBeVisible();
     await expect(main).toContainText('Sign in through Workspace access');
@@ -136,10 +135,10 @@ for (const editor of editors) {
     await expect(main).toContainText(
       'Select the company and organization from the link',
     );
-    await expect(picker).toHaveValue('0');
+    expect(await chosenScope(page)).toBe(0);
     await expect(name).toHaveCount(0);
     expect(calls).toEqual([]);
-    await picker.selectOption('1');
+    await chooseScope(page, '1');
     await expect(name).toHaveValue(editor.initialName);
     expect(calls).toEqual(editor.reads);
     await name.fill('Unsubmitted name');
@@ -178,7 +177,7 @@ for (const editor of editors) {
     await expect(name).toHaveCount(0);
     await signInFromEditor(page, target);
     await expect(main.getByRole('heading', { name: editor.de })).toBeVisible();
-    await picker.selectOption('1');
+    await chooseScope(page, '1');
     await expect(name).toHaveValue(editor.initialName);
     const expectedReads = Array.from({ length: 4 }, () => editor.reads).flat();
     expect(calls).toEqual(expectedReads);
@@ -192,7 +191,7 @@ for (const editor of editors) {
       });
       await expect(name).toHaveCount(0);
       await signInFromEditor(page, target);
-      await picker.selectOption('1');
+      await chooseScope(page, '1');
       await expect(name).toHaveValue('');
     }
 
@@ -202,7 +201,7 @@ for (const editor of editors) {
     await signInFromEditor(page, target);
     await expect(main).toContainText('denen du diesen Datensatz öffnen darfst');
     await expect(name).toHaveCount(0);
-    await picker.selectOption('1');
+    await chooseScope(page, '1');
     await expect(main).toContainText(
       'fehlt die Berechtigung, Klassifikationsattribute zu definieren',
     );
@@ -222,7 +221,7 @@ test('fixture: authoring links reject malformed or foreign selections even with 
   const target = `${editors[0].path}?${scope}`;
   await page.goto(target);
   await signInFromEditor(page, target);
-  await page.getByLabel('Company and organization').selectOption('1');
+  await chooseScope(page, '1');
   const main = page.getByRole('main');
   const name = main.getByLabel('Canonical name');
   await expect(name).toHaveValue('');

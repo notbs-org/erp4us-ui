@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { test } from '@playwright/test';
 import {
+  chooseScope,
+  expectScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -83,7 +85,7 @@ async function connect(page: Page, permissions = ['master-data.partner.read']) {
   await page.goto('/local-access');
   await page.locator('#credential').fill('synthetic-partner-reader');
   await page.locator('#credential').press('Enter');
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
 }
 
 test('fixture: register both partner roles on mobile and open the scoped readback', async ({
@@ -474,7 +476,8 @@ test('fixture: record addresses and add a missing role at the reviewed revision'
     main.getByRole('button', { name: 'Edit addresses' }),
   ).toBeFocused();
 
-  const assign = main.getByRole('button', {
+  // The three-dot menu opens in an overlay outside main.
+  const assign = page.getByRole('button', {
     name: 'Also sell to this partner',
   });
   const more = main.getByRole('button', { name: 'More actions' });
@@ -707,16 +710,12 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
     // The header shows the page's search text while the dialog is closed.
     const field = page.locator('#workspace-goal');
     await expect(field).toHaveValue('NM-SUP');
-    await page
-      .getByLabel('Mandant und Organisation')
-      .selectOption({ index: 1 });
+    await chooseScope(page, { index: 1 });
     await aborted;
     await expect(field).toHaveValue('');
     await expect(page.getByRole('link', { name: last.code })).toHaveCount(0);
     expect(requests).toEqual([searchPath]);
-    await page
-      .getByLabel('Mandant und Organisation')
-      .selectOption({ index: 0 });
+    await chooseScope(page, { index: 0 });
     await expect(field).toHaveValue('');
     await expect(roleChip(page, 'Lieferant')).toBeVisible();
     await expect.poll(() => browseScopes.length).toBeGreaterThan(0);
@@ -783,9 +782,7 @@ test('fixture: empty, unavailable and denied list states; scope change cancels a
       window.dispatchEvent(new PopStateEvent('popstate'));
     }, scopedDetail);
     await read;
-    await page
-      .getByLabel('Company and organization')
-      .selectOption({ index: 1 });
+    await chooseScope(page, { index: 1 });
     await expect(status).toHaveText(
       /Select the company and organization from the link/,
     );

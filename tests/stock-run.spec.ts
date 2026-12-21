@@ -12,6 +12,7 @@ import {
   reviewStockRun,
 } from './support/stock-run';
 import {
+  chooseScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -97,9 +98,7 @@ async function openFixture(page: Page) {
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-stock-run-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'NovaMotion / Operations' });
+  await chooseScope(page, { label: 'NovaMotion / Operations' });
   await page
     .getByRole('link', { name: 'Return to the requested view' })
     .click();
@@ -198,9 +197,7 @@ test('fixture: review whole pieces, replay original actuals, and recover a stock
   ).toEqual([]);
   await setWorkspaceLanguage(page, 'de');
   await expect(main.getByText('Im Lager gebucht')).toBeVisible();
-  await page
-    .getByLabel('Mandant und Organisation')
-    .selectOption({ label: 'NovaMotion / Service' });
+  await chooseScope(page, { label: 'NovaMotion / Service' });
   await expect(main.getByText('Im Lager gebucht')).toHaveCount(0);
   await expect(main.getByText('NovaMotion / Operations')).toBeVisible();
 });

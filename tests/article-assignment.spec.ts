@@ -7,6 +7,8 @@ import {
   type Assignment,
 } from '../src/article-classification-api';
 import {
+  chooseScope,
+  expectScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -244,7 +246,7 @@ async function connect(page: Page) {
   await page
     .getByRole('button', { name: 'Use for this session' })
     .press('Enter');
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
 }
 
 async function fixture(
@@ -601,9 +603,8 @@ test('fixture: readers see historical schema and values; foreign tenant and orga
   await expect(
     page.getByRole('definition').filter({ hasText: /^0 KG$/ }),
   ).toBeVisible();
-  const scope = page.getByLabel('Company and organization');
   for (const index of ['1', '2']) {
-    await scope.selectOption(index);
+    await chooseScope(page, index);
     await expect(
       page.getByText(/Select the company and organization/),
     ).toBeVisible();

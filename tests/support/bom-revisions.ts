@@ -1,6 +1,10 @@
 import { searchPage } from './workspace-search';
 import { expect, type Page } from '@playwright/test';
-import { openWorkspaceAccess } from './workspace-preferences';
+import {
+  expectScope,
+  openWorkspaceAccess,
+  openWorkspaceHome,
+} from './workspace-preferences';
 
 export const bomApi = '/v1/manufacturing/bom-revisions';
 export const grossApi = '/v1/manufacturing/requirements:preview';
@@ -18,7 +22,7 @@ export async function connectBomPlanner(
   const session = page.waitForResponse('**/v1/session');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   expect((await session).status()).toBe(200);
-  await expect(page.getByLabel('Company and organization')).toBeVisible();
+  await expectScope(page);
   if (!optIn) return;
 
   // Reload public settings through client navigation so the verified
@@ -33,9 +37,7 @@ export async function connectBomPlanner(
       },
     }),
   );
-  await page
-    .getByRole('link', { name: 'Not Another Business System', exact: true })
-    .click();
+  await openWorkspaceHome(page);
   await openWorkspaceAccess(page);
   await expect(
     page.getByRole('button', { name: 'Sign in with Keycloak' }),

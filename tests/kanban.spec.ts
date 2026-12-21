@@ -7,6 +7,7 @@ import {
   selectKanbanSnapshots,
 } from './support/kanban';
 import {
+  chooseScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
@@ -100,9 +101,7 @@ async function open(page: Page, reader = false) {
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-kanban-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'NovaMotion / Operations' });
+  await chooseScope(page, { label: 'NovaMotion / Operations' });
   return {
     writes,
     dropSignalReply: () => {
@@ -271,18 +270,14 @@ test('fixture: scoped bookmarks, denied reads and a keyboard-readable mobile lis
   ).toBeVisible();
   await expect(action('Edit replenishment point')).toHaveCount(0);
   await expect(action('Review empty-container signal')).toHaveCount(0);
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'NovaMotion / Service' });
+  await chooseScope(page, { label: 'NovaMotion / Service' });
   await expect(
     main.getByRole('heading', { name: 'Replenishment point · NM-FERRULE' }),
   ).toHaveCount(0);
   await expect(
     main.getByText(/select.*scope|select.*organization|select.*company/i),
   ).toBeVisible();
-  await page
-    .getByLabel('Company and organization')
-    .selectOption({ label: 'NovaMotion / Operations' });
+  await chooseScope(page, { label: 'NovaMotion / Operations' });
   await setWorkspaceLanguage(page, 'de');
   await expect(
     main.getByRole('heading', { name: 'Nachschubpunkt · NM-FERRULE' }),
