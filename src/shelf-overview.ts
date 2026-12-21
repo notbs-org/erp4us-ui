@@ -1,0 +1,157 @@
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTableImports } from '@spartan-ng/helm/table';
+import { ActionIcon } from './action-icon';
+import { ArticleApi } from './article-api';
+import type { Message } from './messages';
+import { Preferences } from './preferences';
+import {
+  readAllShelves,
+  shelfGrants,
+  type WarehouseShelves,
+} from './shelf-api';
+import { Feedback, PageHeading } from './ui';
+
+// Every shelf (layout location) of the company's warehouses with what lies
+// on it: the one stock-per-location view, as Inventory counts it.
+@Component({
+  imports: [
+    ActionIcon,
+    Feedback,
+    HlmButtonImports,
+    HlmTableImports,
+    PageHeading,
+  ],
+  template: `
+    <nabs-page-heading
+      [title]="t()('shelfOverview')"
+      [description]="t()('shelfOverviewIntro')"
+    />
+    <nabs-feedback [message]="message() ? t()(message()!) : ''" />
+    @if (message() === 'shelfUnavailable') {
+      <button hlmBtn variant="outline" type="button" (click)="load()">
+        <nabs-action-icon action="retry" />
+        {{ t()('shelfRetry') }}
+      </button>
+    }
+    @for (warehouse of warehouses(); track warehouse.warehouseId) {
+      <section class="grid gap-2" [attr.aria-label]="t()('shelfOverview')">
+        <div class="overflow-x-auto">
+          <table hlmTable>
+            <thead hlmTHead>
+              <tr hlmTr>
+                <th hlmTh scope="col">{{ t()('shelfColumn') }}</th>
+                <th hlmTh scope="col" class="text-right">
+                  {{ t()('shelfArticles') }}
+                </th>
+                <th hlmTh scope="col" class="text-right">
+                  {{ t()('shelfPieces') }}
+                </th>
+                <th hlmTh scope="col">{{ t()('shelfContents') }}</th>
+              </tr>
+            </thead>
+            <tbody hlmTBody>
+              @for (shelf of warehouse.shelves; track shelf.id) {
+                <tr hlmTr>
+                  <th hlmTh scope="row" class="font-normal">
+                    <span class="font-mono">{{ shelf.code }}</span>
+                    <span class="block text-muted-foreground">{{
+                      shelf.name
+                    }}</span>
+                  </th>
+                  <td hlmTd class="text-right tabular-nums">
+                    {{ number(shelf.articles.length) }}
+                  </td>
+                  <td hlmTd class="text-right tabular-nums">
+                    {{ number(total(shelf.articles)) }}
+                  </td>
+                  <td hlmTd class="whitespace-normal">
+                    @for (article of shelf.articles; track article.sku) {
+                      <span class="mr-3 inline-block"
+                        ><span class="font-mono">{{ article.sku }}</span>
+                        {{ number(article.pieces) }} EA</span
+                      >
+                    } @empty {
+                      <span class="text-muted-foreground">{{
+                        t()('shelfEmpty')
+                      }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: var(--section-gap, var(--space-4));
+      min-inline-size: 0;
+    }
+  `,
+})
+export class ShelfOverview {
+  private readonly api = inject(ArticleApi);
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
+  protected readonly warehouses = signal<WarehouseShelves[]>([]);
+  protected readonly message = signal<Message | null>(null);
+  private readonly allowed = computed(() =>
+    (this.api.grant()?.permissions ?? []).includes(shelfGrants.shelves),
+  );
+  private lifetime = new AbortController();
+
+  constructor() {
+    effect(() => {
+      this.api.scopedContext();
+      this.allowed();
+      untracked(() => void this.load());
+    });
+    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+  }
+
+  protected async load() {
+    this.lifetime.abort();
+    this.lifetime = new AbortController();
+    const signal = this.lifetime.signal;
+    this.warehouses.set([]);
+    if (!this.allowed()) {
+      this.message.set('shelfOverviewDenied');
+      return;
+    }
+    this.message.set('busy');
+    const read = await readAllShelves({
+      headers: this.api.requestHeaders(),
+      signal,
+    });
+    if (signal.aborted) return;
+    if (read.kind !== 'ok') {
+      this.message.set(
+        read.kind === 'denied' ? 'shelfOverviewDenied' : 'shelfUnavailable',
+      );
+      return;
+    }
+    const withShelves = read.value.filter((item) => item.shelves.length);
+    this.warehouses.set(withShelves);
+    this.message.set(withShelves.length ? null : 'shelfOverviewEmpty');
+  }
+
+  protected total(articles: readonly { pieces: number }[]) {
+    return articles.reduce((sum, article) => sum + article.pieces, 0);
+  }
+
+  protected number(value: number) {
+    return new Intl.NumberFormat(this.preferences.locale()).format(value);
+  }
+}

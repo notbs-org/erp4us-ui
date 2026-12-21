@@ -24,6 +24,15 @@ export const shelfEn = {
   shelfUnnamed: 'No shelf',
   shelfLineInto: 'Onto shelf for {line}',
   shelfLineFrom: 'From shelf for {line}',
+  shelfOverview: 'Shelves',
+  shelfOverviewIntro:
+    'Every shelf of your warehouses with what lies on it, as Inventory counts it.',
+  shelfOverviewEmpty:
+    'No shelves are set up yet. Add them in the warehouse layout.',
+  shelfOverviewDenied: 'Your role may not see the stock on shelves.',
+  shelfArticles: 'Articles',
+  shelfContents: 'On the shelf',
+  shelfEmpty: 'Empty',
   refusalInventoryUnknownShelf:
     'This shelf does not exist in the warehouse of this line. Choose another shelf.',
   refusalInventoryShelfShort:
@@ -31,6 +40,16 @@ export const shelfEn = {
 };
 
 export const shelfDe: Record<keyof typeof shelfEn, string> = {
+  shelfOverview: 'Regale',
+  shelfOverviewIntro:
+    'Jedes Regal deiner Lager mit dem, was darauf liegt, so wie Inventory es zählt.',
+  shelfOverviewEmpty:
+    'Es sind noch keine Regale angelegt. Lege sie im Lagerlayout an.',
+  shelfOverviewDenied:
+    'Deine Rolle darf den Bestand in den Regalen nicht sehen.',
+  shelfArticles: 'Artikel',
+  shelfContents: 'Im Regal',
+  shelfEmpty: 'Leer',
   shelfStock: 'Bestand in den Regalen',
   shelfStockFigures:
     '{physical} EA am Lager · {reserved} reserviert · {available} verfügbar',

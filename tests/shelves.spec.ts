@@ -295,3 +295,26 @@ test('A goods receipt is booked with the open quantity onto the shelf where the 
     ],
   });
 });
+
+test('The shelf overview lists every shelf with what lies on it', async ({
+  page,
+  baseURL,
+}) => {
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['inventory.warehouse.read', 'inventory.warehouse-stock.read'],
+    (route, url) =>
+      route.request().method() === 'GET'
+        ? shelves(route, url.pathname, { 'VR-ROMANE': 4, LAGER: 12 })
+        : undefined,
+  );
+  await visit(page, `/shelves?${query}`);
+  const main = page.getByRole('main');
+  const novelsRow = main.getByRole('row', { name: /VR-ROMANE/ });
+  await expect(novelsRow).toContainText('BUCH-1001');
+  await expect(novelsRow).toContainText('4 EA');
+  await expect(main.getByRole('row', { name: /VR-KASSE/ })).toContainText(
+    'Empty',
+  );
+});

@@ -1,4 +1,5 @@
 import { contractedOrder } from './contracted.mjs';
+import { readShelves, shelvesPermission } from './shelves.mjs';
 import { createMailScenario, mailPermission } from './mail.mjs';
 import {
   prepareAnswer,
@@ -2941,6 +2942,9 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         event('result', answer);
         return response.end();
       });
+    const shelfAccess = shelvesPermission(method, path);
+    if (shelfAccess && activeMode !== 'empty')
+      return scoped([shelfAccess], () => reply(readShelves(path)));
     return unsupported();
   };
 }

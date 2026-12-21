@@ -163,6 +163,8 @@ import { materialShortagesRoute } from './material-shortages-api';
 import { StockThreshold } from './stock-threshold';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { warehouseReaders, warehouseRoute } from './warehouse-api';
+import { shelfGrants } from './shelf-api';
+import { shelfOverviewRoute } from './shelf-overview-route';
 import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { ReceiptGuide, receiptHelp } from './handbook';
 import { kanbanGrants, kanbanRoute } from './kanban-api';
@@ -411,6 +413,12 @@ const registration: ShellRegistration = {
               label: 'warehouseWorkspace',
               route: warehouseRoute,
               anyPermission: [...warehouseReaders, kanbanGrants.read],
+            },
+            {
+              id: 'shelves',
+              label: 'shelfOverview',
+              route: shelfOverviewRoute,
+              permissions: [shelfGrants.shelves],
             },
             {
               id: 'goods-receipts',
@@ -833,6 +841,12 @@ const routes: Routes = [
     path: `${kanbanRoute.slice(1)}/requests/:request`,
     loadComponent: loadKanban,
     data: { module: 'inventory', panel: 'kanban-guide' },
+  },
+  {
+    path: shelfOverviewRoute.slice(1),
+    loadComponent: () =>
+      import('./shelf-overview').then((page) => page.ShelfOverview),
+    data: { module: 'inventory', panel: 'warehouse-guide' },
   },
   {
     path: `${warehouseRoute.slice(1)}/:id`,
