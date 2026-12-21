@@ -223,7 +223,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                   formControlName="product"
                   [itemToString]="productLabel"
                   [filter]="serverFiltered"
-                  (searchChange)="findArticle($event)"
+                  (searchChange)="findArticle(line, $event)"
                 >
                   <hlm-combobox-input
                     class="min-h-(--control) max-[761px]:min-h-[44px]"
@@ -242,7 +242,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                       }}</hlm-combobox-empty>
                     }
                     <div hlmComboboxList>
-                      @for (item of matches(); track item.key) {
+                      @for (item of matches(line); track item.key) {
                         <hlm-combobox-item [value]="item.key">{{
                           item.label
                         }}</hlm-combobox-item>
@@ -601,9 +601,10 @@ export class QuotationOfferForm {
   private readonly known = signal<ReadonlyMap<string, SellableArticle>>(
     new Map(),
   );
-  // What the open list shows: the typed text and what Master Data found.
-  private readonly search = signal('');
-  private readonly found = signal<string[]>([]);
+  // What each line's list shows: the typed text and what Master Data found.
+  private readonly searches = signal<
+    ReadonlyMap<LineForm, { text: string; found: string[] }>
+  >(new Map());
   protected readonly articleStatus = signal<ArticleStatus | null>(null);
   private customerSearch: { timer?: number; request?: AbortController } = {};
   private articleSearch: { timer?: number; request?: AbortController } = {};
@@ -640,21 +641,22 @@ export class QuotationOfferForm {
   );
   /** The choices for the typed text: own matches first, then the articles
    * Master Data found by number or name. */
-  protected readonly matches = computed(() => {
-    const text = this.search().toLowerCase();
+  protected matches(line: LineForm) {
+    const search = this.searches().get(line);
+    const text = search?.text.toLowerCase() ?? '';
     const options = this.options();
     if (!text) return options;
     const own = options.filter(({ label }) =>
       label.toLowerCase().includes(text),
     );
-    const found = new Set(this.found());
+    const found = new Set(search?.found);
     return [
       ...own,
       ...options.filter(
         (option) => found.has(option.key) && !own.includes(option),
       ),
     ];
-  });
+  }
   private readonly labels = computed(
     () => new Map(this.options().map(({ key, label }) => [key, label])),
   );
@@ -853,12 +855,13 @@ export class QuotationOfferForm {
   }
 
   /** Finds articles by number or name in Master Data while typing. */
-  protected findArticle(search: string) {
+  protected findArticle(line: LineForm, search: string) {
     stop(this.articleSearch);
     this.articleStatus.set(null);
-    this.found.set([]);
     const text = search.trim();
-    this.search.set(text);
+    const show = (found: string[]) =>
+      this.searches.update((map) => new Map(map).set(line, { text, found }));
+    show([]);
     if (
       !/[\p{L}\p{N}]/u.test(text) ||
       text.length > 120 ||
@@ -867,7 +870,7 @@ export class QuotationOfferForm {
     )
       return;
     const request = new AbortController();
-    if (!this.matches().length) this.articleStatus.set('busy');
+    if (!this.matches(line).length) this.articleStatus.set('busy');
     this.articleSearch = {
       request,
       timer: window.setTimeout(async () => {
@@ -890,7 +893,7 @@ export class QuotationOfferForm {
         const products = new Set(this.products().map((item) => item.sku));
         const articles = found.articles.filter(({ sku }) => !products.has(sku));
         this.list(articles);
-        this.found.set(articles.map(({ sku }) => `${sku}@`));
+        show(articles.map(({ sku }) => `${sku}@`));
       }, searchDelay),
     };
   }

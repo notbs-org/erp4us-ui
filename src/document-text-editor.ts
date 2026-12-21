@@ -355,6 +355,8 @@ export class DocumentTextEditor {
 
   protected use(text: string) {
     this.write(text, text.length, text.length);
+    // The menu gives the focus back to its button when it closes.
+    setTimeout(() => this.area()?.nativeElement.focus());
   }
 
   protected shortcut(event: KeyboardEvent) {
@@ -429,10 +431,8 @@ export class DocumentTextEditor {
   private write(text: string, from: number, to: number) {
     this.control().setValue(text);
     this.control().markAsDirty();
-    setTimeout(() => {
-      const area = this.area()?.nativeElement;
-      area?.focus();
-      area?.setSelectionRange(from, to);
-    });
+    const area = this.area()?.nativeElement;
+    area?.focus();
+    area?.setSelectionRange(from, to);
   }
 }
