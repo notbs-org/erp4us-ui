@@ -6,10 +6,10 @@ import { importRoute, stockImportRoute } from './master-data-import-api';
 import { isPurchaseOrderNumber } from './purchase-directory-api';
 import { assemblyOrdersRoute } from './assembly-order-api';
 import { stockCorrectionRoute, stockSku } from './stock-correction-api';
-import {
-  calendarDate,
-  supplierConfirmationWrite,
-} from './supplier-confirmation-api';
+import { calendarDate } from './calendar-date';
+
+const supplierConfirmationWrite =
+  'procurement.purchase-order.confirmation.write';
 
 // Commands the assistant prepared for confirmation (core#643,
 // contracts/openapi/registry-workspace-proposals-v1.yaml). Nothing is written

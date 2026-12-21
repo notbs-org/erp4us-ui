@@ -26,7 +26,7 @@ import type {
   BomResult,
   StructureIssue,
 } from './bom-explorer-api';
-import { validRevision } from './bom-revision-api';
+import { validRevision } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, Section } from './ui';

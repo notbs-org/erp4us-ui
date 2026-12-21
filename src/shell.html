@@ -59,24 +59,6 @@
                 >{{ t()('stockThresholdTitle') }}
               </a>
             }
-            @if (goalNavigation.hasDestination('shortages')) {
-              <a class="button" [routerLink]="materialShortagesRoute">
-                <svg lucideListChecks aria-hidden="true"></svg
-                >{{ t()('materialShortages') }}
-              </a>
-            }
-            @if (goalNavigation.hasDestination('bom-revision')) {
-              <a class="button" [routerLink]="bomRevisionRoute">
-                <svg lucideListChecks aria-hidden="true"></svg>
-                {{ t()('bomTitle') }}
-              </a>
-            }
-            @if (goalNavigation.hasDestination('confirmation')) {
-              <a class="button" [routerLink]="supplierConfirmationRoute">
-                <svg lucideCalendarCheck aria-hidden="true"></svg
-                >{{ t()('supplierConfirmationEntry') }}
-              </a>
-            }
             @if (supplierQuotesEnabled()) {
               <a class="button" [routerLink]="supplierQuoteRoute">
                 <svg lucideFileCheck aria-hidden="true"></svg

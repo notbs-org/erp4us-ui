@@ -44,15 +44,24 @@ async function open(
         return respond(route, url);
       const handled = other?.(route, url);
       if (handled) return handled;
-      if (url.pathname === '/v1/manufacturing/products')
-        return route.fulfill({ json: [] });
+      // The module opens on the BOM explorer.
+      if (url.pathname === '/v1/manufacturing/boms')
+        return route.fulfill({ json: { items: [], next_after: null } });
       return undefined;
     },
   );
-  await page
-    .getByRole('navigation', { name: 'Modules' })
+  const modules = page.getByRole('navigation', { name: 'Modules' });
+  await modules
     .getByRole('link', { name: 'Manufacturing', exact: true })
     .click();
+  const measured = modules.getByRole('link', {
+    name: 'Measured material definitions',
+  });
+  await expect(page).toHaveURL(/\/manufacturing\/boms(?:\?|$)/);
+  if (permissions.includes('manufacturing.measured-run.read')) {
+    await measured.click();
+    await expect(page).toHaveURL(/\/manufacturing\/measured(?:\?|$)/);
+  } else await expect(measured).toHaveCount(0);
   return {
     panel: page.getByRole('region', { name: 'Measured material definitions' }),
     unexpected,
@@ -172,9 +181,6 @@ test('fixture: without the measured read grant the panel is absent', async ({
   const { panel } = await open(page, baseURL, [], (route) =>
     route.fulfill({ json: definition }),
   );
-  await expect(
-    page.getByRole('heading', { name: 'Material needs' }).first(),
-  ).toBeVisible();
   await expect(panel).toHaveCount(0);
 });
 

@@ -1,5 +1,5 @@
 import { decodeTags, tagQuery } from './tag-values';
-import { validRevision, validSku, type RevisionPin } from './bom-revision-api';
+import { validRevision, validSku, type RevisionPin } from './bom-pin';
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
 

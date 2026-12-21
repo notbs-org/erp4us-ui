@@ -203,10 +203,9 @@ export const documentSubjectTypes: readonly DocumentSubjectType[] = [
     ...supplierQuoteType,
   },
   {
-    // v1 issued orders; exact-v2 orders have no Documents mapping.
     area: 'purchase-order',
     label: 'documentSubjectPurchaseOrder',
-    kind: 'purchase-order',
+    kind: 'order-purchase-order',
     status: 'available',
     read: ['procurement.purchase-order.read'],
     attach: [

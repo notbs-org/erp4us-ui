@@ -16,7 +16,7 @@ import {
   type BomOwner,
   type BomReference,
 } from './bom-explorer-api';
-import type { RevisionPin } from './bom-revision-api';
+import type { RevisionPin } from './bom-pin';
 
 // The workbench reads Manufacturing's plausibility check and reference
 // marks; costs and roll-ups come from the explosion. Nothing is computed

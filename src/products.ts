@@ -54,7 +54,7 @@ import type { PartnerReference } from './partner-api';
 import { ArticleCatalog } from './article-catalog';
 import { ArticleBom } from './article-bom';
 import { bomExplorerRoute } from './bom-explorer-api';
-import { validSku } from './bom-revision-api';
+import { validSku } from './bom-pin';
 import { ArticleManagement } from './article-management';
 import { BusinessDocuments, documentFragment } from './business-documents';
 import { ArticleShelfStock } from './article-shelves';

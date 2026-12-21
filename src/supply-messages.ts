@@ -11,10 +11,6 @@ export const supplyEn = {
   supplyFulfilled: 'Fulfilled',
   supplyReservedPieces: 'Reserved in stock',
   supplyOutstanding: 'Still missing',
-  supplyMaterialsShort: 'materials short',
-  supplyMaterialsCovered: 'All materials covered',
-  supplyNoPlan: 'No material plan is saved for this line yet.',
-  supplyPlanUnavailable: 'The material plan could not be read.',
   supplyOpenLine: 'Open line status: plan, purchasing and receipts',
 } satisfies Record<string, string>;
 
@@ -32,9 +28,5 @@ export const supplyDe: Record<keyof typeof supplyEn, string> = {
   supplyFulfilled: 'Erfüllt',
   supplyReservedPieces: 'Im Lager reserviert',
   supplyOutstanding: 'Fehlt noch',
-  supplyMaterialsShort: 'Materialien fehlen',
-  supplyMaterialsCovered: 'Alles Material gedeckt',
-  supplyNoPlan: 'Für diese Position ist noch kein Materialplan gespeichert.',
-  supplyPlanUnavailable: 'Der Materialplan konnte nicht gelesen werden.',
   supplyOpenLine: 'Positionsstatus öffnen: Plan, Einkauf und Wareneingang',
 };

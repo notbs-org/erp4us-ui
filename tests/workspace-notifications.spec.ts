@@ -21,29 +21,25 @@ const actor = '77ced91e-b988-4121-a4ed-f77055df87f5';
 const alternateActor = 'f27a430b-02c0-45c5-a0c7-d11fa333a3c8';
 const token = 'synthetic-notification-planner';
 const alternateToken = 'synthetic-second-notification-planner';
-const permissions = ['inventory.material-plan.read', 'manufacturing.plan.read'];
+const permissions = ['procurement.purchase-order.read'];
 const inbox = '/v1/workspace/notifications';
 const notificationRoutes = /\/v1\/workspace\/notifications(?:[/?]|$)/;
-const order = '2e6ac071-5ea3-4013-b22d-f7bd0f886ee2';
-const line = '690384c2-60fe-4580-b5c5-fe2cda477076';
-const plan = 'a0b27e25-aa17-423c-b2b6-d412b1e60356';
-const materialPlanPath = `/v1/inventory/reservations/${order}/${line}/material-plan`;
-const evidencePath = `${materialPlanPath}/${plan}/shortages`;
-const evidenceLink = `/material-shortages/${order}/${line}/${plan}?tenant=${tenant}&organization=${organization}`;
+const purchaseOrder = 'PO-00000042';
+const recordLink = `/purchase-orders/${purchaseOrder}?tenant=${tenant}&organization=${organization}`;
 const notification = {
   id: '90bb7e26-c3e8-49e9-969f-f64af9f08f5f',
-  code: 'inventory.material-shortage',
-  category: 'business-alert',
+  code: 'purchase-order.overdue',
   severity: 'warning',
   occurredAt: '2026-12-11T10:00:00.123Z',
-  correlationId: '4d0c03e9-cc27-41a3-a6a2-9605cdfcd1fc',
-  parameters: { uncoveredMaterials: 1 },
-  evidence: {
-    kind: 'frozen-material-shortages',
-    orderId: order,
-    lineId: line,
-    planId: plan,
-    path: evidencePath,
+  title: {
+    key: 'notification.purchase-order.overdue',
+    params: { purchase_order: purchaseOrder, supplier: 'Fixture Metals' },
+    text: `Purchase order ${purchaseOrder} from Fixture Metals is overdue`,
+  },
+  record: {
+    kind: 'order-purchase-order',
+    id: '2e6ac071-5ea3-4013-b22d-f7bd0f886ee2',
+    number: purchaseOrder,
   },
 };
 
@@ -68,7 +64,7 @@ async function session(page: Page) {
             tenant_id: tenant,
             organization_id: other,
             organization_name: 'Restricted team',
-            permissions: ['inventory.material-plan.read'],
+            permissions,
           },
         ],
       },
@@ -77,7 +73,7 @@ async function session(page: Page) {
 }
 
 const settings = {
-  kinds: [{ code: 'inventory.material-shortage', enabled: true }],
+  kinds: [{ code: 'purchase-order.overdue', enabled: true }],
   toasts: true,
   browser: false,
 };
@@ -90,7 +86,7 @@ const toggle = (page: Page) =>
 const drawer = (page: Page) =>
   page.getByRole('dialog', { name: /^(Notifications|Benachrichtigungen)$/ });
 
-test('fixture: opens frozen evidence and changes only the signed-in actor’s notification state', async ({
+test('fixture: opens the record and changes only the signed-in actor’s notification state', async ({
   page,
   browser,
   baseURL,
@@ -137,39 +133,6 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
     });
   }
   await ownerFixture(page);
-  let evidenceReads = 0;
-  await page.route(`**${evidencePath}`, (route) => {
-    const request = route.request();
-    expect(request.method()).toBe('GET');
-    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
-    expect(request.headers()['x-nabs-organization']).toBe(organization);
-    evidenceReads++;
-    return route.fulfill({
-      json: {
-        basis: 'frozen_net_plan',
-        order_id: order,
-        line_id: line,
-        plan_id: plan,
-        material_plan_path: materialPlanPath,
-        current_allocation: 'not_evaluated',
-        expected_open_purchase_supply: 'not_evaluated',
-        unit: 'EA',
-        sku: 'FIX-MOTOR',
-        product_revision: 'A',
-        created_at: notification.occurredAt,
-        source_event_id: notification.correlationId,
-        shortages: [
-          {
-            sku: 'FIX-PLATE',
-            requested: '20',
-            reserved: '8',
-            uncovered: '12',
-            parent_paths: null,
-          },
-        ],
-      },
-    });
-  });
   await page.setViewportSize({ width: 1440, height: 900 });
   await connectStockReader(page, token, undefined);
   await expect(badge(page)).toHaveText('1 unread');
@@ -178,18 +141,20 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
   await expect(
     drawer(page).getByRole('button', { name: 'Close', exact: true }),
   ).toBeFocused();
-  const evidence = drawer(page).getByRole('link', {
-    name: 'Open evidence',
-  });
-  await expect(evidence).toHaveAttribute('href', evidenceLink);
+  await expect(
+    drawer(page).getByText(
+      `Purchase order ${purchaseOrder} from Fixture Metals is overdue`,
+    ),
+  ).toBeVisible();
+  const open = drawer(page).getByRole('link', { name: 'Open', exact: true });
+  await expect(open).toHaveAttribute('href', recordLink);
   await page.keyboard.press('Escape');
   await expect(toggle(page)).toBeFocused();
   await expect(badge(page)).toHaveText('1 unread');
   await toggle(page).press('Enter');
-  await evidence.press('Enter');
-  await expect(page).toHaveURL(evidenceLink);
+  await open.press('Enter');
+  await expect(page).toHaveURL(recordLink);
   await expect(drawer(page)).toBeHidden();
-  await expect(page.getByText('FIX-PLATE', { exact: true })).toBeVisible();
   expect(writes).toEqual([]);
   await expect(badge(page)).toHaveText('1 unread');
 
@@ -211,7 +176,6 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
     drawer(page).getByRole('button', { name: 'Refresh notifications' }),
   ).toBeFocused();
   expect(writes).toEqual([{ state: 'read' }, { state: 'acknowledged' }]);
-  expect(evidenceReads).toBe(1);
 
   const second = await browser.newContext({ baseURL });
   try {
@@ -232,11 +196,7 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
   await page.reload();
   await openWorkspaceAccess(page);
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
-  await expect(page).toHaveURL(evidenceLink);
-  await expect(page.getByText('FIX-PLATE', { exact: true })).toBeVisible();
-  await chooseScope(page, '1');
-  await expect(page.getByText('FIX-PLATE', { exact: true })).toHaveCount(0);
-  expect(evidenceReads).toBe(2);
+  await expect(page).toHaveURL(recordLink);
 });
 
 test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard accessible', async ({
@@ -268,7 +228,7 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
             ...notification,
             id: '39a058bb-9db1-461a-916c-d5dc5712f8bd',
             state: 'read',
-            parameters: { uncoveredMaterials: 2 },
+            title: { key: 'unknown', params: {}, text: 'Second notice' },
           },
         ],
         nextCursor: null,
@@ -297,16 +257,12 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
   await toggle(page).press('Enter');
   await expect(
     drawer(page).getByText(
-      '1 Material im gespeicherten Plan ist nicht gedeckt.',
+      `Bestellung ${purchaseOrder} von Fixture Metals ist überfällig`,
     ),
   ).toBeVisible();
   const next = drawer(page).getByRole('button', { name: 'Nächste Seite' });
   await next.press('Enter');
-  await expect(
-    drawer(page).getByText(
-      '2 Materialien im gespeicherten Plan sind nicht gedeckt.',
-    ),
-  ).toBeVisible();
+  await expect(drawer(page).getByText('Second notice')).toBeVisible();
   await expect(next).toHaveCount(0);
   await drawer(page)
     .getByRole('button', { name: 'Vorherige Seite' })
@@ -379,8 +335,8 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
   ).toBeVisible();
   await expect(badge(page)).toHaveText('Notifications unavailable');
 
-  const listPath = `${inbox}?limit=25&include=all`;
-  const countPath = `${inbox}/count?include=all`;
+  const listPath = `${inbox}?limit=25`;
+  const countPath = `${inbox}/count`;
   // A held Playwright route can delay requestfailed. Fetch signals expose
   // cancellation immediately and distinguish it from the request timeout.
   const signals = await page.evaluateHandle(

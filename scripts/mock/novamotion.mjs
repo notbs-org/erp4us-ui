@@ -41,7 +41,6 @@ const permissions = [
   'inventory.kanban.setup',
   'inventory.kanban.signal',
   'inventory.kanban.fulfill',
-  'inventory.material-plan.read',
   'manufacturing.plan.read',
   'manufacturing.bom-revision.draft',
   'manufacturing.bom-revision.release',
@@ -341,123 +340,23 @@ export const extraOrders = [
 ];
 
 const pieces = '12';
-const planId = id(30);
 const purchaseLineId = id(41);
-const timestamp = '2026-12-10T09:00:00Z';
+/** The issued purchase order that mails and documents refer to. */
 export const purchaseOrder = {
-  plan_id: planId,
-  batch_id: id(42),
-  issued_at: '2026-12-10T10:00:00Z',
-  state: 'issued',
-  currency: 'EUR',
   purchase_order_number: 'PO-00000001',
   order: {
     purchase_order_id: id(40),
     supplier,
-    total: '24.00',
     lines: [
       {
         purchase_line_id: purchaseLineId,
         sku: articles[0].sku,
-        revision: null,
         unit: 'EA',
         pieces,
         unit_price: '2.00',
-        line_total: '24.00',
       },
     ],
   },
-  receipt_evidence: [
-    {
-      purchase_line_id: purchaseLineId,
-      state: 'unknown',
-      received_pieces: null,
-      through_receipt_sequence: null,
-      projected_at: null,
-    },
-  ],
-  // When it is due and whether that passed (core#858).
-  expected_date: '2027-01-08',
-  confirmed_date: null,
-  overdue: false,
 };
-
-const daysFromNow = (days) =>
-  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
-/** Two more issued orders: one confirmed, one past its confirmed date. */
-export const otherPurchaseOrders = [
-  [43, 'PO-00000002', daysFromNow(12), '96.00'],
-  [46, 'PO-00000003', daysFromNow(-3), '48.00'],
-].map(([number, purchaseNumber, confirmed, total]) => ({
-  ...purchaseOrder,
-  batch_id: id(number + 1),
-  purchase_order_number: purchaseNumber,
-  order: {
-    ...purchaseOrder.order,
-    purchase_order_id: id(number),
-    total,
-    lines: [
-      {
-        ...purchaseOrder.order.lines[0],
-        purchase_line_id: id(number + 2),
-        line_total: total,
-      },
-    ],
-  },
-  receipt_evidence: [
-    { ...purchaseOrder.receipt_evidence[0], purchase_line_id: id(number + 2) },
-  ],
-  expected_date: confirmed,
-  confirmed_date: confirmed,
-  overdue: confirmed < daysFromNow(0),
-}));
 
 export const reservationPath = `/v1/inventory/reservations/${salesOrder.id}/${salesOrder.line.id}`;
-export const planPath = `${reservationPath}/material-plan`;
-export const shortagePath = `${planPath}/${planId}/shortages`;
-export const frozen = {
-  basis: 'frozen_net_plan',
-  order_id: salesOrder.id,
-  line_id: salesOrder.line.id,
-  plan_id: planId,
-  sku: salesOrder.line.sku,
-  product_revision: salesOrder.line.product_revision,
-  created_at: timestamp,
-  source_event_id: id(31),
-  material_plan_path: planPath,
-  unit: 'EA',
-  current_allocation: 'not_evaluated',
-  expected_open_purchase_supply: 'not_evaluated',
-  shortages: [
-    {
-      sku: articles[0].sku,
-      requested: '20',
-      reserved: '8',
-      uncovered: pieces,
-      parent_paths: [
-        [
-          {
-            sku: salesOrder.line.sku,
-            revision: salesOrder.line.product_revision,
-          },
-        ],
-      ],
-    },
-  ],
-};
-export const notification = {
-  id: id(32),
-  code: 'inventory.material-shortage',
-  category: 'business-alert',
-  severity: 'warning',
-  occurredAt: timestamp,
-  correlationId: id(33),
-  parameters: { uncoveredMaterials: frozen.shortages.length },
-  evidence: {
-    kind: 'frozen-material-shortages',
-    orderId: salesOrder.id,
-    lineId: salesOrder.line.id,
-    planId,
-    path: shortagePath,
-  },
-};

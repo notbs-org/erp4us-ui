@@ -1,6 +1,6 @@
 import { purchaseOrderRead } from './article-api';
 import { readBoundedJson } from './bounded-json';
-import { readPurchaseDirectory } from './purchase-directory-api';
+import { listOrderPurchaseOrders } from './order-purchasing-api';
 
 // Per-article business context for the catalog: stock from Inventory and
 // issued purchase orders from Procurement. Each part is read only with its
@@ -148,22 +148,27 @@ export async function readOrders(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<Part<OrderFigure>> {
-  const read = await readPurchaseDirectory(headers, signal, { sku }, null, 25);
+  const read = await listOrderPurchaseOrders(
+    { sku, limit: 25 },
+    headers,
+    signal,
+  );
   if (read.kind === 'denied') return { state: 'denied' };
-  if (read.kind !== 'ready') return { state: 'unavailable' };
+  if (read.kind !== 'ok') return { state: 'unavailable' };
+  const issued = read.value.items.filter((order) => order.issuedAt);
   let pieces = 0;
   let lastPrice: OrderFigure['lastPrice'] = null;
   let latest = '';
-  for (const entry of read.items)
-    for (const line of entry.order.lines) {
+  for (const order of issued)
+    for (const line of order.lines) {
       if (line.sku !== sku) continue;
-      pieces += count(line.pieces) ?? 0;
-      if (entry.issuedAt > latest) {
-        latest = entry.issuedAt;
+      pieces += Number(line.quantity);
+      if (order.issuedAt && order.issuedAt > latest) {
+        latest = order.issuedAt;
         lastPrice = {
-          amount: line.unit_price,
-          currency: entry.currency,
-          number: entry.number,
+          amount: line.unitPrice,
+          currency: order.currency,
+          number: order.number,
         };
       }
     }
@@ -171,8 +176,8 @@ export async function readOrders(
     state: 'known',
     value: {
       pieces,
-      orders: read.items.length,
-      more: read.nextCursor !== null,
+      orders: issued.length,
+      more: read.value.next !== null,
       lastPrice,
     },
   };

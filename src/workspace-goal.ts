@@ -3,7 +3,6 @@ import {
   parseArticleQuery,
   type ArticleQuery,
 } from './article-query';
-import { exactPlan, type PlanSelection } from './material-shortages-api';
 import {
   boundedManualPurchaseText,
   shortPurchaseInput,
@@ -34,15 +33,8 @@ export type WorkspaceGoal =
   | { kind: 'kanban' }
   | { kind: 'warehouses'; prefix?: string }
   | { kind: 'supplier-prices' }
-  | { kind: 'saved-offers'; text: string }
-  | { kind: 'bom-revision' }
   | { kind: 'bom-explorer'; query?: string }
-  | { kind: 'documents'; query?: string }
-  | {
-      kind: 'confirmation';
-      selection: { plan: string; order: string; line: string } | null;
-    }
-  | { kind: 'shortages'; selection: PlanSelection | null };
+  | { kind: 'documents'; query?: string };
 
 export type MissingWorkspaceField =
   'article-sku' | 'article-name' | 'partner-query' | 'stock-threshold';
@@ -179,36 +171,8 @@ export function parseWorkspaceGoal(
       text,
     )?.[1];
   if (stockThresholdValue(threshold)) return { kind: 'stock', threshold };
-  if (
-    /^(?:Show saved supplier quotes for this planned purchase line|Zeige gespeicherte Lieferantenangebote für diese geplante Einkaufsposition)\??$/iu.test(
-      text,
-    )
-  )
-    return { kind: 'saved-offers', text };
   if (/^(?:preview supplier prices|lieferantenpreise prüfen)\.?$/iu.test(text))
     return { kind: 'supplier-prices' };
-  if (/^(?:define a bom revision|stücklistenrevision anlegen)\.?$/iu.test(text))
-    return { kind: 'bom-revision' };
-  const shortages =
-    /^(?:explain material shortages|materialengpässe erklären)(?:[ \t]+([^ \t]+)[ \t]+([^ \t]+)[ \t]+([^ \t.]+))?\.?$/iu.exec(
-      text,
-    );
-  if (shortages) {
-    const [, order, line, plan] = shortages;
-    const selection = exactPlan(order, line, plan);
-    return order && !selection ? null : { kind: 'shortages', selection };
-  }
-  const confirmation =
-    /^(?:record supplier confirmation|lieferantenbestätigung erfassen)(?:[ \t]+([^ \t]+)[ \t]+([^ \t]+)[ \t]+([^ \t.]+))?\.?$/iu.exec(
-      text,
-    );
-  if (confirmation) {
-    const [, plan, order, line] = confirmation;
-    if (!plan) return { kind: 'confirmation', selection: null };
-    if (receiptId(plan) && receiptId(order) && receiptId(line))
-      return { kind: 'confirmation', selection: { plan, order, line } };
-    return null;
-  }
   // Recognize the documented long forms by their envelope. Procurement still
   // parses the text and validates quantity, article and scope at preview time.
   const purchaseName =

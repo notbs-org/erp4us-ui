@@ -11,13 +11,11 @@ import {
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
-import type { PlanSelection } from './material-shortages-api';
 import type { OwnerText } from './record-file-api';
 import { recordTitle } from './record-texts';
 import { taskLink } from './workspace-tasks-api';
 import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
-import { materialShortagesRoute } from './material-shortages-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -44,7 +42,6 @@ const stateLabels: Record<WorkspaceNotification['state'], Message> = {
 };
 
 const icons: Record<string, ActionName> = {
-  'inventory.material-shortage': 'warning',
   'task.taken-over': 'takeOver',
   'task.back-to-area': 'absent',
   'sales-order.blocked': 'stop',
@@ -291,19 +288,9 @@ export class NotificationSettingsPanel {
                   @if (item.state === 'unread') {
                     <span class="dot" aria-hidden="true"></span>
                   }
-                  @if (item.kind === 'shortage') {
-                    {{ t()('notificationsShortage') }}
-                  } @else {
-                    <bdi>{{ text(item.title) }}</bdi>
-                  }
+                  <bdi>{{ text(item.title) }}</bdi>
                 </h3>
-                @if (item.kind === 'shortage') {
-                  <p>{{ uncoveredLabel(item.uncoveredMaterials) }}</p>
-                  <p class="plan-reference">
-                    {{ t()('shortagesPlanId') }}:
-                    <code>{{ item.evidence.plan }}</code>
-                  </p>
-                } @else if (item.detail) {
+                @if (item.detail) {
                   <p>
                     <bdi>{{ text(item.detail) }}</bdi>
                   </p>
@@ -318,20 +305,7 @@ export class NotificationSettingsPanel {
                 </p>
               </div>
               <div class="actions">
-                @if (item.kind === 'shortage') {
-                  <a
-                    hlmBtn
-                    size="sm"
-                    class="no-underline"
-                    data-open
-                    [routerLink]="evidenceLink(item.evidence)"
-                    [queryParams]="scopeQuery()"
-                    [attr.aria-describedby]="'notification-' + item.id"
-                    (click)="follow($event)"
-                    ><nabs-action-icon action="review" />
-                    {{ t()('notificationsEvidence') }}
-                  </a>
-                } @else if (link(item); as target) {
+                @if (link(item); as target) {
                   <a
                     hlmBtn
                     size="sm"
@@ -498,9 +472,6 @@ export class NotificationSettingsPanel {
       align-items: center;
       gap: var(--space-1);
     }
-    .plan-reference {
-      overflow-wrap: anywhere;
-    }
     .controls {
       display: flex;
       flex-wrap: wrap;
@@ -639,17 +610,6 @@ export class WorkspaceNotificationInbox {
     return this.date().format(Date.parse(value));
   }
 
-  protected uncoveredLabel(count: number) {
-    return this.t()(
-      count === 1 ? 'notificationsOneMaterial' : 'notificationsManyMaterials',
-    ).replace('{count}', this.number().format(count));
-  }
-
-  protected evidenceLink(plan: PlanSelection) {
-    const { order, line, plan: id } = plan;
-    return [materialShortagesRoute, order, line, id];
-  }
-
   protected icon(item: WorkspaceNotification): ActionName {
     return icons[item.code] ?? 'notifications';
   }
@@ -659,9 +619,7 @@ export class WorkspaceNotificationInbox {
   }
 
   protected link(item: WorkspaceNotification) {
-    return item.kind === 'record'
-      ? taskLink(item.record, this.scopeQuery())
-      : null;
+    return taskLink(item.record, this.scopeQuery());
   }
 
   /** Opening an entry closes the popup; its state changes only by the

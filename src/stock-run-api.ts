@@ -1,5 +1,5 @@
 import { bomItems, integer, type BomDetailRecord } from './bom-explorer-api';
-import { validRevision } from './bom-revision-api';
+import { validRevision } from './bom-pin';
 import { receiptId } from './purchase-receipt-api';
 import {
   matches,

@@ -22,17 +22,12 @@ import {
 interface Settings {
   issuer: string;
   workspaceOrigin: string;
-  purchaseSupplyEvidence: boolean;
-  deliveryReliabilityFixture: boolean;
-  purchaseReceiptTiming: boolean;
   quantityPriceFixture: boolean;
   supplierQuoteDrafts: boolean;
   supplierQuoteReviewedSave: boolean;
   supplierQuoteConfiguredUnits: boolean;
-  plannedQuoteSelection: boolean;
   supplierQuoteModelAssistance: boolean;
   supplierPricePreview: boolean;
-  bomRevisionAuthoring: boolean;
   articleUnitRoles: boolean;
   workspaceArticleSearch: boolean;
   stockThresholdWarehouse: StockWarehouse | null;
@@ -146,15 +141,6 @@ export class BrowserIdentity {
   readonly unreachable = this.providerUnreachable.asReadonly();
   readonly canRenew = this.refreshAvailable.asReadonly();
   readonly available = this.configuration.asReadonly();
-  readonly purchaseSupplyEvidence = computed(
-    () => this.configuration()?.purchaseSupplyEvidence === true,
-  );
-  readonly deliveryReliabilityFixture = computed(
-    () => this.configuration()?.deliveryReliabilityFixture === true,
-  );
-  readonly purchaseReceiptTiming = computed(
-    () => this.configuration()?.purchaseReceiptTiming === true,
-  );
 
   constructor() {
     // Expired access whose renewal the provider refused means the session
@@ -229,15 +215,6 @@ export class BrowserIdentity {
       return {
         issuer,
         workspaceOrigin,
-        purchaseSupplyEvidence:
-          'purchaseSupplyEvidence' in config &&
-          config.purchaseSupplyEvidence === true,
-        deliveryReliabilityFixture:
-          'deliveryReliabilityFixture' in config &&
-          config.deliveryReliabilityFixture === true,
-        purchaseReceiptTiming:
-          'purchaseReceiptTiming' in config &&
-          config.purchaseReceiptTiming === true,
         quantityPriceFixture:
           'quantityPriceFixture' in config &&
           config.quantityPriceFixture === true,
@@ -254,20 +231,12 @@ export class BrowserIdentity {
           config.supplierQuoteDrafts === true &&
           'supplierQuoteConfiguredUnits' in config &&
           config.supplierQuoteConfiguredUnits === true,
-        plannedQuoteSelection:
-          isLoopback() &&
-          'plannedQuoteSelection' in config &&
-          config.plannedQuoteSelection === true,
         supplierQuoteModelAssistance:
           'supplierQuoteModelAssistance' in config &&
           config.supplierQuoteModelAssistance === true,
         supplierPricePreview:
           'supplierPricePreview' in config &&
           config.supplierPricePreview === true,
-        bomRevisionAuthoring:
-          isLoopback() &&
-          'bomRevisionAuthoring' in config &&
-          config.bomRevisionAuthoring === true,
         articleUnitRoles:
           isLoopback() &&
           'articleUnitRoles' in config &&

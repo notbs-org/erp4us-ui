@@ -569,6 +569,12 @@ export function createDrafts(
 export function listOrderPurchaseOrders(
   filter: {
     salesOrderId?: string;
+    supplierId?: string;
+    /** Only the issued order with this number. */
+    number?: string;
+    /** Only orders with a line of this article. */
+    sku?: string;
+    state?: OrderPurchaseState;
     overdue?: boolean;
     unconfirmed?: boolean;
     tag?: string;
@@ -581,6 +587,10 @@ export function listOrderPurchaseOrders(
   const limit = filter.limit ?? 50;
   const query = new URLSearchParams({ limit: String(limit) });
   if (filter.salesOrderId) query.set('sales_order_id', filter.salesOrderId);
+  if (filter.supplierId) query.set('supplier_id', filter.supplierId);
+  if (filter.number) query.set('purchase_order_number', filter.number);
+  if (filter.sku) query.set('sku', filter.sku);
+  if (filter.state) query.set('state', filter.state);
   if (filter.overdue) query.set('overdue', 'true');
   if (filter.unconfirmed) query.set('unconfirmed', 'true');
   if (filter.tag) query.set('tag', filter.tag);
@@ -603,6 +613,11 @@ export function listOrderPurchaseOrders(
             !item ||
             (filter.salesOrderId &&
               item.salesOrderId !== filter.salesOrderId) ||
+            (filter.supplierId && item.supplier.id !== filter.supplierId) ||
+            (filter.number && item.number !== filter.number) ||
+            (filter.sku &&
+              !item.lines.some((line) => line.sku === filter.sku)) ||
+            (filter.state && item.state !== filter.state) ||
             (filter.overdue && !item.overdue) ||
             (filter.unconfirmed &&
               (item.confirmation !== null ||

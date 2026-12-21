@@ -253,6 +253,36 @@ export function createOrderPurchasingScenario(
       cancellation: null,
     });
   }
+  // The issued order that the supplier's mails and documents refer to.
+  purchaseOrders.push({
+    purchase_order_id: id(40),
+    purchase_order_number: 'PO-00000001',
+    sales_order_id: null,
+    revision: 2,
+    state: 'issued',
+    supplier,
+    currency: 'EUR',
+    total: eur('24.00'),
+    expected_date: addDays(17),
+    lines: [
+      {
+        sku: 'NM-ENDPLATE',
+        product_revision: 'A',
+        name: 'Motor mounting end plate',
+        quantity: ea(12),
+        unit_price: { ...eur('2.00'), per: ea(1) },
+        net: eur('24.00'),
+        lead_time_days: 7,
+        line_id: id(41),
+        received: ea(0),
+      },
+    ],
+    created_at: `${addDays(-3)}T08:30:00Z`,
+    issued_at: `${addDays(-3)}T09:10:00Z`,
+    ...by('issued_by'),
+    confirmation: null,
+    cancellation: null,
+  });
   // Capture the ordered versions before creating Inventory's receipt snapshots.
   const stamp = () => {
     for (const entry of purchaseOrders)
@@ -719,6 +749,7 @@ export function createOrderPurchasingScenario(
       const overdue = query.get('overdue') === 'true';
       const awaiting = query.get('unconfirmed') === 'true';
       const salesOrder = query.get('sales_order_id');
+      const sku = query.get('sku');
       const after = query.get('after') ?? '';
       const items = purchaseOrders
         .map(view)
@@ -727,7 +758,8 @@ export function createOrderPurchasingScenario(
             entry.purchase_order_id > after &&
             (!overdue || entry.overdue) &&
             (!awaiting || unconfirmed(entry)) &&
-            (!salesOrder || entry.sales_order_id === salesOrder),
+            (!salesOrder || entry.sales_order_id === salesOrder) &&
+            (!sku || entry.lines.some((row) => row.sku === sku)),
         )
         .sort((a, b) => a.purchase_order_id.localeCompare(b.purchase_order_id));
       const page = items.slice(0, Number(query.get('limit') ?? 50));

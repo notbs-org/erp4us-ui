@@ -350,7 +350,7 @@ export function newDocumentsScenario(
         ].join('\r\n'),
       ),
       [
-        { kind: 'purchase-order', id: purchase.id },
+        { kind: 'order-purchase-order', id: purchase.id },
         { kind: 'partner', id: purchase.supplierId },
       ],
       '2026-12-10T09:20:00Z',

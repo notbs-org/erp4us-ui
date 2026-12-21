@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { readBomArticle } from './bom-authoring-api';
 import { bomExplorerAccess } from './bom-explorer-access';
-import { validSku } from './bom-revision-api';
+import { validSku } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordLinkScope } from './record-links';

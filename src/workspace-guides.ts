@@ -49,21 +49,6 @@ export class BomGuide {
 }
 
 @Component({
-  selector: 'nabs-manufacturing-guide',
-  imports: [MasterDataGlossary],
-  template: `
-    <p>{{ t()('manufacturingGuidePurpose') }}</p>
-    <p>{{ t()('manufacturingGuideWork') }}</p>
-    <nabs-master-data-glossary
-      [entries]="['grossRequirement', 'bom', 'stockUnit']"
-    />
-  `,
-})
-export class ManufacturingGuide {
-  protected readonly t = inject(Preferences).t;
-}
-
-@Component({
   selector: 'nabs-purchase-directory-guide',
   imports: [MasterDataGlossary],
   template: `

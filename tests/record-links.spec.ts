@@ -28,10 +28,6 @@ const numberedPurchase = `${purchases}/PO-00000001`;
 const historicalPurchase = `${purchases}/${order}`;
 const boms = '/manufacturing/boms';
 const bomRevision = `${boms}/MACHINE-A/A`;
-const planId = 'bab4121a-fff3-4f06-ba4a-0f38e73bbd51';
-const planPath = `/material-plans/${order}/${line}/${planId}`;
-const planBookmark = `${planPath}?${query}`;
-const ownerPlan = `${ownerReservation}/material-plan`;
 const classification = '/products/classifications';
 const newAttribute = `${classification}/attributes/new`;
 const newClass = `${classification}/new`;
@@ -66,7 +62,6 @@ test('sign-in return targets accept only supported routes and validated record s
     `/partners?${query}&role=customer`,
     reservation,
     `${allocation}?${query}`,
-    planBookmark,
     newAttribute,
     newClass,
     ...[newAttribute, newClass, successor].map((path) => `${path}?${query}`),
@@ -129,12 +124,6 @@ test('sign-in return targets accept only supported routes and validated record s
     allocation,
     `${allocation}?${query}&warehouse=${order}`,
     `${allocation}?${query}#review`,
-    planPath,
-    `${planPath}?tenant=${tenant}`,
-    `${planBookmark}&token=example`,
-    `${planBookmark}#section`,
-    planBookmark.replace(planId, 'invalid'),
-    planBookmark.replace(planId, `${planId};edit=true`),
     successor,
     successor.replace('/1/new', '/2147483647/new') + `?${query}`,
     successor.replace('/1/new', '/01/new') + `?${query}`,
@@ -154,37 +143,6 @@ test('sign-in return targets accept only supported routes and validated record s
   }
 });
 
-const savedPlan = {
-  id: planId,
-  order_id: order,
-  line_id: line,
-  warehouse_id: '90909090-9090-4090-8090-909090909090',
-  source_event_id: '6ed2ef3a-ebe6-4748-81d1-ca06399fd826',
-  sku: 'LINK-RECORD',
-  product_revision: 'A',
-  created_at: '2026-12-05T13:00:00Z',
-  pieces: '4',
-  unit: 'EA',
-  production: [
-    {
-      sku: 'LINK-RECORD',
-      revision: 'A',
-      requested: '4',
-      reserved: '0',
-      uncovered: '4',
-    },
-  ],
-  materials: [
-    {
-      sku: 'LINK-PART',
-      revision: null,
-      requested: '20',
-      reserved: '8',
-      uncovered: '12',
-    },
-  ],
-};
-
 test('owner invoice paths open the invoice pages and nothing else', () => {
   expect(ownerRecordRoute(`/v1/sales/invoices/${order.toUpperCase()}`)).toEqual(
     ['/sales/invoices', order],
@@ -200,246 +158,6 @@ test('owner invoice paths open the invoice pages and nothing else', () => {
     expect(ownerRecordRoute(api)).toBeNull();
 });
 
-test('fixture: a saved material plan link restores scoped evidence with history and sign-in return', async ({
-  page,
-}) => {
-  const permissions = [
-    'inventory.material-plan.read',
-    'inventory.reservation.read',
-  ];
-  await page.route('**/v1/session', (route) =>
-    route.fulfill({
-      json: {
-        grants: [
-          { tenant_id: tenant, organization_id: organization, permissions },
-        ],
-      },
-    }),
-  );
-  const requests: string[] = [];
-  await page.route('**/v1/inventory/**', (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname;
-    requests.push(`${request.method()} ${path}`);
-    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
-    expect(request.headers()['x-nabs-organization']).toBe(organization);
-    if (path === ownerPlan) return route.fulfill({ json: savedPlan });
-    if (path === ownerReservation)
-      return route.fulfill({
-        json: { ...savedPlan, requested: '4', reserved: '0', outstanding: '4' },
-      });
-    return route.fulfill({ status: 404 });
-  });
-  await connectStockReader(page, 'synthetic-plan-reader');
-  await page.evaluate((path) => {
-    history.pushState(null, '', path);
-    dispatchEvent(new PopStateEvent('popstate'));
-  }, reservation);
-  const link = page.getByRole('link', { name: 'Open saved material plan' });
-  await expect(link).toHaveAttribute('href', planBookmark);
-  await link.press('Enter');
-  await expect(page).toHaveURL(planBookmark);
-  const main = page.getByRole('main');
-  const material = main.getByRole('row', { name: /^LINK-PART/ });
-  await expect(material.getByRole('cell')).toHaveText([
-    '20 EA',
-    '8 EA',
-    '12 EA',
-  ]);
-  await expect(main).toContainText(planId);
-  await page.goBack();
-  await expect(link).toBeVisible();
-  await page.goForward();
-  await expect(material).toBeVisible();
-  // A reload in a signed-in tab would first try a silent provider sign-in.
-  await forgetWorkspaceSignIn(page);
-  await page.reload();
-  await expect(main).toContainText('Sign in through Workspace access');
-  await expect(material).toHaveCount(0);
-  await signInFromRecord(page);
-  await expect(page).toHaveURL(planBookmark);
-  await expect(material).toBeVisible();
-  await expect(
-    main.getByRole('button', { name: 'Plan and reserve materials' }),
-  ).toHaveCount(0);
-  expect(requests).toEqual([
-    `GET ${ownerReservation}`,
-    `GET ${ownerPlan}`,
-    `GET ${ownerPlan}/procurement-handoff`,
-    `GET ${ownerPlan}`,
-    `GET ${ownerReservation}`,
-    `GET ${ownerPlan}`,
-    `GET ${ownerPlan}/procurement-handoff`,
-    `GET ${ownerPlan}`,
-    `GET ${ownerPlan}`,
-  ]);
-  await page.setViewportSize({ width: 360, height: 800 });
-  const helpEn = page.getByRole('button', { name: 'View help' });
-  await helpEn.press('Enter');
-  const guideEn = page.getByRole('dialog', {
-    name: 'Help with saved material plans',
-  });
-  await expect(guideEn).toContainText(
-    'Physical stock includes reserved pieces.',
-  );
-  await expect(guideEn).toContainText('The shortage is the uncovered quantity');
-  await expect(guideEn).toContainText(
-    'To make and To buy are recommendations.',
-  );
-  await page.keyboard.press('Escape');
-  await expect(helpEn).toBeFocused();
-  await expect(main).toContainText(
-    'Current availability and build readiness are unknown',
-  );
-  await setWorkspaceLanguage(page, 'de');
-  await expect(
-    main.getByRole('heading', { name: 'Gespeicherter Materialplan' }),
-  ).toBeVisible();
-  await expect(
-    main.getByRole('table', { name: 'Materialbedarf' }),
-  ).toBeVisible();
-  const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
-  await help.press('Enter');
-  const guide = page.getByRole('dialog', {
-    name: 'Hilfe zu gespeicherten Materialplänen',
-  });
-  await expect(
-    guide.getByRole('heading', {
-      name: 'Hilfe zu gespeicherten Materialplänen',
-    }),
-  ).toBeFocused();
-  await expect(guide).toContainText('Die ungedeckte Menge ist die Fehlmenge');
-  await expect(guide).toContainText(
-    'Der freie Bestand ist der nicht reservierte Teil.',
-  );
-  await expect(guide).toContainText(
-    'Wie viel aktuell frei ist, bleibt unbekannt.',
-  );
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(360);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.keyboard.press('Escape');
-  await expect(help).toBeFocused();
-});
-
-test('fixture: material plan reads require the exact verified scope and discard obsolete evidence', async ({
-  page,
-}) => {
-  const permissions = ['inventory.material-plan.read'];
-  await page.route('**/v1/session', (route) =>
-    route.fulfill({
-      json: {
-        grants: [
-          { tenant_id: tenant, organization_id: organization, permissions },
-          {
-            tenant_id: otherTenant,
-            organization_id: otherOrganization,
-            permissions,
-          },
-          {
-            tenant_id: tenant,
-            organization_id: otherOrganization,
-            permissions: [],
-          },
-        ],
-      },
-    }),
-  );
-  const requests: string[] = [];
-  let respond = (route: Route) => route.fulfill({ json: savedPlan });
-  await page.route(`**${ownerPlan}`, (route) => {
-    const request = route.request();
-    requests.push(request.method());
-    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
-    expect(request.headers()['x-nabs-organization']).toBe(organization);
-    return respond(route);
-  });
-  await connectStockReader(page, 'synthetic-plan-only-reader');
-  const main = page.getByRole('main');
-  const navigate = (path: string) =>
-    page.evaluate((target) => {
-      history.pushState(null, '', target);
-      dispatchEvent(new PopStateEvent('popstate'));
-    }, path);
-  for (const invalid of [
-    planBookmark.replace(tenant, otherTenant),
-    planBookmark.replace(organization, otherOrganization),
-    `${planBookmark}&organization=${organization}`,
-    `${planBookmark}&extra=1`,
-    planPath,
-    planBookmark.replace(line, 'invalid'),
-    planBookmark.replace(planId, `${planId};edit=true`),
-  ]) {
-    await navigate(invalid);
-    await expect(main).toContainText(
-      'where you have permission to open this record',
-    );
-  }
-  await chooseScope(page, '1');
-  await navigate(planBookmark);
-  await expect(main).toContainText(
-    'Select the company and organization from the link',
-  );
-  expect(requests).toEqual([]);
-
-  for (const [status, message] of [
-    [403, 'Inventory denied access'],
-    [404, 'Inventory has no saved material plan'],
-    [503, 'Inventory could not supply verified material plan data'],
-  ] as const) {
-    respond = (route) => route.fulfill({ status });
-    await chooseScope(page, '0');
-    await expect(main).toContainText(message);
-    await chooseScope(page, '1');
-  }
-  respond = (route) =>
-    route.fulfill({ json: { ...savedPlan, id: otherOrganization } });
-  await chooseScope(page, '0');
-  await expect(main).toContainText('Inventory returned a different plan');
-  await expect(main.getByRole('table')).toHaveCount(0);
-  await chooseScope(page, '1');
-  respond = (route) =>
-    route.fulfill({ json: { ...savedPlan, line_id: otherOrganization } });
-  await chooseScope(page, '0');
-  const retry = main.getByRole('button', { name: 'Retry reading the plan' });
-  await expect(retry).toBeVisible();
-  respond = (route) => route.fulfill({ json: savedPlan });
-  await retry.press('Enter');
-  await expect(main.getByRole('row', { name: /^LINK-PART/ })).toBeVisible();
-  await expect(
-    main.getByRole('link', { name: 'Check reservation' }),
-  ).toHaveCount(0);
-  await chooseScope(page, '1');
-  await expect(main.getByRole('table')).toHaveCount(0);
-
-  let release = () => {};
-  const delayed = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  respond = async (route) => {
-    await delayed;
-    await route.fulfill({ json: savedPlan }).catch(() => {});
-  };
-  const requested = page.waitForRequest(`**${ownerPlan}`);
-  const aborted = page.waitForEvent('requestfailed', {
-    predicate: (request) => new URL(request.url()).pathname === ownerPlan,
-  });
-  try {
-    await chooseScope(page, '0');
-    await requested;
-    await chooseScope(page, '1');
-    await aborted;
-    await expect(main).toContainText(
-      'Select the company and organization from the link',
-    );
-    await expect(main.getByRole('table')).toHaveCount(0);
-  } finally {
-    release();
-  }
-  expect(requests).toEqual(Array<string>(7).fill('GET'));
-});
-
 async function signInFromRecord(page: Page) {
   await openWorkspaceAccess(page);
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
@@ -448,12 +166,7 @@ async function signInFromRecord(page: Page) {
 test('a direct reservation link waits for its verified company and organization and only reads', async ({
   page,
 }) => {
-  const permissions = [
-    'inventory.reservation.read',
-    'inventory.material-plan.read',
-    'inventory.material-plan.create',
-    'manufacturing.plan.read',
-  ];
+  const permissions = ['inventory.reservation.read'];
   let permitted = true;
   await page.route('**/v1/session', (route) =>
     route.fulfill({
@@ -474,33 +187,30 @@ test('a direct reservation link waits for its verified company and organization 
     }),
   );
   const reads: string[] = [];
-  await page.route(
-    new RegExp(`${ownerReservation}(?:/material-plan)?$`),
-    (route) => {
-      const request = route.request();
-      expect(request.method()).toBe('GET');
-      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
-      expect(request.headers()['x-nabs-organization']).toBe(organization);
-      const path = new URL(request.url()).pathname;
-      reads.push(path);
-      return path === ownerReservation
-        ? route.fulfill({
-            json: {
-              order_id: order,
-              line_id: line,
-              warehouse_id: '90909090-9090-4090-8090-909090909090',
-              source_event_id: '6ed2ef3a-ebe6-4748-81d1-ca06399fd826',
-              sku: 'LINK-RECORD',
-              product_revision: 'A',
-              requested: '4',
-              reserved: '1',
-              outstanding: '3',
-              unit: 'EA',
-            },
-          })
-        : route.fulfill({ status: 404 });
-    },
-  );
+  await page.route(new RegExp(`${ownerReservation}$`), (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('GET');
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
+    const path = new URL(request.url()).pathname;
+    reads.push(path);
+    return path === ownerReservation
+      ? route.fulfill({
+          json: {
+            order_id: order,
+            line_id: line,
+            warehouse_id: '90909090-9090-4090-8090-909090909090',
+            source_event_id: '6ed2ef3a-ebe6-4748-81d1-ca06399fd826',
+            sku: 'LINK-RECORD',
+            product_revision: 'A',
+            requested: '4',
+            reserved: '1',
+            outstanding: '3',
+            unit: 'EA',
+          },
+        })
+      : route.fulfill({ status: 404 });
+  });
   await connectStockReader(page, 'synthetic-reservation-reader');
   // Opening a link in a signed-in tab would first try a silent provider sign-in.
   await forgetWorkspaceSignIn(page);
@@ -519,18 +229,10 @@ test('a direct reservation link waits for its verified company and organization 
   await expect(await chosenScope(page)).toBe(0);
   await chooseScope(page, '1');
   await expect(heading).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Plan and reserve materials' }),
-  ).toBeVisible();
-  await expect
-    .poll(() => reads)
-    .toEqual([ownerReservation, `${ownerReservation}/material-plan`]);
+  await expect.poll(() => reads).toEqual([ownerReservation]);
 
   await chooseScope(page, '0');
   await expect(heading).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: 'Plan and reserve materials' }),
-  ).toHaveCount(0);
   permitted = false;
   // A reload in a signed-in tab would first try a silent provider sign-in.
   await forgetWorkspaceSignIn(page);
@@ -542,5 +244,5 @@ test('a direct reservation link waits for its verified company and organization 
   );
   await chooseScope(page, '1');
   await expect(heading).toHaveCount(0);
-  expect(reads).toHaveLength(2);
+  expect(reads).toHaveLength(1);
 });

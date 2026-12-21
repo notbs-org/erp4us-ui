@@ -3,7 +3,6 @@ import { browserFixtureAccess } from './browser-fixture-profile';
 import type { Message } from './messages';
 import { decodeTags } from './tag-values';
 import { Preferences } from './preferences';
-import { receiptRead, receiptSourceRead } from './purchase-receipt-api';
 
 export interface Registration {
   sku: string;
@@ -190,29 +189,6 @@ export class ArticleApi {
     () =>
       this.grant()?.permissions.includes('inventory.reservation.read') ?? false,
   );
-  readonly canReadMaterialPlan = computed(
-    () =>
-      this.grant()?.permissions.includes('inventory.material-plan.read') ??
-      false,
-  );
-  readonly canExplainMaterialShortages = computed(
-    () => this.canReadMaterialPlan() && this.canPlan(),
-  );
-  readonly canCreateMaterialPlan = computed(
-    () =>
-      this.canPlan() &&
-      (this.grant()?.permissions.includes('inventory.material-plan.create') ??
-        false),
-  );
-  readonly canSendMaterialPlan = computed(
-    () =>
-      this.grant()?.permissions.includes('inventory.material-plan.send') ??
-      false,
-  );
-  readonly canReadProposal = computed(
-    () =>
-      this.grant()?.permissions.includes('procurement.proposal.read') ?? false,
-  );
   readonly canReadPurchaseOrders = computed(
     () => this.grant()?.permissions.includes(purchaseOrderRead) ?? false,
   );
@@ -269,30 +245,6 @@ export class ArticleApi {
     () =>
       this.canSearchArticles() &&
       (this.grant()?.permissions.includes('master-data.article.rename') ??
-        false),
-  );
-  readonly canDiscoverReceiptSource = computed(
-    () =>
-      this.freshCredential() &&
-      (this.grant()?.permissions.includes(receiptSourceRead) ?? false),
-  );
-  readonly canReadReceiptAllocation = computed(
-    () =>
-      this.freshCredential() &&
-      (this.grant()?.permissions.includes(receiptRead) ?? false),
-  );
-  readonly canIssuePurchaseOrders = computed(
-    () =>
-      this.freshCredential() &&
-      this.canReadPurchaseOrders() &&
-      (this.grant()?.permissions.includes('procurement.purchase-order.issue') ??
-        false),
-  );
-  readonly canEditProposalTerms = computed(
-    () =>
-      this.canReadProposal() &&
-      this.canReadPartners() &&
-      (this.grant()?.permissions.includes('procurement.proposal.terms.write') ??
         false),
   );
   readonly canCreateSalesDraft = computed(

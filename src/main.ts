@@ -43,14 +43,14 @@ import { Shell } from './shell';
 import { Workspace, WorkspaceAccess } from './workspace';
 import { ArticleSearch } from './article-search';
 import { ManualPurchase } from './manual-purchase';
-import { SupplierConfirmation } from './supplier-confirmation';
-import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { supplierPricesRoute } from './supplier-prices-api';
-import { bomRevisionRoute } from './bom-revision-api';
 import { bomExplorerRoute } from './bom-explorer-api';
+import {
+  measuredMaterialsRoute,
+  measuredReadGrant,
+} from './measured-definition-api';
 import { stockRunGrants, stockRunsRoute } from './stock-run-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
-import { issuedPurchaseRoute } from './purchase-batch-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { inboundMailRoute, mailGrants, mailRoute } from './mail-api';
 import {
@@ -96,7 +96,6 @@ import {
 } from './products';
 import { confirmLeave, ProductRegistration } from './article-new';
 import { SHELL_REGISTRATION, type ShellRegistration } from './navigation';
-import { Manufacturing } from './manufacturing';
 import { assemblyGrants, assemblyOrdersRoute } from './assembly-order-api';
 import { SignInCallback } from './sign-in-callback';
 import { Partners } from './partners';
@@ -104,13 +103,7 @@ import { partnersRoute, partnerRead } from './partner-api';
 import { PartnerDetail } from './partner-detail';
 import { PartnerGuide } from './master-data-glossary';
 import { ClassificationGuide } from './classification-guide';
-import {
-  ManualPurchaseGuide,
-  PlannedPurchaseGuide,
-  PurchaseSupplyGuide,
-  SupplierConfirmationGuide,
-  SupplierQuoteGuide,
-} from './purchasing-guide';
+import { ManualPurchaseGuide, SupplierQuoteGuide } from './purchasing-guide';
 import { SalesOrders } from './sales-orders';
 import { SalesQuotationGuide, SalesQuotations } from './sales-quotations';
 import { SalesInvoiceGuide, SalesInvoices } from './sales-invoices';
@@ -153,7 +146,6 @@ import {
   DocumentsGuide,
   ImportGuide,
   KanbanGuide,
-  ManufacturingGuide,
   PurchaseDirectoryGuide,
   ReorderGuide,
   SalesListGuide,
@@ -162,8 +154,6 @@ import {
   WarehouseGuide,
 } from './workspace-guides';
 import { OrderReservation } from './order-reservation';
-import { materialPlansRoute } from './material-plan-api';
-import { MaterialPlanDetail, MaterialPlanGuide } from './material-plan-detail';
 import { DeliveredUnitGuide, DeliveredUnitPage } from './delivered-unit';
 import { deliveredUnitsRoute } from './delivered-unit-api';
 import {
@@ -171,8 +161,6 @@ import {
   assignmentSearchRoute,
 } from './workspace-goal-navigation';
 import { extendedSearchRoute } from './workspace-search-state';
-import { MaterialShortages } from './material-shortages';
-import { materialShortagesRoute } from './material-shortages-api';
 import { StockThreshold } from './stock-threshold';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { warehouseReaders, warehouseRoute } from './warehouse-api';
@@ -293,18 +281,12 @@ const registration: ShellRegistration = {
       section: 'operations',
       label: 'manufacturing',
       icon: LucideFactory,
-      route: '/manufacturing',
+      route: bomExplorerRoute,
       groups: [
         {
           id: 'manufacturing-structure',
           label: 'manufacturing',
           entries: [
-            {
-              id: 'material-needs',
-              label: 'materialNeeds',
-              route: '/manufacturing',
-              permissions: ['manufacturing.plan.read'],
-            },
             {
               id: 'bom-explorer',
               label: 'bomExplorer',
@@ -324,11 +306,18 @@ const registration: ShellRegistration = {
               route: stockRunsRoute,
               anyPermission: [stockRunGrants.read, stockRunGrants.posting],
             },
+            {
+              id: 'measured-materials',
+              label: 'measured',
+              route: measuredMaterialsRoute,
+              permissions: [measuredReadGrant],
+            },
           ],
         },
       ],
       anyPermission: [
         'manufacturing.plan.read',
+        measuredReadGrant,
         assemblyGrants.read,
         stockRunGrants.read,
         stockRunGrants.posting,
@@ -636,11 +625,6 @@ const registration: ShellRegistration = {
     },
     { id: 'bom-guide', title: 'bomGuide', component: BomGuide },
     {
-      id: 'manufacturing-guide',
-      title: 'manufacturingGuide',
-      component: ManufacturingGuide,
-    },
-    {
       id: 'purchase-directory-guide',
       title: 'purchaseDirectoryGuide',
       component: PurchaseDirectoryGuide,
@@ -691,11 +675,6 @@ const registration: ShellRegistration = {
       title: 'inboundMailGuide',
       component: InboundMailGuide,
     },
-    {
-      id: 'material-plan-guide',
-      title: 'materialPlanGuide',
-      component: MaterialPlanGuide,
-    },
     { id: 'product-guide', title: 'productGuide', component: ProductGuide },
     {
       id: 'classified-product-guide',
@@ -719,24 +698,9 @@ const registration: ShellRegistration = {
       component: SupplierQuoteGuide,
     },
     {
-      id: 'planned-purchase-guide',
-      title: 'plannedPurchaseGuide',
-      component: PlannedPurchaseGuide,
-    },
-    {
       id: 'delivered-unit-guide',
       title: 'deliveredUnit',
       component: DeliveredUnitGuide,
-    },
-    {
-      id: 'purchase-supply-guide',
-      title: 'purchaseSupplyGuide',
-      component: PurchaseSupplyGuide,
-    },
-    {
-      id: 'supplier-confirmation-guide',
-      title: 'supplierConfirmationGuide',
-      component: SupplierConfirmationGuide,
     },
   ],
   access: {
@@ -933,25 +897,6 @@ const routes: Routes = [
     data: { module: 'workspace', panel: 'manual-purchase-guide' },
   },
   {
-    path: `${issuedPurchaseRoute.slice(1)}/:planId/:batchId`,
-    loadComponent: () =>
-      import('./issued-purchase-detail').then(
-        (page) => page.IssuedPurchaseDetail,
-      ),
-    data: { module: 'workspace', panel: 'planned-purchase-guide' },
-  },
-  {
-    path: supplierConfirmationRoute.slice(1),
-    component: SupplierConfirmation,
-    data: { module: 'workspace', panel: 'supplier-confirmation-guide' },
-  },
-  {
-    path: bomRevisionRoute.slice(1),
-    loadComponent: () =>
-      import('./bom-revision').then((page) => page.BomRevision),
-    data: { module: 'workspace' },
-  },
-  {
     path: supplierQuoteRoute.slice(1),
     loadComponent: () =>
       import('./supplier-quote-page').then((page) => page.SupplierQuotePage),
@@ -970,16 +915,6 @@ const routes: Routes = [
     loadComponent: () =>
       import('./supplier-prices').then((page) => page.SupplierPrices),
     data: { module: 'workspace', panel: 'supplier-prices-guide' },
-  },
-  {
-    path: materialShortagesRoute.slice(1),
-    component: MaterialShortages,
-    data: { module: 'workspace', panel: 'purchase-supply-guide' },
-  },
-  {
-    path: `${materialShortagesRoute.slice(1)}/:order/:line/:plan`,
-    component: MaterialShortages,
-    data: { module: 'workspace', panel: 'purchase-supply-guide' },
   },
   {
     path: 'products',
@@ -1077,6 +1012,12 @@ const routes: Routes = [
     data: { module: 'master-data', panel: 'partner-guide' },
   },
   {
+    path: measuredMaterialsRoute.slice(1),
+    loadComponent: () =>
+      import('./measured-materials').then((page) => page.MeasuredMaterials),
+    data: { module: 'manufacturing' },
+  },
+  {
     path: assemblyOrdersRoute.slice(1),
     loadComponent: () =>
       import('./assembly-orders').then((page) => page.AssemblyOrders),
@@ -1146,11 +1087,6 @@ const routes: Routes = [
     data: { module: 'manufacturing', panel: 'bom-guide' },
   },
   {
-    path: 'manufacturing',
-    component: Manufacturing,
-    data: { module: 'manufacturing', panel: 'manufacturing-guide' },
-  },
-  {
     path: salesOrdersRoute.slice(1),
     component: SalesOrders,
     data: { module: 'sales', panel: 'sales-list-guide' },
@@ -1186,14 +1122,9 @@ const routes: Routes = [
     data: { module: 'sales', panel: 'sales-quotation-guide' },
   },
   {
-    path: `${materialPlansRoute.slice(1)}/:orderId/:lineId/:planId`,
-    component: MaterialPlanDetail,
-    data: { module: 'sales', panel: 'material-plan-guide' },
-  },
-  {
     path: 'sales/orders/:orderId/reservations/:lineId',
     component: OrderReservation,
-    data: { module: 'sales', panel: 'planned-purchase-guide' },
+    data: { module: 'sales' },
   },
   {
     path: `${salesOrdersRoute.slice(1)}/:orderId/${salesAllocationSegment}/:lineId`,

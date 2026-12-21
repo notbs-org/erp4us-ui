@@ -1,4 +1,4 @@
-import { validSku } from './bom-revision-api';
+import { validSku } from './bom-pin';
 import type { Message } from './messages';
 import type {
   StockRunCompletion,

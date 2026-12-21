@@ -10,10 +10,6 @@ export interface ReceiptSourceLine extends ReceiptItem {
   ordered_pieces: string;
 }
 
-export const receiptRead = 'inventory.purchase-receipt.read';
-export const receiptSourceRead =
-  'procurement.purchase-order.receipt-source.read';
-
 const object = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const matches = (v: unknown, pattern: RegExp): v is string =>

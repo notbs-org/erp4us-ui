@@ -8,7 +8,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { bomExplorerRoute, bomReadGrant } from './bom-explorer-api';
-import { validRevision, validSku, type RevisionPin } from './bom-revision-api';
+import { validRevision, validSku, type RevisionPin } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';

@@ -35,7 +35,7 @@ import {
   writeMockAssignment,
   readMockClassification,
 } from './article-classification.mjs';
-import { simulateBom, simulateMaterialPlan } from './bom.mjs';
+import { simulateBom } from './bom.mjs';
 import { releaseStock } from './release-stock.mjs';
 import { listPermissions, listPreference } from './list-preferences.mjs';
 import { searchRanking } from './search-ranking.mjs';
@@ -76,19 +76,14 @@ import {
   customer,
   endPlateHistory,
   extraOrders,
-  frozen,
   multiLineOrder,
-  notification,
   orderNumber,
   organization,
   partners,
-  planPath,
   purchaseOrder,
-  otherPurchaseOrders,
   reservationPath,
   salesOrder,
   session,
-  shortagePath,
   stock,
   directoryStock,
   supplier,
@@ -240,7 +235,6 @@ const salesRolePermissions = [
 const articleRead = 'master-data.article.read';
 const classificationRead = 'master-data.classification.read';
 const partnerRead = 'master-data.partner.read';
-const planRead = 'inventory.material-plan.read';
 const notificationPath = '/v1/workspace/notifications';
 const authPath = `${issuer}/protocol/openid-connect`;
 const pkceValue = /^[A-Za-z0-9_-]{43}$/;
@@ -561,7 +555,6 @@ function initialScenario(mode) {
     stockCorrections: null,
     releaseStock:
       mode === 'article-versions' ? releaseStock(articleVersions) : null,
-    notificationState: 'unread',
     listPreferences: new Map(),
     ranking: searchRanking(),
     modelPolicy: initialModelPolicy(mode),
@@ -1016,26 +1009,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         return send(response, result.status, result.json);
       });
     }
-    if (method === 'POST' && path === '/v1/manufacturing/requirements:preview')
-      return scoped(['manufacturing.plan.read'], async () => {
-        const body = await json(request);
-        if (
-          typeof body?.pieces !== 'string' ||
-          !/^(?:[1-9]\d{0,2}|1000)$/.test(body.pieces)
-        )
-          return reject(422, 'invalid_quantity');
-        if (
-          activeMode === 'empty' ||
-          grant.tenant_id !== tenant ||
-          !quotationProducts.some(
-            (item) => item.sku === body.sku && item.revision === body.revision,
-          )
-        )
-          return missing();
-        if (activeMode === 'conflict') return reject(409, 'invalid_structure');
-        const plan = simulateMaterialPlan(body);
-        return plan ? reply(plan) : missing();
-      });
     const invoiceAccess = invoicePermission(method, path);
     if (invoiceAccess)
       return scoped(invoiceAccess, async () => {
@@ -1341,7 +1314,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               'master-data.company-profile.write',
             ],
           },
-          'purchase-order': {
+          'order-purchase-order': {
             ids:
               activeMode === 'empty'
                 ? []
@@ -2167,27 +2140,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         });
         return response.end(pdf);
       });
-    if (get && path === '/v1/procurement/purchase-orders')
-      return scoped(['procurement.purchase-order.read'], () => {
-        const matched = ({ order, purchase_order_number }) =>
-          Object.entries({
-            purchase_order_number,
-            purchase_order_id: order.purchase_order_id,
-            supplier_code: order.supplier.code,
-            supplier_id: order.supplier.id,
-          }).every(
-            ([key, value]) => !query.has(key) || query.get(key) === value,
-          ) &&
-          (!query.has('sku') ||
-            order.lines.some(({ sku }) => sku === query.get('sku')));
-        return reply({
-          items:
-            activeMode === 'empty' || query.has('cursor')
-              ? []
-              : [purchaseOrder, ...otherPurchaseOrders].filter(matched),
-          next_cursor: null,
-        });
-      });
     if (get && path === '/v1/partners')
       return scoped([partnerRead], () => {
         const items = query.has('after')
@@ -2290,50 +2242,9 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               requested: '10',
               reserved: '6',
               outstanding: '4',
-              source_event_id: frozen.source_event_id,
+              source_event_id: '00000000-0000-4000-8000-000000000031',
             }),
       );
-    if (get && path === planPath)
-      return scoped([planRead], () => {
-        if (activeMode === 'empty') return missing();
-        const {
-          order_id,
-          line_id,
-          sku,
-          product_revision,
-          source_event_id,
-          created_at,
-          unit,
-        } = frozen;
-        const {
-          sku: component,
-          requested,
-          reserved,
-          uncovered,
-        } = frozen.shortages[0];
-        return reply({
-          id: frozen.plan_id,
-          order_id,
-          line_id,
-          sku,
-          product_revision,
-          source_event_id,
-          created_at,
-          unit,
-          warehouse_id: warehouse,
-          production: [],
-          materials: [
-            { sku: component, revision: null, requested, reserved, uncovered },
-          ],
-        });
-      });
-    if (get && path === shortagePath)
-      return scoped([planRead], () =>
-        activeMode === 'empty' ? missing() : reply(frozen),
-      );
-    // With include=all every member reads the derived inbox; the shortage
-    // notice only with the planning permissions, as in Registry.
-    const shortageReader = allowed(planRead, 'manufacturing.plan.read');
     if (get && path === `${notificationPath}/settings`)
       return scoped([], () => {
         const answer = activeScenario.tasks.settings('GET');
@@ -2348,18 +2259,11 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         return send(response, answer.status, answer.json);
       });
     if (get && [notificationPath, `${notificationPath}/count`].includes(path)) {
-      const all = query.get('include') === 'all';
-      return scoped(all ? [] : [planRead, 'manufacturing.plan.read'], () => {
-        const shortages =
-          activeMode === 'empty' ||
-          !shortageReader ||
-          activeScenario.tasks.shortagesOff()
-            ? []
-            : [{ ...notification, state: activeScenario.notificationState }];
-        const entries = [
-          ...shortages,
-          ...(all ? activeScenario.tasks.notifications(sources()) : []),
-        ].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+      // Every member reads the inbox Registry derives about records.
+      return scoped([], () => {
+        const entries = activeScenario.tasks
+          .notifications(sources())
+          .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
         return reply(
           path === notificationPath
             ? { items: entries, nextCursor: null }
@@ -2381,12 +2285,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         const body = await json(request);
         if (!['read', 'acknowledged'].includes(body?.state))
           return reject(422, 'invalid_notification_state');
-        if (marked[1] === notification.id) {
-          if (!shortageReader) return reject(403, 'simulation_denied');
-          if (activeScenario.notificationState !== 'acknowledged')
-            activeScenario.notificationState = body.state;
-          return send(response, 204);
-        }
         return activeScenario.tasks.mark(marked[1], body.state, sources())
           ? send(response, 204)
           : missing();

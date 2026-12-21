@@ -15,7 +15,7 @@ import {
   type BomDetailRecord,
   type BomResult,
 } from './bom-explorer-api';
-import { validRevision, validSku } from './bom-revision-api';
+import { validRevision, validSku } from './bom-pin';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeQuery } from './record-links';
 import {

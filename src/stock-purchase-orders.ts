@@ -80,7 +80,13 @@ import { statuses, Values } from './values';
           <dt>{{ t()('orderPurchasingTotal') }}</dt>
           <dd>{{ format().money(order.total, order.currency) }}</dd>
         </dl>
-        <div class="overflow-x-auto">
+        <!-- Focusable, so a narrow screen scrolls the lines by keyboard. -->
+        <div
+          class="overflow-x-auto"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="t()('purchaseOrderLines')"
+        >
           <table hlmTable [attr.aria-label]="t()('purchaseOrderLines')">
             <thead hlmTHead>
               <tr hlmTr>

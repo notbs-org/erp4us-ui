@@ -3,7 +3,7 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import type { Article } from './article-api';
 import { readBomArticle } from './bom-authoring-api';
 import type { BomOwner, BomResult } from './bom-explorer-api';
-import { validSku } from './bom-revision-api';
+import { validSku } from './bom-pin';
 import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import { Preferences } from './preferences';
 

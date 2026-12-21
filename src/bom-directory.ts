@@ -27,7 +27,7 @@ import {
   type BomPage,
   type BomResult,
 } from './bom-explorer-api';
-import { validSku } from './bom-revision-api';
+import { validSku } from './bom-pin';
 import { FilterBar, type ActiveFilter } from './filter-bar';
 import { PageSearch } from './page-search';
 import { Term } from './master-data-glossary';

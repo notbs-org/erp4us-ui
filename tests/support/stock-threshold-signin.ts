@@ -32,7 +32,6 @@ export async function stubWorkspaceSignIn(
     supplierQuoteReviewedSave = false,
     supplierQuoteConfiguredUnits = false,
     supplierQuoteModelAssistance = false,
-    plannedQuoteSelection = false,
     providerSession = false,
   } = {},
 ) {
@@ -62,7 +61,6 @@ export async function stubWorkspaceSignIn(
         ...(supplierQuoteModelAssistance
           ? { supplierQuoteModelAssistance }
           : {}),
-        ...(plannedQuoteSelection ? { plannedQuoteSelection } : {}),
       },
     }),
   );

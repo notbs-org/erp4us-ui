@@ -1,4 +1,4 @@
-import { validRevision, validSku } from './bom-revision-api';
+import { validRevision, validSku } from './bom-pin';
 import {
   bomItems,
   bomReference,

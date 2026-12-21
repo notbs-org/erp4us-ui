@@ -1,3 +1,4 @@
+import { listOrderPurchaseOrders } from './order-purchasing-api';
 import {
   Component,
   computed,
@@ -31,7 +32,6 @@ import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import { mailRecordLabel } from './mail-work-links';
 import { partnerRead, searchPartners } from './partner-api';
 import { Preferences } from './preferences';
-import { readPurchaseDirectory } from './purchase-directory-api';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { recordScopeQuery } from './record-links';
 import { readRecordHits, recordNumberQuery } from './record-number-search';
@@ -605,15 +605,13 @@ export class DocumentsInbox {
     const headers = this.documents.headers();
     if (query.kind === 'purchase-order') {
       if (!this.api.canReadPurchaseOrders()) return [];
-      const read = await readPurchaseDirectory(
+      const read = await listOrderPurchaseOrders(
+        query.exact ? { number: query.exact, limit: 25 } : { limit: 25 },
         headers,
         signal,
-        query.exact ? { purchase_order_number: query.exact } : {},
-        null,
-        25,
       );
-      if (read.kind !== 'ready') return { note: t('unavailable') };
-      return read.items
+      if (read.kind !== 'ok') return { note: t('unavailable') };
+      return read.value.items
         .filter((item) => item.number?.startsWith(query.prefix))
         .slice(0, 6)
         .map((item) =>
@@ -621,14 +619,14 @@ export class DocumentsInbox {
             {
               subject: {
                 kind: 'order-purchase-order',
-                id: item.order.purchase_order_id,
+                id: item.id,
               },
               label: mailRecordLabel(t, {
                 kind: 'order-purchase-order',
                 number: item.number,
               }),
             },
-            item.order.supplier.name,
+            item.supplier.name,
           ),
         );
     }

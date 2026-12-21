@@ -1,8 +1,15 @@
 import { readBoundedJson } from './bounded-json';
 import { listPartners } from './partner-api';
-import { type Supplier, unitPrice } from './procurement-terms-api';
 import { receiptId } from './purchase-receipt-api';
-import { calendarDate } from './supplier-confirmation-api';
+import { calendarDate } from './calendar-date';
+
+interface Supplier {
+  id: string;
+  code: string;
+  name: string;
+}
+
+const unitPrice = /^(?:0|[1-9][0-9]{0,6})\.[0-9]{2}(?![\s\S])/;
 
 export const supplierPricesRoute = '/supplier-prices';
 export const supplierPricePermission = 'master-data.supplier-catalog.read';

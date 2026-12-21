@@ -681,8 +681,6 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
     ['procurement.purchase-order.read', 'sales.order.read'],
     (route, url) => {
       if (route.request().method() !== 'GET') return undefined;
-      if (url.pathname === '/v1/procurement/purchase-orders')
-        return route.fulfill({ json: { items: [], next_cursor: null } });
       if (url.pathname !== '/v1/procurement/order-purchase-orders')
         return undefined;
       reads.push(url.search);

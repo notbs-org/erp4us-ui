@@ -198,7 +198,7 @@ function impact(entry) {
   return (base[entry.kind] ?? 200) + severity + urgency;
 }
 
-// Notifications Registry derives from the same lists (include=all). Only
+// Notifications Registry derives from the same lists. Only
 // the read state is kept.
 function notices(items) {
   const out = [];
@@ -329,14 +329,12 @@ export function createTaskScenario({ shared, me, colleagues }) {
           return { id: taken.id, name: taken.name };
       return undefined;
     },
-    /** Record notifications for include=all, without disabled kinds. */
+    /** Record notifications, without disabled kinds. */
     notifications(sources) {
       return notices(derive(sources))
         .filter((entry) => !settings.disabled.has(entry.code))
         .map((entry) => ({ ...entry, state: read.get(entry.id) ?? 'unread' }));
     },
-    /** Whether the person switched the shortage notice off. */
-    shortagesOff: () => settings.disabled.has('inventory.material-shortage'),
     /** Marks a record notification; false when there is none. */
     mark(id, state, sources) {
       if (!notices(derive(sources)).some((entry) => entry.id === id))
@@ -346,7 +344,6 @@ export function createTaskScenario({ shared, me, colleagues }) {
     },
     settings(method, body) {
       const codes = [
-        'inventory.material-shortage',
         'task.taken-over',
         'task.back-to-area',
         'sales-order.blocked',

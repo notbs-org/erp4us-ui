@@ -5,7 +5,6 @@ import { blank, RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
 import { BrowserIdentity } from './browser-identity';
 import { SearchCenter } from './search-center';
-import { DocumentEvidence } from './document-evidence';
 import {
   afterNextRender,
   Component,
@@ -106,7 +105,6 @@ const auditOutcomes: Record<string, Message> = {
     ActionIcon,
     ActionGroup,
     BomArticlePicker,
-    DocumentEvidence,
     DocumentUpload,
     Feedback,
     ReactiveFormsModule,
@@ -244,11 +242,6 @@ export class DocumentDetail {
           }))
         : [],
   });
-  protected readonly purchaseOrderLinks = computed(() =>
-    this.linked()
-      .filter((entry) => entry.kind === 'purchase-order')
-      .map((entry) => entry.id),
-  );
   protected readonly linkCandidate = linkedSignal({
     source: this.mode,
     computation: (): Article | null => null,

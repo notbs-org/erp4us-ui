@@ -145,6 +145,8 @@ export class OrderPurchaseList {
   readonly view = input.required<'sales' | 'overdue' | 'unconfirmed'>();
   /** Only the orders with this tag. */
   readonly tag = input<string | null>(null);
+  /** Only the orders for this article. */
+  readonly sku = input<string | null>(null);
   /** The list's name, the heading it is shown under. */
   readonly caption = input.required<string>();
   // Cursors of the pages before the current one; the owner's cursor ahead.
@@ -185,6 +187,7 @@ export class OrderPurchaseList {
     effect(() => {
       this.view();
       this.tag();
+      this.sku();
       this.pageSize();
       this.api.scopedContext();
       untracked(() => {
@@ -202,7 +205,8 @@ export class OrderPurchaseList {
         false;
       const limit = this.pageSize();
       const tag = this.tag();
-      untracked(() => void this.load(allowed, view, after, limit, tag));
+      const sku = this.sku();
+      untracked(() => void this.load(allowed, view, after, limit, tag, sku));
     });
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
@@ -213,6 +217,7 @@ export class OrderPurchaseList {
     after: string | undefined,
     limit: PageSize,
     tag: string | null,
+    sku: string | null,
   ) {
     this.lifetime.abort();
     this.lifetime = new AbortController();
@@ -229,6 +234,7 @@ export class OrderPurchaseList {
         overdue: view === 'overdue',
         unconfirmed: view === 'unconfirmed',
         tag: tag ?? undefined,
+        sku: sku ?? undefined,
         after,
         limit,
       },

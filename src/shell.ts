@@ -24,14 +24,12 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import {
-  LucideCalendarCheck,
   LucideFileCheck,
   LucideCircleHelp,
   LucideColumns3Cog,
   LucidePanelRightClose,
   LucidePanelRightOpen,
   LucideSettings,
-  LucideListChecks,
   LucideListTree,
   LucideSearch,
   LucideShoppingCart,
@@ -55,7 +53,6 @@ import { ArticleApi } from './article-api';
 import { classificationRoute } from './article-classification-api';
 import { authCallbackPath, BrowserIdentity } from './browser-identity';
 import { manualDraftRoute } from './manual-purchase-api';
-import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import { supplierPricesRoute } from './supplier-prices-api';
 import {
   configuredSupplierQuoteWrite,
@@ -63,8 +60,6 @@ import {
   supplierQuoteRoute,
   supplierQuoteWrite,
 } from './supplier-quote-api';
-import { materialShortagesRoute } from './material-shortages-api';
-import { bomRevisionRoute } from './bom-revision-api';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
@@ -98,14 +93,12 @@ const narrowScreen = '(max-width: 760px)';
     RouterOutlet,
     NgComponentOutlet,
     NgTemplateOutlet,
-    LucideCalendarCheck,
     LucideFileCheck,
     LucideCircleHelp,
     LucideColumns3Cog,
     LucidePanelRightClose,
     LucidePanelRightOpen,
     LucideSettings,
-    LucideListChecks,
     LucideListTree,
     LucideSearch,
     LucideShoppingCart,
@@ -138,9 +131,7 @@ export class Shell {
   readonly goalNavigation = inject(WorkspaceGoalNavigation);
   readonly classificationRoute = classificationRoute;
   readonly manualDraftRoute = manualDraftRoute;
-  readonly supplierConfirmationRoute = supplierConfirmationRoute;
   readonly supplierPricesRoute = supplierPricesRoute;
-  readonly bomRevisionRoute = bomRevisionRoute;
   readonly supplierQuoteRoute = supplierQuoteRoute;
   // Opt-in quote review needs its read grant or a complete write grant.
   readonly supplierQuotesEnabled = computed(() => {
@@ -156,7 +147,6 @@ export class Shell {
           all(configuredSupplierQuoteWrite)))
     );
   });
-  readonly materialShortagesRoute = materialShortagesRoute;
   readonly stockThresholdRoute = stockThresholdRoute;
   private readonly access = computed(() => ({
     ...this.registration.access,

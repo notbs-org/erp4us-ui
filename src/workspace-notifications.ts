@@ -194,14 +194,6 @@ export class WorkspaceNotifications {
 
   /** The entry's title in the person's language. */
   text(item: WorkspaceNotification): string {
-    if (item.kind === 'record')
-      return recordTitle(this.preferences.locale(), item.title);
-    return this.preferences
-      .t()(
-        item.uncoveredMaterials === 1
-          ? 'notificationsOneMaterial'
-          : 'notificationsManyMaterials',
-      )
-      .replace('{count}', String(item.uncoveredMaterials));
+    return recordTitle(this.preferences.locale(), item.title);
   }
 }

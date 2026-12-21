@@ -15,63 +15,54 @@ import {
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const otherOrganization = '8af68084-19d6-4e31-8203-f9f4708b9bee';
-const plan = '00000001-0000-4000-8000-000000000001';
 const orderId = '00000002-0000-4000-8000-000000000001';
-const lineId = '00000003-0000-4000-8000-000000000001';
-const otherLineId = '00000003-0000-4000-8000-000000000002';
 const supplierId = '00000004-0000-4000-8000-000000000001';
-const batch = '00000005-0000-4000-8000-000000000001';
 const number = 'PO-00000001';
 const salesOrder = '00000006-0000-4000-8000-000000000001';
-const salesLine = '00000007-0000-4000-8000-000000000001';
+const eur = (amount: string) => ({ amount, currency: 'EUR' });
+const ea = (value: string) => ({ value, unit: 'EA' });
 const order = {
-  plan_id: plan,
-  batch_id: batch,
-  issued_at: '2026-03-20T09:46:40Z',
-  state: 'issued',
-  currency: 'EUR',
+  purchase_order_id: orderId,
   purchase_order_number: number,
-  order: {
-    purchase_order_id: orderId,
-    supplier: { id: supplierId, code: 'FIX-SUP', name: 'Historic Supplier' },
-    total: '12.00',
-    lines: [
-      {
-        purchase_line_id: lineId,
-        sku: 'FIX-A',
-        revision: 'A',
-        unit: 'EA',
-        pieces: '4',
-        unit_price: '2.00',
-        line_total: '8.00',
-      },
-      {
-        purchase_line_id: otherLineId,
-        sku: 'FIX-B',
-        revision: null,
-        unit: 'EA',
-        pieces: '2',
-        unit_price: '2.00',
-        line_total: '4.00',
-      },
-    ],
-  },
-  receipt_evidence: [
+  sales_order_id: salesOrder,
+  revision: 2,
+  state: 'partly_received',
+  supplier: { id: supplierId, code: 'FIX-SUP', name: 'Historic Supplier' },
+  currency: 'EUR',
+  total: eur('12.00'),
+  expected_date: '2026-03-28',
+  due_date: '2026-03-28',
+  due_date_source: 'expected',
+  overdue: false,
+  lines: [
     {
-      purchase_line_id: otherLineId,
-      state: 'unknown',
-      received_pieces: null,
-      through_receipt_sequence: null,
-      projected_at: null,
+      line_id: '00000003-0000-4000-8000-000000000001',
+      sku: 'FIX-A',
+      product_revision: 'A',
+      name: 'Fixture plate',
+      quantity: ea('4'),
+      unit_price: { ...eur('2.00'), per: ea('1') },
+      net: eur('8.00'),
+      lead_time_days: 7,
+      received: ea('1'),
     },
     {
-      purchase_line_id: lineId,
-      state: 'observed',
-      received_pieces: '1',
-      through_receipt_sequence: 2,
-      projected_at: '2026-03-21T09:46:40Z',
+      line_id: '00000003-0000-4000-8000-000000000002',
+      sku: 'FIX-B',
+      product_revision: null,
+      name: 'Fixture bolt',
+      quantity: ea('2'),
+      unit_price: { ...eur('2.00'), per: ea('1') },
+      net: eur('4.00'),
+      lead_time_days: 7,
+      received: ea('0'),
     },
   ],
+  created_at: '2026-03-20T09:00:00Z',
+  issued_at: '2026-03-20T09:46:40Z',
+  issued_by: '2fe61841-322a-452b-8663-88c08a69ce61',
+  issued_by_name: 'Alex Meyer',
+  cancellation: null,
 };
 
 async function signIn(page: Page, grants: string[]) {
@@ -145,11 +136,18 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   });
   const requests: URLSearchParams[] = [];
   await page.route('**/v1/procurement/order-purchase-orders?*', (route) => {
-    requests.push(new URL(route.request().url()).searchParams);
-    return route.fulfill({ json: { items: [], next_cursor: null } });
+    const params = new URL(route.request().url()).searchParams;
+    requests.push(params);
+    return route.fulfill({
+      json: {
+        items: params.has('unconfirmed') ? [] : [order],
+        next_cursor: null,
+      },
+    });
   });
-  await page.route('**/v1/procurement/purchase-orders?*', (route) =>
-    route.fulfill({ json: { items: [order], next_cursor: null } }),
+  await page.route(
+    `**/v1/procurement/order-purchase-orders/by-number/${number}`,
+    (route) => route.fulfill({ json: order }),
   );
   await connectStockReader(page, 'synthetic-today', undefined, {
     workspaceAttention: true,
@@ -201,10 +199,6 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
     })
     .click();
   await expect(page).not.toHaveURL(/view=/);
-  await page
-    .getByRole('main')
-    .getByRole('combobox', { name: 'Show' })
-    .selectOption({ label: 'From material plans' });
   await main.getByRole('link', { name: number }).click();
   await expect(main.getByRole('heading', { name: number })).toBeVisible();
   await home.click();
@@ -270,126 +264,58 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   expect(scopes).not.toContain(restricted);
 });
 
-test('Purchase directory disambiguates receipt evidence, preserves scoped links, and supports keyboard and narrow layouts', async ({
+test('Purchase directory filters by article, opens an order by number and keeps narrow layouts usable', async ({
   page,
-}, testInfo) => {
-  const reads: URLSearchParams[] = [];
-  await page.route('**/v1/procurement/purchase-orders?*', (route) => {
+}) => {
+  const reads: Record<string, string>[] = [];
+  await page.route('**/v1/procurement/order-purchase-orders?*', (route) => {
     expect(route.request().method()).toBe('GET');
     expect(route.request().headers()['x-nabs-organization']).toBe(organization);
-    reads.push(new URL(route.request().url()).searchParams);
-    return route.fulfill({ json: { items: [order], next_cursor: null } });
+    const query = Object.fromEntries(
+      new URL(route.request().url()).searchParams,
+    );
+    reads.push(query);
+    const match = !query['sku'] || query['sku'] === 'FIX-A';
+    return route.fulfill({
+      json: { items: match ? [order] : [], next_cursor: null },
+    });
   });
-  // Procurement's issued batch names the sales order line it was planned for.
   await page.route(
-    `**/v1/procurement/proposals/by-plan/${plan}/purchase-orders`,
-    (route) => {
-      expect(route.request().method()).toBe('GET');
-      return route.fulfill({
-        json: {
-          batch_id: batch,
-          plan_id: plan,
-          proposal_id: '00000008-0000-4000-8000-000000000001',
-          order_id: salesOrder,
-          line_id: salesLine,
-          terms_revision: 1,
-          policy_id: '00000009-0000-4000-8000-000000000001',
-          policy_revision: 1,
-          state: 'issued',
-          currency: 'EUR',
-          total: '12.00',
-          issued_at: order.issued_at,
-          purchase_orders: [order.order],
-        },
-      });
-    },
+    `**/v1/procurement/order-purchase-orders/by-number/${number}`,
+    (route) => route.fulfill({ json: order }),
   );
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, [
     'procurement.purchase-order.read',
     'master-data.partner.read',
     'sales.order.read',
-    'inventory.reservation.read',
   ]);
   await page
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Purchase orders' })
     .press('Enter');
-  await page
-    .getByRole('main')
-    .getByRole('combobox', { name: 'Show' })
-    .selectOption({ label: 'From material plans' });
   await expect(page.getByRole('link', { name: number })).toBeVisible();
-  // The directory lends the central search its "search by" field.
+  // An article number filters the list; the search stays out of the link.
   const goal = await openWorkspaceSearch(page);
-  await page.locator('#directory-search-by').selectOption('supplier');
-  await goal.fill('FIX-SUP');
+  await goal.fill('fix-b');
   await goal.press('Enter');
-  await expect(
-    page
-      .getByRole('list', { name: 'Active filters' })
-      .getByRole('button', { name: 'Remove filter: “FIX-SUP”' }),
-  ).toBeVisible();
+  await expect.poll(() => reads.at(-1)).toEqual({ limit: '50', sku: 'FIX-B' });
+  await expect(page.getByRole('link', { name: number })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/[?&]q=/);
+  await page
+    .getByRole('list', { name: 'Active filters' })
+    .getByRole('button', { name: 'Remove filter: FIX-B' })
+    .click();
   await expect(page.getByRole('link', { name: number })).toBeVisible();
-  await expect
-    .poll(() => reads.length > 1 && Object.fromEntries(reads[1]))
-    .toEqual({
-      supplier_code: 'FIX-SUP',
-      state: 'issued',
-      limit: '10',
-    });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole('link', { name: number }).press('Enter');
   await expect(page.getByRole('heading', { name: number })).toBeVisible();
-  expect(Object.fromEntries(reads[2])).toEqual({
-    purchase_order_number: number,
-    limit: '2',
-  });
-  const table = page.getByRole('table', { name: 'Issued lines' });
-  const observed = table.getByRole('row').filter({ hasText: 'FIX-A' });
-  await expect(observed).toContainText('4 EA');
-  await expect(observed).toContainText('1 of 4 EA');
+  await expect(page.getByRole('main')).toContainText('Historic Supplier');
   await expect(
-    table.getByRole('row').filter({ hasText: 'FIX-B' }),
-  ).toContainText('No receipt recorded yet');
-  await expect(
-    page.getByRole('link', { name: 'Historic Supplier' }),
-  ).toHaveAttribute(
-    'href',
-    `/partners/${supplierId}?tenant=${tenant}&organization=${organization}&role=supplier`,
-  );
-  await expect(page.getByRole('button', { name: /Open article/ })).toHaveCount(
-    0,
-  );
-  // The need stage leads to the issued batch, as does the provenance.
-  const flow = page.getByRole('navigation', { name: 'Purchase order steps' });
-  await expect(flow.getByRole('link', { name: /Need/ })).toHaveAttribute(
-    'href',
-    `/issued-purchases/${plan}/${batch}?tenant=${tenant}&organization=${organization}`,
-  );
-  // The receipt stage and the facts lead to the planned sales order line.
-  await expect(
-    flow.getByRole('link', { name: /Goods receipt/ }),
-  ).toHaveAttribute(
-    'href',
-    `/sales/orders/${salesOrder}/reservations/${salesLine}?tenant=${tenant}&organization=${organization}`,
-  );
-  await expect(
-    page.getByRole('link', { name: 'Saved customer order' }),
+    page.getByRole('link', { name: 'Open Sales order' }).first(),
   ).toHaveAttribute(
     'href',
     `/sales/orders/${salesOrder}?tenant=${tenant}&organization=${organization}`,
-  );
-  await expect(flow.locator('[aria-current="step"]')).toHaveText(
-    /Purchase order\s*·\s*recorded as done/,
-  );
-  // The issued batch opens without a technical-ID disclosure.
-  await expect(page.getByText('Technical IDs', { exact: true })).toHaveCount(0);
-  await expect(
-    page.getByRole('link', { name: 'Open issued batch' }),
-  ).toHaveAttribute(
-    'href',
-    `/issued-purchases/${plan}/${batch}?tenant=${tenant}&organization=${organization}`,
   );
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -397,149 +323,60 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   await choosePreference(page, /^Farbschema/, 'Dunkles Design');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  const lines = page.getByRole('table', { name: 'Ausgelöste Positionen' });
-  await expect(lines.getByRole('row', { name: /FIX-A/ })).toBeVisible();
-  const action = lines.getByRole('link', { name: /FIX-A/ }).last();
-  await action.focus();
-  await expect(action).toBeFocused();
-  await expect(action).toBeInViewport();
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  expect(
-    await lines.evaluate((node) => node.scrollWidth <= node.clientWidth),
-  ).toBe(true);
-
-  // A line opens the supplier's confirmation with what the order says.
-  await setWorkspaceLanguage(page, 'en');
-  await page
-    .getByRole('link', { name: 'Review delivery dates: FIX-A' })
-    .click();
-  await expect(page.getByRole('main')).toContainText(
-    `${number} · FIX-A · Historic Supplier, 4 EA ordered`,
-  );
-  await expect(page.getByLabel('Supplier code')).toHaveValue('FIX-SUP');
-  await expect(page.getByLabel('Entered quantity')).toHaveValue('4');
 });
 
-test('Purchase directory distinguishes old owner, denied, empty and stale context', async ({
+test('Purchase directory distinguishes missing, denied, unavailable and stale context', async ({
   page,
 }) => {
-  let response = 404;
+  let response = 503;
   const scopes: string[] = [];
-  await page.route('**/v1/procurement/purchase-orders?*', (route) => {
-    const scope = route.request().headers()['x-nabs-organization'];
-    scopes.push(scope);
-    return route.fulfill({
-      status: response,
-      json: { items: scope === organization ? [order] : [], next_cursor: null },
-    });
-  });
+  await page.route(
+    '**/v1/procurement/order-purchase-orders/by-number/*',
+    (route) => {
+      const scope = route.request().headers()['x-nabs-organization'];
+      scopes.push(scope);
+      return response === 200 &&
+        scope === organization &&
+        route.request().url().endsWith(`/${number}`)
+        ? route.fulfill({ json: order })
+        : route.fulfill({ status: response === 200 ? 404 : response });
+    },
+  );
   await signIn(page, ['procurement.purchase-order.read']);
-  await page.getByRole('link', { name: 'Purchase orders' }).click();
-  await page
-    .getByRole('main')
-    .getByRole('combobox', { name: 'Show' })
-    .selectOption({ label: 'From material plans' });
+  const open = async (reference: string) => {
+    const goal = await openWorkspaceSearch(page);
+    await goal.fill(reference);
+    await goal.press('Enter');
+    await expect(page).toHaveURL(
+      `/purchase-orders/${reference}?tenant=${tenant}&organization=${organization}`,
+    );
+  };
+  await open(number);
   await expect(
     page.getByText('The purchase order directory is unavailable.'),
   ).toBeVisible();
   response = 200;
   await page.getByRole('button', { name: 'Retry purchase order read' }).click();
-  await page.getByRole('link', { name: number }).click();
   await expect(page.getByRole('heading', { name: number })).toBeVisible();
-  await expect(page.getByText('Historic Supplier')).toBeVisible();
+  await expect(page.getByText('Historic Supplier').first()).toBeVisible();
   await selectCompanyScope(page, tenant, otherOrganization);
   await expect(page.getByText('Historic Supplier')).toHaveCount(0);
   await expect(
     page.getByText(/select.*company and organization/i).first(),
   ).toBeVisible();
-  expect(scopes).toEqual([organization, organization, organization]);
-
-  // The module comes first; its own list entry follows below it.
-  await page
-    .getByRole('navigation', { name: 'Modules' })
-    .getByRole('link', { name: 'Purchase orders' })
-    .first()
-    .click();
-  await page
-    .getByRole('main')
-    .getByRole('combobox', { name: 'Show' })
-    .selectOption({ label: 'From material plans' });
+  await selectCompanyScope(page, tenant, organization);
+  await open('PO-00000009');
   await expect(
-    page.getByText('No issued orders match these filters in this scope.'),
+    page.getByText(
+      'No issued order matches this reference in the linked scope.',
+    ),
   ).toBeVisible();
   response = 403;
-  const goal = await openWorkspaceSearch(page);
-  await goal.press('Enter');
+  await open(number);
   await expect(
     page.getByText('Purchase order access was denied or your session expired.'),
   ).toBeVisible();
-  expect(scopes).toEqual([
-    organization,
-    organization,
-    organization,
-    otherOrganization,
-    otherOrganization,
-  ]);
-});
-
-test('Issued purchase orders list overdue, then unconfirmed orders first with their delivery date', async ({
-  page,
-}) => {
-  const variant = (
-    index: number,
-    dates: { expected: string; confirmed: string | null; overdue: boolean },
-  ) => ({
-    ...order,
-    purchase_order_number: `PO-0000000${index}`,
-    order: {
-      ...order.order,
-      purchase_order_id: `00000002-0000-4000-8000-00000000000${index}`,
-    },
-    expected_date: dates.expected,
-    confirmed_date: dates.confirmed,
-    overdue: dates.overdue,
-  });
-  await page.route('**/v1/procurement/purchase-orders?*', (route) =>
-    route.fulfill({
-      json: {
-        items: [
-          variant(1, {
-            expected: '2099-01-10',
-            confirmed: '2099-01-12',
-            overdue: false,
-          }),
-          variant(2, {
-            expected: '2099-01-08',
-            confirmed: null,
-            overdue: false,
-          }),
-          variant(3, {
-            expected: '2000-01-05',
-            confirmed: '2000-01-06',
-            overdue: true,
-          }),
-        ],
-        next_cursor: null,
-      },
-    }),
-  );
-  await signIn(page, ['procurement.purchase-order.read']);
-  await page
-    .getByRole('navigation', { name: 'Modules' })
-    .getByRole('link', { name: 'Purchase orders' })
-    .press('Enter');
-  await page
-    .getByRole('main')
-    .getByRole('combobox', { name: 'Show' })
-    .selectOption({ label: 'From material plans' });
-  const rows = page
-    .getByRole('table', { name: 'Issued purchase orders' })
-    .getByRole('row');
-  await expect(rows).toHaveText([
-    /Purchase order/,
-    /PO-00000003.*Jan 6, 2000.*Overdue/,
-    /PO-00000002.*Jan 8, 2099 \(expected\).*Not confirmed/,
-    /PO-00000001.*Jan 12, 2099.*Confirmed/,
-  ]);
+  expect(scopes).not.toContain(otherOrganization);
 });

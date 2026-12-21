@@ -5,7 +5,7 @@ import { readWhereUsed, type GrossNode } from './bom-analysis-api';
 import type { BomOwner, BomReference } from './bom-explorer-api';
 import { drawingKind } from './document-types';
 import { documentGrants, listDocuments } from './documents-api';
-import { readPurchaseDirectory } from './purchase-directory-api';
+import { listOrderPurchaseOrders } from './order-purchasing-api';
 
 // Per-position facts for the BOM tree on the article page, each from its own
 // owner and only with its own grant. A fact that cannot be read stays absent:
@@ -64,24 +64,21 @@ async function openPieces(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<bigint | null> {
-  const read = await readPurchaseDirectory(
+  const read = await listOrderPurchaseOrders(
+    { sku, limit: 25 },
     headers,
     signal,
-    { sku, state: 'issued' },
-    null,
-    25,
   );
-  if (read.kind !== 'ready') return null;
+  if (read.kind !== 'ok') return null;
   let open = 0n;
-  for (const entry of read.items)
-    for (const line of entry.order.lines) {
+  for (const order of read.value.items) {
+    if (order.state !== 'issued' && order.state !== 'partly_received') continue;
+    for (const line of order.lines) {
       if (line.sku !== sku) continue;
-      const seen = entry.evidence.get(line.purchase_line_id);
-      const received =
-        seen?.state === 'observed' ? BigInt(seen.receivedPieces) : 0n;
-      const rest = BigInt(line.pieces) - received;
+      const rest = BigInt(line.quantity) - BigInt(line.received ?? '0');
       if (rest > 0n) open += rest;
     }
+  }
   return open;
 }
 

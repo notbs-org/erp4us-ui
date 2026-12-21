@@ -1,36 +1,25 @@
 import { readBoundedJson } from './bounded-json';
-import {
-  exactPlan,
-  frozenShortagesPath,
-  timestamp,
-  type PlanSelection,
-} from './material-shortages-api';
+import { timestamp } from './calendar-date';
 import { receiptId } from './purchase-receipt-api';
 import type { OwnerText } from './record-file-api';
 import type { TaskRecord } from './workspace-tasks-api';
 
 const inboxPath = '/v1/workspace/notifications';
 const pageSize = 25;
-export const shortageCode = 'inventory.material-shortage';
 
 export type NotificationUpdate = 'read' | 'acknowledged';
-/** One inbox entry: Inventory's frozen shortage, or a notice Registry
- * derived about a record (include=all). */
-export type WorkspaceNotification = {
+/** One inbox entry: a notice Registry derived about a record. */
+export interface WorkspaceNotification {
+  kind: 'record';
   id: string;
   code: string;
   severity: 'info' | 'warning';
   occurredAt: string;
   state: 'unread' | NotificationUpdate;
-} & (
-  | { kind: 'shortage'; uncoveredMaterials: number; evidence: PlanSelection }
-  | {
-      kind: 'record';
-      title: OwnerText;
-      detail?: OwnerText;
-      record: TaskRecord;
-    }
-);
+  title: OwnerText;
+  detail?: OwnerText;
+  record: TaskRecord;
+}
 
 export type NotificationReadError = { kind: 'denied' | 'unavailable' };
 export type NotificationCount =
@@ -88,7 +77,7 @@ export async function readNotificationCount(
 ): Promise<NotificationCount> {
   try {
     const response = await notificationRequest(
-      `${inboxPath}/count?include=all`,
+      `${inboxPath}/count`,
       headers,
       signal,
     );
@@ -119,9 +108,8 @@ function ownerText(value: unknown): OwnerText | null {
   return { key, params: params as Record<string, string>, text };
 }
 
-function decodeRecordNotification(
-  value: Record<string, unknown>,
-): WorkspaceNotification {
+function decodeNotification(value: unknown): WorkspaceNotification {
+  if (!object(value)) throw new Error('Invalid Workspace notification');
   const { id, code, severity, occurredAt, state, record } = value;
   const title = ownerText(value['title']);
   const detail =
@@ -159,52 +147,12 @@ function decodeRecordNotification(
   };
 }
 
-function decodeNotification(value: unknown): WorkspaceNotification {
-  if (!object(value)) throw new Error('Invalid Workspace notification');
-  if (value['code'] !== shortageCode) return decodeRecordNotification(value);
-  const { id, occurredAt, parameters, evidence, state } = value;
-  if (
-    !receiptId(id) ||
-    !timestamp(occurredAt) ||
-    !receiptId(value['correlationId']) ||
-    value['code'] !== 'inventory.material-shortage' ||
-    value['category'] !== 'business-alert' ||
-    value['severity'] !== 'warning' ||
-    !object(parameters) ||
-    !integer(parameters['uncoveredMaterials'], 1, 256) ||
-    !object(evidence) ||
-    evidence['kind'] !== 'frozen-material-shortages' ||
-    (state !== 'unread' && state !== 'read' && state !== 'acknowledged')
-  )
-    throw new Error('Invalid Workspace notification');
-  const plan = exactPlan(
-    evidence['orderId'],
-    evidence['lineId'],
-    evidence['planId'],
-  );
-  if (!plan || evidence['path'] !== frozenShortagesPath(plan))
-    throw new Error('Invalid frozen evidence reference');
-  return {
-    kind: 'shortage',
-    id,
-    code: shortageCode,
-    severity: 'warning',
-    occurredAt,
-    uncoveredMaterials: parameters['uncoveredMaterials'],
-    evidence: plan,
-    state,
-  };
-}
-
 export async function readNotificationPage(
   headers: Record<string, string>,
   signal: AbortSignal,
   cursor: string | null,
 ): Promise<NotificationPage> {
-  const query = new URLSearchParams({
-    limit: String(pageSize),
-    include: 'all',
-  });
+  const query = new URLSearchParams({ limit: String(pageSize) });
   if (cursor !== null) query.set('cursor', cursor);
   try {
     const response = await notificationRequest(

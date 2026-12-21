@@ -317,33 +317,6 @@ function totals(tree, kind, withCost = false) {
   });
 }
 
-export function simulateMaterialPlan({ sku, revision, pieces }) {
-  const identifier = `${sku}/${revision}`;
-  if (!Object.hasOwn(lines, identifier)) return null;
-  const tree = explode({ identifier }, BigInt(pieces), identifier, 1);
-  const node = ({ sku, name, revision, quantity, children }) => ({
-    sku,
-    name,
-    revision: revision ?? null,
-    pieces: quantity,
-    children: children.map(node),
-  });
-  return {
-    sku,
-    revision,
-    pieces,
-    tree: tree.map(node),
-    materials: totals(tree, 'component').map(
-      ({ sku, name, quantity, unit }) => ({
-        sku,
-        name,
-        pieces: quantity,
-        unit,
-      }),
-    ),
-  };
-}
-
 // Every path from a top-level revision down to a direct use of `sku`.
 function usagePaths(sku) {
   const found = [];

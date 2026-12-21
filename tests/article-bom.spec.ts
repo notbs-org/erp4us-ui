@@ -192,7 +192,7 @@ async function openArticle(page: Page, baseURL: string | undefined, sku: Sku) {
         ],
         next_after: null,
       });
-    if (path === '/v1/procurement/purchase-orders')
+    if (path === '/v1/procurement/order-purchase-orders')
       return json({ items: [], next_cursor: null });
     return undefined;
   });

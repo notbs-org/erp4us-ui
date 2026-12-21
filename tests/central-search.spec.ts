@@ -16,42 +16,42 @@ const denied =
 const orderId = '00000002-0000-4000-8000-000000000001';
 const lineId = '00000003-0000-4000-8000-000000000001';
 const number = 'PO-00000001';
+const eur = (amount: string) => ({ amount, currency: 'EUR' });
+const ea = (value: string) => ({ value, unit: 'EA' });
 const purchaseOrder = {
-  plan_id: '00000001-0000-4000-8000-000000000001',
-  batch_id: '00000005-0000-4000-8000-000000000001',
-  issued_at: '2026-12-10T09:46:40Z',
-  state: 'issued',
-  currency: 'EUR',
+  purchase_order_id: orderId,
   purchase_order_number: number,
-  order: {
-    purchase_order_id: orderId,
-    supplier: {
-      id: '00000004-0000-4000-8000-000000000001',
-      code: 'FIX-SUP',
-      name: 'Reference Supplier',
-    },
-    total: '8.00',
-    lines: [
-      {
-        purchase_line_id: lineId,
-        sku: 'FIX-A',
-        revision: 'A',
-        unit: 'EA',
-        pieces: '4',
-        unit_price: '2.00',
-        line_total: '8.00',
-      },
-    ],
+  sales_order_id: null,
+  revision: 2,
+  state: 'issued',
+  supplier: {
+    id: '00000004-0000-4000-8000-000000000001',
+    code: 'FIX-SUP',
+    name: 'Reference Supplier',
   },
-  receipt_evidence: [
+  currency: 'EUR',
+  total: eur('8.00'),
+  expected_date: '2026-12-20',
+  due_date: '2026-12-20',
+  due_date_source: 'expected',
+  overdue: false,
+  lines: [
     {
-      purchase_line_id: lineId,
-      state: 'unknown',
-      received_pieces: null,
-      through_receipt_sequence: null,
-      projected_at: null,
+      line_id: lineId,
+      sku: 'FIX-A',
+      product_revision: 'A',
+      name: 'Fixture part',
+      quantity: ea('4'),
+      unit_price: { ...eur('2.00'), per: ea('1') },
+      net: eur('8.00'),
+      lead_time_days: 7,
     },
   ],
+  created_at: '2026-12-10T09:00:00Z',
+  issued_at: '2026-12-10T09:46:40Z',
+  issued_by: '00000004-0000-4000-8000-000000000009',
+  issued_by_name: 'Alex Example',
+  cancellation: null,
 };
 const warehouse = {
   id: '49e7372b-0b8d-4363-b610-99ce38348825',
@@ -72,20 +72,12 @@ test('fixture: repeated directory visits and verified records are suggested once
     ['procurement.purchase-order.read'],
     (route, url) => {
       if (route.request().method() !== 'GET') return undefined;
-      // Not raised for a Sales order or stock: found among the batches.
       if (url.pathname.startsWith('/v1/procurement/order-purchase-orders'))
         return url.pathname.includes('/by-number/')
-          ? route.fulfill({ status: 404 })
-          : route.fulfill({ json: { items: [], next_cursor: null } });
-      if (
-        url.pathname ===
-        `/v1/procurement/proposals/by-plan/${purchaseOrder.plan_id}/purchase-orders`
-      )
-        return route.fulfill({ status: 404 });
-      if (url.pathname === '/v1/procurement/purchase-orders')
-        return route.fulfill({
-          json: { items: [purchaseOrder], next_cursor: null },
-        });
+          ? route.fulfill({ json: purchaseOrder })
+          : route.fulfill({
+              json: { items: [purchaseOrder], next_cursor: null },
+            });
       return undefined;
     },
   );
@@ -95,9 +87,6 @@ test('fixture: repeated directory visits and verified records are suggested once
   const frequent = dialog.getByRole('group', { name: 'Frequently used' });
   for (let visit = 1; visit <= 2; visit++) {
     await nav.getByRole('link', { name: 'Purchase orders' }).click();
-    await main
-      .getByRole('combobox', { name: 'Show' })
-      .selectOption({ label: 'From material plans' });
     await main.getByRole('link', { name: number }).click();
     await expect(main.getByRole('heading', { name: number })).toBeVisible();
     await nav.getByRole('link', { name: 'Workspace', exact: true }).click();
@@ -180,20 +169,14 @@ test('fixture: searching purchase orders from the header keeps the scoped link; 
     baseURL,
     ['procurement.purchase-order.read'],
     async (route, url) => {
-      // Not raised for a Sales order or stock: found among the batches.
-      if (url.pathname.startsWith('/v1/procurement/order-purchase-orders'))
-        return url.pathname.includes('/by-number/')
-          ? route.fulfill({ status: 404 })
-          : route.fulfill({ json: { items: [], next_cursor: null } });
-      if (
-        `${route.request().method()} ${url.pathname}` !==
-        'GET /v1/procurement/purchase-orders'
-      )
+      if (route.request().method() !== 'GET') return undefined;
+      if (url.pathname.includes('/order-purchase-orders/by-number/'))
+        return route.fulfill({ json: purchaseOrder });
+      if (url.pathname !== '/v1/procurement/order-purchase-orders')
         return undefined;
       const query = Object.fromEntries(url.searchParams);
       reads.push(query);
-      const match =
-        !query['supplier_code'] || query['supplier_code'] === 'FIX-SUP';
+      const match = !query['sku'] || query['sku'] === 'FIX-A';
       return route.fulfill({
         json: { items: match ? [purchaseOrder] : [], next_cursor: null },
       });
@@ -203,22 +186,17 @@ test('fixture: searching purchase orders from the header keeps the scoped link; 
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Purchase orders' })
     .click();
-  await page
-    .getByRole('main')
-    .getByRole('combobox', { name: 'Show' })
-    .selectOption({ label: 'From material plans' });
   await expect(page.getByRole('link', { name: number })).toBeVisible();
 
   await expect(
     page.getByRole('button', { name: 'Search purchase orders' }),
   ).toBeVisible();
   let goal = await openWorkspaceSearch(page);
-  await page.locator('#directory-search-by').selectOption('supplier');
-  await goal.fill('FIX-SUP');
+  await goal.fill('fix-a');
   await goal.press('Enter');
   await expect
     .poll(() => reads.at(-1))
-    .toEqual(expect.objectContaining({ supplier_code: 'FIX-SUP' }));
+    .toEqual(expect.objectContaining({ sku: 'FIX-A' }));
   await expect(page).not.toHaveURL(/[?&]q=/);
   await expect(page.getByText(denied)).toHaveCount(0);
   await expect(page.getByRole('link', { name: number })).toBeVisible();

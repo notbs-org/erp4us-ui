@@ -194,9 +194,6 @@ function localToday() {
         </nabs-action-group>
       }
     </nabs-page-heading>
-    @if (goals.savedOffersGoal()) {
-      <nabs-feedback [message]="t()('workspaceSavedOffersChooseReservation')" />
-    }
     @if (!canReadOrders()) {
       <nabs-feedback
         [message]="

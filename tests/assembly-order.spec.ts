@@ -280,7 +280,7 @@ test('fixture: Administration → Companies switches own assembly on with one cl
   await visit(page, `/manufacturing/assembly-orders?${query}`);
   await expect(
     page.getByRole('navigation', { name: 'Modules' }).getByRole('link', {
-      name: 'Material needs',
+      name: 'BOM Explorer',
     }),
   ).toBeVisible();
   await expect(sidebar).toHaveCount(0);

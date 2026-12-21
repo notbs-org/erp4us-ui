@@ -22,7 +22,6 @@ interface FixtureProfile {
   settings: {
     workspaceArticleSearch?: true;
     workspaceAssistant?: true;
-    purchaseSupplyEvidence?: true;
   };
 }
 

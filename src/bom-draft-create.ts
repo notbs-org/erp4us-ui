@@ -7,7 +7,7 @@ import type { Article } from './article-api';
 import { BomArticlePicker } from './bom-article-picker';
 import { createDraft } from './bom-authoring-api';
 import { bomExplorerRoute, type BomOwner } from './bom-explorer-api';
-import { validRevision, type RevisionPin } from './bom-revision-api';
+import { validRevision, type RevisionPin } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';

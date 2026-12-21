@@ -68,7 +68,6 @@ const AREAS = [
       ['inventory.stock-threshold.read', 'Check stock below a threshold'],
       ['inventory.stock-correction.write', 'Correct stock'],
       ['inventory.reservation.read', 'View reservations'],
-      ['inventory.material-plan.read', 'View material plans'],
       ['inventory.kanban.read', 'View Kanban replenishment'],
       ['inventory.kanban.setup', 'Set up Kanban points'],
       ['inventory.kanban.signal', 'Signal Kanban demand'],
@@ -667,11 +666,6 @@ export async function simulateAdministration(
           consumer: { pending: 0, ack_pending: 0, redelivered: 0 },
           pipeline_consumers: {
             inventory_sales: { pending: 0, ack_pending: 0, redelivered: 0 },
-            procurement_material_plans: {
-              pending: 2,
-              ack_pending: 0,
-              redelivered: 0,
-            },
           },
         },
         article_relay_heartbeat: {
@@ -761,20 +755,18 @@ export async function simulateAdministration(
               other_subject_filters: false,
             },
           },
-          consumers: [
-            'article-receipts',
-            'inventory-sales-v1',
-            'procurement-material-plans-v1',
-          ].map((name, index) => ({
-            name,
-            metrics: {
-              pending: 0,
-              ack_pending: 0,
-              redelivered: 0,
-              delivered_consumer_sequence: 120 + index,
-              ack_floor_consumer_sequence: 120 + index,
-            },
-          })),
+          consumers: ['article-receipts', 'inventory-sales-v1'].map(
+            (name, index) => ({
+              name,
+              metrics: {
+                pending: 0,
+                ack_pending: 0,
+                redelivered: 0,
+                delivered_consumer_sequence: 120 + index,
+                ack_floor_consumer_sequence: 120 + index,
+              },
+            }),
+          ),
         },
         unobserved: {
           connections: 'unavailable',

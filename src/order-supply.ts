@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
-import { readSavedMaterialPlan } from './material-plan-api';
 import type { Message } from './messages';
 import { readLineReservation, type LineReservation } from './order-supply-api';
 import { Preferences } from './preferences';
@@ -19,14 +18,10 @@ import { Feedback, StatusLabel } from './ui';
 type Reservation =
   | { kind: 'found'; reservation: LineReservation }
   | { kind: 'loading' | 'missing' | 'denied' | 'unavailable' };
-type Plan =
-  | { kind: 'found'; short: number; total: number }
-  | { kind: 'loading' | 'missing' | 'denied' | 'unavailable' | 'hidden' };
 
 /**
- * Goal 1 order overview (#300): what is reserved for the order line and
- * which materials are still short, from Inventory's own reads. It links to
- * the line status page, which holds the plan, purchase hand-off and receipts.
+ * Goal 1 order overview (#300): what is reserved for the order line,
+ * from Inventory's own read. It links to the line status page.
  */
 @Component({
   selector: 'nabs-order-supply',
@@ -106,34 +101,6 @@ type Plan =
           }
         }
       }
-      @let materials = plan();
-      @switch (materials.kind) {
-        @case ('found') {
-          @if (materials.kind === 'found') {
-            <p>
-              @if (materials.short) {
-                <nabs-status-label tone="warning"
-                  >{{ materials.short }} / {{ materials.total }}
-                  {{ t()('supplyMaterialsShort') }}</nabs-status-label
-                >
-              } @else {
-                <nabs-status-label tone="success">{{
-                  t()('supplyMaterialsCovered')
-                }}</nabs-status-label>
-              }
-            </p>
-          }
-        }
-        @case ('missing') {
-          <p>{{ t()('supplyNoPlan') }}</p>
-        }
-        @case ('unavailable') {
-          <nabs-feedback
-            tone="error"
-            [message]="t()('supplyPlanUnavailable')"
-          />
-        }
-      }
       @if (state.kind !== 'denied' && state.kind !== 'loading') {
         <p class="next-step">
           <a [routerLink]="lineStatus()" [queryParams]="scope()">{{
@@ -206,7 +173,6 @@ export class OrderSupply {
     this.lineId(),
   ]);
   protected readonly reservation = signal<Reservation>({ kind: 'loading' });
-  protected readonly plan = signal<Plan>({ kind: 'hidden' });
   private readonly format = computed(
     () => new Intl.NumberFormat(this.preferences.locale()),
   );
@@ -216,9 +182,7 @@ export class OrderSupply {
       const order = this.orderId();
       const line = this.lineId();
       this.api.scopedContext();
-      const canPlan = this.api.canReadMaterialPlan();
       this.reservation.set({ kind: 'loading' });
-      this.plan.set({ kind: canPlan ? 'loading' : 'hidden' });
       if (!this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
@@ -227,25 +191,6 @@ export class OrderSupply {
       void readLineReservation(order, line, headers, abort).then((result) => {
         if (!abort.aborted) this.reservation.set(result);
       });
-      if (canPlan)
-        void readSavedMaterialPlan({ order, line }, headers, abort).then(
-          (result) => {
-            if (abort.aborted) return;
-            this.plan.set(
-              result.kind === 'found'
-                ? {
-                    kind: 'found',
-                    total: result.plan.materials.length,
-                    short: result.plan.materials.filter(
-                      (row) => row.uncovered !== '0',
-                    ).length,
-                  }
-                : {
-                    kind: result.kind === 'stale' ? 'unavailable' : result.kind,
-                  },
-            );
-          },
-        );
     });
   }
 

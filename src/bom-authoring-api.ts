@@ -17,7 +17,7 @@ import {
   type BomResult,
   type StructureIssue,
 } from './bom-explorer-api';
-import type { RevisionPin } from './bom-revision-api';
+import type { RevisionPin } from './bom-pin';
 
 export function readBomArticle(owner: BomOwner, sku: string) {
   const filter = { kind: 'sku', value: sku } as const;

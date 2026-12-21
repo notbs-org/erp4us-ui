@@ -21,7 +21,6 @@ export const navigatorEn = {
   homeExamples: 'Try asking',
   stageReceipt: 'Receipt',
   purchaseFlow: 'Purchase order steps',
-  purchaseForSalesOrder: 'Planned for',
   taskOffer: 'Draft',
   taskIssue: 'Issue',
   taskDecision: 'Customer decision',
@@ -40,7 +39,6 @@ export const navigatorEn = {
   processBackToOrder: 'Sales order',
   taskPhaseStep: '1 step',
   taskPhaseSteps: '{count} steps',
-  taskIssued: 'Issued',
 };
 
 export const navigatorDe: Record<keyof typeof navigatorEn, string> = {
@@ -66,7 +64,6 @@ export const navigatorDe: Record<keyof typeof navigatorEn, string> = {
   homeExamples: 'Zum Beispiel',
   stageReceipt: 'Wareneingang',
   purchaseFlow: 'Bestellschritte',
-  purchaseForSalesOrder: 'Geplant für',
   taskOffer: 'Entwurf',
   taskIssue: 'Ausgabe',
   taskDecision: 'Kundenentscheidung',
@@ -85,5 +82,4 @@ export const navigatorDe: Record<keyof typeof navigatorEn, string> = {
   processBackToOrder: 'Kundenauftrag',
   taskPhaseStep: '1 Schritt',
   taskPhaseSteps: '{count} Schritte',
-  taskIssued: 'Ausgelöst',
 };

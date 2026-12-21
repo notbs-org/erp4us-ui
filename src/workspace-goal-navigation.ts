@@ -1,4 +1,4 @@
-import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map, Subject } from 'rxjs';
@@ -7,21 +7,17 @@ import {
   classificationRoute,
   createClassRoute,
 } from './article-classification-api';
-import { bomRevisionRoute } from './bom-revision-api';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { BrowserIdentity } from './browser-identity';
 import { kanbanGrants, kanbanRoute } from './kanban-api';
 import { manualDraftRoute, manualDraftWrite } from './manual-purchase-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
-import { materialShortagesRoute } from './material-shortages-api';
 import { SHELL_REGISTRATION } from './navigation';
 import { partnersRoute } from './partner-api';
 import { salesOrdersRoute } from './sales-api';
 import { partnerCatalogQuery, recordScopeQuery } from './record-links';
-import { supplierConfirmationRoute } from './supplier-confirmation-api';
 import {
   configuredSupplierQuoteWrite,
-  supplierQuoteRead,
   supplierQuoteRoute,
   supplierQuoteWrite,
 } from './supplier-quote-api';
@@ -59,19 +55,13 @@ const destinations = {
   'sales-quotations': { module: 'sales', route: salesQuotationsRoute },
   purchase: { module: 'procurement', route: manualDraftRoute },
   'supplier-quote': { module: 'procurement', route: supplierQuoteRoute },
-  confirmation: { module: 'procurement', route: supplierConfirmationRoute },
   'supplier-prices': { module: 'master-data', route: supplierPricesRoute },
-  shortages: { module: 'manufacturing', route: materialShortagesRoute },
-  'bom-revision': { module: 'manufacturing', route: bomRevisionRoute },
   'bom-explorer': { module: 'manufacturing', route: bomExplorerRoute },
   documents: { module: 'documents', route: documentsRoute },
   stock: { module: 'workspace', route: stockThresholdRoute },
   kanban: { module: 'inventory', route: kanbanRoute },
   warehouses: { module: 'inventory', route: warehouseRoute },
-  'saved-offers': { module: 'sales', route: '/sales/orders' },
 } as const;
-
-type SavedOffersGoal = Extract<WorkspaceGoal, { kind: 'saved-offers' }>;
 
 class LocalSearch {
   constructor(
@@ -88,27 +78,6 @@ export class WorkspaceGoalNavigation {
   private readonly router = inject(Router);
   private readonly articleQueryEdits = new Subject<void>();
   readonly articleQueryEdited = this.articleQueryEdits.asObservable();
-  private readonly routePath = toSignal(
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map(
-        () =>
-          this.router.routerState.snapshot.root.firstChild?.routeConfig?.path,
-      ),
-    ),
-  );
-  private readonly offersHandoff = signal<{
-    goal: SavedOffersGoal;
-    scope: ReturnType<ArticleApi['scopedContext']>;
-  } | null>(null);
-  readonly savedOffersGoal = computed(() => {
-    const handoff = this.offersHandoff();
-    return handoff?.scope === this.api.scopedContext() &&
-      (this.routePath() === 'sales/orders' || this.onReservation()) &&
-      this.hasDestination('saved-offers')
-      ? handoff.goal
-      : null;
-  });
   private pending?: {
     marker: symbol;
     goal: WorkspaceGoal;
@@ -197,8 +166,6 @@ export class WorkspaceGoalNavigation {
       const fresh = this.api.freshCredential();
       if (!fresh || (this.pending && this.pending.scope !== scope))
         this.pending = undefined;
-      if (this.offersHandoff() && !this.savedOffersGoal())
-        this.offersHandoff.set(null);
     });
   }
 
@@ -211,7 +178,6 @@ export class WorkspaceGoalNavigation {
       !this.api.credentialStillCurrent()
     )
       return false;
-    if (kind === 'confirmation') return this.api.canReadPurchaseOrders();
     if (kind === 'partners') return this.api.canReadPartners();
     if (kind === 'sales-orders') return this.api.canReadSales();
     if (kind === 'purchase-orders') return this.api.canReadPurchaseOrders();
@@ -227,16 +193,6 @@ export class WorkspaceGoalNavigation {
       return this.api.canReadClassification() && this.api.canSearchArticles();
     if (kind === 'assign-classification')
       return this.api.canAssignClassification();
-    if (kind === 'saved-offers')
-      return (
-        this.identity.available()?.plannedQuoteSelection === true &&
-        (this.api.canReadSales() || this.onReservation()) &&
-        this.api.canReadReservation() &&
-        this.api.canReadMaterialPlan() &&
-        this.api.canReadProposal() &&
-        this.api.canSearchArticles() &&
-        (this.api.grant()?.permissions.includes(supplierQuoteRead) ?? false)
-      );
     if (kind === 'supplier-quote') {
       const config = this.identity.available();
       const permissions = this.api.grant()?.permissions ?? [];
@@ -262,9 +218,7 @@ export class WorkspaceGoalNavigation {
         (this.api.grant()?.permissions.includes(supplierPricePermission) ??
           false)
       );
-    if (kind === 'shortages') return this.api.canExplainMaterialShortages();
-    if (kind === 'bom-revision' || kind === 'bom-explorer')
-      return this.api.canPlan();
+    if (kind === 'bom-explorer') return this.api.canPlan();
     if (kind === 'documents') {
       const permissions = this.api.grant()?.permissions ?? [];
       return (
@@ -335,16 +289,6 @@ export class WorkspaceGoalNavigation {
           prefix: goal.prefix,
         },
       });
-    if (goal.kind === 'saved-offers') {
-      const scope = this.api.scopedContext();
-      const opened =
-        this.onReservation() ||
-        this.routePath() === 'sales/orders' ||
-        (await this.router.navigateByUrl(destinations[goal.kind].route));
-      if (opened && scope === this.api.scopedContext())
-        this.offersHandoff.set({ goal, scope });
-      return opened;
-    }
     // History and route URLs receive no payload. Only this navigation can
     // consume the in-memory handoff; classic links and reloads have no marker.
     const marker = Symbol();
@@ -374,9 +318,5 @@ export class WorkspaceGoalNavigation {
     } finally {
       if (this.pending?.marker === marker) this.pending = undefined;
     }
-  }
-
-  private onReservation(): boolean {
-    return this.routePath() === 'sales/orders/:orderId/reservations/:lineId';
   }
 }

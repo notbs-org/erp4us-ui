@@ -1,6 +1,6 @@
 import { isArticleId } from './article-api';
 import { bomExplorerRoute } from './bom-explorer-api';
-import { validRevision, validSku } from './bom-revision-api';
+import { validRevision, validSku } from './bom-pin';
 import { documentCriteria, documentsRoute } from './documents-api';
 import { workspaceModelsRoute } from './workspace-models-api';
 import {
@@ -13,14 +13,11 @@ import {
   createClassRoute,
 } from './article-classification-api';
 import { isManualDraftId, manualDraftRoute } from './manual-purchase-api';
-import { materialPlansRoute } from './material-plan-api';
-import { exactPlan, materialShortagesRoute } from './material-shortages-api';
 import type { Message } from './messages';
 import { partnersRoute, type PartnerRole } from './partner-api';
-import { isPurchaseRecordId, issuedPurchaseRoute } from './purchase-batch-api';
 import {
   purchaseDirectoryRoute,
-  purchaseOrderSelector,
+  purchaseOrderReference,
 } from './purchase-directory-api';
 import { receiptId } from './purchase-receipt-api';
 import {
@@ -37,6 +34,7 @@ import { warehousePrefixParam, warehouseRoute } from './warehouse-api';
 import { kanbanRoute } from './kanban-api';
 import { stockRunsRoute } from './stock-run-api';
 import { assemblyOrdersRoute } from './assembly-order-api';
+import { measuredMaterialsRoute } from './measured-definition-api';
 import {
   extendedSearchRoute,
   parseSearchOptions,
@@ -94,8 +92,7 @@ export function partnerRoleParam(params: ScopeParameters): PartnerRole | null {
 
 export function purchaseViewParam(params: ScopeParameters) {
   const [view, ...duplicates] = params.getAll('view');
-  return !duplicates.length &&
-    (view === 'overdue' || view === 'unconfirmed' || view === 'issued')
+  return !duplicates.length && (view === 'overdue' || view === 'unconfirmed')
     ? view
     : null;
 }
@@ -204,12 +201,12 @@ export function recordReturnTarget(value: unknown): string | null {
       bomExplorerRoute,
       stockRunsRoute,
       assemblyOrdersRoute,
+      measuredMaterialsRoute,
     ].includes(value)
   )
     return value;
   // Administration areas are fragments of one route (see src/administration.ts).
   if (
-    value === '/manufacturing' ||
     /^\/administration(?:#(?:overview|users|organizations|services|models|mongodb|messaging|interfaces|logs|maintenance))?$/.test(
       value,
     )
@@ -249,14 +246,6 @@ export function recordReturnTarget(value: unknown): string | null {
     receiptId(segments[3]) &&
     segments[4] === salesAllocationSegment &&
     receiptId(segments[5]);
-  const materialPlan =
-    segments.length === 5 &&
-    path.startsWith(`${materialPlansRoute}/`) &&
-    exactPlan(segments[2], segments[3], segments[4]);
-  const frozenShortages =
-    segments.length === 5 &&
-    path.startsWith(`${materialShortagesRoute}/`) &&
-    exactPlan(segments[2], segments[3], segments[4]);
   const partnerCatalog = path === partnersRoute;
   const bomDirectory = path === bomExplorerRoute;
   const bomDetail =
@@ -347,26 +336,18 @@ export function recordReturnTarget(value: unknown): string | null {
     segments.length === 3 &&
     path.startsWith(`${supplierQuoteRoute}/`) &&
     supplierQuoteId(segments[2]);
-  const issuedPurchase =
-    segments.length === 4 &&
-    segments[1] === issuedPurchaseRoute.slice(1) &&
-    segments[0] === '' &&
-    isPurchaseRecordId(segments[2]) &&
-    isPurchaseRecordId(segments[3]);
   const purchaseDirectory = path === purchaseDirectoryRoute;
   const purchaseOrder =
     segments.length === 3 &&
     segments[1] === purchaseDirectoryRoute.slice(1) &&
     segments[0] === '' &&
-    purchaseOrderSelector(segments[2]);
+    purchaseOrderReference(segments[2]);
   if (value.length > 240 && !salesJournal) return null;
   if (
     !masterRecord &&
     !reservation &&
     !salesOrder &&
     !salesAllocation &&
-    !materialPlan &&
-    !frozenShortages &&
     !partnerCatalog &&
     !bomDirectory &&
     !bomDetail &&
@@ -384,7 +365,6 @@ export function recordReturnTarget(value: unknown): string | null {
     !classSuccessor &&
     !manualDraft &&
     !supplierQuote &&
-    !issuedPurchase &&
     !purchaseDirectory &&
     !purchaseOrder
   )
@@ -392,12 +372,9 @@ export function recordReturnTarget(value: unknown): string | null {
   if (query === undefined)
     return articleDocument ||
       supplierQuote ||
-      issuedPurchase ||
       purchaseOrder ||
       salesOrder ||
       salesAllocation ||
-      materialPlan ||
-      frozenShortages ||
       classificationRecord ||
       classSuccessor ||
       bomDetail ||

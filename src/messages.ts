@@ -23,7 +23,6 @@ import {
   classificationHelpDe,
   classificationHelpEn,
 } from './classification-help-messages';
-import { plannedQuoteDe, plannedQuoteEn } from './planned-quote-messages';
 import {
   purchaseDirectoryDe,
   purchaseDirectoryEn,
@@ -44,10 +43,6 @@ import {
   notificationsDe,
   notificationsEn,
 } from './workspace-notifications-messages';
-import {
-  supplierConfirmationDe,
-  supplierConfirmationEn,
-} from './supplier-confirmation-messages';
 import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 import { warehouseDe, warehouseEn } from './warehouse-messages';
@@ -164,77 +159,22 @@ const en = {
   ...documentsEn,
   ...documentsInboxEn,
   ...articleStructureEn,
-  bomTitle: 'Define and preview a BOM revision',
-  bomGoal: 'Define a BOM revision',
-  bomIntro:
-    'Save a new assembly with its parts, open the saved revision and preview the material it needs.',
-  bomUnsupported:
-    'BOM revisions are unavailable in this runtime. This workflow requires the opt-in Manufacturing owner profile.',
   bomReadGrant:
     'The selected scope requires manufacturing.plan.read to read and preview BOM revisions.',
-  bomExpired:
-    'Your session expired. Sign in again and read the exact revision in its original scope to check an earlier save.',
-  bomCreateGrant:
-    'To create a revision, the same scope also requires manufacturing.bom-revision.create and master-data.article.read.',
-  bomFind: 'Find an article by article no.',
-  bomFindHelp:
-    'Type the article no. of the output or a component in the search at the top.',
-  bomSearched: 'Search:',
-  bomArticleSelected:
-    'Article selected. You can search for the next article no.',
   bomSkuInvalid:
     'Enter the exact article no. (1–32 uppercase letters, digits or hyphens).',
-  bomOutput: 'Output article',
-  bomUseOutput: 'Use as output',
-  bomUseComponent: 'Add component',
-  bomComponents: 'Direct components per 1 EA of output',
-  bomComponentType: 'Component type',
-  bomLeaf: 'Leaf (no assembly revision)',
-  bomAssembly: 'Assembly with an exact revision',
-  bomComponentRevisionCode: 'Component BOM revision code',
-  bomNewRevisionCode: 'New BOM revision code',
-  bomSavedRevisionCode: 'Saved BOM revision code',
-  bomRevisionHelp:
-    'Enter 1–32 letters, digits, dots, underscores or hyphens. A single dot or two dots are not valid codes.',
-  bomComponentPieces: 'Whole pieces per output (EA)',
   bomComponentInvalid:
     'Choose a leaf or enter an exact assembly revision. Enter 1–1,000,000 whole pieces.',
-  bomDraftInvalid:
-    'Choose an output, enter a valid revision code, and add 1–32 distinct components different from the output.',
-  bomRemove: 'Remove component',
-  bomSave: 'Save new revision',
-  bomOpen: 'Read an exact saved revision',
-  bomCheckSave: 'Check the exact revision',
   bomDuplicate:
     'That article no. and revision are already in use. The existing definition was not changed.',
   bomRejected:
     'Manufacturing rejected the definition. Check the articles, exact pins, quantities and any circular references.',
   bomUnknown:
     'The save outcome is unknown. Check the exact article no. and revision before attempting another save.',
-  bomReadbackPending:
-    'The save was acknowledged. Read the exact revision to verify the stored definition.',
-  bomStillMissing:
-    'The exact revision is not visible yet. The save outcome is still unverified; check again without resubmitting.',
-  bomSaved: 'Manufacturing confirmed the saved revision by exact readback.',
-  bomRecovered:
-    'The exact pin contains the submitted definition. The original save response was unavailable.',
-  bomDifferent:
-    'This pin contains a different definition. Review the stored revision; your submitted definition was not verified.',
-  bomStored: 'Saved Manufacturing revision',
   bomReadMissing:
     'Manufacturing has no authored definition for that exact article no. and revision in this scope.',
-  bomPinInvalid: 'Enter the exact article no. and a valid BOM revision code.',
   bomDenied:
     'Manufacturing workflow access was denied or your session expired.',
-  bomContextChanged:
-    'The access context changed. Previous selections and results were cleared. To verify an earlier save, return to its scope and read the exact pin.',
-  bomOutputPieces: 'Requested output quantity (EA)',
-  bomOutputInvalid: 'Enter 1–1,000 whole output pieces.',
-  bomPreview: 'Preview gross requirements',
-  bomPreviewRejected:
-    'Manufacturing could not preview this revision and output quantity.',
-  bomGrossOnly:
-    'Gross requirements cover material demand only. They provide no stock, pricing, readiness or run release evidence.',
   ...quoteEn,
   supplierQuoteGuide: 'Supplier quote guide',
   quoteGuideReview:
@@ -253,36 +193,11 @@ const en = {
     'Preview checks the requested whole-piece quantity and, where available, looks up the article. A description without an article stays unverified. Preview creates no draft.',
   manualPurchaseGuideSave:
     'Save draft records an internal purchase request for review. It does not record a supplier quote, approve spending, place an order or receive stock. Reopen reads the saved draft in the same scope.',
-  plannedPurchaseGuide: 'Planned purchasing and receiving guide',
-  plannedPurchaseGuideDraft:
-    'Sending the material shortages to Procurement requests an internal draft. Where saved offers are available, finding or reviewing one only reads evidence for the selected article no. and material revision. Confirming a quote selection or saving draft purchase terms creates a new revision without issuing an order.',
-  plannedPurchaseGuideApproval:
-    'Approval applies to the exact saved revision. If terms change or a quote is reselected, review the new revision and obtain all required approvals again. A quote marked review-only cannot be approved or issued on that revision.',
-  plannedPurchaseGuideIssue:
-    'Review purchase issuance checks what you are about to issue. Only the separate confirmation records the approved purchase orders locally. It sends nothing to the supplier and does not receive stock.',
-  plannedPurchaseGuideReceipt:
-    'If receiving is available, choose the exact issued line and count the pieces physically received in this delivery. Preparing a lot records an intent without moving stock. Confirm and post receipt books that lot in Inventory. If the result is unknown, check the current intent before entering any further delivery.',
-  purchaseSupplyGuide: 'Material shortages and expected supply guide',
-  purchaseSupplyGuideRead:
-    'If purchase evidence is available, checking it reads the original issued quantity and any recorded supplier date for the selected shortage. Expected supply is not physically received stock. It does not reduce a shortage or establish a current open purchase balance. Without verified receipt evidence, the received quantity is unknown.',
-  supplierConfirmationGuide: 'Supplier confirmation guide',
-  supplierConfirmationGuideReview:
-    'Preview matches the supplier’s acknowledgment to an issued line and compares the buyer’s requested date with the supplier’s date. Preview does not save anything or verify who sent the acknowledgment.',
-  supplierConfirmationGuideSave:
-    'Where recording is allowed, confirming saves the reviewed supplier date for the matching issued line. It does not change the original ordered quantity or book a receipt.',
-  supplierConfirmationPiecesHint:
-    'Enter the quantity the supplier acknowledged for this line. It is not a count of pieces received.',
   quoteQuantityUnitHint: 'Use the supplier’s quoted unit, for example CASE.',
   quoteReferenceHint:
     'Enter the reference from the supplier’s quote, not the saved draft ID.',
   manualPurchasePiecesHint:
     'Pieces (EA), a whole number up to 999,999. Empty means 1.',
-  plannedPurchasePriceHint:
-    'Enter the price in EUR for 1 piece (EA), for example 12.50. This field does not take a pack price or a price per 100.',
-  plannedQuoteLineHint:
-    'Select the article no. and material revision that match the planned shortage.',
-  ...plannedQuoteEn,
-  ...supplierConfirmationEn,
   ...supplierPricesEn,
   manualPurchaseTitle: 'Prepare a purchase draft',
   manualPurchaseIntro:
@@ -429,7 +344,6 @@ const en = {
   healthUnreachable: 'Not responding',
   jetstreamCounters: 'JetStream counters',
   jetstreamInventorySales: 'Sales orders to Inventory',
-  jetstreamProcurementMaterialPlans: 'Material plans to Procurement',
   jetstreamMessages: 'Stored messages',
   jetstreamBytes: 'Stored bytes',
   jetstreamPending: 'Awaiting delivery',
@@ -550,143 +464,13 @@ const en = {
   reservationTrace: 'Inventory trace',
   reservationMissing: 'No reservation has been recorded for this line yet.',
   reservationRefresh: 'Refresh reservation',
-  materialPlan: 'Material plan',
-  materialPlanOpen: 'Open saved material plan',
-  materialPlanDetail: 'Saved material plan',
-  materialPlanDetailIntro:
-    'These quantities show what Inventory needed, reserved and still lacked when this plan was saved. Current availability and build readiness are unknown from this plan.',
-  materialPlanSignIn:
-    'Sign in through Workspace access to reopen the saved plan.',
-  materialPlanDenied:
-    'Inventory denied access to the material plan in this organization.',
-  materialPlanMissing:
-    'Inventory has no saved material plan for this line in the linked scope.',
-  materialPlanStale:
-    'Inventory returned a different plan for this line. Open the saved plan from the reservation again.',
-  materialPlanUnavailable:
-    'Inventory could not supply verified material plan data.',
-  materialPlanRetry: 'Retry reading the plan',
-  materialPlanGuide: 'Help with saved material plans',
-  materialPlanGuideQuantities:
-    'Requested is what the plan needed. Reserved is what Inventory held for this plan at the time. The shortage is the uncovered quantity: To make and To buy are recommendations.',
-  materialPlanGuideStock:
-    'Physical stock includes reserved pieces. Free stock is the part of physical stock that is not reserved. The saved plan shows neither balance and cannot tell you what is free now.',
-  materialPlanGuideActions:
-    'Keep this link to review the same plan later. Opening it does not reserve anything, send a purchase request or start production. Use the reservation workflow for permitted actions.',
-  materialPlanIntro:
-    'Planning reserves available components for this line. The remaining quantities are recommendations, not purchase or production orders.',
-  materialPlanCreate: 'Plan and reserve materials',
-  materialPlanConflict:
-    'This line no longer has plannable demand, or the pinned structure could not be used.',
-  materialProduction: 'Production requirements',
-  materialPurchasing: 'Material requirements',
-  materialToMake: 'To make',
-  materialToBuy: 'To buy',
-  procurementDraft: 'Purchase proposal draft',
-  procurementDraftIntro:
-    'Send the uncovered quantities to Procurement to prepare a draft. This does not approve or place a purchase order.',
-  procurementSend: 'Send shortages to Procurement',
-  procurementRefresh: 'Refresh proposal',
-  procurementQueued: 'Handoff saved; awaiting JetStream acknowledgement.',
-  procurementBrokerAck: 'JetStream acknowledged the handoff.',
-  procurementDraftPending:
-    'No draft has been recorded yet. You can refresh the proposal.',
-  procurementDraftId: 'Proposal ID',
-  procurementNoShortages: 'There are no material shortages to send.',
-  procurementReadDenied:
-    'You do not have permission to read the purchase proposal.',
-  procurementHandoffRejected:
-    'This plan has no eligible shortages or exceeds the handoff limit.',
-  purchaseTerms: 'Draft purchase terms',
-  purchaseTermsIntro:
-    'Record a supplier and exact EUR unit price for each shortage. Saving does not approve, order or contact a supplier.',
-  purchaseTermsRevision: 'Revision',
-  purchaseTermsRequestedDate: 'Buyer-requested delivery date',
-  purchaseTermsProposedDate: 'New requested delivery date',
-  purchaseTermsDateHint:
-    'Enter a calendar date, for example March 12, 2027. Leave the field blank to keep the saved request or leave it unrecorded.',
-  purchaseTermsDateNotRecorded: 'No requested date recorded',
-  purchaseTermsDateActor: 'Recorded by',
   recordedByYou: 'You',
   recordedByOther: 'Another user',
   stepByName: 'by {name}',
   stepByYou: 'by you',
   stepByOther: 'by another user',
-  purchaseTermsDateSourceRevision: 'Terms revision of the request',
-  purchaseTermsDenied: 'Procurement denied access to the draft terms.',
-  purchaseTermsUnavailable:
-    'Verified draft purchase terms are unavailable. Reload before editing.',
-  purchaseTermsOutcomeUnknown:
-    'The save outcome is unknown. Retry the same draft save to check its outcome.',
-  purchaseTermsSavedUnverified:
-    'Procurement acknowledged the save. Verify the saved revision before continuing.',
-  purchaseTermsRetrySave: 'Retry the same draft save',
-  purchaseTermsVerifySave: 'Verify saved draft terms',
-  purchaseTermsTotal: 'Draft total',
-  purchaseTermsUnitPrice: 'Unit price (EUR)',
-  purchaseTermsLineTotal: 'Line total',
-  savedPurchaseTerms: 'Saved draft purchase terms',
-  editPurchaseTerms: 'Edit draft purchase terms',
-  selectPurchaseSupplier: 'Select a supplier',
-  morePurchaseSuppliers: 'Load more suppliers',
-  savePurchaseTerms: 'Save draft purchase terms',
-  reloadPurchaseTerms: 'Reload draft purchase terms',
-  purchaseTermsConflict:
-    'The draft changed. Reload and review the saved terms before entering changes again.',
-  purchaseTermsInvalid:
-    'The terms could not be saved. Check the suppliers and prices (for example, 12.50).',
-  purchaseTermsSaved: 'Draft terms saved. No purchase order was placed.',
-  budgetApproval: 'Budget approval',
-  budgetApprovalIntro:
-    'The organization sets which stages are required. Approval covers only these saved terms and does not issue an order.',
-  budgetApprovalBasis: 'Reviewed draft total',
-  budgetStageDepartment: 'Department approval',
-  budgetStageBudget: 'Budget approval',
-  budgetStageApproved: 'Approved',
-  budgetStagePending: 'Pending',
-  budgetApprovalReady:
-    'All required stages are approved. Approval alone does not issue purchase orders.',
-  budgetApproveStage: 'Approve stage',
-  budgetRefresh: 'Refresh approvals',
-  budgetApprovalDenied: 'You are not allowed to approve this stage.',
-  budgetApprovalStale:
-    'The terms or approval policy changed. Reopen the draft and review it again.',
-  budgetApprovalUnavailable:
-    'Budget approval is unavailable. The draft is not approved by default.',
-  purchaseIssuance: 'Purchase issuance',
-  purchaseIssued: 'Issued purchase orders',
-  purchaseOpenIssued: 'Open issued purchase review',
-  purchaseIssuedSignIn: 'Sign in to open this issued purchase review.',
-  purchaseBatchMissing: 'The linked issued purchase batch was not found.',
-  purchaseReviewUnavailable: 'The issued purchase review is unavailable.',
-  purchaseLocalOnly:
-    'Purchase orders are recorded locally only. Nothing is sent to suppliers.',
-  purchaseBatchId: 'Issuance batch ID',
   purchaseOrderId: 'Purchase order ID',
-  purchaseLineId: 'Purchase line ID',
-  purchaseIssuedAt: 'Issued at',
-  purchaseIssuedTotal: 'Issued batch total',
-  purchaseOrderTotal: 'Supplier order total',
-  purchaseOrderedQuantity: 'Ordered quantity',
-  purchaseTermsVersion: 'Terms revision',
-  purchasePolicyVersion: 'Policy ID / revision',
-  purchaseReview: 'Review purchase issuance',
-  purchaseReviewTitle: 'Confirm purchase issuance',
-  purchaseConfirmHelp:
-    'Confirm to record local purchase orders for these approved terms. The issued record cannot be edited.',
-  purchaseCancelReview: 'Cancel purchase issuance review',
-  purchaseConfirm: 'Issue local purchase orders',
-  purchaseCheckBatch: 'Check for issued purchase orders',
   purchaseDenied: 'Purchase order access was denied or your session expired.',
-  purchaseLookupUnavailable:
-    'Could not check for issued purchase orders. Try checking again.',
-  purchaseOutcomeUnknown:
-    'The issuance outcome is unknown. Check for issued purchase orders before retrying.',
-  purchaseIssueConflict:
-    'Issuance was rejected. Check for issued purchase orders and refresh approvals. If terms changed, reopen the draft.',
-  purchaseRetryHelp:
-    'No issued batch was found. Retrying these terms reuses the original command.',
-  receiptTitle: 'Local purchase receiving',
   technicalIds: 'Technical IDs',
   receiptReview: 'Review receipt',
   receiptConfirmTitle: 'Confirm physical receipt',
@@ -698,8 +482,6 @@ const en = {
   receiptId: 'Receipt ID',
   receiptChanged:
     'This receipt ID does not match the original line or quantity. Do not post the lot again; ask an operator to reconcile it.',
-  purchaseReviewRetry: 'Review purchase issuance retry',
-  purchaseRetry: 'Retry the same purchase issuance',
   salesInvalid:
     'Choose an eligible customer and article and enter 1–1,000 whole pieces.',
   partners: 'Business partners',
@@ -804,25 +586,11 @@ const en = {
   selectScope: 'Company and organization',
   shellScopeCompany: 'Company',
   manufacturing: 'Manufacturing',
-  manufacturingIntro:
-    'Expand a released bill of materials and inspect gross requirements. Stock and purchase orders are not changed.',
-  noPlanningGrant:
-    'Sign in with permission to view manufacturing plans in this organization.',
   planningProduct: 'Article and revision',
   salesArticleVersion: 'Article and version',
   planningPieces: 'Pieces',
-  calculatePlan: 'Calculate gross needs',
   structure: 'Bill of materials',
   grossMaterials: 'Gross material requirements',
-  planningEmpty: 'No articles are listed for planning in this organization.',
-  planningUnavailable: 'Could not load planning data. Please try again.',
-  planningMissing: 'This revision is no longer listed. Reload the articles.',
-  planningConflict:
-    'Check the bill of materials for missing or circular references.',
-  planningMismatch: 'The result does not match the request. Calculate again.',
-  planningReload: 'Reload articles',
-  planningInvalid: 'Enter 1 to 1,000 whole pieces.',
-  planCalculated: 'Gross requirements calculated.',
   skip: 'Skip to content',
   scope: 'No company selected',
   returnToRequestedView: 'Return to the requested view',
@@ -916,10 +684,6 @@ const en = {
     'The BOM Explorer shows what an assembly is made of and where a component is used.',
   bomGuideWork:
     'Search by article no. or name in the central search. Open a revision for its structure, or use Where used to see affected assemblies.',
-  manufacturingGuidePurpose:
-    'Calculate which components a quantity of an article needs, based on its released BOM.',
-  manufacturingGuideWork:
-    'The calculation is read-only: stock and purchase orders are not changed.',
   purchaseDirectoryGuidePurpose:
     'Check issued purchase orders for this organization. An overdue order can also be awaiting supplier confirmation.',
   purchaseDirectoryGuideWork:
@@ -937,7 +701,6 @@ const en = {
   warehouseGuide: 'About warehouses',
   kanbanGuide: 'About Kanban',
   bomGuide: 'About BOMs',
-  manufacturingGuide: 'About gross requirements',
   purchaseDirectoryGuide: 'About purchase orders',
   salesListGuide: 'About sales orders',
   stockGuide: 'About stock checks',
@@ -1014,7 +777,6 @@ const en = {
   workspaceGoalLabel: 'What do you want to do?',
   workspaceGoalPlaceholder: 'Search or enter a goal',
   pageSearchIn: 'Search',
-  pageSearchAnyReference: 'Any reference',
   searchBack: 'Back',
   searchLeaveScope: 'Search everywhere instead',
   searchFollowUp: 'Ask a follow-up question…',
@@ -1189,8 +951,6 @@ const en = {
   workspaceGoalOpen: 'Continue',
   workspaceWorkflowLinks: 'Workspace workflows',
   workspaceGoalEmpty: 'Enter a goal.',
-  workspaceGoalConfirmationExample: 'Record supplier confirmation',
-  workspaceGoalShortagesExample: 'Explain material shortages',
   workspaceGoalMissingSku: 'Add the exact article no.',
   workspaceGoalMissingName: 'Add the exact article name.',
   workspaceGoalMissingThreshold:
@@ -1261,86 +1021,7 @@ const en = {
   stockLoading: 'Checking Inventory…',
   stockNotEnabled:
     'Stock checking requires a configured warehouse and a verified Inventory grant in the selected organization.',
-  materialShortages: 'Explain material shortages',
-  shortagesFromSales:
-    'Open the shortage explanation from a confirmed sales line:',
   technicalIdsEntry: 'Enter technical IDs',
-  shortagesIntro:
-    'See which components were short in the frozen plan and what Inventory has since verified for this Sales line.',
-  shortagesExactIds:
-    'This link names no order line with a material plan. Open the shortages from the order line.',
-  shortagesPlanId: 'Inventory plan ID',
-  shortagesRead: 'Read shortages again',
-  shortagesLoaded: 'Historical shortage evidence loaded.',
-  shortagesDenied:
-    'Access to shortage evidence is denied in this company and organization.',
-  shortagesMissing:
-    'No frozen plan is available for this line in the selected scope. A line without a material plan has no shortage explanation.',
-  shortagesStale:
-    'The selected plan ID no longer matches. Reopen the authorized material plan and use its exact ID.',
-  shortagesUnavailable:
-    'Inventory could not provide verifiable shortage evidence. Try the same read again.',
-  shortagesHistorical: 'Historical shortages at netting time',
-  shortagesLimits: 'These quantities are frozen at netting time.',
-  shortagesEmpty: 'This plan had no uncovered leaf material at netting time.',
-  shortagesShared:
-    'These paths lead to the same shortage component. The quantities above are shared across the paths.',
-  shortagesPaths: 'Affected assembly paths (frozen plan)',
-  shortagesLinear: 'Read paths in order',
-  shortagesLeaf: 'Shortage component',
-  shortagesPathsMissing:
-    'Pinned assembly paths are unavailable for this saved plan.',
-  shortagesSource: 'Source: frozen Inventory material plan',
-  shortagesProductRevision: 'Pinned article / revision',
-  shortagesCreated: 'Plan created',
-  shortagesOpenSource: 'Open source material plan',
-  allocationObservedAt: 'Observed at (UTC)',
-  allocationRequired: 'Required',
-  allocationHeld: 'Held',
-  allocationMissing: 'Missing',
-  purchaseSupplyExpected: 'Expected supply · issued purchase lines',
-  purchaseSupplyReceived: 'Received supply',
-  purchaseSupplyNoReceiptEvidence:
-    'This view has no receipt evidence. Issued purchases and supplier dates do not show what was received. See current allocation above for verified holds.',
-  purchaseSupplyRead: 'Check purchase evidence',
-  purchaseSupplyLoading: 'Reading Procurement issuance and delivery evidence.',
-  purchaseSupplyDisabled: 'Purchase evidence is unavailable in this runtime.',
-  purchaseSupplyDenied:
-    'Access to purchase evidence is denied in this company and organization.',
-  purchaseSupplyStale: 'The purchase evidence is stale. Read it again.',
-  purchaseSupplyUnavailable:
-    'Procurement could not provide verifiable purchase evidence. Try the same read again.',
-  purchaseSupplyIncomplete:
-    'Procurement returned an incomplete response. No issued quantities or dates can be verified from it.',
-  purchaseSupplyNoBatch:
-    'No issued batch was found for this plan in the selected company and organization.',
-  purchaseSupplyNoLines:
-    'No matching issued lines for this article no. in this batch.',
-  purchaseSupplyRevisionOnly:
-    'This batch has only revision-specific issued lines for this article no. They cannot be matched to the shortage.',
-  purchaseSupplyRevisionExcluded:
-    'Revision-specific issued lines are excluded because this shortage has no material revision.',
-  purchaseSupplyBalancePartial:
-    'Partial purchase evidence: issued lines are available; the open balance is unavailable.',
-  purchaseSupplySource: 'Procurement issued purchase batch',
-  purchaseSupplyLineSource: 'Issued line references',
-  purchaseSupplyIssuedAt: 'Issued at (UTC)',
-  purchaseSupplyLimits:
-    'The issued quantity is the original order quantity. A recorded supplier date is not a delivery guarantee. This evidence does not reduce the missing quantity.',
-  purchaseSupplyIssuedPieces: 'Issued quantity',
-  purchaseSupplyDate: 'Recorded supplier date',
-  purchaseSupplyDateUnknown: 'Unknown — no supplier date recorded',
-  purchaseSupplyReadDates: 'Check recorded delivery dates',
-  purchaseSupplyDatesLoading: 'Reading delivery dates for this issued line.',
-  purchaseSupplyLineMissing:
-    'The exact issued line is unavailable in this scope.',
-  purchaseSupplyLineStale:
-    'The delivery evidence is stale. Check purchase evidence again.',
-  purchaseSupplyDatesUnavailable:
-    'Procurement could not verify the delivery dates.',
-  purchaseSupplyDateUnavailable: 'Unavailable',
-  purchaseSupplyRecordedAt: 'Confirmation recorded at (UTC)',
-  purchaseSupplyConfirmationRevision: 'Confirmation revision',
   workspaceGoalClarify:
     'This request did not match a supported goal. Check the guidance below or use the navigation.',
   workspaceGoalDenied:
@@ -1510,78 +1191,22 @@ const de: typeof en = {
   ...documentsDe,
   ...documentsInboxDe,
   ...articleStructureDe,
-  bomTitle: 'Stücklistenrevision anlegen und prüfen',
-  bomGoal: 'Stücklistenrevision anlegen',
-  bomIntro:
-    'Speichere eine neue Baugruppe mit ihren Teilen, öffne die gespeicherte Revision und sieh den Materialbedarf.',
-  bomUnsupported:
-    'Stücklistenrevisionen sind in dieser Laufzeit nicht verfügbar. Der Ablauf erfordert das eigens aktivierte Fertigungsprofil.',
   bomReadGrant:
     'Zum Lesen und Prüfen von Stücklistenrevisionen ist im gewählten Bereich manufacturing.plan.read erforderlich.',
-  bomExpired:
-    'Deine Sitzung ist abgelaufen. Melde dich erneut an und lies die exakte Revision im ursprünglichen Bereich, um einen früheren Speichervorgang zu prüfen.',
-  bomCreateGrant:
-    'Zum Anlegen sind im selben Bereich zusätzlich manufacturing.bom-revision.create und master-data.article.read erforderlich.',
-  bomFind: 'Artikel anhand der Artikelnummer finden',
-  bomFindHelp:
-    'Gib die Artikelnummer der Baugruppe oder einer Komponente oben in der Suche ein.',
-  bomSearched: 'Suche:',
-  bomArticleSelected:
-    'Artikel ausgewählt. Du kannst die nächste Artikelnummer suchen.',
   bomSkuInvalid:
     'Die genaue Artikelnummer eingeben (1–32 Großbuchstaben, Ziffern oder Bindestriche).',
-  bomOutput: 'Artikel der Baugruppe',
-  bomUseOutput: 'Als Baugruppe verwenden',
-  bomUseComponent: 'Komponente hinzufügen',
-  bomComponents: 'Direkte Komponenten je 1 EA der Baugruppe',
-  bomComponentType: 'Komponententyp',
-  bomLeaf: 'Einzelteil (ohne Baugruppenrevision)',
-  bomAssembly: 'Baugruppe mit exakter Revision',
-  bomComponentRevisionCode: 'Revisionscode der Komponente',
-  bomNewRevisionCode: 'Neuer Stücklistenrevisionscode',
-  bomSavedRevisionCode: 'Gespeicherter Stücklistenrevisionscode',
-  bomRevisionHelp:
-    '1–32 Buchstaben, Ziffern, Punkte, Unter- oder Bindestriche eingeben. Ein oder zwei Punkte allein sind keine gültigen Codes.',
-  bomComponentPieces: 'Ganze Stück je Baugruppe (EA)',
   bomComponentInvalid:
     'Einzelteil wählen oder die exakte Baugruppenrevision eingeben. 1–1.000.000 ganze Stück eingeben.',
-  bomDraftInvalid:
-    'Eine Baugruppe wählen, einen gültigen Revisionscode eingeben und 1–32 verschiedene Komponenten hinzufügen. Die Baugruppe darf keine eigene Komponente sein.',
-  bomRemove: 'Komponente entfernen',
-  bomSave: 'Neue Revision speichern',
-  bomOpen: 'Exakte gespeicherte Revision lesen',
-  bomCheckSave: 'Exakte Revision prüfen',
   bomDuplicate:
     'Artikelnummer und Revision sind bereits belegt. Die bestehende Definition wurde nicht verändert.',
   bomRejected:
     'Die Definition wurde abgelehnt. Artikel, exakte Revisionen, Mengen und mögliche Zyklen prüfen.',
   bomUnknown:
     'Das Speicherergebnis ist unbekannt. Vor einem weiteren Speicherversuch die exakte Artikelnummer und Revision prüfen.',
-  bomReadbackPending:
-    'Der Speichervorgang wurde bestätigt. Die exakte Revision lesen, um die gespeicherte Definition zu überprüfen.',
-  bomStillMissing:
-    'Die exakte Revision ist noch nicht sichtbar. Das Speicherergebnis bleibt ungeprüft; erneut lesen, ohne erneut zu speichern.',
-  bomSaved: 'Die gespeicherte Revision wurde durch erneutes Lesen bestätigt.',
-  bomRecovered:
-    'Die exakte Revision enthält die übermittelte Definition. Die ursprüngliche Speicherantwort war nicht verfügbar.',
-  bomDifferent:
-    'Diese Revision enthält eine andere Definition. Die gespeicherte Revision prüfen; die übermittelte Definition wurde nicht bestätigt.',
-  bomStored: 'Gespeicherte Fertigungsrevision',
   bomReadMissing:
     'Für diese exakte Artikelnummer und Revision ist im gewählten Bereich keine angelegte Definition vorhanden.',
-  bomPinInvalid:
-    'Genaue Artikelnummer und gültigen Stücklistenrevisionscode eingeben.',
   bomDenied:
     'Der Zugriff auf den Fertigungsablauf wurde verweigert oder die Sitzung ist abgelaufen.',
-  bomContextChanged:
-    'Der Zugriffsbereich hat sich geändert. Auswahl und Ergebnisse wurden verworfen. Um einen früheren Speichervorgang zu prüfen, zum zugehörigen Bereich wechseln und die exakte Revision lesen.',
-  bomOutputPieces: 'Gewünschte Ausbringungsmenge (EA)',
-  bomOutputInvalid: '1–1.000 ganze Stück eingeben.',
-  bomPreview: 'Bruttomaterialbedarf prüfen',
-  bomPreviewRejected:
-    'Die Fertigung konnte für diese Revision und Ausbringungsmenge keinen Bruttobedarf ermitteln.',
-  bomGrossOnly:
-    'Der Bruttobedarf zeigt nur den Materialbedarf. Er belegt weder Bestand noch Preise, Fertigungsbereitschaft oder Fertigungsfreigabe.',
   ...quoteDe,
   supplierQuoteGuide: 'Hilfe zum Lieferantenangebot',
   quoteGuideReview:
@@ -1600,36 +1225,11 @@ const de: typeof en = {
     'Die Vorschau prüft die gewünschte Menge in ganzen Stück und sucht, sofern verfügbar, den Artikel. Eine Beschreibung ohne Artikel bleibt ungeprüft. Die Vorschau erstellt keinen Entwurf.',
   manualPurchaseGuideSave:
     'Entwurf speichern erfasst einen internen Einkaufsbedarf zur Prüfung. Dabei wird kein Lieferantenangebot erfasst, keine Ausgabe freigegeben, keine Bestellung ausgelöst und kein Bestand gebucht. Beim erneuten Öffnen wird der Entwurf im selben Geltungsbereich gelesen.',
-  plannedPurchaseGuide: 'Hilfe zum geplanten Einkauf und Wareneingang',
-  plannedPurchaseGuideDraft:
-    'Die Übergabe der Materialfehlmengen an den Einkauf fordert einen internen Entwurf an. Sofern gespeicherte Angebote verfügbar sind, lesen Suche und Prüfung nur Belege zur gewählten Artikelnummer und Materialrevision. Die Bestätigung einer Angebotsauswahl oder das Speichern von Einkaufskonditionen erstellt eine neue Revision, ohne eine Bestellung auszulösen.',
-  plannedPurchaseGuideApproval:
-    'Die Freigabe gilt für die genaue gespeicherte Revision. Ändern sich die Konditionen oder wird ein Angebot neu ausgewählt, prüfe die neue Revision und hole alle erforderlichen Freigaben erneut ein. Ein Angebot, das nur zur Prüfung vorliegt, kann in dieser Revision weder freigegeben noch bestellt werden.',
-  plannedPurchaseGuideIssue:
-    'Bei der Prüfung der Bestellauslösung siehst du, welche Bestellungen du erfassen würdest. Erst die separate Bestätigung erfasst die freigegebenen Bestellungen lokal. Sie sendet dem Lieferanten nichts und bucht keinen Wareneingang.',
-  plannedPurchaseGuideReceipt:
-    'Wenn der Wareneingang verfügbar ist, wähle die genaue ausgestellte Bestellposition und zähle die tatsächlich in dieser Lieferung eingegangenen Stücke. Die Vorbereitung erfasst den Vorgang ohne Bestandsbewegung. Erst „Wareneingang bestätigen und buchen“ bucht diese Lieferung im Lager. Wenn das Ergebnis unbekannt ist, prüfe den aktuellen Empfangsvorgang, bevor du eine weitere Lieferung erfasst.',
-  purchaseSupplyGuide: 'Hilfe zu Materialfehlmengen und erwartetem Zulauf',
-  purchaseSupplyGuideRead:
-    'Wenn Einkaufsbelege verfügbar sind, zeigt die Abfrage die ursprünglich bestellte Menge und einen gegebenenfalls erfassten Liefertermin zur gewählten Fehlmenge. Erwarteter Zulauf ist kein tatsächlich eingegangener Bestand. Er verringert weder eine Fehlmenge noch belegt er die aktuell offene Bestellmenge. Ohne bestätigten Wareneingangsbeleg bleibt die eingegangene Menge unbekannt.',
-  supplierConfirmationGuide: 'Hilfe zur Lieferantenbestätigung',
-  supplierConfirmationGuideReview:
-    'Die Vorschau ordnet die Lieferantenbestätigung einer ausgestellten Bestellposition zu und vergleicht den Wunschtermin des Einkaufs mit dem Lieferantentermin. Sie speichert nichts und prüft nicht, von wem die Bestätigung stammt.',
-  supplierConfirmationGuideSave:
-    'Sofern die Erfassung erlaubt ist, speichert die Bestätigung den geprüften Lieferantentermin zur passenden Bestellposition. Die ursprünglich bestellte Menge bleibt unverändert und es wird kein Wareneingang gebucht.',
-  supplierConfirmationPiecesHint:
-    'Gib die Menge ein, die der Lieferant für diese Position bestätigt hat. Sie gibt nicht die Zahl der eingegangenen Stücke an.',
   quoteQuantityUnitHint:
     'Verwende die Einheit aus dem Lieferantenangebot, zum Beispiel CASE für Karton.',
   quoteReferenceHint:
     'Gib die Referenz aus dem Lieferantenangebot ein. Die gespeicherte Entwurfs-ID ist davon unabhängig.',
   manualPurchasePiecesHint: 'Stück (EA), ganze Zahl bis 999.999. Leer heißt 1.',
-  plannedPurchasePriceHint:
-    'Gib den Preis in EUR für 1 Stück (EA) ein, zum Beispiel 12.50 mit Dezimalpunkt. Dieses Feld nimmt keinen Packungspreis oder Preis je 100 Stück an.',
-  plannedQuoteLineHint:
-    'Wähle die zur geplanten Fehlmenge passende Artikelnummer und Materialrevision.',
-  ...plannedQuoteDe,
-  ...supplierConfirmationDe,
   ...supplierPricesDe,
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',
   manualPurchaseIntro:
@@ -1787,7 +1387,6 @@ const de: typeof en = {
   healthUnreachable: 'Keine Antwort',
   jetstreamCounters: 'JetStream-Zähler',
   jetstreamInventorySales: 'Kundenaufträge an die Lagerverwaltung',
-  jetstreamProcurementMaterialPlans: 'Materialpläne an den Einkauf',
   jetstreamMessages: 'Gespeicherte Nachrichten',
   jetstreamBytes: 'Gespeicherte Bytes',
   jetstreamPending: 'Warten auf Zustellung',
@@ -1914,148 +1513,14 @@ const de: typeof en = {
   reservationMissing:
     'Für diese Position wurde noch keine Reservierung erfasst.',
   reservationRefresh: 'Reservierung aktualisieren',
-  materialPlan: 'Materialplan',
-  materialPlanOpen: 'Gespeicherten Materialplan öffnen',
-  materialPlanDetail: 'Gespeicherter Materialplan',
-  materialPlanDetailIntro:
-    'Die Mengen zeigen, was die Lagerverwaltung beim Speichern des Plans benötigte, reservierte und noch nicht decken konnte. Aktuelle Verfügbarkeit und Fertigungsbereitschaft lassen sich daraus nicht ableiten.',
-  materialPlanSignIn:
-    'Melde dich über den Arbeitsbereich-Zugang an, um den gespeicherten Plan erneut zu öffnen.',
-  materialPlanDenied:
-    'Die Lagerverwaltung hat den Zugriff auf den Materialplan in dieser Organisation verweigert.',
-  materialPlanMissing:
-    'Für diese Position gibt es im verlinkten Bereich keinen gespeicherten Materialplan.',
-  materialPlanStale:
-    'Die Lagerverwaltung hat einen anderen Plan für diese Position geliefert. Öffne den gespeicherten Plan erneut aus der Reservierung.',
-  materialPlanUnavailable:
-    'Die Lagerverwaltung konnte keine verifizierten Materialplandaten liefern.',
-  materialPlanRetry: 'Plan erneut lesen',
-  materialPlanGuide: 'Hilfe zu gespeicherten Materialplänen',
-  materialPlanGuideQuantities:
-    'Angefordert ist die im Plan benötigte Menge. Reserviert ist die Menge, die die Lagerverwaltung damals für diesen Plan zurückgehalten hat. Die ungedeckte Menge ist die Fehlmenge: Zu fertigen und Zu beschaffen sind Empfehlungen.',
-  materialPlanGuideStock:
-    'Zum physischen Bestand zählen auch reservierte Stücke. Der freie Bestand ist der nicht reservierte Teil. Der gespeicherte Plan weist keinen dieser Bestände aus. Wie viel aktuell frei ist, bleibt unbekannt.',
-  materialPlanGuideActions:
-    'Speichere diesen Link, um denselben Plan später zu prüfen. Das Öffnen reserviert keinen Bestand, sendet keine Einkaufsanfrage und startet keine Fertigung. Berechtigte Aktionen findest du im Reservierungsablauf.',
-  materialPlanIntro:
-    'Die Planung reserviert verfügbare Komponenten für diese Position. Offene Mengen sind Vorschläge, keine Einkaufs- oder Fertigungsaufträge.',
-  materialPlanCreate: 'Material planen und reservieren',
-  materialPlanConflict:
-    'Für diese Position ist kein Bedarf mehr planbar oder die festgelegte Stückliste konnte nicht verwendet werden.',
-  materialProduction: 'Fertigungsbedarf',
-  materialPurchasing: 'Materialbedarf',
-  materialToMake: 'Zu fertigen',
-  materialToBuy: 'Zu beschaffen',
-  procurementDraft: 'Einkaufsvorschlag (Entwurf)',
-  procurementDraftIntro:
-    'Übergib die Fehlmengen an den Einkauf, damit ein Entwurf entsteht. Das löst weder eine Freigabe noch eine Bestellung aus.',
-  procurementSend: 'Fehlmengen an den Einkauf übergeben',
-  procurementRefresh: 'Vorschlag aktualisieren',
-  procurementQueued:
-    'Übergabe gespeichert; die Bestätigung von JetStream steht noch aus.',
-  procurementBrokerAck: 'JetStream hat die Übergabe bestätigt.',
-  procurementDraftPending:
-    'Noch kein Entwurf vorhanden. Du kannst den Vorschlag aktualisieren.',
-  procurementDraftId: 'Vorschlags-ID',
-  procurementNoShortages: 'Es gibt keine Fehlmengen zur Übergabe.',
-  procurementReadDenied:
-    'Dir fehlt die Leseberechtigung für den Einkaufsvorschlag.',
-  procurementHandoffRejected:
-    'Dieser Plan hat keine passenden Fehlmengen oder überschreitet die Übergabegrenze.',
-  purchaseTerms: 'Einkaufskonditionen (Entwurf)',
-  purchaseTermsIntro:
-    'Erfasse je Fehlmenge einen Lieferanten und einen exakten EUR-Stückpreis. Das Speichern löst keine Freigabe, Bestellung oder Nachricht aus.',
-  purchaseTermsRevision: 'Version',
-  purchaseTermsRequestedDate: 'Vom Einkauf gewünschter Liefertermin',
-  purchaseTermsProposedDate: 'Neuer gewünschter Liefertermin',
-  purchaseTermsDateHint:
-    'Gib ein Kalenderdatum ein, zum Beispiel den 12. März 2027. Lass das Feld leer, um den gespeicherten Wunsch beizubehalten oder weiterhin keinen Termin zu hinterlegen.',
-  purchaseTermsDateNotRecorded: 'Kein gewünschter Termin erfasst',
-  purchaseTermsDateActor: 'Erfasst von',
   recordedByYou: 'dir',
   recordedByOther: 'einer anderen Person',
   stepByName: 'von {name}',
   stepByYou: 'von dir',
   stepByOther: 'von einer anderen Person',
-  purchaseTermsDateSourceRevision: 'Konditionsrevision des Terminwunsches',
-  purchaseTermsDenied: 'Der Zugriff auf den Entwurf wurde verweigert.',
-  purchaseTermsUnavailable:
-    'Verifizierte Einkaufskonditionen sind nicht verfügbar. Lade den Entwurf vor der Bearbeitung neu.',
-  purchaseTermsOutcomeUnknown:
-    'Das Speicherergebnis ist unbekannt. Wiederhole denselben Speichervorgang, um das Ergebnis zu prüfen.',
-  purchaseTermsSavedUnverified:
-    'Das Speichern wurde bestätigt. Prüfe die gespeicherte Revision, bevor du fortfährst.',
-  purchaseTermsRetrySave: 'Denselben Speichervorgang wiederholen',
-  purchaseTermsVerifySave: 'Gespeicherte Einkaufskonditionen prüfen',
-  purchaseTermsTotal: 'Entwurfssumme',
-  purchaseTermsUnitPrice: 'Stückpreis (EUR)',
-  purchaseTermsLineTotal: 'Positionssumme',
-  savedPurchaseTerms: 'Gespeicherte Einkaufskonditionen',
-  editPurchaseTerms: 'Einkaufskonditionen bearbeiten',
-  selectPurchaseSupplier: 'Lieferanten auswählen',
-  morePurchaseSuppliers: 'Weitere Lieferanten laden',
-  savePurchaseTerms: 'Einkaufskonditionen als Entwurf speichern',
-  reloadPurchaseTerms: 'Einkaufskonditionen neu laden',
-  purchaseTermsConflict:
-    'Der Entwurf wurde geändert. Lade und prüfe die gespeicherten Konditionen, bevor du erneut Änderungen eingibst.',
-  purchaseTermsInvalid:
-    'Die Konditionen konnten nicht gespeichert werden. Prüfe Lieferanten und Preise (z. B. 12.50).',
-  purchaseTermsSaved:
-    'Entwurf gespeichert. Es wurde keine Bestellung ausgelöst.',
-  budgetApproval: 'Budgetfreigabe',
-  budgetApprovalIntro:
-    'Die Organisation legt die erforderlichen Stufen fest. Die Freigabe gilt nur für diese gespeicherten Konditionen und löst keine Bestellung aus.',
-  budgetApprovalBasis: 'Geprüfte Entwurfssumme',
-  budgetStageDepartment: 'Fachliche Freigabe',
-  budgetStageBudget: 'Budgetverantwortung',
-  budgetStageApproved: 'Freigegeben',
-  budgetStagePending: 'Ausstehend',
-  budgetApprovalReady:
-    'Alle erforderlichen Stufen sind freigegeben. Die Freigabe allein löst keine Bestellungen aus.',
-  budgetApproveStage: 'Stufe freigeben',
-  budgetRefresh: 'Freigaben aktualisieren',
-  budgetApprovalDenied: 'Du darfst diese Stufe nicht freigeben.',
-  budgetApprovalStale:
-    'Konditionen oder Freigaberegel wurden geändert. Öffne den Entwurf erneut und prüfe ihn.',
-  budgetApprovalUnavailable:
-    'Budgetfreigabe nicht verfügbar. Der Entwurf gilt nicht automatisch als freigegeben.',
-  purchaseIssuance: 'Bestellauslösung',
-  purchaseIssued: 'Ausgelöste Bestellungen',
-  purchaseOpenIssued: 'Ausgelöste Bestellungen ansehen',
-  purchaseIssuedSignIn:
-    'Melde dich an, um die ausgelösten Bestellungen anzusehen.',
-  purchaseBatchMissing: 'Der verlinkte Bestellvorgang wurde nicht gefunden.',
-  purchaseReviewUnavailable:
-    'Die Ansicht der ausgelösten Bestellungen ist nicht verfügbar.',
-  purchaseLocalOnly:
-    'Bestellungen werden nur lokal erfasst. Es wird nichts an Lieferanten gesendet.',
-  purchaseBatchId: 'ID des Bestellvorgangs',
   purchaseOrderId: 'Bestell-ID',
-  purchaseLineId: 'ID der Bestellposition',
-  purchaseIssuedAt: 'Ausgelöst am',
-  purchaseIssuedTotal: 'Gesamtsumme des Bestellvorgangs',
-  purchaseOrderTotal: 'Bestellsumme beim Lieferanten',
-  purchaseOrderedQuantity: 'Bestellte Menge',
-  purchaseTermsVersion: 'Konditionsrevision',
-  purchasePolicyVersion: 'Richtlinien-ID / Revision',
-  purchaseReview: 'Bestellauslösung prüfen',
-  purchaseReviewTitle: 'Bestellauslösung bestätigen',
-  purchaseConfirmHelp:
-    'Bestätige, um zu diesen freigegebenen Konditionen lokale Bestellungen zu erfassen. Der erfasste Vorgang kann nicht bearbeitet werden.',
-  purchaseCancelReview: 'Prüfung der Bestellauslösung abbrechen',
-  purchaseConfirm: 'Lokale Bestellungen auslösen',
-  purchaseCheckBatch: 'Auf ausgelöste Bestellungen prüfen',
   purchaseDenied:
     'Der Zugriff auf Bestellungen wurde verweigert oder deine Sitzung ist abgelaufen.',
-  purchaseLookupUnavailable:
-    'Ausgelöste Bestellungen konnten nicht geprüft werden. Versuche die Prüfung erneut.',
-  purchaseOutcomeUnknown:
-    'Das Ergebnis der Bestellauslösung ist unbekannt. Prüfe vor einem erneuten Versuch, ob Bestellungen ausgelöst wurden.',
-  purchaseIssueConflict:
-    'Die Bestellauslösung wurde abgelehnt. Prüfe, ob Bestellungen ausgelöst wurden, und lade die Freigaben neu. Öffne bei geänderten Konditionen den Entwurf erneut.',
-  purchaseRetryHelp:
-    'Es wurde kein Bestellvorgang gefunden. Für dieselben Konditionen wird der ursprüngliche Befehl erneut verwendet.',
-  receiptTitle: 'Lokaler Wareneingang',
   technicalIds: 'Technische IDs',
   receiptReview: 'Wareneingang prüfen',
   receiptConfirmTitle: 'Physischen Wareneingang bestätigen',
@@ -2067,8 +1532,6 @@ const de: typeof en = {
   receiptId: 'Wareneingangs-ID',
   receiptChanged:
     'Diese Wareneingangs-ID passt nicht zur ursprünglichen Position oder Menge. Buche diese Lieferung nicht erneut; bitte den Betrieb um Klärung.',
-  purchaseReviewRetry: 'Erneute Bestellauslösung prüfen',
-  purchaseRetry: 'Dieselbe Bestellauslösung erneut versuchen',
   salesInvalid:
     'Wähle einen berechtigten Kunden und einen Artikel und gib 1–1.000 ganze Stück ein.',
   partners: 'Geschäftspartner',
@@ -2176,29 +1639,11 @@ const de: typeof en = {
   selectScope: 'Mandant und Organisation',
   shellScopeCompany: 'Firma',
   manufacturing: 'Fertigung',
-  manufacturingIntro:
-    'Löse eine freigegebene Stückliste auf und prüfe den Bruttobedarf. Bestände und Bestellungen bleiben unverändert.',
-  noPlanningGrant:
-    'Melde dich mit Leseberechtigung für die Fertigungsplanung dieser Organisation an.',
   planningProduct: 'Artikel und Revision',
   salesArticleVersion: 'Artikel und Version',
   planningPieces: 'Stück',
-  calculatePlan: 'Bruttobedarf berechnen',
   structure: 'Stückliste',
   grossMaterials: 'Bruttomaterialbedarf',
-  planningEmpty:
-    'Für diese Organisation sind keine Artikel zur Planung aufgeführt.',
-  planningUnavailable:
-    'Die Planungsdaten konnten nicht geladen werden. Versuche es erneut.',
-  planningMissing:
-    'Diese Revision ist nicht mehr aufgeführt. Lade die Artikel neu.',
-  planningConflict:
-    'Prüfe die Stückliste auf fehlende oder zirkuläre Verweise.',
-  planningMismatch:
-    'Das Ergebnis passt nicht zur Anfrage. Berechne den Bedarf erneut.',
-  planningReload: 'Artikel neu laden',
-  planningInvalid: 'Gib 1 bis 1.000 ganze Stück ein.',
-  planCalculated: 'Bruttobedarf berechnet.',
   skip: 'Zum Inhalt',
   scope: 'Kein Mandant ausgewählt',
   returnToRequestedView: 'Zur angeforderten Ansicht zurückkehren',
@@ -2295,10 +1740,6 @@ const de: typeof en = {
     'Der Stücklisten-Explorer zeigt, woraus eine Baugruppe besteht und wo eine Komponente verwendet wird.',
   bomGuideWork:
     'Suche über die zentrale Suche nach Artikelnummer oder Name. Öffne eine Revision für ihre Struktur oder nutze den Verwendungsnachweis für betroffene Baugruppen.',
-  manufacturingGuidePurpose:
-    'Berechne, welche Komponenten eine Menge eines Artikels laut freigegebener Stückliste braucht.',
-  manufacturingGuideWork:
-    'Die Berechnung liest nur: Bestand und Bestellungen bleiben unverändert.',
   purchaseDirectoryGuidePurpose:
     'Hier prüfst du erteilte Bestellungen dieser Organisation. Eine überfällige Bestellung kann gleichzeitig auf die Lieferantenbestätigung warten.',
   purchaseDirectoryGuideWork:
@@ -2316,7 +1757,6 @@ const de: typeof en = {
   warehouseGuide: 'Über Lager',
   kanbanGuide: 'Über Kanban',
   bomGuide: 'Über Stücklisten',
-  manufacturingGuide: 'Über Bruttobedarf',
   purchaseDirectoryGuide: 'Über Bestellungen',
   salesListGuide: 'Über Kundenaufträge',
   stockGuide: 'Über Bestandsprüfungen',
@@ -2395,7 +1835,6 @@ const de: typeof en = {
   workspaceGoalLabel: 'Was möchtest du tun?',
   workspaceGoalPlaceholder: 'Suchen oder Ziel eingeben',
   pageSearchIn: 'Suchen in',
-  pageSearchAnyReference: 'Beliebige Referenz',
   searchBack: 'Zurück',
   searchLeaveScope: 'Stattdessen überall suchen',
   searchFollowUp: 'Stelle eine weitere Frage …',
@@ -2577,8 +2016,6 @@ const de: typeof en = {
   workspaceGoalOpen: 'Weiter',
   workspaceWorkflowLinks: 'Abläufe im Arbeitsbereich',
   workspaceGoalEmpty: 'Gib ein Ziel ein.',
-  workspaceGoalConfirmationExample: 'Lieferantenbestätigung erfassen',
-  workspaceGoalShortagesExample: 'Materialengpässe erklären',
   workspaceGoalMissingSku: 'Ergänze die genaue Artikelnummer.',
   workspaceGoalMissingName: 'Ergänze die genaue Artikelbezeichnung.',
   workspaceGoalMissingThreshold:
@@ -2656,91 +2093,7 @@ const de: typeof en = {
   stockLoading: 'Bestand wird geprüft…',
   stockNotEnabled:
     'Die Bestandsprüfung erfordert ein konfiguriertes Lager und eine bestätigte Bestandsberechtigung in der ausgewählten Organisation.',
-  materialShortages: 'Materialengpässe erklären',
-  shortagesFromSales:
-    'Öffne die Engpasserklärung aus einer bestätigten Auftragsposition:',
   technicalIdsEntry: 'Technische IDs eingeben',
-  shortagesIntro:
-    'Zeigt, welche Komponenten im festgeschriebenen Plan fehlten und was die Bestandsverwaltung seitdem für diese Auftragsposition bestätigt hat.',
-  shortagesExactIds:
-    'Dieser Link nennt keine Auftragsposition mit Materialplan. Öffne die Engpässe aus der Auftragsposition.',
-  shortagesPlanId: 'Bestandsplan-ID',
-  shortagesRead: 'Engpässe erneut lesen',
-  shortagesLoaded: 'Historische Engpassdaten geladen.',
-  shortagesDenied:
-    'Der Zugriff auf Engpassdaten ist in dieser Firma und Organisation nicht erlaubt.',
-  shortagesMissing:
-    'Für diese Position ist im gewählten Bereich kein festgeschriebener Plan verfügbar. Für Positionen ohne Materialplan gibt es keine Engpassanalyse.',
-  shortagesStale:
-    'Die gewählte Plan-ID stimmt nicht mehr überein. Den berechtigten Materialplan erneut öffnen und dessen exakte ID verwenden.',
-  shortagesUnavailable:
-    'Die Bestandsverwaltung konnte keine überprüfbaren Engpassdaten liefern. Den Abruf erneut versuchen.',
-  shortagesHistorical: 'Historische Engpässe zum Planungszeitpunkt',
-  shortagesLimits: 'Diese Mengen wurden zum Planungszeitpunkt festgeschrieben.',
-  shortagesEmpty:
-    'Zum Planungszeitpunkt gab es für diesen Plan keine ungedeckten Einzelteile.',
-  shortagesShared:
-    'Diese Pfade führen zur selben fehlenden Komponente. Die obigen Mengen gelten gemeinsam für alle Pfade.',
-  shortagesPaths: 'Betroffene Baugruppenpfade (festgeschriebener Plan)',
-  shortagesLinear: 'Pfade der Reihe nach lesen',
-  shortagesLeaf: 'Fehlende Komponente',
-  shortagesPathsMissing:
-    'Für diesen gespeicherten Plan sind keine festgeschriebenen Baugruppenpfade verfügbar.',
-  shortagesSource:
-    'Quelle: festgeschriebener Materialplan der Bestandsverwaltung',
-  shortagesProductRevision: 'Festgeschriebener Artikel / Revision',
-  shortagesCreated: 'Plan erstellt',
-  shortagesOpenSource: 'Quellmaterialplan öffnen',
-  allocationObservedAt: 'Beobachtet am (UTC)',
-  allocationRequired: 'Benötigt',
-  allocationHeld: 'Gebunden',
-  allocationMissing: 'Fehlend',
-  purchaseSupplyExpected: 'Erwarteter Zugang · ausgelöste Bestellpositionen',
-  purchaseSupplyReceived: 'Wareneingang',
-  purchaseSupplyNoReceiptEvidence:
-    'Diese Ansicht enthält keine Wareneingangsnachweise. Ausgelöste Bestellungen und Lieferantentermine zeigen nicht, was eingegangen ist. Nachgewiesene Bestandsbindungen stehen oben unter der aktuellen Zuteilung.',
-  purchaseSupplyRead: 'Bestellnachweis prüfen',
-  purchaseSupplyLoading:
-    'Bestell- und Liefernachweise werden beim Einkauf abgerufen.',
-  purchaseSupplyDisabled:
-    'Bestellnachweise sind in dieser Laufzeitumgebung nicht verfügbar.',
-  purchaseSupplyDenied:
-    'Der Zugriff auf Bestellnachweise ist in dieser Firma und Organisation nicht erlaubt.',
-  purchaseSupplyStale: 'Der Bestellnachweis ist veraltet. Erneut abrufen.',
-  purchaseSupplyUnavailable:
-    'Der Einkauf konnte keinen überprüfbaren Bestellnachweis liefern. Den Abruf erneut versuchen.',
-  purchaseSupplyIncomplete:
-    'Der Einkauf hat unvollständig geantwortet. Bestellmengen und Liefertermine lassen sich daraus nicht bestätigen.',
-  purchaseSupplyNoBatch:
-    'Für diesen Plan wurde in der gewählten Firma und Organisation kein ausgelöster Bestellvorgang gefunden.',
-  purchaseSupplyNoLines:
-    'Dieser Bestellvorgang enthält keine ausgelösten Positionen für diese Artikelnummer.',
-  purchaseSupplyRevisionOnly:
-    'Dieser Bestellvorgang enthält für diese Artikelnummer nur Positionen mit Materialrevision. Sie lassen sich dem Engpass nicht zuordnen.',
-  purchaseSupplyRevisionExcluded:
-    'Bestellpositionen mit Materialrevision sind ausgeschlossen, da für diesen Engpass keine Materialrevision vorliegt.',
-  purchaseSupplyBalancePartial:
-    'Teilweiser Bestellnachweis: Ausgelöste Bestellpositionen sind verfügbar, der offene Bestellrest ist unbekannt.',
-  purchaseSupplySource: 'Ausgelöster Bestellvorgang des Einkaufs',
-  purchaseSupplyLineSource: 'Referenzen der ausgelösten Position',
-  purchaseSupplyIssuedAt: 'Ausgelöst am (UTC)',
-  purchaseSupplyLimits:
-    'Die ausgelöste Menge ist die ursprüngliche Bestellmenge. Ein erfasster Lieferantentermin ist keine Liefergarantie. Dieser Nachweis verringert die Fehlmenge nicht.',
-  purchaseSupplyIssuedPieces: 'Ausgelöste Menge',
-  purchaseSupplyDate: 'Erfasster Lieferantentermin',
-  purchaseSupplyDateUnknown: 'Unbekannt — kein Liefertermin erfasst',
-  purchaseSupplyReadDates: 'Erfasste Liefertermine abrufen',
-  purchaseSupplyDatesLoading:
-    'Liefertermine für diese Position werden abgerufen.',
-  purchaseSupplyLineMissing:
-    'Die genaue Bestellposition ist in diesem Bereich nicht verfügbar.',
-  purchaseSupplyLineStale:
-    'Der Liefernachweis ist veraltet. Rufe den Bestellnachweis erneut ab.',
-  purchaseSupplyDatesUnavailable:
-    'Der Einkauf konnte die Liefertermine nicht verifizieren.',
-  purchaseSupplyDateUnavailable: 'Nicht verfügbar',
-  purchaseSupplyRecordedAt: 'Bestätigung erfasst am (UTC)',
-  purchaseSupplyConfirmationRevision: 'Revision der Bestätigung',
   workspaceGoalClarify:
     'Diese Eingabe entspricht keinem unterstützten Ziel. Beachte den Hinweis unten oder nutze die Navigation.',
   workspaceGoalDenied:

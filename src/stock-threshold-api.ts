@@ -1,5 +1,5 @@
 import { readBoundedJson } from './bounded-json';
-import { timestamp } from './material-shortages-api';
+import { timestamp } from './calendar-date';
 import { receiptId, receiptPieces } from './purchase-receipt-api';
 
 export const stockThresholdRoute = '/stock-threshold';

@@ -25,7 +25,7 @@ import { bomExplorerAccess } from './bom-explorer-access';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { BomTree, type BomNodeSelection } from './bom-tree';
 import { BomProcess } from './bom-process';
-import { validRevision, validSku } from './bom-revision-api';
+import { validRevision, validSku } from './bom-pin';
 import { Preferences } from './preferences';
 import { recordLinkScope } from './record-links';
 import {

@@ -1,4 +1,3 @@
-@let saved = order();
 @let ordered = raised();
 @let detail = reference();
 @let notice = message();
@@ -7,9 +6,7 @@
     detail
       ? ordered?.length
         ? (ordered[0].number ?? t()('orderPurchasingDraft'))
-        : saved
-          ? (saved.number ?? t()('purchaseDirectoryUnnumbered'))
-          : t()('purchaseDirectoryDetail')
+        : t()('purchaseDirectoryDetail')
       : t()('purchaseDirectory')
   "
   [description]="detail ? undefined : t()('purchaseDirectoryIntro')"
@@ -76,8 +73,16 @@
     [orders]="ordered"
     (ordersChange)="raised.set($event)"
   />
-} @else if (saved) {
-  <nabs-purchase-order-evidence [entry]="saved" />
+  @if (canReadDocuments()) {
+    @for (raisedOrder of ordered; track raisedOrder.id) {
+      <nabs-business-documents
+        id="purchase-order-documents"
+        kind="order-purchase-order"
+        [entityId]="raisedOrder.id"
+        [scope]="documentScope()"
+      />
+    }
+  }
 } @else if (!detail && allowed()) {
   @let view = mode();
   <nabs-mail-new class="mb-(--section-gap) block" step="purchase-orders" />
@@ -87,26 +92,6 @@
     [showTitle]="false"
     [title]="t()(listTitles[mode()])"
   >
-    <ng-template #searchFilters>
-      <div>
-        <label for="directory-search-by">{{ t()('salesSearchField') }}</label>
-        <hlm-native-select
-          selectId="directory-search-by"
-          [formControl]="searchBy"
-        >
-          <option hlmNativeSelectOption value="auto">
-            {{ t()('pageSearchAnyReference') }}
-          </option>
-          <option hlmNativeSelectOption value="order">
-            {{ t()('purchaseDirectoryReference') }}
-          </option>
-          <option hlmNativeSelectOption value="supplier">
-            {{ t()('purchaseDirectorySupplier') }}
-          </option>
-          <option hlmNativeSelectOption value="sku">{{ t()('sku') }}</option>
-        </hlm-native-select>
-      </div>
-    </ng-template>
     <nabs-filter-bar
       [chipsOnly]="true"
       [facets]="facets()"
@@ -115,52 +100,11 @@
       (cleared)="clear()"
       (removed)="clear()"
     />
-    @if (view === 'issued') {
-      @if (invalid()) {
-        <nabs-feedback
-          tone="error"
-          [message]="t()('purchaseDirectoryInvalid')"
-        />
-      }
-      @if (notice !== 'busy') {
-        <nabs-feedback [message]="notice ? t()(notice) : ''" />
-      }
-      @if (notice === 'busy' || page()?.items?.length) {
-        <nabs-record-list
-          listId="purchase-orders.issued"
-          [pageOnly]="pageNumber() > 1 || !!page()?.nextCursor"
-          [caption]="t()('purchaseIssued')"
-          [hideCaption]="true"
-          [columns]="columns()"
-          [rows]="rows()"
-          [key]="orderKey"
-        >
-          <ng-template [nabsCellOf]="rows()" nabsCell="state" let-item>
-            @let status = state(item);
-            <nabs-status-label [tone]="status.tone" [icon]="status.icon">{{
-              t()(status.label)
-            }}</nabs-status-label>
-          </ng-template>
-        </nabs-record-list>
-      }
-      @if (page() || notice === 'busy') {
-        <nabs-page-stepper
-          [page]="pageNumber()"
-          [pageSize]="pageSize()"
-          (pageSizeChange)="resize($event)"
-          [complete]="!!page()"
-          [busy]="notice === 'busy'"
-          [hasNext]="!!page()?.nextCursor"
-          (previous)="previous()"
-          (next)="next()"
-        />
-      }
-    } @else {
-      <nabs-order-purchase-list
-        [caption]="t()(listTitles[mode()])"
-        [view]="view"
-        [tag]="tag()"
-      />
-    }
+    <nabs-order-purchase-list
+      [caption]="t()(listTitles[mode()])"
+      [view]="view"
+      [tag]="tag()"
+      [sku]="sku()"
+    />
   </section>
 }

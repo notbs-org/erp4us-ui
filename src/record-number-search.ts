@@ -2,7 +2,6 @@ import type { Message } from './messages';
 import {
   isPurchaseOrderNumber,
   purchaseDirectoryRoute,
-  readPurchaseDirectory,
 } from './purchase-directory-api';
 import { isOrderNumber, salesOrdersRoute } from './sales-api';
 import {
@@ -138,18 +137,6 @@ export async function readRecordHits(
             });
         }
   } else {
-    const reads = await Promise.all([
-      query.exact
-        ? readPurchaseDirectory(
-            headers,
-            signal,
-            { purchase_order_number: query.exact },
-            null,
-            1,
-          )
-        : null,
-      readPurchaseDirectory(headers, signal, {}, null, 25),
-    ]);
     // Orders raised for Sales orders and stock: the exact number, then the
     // first page.
     const [exact, raised] = await Promise.all([
@@ -168,17 +155,6 @@ export async function readRecordHits(
           route: [purchaseDirectoryRoute, order.number],
           query: scope,
         });
-    for (const read of reads)
-      if (read?.kind === 'ready')
-        for (const item of read.items)
-          if (matches(item.number))
-            add({
-              kind: query.kind,
-              number: item.number,
-              detail: item.order.supplier.name,
-              route: [purchaseDirectoryRoute, item.number],
-              query: scope,
-            });
   }
   hits.sort(
     (a, b) =>

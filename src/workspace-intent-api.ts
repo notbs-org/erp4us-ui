@@ -7,11 +7,6 @@ import {
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
 import {
-  decodePlannedQuoteDiscovery,
-  plannedQuoteEvidence,
-  type PlannedQuoteFilters,
-} from './planned-quote-api';
-import {
   decodeStockAnswer,
   stockThresholdEvidence,
   stockThresholdValue,
@@ -36,11 +31,6 @@ type SelectedIntent =
       source: Source;
     })
   | { kind: 'quote'; source: 'model' };
-type SavedOffersRead = {
-  kind: 'saved-offers';
-  source: 'deterministic';
-  filters: PlannedQuoteFilters & { limit: number };
-};
 export type WorkspaceIntentScope = {
   tenant_id: string;
   organization_id: string;
@@ -56,10 +46,6 @@ export type PilotResult =
         answer: Extract<StockResult, { kind: 'answer' }> | null;
       })
   | { kind: 'quote'; proposal: WorkspaceQuoteProposal }
-  | {
-      kind: 'saved-offers';
-      value: NonNullable<ReturnType<typeof decodePlannedQuoteDiscovery>>;
-    }
   | { kind: 'notice'; message: Message };
 
 function boundedQuestion(text: string): boolean {
@@ -178,34 +164,13 @@ export function matchesScope(
 
 function decodeResult(
   value: unknown,
-  read: SelectedIntent | SavedOffersRead,
+  read: SelectedIntent,
   scope: WorkspaceIntentScope,
 ): PilotResult {
   const invalid = notice('pilotInvalidEvidence');
   if (!record(value)) return invalid;
   const { kind, source, evidence, data, reason } = value;
   const fieldCount = Object.keys(value).length;
-  if (read.kind === 'saved-offers') {
-    if (
-      kind === 'clarification' &&
-      fieldCount === 2 &&
-      reason === 'planned_purchase_line'
-    )
-      return notice('workspaceSavedOffersChooseLine');
-    if (
-      kind !== 'answer' ||
-      fieldCount !== 4 ||
-      source !== read.source ||
-      evidence !== plannedQuoteEvidence(read.filters) ||
-      !matchesScope(data, scope) ||
-      !record(data) ||
-      !Array.isArray(data['items']) ||
-      !data['items'].every((item: unknown) => matchesScope(item, scope))
-    )
-      return invalid;
-    const offers = decodePlannedQuoteDiscovery(data, read.filters);
-    return offers ? { kind: 'saved-offers', value: offers } : invalid;
-  }
   if (kind === 'clarification')
     return fieldCount === 2 &&
       typeof reason === 'string' &&
@@ -254,7 +219,7 @@ function decodeResult(
 export async function evaluateWorkspaceIntent(
   mode: PilotMode,
   text: string,
-  read: SelectedIntent | SavedOffersRead,
+  read: SelectedIntent,
   scope: WorkspaceIntentScope,
   headers: Record<string, string>,
   abort: AbortSignal,
@@ -266,9 +231,6 @@ export async function evaluateWorkspaceIntent(
       text,
       allow_model: read.source === 'model',
       ...(read.kind === 'stock' ? { warehouse_id: read.warehouse } : {}),
-      ...(read.kind === 'saved-offers'
-        ? { planned_purchase_line: read.filters }
-        : {}),
     },
     headers,
     abort,
@@ -277,12 +239,6 @@ export async function evaluateWorkspaceIntent(
   if ('value' in result) return decodeResult(result.value, read, scope);
   if ('message' in result) return notice(result.message);
   const { status } = result;
-  if (read.kind === 'saved-offers') {
-    if (status === 404) return notice('workspaceSavedOffersMissing');
-    if (status === 401 || status === 403)
-      return notice('plannedQuoteDiscoveryDenied');
-    if (status === 503) return notice('plannedQuoteDiscoveryUnavailable');
-  }
   if (status === 404 || status === 405)
     return notice(
       mode === 'fixture'

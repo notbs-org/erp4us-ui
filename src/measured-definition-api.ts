@@ -3,6 +3,7 @@ import { readBoundedJson } from './bounded-json';
 // Measured material definitions: reads
 // and the read-only requirement preview only.
 export const measuredReadGrant = 'manufacturing.measured-run.read';
+export const measuredMaterialsRoute = '/manufacturing/measured';
 export const measuredSku = /^[A-Z0-9-]{1,32}$/;
 export const measuredRevision = /^[A-Za-z0-9._-]{1,32}$/;
 export const kgValue = /^(0|[1-9][0-9]{0,17})(\.[0-9]{0,5}[1-9])?$/;

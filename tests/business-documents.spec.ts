@@ -542,7 +542,7 @@ test('fixture: several dropped files upload one by one; oversized Outlook mail a
   expect(unexpected).toEqual([]);
 });
 
-test('fixture: an issued purchase order lists its supplier mail; the mail is a download and its text is read only as plain text', async ({
+test('fixture: an issued purchase order lists its supplier mail; the mail is a download and never shown as HTML', async ({
   page,
   baseURL,
 }) => {
@@ -566,70 +566,56 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
       { category: 'test-report' },
     ),
     references: [
-      { kind: 'purchase-order', id: orderId, linked_at: date },
+      { kind: 'order-purchase-order', id: orderId, linked_at: date },
       { kind: 'partner', id: supplierId, linked_at: date },
       { kind: 'sales-quotation', id: quotationId, linked_at: date },
     ],
   };
   const download = '5b1d2c3e-4f50-4a61-8b72-9c83d4e5f601';
+  const eur = (amount: string) => ({ amount, currency: 'EUR' });
+  const ea = (value: string) => ({ value, unit: 'EA' });
+  const purchase = {
+    purchase_order_id: orderId,
+    purchase_order_number: number,
+    sales_order_id: null,
+    revision: 2,
+    state: 'issued',
+    supplier: { id: supplierId, code: 'FIX-SUP', name: 'Reference Supplier' },
+    currency: 'EUR',
+    total: eur('8.00'),
+    expected_date: '2026-12-20',
+    due_date: '2026-12-20',
+    due_date_source: 'expected',
+    overdue: false,
+    lines: [
+      {
+        line_id: '00000003-0000-4000-8000-000000000001',
+        sku: 'FIX-A',
+        product_revision: 'A',
+        name: 'Fixture part',
+        quantity: ea('4'),
+        unit_price: { ...eur('2.00'), per: ea('1') },
+        net: eur('8.00'),
+        lead_time_days: 7,
+      },
+    ],
+    created_at: '2026-12-10T09:00:00Z',
+    issued_at: '2026-12-10T09:46:40Z',
+    issued_by: '00000004-0000-4000-8000-000000000009',
+    issued_by_name: 'Alex Example',
+    cancellation: null,
+  };
   const lists: Record<string, string>[] = [];
-  let evidenceReads = 0;
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
     [...reader, 'procurement.purchase-order.read', 'master-data.partner.read'],
     async (route, url) => {
       const key = `${route.request().method()} ${url.pathname}`;
-      // Not raised for a Sales order or stock: found among the batches.
       if (url.pathname.startsWith('/v1/procurement/order-purchase-orders'))
         return url.pathname.includes('/by-number/')
-          ? route.fulfill({ status: 404 })
-          : route.fulfill({ json: { items: [], next_cursor: null } });
-      if (key === 'GET /v1/procurement/purchase-orders')
-        return route.fulfill({
-          json: {
-            items: [
-              {
-                plan_id: '00000001-0000-4000-8000-000000000001',
-                batch_id: '00000005-0000-4000-8000-000000000001',
-                issued_at: '2026-12-10T09:46:40Z',
-                state: 'issued',
-                currency: 'EUR',
-                purchase_order_number: number,
-                order: {
-                  purchase_order_id: orderId,
-                  supplier: {
-                    id: supplierId,
-                    code: 'FIX-SUP',
-                    name: 'Reference Supplier',
-                  },
-                  total: '8.00',
-                  lines: [
-                    {
-                      purchase_line_id: '00000003-0000-4000-8000-000000000001',
-                      sku: 'FIX-A',
-                      revision: 'A',
-                      unit: 'EA',
-                      pieces: '4',
-                      unit_price: '2.00',
-                      line_total: '8.00',
-                    },
-                  ],
-                },
-                receipt_evidence: [
-                  {
-                    purchase_line_id: '00000003-0000-4000-8000-000000000001',
-                    state: 'unknown',
-                    received_pieces: null,
-                    through_receipt_sequence: null,
-                    projected_at: null,
-                  },
-                ],
-              },
-            ],
-            next_cursor: null,
-          },
-        });
+          ? route.fulfill({ json: purchase })
+          : route.fulfill({ json: { items: [purchase], next_cursor: null } });
       if (key === `GET ${root}/categories`)
         return route.fulfill({ json: categories });
       if (key === `GET ${root}`) {
@@ -661,27 +647,6 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
           body: mail,
           headers: { 'X-Document-Sha256': sha(mail) },
         });
-      if (
-        key ===
-        `GET ${root}/${confirmation.document_id}/versions/1/purchase-orders/${orderId}/mail-evidence`
-      ) {
-        const evidence = {
-          document_id: confirmation.document_id,
-          version: 1,
-          purchase_order_id: orderId,
-          sha256: sha(mail),
-          media_type: 'message/rfc822',
-          status: 'text_available',
-          mime_part: 2,
-          text: 'We confirm FIX-A, 4 EA.\n<b>Delivery</b> on 2026-12-20.',
-        };
-        // The first reply names another file version and is not shown.
-        return route.fulfill({
-          json: evidenceReads++
-            ? evidence
-            : { ...evidence, sha256: 'f'.repeat(64) },
-        });
-      }
       return undefined;
     },
   );
@@ -689,10 +654,6 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
     .getByRole('navigation', { name: 'Modules' })
     .getByRole('link', { name: 'Purchase orders' })
     .click();
-  await page
-    .getByRole('main')
-    .getByRole('combobox', { name: 'Show' })
-    .selectOption({ label: 'From material plans' });
   await page.getByRole('link', { name: number }).click();
   await expect(page.getByRole('heading', { name: number })).toBeVisible();
   const card = page.getByRole('button', {
@@ -700,7 +661,7 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
   });
   await expect(card).toBeVisible();
   expect(lists[0]).toEqual({
-    entity_kind: 'purchase-order',
+    entity_kind: 'order-purchase-order',
     entity_id: orderId,
     limit: '25',
   });
@@ -745,25 +706,6 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
     .analyze();
   expect(audit.violations).toEqual([]);
 
-  // Supplier text is read on request and shown only as plain text.
-  const readText = page.getByRole('button', {
-    name: 'Read supplier text · Version 1',
-  });
-  await readText.click();
-  await expect(
-    page.getByText('The supplier text could not be read or verified.'),
-  ).toBeVisible();
-  await readText.click();
-  await expect(page.getByText('Text found · Mail part 2')).toBeVisible();
-  const text = page.locator('pre.supplier-text');
-  await expect(text).toHaveText(
-    'We confirm FIX-A, 4 EA.\n<b>Delivery</b> on 2026-12-20.',
-  );
-  await expect(text.locator('b')).toHaveCount(0);
-  await expect(
-    page.getByText(/Untrusted text from the supplier/),
-  ).toBeVisible();
-  expect(evidenceReads).toBe(2);
   expect(unexpected).toEqual([]);
 });
 

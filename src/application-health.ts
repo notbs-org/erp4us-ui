@@ -10,11 +10,6 @@ export const PIPELINE_CONSUMERS = [
     durable: 'inventory-sales-v1',
     label: 'jetstreamInventorySales',
   },
-  {
-    key: 'procurement_material_plans',
-    durable: 'procurement-material-plans-v1',
-    label: 'jetstreamProcurementMaterialPlans',
-  },
 ] as const;
 export type Readiness = 'ready' | 'unready' | 'unreachable';
 export const READINESS_LABELS: Record<Readiness, Message> = {
@@ -140,9 +135,6 @@ function readObservation(value: unknown) {
       consumer: consumer(jetstream['consumer']),
       pipeline_consumers: {
         inventory_sales: consumer(pipeline?.['inventory_sales']),
-        procurement_material_plans: consumer(
-          pipeline?.['procurement_material_plans'],
-        ),
       },
     },
     article_relay_heartbeat: heartbeat(record?.['article_relay_heartbeat']),

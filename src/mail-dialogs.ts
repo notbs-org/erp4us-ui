@@ -1,3 +1,4 @@
+import { listOrderPurchaseOrders } from './order-purchasing-api';
 import {
   Component,
   computed,
@@ -32,7 +33,6 @@ import { mailRecordLabel, senderAddress } from './mail-work-links';
 import type { Message } from './messages';
 import { partnerRead, readPartner, searchPartners } from './partner-api';
 import { Preferences } from './preferences';
-import { readPurchaseDirectory } from './purchase-directory-api';
 import { readRecordHits, recordNumberQuery } from './record-number-search';
 import { quotationGrants } from './sales-quotation-api';
 import { Feedback } from './ui';
@@ -791,33 +791,31 @@ export class MailAssignDialog {
     const choices: Choice[] = [];
     if (query.kind === 'purchase-order') {
       if (!this.api.canReadPurchaseOrders()) return [];
-      const read = await readPurchaseDirectory(
+      const read = await listOrderPurchaseOrders(
+        query.exact ? { number: query.exact, limit: 25 } : { limit: 25 },
         headers,
         signal,
-        query.exact ? { purchase_order_number: query.exact } : {},
-        null,
-        25,
       );
-      if (read.kind === 'ready')
-        for (const item of read.items)
+      if (read.kind === 'ok')
+        for (const item of read.value.items)
           if (item.number?.startsWith(query.prefix))
             choices.push({
-              key: item.order.purchase_order_id,
+              key: item.id,
               label: mailRecordLabel(this.t(), {
                 kind: 'order-purchase-order',
                 number: item.number,
               }),
-              detail: item.order.supplier.name,
+              detail: item.supplier.name,
               references: [
                 {
                   kind: 'order-purchase-order',
-                  id: item.order.purchase_order_id,
+                  id: item.id,
                   number: item.number,
                 },
               ],
               partner: {
-                id: item.order.supplier.id,
-                name: item.order.supplier.name,
+                id: item.supplier.id,
+                name: item.supplier.name,
               },
             });
       return choices;

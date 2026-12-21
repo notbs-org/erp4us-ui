@@ -12,15 +12,13 @@ import { ArticleApi, purchaseOrderRead, salesOrderRead } from './article-api';
 import type { Message } from './messages';
 import type { PartnerRecord } from './partner-api';
 import { Preferences } from './preferences';
-import {
-  purchaseDirectoryRoute,
-  readPurchaseDirectory,
-} from './purchase-directory-api';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
+import { listOrderPurchaseOrders } from './order-purchasing-api';
 import { recordScopeQuery } from './record-links';
 import { salesOrdersRoute } from './sales-api';
 import { readSalesDirectory } from './sales-directory-api';
 import { Feedback, StatusLabel } from './ui';
-import { formatMoney } from './values';
+import { formatMoney, statuses } from './values';
 
 const limit = 5;
 
@@ -212,15 +210,13 @@ export class PartnerRelated {
       }
       if (partner.roles.includes('supplier') && this.has(purchaseOrderRead)) {
         this.purchases.set({ kind: 'loading' });
-        void readPurchaseDirectory(
+        void listOrderPurchaseOrders(
+          { supplierId: partner.id, limit },
           headers,
           abort,
-          { supplier_id: partner.id },
-          null,
-          limit,
         ).then((result) => {
           if (abort.aborted) return;
-          if (result.kind !== 'ready') {
+          if (result.kind !== 'ok') {
             this.purchases.set({
               kind: result.kind === 'denied' ? 'denied' : 'unavailable',
             });
@@ -228,16 +224,17 @@ export class PartnerRelated {
           }
           this.purchases.set({
             kind: 'ready',
-            more: !!result.nextCursor,
-            rows: result.items.map((item) => ({
-              id: item.order.purchase_order_id,
-              label: item.number ?? t('purchaseDirectoryUnnumbered'),
-              detail: formatMoney(this.preferences.locale(), item.order.total),
-              route: [
-                purchaseDirectoryRoute,
-                item.number ?? item.order.purchase_order_id,
-              ],
-              status: t('purchaseDirectoryIssued'),
+            more: !!result.value.next,
+            rows: result.value.items.map((item) => ({
+              id: item.id,
+              label: item.number ?? t('orderPurchasingDraft'),
+              detail: formatMoney(
+                this.preferences.locale(),
+                item.total,
+                item.currency,
+              ),
+              route: [purchaseDirectoryRoute, item.number ?? item.id],
+              status: t(statuses.purchaseOrder[item.state].label),
             })),
           });
         });

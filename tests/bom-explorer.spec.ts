@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { connectBomPlanner } from './support/bom-revisions';
+import { connectBomPlanner } from './support/bom-planner';
 import {
   applyPageFilters,
   enterWorkspaceGoal,
@@ -60,7 +60,7 @@ test('shared BOM filters preserve the global search and reset owner pagination',
     });
   });
 
-  await connectBomPlanner(page, 'synthetic-bom-fixture', false);
+  await connectBomPlanner(page, 'synthetic-bom-fixture');
   await enterWorkspaceGoal(page, 'Find BOMs frame');
   const directory = page.getByRole('region', { name: 'BOM directory' });
   await expect(directory.getByRole('link', { name: 'FRAME/A' })).toBeVisible();
@@ -229,7 +229,7 @@ test('BOM navigation respects scope and shows incomplete usage separately from a
     });
   });
 
-  await connectBomPlanner(page, 'synthetic-bom-fixture', false);
+  await connectBomPlanner(page, 'synthetic-bom-fixture');
   await enterWorkspaceGoal(page, 'Find BOMs frame');
   await page.getByRole('link', { name: 'FRAME/A', exact: true }).press('Enter');
   await expect(

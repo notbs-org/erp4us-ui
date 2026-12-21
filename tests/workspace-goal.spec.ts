@@ -9,7 +9,6 @@ import {
 } from '../src/workspace-goal';
 import { recordNumberQuery } from '../src/record-number-search';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { line, order, plan } from './support/supplier-confirmation-fixture';
 import { test } from '@playwright/test';
 import {
   chooseScope,
@@ -42,25 +41,6 @@ test('recognizes explicit English and German workspace goals', () => {
   ]) {
     expect(parseWorkspaceGoal(text)).toEqual({ kind: 'purchase', text });
   }
-  for (const text of [
-    'Record supplier confirmation',
-    'Lieferantenbestätigung erfassen',
-  ]) {
-    expect(parseWorkspaceGoal(text)).toEqual({
-      kind: 'confirmation',
-      selection: null,
-    });
-    expect(parseWorkspaceGoal(`${text} ${plan} ${order} ${line}.`)).toEqual({
-      kind: 'confirmation',
-      selection: { plan, order, line },
-    });
-    expect(parseWorkspaceGoal(`${text} ${plan} ${order}`)).toBeNull();
-    expect(parseWorkspaceGoal(`${text} ${plan} ${order} 20`)).toBeNull();
-  }
-  expect(parseWorkspaceGoal('Materialengpässe erklären.')).toEqual({
-    kind: 'shortages',
-    selection: null,
-  });
   expect(shortPurchaseInput('Bestelle 20 Eingangsbuchsen')).toEqual({
     kind: 'exact_name',
     name: 'Eingangsbuchsen',
@@ -147,10 +127,6 @@ test('requires clarification for unsupported, ambiguous and oversized goals', ()
     'Order 20 sockets and 5 plates',
     'Order 20 new input sockets',
     'Order zero sockets for the machine',
-    'Record supplier confirmation for PO-1',
-    'Explain material shortages NM-1000',
-    'Materialengpässe erklären 242a290f-4bbc-438e-aefe-e3697a8bcd16',
-    'Find article NM-1000\nRecord supplier confirmation',
     `Bestelle 20 ${'ß'.repeat(280)}`,
     `Order 20 new ${'A'.repeat(121)} for the machine`,
   ]) {
@@ -778,7 +754,10 @@ test('fixture: the compact Workspace search opens and closes by keyboard on ever
   const dialog = workspaceSearchDialog(page);
   await expect(workspaceGoal(page)).toBeFocused();
   await expect(
-    dialog.getByRole('link', { name: 'Lieferbestätigung', exact: true }),
+    dialog.getByRole('link', {
+      name: 'Einkaufsentwurf vorbereiten',
+      exact: true,
+    }),
   ).toBeVisible();
   await workspaceGoal(page).press('Escape');
   await expect(dialog).toBeHidden();
@@ -885,30 +864,6 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await expect(page.getByRole('button', { name: 'Save draft' })).toHaveCount(0);
   expect(businessRequests).toEqual([`POST ${previewPath}`]);
 
-  await setWorkspaceLanguage(page, 'de');
-  await openWorkspaceSearch(page);
-  await germanInput.fill('Lieferantenbestätigung erfassen');
-  await germanInput.press('Enter');
-  await expect(page).toHaveURL(/\/supplier-confirmations$/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Liefer');
-  expect(businessRequests).toEqual([`POST ${previewPath}`]);
-
-  // Without a purchase order line there is nothing to type in.
-  await expect(page.getByRole('main')).toContainText('Öffne eine Bestellung');
-  await expect(page.getByLabel('Quellauszug')).toHaveCount(0);
-  await openWorkspaceSearch(page);
-  await germanInput.fill(
-    `Lieferantenbestätigung erfassen ${plan} ${order} ${line}`,
-  );
-  await germanInput.press('Enter');
-  await expect(page).toHaveURL(/\/supplier-confirmations$/);
-  await page.getByLabel('Art der Erfassung').selectOption('paste');
-  await expect(page.getByLabel('Quellauszug')).toHaveValue('');
-  // Only the order read that labels the line follows the earlier preview.
-  await expect
-    .poll(() => businessRequests)
-    .toEqual([`POST ${previewPath}`, 'GET /v1/procurement/purchase-orders']);
-
   await setWorkspaceLanguage(page, 'en');
   await chooseScope(page, { value: '1' });
   await openWorkspaceSearch(page);
@@ -919,7 +874,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
     'not available in the selected access scope',
   );
   await expect(input).not.toHaveAttribute('aria-invalid', 'true');
-  await expect(page).toHaveURL(/\/supplier-confirmations$/);
+  await expect(page).toHaveURL(/\/purchase-drafts$/);
   await expect(
     page.getByRole('link', { name: 'Prepare a purchase draft' }),
   ).toHaveCount(0);
@@ -932,18 +887,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await expect(notice).toContainText(
     'not available in the selected access scope',
   );
-  await input.fill(`Record supplier confirmation ${plan} ${order} ${line}`);
-  await input.press('Enter');
-  await expect(notice).toContainText(
-    'not available in the selected access scope',
-  );
   await closeWorkspaceSearch(page);
   await chooseScope(page, { value: '0' });
-  // A scope change drops the linked line along with its form.
-  await expect(page.getByLabel('How to enter the confirmation')).toHaveCount(0);
-  await expect(page.getByRole('main')).toContainText('Open a purchase order');
-  expect(businessRequests).toEqual([
-    `POST ${previewPath}`,
-    'GET /v1/procurement/purchase-orders',
-  ]);
+  expect(businessRequests).toEqual([`POST ${previewPath}`]);
 });

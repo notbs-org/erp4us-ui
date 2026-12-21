@@ -18,7 +18,7 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { bomExplorerRoute, readBomDetail } from './bom-explorer-api';
-import type { RevisionPin } from './bom-revision-api';
+import type { RevisionPin } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';

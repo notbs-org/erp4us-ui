@@ -4,15 +4,10 @@ import { ActionIcon } from './action-icon';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import type { Message } from './messages';
-import { materialPlansRoute, type MaterialPlan } from './material-plan-api';
-import { MaterialPlanQuantities } from './material-plan-quantities';
-import { materialShortagesRoute, exactPlan } from './material-shortages-api';
 import { Preferences } from './preferences';
-import { ProcurementHandoffPanel } from './procurement-handoff';
-import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { ProcessStrip } from './process-strip';
 import { salesProcess } from './process-stages';
 import { FactGrid } from './record-layout';
@@ -59,14 +54,11 @@ interface Access {
     HlmCollapsibleImports,
     ActionIcon,
     HlmButtonImports,
-    RouterLink,
     Feedback,
     FactGrid,
     PageHeading,
     ProcessStrip,
     StatusLabel,
-    ProcurementHandoffPanel,
-    MaterialPlanQuantities,
   ],
   template: `
     <nabs-page-heading
@@ -163,89 +155,17 @@ interface Access {
           </button>
         </section>
       </nabs-fact-grid>
-      @if (reservation() && api.canReadMaterialPlan()) {
-        <section
-          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] material-plan"
-        >
-          <h2 class="mt-0 mb-3 text-base font-semibold">
-            {{ t()('materialPlan') }}
-          </h2>
-          <p>{{ t()('materialPlanIntro') }}</p>
-          <nabs-feedback [message]="planMessage() ? t()(planMessage()!) : ''" />
-          @if (
-            goals.savedOffersGoal() && !plan() && !planBusy() && !planMessage()
-          ) {
-            <nabs-feedback [message]="t()('workspaceSavedOffersNoDraft')" />
-          }
-          @if (plan(); as stored) {
-            @if (savedPlanLink(); as link) {
-              <a
-                hlmBtn
-                variant="outline"
-                [routerLink]="link.path"
-                [queryParams]="link.scope"
-                ><nabs-action-icon action="open" />
-                {{ t()('materialPlanOpen') }}
-              </a>
-            }
-            @if (shortageSelection(); as selection) {
-              <a
-                hlmBtn
-                variant="outline"
-                [routerLink]="[
-                  shortagesRoute,
-                  selection.order,
-                  selection.line,
-                  selection.plan,
-                ]"
-                ><nabs-action-icon action="review" />
-                {{ t()('materialShortages') }}
-              </a>
-            }
-            <nabs-material-plan-quantities [plan]="stored" />
-            @if (reservation(); as row) {
-              <nabs-procurement-handoff
-                [orderId]="row.order_id"
-                [lineId]="row.line_id"
-                [planId]="stored.id"
-                [hasShortages]="hasShortages(stored)"
-              />
-            }
-          } @else if (
-            api.canCreateMaterialPlan() && reservation()?.outstanding !== '0'
-          ) {
-            <button
-              hlmBtn
-              type="button"
-              (click)="planMaterials()"
-              [disabled]="planBusy()"
-            >
-              <nabs-action-icon action="create" />
-              {{ t()('materialPlanCreate') }}
-            </button>
-          }
-        </section>
-      }
     }
   `,
-  styles: [
-    `
-      .material-plan {
-        overflow: auto;
-      }
-    `,
-  ],
 })
 export class OrderReservation {
   protected readonly fulfilled = fulfilled;
   readonly api = inject(ArticleApi);
-  protected readonly goals = inject(WorkspaceGoalNavigation);
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
   private readonly numberFormat = computed(
     () => new Intl.NumberFormat(this.preferences.locale()),
   );
-  readonly shortagesRoute = materialShortagesRoute;
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   private readonly reference = computed(() => {
     const params = this.params();
@@ -278,52 +198,6 @@ export class OrderReservation {
   readonly refresh = signal(0);
   readonly message = signal<Message | null>(null);
   readonly reservation = signal<Reservation | null>(null);
-  readonly plan = signal<MaterialPlan | null>(null);
-  readonly planMessage = signal<Message | null>(null);
-  readonly planBusy = signal(false);
-  private readonly planBasis = signal<Access | null>(null);
-  readonly currentPlan = computed(() => {
-    const access = this.planBasis(),
-      plan = this.plan(),
-      row = this.reservation(),
-      reference = this.reference();
-    if (
-      !access ||
-      access.signal.aborted ||
-      access.context !== this.api.scopedContext() ||
-      !this.api.freshCredential() ||
-      reference?.order !== access.order ||
-      reference.line !== access.line ||
-      plan?.order_id !== access.order ||
-      plan.line_id !== access.line ||
-      row?.order_id !== access.order ||
-      row.line_id !== access.line
-    )
-      return null;
-    return { order: access.order, line: access.line, plan: plan.id };
-  });
-  readonly shortageSelection = computed(() => {
-    const selection = this.currentPlan();
-    return this.goals.hasDestination('shortages') && selection
-      ? exactPlan(selection.order, selection.line, selection.plan)
-      : null;
-  });
-  protected readonly savedPlanLink = computed(() => {
-    const stored = this.currentPlan();
-    const scope = recordScopeQuery(this.api.grant());
-    const exact = stored && exactPlan(stored.order, stored.line, stored.plan);
-    if (
-      !exact ||
-      !scope ||
-      this.accessError() ||
-      !this.api.canReadMaterialPlan()
-    )
-      return null;
-    return {
-      path: [materialPlansRoute, exact.order, exact.line, exact.plan],
-      scope,
-    };
-  });
   private access?: Access;
   // Links only where the target owner's read is granted in this scope.
   private readonly orderScope = computed(() => {
@@ -375,15 +249,10 @@ export class OrderReservation {
       const reference = this.reference();
       const context = this.api.scopedContext();
       const error = this.accessError();
-      const canReadPlan = this.api.canReadMaterialPlan();
       const headers = this.api.requestHeaders();
       this.access = undefined;
       this.reservation.set(null);
       this.message.set(null);
-      this.plan.set(null);
-      this.planBasis.set(null);
-      this.planMessage.set(null);
-      this.planBusy.set(false);
       if (error) return;
       if (!reference) {
         this.message.set('reservationMissing');
@@ -401,11 +270,11 @@ export class OrderReservation {
         context,
       };
       this.message.set('busy');
-      void this.load(this.access, canReadPlan);
+      void this.load(this.access);
     });
   }
 
-  private async load(access: Access, canReadPlan: boolean) {
+  private async load(access: Access) {
     const { path, headers, signal } = access;
     try {
       for (let attempt = 0; attempt < 5 && !signal.aborted; attempt++) {
@@ -433,7 +302,6 @@ export class OrderReservation {
                 ? 'reservationDenied'
                 : 'unavailable',
           );
-          if (matches && canReadPlan) void this.readPlan(access, 'GET');
         }
         return;
       }
@@ -452,53 +320,5 @@ export class OrderReservation {
       reference?.order === access.order &&
       reference.line === access.line
     );
-  }
-
-  hasShortages(plan: MaterialPlan) {
-    return plan.materials.some((row) => row.uncovered !== '0');
-  }
-
-  planMaterials() {
-    if (
-      this.access &&
-      this.isCurrent(this.access) &&
-      this.api.canCreateMaterialPlan() &&
-      !this.planBusy()
-    ) {
-      void this.readPlan(this.access, 'POST');
-    }
-  }
-
-  private async readPlan(access: Access, method: 'GET' | 'POST') {
-    const { path, headers, signal } = access;
-    this.planBusy.set(true);
-    this.planMessage.set('busy');
-    try {
-      const response = await fetch(`${path}/material-plan`, {
-        method,
-        headers,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
-        cache: 'no-store',
-        redirect: 'error',
-      });
-      const plan: MaterialPlan | null = response.ok
-        ? await response.json()
-        : null;
-      if (!signal.aborted && this.isCurrent(access)) {
-        this.plan.set(plan);
-        this.planBasis.set(plan ? access : null);
-        this.planMessage.set(
-          plan || (method === 'GET' && response.status === 404)
-            ? null
-            : response.status === 409
-              ? 'materialPlanConflict'
-              : 'unavailable',
-        );
-      }
-    } catch {
-      if (!signal.aborted) this.planMessage.set('unavailable');
-    } finally {
-      if (!signal.aborted) this.planBusy.set(false);
-    }
   }
 }

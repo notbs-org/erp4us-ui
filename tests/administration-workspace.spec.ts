@@ -84,7 +84,6 @@ test('administration lists its areas in the module navigation and shows the syst
                 ack_pending: 2,
                 redelivered: 0,
               },
-              procurement_material_plans: null,
             },
           },
           article_relay_heartbeat: {
@@ -119,9 +118,6 @@ test('administration lists its areas in the module navigation and shows the syst
     await expect(
       messaging.getByRole('row', { name: /Sales orders to Inventory/ }),
     ).toContainText('1,234');
-    await expect(
-      messaging.getByRole('row', { name: /Material plans to Procurement/ }),
-    ).toContainText('No current observation');
     await expect(messaging).toContainText('Reported recently');
     await expect(page.getByRole('main')).not.toContainText(/#\d{2,}/);
   });

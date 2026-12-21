@@ -1,4 +1,9 @@
 export const supplierPricesEn = {
+  supplierConfirmationSameDay: 'Same day',
+  supplierConfirmationOneDayLater: '1 day later',
+  supplierConfirmationOneDayEarlier: '1 day earlier',
+  supplierConfirmationDaysLater: '{days} days later',
+  supplierConfirmationDaysEarlier: '{days} days earlier',
   supplierPricesGoal: 'Preview supplier prices',
   supplierPricesEntry: 'Supplier price-list preview',
   supplierPricesIntro:
@@ -72,6 +77,11 @@ export const supplierPricesEn = {
 };
 
 export const supplierPricesDe: typeof supplierPricesEn = {
+  supplierConfirmationSameDay: 'Am selben Tag',
+  supplierConfirmationOneDayLater: '1 Tag später',
+  supplierConfirmationOneDayEarlier: '1 Tag früher',
+  supplierConfirmationDaysLater: '{days} Tage später',
+  supplierConfirmationDaysEarlier: '{days} Tage früher',
   supplierPricesGoal: 'Lieferantenpreise prüfen',
   supplierPricesEntry: 'Vorschau für Lieferantenpreislisten',
   supplierPricesIntro:
