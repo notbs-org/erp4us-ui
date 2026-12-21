@@ -93,6 +93,19 @@ function filterRow() {
       margin-block: var(--space-3);
       overflow-wrap: anywhere;
     }
+    .order {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-2) var(--space-3);
+      margin-block-end: var(--space-3);
+    }
+    .order > .sort {
+      flex: 0 1 16rem;
+    }
+    .order > small {
+      flex: 1 0 100%;
+    }
     fieldset,
     .catalog-actions {
       display: flex;

@@ -10,6 +10,7 @@ import {
   Injector,
   input,
   linkedSignal,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -53,6 +54,8 @@ import { Feedback, StatusLabel } from './ui';
 })
 export class ArticleGallery {
   readonly article = input.required<Article>();
+  /** The primary image's ID, for the picture next to the key facts. */
+  readonly primary = output<string | null>();
   protected readonly t = inject(Preferences).t;
   private readonly api = inject(ArticleApi);
   private readonly injector = inject(Injector);
@@ -100,6 +103,12 @@ export class ArticleGallery {
   });
 
   constructor() {
+    effect(() => {
+      const gallery = this.editor.value();
+      this.primary.emit(
+        gallery?.configured ? (gallery.items[0]?.id ?? null) : null,
+      );
+    });
     effect((onCleanup) => {
       const source = this.previewSource();
       if (!source || !this.api.credentialStillCurrent()) return;

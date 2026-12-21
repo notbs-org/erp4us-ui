@@ -1,12 +1,17 @@
-// Read-only NovaMotion classifications. All slots are required; each class
-// and assignment has a single published revision, independent of renames.
+// NovaMotion classifications. Each class has a single published revision;
+// saving an article's values adds an assignment revision in memory.
 const id = (number) =>
   `46900000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const attribute = (number, name, type, ...choices) => ({
   id: id(number),
   definition: {
     name,
-    constraint: type === 'enum' ? { type, allowed_values: choices } : { type },
+    constraint:
+      type === 'enum'
+        ? { type, allowed_values: choices }
+        : type === 'decimal'
+          ? { type, unit: choices[0], range: { min: '0', max: choices[1] } }
+          : { type },
   },
 });
 
@@ -19,10 +24,12 @@ const classes = [
       attribute(12, 'Montageart', 'enum', 'Fußmontage', 'Flanschmontage'),
       attribute(13, 'Nennspannung (V)', 'integer'),
       attribute(14, 'Nennleistung (W)', 'integer'),
+      attribute(15, 'Gewicht', 'decimal', 'KG', '500'),
     ],
+    optional: [id(15)],
     rows: {
-      'NM-MOTOR-24': ['Gleichstrommotor', 'Fußmontage', 24, 250],
-      'NM-MOTOR-48': ['Servomotor', 'Flanschmontage', 48, 750],
+      'NM-MOTOR-24': ['Gleichstrommotor', 'Fußmontage', 24, 250, '4.2'],
+      'NM-MOTOR-48': ['Servomotor', 'Flanschmontage', 48, 750, '6.8'],
     },
   },
   {
@@ -59,14 +66,14 @@ const classes = [
 ];
 
 const attributes = classes.flatMap((item) => item.attributes);
-const published = classes.map(({ id, name, attributes }) => ({
+const published = classes.map(({ id, name, attributes, optional }) => ({
   id,
   revision: 1,
   class: {
     name,
     attributes: attributes.map(({ id }) => ({
       attribute_id: id,
-      required: true,
+      required: !optional?.includes(id),
     })),
   },
 }));
@@ -147,15 +154,18 @@ function facets(entry, articles) {
     class_revision: 1,
     articles: articles.length,
     attributes: entry.attributes.map(({ id, definition }, index) => {
-      const { type, allowed_values } = definition.constraint;
-      const recorded = articles.map(({ sku }) => entry.rows[sku][index]);
+      const { type, allowed_values, unit } = definition.constraint;
+      const recorded = articles
+        .map(({ sku }) => entry.rows[sku][index])
+        .filter((value) => value !== null && value !== undefined);
       const facet = {
         attribute_id: id,
         name: definition.name,
         type,
-        required: true,
+        required: !entry.optional?.includes(id),
         recorded: recorded.length,
-        unknown: 0,
+        unknown: articles.length - recorded.length,
+        ...(unit ? { unit } : {}),
       };
       if (type === 'enum')
         facet.values = allowed_values.map((value) => ({
@@ -171,27 +181,80 @@ function facets(entry, articles) {
   };
 }
 
+// The current assignment revision of each article whose values were saved.
+const revisions = new Map();
+
+function assignment(entry, sku) {
+  return {
+    class_id: entry.id,
+    class_revision: 1,
+    values: entry.attributes.flatMap(({ id, definition }, index) => {
+      const value = entry.rows[sku][index];
+      if (value === null || value === undefined) return [];
+      const { type, unit } = definition.constraint;
+      return [
+        {
+          attribute_id: id,
+          nominal: { type, value, ...(type === 'decimal' ? { unit } : {}) },
+        },
+      ];
+    }),
+  };
+}
+
 export function readMockAssignment(records, articleId, revision) {
   const article = records.find(({ id }) => id === articleId);
   const entry =
     article && classes.find(({ rows }) => Object.hasOwn(rows, article.sku));
-  if (!entry || (revision && revision !== '1')) return missing;
+  const current = article ? (revisions.get(article.sku) ?? 1) : 1;
+  if (!entry || (revision && revision !== String(current))) return missing;
   return {
     status: 200,
     headers: {
-      'Content-Location': `/v1/articles/${articleId}/classification/revisions/1`,
+      'Content-Location': `/v1/articles/${articleId}/classification/revisions/${current}`,
     },
-    json: {
-      class_id: entry.id,
-      class_revision: 1,
-      values: entry.attributes.map(({ id, definition }, index) => ({
-        attribute_id: id,
-        nominal: {
-          type: definition.constraint.type,
-          value: entry.rows[article.sku][index],
-        },
-      })),
+    json: assignment(entry, article.sku),
+  };
+}
+
+/** PUT of the next assignment revision: the class's values replace the old. */
+export function writeMockAssignment(records, articleId, revision, body) {
+  const article = records.find(({ id }) => id === articleId);
+  const entry = classes.find(({ id }) => id === body?.class_id);
+  if (!article || !entry || body.class_revision !== 1) return missing;
+  const current = Object.hasOwn(entry.rows, article.sku)
+    ? (revisions.get(article.sku) ?? 1)
+    : 0;
+  if (Number(revision) !== current + 1)
+    return problem(409, 'Assignment revision conflict');
+  const values = new Map(
+    (body.values ?? []).map(({ attribute_id, nominal }) => [
+      attribute_id,
+      nominal,
+    ]),
+  );
+  for (const { attribute_id, nominal } of body.values ?? []) {
+    const known = entry.attributes.find(({ id }) => id === attribute_id);
+    const range = known?.definition.constraint.range;
+    if (
+      !known ||
+      nominal?.type !== known.definition.constraint.type ||
+      (range &&
+        (Number(nominal.value) < Number(range.min) ||
+          Number(nominal.value) > Number(range.max)))
+    )
+      return problem(422, 'Nominal value is outside the definition bounds');
+  }
+  entry.rows[article.sku] = entry.attributes.map(
+    ({ id }) => values.get(id)?.value ?? null,
+  );
+  revisions.set(article.sku, current + 1);
+  return {
+    status: 201,
+    headers: {
+      'Content-Location': `/v1/articles/${articleId}/classification/revisions/${current + 1}`,
     },
+    json: assignment(entry, article.sku),
   };
 }
 

@@ -47,12 +47,10 @@ const image = {
   sha256: createHash('sha256').update(motorImage).digest('hex'),
 };
 
-// Management and images is its own section of the Article page.
+// Lifecycle, standard part and successors fold out on the article overview.
 async function openManagementSection(page: Page) {
-  const sections = page.getByRole('navigation', { name: 'Article sections' });
-  await sections.getByRole('link', { name: 'Management and images' }).click();
   await expect(
-    page.getByText('Article management and image', { exact: true }),
+    page.getByText('Lifecycle, standard part and successors', { exact: true }),
   ).toBeVisible();
 }
 
@@ -133,7 +131,7 @@ for (const viewport of [
       main.getByRole('heading', { name: article.name }),
     ).toBeVisible();
     await openManagementSection(page);
-    const summary = main.getByText('Article management and image', {
+    const summary = main.getByText('Lifecycle, standard part and successors', {
       exact: true,
     });
     await summary.press('Enter');
@@ -243,7 +241,7 @@ for (const scenario of [
     const main = page.getByRole('main');
     await openManagementSection(page);
     await main
-      .getByText('Article management and image', { exact: true })
+      .getByText('Lifecycle, standard part and successors', { exact: true })
       .press('Enter');
     await expect(
       main.getByRole('region', { name: 'Lifecycle and company policy' }),
@@ -287,6 +285,9 @@ test('fixture: gallery changes require confirmation and readback after an outage
       if (url.pathname === articlePath) return route.fulfill({ json: article });
       if (url.pathname === `${articlePath}/management`)
         return route.fulfill({ json: policy });
+      // The picture next to the key facts.
+      if (url.pathname === `${imagePath}/thumbnail`)
+        return route.fulfill({ body: motorImage, contentType: 'image/png' });
       if (url.pathname === `${imagePath}/content`) {
         if (rejectPreview) return route.fulfill({ status: 503 });
         return route.fulfill({ body: motorImage, contentType: 'image/png' });
@@ -326,7 +327,7 @@ test('fixture: gallery changes require confirmation and readback after an outage
   await page.getByRole('link', { name: article.sku }).click();
   await openManagementSection(page);
   await page
-    .getByText('Article management and image', { exact: true })
+    .getByText('Lifecycle, standard part and successors', { exact: true })
     .press('Enter');
   const gallery = page.getByRole('region', { name: 'Article images' });
   const prepareUpload = async () => {

@@ -83,6 +83,9 @@ type ViewRead = ClassificationRead<
     section {
       overflow-wrap: anywhere;
     }
+    .muted {
+      color: var(--muted);
+    }
     form {
       display: flex;
       align-items: end;
@@ -313,6 +316,11 @@ export class ArticleClassification {
         ({ definition }) => definition.kind === 'route-unavailable',
       ),
   );
+  protected readonly quietFeedback: readonly Message[] = [
+    'classificationPageLoaded',
+    'classificationRevisionLoaded',
+    'classificationAttributeLoaded',
+  ];
   protected readonly feedback = computed<Message>(() => {
     const resolution = this.resolution();
     if (resolution) {

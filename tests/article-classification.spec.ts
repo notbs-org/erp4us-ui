@@ -787,7 +787,7 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by article ID, 
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Find articles by classification');
   await goal.press('Enter');
-  await page.getByRole('link', { name: /Screw.*Class ID/ }).press('Enter');
+  await page.getByRole('link', { name: /^Screw/ }).press('Enter');
   await expect(page).toHaveURL(bookmark);
   const results = page.getByRole('region', {
     name: 'Find articles by classification',
@@ -974,7 +974,7 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
   const goal = await openWorkspaceSearch(page);
   await goal.fill('Artikel nach Klassifikation finden');
   await goal.press('Enter');
-  await page.getByRole('link', { name: /Screw.*Klassen-ID/ }).press('Enter');
+  await page.getByRole('link', { name: /^Screw/ }).press('Enter');
   const catalogRegion = page.getByRole('region', {
     name: 'Artikel nach Klassifikation finden',
   });

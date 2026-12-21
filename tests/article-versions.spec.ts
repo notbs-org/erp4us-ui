@@ -272,7 +272,9 @@ test('A draft version is released with one question and lists the open orders on
   await tabs.getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(reason).toBeHidden();
   await expect(columns).toHaveCount(0);
-  await tabs.getByRole('link', { name: 'Versions', exact: true }).click();
+  await tabs
+    .getByRole('link', { name: 'Versions and history', exact: true })
+    .click();
   await expect(reason).toBeVisible();
   await expect(reason).toHaveValue('Moved the mounting holes.');
   await expect(
@@ -295,7 +297,9 @@ test('A draft version is released with one question and lists the open orders on
     tenant,
     organization,
   );
-  await tabs.getByRole('link', { name: 'Versions', exact: true }).click();
+  await tabs
+    .getByRole('link', { name: 'Versions and history', exact: true })
+    .click();
   await expect(
     versions.getByRole('button', { name: 'New version' }),
   ).toBeVisible();
@@ -362,7 +366,9 @@ test('A drawing selection stays with its version across sorting and tab changes 
   await expect(uploader).toBeVisible();
   await expect(drawingColumn).toHaveCount(0);
   await uploader.press('Escape');
-  await tabs.getByRole('link', { name: 'Versions', exact: true }).click();
+  await tabs
+    .getByRole('link', { name: 'Versions and history', exact: true })
+    .click();
   await columns.click();
   await expect(drawingColumn).toBeVisible();
   await expect(uploader).toHaveCount(0);

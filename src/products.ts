@@ -5,6 +5,7 @@ import { ActionGroup } from './action-group';
 import { WorkspaceRecords } from './workspace-records';
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterRenderEffect,
   Component,
   computed,
   DestroyRef,
@@ -56,6 +57,8 @@ import { validSku } from './bom-revision-api';
 import { ArticleManagement } from './article-management';
 import { BusinessDocuments, documentFragment } from './business-documents';
 import { ArticleShelfStock } from './article-shelves';
+import { ArticleGallery } from './article-gallery';
+import { ArticlePicture } from './article-picture';
 import { ArticleFacts } from './article-facts';
 import { ArticleHistory } from './article-history';
 import { PageTabs } from './page-tabs';
@@ -84,6 +87,9 @@ import {
 } from './record-links';
 import { DocumentTitle } from './document-title';
 
+// Former tabs that are now sections of the overview, kept for bookmarks.
+const overviewAnchors = ['classification', 'units', 'management', 'images'];
+
 interface RegistrationNotice {
   registered: Article;
   context: ReturnType<ArticleApi['scopedContext']>;
@@ -104,7 +110,7 @@ const classifiedProductGlossary = [
   imports: [MasterDataGlossary],
   template: `<p>{{ t()('scopeMeaning') }}</p>
     @if (assignment()) {
-      <h3>{{ t()('assignmentTitle') }}</h3>
+      <h3>{{ t()('attributesTitle') }}</h3>
       <p>{{ t()('classificationAssignmentHelp') }}</p>
       <h3>{{ t()('articleVersionsTab') }}</h3>
       <p>{{ t()('articleVersionsHelp') }}</p>
@@ -513,6 +519,8 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     NgTemplateOutlet,
     ArticleCommercialFacts,
     ArticleShelfStock,
+    ArticleGallery,
+    ArticlePicture,
     Term,
     Feedback,
     PageHeading,
@@ -589,12 +597,32 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
       }
     </div>
     @if (resultArticle(); as record) {
-      @if (record.id.toLowerCase() === id().toLowerCase()) {
-        <nabs-article-facts
-          [articleId]="record.id"
-          [sku]="record.sku"
-          [revision]="record.revision"
-        />
+      @let same = record.id.toLowerCase() === id().toLowerCase();
+      @if (same) {
+        <!-- The picture and the key figures head every view of the article. -->
+        <div class="article-head">
+          @if (headPicture(); as picture) {
+            @if (picture.article === record.id) {
+              <a
+                class="article-head-picture"
+                routerLink="."
+                fragment="images"
+                [queryParams]="tabQuery()"
+                [attr.aria-label]="t()('pimGallery')"
+                ><nabs-article-picture
+                  size="header"
+                  [articleId]="record.id"
+                  [imageId]="picture.id"
+                  [label]="record.name"
+              /></a>
+            }
+          }
+          <nabs-article-facts
+            [articleId]="record.id"
+            [sku]="record.sku"
+            [revision]="record.revision"
+          />
+        </div>
       }
       <nabs-page-tabs
         id="article-tasks"
@@ -608,145 +636,140 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
       <div
         class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start max-[761px]:min-h-[calc(var(--shell-scroll-height)-var(--control)-2*var(--section-gap))]"
       >
-        <div [id]="'article-' + 'overview'" [hidden]="section() !== 'overview'">
-          <nabs-section [title]="t()('general')" [divided]="true">
-            <dl class="entity-details">
-              <dt><nabs-term term="sku" /></dt>
-              <dd>{{ record.sku }}</dd>
-              <dt>{{ t()('tags') }}</dt>
-              <dd>
-                <nabs-record-tags
-                  kind="article"
-                  [id]="record.id"
-                  [tags]="record.tags ?? []"
-                />
-              </dd>
-              <!-- The version (v1.0) in the heading names the article; the
-                   record's change counter is not shown (BOMs pin their own
-                   revision codes). -->
-            </dl>
-            @if (canRename() && editing()) {
-              <form
-                class="form-width"
-                (submit)="$event.preventDefault(); saveName(record)"
-              >
-                <label for="article-rename">{{ t()('name') }}</label>
-                <input
-                  id="article-rename"
-                  #renameInput
-                  [formControl]="name"
-                  [readOnly]="renameBusy() || renameRequiresRead()"
-                  required
-                />
-                <div class="actions">
-                  @if (renameRequiresRead()) {
-                    <button type="button" (click)="reloadRecord()">
-                      <nabs-action-icon action="retry" />
-                      {{ t()('retryArticle') }}
-                    </button>
-                  } @else {
-                    <button
-                      type="submit"
-                      class="primary"
-                      [disabled]="renameBusy()"
-                    >
-                      <nabs-action-icon action="save" />
-                      {{ t()('save') }}
-                    </button>
-                    <button
-                      type="button"
-                      [disabled]="renameBusy()"
-                      (click)="editing.set(false)"
-                    >
-                      <nabs-action-icon action="cancel" />
-                      {{ t()('cancel') }}
-                    </button>
+        <!-- Overview: what a person needs to know and change about the
+             article, as sections on one page. -->
+        <div
+          [id]="'article-' + 'overview'"
+          class="article-overview"
+          [hidden]="section() !== 'overview'"
+        >
+          <div class="article-main">
+            <nabs-section [title]="t()('general')">
+              <dl class="entity-details">
+                <dt><nabs-term term="sku" /></dt>
+                <dd>{{ record.sku }}</dd>
+                <dt>{{ t()('name') }}</dt>
+                <dd>{{ record.name }}</dd>
+                <dt>{{ t()('tags') }}</dt>
+                <dd>
+                  <nabs-record-tags
+                    kind="article"
+                    [id]="record.id"
+                    [tags]="record.tags ?? []"
+                  />
+                </dd>
+                <!-- The version (v1.0) in the heading names the article; the
+                     record's change counter is not shown (BOMs pin their own
+                     revision codes). -->
+              </dl>
+              @if (canRename() && editing()) {
+                <form
+                  class="form-width"
+                  (submit)="$event.preventDefault(); saveName(record)"
+                >
+                  <label for="article-rename">{{ t()('name') }}</label>
+                  <input
+                    id="article-rename"
+                    #renameInput
+                    [formControl]="name"
+                    [readOnly]="renameBusy() || renameRequiresRead()"
+                    required
+                  />
+                  <div class="actions">
+                    @if (renameRequiresRead()) {
+                      <button type="button" (click)="reloadRecord()">
+                        <nabs-action-icon action="retry" />
+                        {{ t()('retryArticle') }}
+                      </button>
+                    } @else {
+                      <button
+                        type="submit"
+                        class="primary"
+                        [disabled]="renameBusy()"
+                      >
+                        <nabs-action-icon action="save" />
+                        {{ t()('save') }}
+                      </button>
+                      <button
+                        type="button"
+                        [disabled]="renameBusy()"
+                        (click)="editing.set(false)"
+                      >
+                        <nabs-action-icon action="cancel" />
+                        {{ t()('cancel') }}
+                      </button>
+                    }
+                  </div>
+                  @if (renameStatus(); as message) {
+                    <nabs-feedback [message]="t()(message)" />
                   }
+                </form>
+              }
+            </nabs-section>
+            @if (canReadClassification() && same) {
+              @for (article of [record]; track article.id) {
+                <div [id]="'article-' + 'classification'">
+                  <nabs-article-assignment [articleId]="article.id" />
                 </div>
-                @if (renameStatus(); as message) {
-                  <nabs-feedback [message]="t()(message)" />
-                }
-              </form>
+              }
             }
-          </nabs-section>
-          @if (record.id.toLowerCase() === id().toLowerCase()) {
-            <nabs-article-shelves [sku]="record.sku" />
-            <nabs-article-commercial
-              [article]="record"
-              (refreshedArticle)="acceptManagementReadback($event)"
-            />
-          }
+            @if (same) {
+              <nabs-article-commercial
+                [article]="record"
+                (refreshedArticle)="acceptManagementReadback($event)"
+                (kind)="articleKind.set({ article: record.id, kind: $event })"
+              />
+            }
+            @if (identity.available()?.articleUnitRoles) {
+              @for (article of [record]; track article.id) {
+                <div [id]="'article-' + 'units'">
+                  <nabs-article-unit-roles [articleId]="article.id" />
+                </div>
+              }
+            }
+            @if (canReadManagement() && same) {
+              <div [id]="'article-' + 'management'">
+                <nabs-article-management
+                  [article]="record"
+                  [open]="anchor() === 'management'"
+                  (reloadArticle)="reloadRecord()"
+                  (refreshedArticle)="acceptManagementReadback($event)"
+                />
+              </div>
+            }
+          </div>
+          <div class="article-side">
+            @if (canReadManagement() && same) {
+              <div [id]="'article-' + 'images'">
+                <nabs-article-gallery
+                  class="block rounded-lg border bg-card px-4 py-(--section-gap) text-card-foreground"
+                  [article]="record"
+                  (primary)="
+                    headPicture.set(
+                      $event ? { article: record.id, id: $event } : null
+                    )
+                  "
+                />
+              </div>
+            }
+            @if (same) {
+              <nabs-article-shelves [sku]="record.sku" />
+            }
+          </div>
         </div>
-        @if (
-          canReadManagement() && record.id.toLowerCase() === id().toLowerCase()
-        ) {
-          <div
-            [id]="'article-' + 'management'"
-            [hidden]="section() !== 'management'"
-          >
-            <nabs-article-management
-              [article]="record"
-              (reloadArticle)="reloadRecord()"
-              (refreshedArticle)="acceptManagementReadback($event)"
-            />
+        @if (section() === 'bom' && same) {
+          <div [id]="'article-' + 'bom'">
+            @if (bomScope(record.sku)) {
+              <nabs-article-bom [sku]="record.sku" />
+            }
+            @if (showUnits()) {
+              <div [id]="'article-' + 'delivered'">
+                <nabs-delivered-unit-where-used [articleId]="record.id" />
+              </div>
+            }
           </div>
         }
-        @if (
-          canReadClassification() &&
-          record.id.toLowerCase() === id().toLowerCase()
-        ) {
-          @for (article of [record]; track article.id) {
-            <div
-              [id]="'article-' + 'classification'"
-              [hidden]="section() !== 'classification'"
-            >
-              <nabs-article-assignment [articleId]="article.id" />
-            </div>
-          }
-        }
-        @if (identity.available()?.articleUnitRoles) {
-          @for (article of [record]; track article.id) {
-            <div [id]="'article-' + 'units'" [hidden]="section() !== 'units'">
-              <nabs-article-unit-roles [articleId]="article.id" />
-            </div>
-          }
-        }
-        @if (
-          canReadManagement() &&
-          (section() === 'versions' || versionEditor()?.hasOpenEdit()) &&
-          record.id.toLowerCase() === id().toLowerCase()
-        ) {
-          <div
-            [id]="'article-' + 'versions'"
-            [hidden]="section() !== 'versions'"
-          >
-            <nabs-article-versions
-              [articleId]="record.id"
-              [active]="section() === 'versions'"
-              [sku]="record.sku"
-              (released)="acceptVersion($event)"
-            />
-          </div>
-        }
-        @if (
-          canReadManagement() &&
-          section() === 'history' &&
-          record.id.toLowerCase() === id().toLowerCase()
-        ) {
-          <nabs-article-history id="history" [articleId]="record.id" />
-        }
-        @if (
-          section() === 'delivered' &&
-          canFindUnits() &&
-          record.id.toLowerCase() === id().toLowerCase()
-        ) {
-          <div [id]="'article-' + 'delivered'">
-            <nabs-delivered-unit-where-used [articleId]="record.id" />
-          </div>
-        }
-        @if (
-          canReadDocuments() && record.id.toLowerCase() === id().toLowerCase()
-        ) {
+        @if (canReadDocuments() && same) {
           @for (article of [record]; track article.id) {
             <div
               [id]="'article-' + 'documents'"
@@ -763,15 +786,25 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           }
         }
         @if (
-          bomScope(record.sku) && record.id.toLowerCase() === id().toLowerCase()
+          canReadManagement() &&
+          (section() === 'history' || versionEditor()?.hasOpenEdit()) &&
+          same
         ) {
-          @for (article of [record]; track article.id) {
-            <div [id]="'article-' + 'bom'" [hidden]="section() !== 'bom'">
-              @if (section() === 'bom') {
-                <nabs-article-bom [sku]="article.sku" />
-              }
-            </div>
-          }
+          <div
+            [id]="'article-' + 'history'"
+            class="article-history"
+            [hidden]="section() !== 'history'"
+          >
+            <nabs-article-versions
+              [articleId]="record.id"
+              [active]="section() === 'history'"
+              [sku]="record.sku"
+              (released)="acceptVersion($event)"
+            />
+            @if (section() === 'history') {
+              <nabs-article-history [articleId]="record.id" />
+            }
+          </div>
         }
       </div>
     } @else if (tone() === 'error') {
@@ -804,9 +837,60 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
       </div>
     }
   `,
+  styles: `
+    .article-head {
+      display: flex;
+      align-items: stretch;
+      gap: var(--content-gap);
+      min-inline-size: 0;
+    }
+    .article-head > nabs-article-facts {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+    .article-head-picture {
+      display: flex;
+      flex: none;
+      border-radius: var(--radius-md, 6px);
+    }
+    .article-head-picture:has(> [hidden]) {
+      display: none;
+    }
+    .article-overview:not([hidden]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--content-gap);
+      align-items: start;
+    }
+    .article-main,
+    .article-side {
+      display: grid;
+      gap: var(--content-gap);
+      min-inline-size: 0;
+    }
+    .article-history:not([hidden]) {
+      display: grid;
+      gap: var(--content-gap);
+    }
+    @media (min-width: 1180px) {
+      .article-overview:not([hidden]) {
+        grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+      }
+    }
+    @media (max-width: 640px) {
+      .article-head {
+        flex-direction: column;
+      }
+    }
+  `,
 })
 export class ProductDetail {
   protected readonly bomExplorer = bomExplorerRoute;
+  /** The gallery's primary image, kept while other tabs are open. */
+  protected readonly headPicture = signal<{
+    article: string;
+    id: string;
+  } | null>(null);
   readonly loopback = isLoopback();
   readonly identity = inject(BrowserIdentity);
   private readonly prefs = inject(Preferences);
@@ -901,45 +985,36 @@ export class ProductDetail {
   protected readonly canFindUnits = computed(() =>
     canFindDeliveredUnits(this.api.grant()?.permissions),
   );
+  protected readonly articleKind = signal<{
+    article: string;
+    kind: ArticleKind | null;
+  } | null>(null);
+  // Trading goods and services are never built into delivered machines.
+  protected readonly showUnits = computed(() => {
+    const known = this.articleKind();
+    const trade =
+      known?.article === this.resultArticle()?.id &&
+      (known?.kind === 'goods' || known?.kind === 'service');
+    return this.canFindUnits() && !trade;
+  });
   private readonly fragment = toSignal(this.route.fragment, {
     requireSync: true,
   });
+  // Four views at most (one record's tabs): the overview with every fact
+  // and edit, the structure, the files and the past.
   protected readonly sections = computed(() => {
     const t = this.t();
+    const bom = !!this.bomScope(this.resultArticle()?.sku ?? '');
     const all: {
       fragment: string;
       label: string;
       shown: boolean;
     }[] = [
-      {
-        fragment: 'overview',
-        label: t('articleOverview'),
-        shown: true,
-      },
-      {
-        fragment: 'management',
-        label: t('articleManagementTab'),
-        shown: this.canReadManagement(),
-      },
-      {
-        fragment: 'classification',
-        label: t('articleClassificationTab'),
-        shown: this.canReadClassification(),
-      },
-      {
-        fragment: 'units',
-        label: t('articleUnitsTab'),
-        shown: this.identity.available()?.articleUnitRoles === true,
-      },
+      { fragment: 'overview', label: t('articleOverview'), shown: true },
       {
         fragment: 'bom',
-        label: t('articleBomTab'),
-        shown: !!this.bomScope(this.resultArticle()?.sku ?? ''),
-      },
-      {
-        fragment: 'delivered',
-        label: t('unitWhereUsedTab'),
-        shown: this.canFindUnits(),
+        label: t(bom ? 'articleBomTab' : 'unitWhereUsedTab'),
+        shown: bom || this.showUnits(),
       },
       {
         fragment: 'documents',
@@ -947,13 +1022,8 @@ export class ProductDetail {
         shown: this.canReadDocuments(),
       },
       {
-        fragment: 'versions',
-        label: t('articleVersionsTab'),
-        shown: this.canReadManagement(),
-      },
-      {
         fragment: 'history',
-        label: t('articleHistory'),
+        label: t('articleVersionsHistoryTab'),
         shown: this.canReadManagement(),
       },
     ];
@@ -964,13 +1034,21 @@ export class ProductDetail {
     const query = this.query();
     return Object.fromEntries(query.keys.map((key) => [key, query.get(key)]));
   });
+  /** The anchor within the overview that an older link or the picture names. */
+  protected readonly anchor = computed(() => {
+    const fragment =
+      this.fragment() ??
+      (this.query().has('assignment') ? 'classification' : null);
+    return fragment && overviewAnchors.includes(fragment) ? fragment : null;
+  });
   protected readonly section = computed(() => {
-    // Exact assignment bookmarks predate the tabs and open their section.
-    // Document bookmarks (#document-<id>) open inside the documents tab.
-    const fragment = documentFragment(this.fragment())
+    // Document bookmarks (#document-<id>) open inside the documents tab;
+    // links to the former views open the view that holds them now.
+    const raw = documentFragment(this.fragment())
       ? 'documents'
-      : (this.fragment() ??
-        (this.query().has('assignment') ? 'classification' : null));
+      : this.fragment();
+    const fragment =
+      raw === 'delivered' ? 'bom' : raw === 'versions' ? 'history' : raw;
     return this.sections().some((section) => section.fragment === fragment)
       ? (fragment as string)
       : 'overview';
@@ -978,6 +1056,15 @@ export class ProductDetail {
   private active?: AbortController;
 
   constructor() {
+    // A link to a former tab (#classification, #units, #management) or the
+    // picture (#images) scrolls to its section of the overview.
+    afterRenderEffect(() => {
+      const anchor = this.anchor();
+      if (!anchor || !this.resultArticle()) return;
+      document
+        .getElementById(`article-${anchor}`)
+        ?.scrollIntoView({ block: 'start' });
+    });
     inject(DocumentTitle).record(() => this.resultArticle()?.sku);
     inject(WorkspaceRecords).watch(() => {
       const article = this.resultArticle();

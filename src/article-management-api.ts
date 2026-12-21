@@ -243,6 +243,26 @@ export async function readArticleImage(
   }
 }
 
+/** The stored thumbnail of one image, for small pictures in lists and headings. */
+export async function readArticleThumbnail(
+  id: string,
+  imageId: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<PimRead<Blob>> {
+  if (!isArticleId(id) || !isArticleId(imageId)) return { kind: 'unavailable' };
+  try {
+    return await readImageBytes(
+      await fetch(
+        `/v1/articles/${id}/images/${imageId}/thumbnail`,
+        pimRequest(headers, signal),
+      ),
+    );
+  } catch {
+    return { kind: 'unavailable' };
+  }
+}
+
 async function readImageBytes(
   response: Response,
   mime?: string,

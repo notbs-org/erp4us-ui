@@ -101,11 +101,7 @@ const kindLabels: Record<ArticleKind, Message> = {
     Section,
   ],
   template: `
-    <nabs-section
-      id="article-commercial"
-      [title]="t()('articleCommercial')"
-      [divided]="true"
-    >
+    <nabs-section id="article-commercial" [title]="t()('articleCommercial')">
       <p>{{ t()('articleCommercialIntro') }}</p>
       @switch (state()) {
         @case ('loading') {
@@ -567,6 +563,8 @@ export class ArticleCommercialFacts {
   readonly article = input.required<Article>();
   /** The Article after a save, with the revision Master Data assigned. */
   readonly refreshedArticle = output<Article>();
+  /** The kind of article once read, so the page can leave out what does not apply. */
+  readonly kind = output<ArticleKind | null>();
   protected readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
@@ -715,6 +713,10 @@ export class ArticleCommercialFacts {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.controller?.abort());
+    effect(() => {
+      const facts = this.facts();
+      if (this.state() !== 'loading') this.kind.emit(facts?.kind ?? null);
+    });
     effect(() => {
       const { id, revision } = this.article();
       this.api.scopedContext();

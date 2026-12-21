@@ -259,10 +259,18 @@ export const classificationEn = {
   classifiedFacetUnknown: 'Without a value',
   classifiedAssignmentRevision: 'Assignment revision',
   assignmentTitle: 'Nominal classification',
+  attributesTitle: 'Attributes',
+  attributesClass: 'Class',
+  attributesEdit: 'Edit attributes',
+  attributesSave: 'Save attributes',
+  attributesAssign: 'Choose a class',
+  attributesNewerClass: 'Class revision',
+  attributesChoices: 'Allowed values',
+  attributesRequired: 'Enter a value; this attribute is required.',
   assignmentGoal: 'Assign article classification',
   assignmentFindArticle:
     'Find the existing article by article no. or exact name in the Workspace search, then open its details to assign nominal values.',
-  assignmentNone: 'No classification has been assigned to this article.',
+  assignmentNone: 'This article has no class and no attributes yet.',
   assignmentRevisionMissing: 'This assignment revision was not found.',
   assignmentInvalidLink:
     'This link does not identify a scoped assignment revision.',
@@ -271,30 +279,17 @@ export const classificationEn = {
   assignmentUnknownValue: 'Unknown',
   assignmentKnownNone: 'Known none',
   assignmentRecordSelection: 'Record a known selection',
-  assignmentMultiSelectHint:
-    'Leave unchecked for Unknown. Check and select no IDs to record Known none.',
   assignmentSelectionRequired:
     'Record a known selection for this required slot. Known none is allowed.',
   assignmentSelectionLimit: 'Select no more IDs than this slot allows.',
-  assignmentStart: 'Edit nominal assignment',
-  assignmentChooseClass: 'Select a published class revision',
-  assignmentUseClass: 'Use class revision',
-  assignmentClassHint:
-    'A correction keeps the same class and can use the current or a newer published class revision.',
+  assignmentChooseClass: 'Choose a class',
   assignmentNoClasses: 'No eligible class revisions on this page.',
-  assignmentInputHint:
-    'Leave optional fields unset for unknown. Zero and No are known values.',
   assignmentDecimalHint:
     'Use up to 18 whole digits and 6 decimal places, without grouping.',
   assignmentInvalid: 'Enter a valid value for this attribute.',
   assignmentTooLarge: 'These values exceed the Master Data request size limit.',
-  assignmentReview: 'Review assignment',
-  assignmentReviewHint:
-    'Applying saves the full set of nominal values as a new assignment revision.',
-  assignmentApply: 'Apply assignment',
   assignmentBack: 'Back to editing',
-  assignmentDiscard: 'Discard edit',
-  assignmentSaved: 'Master Data saved the assignment.',
+  assignmentSaved: 'Attributes saved.',
   assignmentMatching:
     'Master Data has the reviewed values at the exact revision.',
   assignmentDifferent:
@@ -565,10 +560,18 @@ export const classificationDe: typeof classificationEn = {
   classifiedFacetUnknown: 'Ohne Wert',
   classifiedAssignmentRevision: 'Zuordnungsrevision',
   assignmentTitle: 'Nennwerte der Klassifikation',
+  attributesTitle: 'Merkmale',
+  attributesClass: 'Klasse',
+  attributesEdit: 'Merkmale bearbeiten',
+  attributesSave: 'Merkmale speichern',
+  attributesAssign: 'Klasse zuordnen',
+  attributesNewerClass: 'Fassung der Klasse',
+  attributesChoices: 'Erlaubte Werte',
+  attributesRequired: 'Gib einen Wert ein, dieses Merkmal ist Pflicht.',
   assignmentGoal: 'Artikelklassifikation zuordnen',
   assignmentFindArticle:
     'Suche in der Arbeitsbereichssuche nach Artikelnummer oder genauem Namen. Öffne dann die Artikeldetails, um Nennwerte zuzuordnen.',
-  assignmentNone: 'Diesem Artikel wurde keine Klassifikation zugeordnet.',
+  assignmentNone: 'Der Artikel hat noch keine Klasse und keine Merkmale.',
   assignmentRevisionMissing: 'Diese Zuordnungsrevision wurde nicht gefunden.',
   assignmentInvalidLink:
     'Dieser Link bezeichnet keine Zuordnungsrevision mit zugehörigem Bereich.',
@@ -577,33 +580,20 @@ export const classificationDe: typeof classificationEn = {
   assignmentUnknownValue: 'Unbekannt',
   assignmentKnownNone: 'Nachweislich keine Auswahl',
   assignmentRecordSelection: 'Bekannte Auswahl erfassen',
-  assignmentMultiSelectHint:
-    'Ohne Häkchen bleibt der Wert unbekannt. Setze das Häkchen ohne eine ID auszuwählen, um nachweislich keine Auswahl zu erfassen.',
   assignmentSelectionRequired:
     'Erfasse eine bekannte Auswahl für dieses Pflichtattribut. Eine ausdrücklich leere Auswahl ist zulässig.',
   assignmentSelectionLimit:
     'Wähle höchstens so viele IDs aus, wie für dieses Attribut zulässig sind.',
-  assignmentStart: 'Nennwerte bearbeiten',
-  assignmentChooseClass: 'Veröffentlichte Klassenrevision auswählen',
-  assignmentUseClass: 'Klassenrevision verwenden',
-  assignmentClassHint:
-    'Eine Korrektur behält dieselbe Klasse bei und kann die aktuelle oder eine neuere veröffentlichte Klassenrevision verwenden.',
+  assignmentChooseClass: 'Klasse wählen',
   assignmentNoClasses:
     'Auf dieser Seite gibt es keine passenden Klassenrevisionen.',
-  assignmentInputHint:
-    'Lass optionale Felder bei unbekannten Werten unbelegt. Null und Nein sind bekannte Werte.',
   assignmentDecimalHint:
     'Verwende bis zu 18 Vorkomma- und 6 Nachkommastellen ohne Gruppierung.',
   assignmentInvalid: 'Gib einen gültigen Wert für dieses Attribut ein.',
   assignmentTooLarge:
     'Diese Werte überschreiten die zulässige Anfragegröße der Stammdaten.',
-  assignmentReview: 'Zuordnung prüfen',
-  assignmentReviewHint:
-    'Beim Übernehmen werden alle Nennwerte als neue Zuordnungsrevision gespeichert.',
-  assignmentApply: 'Zuordnung übernehmen',
   assignmentBack: 'Zurück zur Bearbeitung',
-  assignmentDiscard: 'Bearbeitung verwerfen',
-  assignmentSaved: 'Die Zuordnung wurde gespeichert.',
+  assignmentSaved: 'Merkmale gespeichert.',
   assignmentMatching:
     'Die Stammdaten enthalten die geprüften Werte in der genauen Revision.',
   assignmentDifferent:

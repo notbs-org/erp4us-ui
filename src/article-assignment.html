@@ -1,5 +1,5 @@
-<nabs-section [title]="t()('assignmentTitle')">
-  <div #actionHeading tabindex="-1">
+<nabs-section [title]="t()('attributesTitle')">
+  <div #actionHeading tabindex="-1" class="status">
     @if (exact() && !invalidLink()) {
       <a
         routerLink="."
@@ -8,351 +8,367 @@
         >{{ t()('assignmentLatest') }}</a
       >
     }
-    @if (editorOpen()) {
-      <p>{{ t()('classifiedScope') }} {{ scopeLabel() }}</p>
-    } @else if (!saved()) {
+    @if (notice(); as message) {
+      <nabs-feedback tone="success" [message]="t()(message)" />
+    }
+    @if (!editorOpen() && !saved()) {
       <nabs-feedback [message]="t()(readMessage())" />
     }
   </div>
-  @if (!editorOpen() && saved(); as record) {
-    <p>
-      {{ t()('classifiedAssignmentRevision') }}: {{ record.revision }}
-      @if (!exact()) {
-        ·
-        <a
-          routerLink="."
-          fragment="classification"
-          [queryParams]="exactQuery(record.revision)"
-          >{{ t()('assignmentLink') }}</a
-        >
+  @if (!editorOpen()) {
+    @if (saved(); as record) {
+      @if (savedClass(); as schema) {
+        @if (schema.kind === 'ready') {
+          <p class="class-line">
+            {{ t()('attributesClass') }}:
+            <strong>{{ schema.value.name }}</strong>
+          </p>
+          @if (!savedSlotsResolved()) {
+            <nabs-feedback [message]="t()('classificationPartial')" />
+          }
+          <dl class="entity-details">
+            @for (slot of schema.value.slots; track slot.id) {
+              <dt>
+                {{
+                  slot.definition.kind === 'ready'
+                    ? slot.definition.value.name
+                    : slot.id
+                }}
+              </dt>
+              <dd
+                [class.unknown]="!known(record.assignment, slot.id)"
+                [textContent]="valueLabel(record.assignment, slot.id)"
+              ></dd>
+            }
+          </dl>
+        } @else {
+          <nabs-feedback [message]="t()(schemaFailure(schema.kind))" />
+        }
+      } @else {
+        <nabs-feedback [message]="t()('busy')" />
       }
-    </p>
-    @if (savedReference(); as pin) {
-      <p>
-        <a
-          [routerLink]="[classRoute, pin.id, 'revisions', pin.revision]"
-          [queryParams]="scopeQuery()"
-        >
-          {{ t()('classificationRevision') }}: {{ pin.revision }}
-        </a>
+      <p class="meta">
+        {{ t()('classifiedAssignmentRevision') }} {{ record.revision }}
+        @if (!exact()) {
+          ·
+          <a
+            routerLink="."
+            fragment="classification"
+            [queryParams]="exactQuery(record.revision)"
+            >{{ t()('assignmentLink') }}</a
+          >
+        }
+        @if (savedReference(); as pin) {
+          ·
+          <a
+            [routerLink]="[classRoute, pin.id, 'revisions', pin.revision]"
+            [queryParams]="scopeQuery()"
+            >{{ t()('classificationRevision') }}: {{ pin.revision }}</a
+          >
+        }
       </p>
     }
-    @if (savedClass(); as schema) {
-      @if (schema.kind === 'ready') {
-        <h3>{{ schema.value.name }}</h3>
-        @if (!savedSlotsResolved()) {
-          <nabs-feedback [message]="t()('classificationPartial')" />
+    <div class="actions">
+      @if (canStart()) {
+        @if (nextRevision()) {
+          <button type="button" (click)="start()">
+            <nabs-action-icon [action]="saved() ? 'edit' : 'create'" />
+            {{ t()(saved() ? 'attributesEdit' : 'attributesAssign') }}
+          </button>
+        } @else {
+          <nabs-feedback [message]="t()('assignmentLimit')" />
         }
-        <dl class="entity-details">
-          @for (slot of schema.value.slots; track slot.id) {
-            <dt>
-              {{
-                slot.definition.kind === 'ready'
-                  ? slot.definition.value.name
-                  : slot.id
-              }}
-            </dt>
-            <dd>{{ valueLabel(record.assignment, slot.id) }}</dd>
-          }
-        </dl>
-      } @else {
-        <nabs-feedback [message]="t()(schemaFailure(schema.kind))" />
       }
-    } @else {
-      <nabs-feedback [message]="t()('busy')" />
-    }
-  }
-  @if (!editorOpen()) {
-    @if (canStart()) {
-      @if (nextRevision()) {
-        <button type="button" (click)="start()">
-          <nabs-action-icon action="create" />
-          {{ t()('assignmentStart') }}
+      @if (
+        readMessage() === 'classificationUnavailable' ||
+        (savedClass() && !savedSlotsResolved())
+      ) {
+        <button type="button" (click)="reload()">
+          <nabs-action-icon action="retry" />
+          {{ t()('classificationRetry') }}
         </button>
-      } @else {
-        <nabs-feedback [message]="t()('assignmentLimit')" />
       }
-    }
-    @if (
-      readMessage() === 'classificationUnavailable' ||
-      (savedClass() && !savedSlotsResolved())
-    ) {
-      <button type="button" (click)="reload()">
-        <nabs-action-icon action="retry" />
-        {{ t()('classificationRetry') }}
-      </button>
-    }
+    </div>
   } @else {
     @if (writeState(); as state) {
       @switch (state.kind) {
         @case ('editing') {
-          <section aria-labelledby="assignment-class-picker">
-            <h3 id="assignment-class-picker" #classHeading tabindex="-1">
-              {{ t()('assignmentChooseClass') }}
-            </h3>
-            @if (savedReference(); as pin) {
-              <p>{{ t()('assignmentClassHint') }}</p>
-              @if (draft()?.reference?.revision !== pin.revision) {
-                <button
-                  type="button"
-                  [disabled]="schemaNotice() === 'busy'"
-                  (click)="editSavedClass()"
-                >
-                  <nabs-action-icon action="open" />
-                  {{ t()('classificationRevision') }}: {{ pin.revision }}
-                </button>
-              }
-            }
-            @if (page(); as catalog) {
-              @if (catalog.kind === 'ready') {
-                @if (classOptions().length) {
-                  <form (submit)="$event.preventDefault(); selectClass()">
-                    <label for="assignment-class">{{
-                      t()('assignmentChooseClass')
+          <!-- The class: chosen once, or moved to a newer revision of it. -->
+          @if (!savedReference() || classOptions().length) {
+            <div class="class-picker" aria-labelledby="assignment-class-label">
+              @if (page(); as catalog) {
+                @if (catalog.kind === 'ready') {
+                  @if (classOptions().length) {
+                    <label id="assignment-class-label" for="assignment-class">{{
+                      t()(
+                        savedReference()
+                          ? 'attributesNewerClass'
+                          : 'attributesClass'
+                      )
                     }}</label>
                     <select
                       id="assignment-class"
+                      #classHeading
                       [formControl]="classChoice"
-                      required
+                      (change)="selectClass()"
                     >
-                      <option value="">
-                        {{ t()('assignmentChooseClass') }}
-                      </option>
-                      @for (option of classOptions(); track option.id) {
-                        <option [value]="option.id">
-                          {{ option.name }} — {{ t()('revision') }}
-                          {{ option.revision }} · {{ option.id }}
+                      @if (savedReference(); as pin) {
+                        <option value="">
+                          {{ draft()?.name }} ·
+                          {{ t()('classificationRevision') }}
+                          {{ pin.revision }}
+                        </option>
+                      } @else {
+                        <option value="">
+                          {{ t()('assignmentChooseClass') }}
+                        </option>
+                      }
+                      @for (
+                        option of classOptions();
+                        track option.id + option.revision
+                      ) {
+                        <option [value]="option.id + '@' + option.revision">
+                          {{ option.name }}
+                          @if (savedReference() || duplicateName(option.name)) {
+                            · {{ t()('classificationRevision') }}
+                            {{ option.revision }}
+                          }
                         </option>
                       }
                     </select>
+                  } @else if (!savedReference()) {
+                    <nabs-feedback [message]="t()('assignmentNoClasses')" />
+                  }
+                  @if (hasPrevious() || catalog.value.next) {
                     <div class="actions">
                       <button
-                        type="submit"
-                        [disabled]="
-                          !classChoice.value || schemaNotice() === 'busy'
-                        "
+                        type="button"
+                        [disabled]="!hasPrevious()"
+                        (click)="loadPage('previous')"
                       >
-                        <nabs-action-icon action="choose" />
-                        {{ t()('assignmentUseClass') }}
+                        <nabs-action-icon action="back" />
+                        {{ t()('partnerPrevious') }}
+                      </button>
+                      <button
+                        type="button"
+                        [disabled]="!catalog.value.next"
+                        (click)="loadPage('next')"
+                      >
+                        <nabs-action-icon action="next" />
+                        {{ t()('nextPage') }}
                       </button>
                     </div>
-                  </form>
+                  }
                 } @else {
-                  <nabs-feedback [message]="t()('assignmentNoClasses')" />
-                }
-                @if (hasPrevious() || catalog.value.next) {
-                  <div class="actions">
-                    <button
-                      type="button"
-                      [disabled]="!hasPrevious()"
-                      (click)="loadPage('previous')"
-                    >
-                      <nabs-action-icon action="back" />
-                      {{ t()('partnerPrevious') }}
+                  <nabs-feedback [message]="t()(schemaFailure(catalog.kind))" />
+                  @if (catalog.kind === 'unavailable') {
+                    <button type="button" (click)="loadPage()">
+                      <nabs-action-icon action="retry" />
+                      {{ t()('classificationRetry') }}
                     </button>
-                    <button
-                      type="button"
-                      [disabled]="!catalog.value.next"
-                      (click)="loadPage('next')"
-                    >
-                      <nabs-action-icon action="next" />
-                      {{ t()('nextPage') }}
-                    </button>
-                  </div>
+                  }
                 }
               } @else {
-                <nabs-feedback [message]="t()(schemaFailure(catalog.kind))" />
-                @if (catalog.kind === 'unavailable') {
-                  <button type="button" (click)="loadPage()">
-                    <nabs-action-icon action="retry" />
-                    {{ t()('classificationRetry') }}
-                  </button>
-                }
+                <nabs-feedback [message]="t()('busy')" />
               }
-            } @else {
-              <nabs-feedback [message]="t()('busy')" />
-            }
-            @if (schemaNotice(); as notice) {
-              <nabs-feedback [message]="t()(notice)" />
-            }
-          </section>
+            </div>
+          }
+          @if (schemaNotice(); as notice) {
+            <nabs-feedback [message]="t()(notice)" />
+          }
           @if (draft(); as proposed) {
             <form
               #valuesForm
               novalidate
-              (submit)="$event.preventDefault(); review(valuesForm)"
+              (submit)="$event.preventDefault(); save(valuesForm)"
             >
-              <h3>
-                {{ proposed.name }} — {{ t()('revision') }}
-                {{ proposed.reference.revision }}
-              </h3>
-              <p>{{ t()('assignmentInputHint') }}</p>
+              <p class="class-line">
+                {{ t()('attributesClass') }}:
+                <strong>{{ proposed.name }}</strong>
+              </p>
               <div class="fields">
                 @for (field of proposed.fields; track field.slot.id) {
                   @let id = 'nominal-' + field.slot.id;
                   @let invalid =
                     field.control.invalid &&
-                    field.control.touched &&
-                    (field.kind === 'multi_select' ||
-                      !field.control.hasError('required'));
+                    (field.control.touched || field.control.dirty);
                   @if (field.kind === 'multi_select') {
-                    <fieldset [attr.aria-describedby]="id + '-hint'">
-                      <legend>{{ field.name }}</legend>
-                      <small [id]="id + '-hint'">
-                        {{
-                          t()(
-                            field.slot.required
-                              ? 'classificationRequired'
-                              : 'classificationOptional'
-                          )
-                        }}
-                        · {{ t()('classificationMaxSelections') }}:
-                        {{ field.constraint.max_selections }} ·
-                        {{ t()('assignmentMultiSelectHint') }}
-                      </small>
-                      <label>
-                        <input
-                          type="checkbox"
-                          [id]="id"
-                          #known
-                          [checked]="field.control.value !== null"
-                          [required]="field.slot.required"
-                          [attr.aria-invalid]="invalid || null"
-                          [attr.aria-describedby]="
-                            id + '-hint' + (invalid ? ' ' + id + '-error' : '')
-                          "
-                          (change)="
-                            recordSelection(field.control, known.checked)
-                          "
-                        />
-                        {{ t()('assignmentRecordSelection') }}
-                      </label>
-                      @if (field.control.value; as choices) {
-                        @for (
-                          choice of field.constraint.allowed_ids;
-                          track choice
-                        ) {
-                          <label class="choice">
-                            <input
-                              type="checkbox"
-                              #choiceInput
-                              [checked]="choices.includes(choice)"
-                              (change)="
-                                selectChoice(
-                                  field.control,
-                                  choice,
-                                  choiceInput.checked
-                                )
-                              "
-                            />
-                            <bdi>{{ choice }}</bdi>
-                          </label>
+                    <fieldset
+                      class="field"
+                      [attr.aria-describedby]="id + '-hint'"
+                    >
+                      <legend [class.required]="field.slot.required">
+                        {{ field.name }}
+                      </legend>
+                      <div>
+                        <label class="choice">
+                          <input
+                            type="checkbox"
+                            [id]="id"
+                            #known
+                            [checked]="field.control.value !== null"
+                            [attr.aria-invalid]="invalid || null"
+                            [attr.aria-describedby]="
+                              id +
+                              '-hint' +
+                              (invalid ? ' ' + id + '-error' : '')
+                            "
+                            (change)="
+                              recordSelection(field.control, known.checked)
+                            "
+                          />
+                          {{ t()('assignmentRecordSelection') }}
+                        </label>
+                        @if (field.control.value; as choices) {
+                          @for (
+                            choice of field.constraint.allowed_ids;
+                            track choice
+                          ) {
+                            <label class="choice">
+                              <input
+                                type="checkbox"
+                                #choiceInput
+                                [checked]="choices.includes(choice)"
+                                (change)="
+                                  selectChoice(
+                                    field.control,
+                                    choice,
+                                    choiceInput.checked
+                                  )
+                                "
+                              />
+                              <bdi>{{ choice }}</bdi>
+                            </label>
+                          }
                         }
-                      }
-                      @if (invalid) {
-                        <small [id]="id + '-error'">{{
-                          t()(
-                            field.control.value === null
-                              ? 'assignmentSelectionRequired'
-                              : 'assignmentSelectionLimit'
-                          )
-                        }}</small>
-                      }
+                        <small [id]="id + '-hint'">
+                          {{ t()('classificationMaxSelections') }}:
+                          {{ field.constraint.max_selections }}
+                        </small>
+                        @if (invalid) {
+                          <small class="error" [id]="id + '-error'">{{
+                            t()(
+                              field.control.value === null
+                                ? 'assignmentSelectionRequired'
+                                : 'assignmentSelectionLimit'
+                            )
+                          }}</small>
+                        }
+                      </div>
                     </fieldset>
                   } @else {
                     @let constraint = field.constraint;
-                    <div>
-                      <label [for]="id">{{ field.name }}</label>
-                      <small [id]="id + '-hint'">
-                        {{
-                          t()(
-                            field.slot.required
-                              ? 'classificationRequired'
-                              : 'classificationOptional'
-                          )
-                        }}
-                        @switch (constraint.type) {
-                          @case ('decimal') {
-                            · {{ t()('classificationDecimal') }} ({{
-                              constraint.unit
-                            }}) · {{ t()('assignmentDecimalHint') }}
-                          }
-                          @case ('integer') {
-                            · {{ t()('classificationInteger') }}
-                          }
-                          @case ('boolean') {
-                            · {{ t()('classificationBoolean') }}
-                          }
-                          @case ('text') {
-                            · {{ t()('classificationText') }}
-                          }
-                        }
-                        @if (
-                          constraint.type === 'integer' ||
-                          constraint.type === 'decimal'
-                        ) {
-                          @if (constraint.range; as range) {
-                            · {{ t()('classificationRange') }}:
-                            <code>{{ range.min }}</code> –
-                            <code>{{ range.max }}</code>
-                          }
-                        }
-                      </small>
-                      @if (
-                        constraint.type === 'enum' ||
-                        constraint.type === 'boolean'
-                      ) {
-                        <select
-                          [id]="id"
-                          [formControl]="field.control"
-                          [required]="field.slot.required"
-                          [attr.aria-invalid]="invalid || null"
-                          [attr.aria-describedby]="
-                            id + '-hint' + (invalid ? ' ' + id + '-error' : '')
-                          "
-                        >
-                          <option value="">
-                            {{
-                              t()(
-                                field.slot.required
-                                  ? 'classifiedChooseValue'
-                                  : 'assignmentUnknownValue'
-                              )
-                            }}
-                          </option>
-                          @if (constraint.type === 'boolean') {
-                            <option value="true">
-                              {{ t()('classificationTrue') }}
-                            </option>
-                            <option value="false">
-                              {{ t()('classificationFalse') }}
-                            </option>
+                    <div class="field">
+                      <label [for]="id" [class.required]="field.slot.required">
+                        {{ field.name }}
+                      </label>
+                      <div>
+                        <div class="control">
+                          @if (
+                            constraint.type === 'enum' ||
+                            constraint.type === 'boolean'
+                          ) {
+                            <select
+                              [id]="id"
+                              [formControl]="field.control"
+                              [attr.aria-required]="field.slot.required || null"
+                              [attr.aria-invalid]="invalid || null"
+                              [attr.aria-describedby]="
+                                id +
+                                '-hint' +
+                                (invalid ? ' ' + id + '-error' : '')
+                              "
+                            >
+                              <option value="">
+                                {{ t()('assignmentUnknownValue') }}
+                              </option>
+                              @if (constraint.type === 'boolean') {
+                                <option value="true">
+                                  {{ t()('classificationTrue') }}
+                                </option>
+                                <option value="false">
+                                  {{ t()('classificationFalse') }}
+                                </option>
+                              } @else {
+                                @for (
+                                  choice of constraint.choices;
+                                  track choice
+                                ) {
+                                  <option [value]="choice">{{ choice }}</option>
+                                }
+                              }
+                            </select>
                           } @else {
-                            @for (choice of constraint.choices; track choice) {
-                              <option [value]="choice">{{ choice }}</option>
+                            <input
+                              type="text"
+                              [id]="id"
+                              [formControl]="field.control"
+                              [attr.aria-required]="field.slot.required || null"
+                              [attr.inputmode]="
+                                constraint.type === 'decimal'
+                                  ? 'decimal'
+                                  : constraint.type === 'integer'
+                                    ? 'numeric'
+                                    : null
+                              "
+                              [attr.aria-invalid]="invalid || null"
+                              [attr.aria-describedby]="
+                                (constraint.type === 'decimal'
+                                  ? id + '-unit '
+                                  : '') +
+                                id +
+                                '-hint' +
+                                (invalid ? ' ' + id + '-error' : '')
+                              "
+                            />
+                          }
+                          @if (constraint.type === 'decimal') {
+                            <span class="unit" [id]="id + '-unit'">{{
+                              constraint.unit
+                            }}</span>
+                          }
+                        </div>
+                        <small [id]="id + '-hint'">
+                          @switch (constraint.type) {
+                            @case ('decimal') {
+                              {{ t()('classificationDecimal') }}
+                            }
+                            @case ('integer') {
+                              {{ t()('classificationInteger') }}
+                            }
+                            @case ('enum') {
+                              {{ t()('attributesChoices') }}:
+                              {{ constraint.choices.join(', ') }}
+                            }
+                            @case ('boolean') {
+                              {{ t()('classificationBoolean') }}
+                            }
+                            @case ('text') {
+                              {{ t()('classificationText') }}
                             }
                           }
-                        </select>
-                      } @else {
-                        <input
-                          type="text"
-                          [id]="id"
-                          [formControl]="field.control"
-                          [attr.inputmode]="
-                            constraint.type === 'decimal' ? 'decimal' : null
-                          "
-                          [required]="field.slot.required"
-                          [attr.aria-invalid]="invalid || null"
-                          [attr.aria-describedby]="
-                            id + '-hint' + (invalid ? ' ' + id + '-error' : '')
-                          "
-                        />
-                      }
-                      @if (invalid) {
-                        <small [id]="id + '-error'">{{
-                          t()('assignmentInvalid')
-                        }}</small>
-                      }
+                          @if (
+                            constraint.type === 'integer' ||
+                            constraint.type === 'decimal'
+                          ) {
+                            @if (constraint.range; as range) {
+                              · {{ t()('classificationRange') }}
+                              {{ range.min }} – {{ range.max }}
+                            }
+                          }
+                        </small>
+                        @if (invalid) {
+                          <small class="error" [id]="id + '-error'">{{
+                            t()(
+                              field.control.hasError('required')
+                                ? 'attributesRequired'
+                                : field.control.hasError('range')
+                                  ? 'assignmentOutsideBounds'
+                                  : 'assignmentInvalid'
+                            )
+                          }}</small>
+                        }
+                      </div>
                     </div>
                   }
                 }
@@ -361,45 +377,24 @@
                 <nabs-feedback tone="error" [message]="t()(notice)" />
               }
               <div class="actions">
-                <button type="submit">
-                  <nabs-action-icon action="review" />
-                  {{ t()('assignmentReview') }}
+                <button type="submit" class="primary">
+                  <nabs-action-icon action="save" />
+                  {{ t()('attributesSave') }}
+                </button>
+                <button type="button" (click)="reload()">
+                  <nabs-action-icon action="cancel" />
+                  {{ t()('cancel') }}
                 </button>
               </div>
             </form>
+          } @else {
+            <div class="actions">
+              <button type="button" (click)="reload()">
+                <nabs-action-icon action="cancel" />
+                {{ t()('cancel') }}
+              </button>
+            </div>
           }
-          <button type="button" (click)="reload()">
-            <nabs-action-icon action="undo" />
-            {{ t()('assignmentDiscard') }}
-          </button>
-        }
-        @case ('review') {
-          <h3>{{ t()('assignmentReview') }}</h3>
-          <p>{{ t()('assignmentReviewHint') }}</p>
-          <p>
-            {{ draft()?.name }} — {{ t()('classificationRevision') }}:
-            {{ state.reviewed.assignment.class_revision }}
-          </p>
-          <p>
-            {{ t()('classifiedAssignmentRevision') }}:
-            {{ state.reviewed.revision }}
-          </p>
-          <dl class="entity-details">
-            @for (row of reviewRows(); track $index) {
-              <dt>{{ row.label }}</dt>
-              <dd>{{ row.value }}</dd>
-            }
-          </dl>
-          <div class="actions">
-            <button type="button" (click)="back()">
-              <nabs-action-icon action="back" />
-              {{ t()('assignmentBack') }}
-            </button>
-            <button type="button" (click)="apply()">
-              <nabs-action-icon action="confirm" />
-              {{ t()('assignmentApply') }}
-            </button>
-          </div>
         }
         @case ('saving') {
           <nabs-feedback [message]="t()('busy')" />
@@ -450,22 +445,6 @@
               {{ t()('assignmentCheck') }}
             </button>
           }
-        }
-        @case ('complete') {
-          <nabs-feedback tone="success" [message]="t()(state.message)" />
-          <p>{{ t()('classifiedAssignmentRevision') }}: {{ state.revision }}</p>
-          <a
-            routerLink="."
-            fragment="classification"
-            [queryParams]="exactQuery(state.revision)"
-            >{{ t()('assignmentLink') }}</a
-          >
-          <div class="actions">
-            <button type="button" (click)="reload()">
-              <nabs-action-icon action="retry" />
-              {{ t()('assignmentReload') }}
-            </button>
-          </div>
         }
         @case ('denied') {
           <nabs-feedback tone="error" [message]="t()('classificationDenied')" />

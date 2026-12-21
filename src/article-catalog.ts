@@ -17,6 +17,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ArticlePicture } from './article-picture';
 import {
   LucideShoppingCart,
   LucideStar,
@@ -108,9 +109,15 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     RecordCell,
     RecordHeading,
     TagChips,
+    ArticlePicture,
   ],
   templateUrl: './article-catalog.html',
   styles: `
+    .named {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
     .fact,
     .reference {
       display: inline-flex;
@@ -244,6 +251,10 @@ export class ArticleCatalog implements OnInit {
       ? Math.ceil(data.items.length / this.pageSize())
       : null;
   });
+  // Small pictures only when the page has any, so text lists stay compact.
+  protected readonly pictures = computed(
+    () => !!this.page()?.items.some(({ picture }) => picture),
+  );
   protected readonly page = computed(() => {
     const data = this.loadedPage();
     if (!data || !this.totalPages()) return data;

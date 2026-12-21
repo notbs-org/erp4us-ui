@@ -151,6 +151,18 @@
             }
           </span>
         </ng-template>
+        <ng-template [nabsCellOf]="result.items" nabsCell="name" let-article>
+          <span class="named">
+            @if (pictures()) {
+              <nabs-article-picture
+                [articleId]="article.id"
+                [imageId]="article.picture?.id ?? null"
+                [alt]="article.picture?.alt ?? ''"
+              />
+            }
+            <span>{{ article.name }}</span>
+          </span>
+        </ng-template>
         <ng-template [nabsCellOf]="result.items" nabsCell="tags" let-article>
           <nabs-tag-chips [tags]="article.tags ?? []" />
         </ng-template>

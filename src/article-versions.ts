@@ -77,7 +77,7 @@ function nextLabels(current: string | null) {
   ],
   template: `
     <section class="card" aria-labelledby="article-versions-title">
-      <h2 id="article-versions-title" class="sr-only">
+      <h2 id="article-versions-title" class="mt-0 text-base font-semibold">
         {{ t()('articleVersionsTab') }}
       </h2>
       @switch (state()) {

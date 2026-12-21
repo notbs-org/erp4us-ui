@@ -31,6 +31,7 @@ import {
 import {
   classifiedArticles,
   readMockAssignment,
+  writeMockAssignment,
   readMockClassification,
 } from './article-classification.mjs';
 import { simulateBom, simulateMaterialPlan } from './bom.mjs';
@@ -93,6 +94,11 @@ import {
   tenant,
   warehouse,
 } from './novamotion.mjs';
+import {
+  articleImages,
+  articleImagesPath,
+  primaryImage,
+} from './article-images.mjs';
 import {
   createPartialScenario,
   partialOrder,
@@ -1375,6 +1381,16 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       );
 
     const assignment = assignmentPath.exec(path);
+    if (method === 'PUT' && assignment?.[2])
+      return scoped(['master-data.classification.assign'], async () => {
+        const result = writeMockAssignment(
+          records,
+          assignment[1],
+          assignment[2],
+          await json(request),
+        );
+        return send(response, result.status, result.json, result.headers);
+      });
     if (get && (assignment || path.startsWith('/v1/classification/'))) {
       const permissions = [classificationRead];
       if (path.endsWith('/facets') || path.endsWith('/articles'))
@@ -1482,11 +1498,12 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                     facts.lifecycle === 'active' ? 'allowed' : 'discouraged',
                   standard_kind: 'regular',
                   standard_references: [],
-                  has_image: false,
-                  image_count: 0,
+                  has_image: !!primaryImage(article),
+                  image_count: primaryImage(article) ? 1 : 0,
                   replacement_count: 0,
                   ...facts,
                 },
+                primary_image: primaryImage(article),
               };
             })
           : items.map(({ id, sku, name, revision }) => ({
@@ -1576,6 +1593,20 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             rows.length > limit ? items.at(-1).article_revision : null,
         });
       });
+    const images = articleImagesPath.exec(path);
+    if (get && images)
+      return scoped(['master-data.article-image.read'], () => {
+        const found = records.find(({ id }) => id === images[1]);
+        const answer = found && articleImages(found, images);
+        if (!answer) return missing();
+        if (answer.json) return reply(answer.json);
+        response.writeHead(200, {
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Type': 'image/png',
+        });
+        return response.end(answer.png);
+      });
     const management = articleManagementPath.exec(path);
     if (get && management)
       return scoped([articleRead], () => {
@@ -1592,8 +1623,8 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                 found.management.lifecycle === 'active'
                   ? 'allowed'
                   : 'discouraged',
-              image_count: 0,
-              images_revision: 0,
+              image_count: primaryImage(found) ? 1 : 0,
+              images_revision: primaryImage(found) ? 1 : 0,
               replacement_count: 0,
             })
           : missing();

@@ -15,16 +15,22 @@
         {{ t()('classifiedTextApplied') }} <bdi>{{ text }}</bdi>
       </p>
     }
-    <div>
-      <label for="classified-sort">{{ t()('catalogSort') }}</label>
-      <select id="classified-sort" formControlName="sort">
-        <option value="relevance">{{ t()('catalogRelevance') }}</option>
-        <option value="name">{{ t()('name') }}</option>
-        <option value="sku">{{ t()('sku') }}</option>
-      </select>
-      <small>{{ t()('classifiedSortHint') }}</small>
+    <div class="order">
+      <div class="sort">
+        <label for="classified-sort">{{ t()('catalogSort') }}</label>
+        <select
+          id="classified-sort"
+          formControlName="sort"
+          aria-describedby="classified-sort-hint"
+        >
+          <option value="relevance">{{ t()('catalogRelevance') }}</option>
+          <option value="name">{{ t()('name') }}</option>
+          <option value="sku">{{ t()('sku') }}</option>
+        </select>
+      </div>
+      <nabs-article-pim-filters [form]="form.controls.pim" />
+      <small id="classified-sort-hint">{{ t()('classifiedSortHint') }}</small>
     </div>
-    <nabs-article-pim-filters [form]="form.controls.pim" />
     @for (row of filters.controls; track row; let index = $index) {
       @let attribute = attributes()[index] ?? '';
       @let selected = constraint(attribute);

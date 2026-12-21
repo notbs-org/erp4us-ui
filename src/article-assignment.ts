@@ -62,7 +62,7 @@ interface Draft {
 
 type WriteState =
   | { kind: 'editing' }
-  | { kind: 'review' | 'saving'; reviewed: SavedAssignment }
+  | { kind: 'saving'; reviewed: SavedAssignment }
   | {
       kind: 'recovery';
       reviewed: SavedAssignment;
@@ -70,7 +70,6 @@ type WriteState =
       checking: boolean;
       read?: ClassificationRead<SavedAssignment>;
     }
-  | { kind: 'complete'; revision: number; message: Message }
   | { kind: 'denied' | 'unsupported' };
 
 function reference({
@@ -78,6 +77,20 @@ function reference({
   class_revision,
 }: Assignment): ClassificationReference {
   return { id: class_id, revision: class_revision };
+}
+
+/** Whether a number lies outside the attribute's allowed range. */
+function outside(constraint: Constraint, nominal: Nominal) {
+  if (
+    (constraint.type !== 'integer' && constraint.type !== 'decimal') ||
+    !constraint.range ||
+    (nominal.type !== 'integer' && nominal.type !== 'decimal')
+  )
+    return false;
+  const value = Number(nominal.value);
+  return (
+    value < Number(constraint.range.min) || value > Number(constraint.range.max)
+  );
 }
 
 @Component({
@@ -96,24 +109,84 @@ function reference({
       display: block;
       overflow-wrap: anywhere;
     }
+    .status:empty {
+      display: none;
+    }
+    .class-line {
+      margin-block: 0 var(--space-3);
+    }
+    .meta {
+      margin-block: var(--space-3) 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+    dd.unknown {
+      color: var(--muted);
+    }
+    .class-picker {
+      display: grid;
+      gap: var(--space-1);
+      max-inline-size: 32rem;
+      margin-block-end: var(--space-3);
+    }
     .fields {
       display: grid;
       gap: var(--space-3);
+      margin-block-end: var(--space-3);
     }
-    .fields small {
+    .field {
+      display: grid;
+      grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
+      gap: var(--space-1) var(--space-3);
+      align-items: start;
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .field > label,
+    .field > legend {
+      padding-block-start: 0.4rem;
+      font-weight: 500;
+    }
+    fieldset.field > legend {
+      float: left;
+    }
+    .field small {
       display: block;
     }
-    .fields fieldset {
+    .field .error {
+      color: var(--error);
+    }
+    /* The mark is decoration; aria-required tells assistive technology. */
+    .required::after {
+      content: ' *' / '';
+      color: var(--error);
+    }
+    .control {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      max-inline-size: 24rem;
+    }
+    .control > :is(input, select) {
+      flex: 1 1 auto;
       min-inline-size: 0;
+    }
+    .unit {
+      flex: none;
+      font-weight: 500;
     }
     .choice {
       display: block;
     }
-    select {
-      max-inline-size: 100%;
-    }
     dd {
       white-space: pre-wrap;
+    }
+    @media (max-width: 640px) {
+      .field {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
   `,
 })
@@ -225,20 +298,21 @@ export class ArticleAssignmentSection {
   protected readonly formNotice = signal<Message | null>(null);
   private readonly write = signal<WriteState>({ kind: 'editing' });
   protected readonly writeState = this.write.asReadonly();
-  protected readonly reviewRows = computed(() => {
-    const draft = this.draft();
-    const write = this.write();
-    return draft && write.kind === 'review'
-      ? draft.fields.map(({ slot, name }) => ({
-          label: name,
-          value: this.valueLabel(write.reviewed.assignment, slot.id),
-        }))
-      : [];
+  // The last save's outcome, shown above the values read back after it.
+  private readonly saveNotice = signal<{
+    article: string;
+    message: Message;
+  } | null>(null);
+  protected readonly notice = computed(() => {
+    const notice = this.saveNotice();
+    return notice?.article === this.articleId() && !this.editorOpen()
+      ? notice.message
+      : null;
   });
   private readonly focusTarget =
     viewChild<ElementRef<HTMLElement>>('actionHeading');
   private readonly classHeading =
-    viewChild<ElementRef<HTMLHeadingElement>>('classHeading');
+    viewChild<ElementRef<HTMLSelectElement>>('classHeading');
   private readonly readVersion = signal(0);
   private active?: {
     controller: AbortController;
@@ -289,6 +363,18 @@ export class ArticleAssignmentSection {
     });
   }
 
+  protected known(assignment: Assignment, slotId: string) {
+    return assignment.values.some(
+      ({ attribute_id }) => attribute_id === slotId,
+    );
+  }
+
+  protected duplicateName(name: string) {
+    return (
+      this.classOptions().filter((option) => option.name === name).length > 1
+    );
+  }
+
   protected valueLabel(assignment: Assignment, slotId: string): string {
     const nominal = assignment.values.find(
       ({ attribute_id }) => attribute_id === slotId,
@@ -318,6 +404,7 @@ export class ArticleAssignmentSection {
 
   protected start() {
     if (!this.canStart() || !this.nextRevision() || this.editorOpen()) return;
+    this.saveNotice.set(null);
     this.editorOpen.set(true);
     this.previous = [];
     this.hasPrevious.set(false);
@@ -362,8 +449,13 @@ export class ArticleAssignmentSection {
 
   protected async selectClass() {
     const chosen = this.classOptions().find(
-      ({ id }) => id === this.classChoice.value,
+      ({ id, revision }) => `${id}@${revision}` === this.classChoice.value,
     );
+    if (!chosen && this.classChoice.value === '') {
+      this.editSavedClass();
+      if (!this.savedReference()) this.draft.set(null);
+      return;
+    }
     const active = this.activeSession();
     if (
       !chosen ||
@@ -430,11 +522,13 @@ export class ArticleAssignmentSection {
           nonNullable: true,
           validators: [
             ...(slot.required ? [Validators.required] : []),
-            ({ value }) =>
-              typeof value === 'string' &&
-              (value === '' || nominalFromInput(constraint, value))
-                ? null
-                : { nominal: true },
+            ({ value }) => {
+              if (typeof value !== 'string') return { nominal: true };
+              if (value === '') return null;
+              const nominal = nominalFromInput(constraint, value);
+              if (!nominal) return { nominal: true };
+              return outside(constraint, nominal) ? { range: true } : null;
+            },
           ],
         },
       );
@@ -468,12 +562,15 @@ export class ArticleAssignmentSection {
     control.markAsTouched();
   }
 
-  protected review(form: HTMLFormElement) {
+  /** Check every field at once and save the values in one step. */
+  protected async save(form: HTMLFormElement) {
     const draft = this.draft();
     const revision = this.nextRevision();
+    const active = this.activeSession();
     if (
       !draft ||
       !revision ||
+      !active ||
       !this.canWrite() ||
       this.write().kind !== 'editing'
     )
@@ -509,24 +606,8 @@ export class ArticleAssignmentSection {
       this.formNotice.set('assignmentTooLarge');
       return;
     }
-    this.write.set({ kind: 'review', reviewed: { revision, assignment } });
-    this.focusTarget()?.nativeElement.focus();
-  }
-
-  protected back() {
-    if (this.write().kind !== 'review') return;
-    this.write.set({ kind: 'editing' });
-    this.focusTarget()?.nativeElement.focus();
-  }
-
-  protected async apply() {
-    const state = this.write();
-    const active = this.activeSession();
-    const draft = this.draft();
-    if (!active || !draft || state.kind !== 'review' || !this.canWrite())
-      return;
+    const reviewed = { revision, assignment };
     const { controller, context } = active;
-    const { reviewed } = state;
     this.write.set({ kind: 'saving', reviewed });
     this.focusTarget()?.nativeElement.focus();
     const result = await saveAssignment(
@@ -539,11 +620,7 @@ export class ArticleAssignmentSection {
     if (!this.isCurrent(context, controller)) return;
     switch (result) {
       case 'saved':
-        this.write.set({
-          kind: 'complete',
-          revision: reviewed.revision,
-          message: 'assignmentSaved',
-        });
+        this.finish('assignmentSaved');
         return;
       case 'denied':
       case 'unsupported':
@@ -570,6 +647,12 @@ export class ArticleAssignmentSection {
     }
   }
 
+  /** Saved: read the values back and say so above them. */
+  private finish(message: Message) {
+    this.saveNotice.set({ article: this.articleId(), message });
+    this.reload();
+  }
+
   protected async checkExact() {
     const state = this.write();
     const active = this.activeSession();
@@ -594,11 +677,7 @@ export class ArticleAssignmentSection {
       read.kind === 'ready' &&
       sameAssignment(read.value.assignment, state.reviewed.assignment)
     )
-      this.write.set({
-        kind: 'complete',
-        revision: read.value.revision,
-        message: 'assignmentMatching',
-      });
+      this.finish('assignmentMatching');
     else this.write.set({ ...state, checking: false, read });
   }
 

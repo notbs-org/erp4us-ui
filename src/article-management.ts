@@ -15,7 +15,6 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ArticleApi, type Article } from './article-api';
-import { ArticleGallery } from './article-gallery';
 import { readArticleManagement } from './article-management-api';
 import {
   lifecycleLabels,
@@ -49,7 +48,6 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
   imports: [
     RequiredFields,
     ActionIcon,
-    ArticleGallery,
     ArticleSubstitutions,
     ArticlePimReview,
     Feedback,
@@ -57,9 +55,14 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
     StatusLabel,
   ],
   template: `
-    <details #panel class="card" (toggle)="open.set(panel.open)">
+    <details
+      #panel
+      class="card"
+      [open]="startOpen()"
+      (toggle)="expanded.set(panel.open)"
+    >
       <summary>{{ t()('pimHeading') }}</summary>
-      @if (open()) {
+      @if (expanded()) {
         <div class="pim-facts">
           <section aria-labelledby="pim-policy">
             <h2 id="pim-policy" #heading tabindex="-1">
@@ -228,7 +231,6 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
               <nabs-feedback [message]="t()(message)" />
             }
           </section>
-          <nabs-article-gallery [article]="article()" />
           <nabs-article-substitutions [article]="article()" />
         </div>
       }
@@ -237,7 +239,6 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
   styles: `
     :host {
       display: block;
-      margin-block: var(--section-gap);
     }
     summary {
       font-weight: 600;
@@ -250,7 +251,7 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
       gap: var(--content-gap);
       margin-block-start: var(--section-gap);
     }
-    .pim-facts > :is(section, nabs-article-gallery) {
+    .pim-facts > section {
       flex: 1 1 19rem;
       min-inline-size: 0;
     }
@@ -267,7 +268,9 @@ export class ArticleManagement {
   readonly article = input.required<Article>();
   readonly reloadArticle = output<void>();
   readonly refreshedArticle = output<Article>();
-  protected readonly open = signal(false);
+  /** Opened from a link to this section. */
+  readonly startOpen = input(false, { alias: 'open' });
+  protected readonly expanded = signal(false);
   protected readonly t = inject(Preferences).t;
   protected readonly lifecycleLabels = lifecycleLabels;
   protected readonly standardLabels = standardLabels;
@@ -278,7 +281,9 @@ export class ArticleManagement {
   private readonly injector = inject(Injector);
   private readonly editField =
     viewChild<ElementRef<HTMLSelectElement>>('editField');
-  private readonly id = computed(() => (this.open() ? this.article().id : ''));
+  private readonly id = computed(() =>
+    this.expanded() ? this.article().id : '',
+  );
   protected readonly canLifecycle = computed(
     () =>
       !!this.api
@@ -303,7 +308,7 @@ export class ArticleManagement {
     computation: (): 'lifecycle' | 'policy' | null => null,
   });
   protected readonly syncing = linkedSignal({
-    source: () => [this.open(), this.article(), this.api.scopedContext()],
+    source: () => [this.expanded(), this.article(), this.api.scopedContext()],
     computation: () => false,
   });
   protected readonly invalid = signal(false);
@@ -462,7 +467,7 @@ export class ArticleManagement {
     const refreshed = await this.editor.save();
     if (
       this.api.scopedContext() !== context ||
-      !this.open() ||
+      !this.expanded() ||
       this.article() !== article
     )
       return;
@@ -470,7 +475,7 @@ export class ArticleManagement {
       const exact = await this.api.get(article.id);
       if (
         this.api.scopedContext() !== context ||
-        !this.open() ||
+        !this.expanded() ||
         this.article() !== article
       )
         return;

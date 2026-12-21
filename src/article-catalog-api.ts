@@ -1,4 +1,4 @@
-import { decodeArticle, type Article } from './article-api';
+import { decodeArticle, isArticleId, type Article } from './article-api';
 import type {
   ClassificationFilter,
   ClassificationReference,
@@ -23,6 +23,8 @@ type CatalogClassification = {
   filters: readonly ClassificationFilter[];
 };
 export type CatalogArticle = Article & {
+  /** The primary image, when the catalog read names one. */
+  picture?: { id: string; alt: string };
   management?: {
     lifecycle: Lifecycle;
     preferred: boolean;
@@ -270,8 +272,21 @@ export async function readPimCatalog(
           management.image_count >= 0
             ? management.image_count
             : undefined;
+        const primary =
+          'primary_image' in raw ? (raw.primary_image as unknown) : null;
+        const picture =
+          primary &&
+          typeof primary === 'object' &&
+          'id' in primary &&
+          typeof primary.id === 'string' &&
+          isArticleId(primary.id) &&
+          'alt_text' in primary &&
+          typeof primary.alt_text === 'string'
+            ? { id: primary.id, alt: primary.alt_text }
+            : undefined;
         return {
           ...article,
+          ...(picture ? { picture } : {}),
           management: {
             lifecycle,
             preferred: management.preferred,

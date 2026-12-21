@@ -85,15 +85,17 @@
   }
 } @else {
   <section class="card" aria-labelledby="classification-scope">
-    <h2 id="classification-scope">
-      @if (published() || attribute(); as item) {
+    <!-- The company is in the header's picker; the heading names the record. -->
+    @if (published() || attribute(); as item) {
+      <h2 id="classification-scope">
         <bdi>{{ item.name }}</bdi> · {{ t()('revision') }}
-        {{ reference()?.revision }} ·
-      }
-      {{ scopeLabel() }}
-    </h2>
+        {{ reference()?.revision }}
+      </h2>
+    } @else {
+      <h2 id="classification-scope" class="sr-only">{{ scopeLabel() }}</h2>
+    }
     @if (published()) {
-      <p>
+      <p class="muted">
         {{ t()('classificationClassId') }}: <code>{{ reference()?.id }}</code>
       </p>
     }
@@ -127,21 +129,9 @@
         </p>
       }
     }
-    <nabs-feedback [message]="t()(feedback())" />
-
-    @if (published(); as item) {
-      @if (canSearchArticles()) {
-        @if (reference(); as exactRevision) {
-          <nabs-classified-article-catalog
-            [reference]="exactRevision"
-            [slots]="item.slots"
-            [className]="item.name"
-            [scopeLabel]="scopeLabel()"
-          />
-        }
-      } @else {
-        <p>{{ t()('classifiedGrantRequired') }}</p>
-      }
+    <!-- Only what needs attention; a loaded page speaks for itself. -->
+    @if (!quietFeedback.includes(feedback())) {
+      <nabs-feedback [message]="t()(feedback())" />
     }
 
     @if (candidates().length) {
@@ -164,15 +154,6 @@
             [queryParams]="resolution() ? scopeQuery() : canonicalQuery()"
           >
             <bdi>{{ item.label }}</bdi>
-            <small
-              >{{
-                t()(
-                  catalog === 'classes'
-                    ? 'classificationClassId'
-                    : 'classificationAttributeId'
-                )
-              }}: <code>{{ item.id }}</code></small
-            >
           </a></ng-template
         >
         <ng-template
@@ -210,7 +191,7 @@
           @if (slot.definition.kind === 'ready') {
             <bdi>{{ slot.definition.value.name }}</bdi>
           }
-          <small
+          <small class="muted"
             >{{ t()('classificationAttributeId') }}:
             <code>{{ slot.id }}</code></small
           ></ng-template
@@ -304,6 +285,21 @@
           }
         </ng-template>
       </nabs-record-list>
+    }
+
+    @if (published(); as item) {
+      @if (canSearchArticles()) {
+        @if (reference(); as exactRevision) {
+          <nabs-classified-article-catalog
+            [reference]="exactRevision"
+            [slots]="item.slots"
+            [className]="item.name"
+            [scopeLabel]="scopeLabel()"
+          />
+        }
+      } @else {
+        <p>{{ t()('classifiedGrantRequired') }}</p>
+      }
     }
 
     <div class="actions">

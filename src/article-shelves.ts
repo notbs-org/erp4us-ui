@@ -58,11 +58,7 @@ type Moving = {
   ],
   template: `
     @if (allowed()) {
-      <nabs-section
-        id="article-shelves"
-        [title]="t()('shelfStock')"
-        [divided]="true"
-      >
+      <nabs-section id="article-shelves" [title]="t()('shelfStock')">
         @switch (state()) {
           @case ('loading') {
             <nabs-feedback [message]="t()('busy')" />
@@ -96,7 +92,7 @@ type Moving = {
             <tbody hlmTBody>
               @for (row of warehouse.shelves; track row.id) {
                 <tr hlmTr>
-                  <td hlmTd>
+                  <td hlmTd class="whitespace-normal">
                     <bdi class="font-mono">{{ row.code }}</bdi>
                     <span class="text-muted-foreground"> · {{ row.name }}</span>
                   </td>
@@ -129,7 +125,7 @@ type Moving = {
               }
               @if (warehouse.unshelved > 0) {
                 <tr hlmTr>
-                  <td hlmTd class="text-muted-foreground">
+                  <td hlmTd class="whitespace-normal text-muted-foreground">
                     {{ t()('shelfNone') }}
                   </td>
                   <td hlmTd class="text-right tabular-nums">
