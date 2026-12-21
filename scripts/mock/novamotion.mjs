@@ -9,6 +9,12 @@ export const company =
   'NovaMotion International Drive Systems & Industrial Automation GmbH';
 const permissions = [
   'master-data.article.read',
+  'master-data.article.register',
+  'master-data.unit.read',
+  'master-data.article-unit-roles.read',
+  'master-data.article-unit-roles.write',
+  'master-data.article-pack-rule.read',
+  'master-data.article-pack-rule.write',
   'master-data.article.rename',
   'master-data.article-commercial.write',
   'master-data.article-image.read',

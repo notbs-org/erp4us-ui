@@ -71,6 +71,7 @@ import {
 import { ArticleVersions } from './article-versions';
 import { documentReadGrant } from './documents-api';
 import { Preferences } from './preferences';
+import { ArticleUnitRolesApi } from './article-unit-roles-api';
 import { BrowserIdentity } from './browser-identity';
 import { ArticleUnitRolesSection } from './article-unit-roles';
 import { ArticleAssignmentSection } from './article-assignment';
@@ -130,7 +131,7 @@ const classifiedProductGlossary = [
     </p>
     <p>{{ t()('guideRegister') }}</p>
     <nabs-master-data-glossary [entries]="entries()" />
-    @if (identity.available()?.articleUnitRoles) {
+    @if (unitRoles.allowed('read')) {
       <h3>{{ t()('unitRoles') }}</h3>
       <p>{{ t()('unitRolesHelp') }}</p>
       <p>{{ t()('unitRolesExamples') }}</p>
@@ -143,6 +144,7 @@ export class ProductGuide {
   );
   readonly t = inject(Preferences).t;
   readonly identity = inject(BrowserIdentity);
+  protected readonly unitRoles = inject(ArticleUnitRolesApi);
 }
 
 @Component({
@@ -386,7 +388,7 @@ export class Products {
                 (kind)="articleKind.set({ article: record.id, kind: $event })"
               />
             }
-            @if (identity.available()?.articleUnitRoles) {
+            @if (unitRoles.allowed('read')) {
               @for (article of [record]; track article.id) {
                 <div [id]="'article-' + 'units'">
                   <nabs-article-unit-roles [articleId]="article.id" />
@@ -648,6 +650,7 @@ export class ProductDetail {
       this.canReadManagement() &&
       !!this.api.grant()?.permissions.includes(documentReadGrant),
   );
+  protected readonly unitRoles = inject(ArticleUnitRolesApi);
   protected readonly canFindUnits = computed(() =>
     canFindDeliveredUnits(this.api.grant()?.permissions),
   );

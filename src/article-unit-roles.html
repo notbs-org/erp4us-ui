@@ -14,19 +14,20 @@
         <dt>{{ t()('unitRoleRevision') }}</dt>
         <dd>{{ recorded.revision }}</dd>
         <dt>{{ t()('articleStockUnit') }}</dt>
-        <dd>{{ recorded.stock.unit }}</dd>
+        <dd>{{ units.label(recorded.stock.unit) }}</dd>
         <dt>{{ t()('stockIncrement') }}</dt>
         <dd>
           {{ decimal(recorded.stock.increment) }} {{ recorded.stock.unit }}
         </dd>
         <dt>{{ t()('purchaseUnit') }}</dt>
         <dd>
-          {{ recorded.purchase.unit }} · {{ t()('tradeIncrement') }}
+          {{ units.label(recorded.purchase.unit) }} ·
+          {{ t()('tradeIncrement') }}
           {{ decimal(recorded.purchase.increment) }}
           @if (recorded.purchase_pack_rule) {
-            <br />1 {{ recorded.purchase.unit }} =
+            <br />1 {{ units.name(recorded.purchase.unit) }} =
             {{ decimal(recorded.purchase.stock_per_unit) }}
-            {{ recorded.stock.unit }}
+            {{ units.name(recorded.stock.unit) }}
           } @else {
             <br />{{ t()('inheritedUnit') }}
           }
@@ -37,12 +38,13 @@
         }
         <dt>{{ t()('salesUnit') }}</dt>
         <dd>
-          {{ recorded.sales.unit }} · {{ t()('tradeIncrement') }}
+          {{ units.label(recorded.sales.unit) }} ·
+          {{ t()('tradeIncrement') }}
           {{ decimal(recorded.sales.increment) }}
           @if (recorded.sales.unit !== recorded.stock.unit) {
-            <br />1 {{ recorded.sales.unit }} =
+            <br />1 {{ units.name(recorded.sales.unit) }} =
             {{ decimal(recorded.sales.stock_per_unit) }}
-            {{ recorded.stock.unit }}
+            {{ units.name(recorded.stock.unit) }}
           } @else {
             <br />{{ t()('inheritedUnit') }}
           }

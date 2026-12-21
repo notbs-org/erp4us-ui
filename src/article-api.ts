@@ -1,3 +1,4 @@
+import type { RegisterUnits } from './article-new-units';
 import { computed, inject, Injectable, signal, untracked } from '@angular/core';
 import { browserFixtureAccess } from './browser-fixture-profile';
 import type { Message } from './messages';
@@ -7,6 +8,8 @@ import { Preferences } from './preferences';
 export interface Registration {
   sku: string;
   name: string;
+  /** Stock unit and optional purchase and sales units (Master Data). */
+  units?: RegisterUnits;
 }
 export interface Article extends Registration {
   id: string;

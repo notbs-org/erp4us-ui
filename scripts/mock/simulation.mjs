@@ -151,6 +151,7 @@ import {
   articleVersionWrite,
   createArticleVersionScenario,
 } from './article-versions.mjs';
+import { initialUnits, seededUnits, unitList } from './units.mjs';
 
 const assemblyOrderLink = '00000000-0000-4000-8000-000000028501';
 const issuer = '/__mock/identity';
@@ -241,6 +242,9 @@ const pkceValue = /^[A-Za-z0-9_-]{43}$/;
 const uuid = '[a-f0-9-]{36}';
 const articlePath = new RegExp(
   `^/v1/articles/(${uuid})(/rename|/set-commercial)?$`,
+);
+const articleUnitsPath = new RegExp(
+  `^/v1/articles/(${uuid})/(unit-roles|purchase-pack-rule)$`,
 );
 const articleManagementPath = new RegExp(`^/v1/articles/(${uuid})/management$`);
 const articleHistoryPath = new RegExp(
@@ -556,6 +560,10 @@ function initialScenario(mode) {
     releaseStock:
       mode === 'article-versions' ? releaseStock(articleVersions) : null,
     listPreferences: new Map(),
+    units: seededUnits(
+      { tenant_id: tenant, organization_id: organization },
+      catalog,
+    ),
     ranking: searchRanking(),
     modelPolicy: initialModelPolicy(mode),
     documents,
@@ -1616,6 +1624,85 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           return send(response, result.status, result.json);
         },
       );
+    if (get && path === '/v1/units')
+      return scoped(['master-data.unit.read'], () =>
+        reply(unitList(prefersGerman(request.headers['accept-language']))),
+      );
+    if (method === 'POST' && path === '/v1/articles:register')
+      return scoped(['master-data.article.register'], async () => {
+        const body = await json(request);
+        const sku = body?.sku;
+        const name = body?.name?.trim();
+        if (
+          typeof sku !== 'string' ||
+          !/^[A-Z0-9-]{1,32}$/.test(sku) ||
+          !name ||
+          name.length > 120
+        )
+          return reject(422, 'invalid_article');
+        if (records.some((found) => found.sku === sku))
+          return reject(409, 'sku_already_registered');
+        const id = randomUUID();
+        let units = null;
+        if (body.units) {
+          if (
+            !allowed('master-data.article-unit-roles.write') ||
+            (body.units.purchase &&
+              !allowed('master-data.article-pack-rule.write'))
+          )
+            return reject(403, 'simulation_denied');
+          units = initialUnits(
+            { tenant_id: tenant, organization_id: organization },
+            id,
+            body.units,
+          );
+          if (units.error) return reject(units.error, 'invalid_units');
+        }
+        const created = {
+          id,
+          sku,
+          name,
+          revision: 1,
+          management: {
+            lifecycle: body.lifecycle === 'draft' ? 'draft' : 'active',
+            preferred: false,
+          },
+        };
+        records.push(created);
+        if (units) activeScenario.units.set(id, units);
+        return send(response, 201, scopedArticle(created), {
+          Location: `/v1/articles/${id}`,
+        });
+      });
+    const unitPart = articleUnitsPath.exec(path);
+    if (get && unitPart) {
+      const roles = unitPart[2] === 'unit-roles';
+      return scoped(
+        [
+          roles
+            ? 'master-data.article-unit-roles.read'
+            : 'master-data.article-pack-rule.read',
+        ],
+        () => {
+          if (!records.some(({ id }) => id === unitPart[1])) return missing();
+          const saved = activeScenario.units.get(unitPart[1]);
+          const value = roles ? saved?.roles : saved?.packRule;
+          return value
+            ? reply(value)
+            : send(
+                response,
+                404,
+                {
+                  status: 404,
+                  detail: roles
+                    ? 'Article unit roles not found'
+                    : 'Article pack rule not found',
+                },
+                { 'Content-Type': 'application/problem+json' },
+              );
+        },
+      );
+    }
     const article = articlePath.exec(path);
     if (get && article && !article[2])
       return scoped([articleRead], () => {

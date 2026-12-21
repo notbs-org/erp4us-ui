@@ -207,7 +207,7 @@ export function decodeCommercial(value: unknown): CommercialRead {
 /** Canonical EUR price per 1 EA (or per hour) from the actor's text. */
 export function eurPerEach(
   text: string,
-  unit: 'EA' | 'H' = 'EA',
+  unit: 'EA' | 'H' | 'LS' = 'EA',
 ): CommercialPrice | null {
   const match = /^0*(\d+)(?:[.,](\d+))?$/.exec(text.trim());
   if (!match) return null;
