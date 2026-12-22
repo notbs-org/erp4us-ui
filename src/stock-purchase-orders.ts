@@ -173,7 +173,7 @@ import { statuses, Values } from './values';
             [number]="order.number"
             [partnerId]="order.supplier.id"
             [pdfPath]="order.total === null ? null : pdfPath(order)"
-            [sendable]="order.state !== 'cancelled'"
+            [sendable]="order.state !== 'cancelled' && order.total !== null"
             [articleVersions]="orderedVersions(order.lines)"
             audience="supplier"
           />

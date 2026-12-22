@@ -411,7 +411,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   [number]="order.number"
                   [partnerId]="order.supplier.id"
                   [pdfPath]="order.total === null ? null : pdfPath(order)"
-                  [sendable]="order.state !== 'cancelled'"
+                  [sendable]="
+                    order.state !== 'cancelled' && order.total !== null
+                  "
                   [articleVersions]="orderedVersions(order.lines)"
                   audience="supplier"
                 />
