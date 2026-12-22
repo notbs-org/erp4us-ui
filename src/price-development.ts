@@ -154,8 +154,8 @@ const major = (version: string | null) => version?.match(/^v?(\d+)/)?.[1];
                 [style.inset-inline-start.%]="position()"
               ></span>
             </div>
-            <span>{{ t()('priceLow') }}</span>
-            <span>{{ t()('priceHigh') }}</span>
+            <span>{{ t()('priceLowest') }}</span>
+            <span>{{ t()('priceHighest') }}</span>
             <strong>{{ amount(trend.low) }}</strong>
             <strong>{{ amount(trend.high) }}</strong>
           </div>
@@ -499,6 +499,10 @@ export class PriceDevelopment {
           return;
         this.loading.set(false);
         if (read.kind !== 'ok') return this.failed.set(true);
+        // Too few purchases in this period: the longest one that has enough.
+        const longer = read.value.periods.at(-1);
+        if (longer && !read.value.periods.includes(asked.period))
+          return this.period.set(longer);
         this.history.set(read.value);
       });
     });
