@@ -77,6 +77,18 @@ export function formatMoney(locale: string, amount: string, currency = 'EUR') {
   return `${currency}\u00a0${formatDecimal(locale, amount, { min: 2 })}`;
 }
 
+/** For narrow places: from 1,000 on, the cents are rounded away. */
+export function formatShortMoney(
+  locale: string,
+  amount: string,
+  currency = 'EUR',
+) {
+  const value = Number(amount);
+  return Math.abs(value) < 1000
+    ? formatMoney(locale, amount, currency)
+    : `${currency}\u00a0${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)}`;
+}
+
 /** `EUR 10.50 / 100 EA`: a unit price with every decimal, per a basis
  * that is shown only when it is not 1. */
 export function formatUnitPrice(
@@ -335,6 +347,8 @@ export class Values {
       unit: (unit: string) => unitName(locale, unit),
       money: (amount: string, currency?: string) =>
         formatMoney(locale, amount, currency),
+      shortMoney: (amount: string, currency?: string) =>
+        formatShortMoney(locale, amount, currency),
       unitPrice: (
         amount: string,
         per?: string,

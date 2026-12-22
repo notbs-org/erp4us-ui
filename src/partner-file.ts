@@ -1,12 +1,30 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  type Type,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  LucideClipboardList,
+  LucideFileText,
   LucideOctagonExclamationPoint,
+  LucideReceiptText,
+  LucideShoppingCart,
+  LucideTrendingUp,
   LucideTriangleExclamationPoint,
+  LucideTruck,
 } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
+import {
+  FigureTiles,
+  type FigureHistory,
+  type FigureTile,
+} from './figure-tiles';
 import { ArticleApi, isArticleId } from './article-api';
 import { inboundMailRoute } from './mail-api';
 import { mailRecordLink } from './mail-work-links';
@@ -60,6 +78,26 @@ const figureNames: Record<Exclude<Figure['key'], 'revenue'>, Message> = {
   open_supplier_invoices: 'partnerFileOpenSupplierInvoices',
 };
 
+const figureIcons: Record<Figure['key'], Type<unknown>> = {
+  revenue: LucideTrendingUp,
+  open_items: LucideReceiptText,
+  open_orders: LucideClipboardList,
+  open_quotations: LucideFileText,
+  open_purchase_orders: LucideShoppingCart,
+  delivery_reliability: LucideTruck,
+  open_supplier_invoices: LucideReceiptText,
+};
+
+/** What the months of a figure count: what came in, not what was open. */
+const historyNames: Record<Exclude<Figure['key'], 'open_items'>, Message> = {
+  revenue: 'partnerFileRevenueMonths',
+  open_orders: 'partnerFileOrdersMonths',
+  open_quotations: 'partnerFileQuotationsMonths',
+  open_purchase_orders: 'partnerFilePurchaseOrdersMonths',
+  delivery_reliability: 'partnerFileReliabilityMonths',
+  open_supplier_invoices: 'partnerFileSupplierInvoicesMonths',
+};
+
 /** Which status words an entry's state is, by the entry's key. */
 const statusKinds: Record<string, readonly StatusKind[]> = {
   'partner-file.sales-order': ['salesOrder', 'shipping'],
@@ -77,12 +115,6 @@ const dayOnly = new Set([
   'partner-file.supplier-invoice',
 ]);
 
-interface Tile {
-  readonly label: string;
-  readonly value: string;
-  readonly notes: readonly string[];
-}
-
 type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
 
 /**
@@ -96,6 +128,7 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
   imports: [
     ActionIcon,
     Feedback,
+    FigureTiles,
     HlmButton,
     LucideOctagonExclamationPoint,
     LucideTriangleExclamationPoint,
@@ -144,26 +177,12 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
         @if (mergedInto(); as into) {
           <nabs-partner-merged notice [into]="into" />
         }
-        <ul
+        <nabs-figure-tiles
           notice
-          class="m-0 mb-(--section-gap) grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-(--section-gap) p-0"
-          [attr.aria-label]="t()('partnerFileFigures')"
-          role="list"
-        >
-          @for (tile of tiles(); track tile.label) {
-            <li
-              class="grid content-start gap-1 rounded-lg border bg-card px-4 py-3 text-card-foreground"
-            >
-              <span class="text-xs text-muted-foreground">{{
-                tile.label
-              }}</span>
-              <span class="font-semibold tabular-nums">{{ tile.value }}</span>
-              @for (note of tile.notes; track note) {
-                <span class="text-xs text-muted-foreground">{{ note }}</span>
-              }
-            </li>
-          }
-        </ul>
+          class="mb-(--section-gap)"
+          [label]="t()('partnerFileFigures')"
+          [tiles]="tiles()"
+        />
         <section
           facts
           class="todo rounded-lg border bg-card p-4 text-card-foreground"
@@ -397,14 +416,21 @@ export class PartnerFile {
         );
 
   /** One tile per figure; what is part of its sum stands below it. */
-  protected readonly tiles = computed((): Tile[] => {
+  protected readonly tiles = computed((): FigureTile[] => {
     const t = this.t();
     const format = this.format();
     const money = (sums: Figure['amounts']) =>
       sums.map((sum) => format.money(sum.amount, sum.currency)).join(' · ');
-    return (this.file()?.figures ?? []).map((figure): Tile => {
+    return (this.file()?.figures ?? []).map((figure): FigureTile => {
+      const history = this.history(figure);
+      const common = {
+        id: `${figure.key}-${figure.year ?? ''}`,
+        icon: figureIcons[figure.key],
+        ...(history ? { history } : {}),
+      };
       if (figure.key === 'revenue')
         return {
+          ...common,
           label: t('partnerFileRevenue').replace(
             '{year}',
             String(figure.year ?? ''),
@@ -414,6 +440,7 @@ export class PartnerFile {
         };
       if (figure.key === 'delivery_reliability')
         return {
+          ...common,
           label: t(figureNames[figure.key]),
           value: figure.of
             ? t('partnerFileOnTime')
@@ -427,6 +454,7 @@ export class PartnerFile {
       // Partly received orders: the value still to come.
       const outstanding = money(figure.outstanding);
       return {
+        ...common,
         label: `${t(figureNames[figure.key])} (${figure.count ?? 0})`,
         value: amounts || String(figure.count ?? 0),
         notes: [
@@ -440,6 +468,63 @@ export class PartnerFile {
       };
     });
   });
+
+  private history(figure: Figure): FigureHistory | null {
+    const months = figure.history;
+    if (
+      figure.key === 'open_items' ||
+      !months.some((month) => month.count || month.of)
+    )
+      return null;
+    const t = this.t();
+    const format = this.format();
+    const title = t(historyNames[figure.key]).replace(
+      '{year}',
+      String(figure.year ?? ''),
+    );
+    if (figure.key === 'delivery_reliability')
+      return {
+        title,
+        full: 1,
+        series: [
+          months.map(({ month, count, of = 0 }) => ({
+            month,
+            value: of
+              ? t('partnerFileOf')
+                  .replace('{count}', String(count))
+                  .replace('{of}', String(of))
+              : '–',
+            size: of ? count / of : 0,
+          })),
+        ],
+      };
+    const currencies = [
+      ...new Set(
+        months.flatMap(({ amounts }) => amounts.map((sum) => sum.currency)),
+      ),
+    ];
+    return {
+      title,
+      series: currencies.length
+        ? currencies.map((currency) =>
+            months.map(({ month, amounts }) => {
+              const sum = amounts.find((item) => item.currency === currency);
+              return {
+                month,
+                value: sum ? format.shortMoney(sum.amount, currency) : '–',
+                size: Number(sum?.amount ?? 0),
+              };
+            }),
+          )
+        : [
+            months.map(({ month, count }) => ({
+              month,
+              value: String(count),
+              size: count,
+            })),
+          ],
+    };
+  }
 
   protected readonly exceptions = computed(() => {
     const file = this.file();

@@ -46,6 +46,15 @@ export interface Figure {
   readonly overdue?: number;
   readonly of?: number;
   readonly percent?: number;
+  /** What came in each month, oldest first; empty where unknown. */
+  readonly history: readonly FigureMonthRead[];
+}
+
+export interface FigureMonthRead {
+  readonly month: string;
+  readonly count: number;
+  readonly amounts: readonly Money[];
+  readonly of?: number;
 }
 
 export interface PartnerException {
@@ -136,10 +145,26 @@ function figure(value: unknown): Figure | null {
       : null;
   const amounts = list(value['amounts'] ?? [], money);
   const outstanding = list(value['outstanding'] ?? [], money);
+  const history = list(
+    value['history'] ?? [],
+    (item): FigureMonthRead | null =>
+      object(item) &&
+      typeof item['month'] === 'string' &&
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(item['month']) &&
+      count(item['count'])
+        ? {
+            month: item['month'],
+            count: item['count'],
+            amounts: list(item['amounts'] ?? [], money) ?? [],
+            ...(count(item['of']) ? { of: item['of'] } : {}),
+          }
+        : null,
+  );
   return {
     key,
     amounts: amounts ?? [],
     outstanding: outstanding ?? [],
+    history: history ?? [],
     ...(count(value['year']) ? { year: value['year'] } : {}),
     ...(count(value['count']) ? { count: value['count'] } : {}),
     ...(count(value['overdue']) ? { overdue: value['overdue'] } : {}),

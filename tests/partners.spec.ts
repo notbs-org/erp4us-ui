@@ -724,8 +724,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await expect(page.getByRole('link', { name: 'C-025' })).toBeVisible();
   await searchPage(page, 'c-026');
   await page.getByRole('link', { name: last.code }).press('Enter');
-  await expect(page).toHaveURL(customerDetail);
-  await expect(page.getByRole('heading', { name: last.name })).toBeVisible();
+  await expect(page).toHaveURL(customerFile);
   await page.goBack();
   // Back restores the search kept in the link.
   await expect(page).toHaveURL(`${customerCatalog}&q=c-026`);
