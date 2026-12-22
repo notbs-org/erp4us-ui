@@ -26,7 +26,9 @@
       <form class="filter-bar" (submit)="$event.preventDefault(); apply()">
         @if (usageMode) {
           <div>
-            <label for="bom-usage-mode">{{ t()('bomUsageMode') }}</label>
+            <label hlmLabel class="mt-3 mb-1 first:mt-0" for="bom-usage-mode">{{
+              t()('bomUsageMode')
+            }}</label>
             <hlm-native-select selectId="bom-usage-mode" [formControl]="mode">
               <option hlmNativeSelectOption value="paths">
                 {{ t()('bomUsagePaths') }}
@@ -41,8 +43,14 @@
           </div>
         } @else {
           <div>
-            <label for="bom-gross-quantity">{{ t()('planningPieces') }}</label>
+            <label
+              hlmLabel
+              class="mt-3 mb-1 first:mt-0"
+              for="bom-gross-quantity"
+              >{{ t()('planningPieces') }}</label
+            >
             <input
+              hlmInput
               id="bom-gross-quantity"
               inputmode="numeric"
               [formControl]="quantity"
@@ -52,10 +60,15 @@
           </div>
         }
         <div>
-          <label for="bom-analysis-date">{{ t()('bomEffectiveOn') }}</label>
+          <label
+            hlmLabel
+            class="mt-3 mb-1 first:mt-0"
+            for="bom-analysis-date"
+            >{{ t()('bomEffectiveOn') }}</label
+          >
           <nabs-date-field inputId="bom-analysis-date" [formControl]="date" />
         </div>
-        <button type="submit" class="primary">
+        <button hlmBtn type="submit">
           <nabs-action-icon action="search" />
           @if (usageMode) {
           } @else {}
@@ -285,6 +298,8 @@
         }
         <div class="actions">
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="cursors().length < 2"
             (click)="move(null)"
@@ -293,6 +308,8 @@
             {{ t()('bomPreviousPage') }}
           </button>
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="!page.next"
             (click)="move(page.next)"

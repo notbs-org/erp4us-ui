@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -85,7 +86,7 @@ function entry(value: unknown): HistoryEntry | null {
 // Lifecycle and policy changes of one Article, newest first, from Master Data.
 @Component({
   selector: 'nabs-article-history',
-  imports: [ActionIcon, Feedback, RecordList, RecordCell],
+  imports: [HlmButton, ActionIcon, Feedback, RecordList, RecordCell],
   template: `
     <section class="card" aria-labelledby="article-history-title">
       <h2 id="article-history-title">{{ t()('articleHistory') }}</h2>
@@ -149,7 +150,7 @@ function entry(value: unknown): HistoryEntry | null {
           >
         </nabs-record-list>
         @if (next() !== null) {
-          <button type="button" (click)="more()">
+          <button hlmBtn variant="outline" type="button" (click)="more()">
             <nabs-action-icon action="history" />
             {{ t()('articleHistoryMore') }}
           </button>

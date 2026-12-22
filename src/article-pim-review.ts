@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import {
   afterNextRender,
@@ -14,7 +15,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 
 @Component({
-  imports: [ActionIcon],
+  imports: [HlmButton, ActionIcon],
   selector: 'nabs-article-pim-review',
   template: `
     <div class="card">
@@ -30,11 +31,11 @@ import { Preferences } from './preferences';
         }
       </ul>
       <div class="actions">
-        <button type="button" class="primary" (click)="confirm.emit()">
+        <button hlmBtn type="button" (click)="confirm.emit()">
           <nabs-action-icon action="confirm" />
           {{ t()('pimConfirm') }}
         </button>
-        <button type="button" (click)="cancel.emit()">
+        <button hlmBtn variant="outline" type="button" (click)="cancel.emit()">
           <nabs-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>

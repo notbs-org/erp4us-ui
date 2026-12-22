@@ -1,3 +1,5 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { AssistantPanel } from './assistant-panel';
 import { ActionIcon } from './action-icon';
@@ -111,6 +113,8 @@ function sameProfile(
 
 @Component({
   imports: [
+    HlmLabel,
+    HlmInput,
     HlmCheckbox,
     RecordTags,
     RequiredFields,
@@ -154,7 +158,12 @@ function sameProfile(
         <p>{{ label }}</p>
       }
       @if (status === 'partnerUnavailable') {
-        <button type="button" (click)="reload.update((value) => value + 1)">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          (click)="reload.update((value) => value + 1)"
+        >
           <nabs-action-icon action="retry" />
           {{ t()('partnerReload') }}
         </button>
@@ -220,9 +229,9 @@ function sameProfile(
                 </p>
                 <div class="actions">
                   <button
+                    hlmBtn
                     #confirmButton
                     type="button"
-                    class="primary"
                     [disabled]="saving()"
                     (click)="assign(row, role)"
                   >
@@ -230,6 +239,8 @@ function sameProfile(
                     {{ t()('partnerAssignConfirm') }}
                   </button>
                   <button
+                    hlmBtn
+                    variant="outline"
                     type="button"
                     [disabled]="saving()"
                     (click)="confirmRole.set(null)"
@@ -242,12 +253,7 @@ function sameProfile(
             } @else if (!editing()) {
               <nabs-action-group>
                 @if (canEdit()) {
-                  <button
-                    #editButton
-                    type="button"
-                    class="primary"
-                    (click)="edit(row)"
-                  >
+                  <button hlmBtn #editButton type="button" (click)="edit(row)">
                     <nabs-action-icon action="edit" />
                     {{ t()('partnerEdit') }}
                   </button>
@@ -256,6 +262,8 @@ function sameProfile(
                   <ng-template #more>
                     @for (role of missingRoles(); track role) {
                       <button
+                        hlmBtn
+                        variant="outline"
                         type="button"
                         [disabled]="saving()"
                         (click)="openConfirm(role)"
@@ -276,51 +284,59 @@ function sameProfile(
             }
             @if (editing()) {
               <form [formGroup]="form" (ngSubmit)="save(row)">
-                <label for="edit-partner-name">{{ t()('name') }}</label>
-                <input
-                  #editName
-                  id="edit-partner-name"
-                  formControlName="name"
-                  required
-                />
-                @if (row.profile) {
-                  <fieldset>
-                    <legend>{{ t()('partnerTerms') }}</legend>
-                    <div>
-                      <label for="edit-partner-contact">{{
+                <div class="fields">
+                  <div class="field wide">
+                    <label hlmLabel for="edit-partner-name">{{
+                      t()('name')
+                    }}</label>
+                    <input
+                      hlmInput
+                      #editName
+                      id="edit-partner-name"
+                      formControlName="name"
+                      required
+                    />
+                  </div>
+                  @if (row.profile) {
+                    <div class="field">
+                      <label hlmLabel for="edit-partner-contact">{{
                         t()('partnerContactName')
                       }}</label>
                       <input
+                        hlmInput
                         id="edit-partner-contact"
                         formControlName="contact"
                       />
                     </div>
-                    <div>
-                      <label for="edit-partner-currency">{{
+                    <div class="field">
+                      <label hlmLabel for="edit-partner-currency">{{
                         t()('partnerCurrency')
                       }}</label>
                       <input
+                        hlmInput
                         id="edit-partner-currency"
                         formControlName="currency"
                         maxlength="3"
                         placeholder="EUR"
                       />
                     </div>
-                    <div>
-                      <label for="edit-partner-language">{{
+                    <div class="field">
+                      <label hlmLabel for="edit-partner-language">{{
                         t()('language')
                       }}</label>
                       <input
+                        hlmInput
                         id="edit-partner-language"
                         formControlName="language"
                         maxlength="2"
                       />
                     </div>
-                    <div>
-                      <label for="edit-partner-payment">{{
+                    <div class="field">
+                      <label hlmLabel for="edit-partner-payment">{{
                         t()('paymentDays')
                       }}</label>
                       <input
+                        hlmInput
                         id="edit-partner-payment"
                         type="number"
                         formControlName="paymentDays"
@@ -330,15 +346,19 @@ function sameProfile(
                         placeholder="30"
                       />
                     </div>
-                    <small>{{ t()('partnerTermsDefaults') }}</small>
-                  </fieldset>
-                }
+                    <small class="wide">{{
+                      t()('partnerTermsDefaults')
+                    }}</small>
+                  }
+                </div>
                 <div class="actions">
-                  <button type="submit" class="primary" [disabled]="saving()">
+                  <button hlmBtn type="submit" [disabled]="saving()">
                     <nabs-action-icon action="save" />
                     {{ t()('partnerSave') }}
                   </button>
                   <button
+                    hlmBtn
+                    variant="outline"
                     type="button"
                     [disabled]="saving()"
                     (click)="closeEditor()"
@@ -395,7 +415,7 @@ function sameProfile(
             <form [formGroup]="addressForm" (ngSubmit)="saveAddresses(row)">
               @for (kind of addressKinds; track kind) {
                 @if (kind === 'billing' || !addressForm.value.same) {
-                  <fieldset [formGroupName]="kind">
+                  <fieldset class="fields" [formGroupName]="kind">
                     <legend>
                       {{
                         t()(
@@ -405,44 +425,48 @@ function sameProfile(
                         )
                       }}
                     </legend>
-                    <div class="street">
-                      <label [for]="kind + '-street'">{{
+                    <div class="field wide">
+                      <label hlmLabel [for]="kind + '-street'">{{
                         t()('partnerStreet')
                       }}</label>
                       <input
+                        hlmInput
                         [id]="kind + '-street'"
                         formControlName="street"
                         autocomplete="off"
                         required
                       />
                     </div>
-                    <div>
-                      <label [for]="kind + '-postal'">{{
+                    <div class="field">
+                      <label hlmLabel [for]="kind + '-postal'">{{
                         t()('partnerPostalCode')
                       }}</label>
                       <input
+                        hlmInput
                         [id]="kind + '-postal'"
                         formControlName="postalCode"
                         autocomplete="off"
                         required
                       />
                     </div>
-                    <div>
-                      <label [for]="kind + '-city'">{{
+                    <div class="field">
+                      <label hlmLabel [for]="kind + '-city'">{{
                         t()('partnerCity')
                       }}</label>
                       <input
+                        hlmInput
                         [id]="kind + '-city'"
                         formControlName="city"
                         autocomplete="off"
                         required
                       />
                     </div>
-                    <div>
-                      <label [for]="kind + '-country'">{{
+                    <div class="field">
+                      <label hlmLabel [for]="kind + '-country'">{{
                         t()('partnerCountry')
                       }}</label>
                       <input
+                        hlmInput
                         [id]="kind + '-country'"
                         class="country"
                         formControlName="country"
@@ -454,18 +478,20 @@ function sameProfile(
                   </fieldset>
                 }
                 @if (kind === 'billing') {
-                  <label class="check">
+                  <label hlmLabel class="check leading-normal">
                     <hlm-checkbox formControlName="same" />
                     {{ t()('partnerDeliverySame') }}
                   </label>
                 }
               }
               <div class="actions">
-                <button type="submit" class="primary" [disabled]="saving()">
+                <button hlmBtn type="submit" [disabled]="saving()">
                   <nabs-action-icon action="save" />
                   {{ t()('partnerAddressesSave') }}
                 </button>
                 <button
+                  hlmBtn
+                  variant="outline"
                   type="button"
                   [disabled]="saving()"
                   (click)="closeAddresses()"
@@ -510,6 +536,8 @@ function sameProfile(
             }
             @if (canEditAddresses() && !editing() && !confirmRole()) {
               <button
+                hlmBtn
+                variant="outline"
                 #addressButton
                 type="button"
                 [disabled]="saving()"
@@ -539,6 +567,7 @@ function sameProfile(
       </nabs-record-layout>
     }
   `,
+  styleUrl: './record-new.css',
   styles: `
     dd {
       overflow-wrap: anywhere;
@@ -583,25 +612,17 @@ function sameProfile(
       margin: 0;
       color: var(--muted);
     }
+    form {
+      margin-block-start: var(--space-3);
+    }
     fieldset {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-3);
-      min-inline-size: 0;
       margin-block: var(--space-3);
     }
-    fieldset .street {
-      flex: 1 1 100%;
-    }
-    form input:not([type='checkbox']) {
-      display: block;
-      max-inline-size: 100%;
-    }
-    fieldset .street input {
-      inline-size: 100%;
+    legend {
+      margin-block-end: var(--space-2);
+      font-size: 0.875rem;
     }
     input.country {
-      inline-size: 4rem;
       text-transform: uppercase;
     }
     .check {

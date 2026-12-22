@@ -14,7 +14,7 @@
 </div>
 @if (shown.kind === 'error') {
   <div class="actions">
-    <button type="button" (click)="refresh()">
+    <button hlmBtn variant="outline" type="button" (click)="refresh()">
       <nabs-action-icon action="retry" />
       {{ t()('documentsRefresh') }}
     </button>
@@ -37,14 +37,22 @@
       [formGroup]="form"
       (submit)="$event.preventDefault(); saveEdit(document)"
     >
-      <label for="document-edit-title">{{ t()('documentsTitle') }}</label>
+      <label hlmLabel class="mt-3 mb-1 first:mt-0" for="document-edit-title">{{
+        t()('documentsTitle')
+      }}</label>
       <input
+        hlmInput
         id="document-edit-title"
         formControlName="title"
         maxlength="200"
         required
       />
-      <label for="document-edit-category">{{ t()('documentsCategory') }}</label>
+      <label
+        hlmLabel
+        class="mt-3 mb-1 first:mt-0"
+        for="document-edit-category"
+        >{{ t()('documentsCategory') }}</label
+      >
       @let categories = documents.categories();
       <hlm-native-select
         selectId="document-edit-category"
@@ -72,20 +80,30 @@
           </option>
         }
       </hlm-native-select>
-      <label for="document-edit-description">{{
-        t()('documentsDescription')
-      }}</label>
+      <label
+        hlmLabel
+        class="mt-3 mb-1 first:mt-0"
+        for="document-edit-description"
+        >{{ t()('documentsDescription') }}</label
+      >
       <textarea
+        hlmTextarea
         id="document-edit-description"
         formControlName="description"
         maxlength="2000"
       ></textarea>
       <div class="actions">
-        <button type="submit" class="primary" [disabled]="working()">
+        <button hlmBtn type="submit" [disabled]="working()">
           <nabs-action-icon action="save" />
           {{ t()('save') }}
         </button>
-        <button type="button" [disabled]="working()" (click)="mode.set('view')">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="working()"
+          (click)="mode.set('view')"
+        >
           <nabs-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
@@ -142,8 +160,8 @@
       <nabs-action-group>
         @if (canDownload()) {
           <button
+            hlmBtn
             type="button"
-            class="primary"
             [attr.aria-disabled]="downloading() !== null"
             (click)="download(shown.versions[0])"
           >
@@ -154,13 +172,23 @@
         @if (previewable(document) || canEdit()) {
           <ng-template #secondary>
             @if (previewable(document)) {
-              <button type="button" (click)="showPreview(shown.versions[0])">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="showPreview(shown.versions[0])"
+              >
                 <nabs-action-icon action="preview" />
                 {{ t()('documentsPreview') }}
               </button>
             }
             @if (canEdit()) {
-              <button type="button" (click)="startEdit(document)">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="startEdit(document)"
+              >
                 <nabs-action-icon action="edit" />
                 {{ t()('documentsEdit') }}
               </button>
@@ -169,22 +197,39 @@
         }
         <ng-template #more>
           @if (canPrepare()) {
-            <button type="button" (click)="prepare('article', document.title)">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="prepare('article', document.title)"
+            >
               <nabs-action-icon action="prepare" />
               {{ t()('assistantFromDocumentArticle') }}
             </button>
-            <button type="button" (click)="prepare('supplier', document.title)">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="prepare('supplier', document.title)"
+            >
               <nabs-action-icon action="prepare" />
               {{ t()('assistantFromDocumentSupplier') }}
             </button>
           }
           @if (canAddVersion()) {
-            <button type="button" (click)="mode.set('version')">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="mode.set('version')"
+            >
               <nabs-action-icon action="create" />
               {{ t()('documentsNewVersion') }}
             </button>
           }
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="working() || downloading() !== null"
             (click)="refresh()"
@@ -215,7 +260,7 @@
           <pre>{{ current.text }}</pre>
         }
       }
-      <button type="button" (click)="closePreview()">
+      <button hlmBtn variant="outline" type="button" (click)="closePreview()">
         <nabs-action-icon action="cancel" />
         {{ t()('documentsClosePreview') }}
       </button>
@@ -261,6 +306,8 @@
         </div>
         @if (canDownload()) {
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             (click)="download(version)"
             [attr.aria-disabled]="downloading() !== null"
@@ -304,21 +351,29 @@
           @if (confirmUnlink() === entry) {
             <div class="actions">
               <button
+                hlmBtn
+                variant="destructive"
                 type="button"
-                class="danger"
                 [disabled]="working()"
                 (click)="unlink(document, entry)"
               >
                 <nabs-action-icon action="unlink" />
                 {{ t()('documentsConfirmUnlink') }}
               </button>
-              <button type="button" (click)="confirmUnlink.set(null)">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="confirmUnlink.set(null)"
+              >
                 <nabs-action-icon action="cancel" />
                 {{ t()('cancel') }}
               </button>
             </div>
           } @else {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               [disabled]="working()"
               [attr.aria-label]="
@@ -348,8 +403,8 @@
         <div class="actions">
           @if (linkCandidate(); as article) {
             <button
+              hlmBtn
               type="button"
-              class="primary"
               [disabled]="working()"
               (click)="link(document, article)"
             >
@@ -358,6 +413,8 @@
             </button>
           }
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="working()"
             (click)="mode.set('view')"
@@ -369,7 +426,12 @@
       </div>
     } @else if (mode() === 'view') {
       <div class="actions">
-        <button type="button" (click)="mode.set('link')">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          (click)="mode.set('link')"
+        >
           <nabs-action-icon action="link" />
           {{ t()('documentsLinkArticle') }}
         </button>
@@ -382,7 +444,7 @@
     @let log = activity();
     @switch (log.kind) {
       @case ('closed') {
-        <button type="button" (click)="openActivity()">
+        <button hlmBtn variant="outline" type="button" (click)="openActivity()">
           <nabs-action-icon action="open" />
           {{ t()('documentsShowActivity') }}
         </button>
@@ -395,7 +457,7 @@
           tone="error"
           [message]="t()('documentsActivityUnavailable')"
         />
-        <button type="button" (click)="openActivity()">
+        <button hlmBtn variant="outline" type="button" (click)="openActivity()">
           <nabs-action-icon action="open" />
           {{ t()('documentsShowActivity') }}
         </button>
@@ -431,7 +493,12 @@
           <p>{{ t()('documentsActivityEmpty') }}</p>
         }
         @if (log.page.nextCursor; as cursor) {
-          <button type="button" (click)="openActivity(cursor)">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            (click)="openActivity(cursor)"
+          >
             <nabs-action-icon action="next" />
             {{ t()('documentsMoreActivity') }}
           </button>

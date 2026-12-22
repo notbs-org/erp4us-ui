@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { DateField } from './date-field';
 import { NgTemplateOutlet } from '@angular/common';
 import { RequiredFields } from './required-fields';
@@ -188,7 +189,7 @@ export type TaskMode = 'mine' | 'unowned' | 'others';
 /** Take over an open item of the area, or give one back. */
 @Component({
   selector: 'nabs-task-actions',
-  imports: [ActionIcon, HlmButtonImports],
+  imports: [HlmTooltip, ActionIcon, HlmButtonImports],
   template: `
     @let item = task();
     @if (mode() === 'unowned') {
@@ -211,7 +212,7 @@ export type TaskMode = 'mine' | 'unowned' | 'others';
         size="icon-sm"
         type="button"
         [disabled]="feed.busy() === item.id"
-        [title]="t()('tasksRelease')"
+        [hlmTooltip]="t()('tasksRelease')"
         [attr.aria-label]="t()('tasksReleaseFor').replace('{title}', title())"
         (click)="feed.release(item)"
       >

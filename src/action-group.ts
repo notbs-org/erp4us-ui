@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -22,7 +23,13 @@ import { Preferences } from './preferences';
  * need each of them to be a menu item. */
 @Component({
   selector: 'nabs-action-group',
-  imports: [ActionIcon, HlmButton, HlmPopoverImports, NgTemplateOutlet],
+  imports: [
+    HlmTooltip,
+    ActionIcon,
+    HlmButton,
+    HlmPopoverImports,
+    NgTemplateOutlet,
+  ],
   template: `
     <ng-content />
     @if (!phone() && secondary(); as commands) {
@@ -36,9 +43,8 @@ import { Preferences } from './preferences';
           variant="outline"
           size="icon-sm"
           type="button"
-          class="icon-button"
           [attr.aria-label]="t()('moreActions')"
-          [title]="t()('moreActions')"
+          [hlmTooltip]="t()('moreActions')"
         >
           <nabs-action-icon action="more" />
         </button>

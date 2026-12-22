@@ -7,260 +7,285 @@
   @if (error === 'recordScopeSelect' && linkedScopeLabel(); as label) {
     <p>{{ label }}</p>
   }
-} @else {
-  @let reviewStatus = preview()?.status;
-  <nabs-feedback [message]="t()(notice() ?? 'manualPurchaseEmpty')" />
-  @if (preview(); as result) {
-    <section
-      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] form-width review-card"
-      aria-labelledby="draft-review"
-    >
-      <h2
-        class="mt-0 mb-3 text-base font-semibold"
-        #outcomeHeading
-        id="draft-review"
-        tabindex="-1"
-      >
-        {{ t()('manualPurchaseReview') }}
-      </h2>
-      <dl class="review-summary">
-        @if (result.status === 'exact_article') {
-          <div>
-            <dt>{{ t()('manualPurchaseArticle') }}</dt>
-            <dd>
-              <a
-                [routerLink]="['/products', result.article.id]"
-                [queryParams]="scopeQuery()"
-                >{{ result.article.sku }} — {{ result.article.name }}</a
-              >
-            </dd>
-          </div>
-        }
-        @if (result.status === 'free_text') {
-          <div>
+} @else if (saved(); as draft) {
+  <nabs-feedback
+    tone="success"
+    [message]="t()(notice() ?? 'manualPurchaseSaved')"
+  />
+  <div class="new-record">
+    <div class="main-column">
+      <section hlmCard aria-labelledby="draft-saved">
+        <div hlmCardHeader>
+          <h2 #outcomeHeading hlmCardTitle id="draft-saved" tabindex="-1">
+            {{
+              t()(
+                draftId() ? 'manualPurchaseDetails' : 'manualPurchaseSavedTitle'
+              )
+            }}
+          </h2>
+          <p hlmCardDescription>{{ t()('manualPurchaseSavedNonBinding') }}</p>
+        </div>
+        <div hlmCardContent>
+          <dl class="facts">
             <dt>{{ t()('manualPurchaseDescription') }}</dt>
-            <dd>{{ result.proposal.command.line.description }}</dd>
-          </div>
-        }
-        <div>
-          <dt>{{ t()('manualPurchaseQuantity') }}</dt>
-          <dd>{{ result.quantity }} {{ 'EA' | nabsUnit }}</dd>
-        </div>
-      </dl>
-      @if (result.status === 'ambiguous') {
-        <ul>
-          @for (article of result.candidates; track article.id) {
-            <li>
-              <button
-                hlmBtn
-                variant="outline"
-                type="button"
-                [disabled]="busy()"
-                (click)="
-                  loadPreview({
-                    kind: 'exact_sku',
-                    sku: article.sku,
-                    quantity: +result.quantity,
-                  })
-                "
-              >
-                {{ article.sku }} — {{ article.name }}
-              </button>
-            </li>
-          }
-        </ul>
-        @if (result.hasMore) {
-          <p>{{ t()('manualPurchaseMore') }}</p>
-        }
-      }
-      @if (result.status === 'exact_article' || result.status === 'free_text') {
-        @if (result.status === 'free_text') {
-          <p>{{ t()('manualPurchaseUnverified') }}</p>
-        }
-        <p>{{ t()('manualPurchaseUnresolved') }}</p>
-        <p>{{ t()('manualPurchaseNonBinding') }}</p>
-        <div class="actions review-actions">
-          <button
-            hlmBtn
-            type="button"
-            [disabled]="busy()"
-            (click)="save(result)"
-          >
-            <nabs-action-icon action="retry" />
-            @if (uncertain()) {
-              {{ t()('manualPurchaseRetrySave') }}
-            } @else {
-              {{ t()('manualPurchaseSave') }}
+            <dd>{{ draft.description }}</dd>
+            @if (draft.quantity !== null) {
+              <dt>{{ t()('manualPurchaseQuantity') }}</dt>
+              <dd>{{ draft.quantity }} {{ draft.unit ?? '' }}</dd>
+            } @else if (draft.unit !== null) {
+              <dt>{{ t()('manualPurchaseUnit') }}</dt>
+              <dd>{{ draft.unit | nabsUnit }}</dd>
             }
-          </button>
+            @if (draft.supplier !== null) {
+              <dt>{{ t()('supplier') }}</dt>
+              <dd>{{ draft.supplier }}</dd>
+            }
+            @if (draft.price !== null) {
+              <dt>{{ t()('manualPurchasePrice') }}</dt>
+              <dd>{{ draft.price }}</dd>
+            }
+            @if (draft.source !== null) {
+              <dt>{{ t()('manualPurchaseSource') }}</dt>
+              <dd>{{ draft.source }}</dd>
+            }
+          </dl>
         </div>
-      }
-    </section>
-  }
-  @if (saved(); as draft) {
-    <section
-      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] form-width review-card"
-      aria-labelledby="draft-saved"
-    >
-      <h2
-        class="mt-0 mb-3 text-base font-semibold"
-        #outcomeHeading
-        id="draft-saved"
-        tabindex="-1"
-      >
-        {{
-          t()(draftId() ? 'manualPurchaseDetails' : 'manualPurchaseSavedTitle')
-        }}
-      </h2>
-      <p>{{ t()('manualPurchaseSavedNonBinding') }}</p>
-      <dl class="review-summary">
-        <div>
-          <dt>{{ t()('manualPurchaseDescription') }}</dt>
-          <dd>{{ draft.description }}</dd>
-        </div>
-        @if (draft.quantity !== null) {
-          <div>
-            <dt>{{ t()('manualPurchaseQuantity') }}</dt>
-            <dd>{{ draft.quantity }} {{ draft.unit ?? '' }}</dd>
-          </div>
-        } @else if (draft.unit !== null) {
-          <div>
-            <dt>{{ t()('manualPurchaseUnit') }}</dt>
-            <dd>{{ draft.unit | nabsUnit }}</dd>
-          </div>
-        }
-        @if (draft.supplier !== null) {
-          <div>
-            <dt>{{ t()('supplier') }}</dt>
-            <dd>{{ draft.supplier }}</dd>
-          </div>
-        }
-        @if (draft.price !== null) {
-          <div>
-            <dt>{{ t()('manualPurchasePrice') }}</dt>
-            <dd>{{ draft.price }}</dd>
-          </div>
-        }
-        @if (draft.source !== null) {
-          <div>
-            <dt>{{ t()('manualPurchaseSource') }}</dt>
-            <dd>{{ draft.source }}</dd>
-          </div>
-        }
-      </dl>
+      </section>
+    </div>
+    <div class="side-column">
       @if (draft.missing.length) {
-        <p>{{ t()('manualPurchaseMissing') }}</p>
-        <ul>
-          @for (detail of draft.missing; track detail) {
-            <li>{{ t()(detailLabels[detail]) }}</li>
-          }
-        </ul>
+        <section hlmCard aria-labelledby="draft-missing">
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="draft-missing">
+              {{ t()('manualPurchaseMissing') }}
+            </h2>
+          </div>
+          <div hlmCardContent>
+            <ul class="m-0 ps-4 text-sm">
+              @for (detail of draft.missing; track detail) {
+                <li>{{ t()(detailLabels[detail]) }}</li>
+              }
+            </ul>
+          </div>
+        </section>
       }
-      <div class="actions review-actions">
-        @if (!draftId()) {
-          @if (canRead()) {
-            <a
-              hlmBtn
-              [routerLink]="[route, draft.id]"
-              [queryParams]="scopeQuery()"
-              ><nabs-action-icon action="open" />
-              {{ t()('manualPurchaseReopen') }}
-            </a>
-          }
-          <button hlmBtn variant="outline" type="button" (click)="startNew()">
-            <nabs-action-icon action="create" />
-            {{ t()('manualPurchaseNew') }}
-          </button>
-        } @else if (canWrite()) {
-          <a hlmBtn variant="outline" [routerLink]="route"
-            ><nabs-action-icon action="create" />
-            {{ t()('manualPurchaseNew') }}
+      <section hlmCard aria-labelledby="draft-record">
+        <div hlmCardHeader>
+          <h2 hlmCardTitle id="draft-record">
+            {{ t()('manualPurchaseRecord') }}
+          </h2>
+        </div>
+        <div hlmCardContent>
+          <dl class="facts">
+            <dt>{{ t()('manualPurchaseId') }}</dt>
+            <dd>{{ draft.id }}</dd>
+            <dt>{{ t()('revision') }}</dt>
+            <dd>{{ draft.revision }}</dd>
+          </dl>
+        </div>
+      </section>
+    </div>
+    <div class="action-bar">
+      @if (!draftId()) {
+        @if (canRead()) {
+          <a
+            hlmBtn
+            [routerLink]="[route, draft.id]"
+            [queryParams]="scopeQuery()"
+            ><nabs-action-icon action="open" />
+            {{ t()('manualPurchaseReopen') }}
           </a>
         }
-      </div>
-      <dl class="review-summary review-evidence">
-        <div>
-          <dt>{{ t()('manualPurchaseId') }}</dt>
-          <dd>{{ draft.id }}</dd>
+        <button hlmBtn variant="outline" type="button" (click)="startNew()">
+          <nabs-action-icon action="create" />
+          {{ t()('manualPurchaseNew') }}
+        </button>
+      } @else if (canWrite()) {
+        <a hlmBtn variant="outline" [routerLink]="route"
+          ><nabs-action-icon action="create" />
+          {{ t()('manualPurchaseNew') }}
+        </a>
+      }
+    </div>
+  </div>
+} @else if (draftId()) {
+  <nabs-feedback [message]="t()(notice() ?? 'manualPurchaseOpening')" />
+  <div class="flex flex-wrap gap-2">
+    @if (
+      notice() === 'manualPurchaseUnavailable' ||
+      notice() === 'manualPurchaseScopeChanged'
+    ) {
+      <button hlmBtn type="button" (click)="reopen()">
+        <nabs-action-icon action="retry" />
+        {{ t()('manualPurchaseRetryOpen') }}
+      </button>
+    }
+    @if (canWrite()) {
+      <a hlmBtn variant="outline" [routerLink]="route"
+        ><nabs-action-icon action="create" />
+        {{ t()('manualPurchaseNew') }}
+      </a>
+    }
+  </div>
+} @else {
+  @let result = preview();
+  @let ready = review();
+  <form
+    class="new-record"
+    [formGroup]="form"
+    novalidate
+    [attr.aria-busy]="busy()"
+    (ngSubmit)="previewRequest()"
+  >
+    <div class="main-column">
+      <section hlmCard aria-labelledby="draft-request">
+        <div hlmCardHeader>
+          <h2 hlmCardTitle id="draft-request">
+            {{ t()('manualPurchaseInput') }}
+          </h2>
         </div>
-        <div>
-          <dt>{{ t()('revision') }}</dt>
-          <dd>{{ draft.revision }}</dd>
-        </div>
-      </dl>
-    </section>
-  }
-  @if (!draftId() && !saved()) {
-    <section
-      class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-w-2xl"
-    >
-      <form [formGroup]="form" (ngSubmit)="previewRequest()">
-        <fieldset [disabled]="busy() || uncertain()">
-          <legend>{{ t()('manualPurchaseInput') }}</legend>
-          <label for="manual-purchase-text">{{
-            t()('manualPurchasePrompt')
-          }}</label>
-          <input
-            hlmInput
-            id="manual-purchase-text"
-            formControlName="text"
-            required
-            maxlength="240"
-            autocomplete="off"
-            aria-describedby="manual-purchase-hint"
-          />
-          <small id="manual-purchase-hint">{{
-            t()('manualPurchaseHint')
-          }}</small>
-          <label for="manual-purchase-pieces">{{
-            t()('manualPurchasePieces')
-          }}</label>
-          <input
-            hlmInput
-            id="manual-purchase-pieces"
-            type="number"
-            formControlName="quantity"
-            min="1"
-            max="999999"
-            step="1"
-            placeholder="1"
-            aria-describedby="manual-purchase-pieces-hint"
-          />
-          <small id="manual-purchase-pieces-hint">{{
-            t()('manualPurchasePiecesHint')
-          }}</small>
-          <div class="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              hlmBtn
-              type="submit"
-              [variant]="
-                !reviewStatus || reviewStatus === 'no_match'
-                  ? 'default'
-                  : 'outline'
-              "
-            >
-              <nabs-action-icon action="preview" />
-              {{ t()('manualPurchasePreview') }}
-            </button>
+        <fieldset
+          hlmCardContent
+          class="fields"
+          [disabled]="busy() || uncertain()"
+          aria-labelledby="draft-request"
+        >
+          <div class="field wide">
+            <label hlmLabel for="manual-purchase-text">{{
+              t()('manualPurchasePrompt')
+            }}</label>
+            <input
+              hlmInput
+              id="manual-purchase-text"
+              formControlName="text"
+              required
+              maxlength="240"
+              autocomplete="off"
+              aria-describedby="manual-purchase-hint"
+            />
+            <small id="manual-purchase-hint">{{
+              t()('manualPurchaseHint')
+            }}</small>
+          </div>
+          <div class="field">
+            <label hlmLabel for="manual-purchase-pieces">{{
+              t()('manualPurchasePieces')
+            }}</label>
+            <input
+              hlmInput
+              id="manual-purchase-pieces"
+              type="number"
+              formControlName="quantity"
+              min="1"
+              max="999999"
+              step="1"
+              placeholder="1"
+              aria-describedby="manual-purchase-pieces-hint"
+            />
+            <small id="manual-purchase-pieces-hint">{{
+              t()('manualPurchasePiecesHint')
+            }}</small>
           </div>
         </fieldset>
-      </form>
-    </section>
-  }
-  @if (
-    draftId() &&
-    (notice() === 'manualPurchaseUnavailable' ||
-      notice() === 'manualPurchaseScopeChanged')
-  ) {
-    <button hlmBtn type="button" (click)="reopen()">
-      <nabs-action-icon action="retry" />
-      {{ t()('manualPurchaseRetryOpen') }}
-    </button>
-  }
-  @if (canWrite() && draftId() && !saved()) {
-    <a hlmBtn variant="outline" [routerLink]="route"
-      ><nabs-action-icon action="create" />
-      {{ t()('manualPurchaseNew') }}
-    </a>
-  }
+      </section>
+      @if (result) {
+        <section hlmCard aria-labelledby="draft-review">
+          <div hlmCardHeader>
+            <h2 #outcomeHeading hlmCardTitle id="draft-review" tabindex="-1">
+              {{ t()('manualPurchaseReview') }}
+            </h2>
+          </div>
+          <div hlmCardContent class="stack">
+            <dl class="facts">
+              @if (result.status === 'exact_article') {
+                <dt>{{ t()('manualPurchaseArticle') }}</dt>
+                <dd>
+                  <a
+                    [routerLink]="['/products', result.article.id]"
+                    [queryParams]="scopeQuery()"
+                    >{{ result.article.sku }} — {{ result.article.name }}</a
+                  >
+                </dd>
+              }
+              @if (result.status === 'free_text') {
+                <dt>{{ t()('manualPurchaseDescription') }}</dt>
+                <dd>{{ result.proposal.command.line.description }}</dd>
+              }
+              <dt>{{ t()('manualPurchaseQuantity') }}</dt>
+              <dd>{{ result.quantity }} {{ 'EA' | nabsUnit }}</dd>
+            </dl>
+            @if (result.status === 'ambiguous') {
+              <ul class="m-0 grid list-none gap-2 p-0">
+                @for (article of result.candidates; track article.id) {
+                  <li>
+                    <button
+                      hlmBtn
+                      size="sm"
+                      variant="outline"
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="
+                        loadPreview({
+                          kind: 'exact_sku',
+                          sku: article.sku,
+                          quantity: +result.quantity,
+                        })
+                      "
+                    >
+                      <nabs-action-icon action="choose" />
+                      {{ article.sku }} — {{ article.name }}
+                    </button>
+                  </li>
+                }
+              </ul>
+              @if (result.hasMore) {
+                <small>{{ t()('manualPurchaseMore') }}</small>
+              }
+            }
+            @if (result.status === 'free_text') {
+              <p class="similar">{{ t()('manualPurchaseUnverified') }}</p>
+            }
+            @if (ready) {
+              <small>{{ t()('manualPurchaseUnresolved') }}</small>
+            }
+          </div>
+        </section>
+      }
+    </div>
+    <div class="side-column">
+      <section hlmCard aria-labelledby="draft-next">
+        <div hlmCardHeader>
+          <h2 hlmCardTitle id="draft-next">{{ t()('purchaseNewNext') }}</h2>
+        </div>
+        <div hlmCardContent class="stack">
+          <small>{{ t()('manualPurchaseIntro') }}</small>
+          <small>{{ t()('manualPurchaseNonBinding') }}</small>
+        </div>
+      </section>
+    </div>
+    <div class="action-bar">
+      @if (ready) {
+        <button hlmBtn type="button" [disabled]="busy()" (click)="save(ready)">
+          <nabs-action-icon [action]="uncertain() ? 'retry' : 'save'" />
+          {{
+            t()(uncertain() ? 'manualPurchaseRetrySave' : 'manualPurchaseSave')
+          }}
+        </button>
+      }
+      <button
+        hlmBtn
+        type="submit"
+        [variant]="ready ? 'outline' : 'default'"
+        [disabled]="busy() || uncertain()"
+      >
+        <nabs-action-icon action="preview" />
+        {{ t()('manualPurchasePreview') }}
+      </button>
+      <nabs-feedback [message]="notice() ? t()(notice()!) : ''" />
+      <a hlmBtn variant="outline" class="cancel" routerLink="/">
+        <nabs-action-icon action="cancel" />
+        {{ t()('cancel') }}
+      </a>
+    </div>
+  </form>
 }

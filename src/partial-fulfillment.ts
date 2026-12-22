@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
@@ -102,6 +105,9 @@ function entryMatches(
 @Component({
   selector: 'nabs-partial-fulfillment',
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,

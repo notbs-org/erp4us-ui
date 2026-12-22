@@ -1,3 +1,7 @@
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
@@ -29,6 +33,10 @@ export interface PointReview {
 @Component({
   selector: 'nabs-kanban-point-editor',
   imports: [
+    HlmCardImports,
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     HlmCheckbox,
     RequiredFields,
     ActionIcon,
@@ -37,105 +45,146 @@ export interface PointReview {
     ReactiveFormsModule,
   ],
   template: `
-    <form [formGroup]="form" (ngSubmit)="review()">
-      <h2>{{ t()(point() ? 'kanbanEdit' : 'kanbanNew') }}</h2>
-      @if (point()) {
-        <p>{{ t()('kanbanPointChange') }}</p>
-        <label class="active-choice"
-          ><hlm-checkbox formControlName="active" />
-          {{ t()('kanbanPointActive') }}</label
-        >
-      }
-      <fieldset [disabled]="!form.controls.active.value">
-        <legend>{{ t()('kanbanPoint') }}</legend>
-        <div class="filter-bar">
-          <label
-            >{{ t()('warehouseSku')
-            }}<input formControlName="sku" maxlength="32" required
-          /></label>
-          <label
-            >{{ t()('stockRevision')
-            }}<input formControlName="revision" maxlength="32" required
-          /></label>
-          <label
-            >{{ t()('kanbanContainer')
-            }}<input
-              formControlName="quantity"
-              inputmode="numeric"
-              maxlength="7"
-              required
-          /></label>
-        </div>
-        <div class="bins">
-          <div>
-            @if (initialSource(); as bin) {
-              <p>{{ t()('kanbanCurrentBin') }}: {{ bin.label }}</p>
+    <form
+      class="new-record"
+      [formGroup]="form"
+      novalidate
+      aria-labelledby="kanban-setup"
+      (ngSubmit)="review()"
+    >
+      <div class="main-column">
+        <section hlmCard aria-labelledby="kanban-setup">
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="kanban-setup">
+              {{ t()(point() ? 'kanbanEdit' : 'kanbanNew') }}
+            </h2>
+            @if (point()) {
+              <p hlmCardDescription>{{ t()('kanbanPointChange') }}</p>
             }
-            <nabs-warehouse-bin-picker
-              [headers]="headers()"
-              warehouseLabel="kanbanSourceWarehouse"
-              binLabel="kanbanSource"
-              [disabled]="!form.controls.active.value"
-              (selected)="source.set($event)"
-            />
           </div>
-          <div>
-            @if (initialDestination(); as bin) {
-              <p>{{ t()('kanbanCurrentBin') }}: {{ bin.label }}</p>
-            }
-            <nabs-warehouse-bin-picker
-              [headers]="headers()"
-              warehouseLabel="kanbanDestinationWarehouse"
-              binLabel="kanbanDestination"
-              [disabled]="!form.controls.active.value"
-              (selected)="destination.set($event)"
-            />
+          <fieldset
+            hlmCardContent
+            class="fields"
+            [disabled]="!form.controls.active.value"
+          >
+            <div class="field">
+              <label hlmLabel for="kanban-sku">{{ t()('warehouseSku') }}</label>
+              <input
+                hlmInput
+                id="kanban-sku"
+                formControlName="sku"
+                maxlength="32"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <div class="field">
+              <label hlmLabel for="kanban-revision">{{
+                t()('stockRevision')
+              }}</label>
+              <input
+                hlmInput
+                id="kanban-revision"
+                formControlName="revision"
+                maxlength="32"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <div class="field">
+              <label hlmLabel for="kanban-quantity">{{
+                t()('kanbanContainer')
+              }}</label>
+              <input
+                hlmInput
+                id="kanban-quantity"
+                formControlName="quantity"
+                inputmode="numeric"
+                maxlength="7"
+                autocomplete="off"
+                required
+              />
+            </div>
+          </fieldset>
+        </section>
+        <section hlmCard aria-labelledby="kanban-bins">
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="kanban-bins">{{ t()('kanbanBins') }}</h2>
           </div>
-        </div>
-      </fieldset>
-      <div class="actions">
-        <button type="submit" #reviewTrigger>
+          <div hlmCardContent class="fields">
+            <div class="field">
+              @if (initialSource(); as bin) {
+                <small>{{ t()('kanbanCurrentBin') }}: {{ bin.label }}</small>
+              }
+              <nabs-warehouse-bin-picker
+                [headers]="headers()"
+                warehouseLabel="kanbanSourceWarehouse"
+                binLabel="kanbanSource"
+                [disabled]="!form.controls.active.value"
+                (selected)="source.set($event)"
+              />
+            </div>
+            <div class="field">
+              @if (initialDestination(); as bin) {
+                <small>{{ t()('kanbanCurrentBin') }}: {{ bin.label }}</small>
+              }
+              <nabs-warehouse-bin-picker
+                [headers]="headers()"
+                warehouseLabel="kanbanDestinationWarehouse"
+                binLabel="kanbanDestination"
+                [disabled]="!form.controls.active.value"
+                (selected)="destination.set($event)"
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="side-column">
+        @if (point()) {
+          <section hlmCard aria-labelledby="kanban-state">
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="kanban-state">{{ t()('kanbanPoint') }}</h2>
+            </div>
+            <div hlmCardContent>
+              <label hlmLabel class="leading-normal"
+                ><hlm-checkbox formControlName="active" />
+                {{ t()('kanbanPointActive') }}</label
+              >
+            </div>
+          </section>
+        }
+        <section hlmCard aria-labelledby="kanban-next">
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="kanban-next">{{ t()('purchaseNewNext') }}</h2>
+          </div>
+          <div hlmCardContent>
+            <small>{{ t()('kanbanNext') }}</small>
+          </div>
+        </section>
+      </div>
+      <div class="action-bar">
+        <button hlmBtn type="submit" #reviewTrigger>
           <nabs-action-icon action="review" />
           {{ t()('kanbanReviewPoint') }}
         </button>
-        @if (point()) {
-          <button type="button" class="secondary" (click)="dismissed.emit()">
-            <nabs-action-icon action="cancel" />
-            {{ t()('cancel') }}
-          </button>
-        }
+        <nabs-feedback
+          tone="error"
+          [message]="invalid() ? t()('warehouseInvalid') : ''"
+        />
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          class="cancel"
+          (click)="dismissed.emit()"
+        >
+          <nabs-action-icon action="cancel" />
+          {{ t()('cancel') }}
+        </button>
       </div>
-      @if (invalid()) {
-        <nabs-feedback [message]="t()('warehouseInvalid')" />
-      }
     </form>
   `,
-  styles: `
-    form,
-    .bins {
-      display: grid;
-      gap: var(--section-gap);
-    }
-    fieldset {
-      min-inline-size: 0;
-    }
-    .bins {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-    }
-    .active-choice {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      min-block-size: var(--control);
-    }
-    .active-choice input {
-      inline-size: 1.15rem;
-      block-size: 1.15rem;
-      min-block-size: 0;
-      margin: 0;
-      accent-color: var(--accent);
-    }
-  `,
+  styleUrl: './record-new.css',
 })
 export class KanbanPointEditor implements OnInit {
   readonly headers = input.required<Record<string, string>>();

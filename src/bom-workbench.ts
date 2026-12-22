@@ -1,3 +1,4 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import {
   Component,
@@ -141,6 +142,7 @@ function amount(value: Money | undefined) {
 @Component({
   selector: 'nabs-bom-workbench',
   imports: [
+    HlmLabel,
     UnitPipe,
     HlmNativeSelectImports,
     ActionIcon,

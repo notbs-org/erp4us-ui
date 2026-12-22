@@ -3,7 +3,6 @@ import {
   Component,
   computed,
   DestroyRef,
-  ElementRef,
   inject,
   input,
   output,
@@ -12,8 +11,8 @@ import {
 } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { LucideX } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import {
   previewContent,
@@ -55,161 +54,153 @@ const limits = { pdf: 20 * 1024 * 1024, other: 2 * 1024 * 1024 };
     ActionIcon,
     Feedback,
     HlmButtonImports,
+    HlmDialogImports,
     HlmTableImports,
     RouterLink,
-    LucideX,
     SortHeading,
   ],
   template: `
-    <dialog
-      #dialog
-      class="m-auto max-h-[min(56rem,calc(100dvh-2rem))] w-[min(60rem,calc(100vw-2rem))] flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow-lg backdrop:bg-black/35 open:flex max-sm:h-dvh max-sm:max-h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
-      aria-labelledby="document-preview-title"
-      (close)="closed()"
-      (click)="closeOnBackdrop($event)"
-    >
-      @if (document(); as shown) {
-        <div class="flex items-start gap-3">
-          <div class="min-w-0 flex-1">
-            <h2
-              id="document-preview-title"
-              class="m-0 text-base font-semibold [overflow-wrap:anywhere]"
-            >
-              {{ shown.title }}
-            </h2>
-            <p
-              class="m-0 text-sm text-muted-foreground [overflow-wrap:anywhere]"
-            >
-              {{ shown.current.file_name }} · {{ t()(formatOf(shown).label) }} ·
-              {{ documents.size(shown.current.size_bytes) }}
-            </p>
+    <hlm-dialog #dialog (closed)="closed()">
+      <hlm-dialog-content
+        *hlmDialogPortal="let ctx"
+        class="flex max-h-[min(56rem,calc(100dvh-2rem))] flex-col max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:rounded-none sm:max-w-[min(60rem,calc(100vw-2rem))]"
+        [closeLabel]="t()('documentsClosePreview')"
+      >
+        @if (document(); as shown) {
+          <div class="flex items-start gap-3">
+            <div class="min-w-0 flex-1">
+              <h2
+                hlmDialogTitle
+                class="m-0 pe-8 text-base font-semibold [overflow-wrap:anywhere]"
+              >
+                {{ shown.title }}
+              </h2>
+              <p
+                hlmDialogDescription
+                class="m-0 text-sm text-muted-foreground [overflow-wrap:anywhere]"
+              >
+                {{ shown.current.file_name }} ·
+                {{ t()(formatOf(shown).label) }} ·
+                {{ documents.size(shown.current.size_bytes) }}
+              </p>
+            </div>
           </div>
-          <button
-            hlmBtn
-            variant="ghost"
-            size="icon-sm"
-            type="button"
-            [attr.aria-label]="t()('documentsClosePreview')"
-            (click)="close()"
-          >
-            <svg lucideX aria-hidden="true"></svg>
-          </button>
-        </div>
-        <div class="min-h-0 flex-1 overflow-auto">
-          @switch (state().kind) {
-            @case ('loading') {
-              <nabs-feedback [message]="t()('documentsPreviewLoading')" />
+          <div class="min-h-0 flex-1 overflow-auto">
+            @switch (state().kind) {
+              @case ('loading') {
+                <nabs-feedback [message]="t()('documentsPreviewLoading')" />
+              }
+              @case ('error') {
+                <nabs-feedback tone="error" [message]="t()(errorMessage())" />
+              }
+              @case ('none') {
+                <p>{{ t()('documentsNoPreview') }}</p>
+              }
             }
-            @case ('error') {
-              <nabs-feedback tone="error" [message]="t()(errorMessage())" />
+            @if (pdf(); as url) {
+              <iframe
+                class="block h-[70dvh] w-full rounded-md border max-sm:h-[calc(100dvh-10rem)]"
+                [src]="url"
+                [title]="shown.title"
+              ></iframe>
             }
-            @case ('none') {
-              <p>{{ t()('documentsNoPreview') }}</p>
+            @if (image(); as url) {
+              <img
+                class="mx-auto block max-h-[70dvh] max-w-full"
+                [src]="url"
+                [alt]="shown.title"
+              />
             }
-          }
-          @if (pdf(); as url) {
-            <iframe
-              class="block h-[70dvh] w-full rounded-md border max-sm:h-[calc(100dvh-10rem)]"
-              [src]="url"
-              [title]="shown.title"
-            ></iframe>
-          }
-          @if (image(); as url) {
-            <img
-              class="mx-auto block max-h-[70dvh] max-w-full"
-              [src]="url"
-              [alt]="shown.title"
-            />
-          }
-          @if (text(); as value) {
-            <pre
-              class="m-0 rounded-md bg-muted p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]"
-              >{{ value }}</pre>
-          }
-          @if (csv(); as table) {
-            <table hlmTable [attr.aria-label]="shown.title">
-              <thead hlmTHead>
-                <tr hlmTr>
-                  @for (key of csvColumns(); track key) {
-                    <th
-                      hlmTh
-                      scope="col"
-                      [attr.aria-sort]="order.direction(key)"
-                    >
-                      <nabs-sort-heading [order]="order" [column]="key"
-                        >{{ t()('csvColumn') }}
-                        {{ $index + 1 }}</nabs-sort-heading
-                      >
-                    </th>
-                  }
-                </tr>
-              </thead>
-              <tbody hlmTBody>
-                @for (row of csvRows(); track row) {
+            @if (text(); as value) {
+              <pre
+                class="m-0 rounded-md bg-muted p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]"
+                >{{ value }}</pre>
+            }
+            @if (csv(); as table) {
+              <table hlmTable [attr.aria-label]="shown.title">
+                <thead hlmTHead>
                   <tr hlmTr>
-                    @for (cell of row; track $index) {
-                      <td hlmTd>{{ cell }}</td>
+                    @for (key of csvColumns(); track key) {
+                      <th
+                        hlmTh
+                        scope="col"
+                        [attr.aria-sort]="order.direction(key)"
+                      >
+                        <nabs-sort-heading [order]="order" [column]="key"
+                          >{{ t()('csvColumn') }}
+                          {{ $index + 1 }}</nabs-sort-heading
+                        >
+                      </th>
                     }
                   </tr>
+                </thead>
+                <tbody hlmTBody>
+                  @for (row of csvRows(); track row) {
+                    <tr hlmTr>
+                      @for (cell of row; track $index) {
+                        <td hlmTd>{{ cell }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              @if (table.more) {
+                <p class="text-sm text-muted-foreground">
+                  {{ t()('documentsCsvMore') }}
+                </p>
+              }
+            }
+            @if (mail(); as message) {
+              <dl
+                class="m-0 grid grid-cols-[fit-content(30%)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm [overflow-wrap:anywhere] [&_dt]:text-muted-foreground"
+              >
+                <dt>{{ t()('documentsMailFrom') }}</dt>
+                <dd class="m-0">{{ message.from }}</dd>
+                <dt>{{ t()('documentsMailTo') }}</dt>
+                <dd class="m-0">{{ message.to }}</dd>
+                <dt>{{ t()('documentsMailSubject') }}</dt>
+                <dd class="m-0 font-medium">{{ message.subject }}</dd>
+                @if (sent(message); as date) {
+                  <dt>{{ t()('documentsMailSent') }}</dt>
+                  <dd class="m-0">{{ date }}</dd>
                 }
-              </tbody>
-            </table>
-            @if (table.more) {
-              <p class="text-sm text-muted-foreground">
-                {{ t()('documentsCsvMore') }}
-              </p>
-            }
-          }
-          @if (mail(); as message) {
-            <dl
-              class="m-0 grid grid-cols-[fit-content(30%)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm [overflow-wrap:anywhere] [&_dt]:text-muted-foreground"
-            >
-              <dt>{{ t()('documentsMailFrom') }}</dt>
-              <dd class="m-0">{{ message.from }}</dd>
-              <dt>{{ t()('documentsMailTo') }}</dt>
-              <dd class="m-0">{{ message.to }}</dd>
-              <dt>{{ t()('documentsMailSubject') }}</dt>
-              <dd class="m-0 font-medium">{{ message.subject }}</dd>
-              @if (sent(message); as date) {
-                <dt>{{ t()('documentsMailSent') }}</dt>
-                <dd class="m-0">{{ date }}</dd>
+                @if (message.attachments.length) {
+                  <dt>{{ t()('documentsMailAttachments') }}</dt>
+                  <dd class="m-0">{{ message.attachments.join(', ') }}</dd>
+                }
+              </dl>
+              @if (message.body !== null) {
+                <pre
+                  class="mt-3 mb-0 rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap [overflow-wrap:anywhere]"
+                  >{{ message.body }}</pre>
+              } @else {
+                <p>{{ t()('documentsMailNoText') }}</p>
               }
-              @if (message.attachments.length) {
-                <dt>{{ t()('documentsMailAttachments') }}</dt>
-                <dd class="m-0">{{ message.attachments.join(', ') }}</dd>
-              }
-            </dl>
-            @if (message.body !== null) {
-              <pre
-                class="mt-3 mb-0 rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap [overflow-wrap:anywhere]"
-                >{{ message.body }}</pre>
-            } @else {
-              <p>{{ t()('documentsMailNoText') }}</p>
             }
-          }
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          @if (canDownload()) {
-            <button hlmBtn type="button" (click)="download.emit(shown)">
-              <nabs-action-icon action="download" />
-              {{ t()('documentsDownload') }}
-            </button>
-          }
-          @let target = link()(shown);
-          <a
-            hlmBtn
-            variant="outline"
-            class="no-underline"
-            [routerLink]="target.route"
-            [queryParams]="target.queryParams"
-            [fragment]="target.fragment"
-            (click)="close()"
-            ><nabs-action-icon action="open" />
-            {{ t()('documentsOpenDocument') }}
-          </a>
-        </div>
-      }
-    </dialog>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            @if (canDownload()) {
+              <button hlmBtn type="button" (click)="download.emit(shown)">
+                <nabs-action-icon action="download" />
+                {{ t()('documentsDownload') }}
+              </button>
+            }
+            @let target = link()(shown);
+            <a
+              hlmBtn
+              variant="outline"
+              class="no-underline"
+              [routerLink]="target.route"
+              [queryParams]="target.queryParams"
+              [fragment]="target.fragment"
+              (click)="close()"
+              ><nabs-action-icon action="open" />
+              {{ t()('documentsOpenDocument') }}
+            </a>
+          </div>
+        }
+      </hlm-dialog-content>
+    </hlm-dialog>
   `,
 })
 export class DocumentPreview {
@@ -221,8 +212,7 @@ export class DocumentPreview {
   protected readonly t = inject(Preferences).t;
   private readonly preferences = inject(Preferences);
   private readonly sanitizer = inject(DomSanitizer);
-  private readonly dialog =
-    viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly dialog = viewChild.required(HlmDialog);
   protected readonly document = signal<DocumentRecord | null>(null);
   protected readonly order = new TableSort();
   // CSV does not guarantee a header. Keep every observed line as data.
@@ -285,8 +275,7 @@ export class DocumentPreview {
     this.release();
     this.document.set(document);
     this.state.set({ kind: 'loading' });
-    const dialog = this.dialog().nativeElement;
-    if (!dialog.open) dialog.showModal();
+    this.dialog().open();
     if (!DocumentPreview.previewable(document) || !this.canDownload()) {
       this.state.set({ kind: 'none' });
       return;
@@ -336,12 +325,11 @@ export class DocumentPreview {
   }
 
   close() {
-    this.dialog().nativeElement.close();
+    this.dialog().close();
   }
 
   // Nothing of a closed preview stays in the page.
   protected closed() {
-    if (this.dialog().nativeElement.open) return;
     this.release();
     this.document.set(null);
   }
@@ -351,10 +339,6 @@ export class DocumentPreview {
     this.controller = undefined;
     if (this.url) URL.revokeObjectURL(this.url);
     this.url = undefined;
-  }
-
-  protected closeOnBackdrop(event: MouseEvent) {
-    if (event.target === this.dialog().nativeElement) this.close();
   }
 
   protected formatOf(document: DocumentRecord) {

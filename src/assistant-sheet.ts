@@ -1,3 +1,5 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
 import {
   Component,
   computed,
@@ -50,6 +52,8 @@ import { readProposal } from './workspace-proposal-api';
 @Component({
   selector: 'nabs-assistant-sheet',
   imports: [
+    HlmTooltip,
+    HlmTextarea,
     HlmButton,
     HlmSheetImports,
     LucideMessageCircleQuestion,
@@ -164,9 +168,12 @@ import { readProposal } from './workspace-proposal-api';
                 <bdi class="name">{{ record.name }}</bdi>
               }
               <button
+                hlmBtn
+                variant="outline"
+                size="icon-sm"
                 type="button"
                 [attr.aria-label]="t()('assistantContextRemove')"
-                [title]="t()('assistantContextRemove')"
+                [hlmTooltip]="t()('assistantContextRemove')"
                 (click)="dismissed.set(true); focusPrompt()"
               >
                 <svg lucideX aria-hidden="true"></svg>
@@ -175,6 +182,7 @@ import { readProposal } from './workspace-proposal-api';
           }
           <div class="field">
             <textarea
+              hlmTextarea
               #promptInput
               id="assistant-prompt"
               [formControl]="prompt"
@@ -202,7 +210,7 @@ import { readProposal } from './workspace-proposal-api';
                 hlmBtn
                 variant="ghost"
                 size="icon"
-                [title]="t()(panel.attachLabel())"
+                [hlmTooltip]="t()(panel.attachLabel())"
                 [disabled]="busy()"
                 (click)="fileInput.click()"
               >
@@ -215,7 +223,7 @@ import { readProposal } from './workspace-proposal-api';
               hlmBtn
               size="icon"
               [attr.aria-label]="t()('assistantSend')"
-              [title]="t()('assistantSend')"
+              [hlmTooltip]="t()('assistantSend')"
               [disabled]="!question().trim() || busy()"
             >
               <svg lucideSend aria-hidden="true"></svg>

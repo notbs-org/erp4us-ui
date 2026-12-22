@@ -16,6 +16,7 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmTextarea } from '@spartan-ng/helm/textarea';
@@ -68,6 +69,7 @@ function nextLabels(current: string | null) {
     ActionIcon,
     Feedback,
     HlmButtonImports,
+    HlmDialogImports,
     HlmLabel,
     HlmNativeSelectImports,
     HlmTextarea,
@@ -420,73 +422,77 @@ function nextLabels(current: string | null) {
       }
     </section>
 
-    <dialog
-      #releaseDialog
-      class="m-auto w-[min(36rem,calc(100vw-2rem))] flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow-lg backdrop:bg-black/35 open:flex"
-      aria-labelledby="article-version-release-title"
-      (close)="releasing.set(null)"
-    >
-      @if (releasing(); as version) {
-        <form
-          class="grid gap-3"
-          (submit)="$event.preventDefault(); release(version)"
-        >
-          <h2 id="article-version-release-title" class="m-0 text-lg">
-            {{ t()('articleVersionReleaseTitle').replace('{sku}', sku()) }}
-          </h2>
-          @if (version.reason; as why) {
-            <p class="m-0 muted">{{ why }}</p>
-          }
-          <fieldset class="grid gap-2">
-            <legend class="font-medium">
-              {{ t()('articleVersionQuestion') }}
-            </legend>
-            <hlm-radio-group class="grid gap-2" [formControl]="answer">
-              <label class="flex items-start gap-2">
-                <hlm-radio value="yes" class="mt-0.5">
-                  <hlm-radio-indicator indicator />
-                </hlm-radio>
-                <span>
-                  {{ t()('articleVersionYes') }}
-                  <span class="block muted">{{
-                    t()('articleVersionYesResult').replace(
-                      '{label}',
-                      next().yes
-                    )
-                  }}</span>
-                </span>
-              </label>
-              <label class="flex items-start gap-2">
-                <hlm-radio value="no" class="mt-0.5">
-                  <hlm-radio-indicator indicator />
-                </hlm-radio>
-                <span>
-                  {{ t()('articleVersionNo') }}
-                  <span class="block muted">{{
-                    t()('articleVersionNoResult').replace('{label}', next().no)
-                  }}</span>
-                </span>
-              </label>
-            </hlm-radio-group>
-          </fieldset>
-          <div class="flex flex-wrap gap-2">
-            <button hlmBtn type="submit" [disabled]="busy() || !answer.value">
-              <nabs-action-icon action="publish" />
-              {{ t()('articleVersionReleaseConfirm') }}
-            </button>
-            <button
-              hlmBtn
-              variant="outline"
-              type="button"
-              (click)="releaseDialog.close()"
-            >
-              <nabs-action-icon action="cancel" />
-              {{ t()('articleVersionCancel') }}
-            </button>
-          </div>
-        </form>
-      }
-    </dialog>
+    <hlm-dialog #releaseDialog (closed)="releasing.set(null)">
+      <hlm-dialog-content
+        *hlmDialogPortal="let ctx"
+        class="sm:max-w-xl"
+        [closeLabel]="t()('shellClose')"
+      >
+        @if (releasing(); as version) {
+          <form
+            class="grid gap-3"
+            (submit)="$event.preventDefault(); release(version)"
+          >
+            <h2 hlmDialogTitle>
+              {{ t()('articleVersionReleaseTitle').replace('{sku}', sku()) }}
+            </h2>
+            @if (version.reason; as why) {
+              <p class="m-0 muted">{{ why }}</p>
+            }
+            <fieldset class="grid gap-2">
+              <legend class="font-medium">
+                {{ t()('articleVersionQuestion') }}
+              </legend>
+              <hlm-radio-group class="grid gap-2" [formControl]="answer">
+                <label hlmLabel class="flex items-start gap-2 leading-normal">
+                  <hlm-radio value="yes" class="mt-0.5">
+                    <hlm-radio-indicator indicator />
+                  </hlm-radio>
+                  <span>
+                    {{ t()('articleVersionYes') }}
+                    <span class="block muted">{{
+                      t()('articleVersionYesResult').replace(
+                        '{label}',
+                        next().yes
+                      )
+                    }}</span>
+                  </span>
+                </label>
+                <label hlmLabel class="flex items-start gap-2 leading-normal">
+                  <hlm-radio value="no" class="mt-0.5">
+                    <hlm-radio-indicator indicator />
+                  </hlm-radio>
+                  <span>
+                    {{ t()('articleVersionNo') }}
+                    <span class="block muted">{{
+                      t()('articleVersionNoResult').replace(
+                        '{label}',
+                        next().no
+                      )
+                    }}</span>
+                  </span>
+                </label>
+              </hlm-radio-group>
+            </fieldset>
+            <div class="flex flex-wrap gap-2">
+              <button hlmBtn type="submit" [disabled]="busy() || !answer.value">
+                <nabs-action-icon action="publish" />
+                {{ t()('articleVersionReleaseConfirm') }}
+              </button>
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="ctx.close()"
+              >
+                <nabs-action-icon action="cancel" />
+                {{ t()('articleVersionCancel') }}
+              </button>
+            </div>
+          </form>
+        }
+      </hlm-dialog-content>
+    </hlm-dialog>
   `,
   styles: `
     .card,
@@ -555,8 +561,7 @@ export class ArticleVersions {
   protected readonly drawing = new FormControl('', { nonNullable: true });
   protected readonly linkDrawing = new FormControl('', { nonNullable: true });
   protected readonly answer = new FormControl<'yes' | 'no' | null>(null);
-  private readonly dialog =
-    viewChild.required<ElementRef<HTMLDialogElement>>('releaseDialog');
+  private readonly dialog = viewChild.required(HlmDialog);
   private readonly affectedSection =
     viewChild<ElementRef<HTMLElement>>('affectedSection');
   private readonly permissions = computed(
@@ -594,7 +599,7 @@ export class ArticleVersions {
         this.composing.set(false);
         this.linking.set(null);
         if (this.releasing()) {
-          this.dialog().nativeElement.close();
+          this.dialog().close();
           this.releasing.set(null);
           this.answer.reset();
         }
@@ -756,8 +761,7 @@ export class ArticleVersions {
     this.answer.reset();
     this.notice.set(null);
     this.releasing.set(version);
-    const dialog = this.dialog().nativeElement;
-    if (!dialog.open) dialog.showModal();
+    this.dialog().open();
   }
 
   protected async release(version: ArticleVersion) {
@@ -774,7 +778,7 @@ export class ArticleVersions {
     );
     if (signal.aborted) return;
     this.busy.set(false);
-    this.dialog().nativeElement.close();
+    this.dialog().close();
     if (result.kind !== 'ok') return this.fail(result.kind);
     const released = result.value;
     const label = released.label ?? '';

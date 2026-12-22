@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
@@ -12,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -56,6 +57,7 @@ import type { Message } from './messages';
 import { openPdfBlob } from './owner-pdf';
 import type { OwnerWrite } from './owner-client';
 import { Preferences } from './preferences';
+import { bomExplorerRoute } from './bom-explorer-api';
 import { recordScopeQuery } from './record-links';
 import { refusalText } from './refusal';
 import { QuotationCustomer } from './quotation-customer';
@@ -78,6 +80,8 @@ type State =
 @Component({
   selector: 'nabs-quotation-calculation',
   imports: [
+    RouterLink,
+    HlmTooltip,
     ActionIcon,
     CalculationAssistant,
     CalculationCopyDialog,
@@ -703,6 +707,20 @@ type State =
               }}</span>
               <span class="block text-xs text-muted-foreground">
                 {{ describe(line) }}
+                @if (line.input.sku; as sku) {
+                  @if (line.input.bom_revision; as revision) {
+                    ·
+                    @if (mayOpenBom()) {
+                      <a
+                        [routerLink]="[bomRoute, sku, revision]"
+                        [queryParams]="scopeQuery()"
+                        >{{ sku }}/{{ revision }}</a
+                      >
+                    } @else {
+                      {{ sku }}/{{ revision }}
+                    }
+                  }
+                }
                 @if (line.source?.draft) {
                   <span hlmBadge variant="outline">{{
                     t()('calcDraftBom')
@@ -744,7 +762,7 @@ type State =
                 [attr.aria-label]="
                   t()('calcEditNamed').replace('{name}', line.name)
                 "
-                [title]="t()('calcEditNamed').replace('{name}', line.name)"
+                [hlmTooltip]="t()('calcEditNamed').replace('{name}', line.name)"
                 (click)="editCost(line, packageId, title)"
               >
                 <nabs-action-icon action="edit" />
@@ -893,6 +911,13 @@ export class QuotationCalculation {
     if (quotation.draft) return quotation.draft.version;
     return quotation.issuance ? null : quotation.version;
   });
+  protected readonly bomRoute = bomExplorerRoute;
+  protected readonly mayOpenBom = computed(() =>
+    this.has('manufacturing.plan.read'),
+  );
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
   protected readonly mayStart = computed(
     () => this.has(calculationGrants.write) && this.working() !== null,
   );
@@ -1336,7 +1361,7 @@ export class QuotationCalculation {
       quantity && format.quantity(quantity.value, quantity.unit),
       rate &&
         format.unitPrice(rate.amount, rate.per.value, rate.per.unit, 'EUR'),
-      sku && (bom_revision ? `${sku} / ${bom_revision}` : sku),
+      !bom_revision && sku,
       note,
     ]
       .filter(Boolean)
@@ -1356,9 +1381,24 @@ export class QuotationCalculation {
     ].filter((text) => typeof text === 'string');
   }
 
+  /** Sales compares packages and prices only; the texts are compared here. */
+  private textsDiffer(saved: Calculation) {
+    if (saved.version !== this.working()) return false;
+    const { offer, draft } = this.quotation();
+    const texts = new Map(
+      (draft?.offer ?? offer).lines.map(({ id, text }) => [id, text]),
+    );
+    return saved.packages.some(
+      ({ id, text }) =>
+        texts.has(id) && (texts.get(id) || null) !== (text || null),
+    );
+  }
+
   protected status(saved: Calculation) {
     if (this.saving()) return this.t()('calcSaving');
     if (!this.editable()) return '';
+    if (saved.offer?.matches && this.textsDiffer(saved))
+      return this.t()('calcOfferTextsDiffer');
     if (saved.offer?.matches && saved.packages.length)
       return this.t()('calcOfferMatches');
     if (saved.offer && Number(saved.offer.total) && saved.packages.length)

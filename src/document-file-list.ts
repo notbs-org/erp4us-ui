@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { RecordList, RecordCell } from './record-list';
 import { Component, inject, input, output } from '@angular/core';
@@ -14,7 +15,7 @@ import { Preferences } from './preferences';
 // downloads everything else; older versions stay on the document's page.
 @Component({
   selector: 'nabs-document-file-list',
-  imports: [ActionIcon, RecordList, RecordCell, RouterLink],
+  imports: [HlmButton, ActionIcon, RecordList, RecordCell, RouterLink],
   template: `
     <nabs-record-list
       key="document_id"
@@ -104,6 +105,8 @@ import { Preferences } from './preferences';
         <div class="action">
           @if (canUpload()) {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               [attr.aria-label]="t()('fileNewVersion') + ' · ' + document.title"
               (click)="newVersion.emit(document)"

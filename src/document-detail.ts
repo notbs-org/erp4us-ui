@@ -1,3 +1,7 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { RecordTags } from './record-tags';
 import { ActionIcon } from './action-icon';
@@ -99,6 +103,10 @@ const auditOutcomes: Record<string, Message> = {
 @Component({
   selector: 'nabs-document-detail',
   imports: [
+    HlmLabel,
+    HlmTextarea,
+    HlmInput,
+    HlmButton,
     HlmNativeSelectImports,
     RecordTags,
     RequiredFields,

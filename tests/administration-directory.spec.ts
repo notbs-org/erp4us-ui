@@ -253,6 +253,7 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
     roles: ['sales'],
   };
   let added = false;
+  let saved = accessUsers;
   await serve(
     page,
     [manage],
@@ -264,7 +265,7 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
         if (method === 'GET' && path === '/v1/admin/users')
           return route.fulfill({
             json: {
-              users: added ? [...accessUsers, kim] : accessUsers,
+              users: added ? [...saved, kim] : saved,
               takes_effect_within_seconds: 30,
             },
           });
@@ -289,10 +290,18 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
             contentType: 'application/problem+json',
             body: JSON.stringify(lockout),
           });
-        if (method === 'PUT' && path === `/v1/admin/users/${robin}/roles`)
+        if (method === 'POST' && path.endsWith('/password-reset'))
           return route.fulfill({
-            json: { ...accessUsers[1], roles: ['sales', 'night-shift'] },
+            json: { first_password: 'Synthetic-Reset-43' },
           });
+        if (method === 'PUT' && path === `/v1/admin/users/${robin}/roles`) {
+          const changed = {
+            ...accessUsers[1],
+            roles: ['sales', 'night-shift'],
+          };
+          saved = [accessUsers[0], changed];
+          return route.fulfill({ json: changed });
+        }
         return route.fulfill({ status: 500 });
       },
     },
@@ -304,27 +313,39 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
   ).toContainText(/Sales\s*Enabled\s*Never/);
 
   await test.step('roles are saved with the time until they apply', async () => {
-    await people.getByRole('button', { name: 'Manage Robin Example' }).click();
-    const editor = page.getByRole('group', { name: 'Robin Example' });
-    const nightShift = editor.getByRole('checkbox', { name: 'Night shift' });
+    await people.getByRole('link', { name: 'Manage Robin Example' }).click();
+    await expect(page).toHaveURL(`/administration/users/${robin}`);
+    const roles = page.getByRole('group', { name: 'Roles' });
+    await expect(roles.getByRole('checkbox', { name: 'Sales' })).toBeChecked();
+    const nightShift = roles.getByRole('checkbox', { name: 'Night shift' });
     await nightShift.click();
     await expect(nightShift).toBeChecked();
-    await editor.getByRole('button', { name: 'Save roles' }).click();
-    await expect(editor).toContainText(
-      'Saved. Takes effect within 30 seconds.',
-    );
+    await page.getByRole('button', { name: 'Save roles' }).click();
     await expect(
-      people.getByRole('row', { name: /Robin Example/ }).first(),
+      page.getByText('Saved. Takes effect within 30 seconds.'),
+    ).toBeVisible();
+    await expect(
+      people.getByRole('row', { name: /Robin Example/ }),
     ).toContainText('Sales, Night shift');
   });
 
   await test.step('a lockout shows the owner explanation inline', async () => {
-    await people.getByRole('button', { name: 'Manage Ada Operator' }).click();
-    const editor = page.getByRole('group', { name: 'Ada Operator' });
-    await editor.getByRole('button', { name: 'Disable' }).click();
-    await expect(editor).toContainText('signed out at once');
-    await editor.getByRole('button', { name: 'Disable' }).click();
-    await expect(editor).toContainText(lockout.detail);
+    await people.getByRole('link', { name: 'Manage Ada Operator' }).click();
+    const account = page.getByRole('region', { name: 'Account' });
+    await account.getByRole('button', { name: 'Disable' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Ada Operator' });
+    await expect(confirm).toContainText('signed out at once');
+    await confirm.getByRole('button', { name: 'Disable' }).click();
+    await expect(account).toContainText(lockout.detail);
+    await account.getByRole('button', { name: 'Reset password' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Reset password' })
+      .click();
+    await expect(
+      account.getByRole('group', { name: 'New first password' }),
+    ).toContainText('Synthetic-Reset-43');
+    await page.getByRole('link', { name: 'Cancel' }).click();
   });
 
   await test.step('a new person gets the first password once', async () => {
@@ -461,11 +482,11 @@ test('fixture: the roles matrix saves ticked permissions and keeps roles in use'
           });
         if (method === 'GET' && path === '/v1/admin/roles')
           return route.fulfill({ json: { roles: accessRoles } });
-        if (method === 'PUT' && path === '/v1/admin/roles/sales') {
+        if (method === 'PUT') {
           bodies.push(body);
           return route.fulfill({
             json: {
-              ...accessRoles[1],
+              ...accessRoles.find(({ id }) => path.endsWith(`/${id}`)),
               modified: true,
               new_permissions: [],
               ...(body as object),
@@ -513,11 +534,30 @@ test('fixture: the roles matrix saves ticked permissions and keeps roles in use'
     { name: 'Sales', permissions: ['sales.order.read', 'sales.order.cancel'] },
   ]);
 
-  await page.getByRole('button', { name: 'Delete Night shift' }).click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('link', { name: 'Edit Night shift' }).click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page
+    .getByRole('dialog', { name: 'Night shift' })
+    .getByRole('button', { name: 'Delete' })
+    .click();
   await expect(page.getByRole('main')).toContainText(
     'People still have this role. Take it away from them first.',
   );
+
+  await test.step('a role gets a new name and permission on its own page', async () => {
+    await page.getByLabel('Role name').fill('Late shift');
+    const read = page
+      .getByRole('group', { name: 'Sales', exact: true })
+      .getByRole('checkbox', { name: 'View sales orders' });
+    await read.click();
+    await expect(read).toBeChecked();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page).toHaveURL('/administration/roles');
+    expect(bodies.at(-1)).toEqual({
+      name: 'Late shift',
+      permissions: ['sales.order.read'],
+    });
+  });
 });
 
 test('fixture: an API access shows its secret once and can get a new one', async ({
@@ -601,50 +641,55 @@ test('fixture: an API access shows its secret once and can get a new one', async
   await expect(list).toContainText('Sales');
 
   // A role is required; a taken name says so.
+  await page.getByRole('link', { name: 'Create API access' }).click();
+  await expect(page).toHaveURL('/administration/api-access/new');
   const name = page.getByLabel('Name', { exact: true });
+  const create = page.getByRole('button', { name: 'Create API access' });
   await name.fill('Drawing bridge');
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await create.click();
   await expect(page.getByRole('main')).toContainText('Pick at least one role.');
   expect(bodies).toHaveLength(0);
   const nightShift = page.getByRole('checkbox', { name: 'Night shift' });
   await nightShift.click();
   await expect(nightShift).toBeChecked();
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await create.click();
   await expect(page.getByRole('main')).toContainText(
     'An API access with this name already exists.',
   );
   await name.fill('Parts list sync');
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
-  const dialog = page.getByRole('dialog', {
+  await create.click();
+  const secret = page.getByRole('region', {
     name: 'Secret for Parts list sync',
   });
-  await expect(dialog).toContainText('synthetic-secret-one-0001');
-  await expect(dialog).toContainText('api-9e8d7c6b5a41');
-  await expect(dialog).toContainText(tokenUrl);
-  await expect(dialog).toContainText('shown only this once');
+  await expect(secret).toContainText('synthetic-secret-one-0001');
+  await expect(secret).toContainText('api-9e8d7c6b5a41');
+  await expect(secret).toContainText(tokenUrl);
+  await expect(secret).toContainText('shown only this once');
   await expect(
-    dialog.getByRole('button', { name: 'Copy Secret' }),
+    secret.getByRole('button', { name: 'Copy Secret' }),
   ).toBeVisible();
-  await dialog.getByRole('button', { name: 'Done' }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByText('synthetic-secret-one-0001')).toHaveCount(0);
-  await expect(list).toContainText('Parts list sync');
   expect(bodies.at(-1)).toEqual({
     name: 'Parts list sync',
     roles: ['night-shift'],
   });
+  await secret.getByRole('link', { name: 'Back to the API accesses' }).click();
+  await expect(page.getByText('synthetic-secret-one-0001')).toHaveCount(0);
 
   // A new secret only after confirming; the old one stops working.
   await list.getByRole('button', { name: 'New secret Drawing bridge' }).click();
-  await expect(list).toContainText('The old secret stops working at once.');
-  await list.getByRole('button', { name: 'New secret', exact: true }).click();
+  const rotate = page.getByRole('dialog', { name: 'New secret' });
+  await expect(rotate).toContainText('The old secret stops working at once.');
+  await rotate.getByRole('button', { name: 'New secret' }).click();
   await expect(
     page.getByRole('dialog', { name: 'Secret for Drawing bridge' }),
   ).toContainText('synthetic-secret-two-0002');
   await page.getByRole('button', { name: 'Done' }).click();
 
   await list.getByRole('button', { name: 'Delete Drawing bridge' }).click();
-  await list.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Delete' })
+    .getByRole('button', { name: 'Delete' })
+    .click();
   await expect(list).toContainText('Drawing bridge was deleted.');
   await expect(list.getByRole('row', { name: /api-3f9a1c7e2b40/ })).toHaveCount(
     0,

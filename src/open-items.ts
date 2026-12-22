@@ -187,6 +187,8 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
             [attr.aria-label]="t()('openItemsSummary')"
           >
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               class="chip"
               [attr.aria-pressed]="!due()"
@@ -197,6 +199,8 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
               <span class="chip-count">{{ invoices(totalCount()) }}</span>
             </button>
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               class="chip"
               [class.alert]="overdueCount() > 0"
@@ -213,6 +217,8 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
             ></span>
             @for (entry of buckets(); track entry.bucket) {
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 class="chip"
                 [class.alert]="entry.bucket !== 'current' && entry.count > 0"
@@ -294,27 +300,16 @@ const one = (params: { getAll(name: string): string[] }, name: string) => {
   styles: `
     .chip {
       display: grid;
+      block-size: auto;
       gap: 0.125rem;
       min-inline-size: 8.5rem;
       padding: var(--space-2) var(--space-3);
-      border: var(--border-width) solid var(--edge);
-      border-radius: var(--radius-lg);
-      background: var(--surface);
-      color: inherit;
-      font: inherit;
+      font-weight: 400;
       text-align: start;
-      cursor: pointer;
-    }
-    .chip:hover {
-      background: var(--nav);
     }
     .chip[aria-pressed='true'] {
       border-color: var(--accent);
       box-shadow: inset 0 0 0 1px var(--accent);
-    }
-    .chip:focus-visible {
-      outline: var(--focus-width) solid var(--focus);
-      outline-offset: var(--focus-offset);
     }
     .chip-label,
     .chip-count {

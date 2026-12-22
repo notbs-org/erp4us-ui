@@ -20,6 +20,8 @@
       let-line
     >
       <button
+        hlmBtn
+        variant="outline"
         type="button"
         [attr.aria-pressed]="selected().id === line.id"
         [disabled]="state().busy || !!state().review || !!state().receipt"
@@ -109,7 +111,13 @@
   </nabs-record-list>
   @if (canRead() && !state().receipt && !state().review) {
     <div class="actions">
-      <button type="button" [disabled]="state().busy" (click)="refresh()">
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        [disabled]="state().busy"
+        (click)="refresh()"
+      >
         <nabs-action-icon action="retry" />
         {{ t()('partialRefresh') }}
       </button>
@@ -200,7 +208,13 @@
         </p>
       }
       <div class="actions">
-        <button type="button" [disabled]="state().busy" (click)="submit()">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="state().busy"
+          (click)="submit()"
+        >
           <nabs-action-icon action="retry" />
           @if (state().uncertain) {
             {{ t()('partialRetryExact') }}
@@ -217,12 +231,24 @@
           }
         </button>
         @if (state().uncertain) {
-          <button type="button" [disabled]="state().busy" (click)="refresh()">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="state().busy"
+            (click)="refresh()"
+          >
             <nabs-action-icon action="review" />
             {{ t()('partialCheckOutcome') }}
           </button>
         } @else {
-          <button type="button" [disabled]="state().busy" (click)="cancel()">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="state().busy"
+            (click)="cancel()"
+          >
             <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
@@ -251,11 +277,19 @@
     } @else {
       <div class="actions">
         @if (canDispatch() && current.position.held !== '0') {
-          <label>
+          <label hlmLabel class="block">
             {{ t()('partialDispatchQuantity') }}
-            <input [formControl]="quantity" inputmode="numeric" maxlength="4" />
+            <input
+              class="mt-1"
+              hlmInput
+              [formControl]="quantity"
+              inputmode="numeric"
+              maxlength="4"
+            />
           </label>
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="state().busy || !dispatchQuantity()"
             (click)="reviewPosting('dispatch')"
@@ -266,6 +300,8 @@
         }
         @if (current.position.backordered !== '0' && canAllocate()) {
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="state().busy"
             (click)="reviewPosting('allocate')"
@@ -276,6 +312,8 @@
         }
         @if (current.position.backordered !== '0' && canReceive()) {
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="state().busy"
             (click)="showReceipt()"
@@ -334,6 +372,8 @@
         (selected)="chooseWarehouse($event)"
       />
       <button
+        hlmBtn
+        variant="outline"
         type="button"
         [disabled]="state().busy || !state().warehouse"
         (click)="reviewAdmission()"
@@ -342,7 +382,13 @@
         {{ t()('admissionReview') }}
       </button>
     } @else {
-      <button type="button" [disabled]="state().busy" (click)="showPicker()">
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        [disabled]="state().busy"
+        (click)="showPicker()"
+      >
         <nabs-action-icon action="choose" />
         {{ t()('partialChooseWarehouse') }}
       </button>
@@ -414,6 +460,8 @@
       <div class="actions">
         @if (receiptJournal.hasValue()) {
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="receiptJournal.isLoading()"
             (click)="receiptJournal.reload()"
@@ -496,6 +544,8 @@
       <div class="actions">
         @if (canRead()) {
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="journal.isLoading()"
             (click)="journal.reload()"

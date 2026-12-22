@@ -1,3 +1,5 @@
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -165,6 +167,8 @@ interface MoveCommand {
 
 @Component({
   imports: [
+    HlmCardImports,
+    HlmLabel,
     UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,

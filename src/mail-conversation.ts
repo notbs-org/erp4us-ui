@@ -361,6 +361,8 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                 @for (level of priorities; track level) {
                                   @if (level !== mail.work?.priority) {
                                     <button
+                                      hlmBtn
+                                      variant="outline"
                                       type="button"
                                       [disabled]="busy()"
                                       (click)="prioritize(mail, level)"
@@ -376,6 +378,8 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                   }
                                 }
                                 <button
+                                  hlmBtn
+                                  variant="outline"
                                   type="button"
                                   aria-haspopup="dialog"
                                   [disabled]="busy()"

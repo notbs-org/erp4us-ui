@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { Component, computed, inject, input } from '@angular/core';
 import { parseArticleQuery } from './article-query';
@@ -8,7 +9,7 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
 @Component({
   selector: 'nabs-stock-threshold-evidence',
-  imports: [ActionIcon, RecordList, RecordCell],
+  imports: [HlmButton, ActionIcon, RecordList, RecordCell],
   template: `
     <section class="card" [attr.aria-labelledby]="headingId()">
       <h2 [id]="headingId()">{{ t()('stockAnswer') }}</h2>
@@ -45,7 +46,12 @@ import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
           >
             {{ row.sku }}
             @if (canLookUp(row.sku)) {
-              <button type="button" (click)="lookUp(row.sku)">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="lookUp(row.sku)"
+              >
                 <nabs-action-icon action="search" /> {{ t()('stockLookUp') }}
                 {{ row.sku }}
               </button>

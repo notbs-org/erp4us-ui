@@ -6,6 +6,8 @@
   [crumbs]="crumbs()"
 >
   <button
+    hlmBtn
+    variant="outline"
     type="button"
     [disabled]="busy() || completionRead.isLoading() || postingRead.isLoading()"
     (click)="refresh()"
@@ -122,6 +124,8 @@
         <p>{{ t()('stockRunPostBoundary') }}</p>
         <div class="actions">
           <button
+            hlmBtn
+            variant="outline"
             type="button"
             [disabled]="
               busy() ||
@@ -134,7 +138,13 @@
             {{ t()(uncertain() ? 'stockRunReplay' : 'stockRunPost') }}
           </button>
           @if (!uncertain()) {
-            <button type="button" [disabled]="busy()" (click)="cancel()">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              [disabled]="busy()"
+              (click)="cancel()"
+            >
               <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
@@ -144,7 +154,13 @@
           <nabs-feedback [message]="t()('busy')" />
         }
       } @else if (canReview()) {
-        <button #reviewButton type="button" (click)="prepare()">
+        <button
+          hlmBtn
+          variant="outline"
+          #reviewButton
+          type="button"
+          (click)="prepare()"
+        >
           <nabs-action-icon action="review" />
           {{ t()('stockRunPostReview') }}
         </button>

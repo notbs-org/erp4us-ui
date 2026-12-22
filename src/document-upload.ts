@@ -1,3 +1,9 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmProgressImports } from '@spartan-ng/helm/progress';
+import { HlmSpinner } from '@spartan-ng/helm/spinner';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -61,6 +67,12 @@ function defaultTitle(name: string): string {
 @Component({
   selector: 'nabs-document-upload',
   imports: [
+    HlmLabel,
+    HlmTextarea,
+    HlmInput,
+    HlmProgressImports,
+    HlmSpinner,
+    HlmButton,
     LucideChevronRight,
     HlmCollapsibleImports,
     HlmNativeSelectImports,
@@ -95,10 +107,6 @@ function defaultTitle(name: string): string {
       justify-content: space-between;
       gap: var(--space-2);
       overflow-wrap: anywhere;
-    }
-
-    progress {
-      inline-size: 100%;
     }
 
     textarea {

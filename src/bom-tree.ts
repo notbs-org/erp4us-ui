@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import {
   afterNextRender,
@@ -90,6 +91,7 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
 @Component({
   selector: 'nabs-bom-tree',
   imports: [
+    HlmButton,
     UnitPipe,
     ActionIcon,
     RouterLink,
@@ -101,11 +103,11 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
   ],
   template: `
     <div class="tools">
-      <button type="button" (click)="expandAll()">
+      <button hlmBtn variant="outline" type="button" (click)="expandAll()">
         <nabs-action-icon action="expand" />
         {{ t()('bomTreeExpandAll') }}
       </button>
-      <button type="button" (click)="collapseAll()">
+      <button hlmBtn variant="outline" type="button" (click)="collapseAll()">
         <nabs-action-icon action="collapse" />
         {{ t()('bomTreeCollapseAll') }}
       </button>

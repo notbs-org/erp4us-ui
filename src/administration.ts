@@ -37,6 +37,7 @@ import { DiagnosticLogsV2 } from './diagnostic-logs-v2';
 import { Preferences } from './preferences';
 import {
   administrationRoute,
+  apiAccessRoute,
   rolesRoute,
   usersRoute,
 } from './administration-routes';
@@ -121,13 +122,26 @@ export class AdministrationRolesPage {
 }
 
 @Component({
-  imports: [AdministrationApiAccess, PageHeading],
+  imports: [
+    ActionIcon,
+    AdministrationApiAccess,
+    HlmButton,
+    PageHeading,
+    RouterLink,
+  ],
   template: `
     <nabs-page-heading
       [title]="t()('apiAccesses')"
       [description]="t()('apiAccessesIntro')"
       [crumbs]="crumbs"
-    />
+    >
+      @if (context().granted) {
+        <a hlmBtn [routerLink]="[route, 'new']">
+          <nabs-action-icon action="create" />
+          {{ t()('apiAccessAdd') }}
+        </a>
+      }
+    </nabs-page-heading>
     <nabs-administration-api-access />
   `,
   styles: `
@@ -138,6 +152,8 @@ export class AdministrationRolesPage {
   `,
 })
 export class AdministrationApiAccessPage {
+  readonly context = accessContext();
+  readonly route = apiAccessRoute;
   readonly t = inject(Preferences).t;
   readonly crumbs = crumbs;
 }

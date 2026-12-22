@@ -477,7 +477,14 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   [disabled]="pdfBusy()"
                 >
                   <nabs-action-icon action="file" />
-                  {{ t()('quotationOpenPdf') }}
+                  {{
+                    saved.draft
+                      ? t()('quotationOpenPdfVersion').replace(
+                          '{version}',
+                          '' + saved.version
+                        )
+                      : t()('quotationOpenPdf')
+                  }}
                 </button>
               </nabs-record-mail>
               <nabs-feedback

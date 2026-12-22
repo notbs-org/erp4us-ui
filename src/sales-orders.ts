@@ -1,3 +1,4 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { tagQuery } from './tag-values';
 import { MailNewBlock } from './mail-new-block';
@@ -113,6 +114,7 @@ function localToday() {
 
 @Component({
   imports: [
+    HlmLabel,
     HlmNativeSelectImports,
     TagChips,
     MailNewBlock,
@@ -164,9 +166,12 @@ function localToday() {
       >
         <ng-template #searchFilters>
           <div>
-            <label for="sales-search-field">{{
-              t()('salesSearchField')
-            }}</label>
+            <label
+              hlmLabel
+              class="mt-3 mb-1 first:mt-0"
+              for="sales-search-field"
+              >{{ t()('salesSearchField') }}</label
+            >
             <hlm-native-select
               selectId="sales-search-field"
               [formControl]="searchBy"

@@ -319,18 +319,26 @@
         />
       }
       @if (canRetry()) {
-        <button type="button" (click)="retry()">
+        <button hlmBtn variant="outline" type="button" (click)="retry()">
           <nabs-action-icon action="retry" />
           {{ t()('classificationRetry') }}
         </button>
       }
       @if (canReadCanonical()) {
-        <a class="button" [routerLink]="[]" [queryParams]="canonicalQuery()"
+        <a
+          hlmBtn
+          variant="outline"
+          [routerLink]="[]"
+          [queryParams]="canonicalQuery()"
           ><nabs-action-icon action="open" />
           {{ t()('classificationReadCanonical') }}
         </a>
       } @else if (canonicalDetail()) {
-        <a class="button" [routerLink]="[]" [queryParams]="scopeQuery()"
+        <a
+          hlmBtn
+          variant="outline"
+          [routerLink]="[]"
+          [queryParams]="scopeQuery()"
           ><nabs-action-icon action="open" />
           {{ t()('classificationReadLocalized') }}
         </a>

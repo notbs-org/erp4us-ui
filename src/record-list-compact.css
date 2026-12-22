@@ -9,6 +9,19 @@
   :host(.with-summary) {
     display: contents;
   }
+}
+
+@container (max-width: 34rem) or style(--record-list-phone: 1) {
+  div.sort-control {
+    display: block;
+    min-inline-size: 0;
+  }
+  /* The sort arrow lies over the narrow select, at its end of the row. */
+  .sort-control:not(.sorted) {
+    position: relative;
+    inline-size: 2.75rem;
+    margin-inline-start: auto;
+  }
   .sort-control:not(.sorted) svg {
     display: block;
     position: absolute;
@@ -19,13 +32,6 @@
   }
   .sort-control option {
     text-indent: 0;
-  }
-}
-
-@container (max-width: 34rem) or style(--record-list-phone: 1) {
-  div.sort-control {
-    display: block;
-    min-inline-size: 0;
   }
   hlm-native-select.mobile-sort {
     display: block;

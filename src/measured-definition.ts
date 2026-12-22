@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -63,6 +66,9 @@ const roles = {
 @Component({
   selector: 'nabs-measured-definition',
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -135,8 +141,14 @@ const roles = {
           (submit)="$event.preventDefault(); preview()"
         >
           <div>
-            <label for="measured-target">{{ t()('measuredTarget') }}</label>
+            <label
+              hlmLabel
+              class="mt-3 mb-1 first:mt-0"
+              for="measured-target"
+              >{{ t()('measuredTarget') }}</label
+            >
             <input
+              hlmInput
               id="measured-target"
               [formControl]="target"
               inputmode="decimal"
@@ -144,7 +156,7 @@ const roles = {
               maxlength="25"
             />
           </div>
-          <button type="submit" [disabled]="busy()">
+          <button hlmBtn type="submit" [disabled]="busy()">
             <nabs-action-icon action="preview" />
             {{ t()('measuredPreview') }}
           </button>
@@ -175,10 +187,14 @@ const roles = {
             (submit)="$event.preventDefault(); saveYield()"
           >
             <div>
-              <label for="measured-yield">{{
-                t()('measuredYieldLabel')
-              }}</label>
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                for="measured-yield"
+                >{{ t()('measuredYieldLabel') }}</label
+              >
               <input
+                hlmInput
                 id="measured-yield"
                 [formControl]="yieldInput"
                 inputmode="decimal"
@@ -187,7 +203,7 @@ const roles = {
                 aria-describedby="measured-yield-permanent"
               />
             </div>
-            <button type="submit" class="primary" [disabled]="busy()">
+            <button hlmBtn type="submit" [disabled]="busy()">
               <nabs-action-icon action="save" />
               {{ t()('measuredYieldSet') }}
             </button>

@@ -12,6 +12,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -80,10 +81,7 @@ const defaultAccent = '#1f6f6b';
 const text = () => new FormControl('', { nonNullable: true });
 
 const fieldClass = 'm-0 grid min-w-0 content-start gap-1.5';
-const cardClass =
-  'min-w-0 rounded-lg border bg-card p-4 text-card-foreground @container';
-const groupClass = 'm-0 grid min-w-0 gap-3 border-0 p-0 @md:grid-cols-2';
-const legendClass = 'mb-3 p-0 text-base font-semibold';
+const groupClass = 'grid min-w-0 gap-3 @md:grid-cols-2';
 
 // Countries offered for the letterhead address: the EU, EFTA and the
 // usual trading partners; Master Data accepts any ISO 3166 code.
@@ -148,6 +146,7 @@ const countryCodes: readonly string[] = [
     ActionIcon,
     Feedback,
     HlmButtonImports,
+    HlmCardImports,
     HlmInputImports,
     HlmLabelImports,
     HlmNativeSelectImports,
@@ -193,19 +192,30 @@ const countryCodes: readonly string[] = [
         </p>
       }
       <div
-        class="grid items-start gap-6 @2xl:grid-cols-[minmax(0,1fr)_minmax(14rem,24rem)]"
+        class="grid items-start gap-(--section-gap) @2xl:grid-cols-[minmax(0,1fr)_minmax(14rem,24rem)]"
       >
         <form
-          class="grid min-w-0 gap-4"
+          class="grid min-w-0 gap-(--section-gap)"
           [formGroup]="form"
           novalidate
           (ngSubmit)="save()"
         >
-          <div class="${cardClass}">
-            <fieldset class="${groupClass}" [disabled]="!canWrite() || busy()">
-              <legend class="${legendClass}">
+          <section
+            hlmCard
+            class="@container"
+            role="group"
+            aria-labelledby="company-group-1"
+          >
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="company-group-1">
                 {{ t()('companyProfileCompany') }}
-              </legend>
+              </h2>
+            </div>
+            <fieldset
+              hlmCardContent
+              class="${groupClass}"
+              [disabled]="!canWrite() || busy()"
+            >
               <p class="${fieldClass} @md:col-span-2">
                 <label hlmLabel for="company-legal-name">{{
                   t()('companyProfileLegalName')
@@ -312,13 +322,24 @@ const countryCodes: readonly string[] = [
                 }
               </p>
             </fieldset>
-          </div>
+          </section>
 
-          <div class="${cardClass}">
-            <fieldset class="${groupClass}" [disabled]="!canWrite() || busy()">
-              <legend class="${legendClass}">
+          <section
+            hlmCard
+            class="@container"
+            role="group"
+            aria-labelledby="company-group-2"
+          >
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="company-group-2">
                 {{ t()('companyProfileContact') }}
-              </legend>
+              </h2>
+            </div>
+            <fieldset
+              hlmCardContent
+              class="${groupClass}"
+              [disabled]="!canWrite() || busy()"
+            >
               <p class="${fieldClass} @md:col-span-2">
                 <label hlmLabel for="company-contact">{{
                   t()('companyProfileContactLines')
@@ -342,13 +363,24 @@ const countryCodes: readonly string[] = [
                 >
               </p>
             </fieldset>
-          </div>
+          </section>
 
-          <div class="${cardClass}">
-            <fieldset class="${groupClass}" [disabled]="!canWrite() || busy()">
-              <legend class="${legendClass}">
+          <section
+            hlmCard
+            class="@container"
+            role="group"
+            aria-labelledby="company-group-3"
+          >
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="company-group-3">
                 {{ t()('companyProfileLegal') }}
-              </legend>
+              </h2>
+            </div>
+            <fieldset
+              hlmCardContent
+              class="${groupClass}"
+              [disabled]="!canWrite() || busy()"
+            >
               <p class="${fieldClass}">
                 <label hlmLabel for="company-vat-id">{{
                   t()('companyProfileVatId')
@@ -412,13 +444,24 @@ const countryCodes: readonly string[] = [
                 >
               </p>
             </fieldset>
-          </div>
+          </section>
 
-          <div class="${cardClass}">
-            <fieldset class="${groupClass}" [disabled]="!canWrite() || busy()">
-              <legend class="${legendClass}">
+          <section
+            hlmCard
+            class="@container"
+            role="group"
+            aria-labelledby="company-group-4"
+          >
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="company-group-4">
                 {{ t()('companyProfileBank') }}
-              </legend>
+              </h2>
+            </div>
+            <fieldset
+              hlmCardContent
+              class="${groupClass}"
+              [disabled]="!canWrite() || busy()"
+            >
               <p class="${fieldClass} @md:col-span-2">
                 <label hlmLabel for="company-bank">{{
                   t()('companyProfileBankName')
@@ -480,13 +523,24 @@ const countryCodes: readonly string[] = [
                 }
               </p>
             </fieldset>
-          </div>
+          </section>
 
-          <div class="${cardClass}">
-            <fieldset class="${groupClass}" [disabled]="!canWrite() || busy()">
-              <legend class="${legendClass}">
+          <section
+            hlmCard
+            class="@container"
+            role="group"
+            aria-labelledby="company-group-5"
+          >
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="company-group-5">
                 {{ t()('companyProfileLook') }}
-              </legend>
+              </h2>
+            </div>
+            <fieldset
+              hlmCardContent
+              class="${groupClass}"
+              [disabled]="!canWrite() || busy()"
+            >
               <p class="${fieldClass}">
                 <label hlmLabel for="company-accent">{{
                   t()('companyProfileAccent')
@@ -553,30 +607,20 @@ const countryCodes: readonly string[] = [
                 }
               </div>
             </fieldset>
-          </div>
+          </section>
 
-          <div role="status">
-            @if (message(); as note) {
-              <nabs-feedback
-                [tone]="
-                  note === 'companyProfileSaved'
-                    ? 'success'
-                    : note === 'companyProfileSaving' ||
-                        note === 'companyProfileLogoUploading'
-                      ? 'neutral'
-                      : 'error'
-                "
-                [message]="t()(note)"
-              />
-            }
-          </div>
           @if (canWrite()) {
-            <div class="flex flex-wrap gap-2">
+            <div class="action-bar">
               <button hlmBtn type="submit" [disabled]="busy()">
                 <nabs-action-icon action="save" />
                 {{ t()('companyProfileSave') }}
               </button>
-              @if (message() === 'companyProfileConflict') {
+              @let note = message();
+              <nabs-feedback
+                [tone]="note ? tone(note) : 'neutral'"
+                [message]="note ? t()(note) : ''"
+              />
+              @if (note === 'companyProfileConflict') {
                 <button
                   hlmBtn
                   variant="outline"
@@ -587,95 +631,109 @@ const countryCodes: readonly string[] = [
                   {{ t()('companyProfileRetry') }}
                 </button>
               }
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                class="cancel"
+                [disabled]="busy()"
+                (click)="reload()"
+              >
+                <nabs-action-icon action="cancel" />
+                {{ t()('cancel') }}
+              </button>
             </div>
           }
         </form>
 
         <section
-          class="grid gap-2 @2xl:sticky @2xl:top-4"
+          hlmCard
+          class="@2xl:sticky @2xl:top-4"
           aria-labelledby="company-preview-title"
         >
-          <h2 id="company-preview-title" class="m-0 text-base font-semibold">
-            {{ t()('companyProfilePreview') }}
-          </h2>
-          <p class="m-0 text-sm text-muted-foreground">
-            {{ t()('companyProfilePreviewHint') }}
-          </p>
-          @let draft = preview();
-          <div
-            class="aspect-[210/297] w-full overflow-hidden rounded-sm border bg-white shadow-sm [container-type:inline-size]"
-            role="img"
-            [attr.aria-label]="previewLabel()"
-          >
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="company-preview-title">
+              {{ t()('companyProfilePreview') }}
+            </h2>
+            <p hlmCardDescription>{{ t()('companyProfilePreviewHint') }}</p>
+          </div>
+          <div hlmCardContent>
+            @let draft = preview();
             <div
-              class="relative size-full text-[2cqw] leading-snug text-neutral-900"
+              class="aspect-[210/297] w-full overflow-hidden rounded-sm border bg-white shadow-sm [container-type:inline-size]"
+              role="img"
+              [attr.aria-label]="previewLabel()"
             >
-              @if (logoUrl(); as url) {
-                <img
-                  class="absolute top-[5%] right-[9.5%] max-h-[8%] max-w-[35%] object-contain"
-                  [src]="url"
-                  alt=""
-                />
-              }
-              <div class="absolute top-[15%] left-[9.5%] w-[40%]">
-                <p
-                  class="m-0 truncate border-b border-neutral-400 pb-[0.3cqw] text-[1.4cqw]"
-                >
-                  {{ senderLine() }}
-                </p>
-                <p class="m-0 mt-[1.5cqw]">
-                  {{ t()('companyProfilePreviewCustomer') }}<br />{{
-                    t()('companyProfilePreviewCustomerStreet')
-                  }}<br />{{ t()('companyProfilePreviewCustomerCity') }}
-                </p>
-              </div>
-              <p
-                class="absolute top-[34%] left-[9.5%] m-0 text-[3cqw] font-semibold"
-                [style.color]="draft.accent"
-              >
-                {{ t()('companyProfilePreviewTitle') }}
-              </p>
               <div
-                class="absolute top-[39%] right-[9.5%] left-[9.5%] border-t-[0.3cqw] pt-[1cqw]"
-                [style.border-color]="draft.accent"
+                class="relative size-full text-[2cqw] leading-snug text-neutral-900"
               >
-                <p class="m-0">{{ t()('companyProfilePreviewLine') }}</p>
-                <div class="mt-[1.5cqw] grid gap-[0.8cqw]">
-                  <span
-                    class="block h-[1cqw] w-[70%] rounded bg-neutral-200"
-                  ></span>
-                  <span
-                    class="block h-[1cqw] w-[55%] rounded bg-neutral-200"
-                  ></span>
-                  <span
-                    class="block h-[1cqw] w-[62%] rounded bg-neutral-200"
-                  ></span>
-                </div>
-              </div>
-              <div
-                class="absolute right-[9.5%] bottom-[4%] left-[9.5%] border-t-[0.2cqw] pt-[1cqw] text-[1.5cqw] text-neutral-600"
-                [style.border-color]="draft.accent"
-              >
-                <div class="grid grid-cols-3 gap-[2cqw]">
-                  <p class="m-0 [overflow-wrap:anywhere]">
-                    @for (entry of draft.address; track $index) {
-                      {{ entry }}<br />
-                    }
-                  </p>
-                  <p class="m-0 [overflow-wrap:anywhere]">
-                    @for (entry of draft.legal; track $index) {
-                      {{ entry }}<br />
-                    }
-                  </p>
-                  <p class="m-0 [overflow-wrap:anywhere]">
-                    @for (entry of draft.bank; track $index) {
-                      {{ entry }}<br />
-                    }
-                  </p>
-                </div>
-                @if (draft.footer) {
-                  <p class="m-0 mt-[1cqw] text-center">{{ draft.footer }}</p>
+                @if (logoUrl(); as url) {
+                  <img
+                    class="absolute top-[5%] right-[9.5%] max-h-[8%] max-w-[35%] object-contain"
+                    [src]="url"
+                    alt=""
+                  />
                 }
+                <div class="absolute top-[15%] left-[9.5%] w-[40%]">
+                  <p
+                    class="m-0 truncate border-b border-neutral-400 pb-[0.3cqw] text-[1.4cqw]"
+                  >
+                    {{ senderLine() }}
+                  </p>
+                  <p class="m-0 mt-[1.5cqw]">
+                    {{ t()('companyProfilePreviewCustomer') }}<br />{{
+                      t()('companyProfilePreviewCustomerStreet')
+                    }}<br />{{ t()('companyProfilePreviewCustomerCity') }}
+                  </p>
+                </div>
+                <p
+                  class="absolute top-[34%] left-[9.5%] m-0 text-[3cqw] font-semibold"
+                  [style.color]="draft.accent"
+                >
+                  {{ t()('companyProfilePreviewTitle') }}
+                </p>
+                <div
+                  class="absolute top-[39%] right-[9.5%] left-[9.5%] border-t-[0.3cqw] pt-[1cqw]"
+                  [style.border-color]="draft.accent"
+                >
+                  <p class="m-0">{{ t()('companyProfilePreviewLine') }}</p>
+                  <div class="mt-[1.5cqw] grid gap-[0.8cqw]">
+                    <span
+                      class="block h-[1cqw] w-[70%] rounded bg-neutral-200"
+                    ></span>
+                    <span
+                      class="block h-[1cqw] w-[55%] rounded bg-neutral-200"
+                    ></span>
+                    <span
+                      class="block h-[1cqw] w-[62%] rounded bg-neutral-200"
+                    ></span>
+                  </div>
+                </div>
+                <div
+                  class="absolute right-[9.5%] bottom-[4%] left-[9.5%] border-t-[0.2cqw] pt-[1cqw] text-[1.5cqw] text-neutral-600"
+                  [style.border-color]="draft.accent"
+                >
+                  <div class="grid grid-cols-3 gap-[2cqw]">
+                    <p class="m-0 [overflow-wrap:anywhere]">
+                      @for (entry of draft.address; track $index) {
+                        {{ entry }}<br />
+                      }
+                    </p>
+                    <p class="m-0 [overflow-wrap:anywhere]">
+                      @for (entry of draft.legal; track $index) {
+                        {{ entry }}<br />
+                      }
+                    </p>
+                    <p class="m-0 [overflow-wrap:anywhere]">
+                      @for (entry of draft.bank; track $index) {
+                        {{ entry }}<br />
+                      }
+                    </p>
+                  </div>
+                  @if (draft.footer) {
+                    <p class="m-0 mt-[1cqw] text-center">{{ draft.footer }}</p>
+                  }
+                </div>
               </div>
             </div>
           </div>
@@ -683,6 +741,7 @@ const countryCodes: readonly string[] = [
       </div>
     }
   `,
+  styleUrl: './record-new.css',
 })
 export class CompanyProfilePage {
   private readonly api = inject(ArticleApi);
@@ -850,6 +909,15 @@ export class CompanyProfilePage {
       });
       onCleanup(() => this.controller?.abort());
     });
+  }
+
+  protected tone(note: Message) {
+    return note === 'companyProfileSaved'
+      ? 'success'
+      : note === 'companyProfileSaving' ||
+          note === 'companyProfileLogoUploading'
+        ? 'neutral'
+        : 'error';
   }
 
   protected reload() {

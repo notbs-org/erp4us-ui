@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import {
   Component,
   computed,
@@ -44,6 +45,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
 @Component({
   selector: 'nabs-mail-new',
   imports: [
+    HlmTooltip,
     ActionIcon,
     Feedback,
     HlmBadge,
@@ -192,7 +194,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
                     size="icon-sm"
                     type="button"
                     [attr.aria-label]="t()('mwPrepare') + ': ' + mail.subject"
-                    [title]="t()('mwPrepareHint')"
+                    [hlmTooltip]="t()('mwPrepareHint')"
                     (click)="prepares.prepare(mail)"
                   >
                     <nabs-action-icon action="prepare" />
@@ -208,7 +210,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
                     [attr.aria-label]="
                       t()('mwCreateQuotation') + ': ' + mail.subject
                     "
-                    [title]="t()('mwCreateQuotation')"
+                    [hlmTooltip]="t()('mwCreateQuotation')"
                   >
                     <nabs-action-icon action="create" />
                   </a>
@@ -220,7 +222,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
                   type="button"
                   [disabled]="busy()"
                   [attr.aria-label]="t()('mwDone') + ': ' + mail.subject"
-                  [title]="t()('mwDone')"
+                  [hlmTooltip]="t()('mwDone')"
                   (click)="done(mail)"
                 >
                   <nabs-action-icon action="check" />
@@ -233,7 +235,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
                   aria-haspopup="dialog"
                   [disabled]="busy()"
                   [attr.aria-label]="t()('mwDelete') + ': ' + mail.subject"
-                  [title]="t()('mwDelete')"
+                  [hlmTooltip]="t()('mwDelete')"
                   (click)="remove.open(mail)"
                 >
                   <nabs-action-icon action="delete" />

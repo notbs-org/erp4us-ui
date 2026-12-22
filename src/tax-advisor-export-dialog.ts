@@ -259,7 +259,8 @@ type Overlap = 'skip_exported' | 'repeat';
               >
                 @for (choice of overlapChoices; track choice.value) {
                   <label
-                    class="m-0 flex items-center gap-2 text-sm font-normal"
+                    hlmLabel
+                    class="m-0 flex items-center gap-2 text-sm font-normal leading-normal"
                   >
                     <hlm-radio [value]="choice.value">
                       <hlm-radio-indicator indicator />

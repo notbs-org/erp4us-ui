@@ -677,10 +677,12 @@ test('fixture: an issued purchase order lists its supplier mail; the mail is a d
   await expect(
     preview.getByText('This e-mail has no plain-text body.', { exact: false }),
   ).toBeVisible();
-  await expect(page.locator('dialog iframe, dialog script')).toHaveCount(0);
+  await expect(page.locator('[role="dialog"] :is(iframe, script)')).toHaveCount(
+    0,
+  );
   await expect(preview.getByText('alert(1)')).toHaveCount(0);
   const previewAudit = await new AxeBuilder({ page })
-    .include('dialog')
+    .include('[role="dialog"]')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze();
   expect(previewAudit.violations).toEqual([]);
@@ -779,7 +781,7 @@ test('fixture: article cards preview a CSV as a table and a PDF inline, verified
   await expect(table.locator('tbody tr')).toHaveCount(2);
   await expect(table.locator('tbody tr').nth(1)).toHaveText(/1000\s*2\.4/);
   const audit = await new AxeBuilder({ page })
-    .include('dialog')
+    .include('[role="dialog"]')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze();
   expect(audit.violations).toEqual([]);

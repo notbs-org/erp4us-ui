@@ -8,7 +8,9 @@
     }
     @if (selected(); as image) {
       @if (gallery.items.length > 1) {
-        <label for="pim-gallery-image">{{ t()('pimGalleryImage') }}</label>
+        <label hlmLabel class="mt-3 mb-1 first:mt-0" for="pim-gallery-image">{{
+          t()('pimGalleryImage')
+        }}</label>
         <hlm-native-select
           selectId="pim-gallery-image"
           [disabled]="!!editing() || !!editor.draft() || editor.busy()"
@@ -34,7 +36,12 @@
           <nabs-feedback [message]="t()('pimImageDenied')" />
         } @else if (content === 'unavailable') {
           <nabs-feedback [message]="t()('pimImageUnavailable')" />
-          <button type="button" (click)="editor.refresh()">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            (click)="editor.refresh()"
+          >
             <nabs-action-icon action="retry" />
             {{ t()('retryArticle') }}
           </button>
@@ -80,10 +87,11 @@
       @if (editing(); as mode) {
         <form [formGroup]="form" (ngSubmit)="reviewForm()">
           @if (mode === 'upload') {
-            <label for="pim-image-file"
+            <label hlmLabel class="mt-3 mb-1 first:mt-0" for="pim-image-file"
               >{{ t()('pimImageFile') }} ({{ gallery.maxBytes }} B)</label
             >
             <input
+              hlmInput
               id="pim-image-file"
               type="file"
               #file
@@ -92,36 +100,48 @@
               (change)="chooseFile(file)"
             />
           }
-          <label for="pim-image-alt">{{ t()('pimImageAlt') }}</label>
+          <label hlmLabel class="mt-3 mb-1 first:mt-0" for="pim-image-alt">{{
+            t()('pimImageAlt')
+          }}</label>
           <input
+            hlmInput
             id="pim-image-alt"
             #alt
             formControlName="alt"
             maxlength="250"
             [placeholder]="article().name"
           />
-          <label for="pim-image-description">{{
-            t()('pimImageDescription')
-          }}</label>
+          <label
+            hlmLabel
+            class="mt-3 mb-1 first:mt-0"
+            for="pim-image-description"
+            >{{ t()('pimImageDescription') }}</label
+          >
           <textarea
+            hlmTextarea
             id="pim-image-description"
             formControlName="description"
             rows="2"
             maxlength="1000"
           ></textarea>
           @if (mode === 'upload' && gallery.items.length) {
-            <label
+            <label hlmLabel class="leading-normal"
               ><hlm-checkbox formControlName="primary" />{{
                 t()('pimMakePrimary')
               }}</label
             >
           }
           <div class="actions">
-            <button type="submit">
+            <button hlmBtn type="submit">
               <nabs-action-icon action="review" />
               {{ t()('pimReview') }}
             </button>
-            <button type="button" (click)="cancel(heading)">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="cancel(heading)"
+            >
               <nabs-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
@@ -133,33 +153,63 @@
       } @else {
         <div class="actions">
           @if (gallery.configured && gallery.items.length < gallery.maxImages) {
-            <button type="button" (click)="edit('upload')">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="edit('upload')"
+            >
               <nabs-action-icon action="upload" />
               {{ t()('pimUploadImage') }}
             </button>
           }
           @if (selected(); as image) {
-            <button type="button" (click)="edit('describe')">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="edit('describe')"
+            >
               <nabs-action-icon action="edit" />
               {{ t()('pimDescribeImage') }}
             </button>
             @if (gallery.items[0]?.id !== image.id) {
-              <button type="button" (click)="reviewAction('primary', image)">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="reviewAction('primary', image)"
+              >
                 <nabs-action-icon action="star" />
                 {{ t()('pimMakePrimary') }}
               </button>
-              <button type="button" (click)="reviewAction('up', image)">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="reviewAction('up', image)"
+              >
                 <nabs-action-icon action="moveUp" />
                 {{ t()('pimMoveImageEarlier') }}
               </button>
             }
             @if (gallery.items.at(-1)?.id !== image.id) {
-              <button type="button" (click)="reviewAction('down', image)">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="reviewAction('down', image)"
+              >
                 <nabs-action-icon action="moveDown" />
                 {{ t()('pimMoveImageLater') }}
               </button>
             }
-            <button type="button" (click)="reviewAction('remove', image)">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="reviewAction('remove', image)"
+            >
               <nabs-action-icon action="remove" />
               {{ t()('pimRemoveImage') }}
             </button>
@@ -174,7 +224,12 @@
       }
       @case ('unavailable') {
         <nabs-feedback [message]="t()('pimImageUnavailable')" />
-        <button type="button" (click)="editor.refresh()">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          (click)="editor.refresh()"
+        >
           <nabs-action-icon action="retry" />
           {{ t()('retryArticle') }}
         </button>
@@ -233,7 +288,7 @@
               size="icon"
               type="button"
               [disabled]="!carousel.canScrollPrev()"
-              [title]="t()('galleryPrevious')"
+              [hlmTooltip]="t()('galleryPrevious')"
               [attr.aria-label]="t()('galleryPrevious')"
               (click)="carousel.scrollPrev()"
             >
@@ -248,7 +303,7 @@
               size="icon"
               type="button"
               [disabled]="!carousel.canScrollNext()"
-              [title]="t()('galleryNext')"
+              [hlmTooltip]="t()('galleryNext')"
               [attr.aria-label]="t()('galleryNext')"
               (click)="carousel.scrollNext()"
             >

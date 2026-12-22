@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { NgComponentOutlet } from '@angular/common';
 import {
   Component,
@@ -168,6 +169,7 @@ interface Day {
 @Component({
   selector: 'nabs-timeline',
   imports: [
+    HlmButton,
     HlmBadge,
     HlmTraceImports,
     NgComponentOutlet,
@@ -277,6 +279,8 @@ interface Day {
                       <li>
                         @if (file.href || file.documentId) {
                           <button
+                            hlmBtn
+                            variant="outline"
                             type="button"
                             hlmBadge
                             variant="outline"

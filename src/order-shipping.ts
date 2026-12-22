@@ -1,3 +1,4 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -89,6 +90,7 @@ const maxSerials = 200;
 @Component({
   selector: 'nabs-order-shipping',
   imports: [
+    HlmLabel,
     ActionIcon,
     HlmInputImports,
     HlmButtonImports,
@@ -338,7 +340,8 @@ const maxSerials = 200;
                   @let index = current.lines.indexOf(line);
                   @if (shelfChoices()[index]?.length) {
                     <label
-                      class="sr-only"
+                      hlmLabel
+                      class="sr-only mt-3 mb-1 first:mt-0"
                       [for]="'order-shipping-shelf-' + index"
                       >{{
                         t()('shelfLineFrom').replace(
@@ -381,12 +384,17 @@ const maxSerials = 200;
                       track $index;
                       let n = $index
                     ) {
-                      <label [for]="'order-shipping-serial-' + i + '-' + n">{{
-                        t()('orderShippingSerialUnit').replace(
-                          '{n}',
-                          String(n + 1)
-                        )
-                      }}</label>
+                      <label
+                        hlmLabel
+                        class="mt-3 mb-1 first:mt-0"
+                        [for]="'order-shipping-serial-' + i + '-' + n"
+                        >{{
+                          t()('orderShippingSerialUnit').replace(
+                            '{n}',
+                            String(n + 1)
+                          )
+                        }}</label
+                      >
                       <input
                         hlmInput
                         [id]="'order-shipping-serial-' + i + '-' + n"

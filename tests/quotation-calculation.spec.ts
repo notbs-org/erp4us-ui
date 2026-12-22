@@ -208,6 +208,11 @@ test('A calculation changes, takes a suggestion, and writes version 2', async ({
   await expect(
     main.getByText('The offer shows these packages and prices.'),
   ).toBeVisible();
+  // A changed text alone keeps packages and prices, and is said all the same.
+  await main.getByRole('button', { name: 'Edit package' }).first().click();
+  await dialog.getByLabel('Text for the customer').fill('Synthetic scope');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(main.getByText(/The texts in the offer differ/)).toBeVisible();
   const price = await main.locator('[data-price]').innerText();
   await page.getByRole('tab', { name: 'Offer for the customer' }).click();
   await expect(main).toContainText(price);
@@ -236,6 +241,9 @@ test('Version 2 is issued under the same number and version 1 stays readable', a
   // The customer could still take version 1.
   await expect(
     main.getByRole('button', { name: 'Record acceptance' }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole('button', { name: 'Open PDF of the issued version 1' }),
   ).toBeVisible();
   await main.getByRole('button', { name: 'Issue quotation' }).click();
   await expect(main).toContainText('Version 2 replaces version 1');

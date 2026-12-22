@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
@@ -49,6 +52,9 @@ interface Review {
 @Component({
   selector: 'nabs-stock-run-record',
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     UnitPipe,
     RequiredFields,
     ActionIcon,

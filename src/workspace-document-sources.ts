@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import {
   Component,
   computed,
@@ -31,7 +32,7 @@ const pdf = 'application/pdf';
 // grant. Titles and snippets are untrusted file text: plain text only.
 @Component({
   selector: 'nabs-workspace-document-sources',
-  imports: [Feedback, RouterLink],
+  imports: [HlmButton, Feedback, RouterLink],
   template: `
     @if (citations().length) {
       <h4>{{ t()('assistantDocuments') }}</h4>
@@ -40,6 +41,9 @@ const pdf = 'application/pdf';
           @let id = headingId() + '-' + i;
           <li>
             <button
+              hlmBtn
+              variant="outline"
+              size="sm"
               type="button"
               class="chip"
               [attr.aria-expanded]="open() === key(citation)"
@@ -60,8 +64,9 @@ const pdf = 'application/pdf';
                 <div class="actions">
                   @if (canOpen()) {
                     <button
+                      hlmBtn
+                      variant="outline"
                       type="button"
-                      class="secondary"
                       [disabled]="opening()"
                       (click)="openFile(citation)"
                     >

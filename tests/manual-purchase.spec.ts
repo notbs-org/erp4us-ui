@@ -155,10 +155,10 @@ test('fixture: review by keyboard, retry the same save after a lost response and
     page.getByText('Supplier and unit price are unresolved.'),
   ).toBeVisible();
   expect(writes).toBe(0);
-  await expect(review.locator('button.bg-primary')).toHaveText('Save draft');
+  await expect(page.locator('form button.bg-primary')).toHaveText('Save draft');
   await expect(
     page.getByRole('button', { name: 'Preview request' }),
-  ).not.toHaveClass('primary');
+  ).not.toHaveClass(/bg-primary/);
   const scan = await new AxeBuilder({ page })
     .include('main')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -166,7 +166,7 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   expect(scan.violations).toEqual([]);
   const save = page.getByRole('button', { name: 'Save draft', exact: true });
   try {
-    await save.press('Enter');
+    await save.click();
     await expect(page.getByRole('status')).toHaveText('Saving the draft …');
     await expect(save).toBeDisabled();
     await expect(

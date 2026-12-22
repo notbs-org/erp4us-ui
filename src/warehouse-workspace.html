@@ -7,8 +7,9 @@
 >
   @if (!access() && !reservationId()) {
     <button
+      hlmBtn
+      variant="ghost"
       type="button"
-      class="tertiary"
       [attr.aria-busy]="busy() || null"
       [disabled]="busy() || !!editor() || !!command()"
       (click)="refresh()"
@@ -23,7 +24,11 @@
   @if (error === 'recordScopeSelect') {
     <p>{{ linkedScopeLabel() }}</p>
   } @else if (error === 'warehouseSignIn') {
-    <a class="button" routerLink="/local-access" [queryParams]="signInQuery()"
+    <a
+      hlmBtn
+      variant="outline"
+      routerLink="/local-access"
+      [queryParams]="signInQuery()"
       ><nabs-action-icon action="login" />
       {{ t()('workspaceAccess') }}
     </a>
@@ -60,7 +65,8 @@
               >{{ t()('warehousePrefix') }}: <strong>{{ prefix }}</strong></span
             >
             <a
-              class="button tertiary"
+              hlmBtn
+              variant="ghost"
               [routerLink]="warehouseRoute"
               [queryParams]="scopeQuery()"
               ><nabs-action-icon action="reset" />
@@ -113,6 +119,8 @@
             />
             @if (can('edit') && !editor()) {
               <button
+                hlmBtn
+                variant="outline"
                 type="button"
                 [disabled]="busy()"
                 (click)="openEditor('create')"
@@ -165,685 +173,751 @@
     }
     @if (can('layout')) {
       <section
-        class="warehouse-section record-section"
+        hlmCard
+        class="warehouse-section"
         id="warehouse-layout"
         aria-labelledby="layout-heading"
         tabindex="-1"
       >
-        <h2 id="layout-heading">{{ t()('warehouseLayout') }}</h2>
-        @if (layout(); as result) {
-          @if (result.kind === 'ok') {
-            <p>
-              {{
-                t()(
-                  result.value.warehouse.active
-                    ? 'warehouseActive'
-                    : 'warehouseInactive'
-                )
-              }}
-            </p>
-            @if (can('edit') && !editor()) {
-              <div class="warehouse-toolbar">
-                <button
-                  type="button"
-                  class="secondary"
-                  [disabled]="busy() || !!command()"
-                  (click)="openEditor('warehouse')"
-                >
-                  <nabs-action-icon action="edit" />
-                  {{ t()('warehouseEdit') }}
-                </button>
-                @if (result.value.warehouse.active) {
+        <div hlmCardHeader>
+          <h2 hlmCardTitle id="layout-heading">{{ t()('warehouseLayout') }}</h2>
+        </div>
+        <div hlmCardContent>
+          @if (layout(); as result) {
+            @if (result.kind === 'ok') {
+              <p>
+                {{
+                  t()(
+                    result.value.warehouse.active
+                      ? 'warehouseActive'
+                      : 'warehouseInactive'
+                  )
+                }}
+              </p>
+              @if (can('edit') && !editor()) {
+                <div class="warehouse-toolbar">
                   <button
+                    hlmBtn
+                    variant="outline"
                     type="button"
-                    class="secondary"
                     [disabled]="busy() || !!command()"
-                    (click)="openEditor('location')"
+                    (click)="openEditor('warehouse')"
                   >
-                    <nabs-action-icon action="create" />
-                    {{ t()('warehouseAddLocation') }}
+                    <nabs-action-icon action="edit" />
+                    {{ t()('warehouseEdit') }}
                   </button>
-                }
-              </div>
-            }
-            @if (editor()) {
-              <ng-container [ngTemplateOutlet]="layoutEditor" />
-            }
-            @if (binUsage(); as usage) {
-              @if (usage.kind !== 'ok') {
-                <nabs-feedback [message]="t()(notices[usage.kind])" />
-              }
-            }
-            <ul class="warehouse-list">
-              @for (location of result.value.locations; track location.id) {
-                <li class="warehouse-location">
-                  <div>
-                    <strong>{{ location.name }}</strong> ·
-                    {{ locationPath(location) }}
-                    @if (!location.active) {
-                      · {{ t()('warehouseInactive') }}
-                    }
-                    <div>
-                      @if (location.capacity; as capacity) {
-                        @let usage = binUsage();
-                        @let used =
-                          usage?.kind === 'ok'
-                            ? usage.value.get(location.id)
-                            : undefined;
-                        @if (used !== undefined) {
-                          {{ t()('warehouseUsed') }}: {{ used }} /
-                          {{ capacity.value }} {{ capacity.unit | nabsUnit }}
-                        } @else {
-                          {{ t()('warehouseCapacity') }}: {{ capacity.value }}
-                          {{ capacity.unit | nabsUnit }}
-                        }
-                      } @else {
-                        {{ t()('warehouseCapacityUnset') }}
-                      }
-                    </div>
-                  </div>
-                  @if (can('edit') && !editor()) {
+                  @if (result.value.warehouse.active) {
                     <button
+                      hlmBtn
+                      variant="outline"
                       type="button"
-                      class="secondary"
                       [disabled]="busy() || !!command()"
-                      [attr.aria-label]="
-                        t()('warehouseEditLocation') + ': ' + location.code
-                      "
-                      (click)="openEditor('location', location)"
+                      (click)="openEditor('location')"
                     >
-                      <nabs-action-icon action="edit" />
-                      {{ t()('warehouseEditLocation') }}
+                      <nabs-action-icon action="create" />
+                      {{ t()('warehouseAddLocation') }}
                     </button>
                   }
-                </li>
+                </div>
               }
-            </ul>
-          } @else {
-            <nabs-feedback
-              [message]="
-                t()(
-                  result.kind === 'missing'
-                    ? 'warehouseNoLayout'
-                    : notices[result.kind]
-                )
-              "
-            />
+              @if (editor()) {
+                <ng-container [ngTemplateOutlet]="layoutEditor" />
+              }
+              @if (binUsage(); as usage) {
+                @if (usage.kind !== 'ok') {
+                  <nabs-feedback [message]="t()(notices[usage.kind])" />
+                }
+              }
+              <ul class="warehouse-list">
+                @for (location of result.value.locations; track location.id) {
+                  <li class="warehouse-location">
+                    <div>
+                      <strong>{{ location.name }}</strong> ·
+                      {{ locationPath(location) }}
+                      @if (!location.active) {
+                        · {{ t()('warehouseInactive') }}
+                      }
+                      <div>
+                        @if (location.capacity; as capacity) {
+                          @let usage = binUsage();
+                          @let used =
+                            usage?.kind === 'ok'
+                              ? usage.value.get(location.id)
+                              : undefined;
+                          @if (used !== undefined) {
+                            {{ t()('warehouseUsed') }}: {{ used }} /
+                            {{ capacity.value }} {{ capacity.unit | nabsUnit }}
+                          } @else {
+                            {{ t()('warehouseCapacity') }}: {{ capacity.value }}
+                            {{ capacity.unit | nabsUnit }}
+                          }
+                        } @else {
+                          {{ t()('warehouseCapacityUnset') }}
+                        }
+                      </div>
+                    </div>
+                    @if (can('edit') && !editor()) {
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        type="button"
+                        [disabled]="busy() || !!command()"
+                        [attr.aria-label]="
+                          t()('warehouseEditLocation') + ': ' + location.code
+                        "
+                        (click)="openEditor('location', location)"
+                      >
+                        <nabs-action-icon action="edit" />
+                        {{ t()('warehouseEditLocation') }}
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <nabs-feedback
+                [message]="
+                  t()(
+                    result.kind === 'missing'
+                      ? 'warehouseNoLayout'
+                      : notices[result.kind]
+                  )
+                "
+              />
+            }
           }
-        }
+        </div>
       </section>
     }
     @if (can('stock')) {
       <section
-        class="warehouse-section record-section"
+        hlmCard
+        class="warehouse-section"
         id="warehouse-stock"
         aria-labelledby="stock-heading"
         tabindex="-1"
       >
-        <h2 id="stock-heading" tabindex="-1" #stockHeading>
-          {{ t()('warehouseStock') }}
-        </h2>
-        <p>{{ t()('warehouseStockMeaning') }}</p>
-        @if (can('directory')) {
-          @if (stockRows(); as list) {
-            @if (list.kind === 'ok' || list.kind === 'loading') {
-              <nabs-record-list
-                listId="warehouse-stock"
-                [pageOnly]="list.kind === 'ok' && !!list.value.next"
-                [caption]="t()('warehouseStock')"
-                [hideCaption]="true"
-                [columns]="stockColumns()"
-                [rows]="list.kind === 'ok' ? list.value.rows : null"
-                [key]="stockKey"
-                [loadingText]="t()('warehouseStockLoading')"
-                [emptyText]="
-                  t()(
-                    stockPrefix()
-                      ? 'warehouseStockNoMatch'
-                      : 'warehouseStockEmpty'
-                  )
-                "
-              >
-                <ng-template
-                  [nabsCellOf]="list.kind === 'ok' ? list.value.rows : null"
-                  nabsCell="actions"
-                  let-row
+        <div hlmCardHeader>
+          <h2 hlmCardTitle id="stock-heading" tabindex="-1" #stockHeading>
+            {{ t()('warehouseStock') }}
+          </h2>
+        </div>
+        <div hlmCardContent>
+          <p>{{ t()('warehouseStockMeaning') }}</p>
+          @if (can('directory')) {
+            @if (stockRows(); as list) {
+              @if (list.kind === 'ok' || list.kind === 'loading') {
+                <nabs-record-list
+                  listId="warehouse-stock"
+                  [pageOnly]="list.kind === 'ok' && !!list.value.next"
+                  [caption]="t()('warehouseStock')"
+                  [hideCaption]="true"
+                  [columns]="stockColumns()"
+                  [rows]="list.kind === 'ok' ? list.value.rows : null"
+                  [key]="stockKey"
+                  [loadingText]="t()('warehouseStockLoading')"
+                  [emptyText]="
+                    t()(
+                      stockPrefix()
+                        ? 'warehouseStockNoMatch'
+                        : 'warehouseStockEmpty'
+                    )
+                  "
                 >
-                  <span class="flex flex-wrap gap-2">
-                    <button
-                      hlmBtn
-                      variant="outline"
-                      size="sm"
-                      type="button"
-                      [disabled]="busy() || !!command() || !!editor()"
-                      (click)="openStockRow(row)"
-                    >
-                      <nabs-action-icon action="open" />
-                      {{ t()('warehouseStockShow') }}
-                    </button>
-                    @if (
-                      showLocatedStock() && can('reserve') && row.locationId
-                    ) {
+                  <ng-template
+                    [nabsCellOf]="list.kind === 'ok' ? list.value.rows : null"
+                    nabsCell="actions"
+                    let-row
+                  >
+                    <span class="flex flex-wrap gap-2">
                       <button
                         hlmBtn
+                        variant="outline"
                         size="sm"
                         type="button"
                         [disabled]="busy() || !!command() || !!editor()"
-                        (click)="reserveStockRow(row)"
+                        (click)="openStockRow(row)"
                       >
-                        <nabs-action-icon action="reserve" />
-                        {{ t()('warehouseStockReserve') }}
+                        <nabs-action-icon action="open" />
+                        {{ t()('warehouseStockShow') }}
                       </button>
-                    }
-                  </span>
-                </ng-template>
-              </nabs-record-list>
-              @if (list.kind === 'ok' && list.value.next) {
-                <button
-                  hlmBtn
-                  variant="outline"
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="moreStockRows()"
-                >
-                  <nabs-action-icon action="next" />
-                  {{ t()('warehouseStockMore') }}
-                </button>
-              }
-            } @else {
-              <nabs-feedback [message]="t()(notices[list.kind])" />
-            }
-          }
-        } @else {
-          <p>{{ t()('warehouseStockNoList') }}</p>
-        }
-        @if (showLocatedStock()) {
-          <ng-container [ngTemplateOutlet]="locatedReservation" />
-        }
-        @if (stock(); as result) {
-          @if (result.kind === 'ok') {
-            <p>
-              <strong>{{ result.value.sku }}</strong>
-              ·
-              {{
-                result.value.location_id
-                  ? locationName(result.value.location_id)
-                  : t()('warehouseAllLocations')
-              }}
-            </p>
-            @if (result.value.total; as total) {
-              <nabs-record-list
-                listId="warehouse-balances"
-                [caption]="t()('warehouseStock') + ' · ' + ('EA' | nabsUnit)"
-                [rows]="balances()"
-              >
-                <ng-template
-                  [nabsCellOf]="balances()"
-                  nabsCell="warehouseLocation"
-                  [label]="t()('warehouseLocation')"
-                  [sortValue]="(row) => row.name"
-                  let-row
-                >
-                  {{ row.name }}
-                </ng-template>
-                <ng-template
-                  [nabsCellOf]="balances()"
-                  [sortValue]="(row) => row.physical"
-                  nabsCell="stockPhysical"
-                  [label]="t()('stockPhysical')"
-                  let-row
-                  numeric
-                >
-                  {{ row.physical ?? t()('stockNotEvidenced') }}
-                </ng-template>
-                <ng-template
-                  [nabsCellOf]="balances()"
-                  [sortValue]="(row) => row.reserved"
-                  nabsCell="stockHeld"
-                  [label]="t()('stockHeld')"
-                  let-row
-                  numeric
-                >
-                  {{ row.reserved ?? t()('stockNotEvidenced') }}
-                </ng-template>
-                <ng-template
-                  [nabsCellOf]="balances()"
-                  [sortValue]="(row) => row.available"
-                  nabsCell="warehouseFree"
-                  [label]="t()('warehouseFree')"
-                  let-row
-                  numeric
-                >
-                  {{ row.available }}
-                </ng-template>
-              </nabs-record-list>
-              @if (warehouseId(); as id) {
-                <nabs-warehouse-versions
-                  [stock]="result.value"
-                  [warehouse]="id"
-                />
-              }
-            } @else {
-              <p role="status">{{ t()('warehouseNoBalance') }}</p>
-            }
-          } @else {
-            <nabs-feedback
-              [message]="
-                t()(
-                  result.kind === 'missing'
-                    ? 'warehouseStockMissing'
-                    : notices[result.kind]
-                )
-              "
-            />
-          }
-        }
-        <div role="status">
-          @if (moveNotice(); as message) {
-            <p>{{ t()(message) }}</p>
-            @if (acknowledgment(); as id) {
-              <p>
-                {{ t()('warehouseMovementId') }}: <code>{{ id }}</code>
-              </p>
-            }
-          }
-        </div>
-        @if (command(); as review) {
-          <section class="warehouse-review" aria-labelledby="move-review">
-            <h3 id="move-review" #reviewStart tabindex="-1">
-              {{ t()('warehouseReview') }} ·
-              {{ t()(moveActions[review.mode].label) }}
-            </h3>
-            @if (uncertain()) {
-              <p>{{ t()('warehouseReplayHint') }}</p>
-            }
-            <p>
-              {{ scopeLabel() }} · {{ warehouse()?.code ?? warehouseId() }} ·
-              {{ t()('warehouseLayoutRevision') }}
-              {{ review.body.expected_revision }}
-            </p>
-            <p>
-              {{ review.query.sku }} · {{ review.quantity }}
-              {{ 'EA' | nabsUnit }}
-            </p>
-            <dl>
-              <dt>{{ t()('warehouseSource') }}</dt>
-              <dd>
-                {{ locationName(review.from) }} · {{ t()('warehouseFree') }}:
-                {{ review.sourceBefore.available }} {{ 'EA' | nabsUnit }}
-              </dd>
-              <dt>{{ t()('warehouseDestination') }}</dt>
-              <dd>
-                {{ locationName(review.to) }} · {{ t()('warehouseFree') }}:
-                @if (review.destinationBefore; as observed) {
-                  {{ observed.available }} {{ 'EA' | nabsUnit }}
-                } @else {
-                  {{ t()('stockNotEvidenced') }}
-                }
-              </dd>
-              @if (review.reference) {
-                <dt>
-                  {{
-                    t()(
-                      review.mode === 'reverse'
-                        ? 'warehouseReason'
-                        : 'warehouseReference'
-                    )
-                  }}
-                </dt>
-                <dd>{{ review.reference }}</dd>
-              }
-              @if (review.reverses) {
-                <dt>{{ t()('warehouseReverses') }}</dt>
-                <dd>
-                  <code>{{ review.reverses }}</code>
-                </dd>
-              }
-              <dt>{{ t()('warehouseMovementId') }}</dt>
-              <dd>
-                <code>{{ review.body.movement_id }}</code>
-              </dd>
-            </dl>
-            <div class="warehouse-toolbar">
-              <button type="button" [disabled]="busy()" (click)="applyMove()">
-                <nabs-action-icon action="confirm" />
-                {{ t()(uncertain() ? 'warehouseReplay' : 'warehousePost') }}
-              </button>
-              @if (!uncertain()) {
-                <button
-                  type="button"
-                  class="secondary"
-                  [disabled]="busy()"
-                  (click)="cancel()"
-                >
-                  <nabs-action-icon action="cancel" />
-                  {{ t()('warehouseCancel') }}
-                </button>
-              }
-            </div>
-          </section>
-        } @else if (!editor()) {
-          @if (reversal()) {
-            <ng-container [ngTemplateOutlet]="movementForm" />
-          } @else {
-            @let opened = stock();
-            @let correctable = canCorrect() && opened?.kind === 'ok';
-            @if (canPrepare() || correctable) {
-              <div class="flex flex-wrap items-center gap-2">
-                @if (canPrepare()) {
+                      @if (
+                        showLocatedStock() && can('reserve') && row.locationId
+                      ) {
+                        <button
+                          hlmBtn
+                          size="sm"
+                          type="button"
+                          [disabled]="busy() || !!command() || !!editor()"
+                          (click)="reserveStockRow(row)"
+                        >
+                          <nabs-action-icon action="reserve" />
+                          {{ t()('warehouseStockReserve') }}
+                        </button>
+                      }
+                    </span>
+                  </ng-template>
+                </nabs-record-list>
+                @if (list.kind === 'ok' && list.value.next) {
                   <button
                     hlmBtn
                     variant="outline"
                     type="button"
                     [disabled]="busy()"
-                    [attr.aria-expanded]="movementFormOpen()"
-                    aria-controls="warehouse-movement-form"
-                    (click)="movementFormOpen.update((open) => !open)"
+                    (click)="moreStockRows()"
                   >
-                    <nabs-action-icon action="review" />
-                    {{ t()('warehousePrepare') }}
+                    <nabs-action-icon action="next" />
+                    {{ t()('warehouseStockMore') }}
                   </button>
                 }
-                @if (correctable && opened?.kind === 'ok') {
-                  <a
-                    hlmBtn
-                    variant="outline"
-                    class="text-foreground no-underline"
-                    [routerLink]="stockCorrectionRoute"
-                    [queryParams]="{
-                      sku: opened.value.sku,
-                      revision: opened.value.revision ?? undefined,
-                      tenant: scopeQuery()?.tenant,
-                      organization: scopeQuery()?.organization,
-                    }"
-                  >
-                    <nabs-action-icon action="edit" />
-                    {{ t()('stockCorrect') }}
-                  </a>
-                }
-              </div>
+              } @else {
+                <nabs-feedback [message]="t()(notices[list.kind])" />
+              }
             }
-            @if (canPrepare()) {
-              <div id="warehouse-movement-form" [hidden]="!movementFormOpen()">
-                <ng-container [ngTemplateOutlet]="movementForm" />
-              </div>
+          } @else {
+            <p>{{ t()('warehouseStockNoList') }}</p>
+          }
+          @if (showLocatedStock()) {
+            <ng-container [ngTemplateOutlet]="locatedReservation" />
+          }
+          @if (stock(); as result) {
+            @if (result.kind === 'ok') {
+              <p>
+                <strong>{{ result.value.sku }}</strong>
+                ·
+                {{
+                  result.value.location_id
+                    ? locationName(result.value.location_id)
+                    : t()('warehouseAllLocations')
+                }}
+              </p>
+              @if (result.value.total; as total) {
+                <nabs-record-list
+                  listId="warehouse-balances"
+                  [caption]="t()('warehouseStock') + ' · ' + ('EA' | nabsUnit)"
+                  [rows]="balances()"
+                >
+                  <ng-template
+                    [nabsCellOf]="balances()"
+                    nabsCell="warehouseLocation"
+                    [label]="t()('warehouseLocation')"
+                    [sortValue]="(row) => row.name"
+                    let-row
+                  >
+                    {{ row.name }}
+                  </ng-template>
+                  <ng-template
+                    [nabsCellOf]="balances()"
+                    [sortValue]="(row) => row.physical"
+                    nabsCell="stockPhysical"
+                    [label]="t()('stockPhysical')"
+                    let-row
+                    numeric
+                  >
+                    {{ row.physical ?? t()('stockNotEvidenced') }}
+                  </ng-template>
+                  <ng-template
+                    [nabsCellOf]="balances()"
+                    [sortValue]="(row) => row.reserved"
+                    nabsCell="stockHeld"
+                    [label]="t()('stockHeld')"
+                    let-row
+                    numeric
+                  >
+                    {{ row.reserved ?? t()('stockNotEvidenced') }}
+                  </ng-template>
+                  <ng-template
+                    [nabsCellOf]="balances()"
+                    [sortValue]="(row) => row.available"
+                    nabsCell="warehouseFree"
+                    [label]="t()('warehouseFree')"
+                    let-row
+                    numeric
+                  >
+                    {{ row.available }}
+                  </ng-template>
+                </nabs-record-list>
+                @if (warehouseId(); as id) {
+                  <nabs-warehouse-versions
+                    [stock]="result.value"
+                    [warehouse]="id"
+                  />
+                }
+              } @else {
+                <p role="status">{{ t()('warehouseNoBalance') }}</p>
+              }
+            } @else {
+              <nabs-feedback
+                [message]="
+                  t()(
+                    result.kind === 'missing'
+                      ? 'warehouseStockMissing'
+                      : notices[result.kind]
+                  )
+                "
+              />
             }
           }
-        }
-        <ng-template #movementForm>
-          <form
-            class="warehouse-review"
-            [formGroup]="moveForm"
-            (ngSubmit)="reviewMove()"
-          >
-            @if (reversal()) {
-              <h3>{{ t()('warehouseReverse') }}</h3>
-            }
-            <p>{{ t()('warehouseMoveHint') }}</p>
-            <div class="warehouse-fields warehouse-move-fields">
-              @if (reversal(); as reverse) {
+          <div role="status">
+            @if (moveNotice(); as message) {
+              <p>{{ t()(message) }}</p>
+              @if (acknowledgment(); as id) {
                 <p>
-                  {{ reverse.quantity }} {{ 'EA' | nabsUnit }} ·
-                  {{ locationName(reverse.destination?.location_id ?? null) }} →
-                  {{ locationName(reverse.source?.location_id ?? null) }}
+                  {{ t()('warehouseMovementId') }}: <code>{{ id }}</code>
                 </p>
-                <label
-                  >{{ t()('warehouseReason')
-                  }}<input
-                    #reversalStart
-                    formControlName="reference"
-                    maxlength="120"
-                    required
-                /></label>
-              } @else {
-                <label
-                  >{{ t()('warehouseAction') }}
-                  <hlm-native-select formControlName="mode">
-                    @for (mode of choices; track mode) {
-                      @if (can(moveActions[mode].permission)) {
-                        <option hlmNativeSelectOption [value]="mode">
-                          {{ t()(moveActions[mode].label) }}
-                        </option>
-                      }
-                    }
-                  </hlm-native-select>
-                </label>
-                @if (moveMode() !== 'put_away') {
-                  <label
-                    >{{ t()('warehouseSource') }}
-                    <hlm-native-select formControlName="source" required>
-                      <option hlmNativeSelectOption value="">
-                        {{ t()('warehouseChooseLocation') }}
-                      </option>
-                      @for (location of activeLocations(); track location.id) {
-                        <option hlmNativeSelectOption [value]="location.id">
-                          {{ locationPath(location) }} · {{ location.name }}
-                        </option>
-                      }
-                    </hlm-native-select>
-                  </label>
+              }
+            }
+          </div>
+          @if (command(); as review) {
+            <section class="warehouse-review" aria-labelledby="move-review">
+              <h3 id="move-review" #reviewStart tabindex="-1">
+                {{ t()('warehouseReview') }} ·
+                {{ t()(moveActions[review.mode].label) }}
+              </h3>
+              @if (uncertain()) {
+                <p>{{ t()('warehouseReplayHint') }}</p>
+              }
+              <p>
+                {{ scopeLabel() }} · {{ warehouse()?.code ?? warehouseId() }} ·
+                {{ t()('warehouseLayoutRevision') }}
+                {{ review.body.expected_revision }}
+              </p>
+              <p>
+                {{ review.query.sku }} · {{ review.quantity }}
+                {{ 'EA' | nabsUnit }}
+              </p>
+              <dl>
+                <dt>{{ t()('warehouseSource') }}</dt>
+                <dd>
+                  {{ locationName(review.from) }} · {{ t()('warehouseFree') }}:
+                  {{ review.sourceBefore.available }} {{ 'EA' | nabsUnit }}
+                </dd>
+                <dt>{{ t()('warehouseDestination') }}</dt>
+                <dd>
+                  {{ locationName(review.to) }} · {{ t()('warehouseFree') }}:
+                  @if (review.destinationBefore; as observed) {
+                    {{ observed.available }} {{ 'EA' | nabsUnit }}
+                  } @else {
+                    {{ t()('stockNotEvidenced') }}
+                  }
+                </dd>
+                @if (review.reference) {
+                  <dt>
+                    {{
+                      t()(
+                        review.mode === 'reverse'
+                          ? 'warehouseReason'
+                          : 'warehouseReference'
+                      )
+                    }}
+                  </dt>
+                  <dd>{{ review.reference }}</dd>
                 }
-                @if (moveMode() !== 'return_to_pool') {
-                  <label
-                    >{{ t()('warehouseDestination') }}
-                    <hlm-native-select formControlName="destination" required>
-                      <option hlmNativeSelectOption value="">
-                        {{ t()('warehouseChooseLocation') }}
-                      </option>
-                      @for (location of activeLocations(); track location.id) {
-                        <option hlmNativeSelectOption [value]="location.id">
-                          {{ locationPath(location) }} · {{ location.name }}
-                        </option>
-                      }
-                    </hlm-native-select>
-                  </label>
+                @if (review.reverses) {
+                  <dt>{{ t()('warehouseReverses') }}</dt>
+                  <dd>
+                    <code>{{ review.reverses }}</code>
+                  </dd>
                 }
-                <label
-                  >{{ t()('warehouseQuantity')
-                  }}<input
-                    formControlName="quantity"
-                    inputmode="numeric"
-                    maxlength="7"
-                    required
-                /></label>
-                @if (moveMode() === 'transfer') {
-                  <label
-                    >{{ t()('warehouseReference')
+                <dt>{{ t()('warehouseMovementId') }}</dt>
+                <dd>
+                  <code>{{ review.body.movement_id }}</code>
+                </dd>
+              </dl>
+              <div class="warehouse-toolbar">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="applyMove()"
+                >
+                  <nabs-action-icon action="confirm" />
+                  {{ t()(uncertain() ? 'warehouseReplay' : 'warehousePost') }}
+                </button>
+                @if (!uncertain()) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="cancel()"
+                  >
+                    <nabs-action-icon action="cancel" />
+                    {{ t()('warehouseCancel') }}
+                  </button>
+                }
+              </div>
+            </section>
+          } @else if (!editor()) {
+            @if (reversal()) {
+              <ng-container [ngTemplateOutlet]="movementForm" />
+            } @else {
+              @let opened = stock();
+              @let correctable = canCorrect() && opened?.kind === 'ok';
+              @if (canPrepare() || correctable) {
+                <div class="flex flex-wrap items-center gap-2">
+                  @if (canPrepare()) {
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      [disabled]="busy()"
+                      [attr.aria-expanded]="movementFormOpen()"
+                      aria-controls="warehouse-movement-form"
+                      (click)="movementFormOpen.update((open) => !open)"
+                    >
+                      <nabs-action-icon action="review" />
+                      {{ t()('warehousePrepare') }}
+                    </button>
+                  }
+                  @if (correctable && opened?.kind === 'ok') {
+                    <a
+                      hlmBtn
+                      variant="outline"
+                      class="text-foreground no-underline"
+                      [routerLink]="stockCorrectionRoute"
+                      [queryParams]="{
+                        sku: opened.value.sku,
+                        revision: opened.value.revision ?? undefined,
+                        tenant: scopeQuery()?.tenant,
+                        organization: scopeQuery()?.organization,
+                      }"
+                    >
+                      <nabs-action-icon action="edit" />
+                      {{ t()('stockCorrect') }}
+                    </a>
+                  }
+                </div>
+              }
+              @if (canPrepare()) {
+                <div
+                  id="warehouse-movement-form"
+                  [hidden]="!movementFormOpen()"
+                >
+                  <ng-container [ngTemplateOutlet]="movementForm" />
+                </div>
+              }
+            }
+          }
+          <ng-template #movementForm>
+            <form
+              class="warehouse-review"
+              [formGroup]="moveForm"
+              (ngSubmit)="reviewMove()"
+            >
+              @if (reversal()) {
+                <h3>{{ t()('warehouseReverse') }}</h3>
+              }
+              <p>{{ t()('warehouseMoveHint') }}</p>
+              <div class="warehouse-fields warehouse-move-fields">
+                @if (reversal(); as reverse) {
+                  <p>
+                    {{ reverse.quantity }} {{ 'EA' | nabsUnit }} ·
+                    {{ locationName(reverse.destination?.location_id ?? null) }}
+                    →
+                    {{ locationName(reverse.source?.location_id ?? null) }}
+                  </p>
+                  <label hlmLabel class="block"
+                    >{{ t()('warehouseReason')
                     }}<input
+                      class="mt-1"
+                      hlmInput
+                      #reversalStart
                       formControlName="reference"
                       maxlength="120"
                       required
                   /></label>
+                } @else {
+                  <label hlmLabel class="block"
+                    >{{ t()('warehouseAction') }}
+                    <hlm-native-select
+                      class="mt-1 block"
+                      formControlName="mode"
+                    >
+                      @for (mode of choices; track mode) {
+                        @if (can(moveActions[mode].permission)) {
+                          <option hlmNativeSelectOption [value]="mode">
+                            {{ t()(moveActions[mode].label) }}
+                          </option>
+                        }
+                      }
+                    </hlm-native-select>
+                  </label>
+                  @if (moveMode() !== 'put_away') {
+                    <label hlmLabel class="block"
+                      >{{ t()('warehouseSource') }}
+                      <hlm-native-select
+                        class="mt-1 block"
+                        formControlName="source"
+                        required
+                      >
+                        <option hlmNativeSelectOption value="">
+                          {{ t()('warehouseChooseLocation') }}
+                        </option>
+                        @for (
+                          location of activeLocations();
+                          track location.id
+                        ) {
+                          <option hlmNativeSelectOption [value]="location.id">
+                            {{ locationPath(location) }} · {{ location.name }}
+                          </option>
+                        }
+                      </hlm-native-select>
+                    </label>
+                  }
+                  @if (moveMode() !== 'return_to_pool') {
+                    <label hlmLabel class="block"
+                      >{{ t()('warehouseDestination') }}
+                      <hlm-native-select
+                        class="mt-1 block"
+                        formControlName="destination"
+                        required
+                      >
+                        <option hlmNativeSelectOption value="">
+                          {{ t()('warehouseChooseLocation') }}
+                        </option>
+                        @for (
+                          location of activeLocations();
+                          track location.id
+                        ) {
+                          <option hlmNativeSelectOption [value]="location.id">
+                            {{ locationPath(location) }} · {{ location.name }}
+                          </option>
+                        }
+                      </hlm-native-select>
+                    </label>
+                  }
+                  <label hlmLabel class="block"
+                    >{{ t()('warehouseQuantity')
+                    }}<input
+                      class="mt-1"
+                      hlmInput
+                      formControlName="quantity"
+                      inputmode="numeric"
+                      maxlength="7"
+                      required
+                  /></label>
+                  @if (moveMode() === 'transfer') {
+                    <label hlmLabel class="block"
+                      >{{ t()('warehouseReference')
+                      }}<input
+                        class="mt-1"
+                        hlmInput
+                        formControlName="reference"
+                        maxlength="120"
+                        required
+                    /></label>
+                  }
                 }
-              }
-              <button
-                type="submit"
-                [disabled]="busy() || stock()?.kind !== 'ok'"
-              >
-                <nabs-action-icon action="review" />
-                {{ t()('warehouseReview') }}
-              </button>
-              @if (reversal()) {
+              </div>
+              <div class="warehouse-toolbar">
                 <button
-                  type="button"
-                  class="secondary"
-                  [disabled]="busy()"
-                  (click)="cancel()"
+                  hlmBtn
+                  type="submit"
+                  [disabled]="busy() || stock()?.kind !== 'ok'"
                 >
-                  <nabs-action-icon action="cancel" />
-                  {{ t()('warehouseCancel') }}
+                  <nabs-action-icon action="review" />
+                  {{ t()('warehouseReview') }}
                 </button>
-              }
-            </div>
-          </form>
-        </ng-template>
+                @if (reversal()) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="cancel()"
+                  >
+                    <nabs-action-icon action="cancel" />
+                    {{ t()('warehouseCancel') }}
+                  </button>
+                }
+              </div>
+            </form>
+          </ng-template>
+        </div>
       </section>
     }
     @if (can('journal')) {
       <section
-        class="warehouse-section record-section"
+        hlmCard
+        class="warehouse-section"
         id="warehouse-journal"
         aria-labelledby="journal-heading"
         tabindex="-1"
       >
-        <h2 id="journal-heading">{{ t()('warehouseJournal') }}</h2>
-        <p>{{ t()('warehouseJournalMeaning') }}</p>
-        @if (journal(); as result) {
-          @if (result.kind === 'ok') {
-            <ol class="warehouse-journal">
-              @for (row of result.value.rows; track $index) {
-                <li>
-                  <h3>
-                    {{ t()(movementLabel[row.kind]) }} · {{ row.quantity }}
-                    {{ 'EA' | nabsUnit }}
-                  </h3>
-                  <p>
-                    <time [attr.datetime]="row.recorded_at">{{
-                      row.recorded_at
-                    }}</time>
-                    @if (row.actor === actorId() && actorName()) {
-                      · {{ actorName() }}
-                    }
-                  </p>
-                  <dl>
-                    <dt>{{ t()('warehouseSku') }}</dt>
-                    <dd>
-                      @if ('sku' in row.item) {
-                        {{ row.item.sku }}
-                      } @else {
-                        <code>{{ row.item.article_id }}</code>
+        <div hlmCardHeader>
+          <h2 hlmCardTitle id="journal-heading">
+            {{ t()('warehouseJournal') }}
+          </h2>
+        </div>
+        <div hlmCardContent>
+          <p>{{ t()('warehouseJournalMeaning') }}</p>
+          @if (journal(); as result) {
+            @if (result.kind === 'ok') {
+              <ol class="warehouse-journal">
+                @for (row of result.value.rows; track $index) {
+                  <li>
+                    <h3>
+                      {{ t()(movementLabel[row.kind]) }} · {{ row.quantity }}
+                      {{ 'EA' | nabsUnit }}
+                    </h3>
+                    <p>
+                      <time [attr.datetime]="row.recorded_at">{{
+                        row.recorded_at
+                      }}</time>
+                      @if (row.actor === actorId() && actorName()) {
+                        · {{ actorName() }}
                       }
-                    </dd>
-                    <dt>{{ t()('warehouseDelta') }}</dt>
-                    <dd>{{ row.warehouse_delta }} {{ 'EA' | nabsUnit }}</dd>
-                    <dt>{{ t()('warehouseSource') }}</dt>
-                    <dd>
-                      {{
-                        row.source
-                          ? locationName(row.source.location_id)
-                          : t()('warehouseNoEndpoint')
-                      }}
-                    </dd>
-                    <dt>{{ t()('warehouseDestination') }}</dt>
-                    <dd>
-                      {{
-                        row.destination
-                          ? locationName(row.destination.location_id)
-                          : t()('warehouseNoEndpoint')
-                      }}
-                    </dd>
-                    @for (reference of referenceLabels; track reference.key) {
-                      @if (
-                        reference.key === 'business_reference' ||
-                        reference.key === 'reason'
-                      ) {
-                        @if (row.references[reference.key]; as value) {
-                          <dt>{{ t()(reference.label) }}</dt>
-                          <dd>{{ value }}</dd>
+                    </p>
+                    <dl>
+                      <dt>{{ t()('warehouseSku') }}</dt>
+                      <dd>
+                        @if ('sku' in row.item) {
+                          {{ row.item.sku }}
+                        } @else {
+                          <code>{{ row.item.article_id }}</code>
                         }
-                      }
-                    }
-                  </dl>
-                  <div hlmCollapsible>
-                    <button
-                      hlmCollapsibleTrigger
-                      type="button"
-                      class="fold-trigger"
-                    >
-                      <svg lucideChevronRight aria-hidden="true"></svg
-                      >{{ t()('warehouseJournalDetails') }}
-                    </button>
-                    <hlm-collapsible-content>
-                      <dl>
-                        <dt>{{ t()('warehouseActor') }}</dt>
-                        <dd>
-                          <code>{{ row.actor }}</code>
-                        </dd>
-                        @for (
-                          reference of referenceLabels;
-                          track reference.key
+                      </dd>
+                      <dt>{{ t()('warehouseDelta') }}</dt>
+                      <dd>{{ row.warehouse_delta }} {{ 'EA' | nabsUnit }}</dd>
+                      <dt>{{ t()('warehouseSource') }}</dt>
+                      <dd>
+                        {{
+                          row.source
+                            ? locationName(row.source.location_id)
+                            : t()('warehouseNoEndpoint')
+                        }}
+                      </dd>
+                      <dt>{{ t()('warehouseDestination') }}</dt>
+                      <dd>
+                        {{
+                          row.destination
+                            ? locationName(row.destination.location_id)
+                            : t()('warehouseNoEndpoint')
+                        }}
+                      </dd>
+                      @for (reference of referenceLabels; track reference.key) {
+                        @if (
+                          reference.key === 'business_reference' ||
+                          reference.key === 'reason'
                         ) {
-                          @if (
-                            reference.key !== 'business_reference' &&
-                            reference.key !== 'reason'
-                          ) {
-                            @if (row.references[reference.key]; as value) {
-                              <dt>{{ t()(reference.label) }}</dt>
-                              <dd>
-                                <code>{{ value }}</code>
-                              </dd>
-                            }
+                          @if (row.references[reference.key]; as value) {
+                            <dt>{{ t()(reference.label) }}</dt>
+                            <dd>{{ value }}</dd>
                           }
                         }
-                      </dl>
-                    </hlm-collapsible-content>
-                  </div>
-                  @if (
-                    row.kind === 'location-transfer' &&
-                    row.warehouse_delta === '0' &&
-                    warehouse()?.active &&
-                    can('reverse') &&
-                    can('stock')
-                  ) {
-                    <button
-                      type="button"
-                      class="secondary"
-                      [disabled]="busy() || !!command() || !!editor()"
-                      (click)="startReversal(row)"
-                    >
-                      <nabs-action-icon action="undo" />
-                      {{ t()('warehouseSelectReversal') }}
-                    </button>
-                  }
-                </li>
-              } @empty {
-                <li>{{ t()('warehouseNoMovements') }}</li>
-              }
-            </ol>
-            <div class="warehouse-toolbar">
-              @if (journalStarts().length) {
-                <button
-                  type="button"
-                  class="secondary"
-                  [disabled]="busy()"
-                  (click)="journalPage(false)"
-                >
-                  <nabs-action-icon action="back" />
-                  {{ t()('warehousePrevious') }}
-                </button>
-              }
-              @if (result.value.next_after) {
-                <button
-                  type="button"
-                  class="secondary"
-                  [disabled]="busy()"
-                  (click)="journalPage(true)"
-                >
-                  <nabs-action-icon action="next" />
-                  {{ t()('warehouseNext') }}
-                </button>
-              }
-            </div>
-          } @else {
-            <nabs-feedback [message]="t()(notices[result.kind])" />
+                      }
+                    </dl>
+                    <div hlmCollapsible>
+                      <button
+                        hlmCollapsibleTrigger
+                        type="button"
+                        class="fold-trigger"
+                      >
+                        <svg lucideChevronRight aria-hidden="true"></svg
+                        >{{ t()('warehouseJournalDetails') }}
+                      </button>
+                      <hlm-collapsible-content>
+                        <dl>
+                          <dt>{{ t()('warehouseActor') }}</dt>
+                          <dd>
+                            <code>{{ row.actor }}</code>
+                          </dd>
+                          @for (
+                            reference of referenceLabels;
+                            track reference.key
+                          ) {
+                            @if (
+                              reference.key !== 'business_reference' &&
+                              reference.key !== 'reason'
+                            ) {
+                              @if (row.references[reference.key]; as value) {
+                                <dt>{{ t()(reference.label) }}</dt>
+                                <dd>
+                                  <code>{{ value }}</code>
+                                </dd>
+                              }
+                            }
+                          }
+                        </dl>
+                      </hlm-collapsible-content>
+                    </div>
+                    @if (
+                      row.kind === 'location-transfer' &&
+                      row.warehouse_delta === '0' &&
+                      warehouse()?.active &&
+                      can('reverse') &&
+                      can('stock')
+                    ) {
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        type="button"
+                        [disabled]="busy() || !!command() || !!editor()"
+                        (click)="startReversal(row)"
+                      >
+                        <nabs-action-icon action="undo" />
+                        {{ t()('warehouseSelectReversal') }}
+                      </button>
+                    }
+                  </li>
+                } @empty {
+                  <li>{{ t()('warehouseNoMovements') }}</li>
+                }
+              </ol>
+              <div class="warehouse-toolbar">
+                @if (journalStarts().length) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="journalPage(false)"
+                  >
+                    <nabs-action-icon action="back" />
+                    {{ t()('warehousePrevious') }}
+                  </button>
+                }
+                @if (result.value.next_after) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="journalPage(true)"
+                  >
+                    <nabs-action-icon action="next" />
+                    {{ t()('warehouseNext') }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <nabs-feedback [message]="t()(notices[result.kind])" />
+            }
           }
-        }
+        </div>
       </section>
     }
     @if (can('count') && warehouseId(); as id) {
       <section
-        class="warehouse-section record-section"
+        hlmCard
+        class="warehouse-section"
         id="warehouse-counts"
         aria-labelledby="counts-heading"
         tabindex="-1"
       >
-        <h2 id="counts-heading">{{ t()('stockCounts') }}</h2>
-        <nabs-stock-count
-          [warehouseId]="id"
-          [warehouse]="warehouse()"
-          [locations]="locations()"
-          (stockChanged)="refreshRecordedStock()"
-        />
+        <div hlmCardHeader>
+          <h2 hlmCardTitle id="counts-heading">{{ t()('stockCounts') }}</h2>
+        </div>
+        <div hlmCardContent>
+          <nabs-stock-count
+            [warehouseId]="id"
+            [warehouse]="warehouse()"
+            [locations]="locations()"
+            (stockChanged)="refreshRecordedStock()"
+          />
+        </div>
       </section>
     }
     <div hlmCollapsible>
@@ -917,33 +991,48 @@
       }
       <div class="warehouse-fields">
         @if (edit.kind === 'create' || !edit.row) {
-          <label
+          <label hlmLabel class="block"
             >{{ t()('warehouseCode')
-            }}<input hlmInput formControlName="code" maxlength="32" required
+            }}<input
+              class="mt-1"
+              hlmInput
+              formControlName="code"
+              maxlength="32"
+              required
           /></label>
         }
-        <label
+        <label hlmLabel class="block"
           >{{ t()('warehouseName')
-          }}<input hlmInput formControlName="name" maxlength="240" required
+          }}<input
+            class="mt-1"
+            hlmInput
+            formControlName="name"
+            maxlength="240"
+            required
         /></label>
         @if (edit.kind === 'create') {
-          <div hlmCollapsible class="record-provenance">
+          <div hlmCollapsible class="wide">
             <button hlmCollapsibleTrigger type="button" class="fold-trigger">
               <svg lucideChevronRight aria-hidden="true"></svg
               >{{ t()('warehouseAdoptExisting') }}
             </button>
             <hlm-collapsible-content>
-              <label
+              <label hlmLabel class="block"
                 >{{ t()('warehouseAdoptId')
-                }}<input hlmInput formControlName="adopt" maxlength="36"
+                }}<input
+                  class="mt-1"
+                  hlmInput
+                  formControlName="adopt"
+                  maxlength="36"
               /></label>
             </hlm-collapsible-content>
           </div>
         }
         @if (edit.kind === 'location') {
-          <label
+          <label hlmLabel class="block"
             >{{ t()('warehouseCapacityPieces') }}
             <input
+              class="mt-1"
               hlmInput
               formControlName="capacity"
               inputmode="numeric"
@@ -951,9 +1040,9 @@
               pattern="[1-9][0-9]*"
             />
           </label>
-          <label
+          <label hlmLabel class="block"
             >{{ t()('warehouseParent') }}
-            <hlm-native-select formControlName="parent">
+            <hlm-native-select class="mt-1 block" formControlName="parent">
               <option hlmNativeSelectOption value="">
                 {{ t()('warehouseRoot') }}
               </option>
@@ -968,11 +1057,13 @@
           </label>
         }
         @if (edit.kind !== 'create' && edit.row) {
-          <label class="warehouse-checkbox"
+          <label hlmLabel class="warehouse-checkbox leading-normal"
             ><hlm-checkbox formControlName="active" />
             {{ t()('warehouseActive') }}</label
           >
         }
+      </div>
+      <div class="warehouse-toolbar">
         <button hlmBtn size="sm" type="submit" [disabled]="busy()">
           <nabs-action-icon action="save" />
           {{ t()('warehouseSave') }}

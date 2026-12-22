@@ -1,3 +1,4 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import {
   Component,
@@ -23,6 +24,7 @@ export interface WarehouseBinChoice {
 @Component({
   selector: 'nabs-warehouse-bin-picker',
   imports: [
+    HlmLabel,
     HlmNativeSelectImports,
     Feedback,
     PartialWarehousePicker,
@@ -41,9 +43,10 @@ export interface WarehouseBinChoice {
       @if (
         result.kind === 'ok' && result.value.warehouse.active && bins().length
       ) {
-        <label>
+        <label hlmLabel class="block">
           {{ t()(binLabel()) }}
           <hlm-native-select
+            class="mt-1 block"
             [value]="selection.value"
             [disabled]="disabled()"
             (change)="chooseBin($event)"

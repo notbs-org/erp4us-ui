@@ -97,7 +97,7 @@
     <form [formGroup]="form" (ngSubmit)="save()">
       <fieldset [disabled]="saving()">
         <legend>{{ t()('aiModelPolicyEdit') }}</legend>
-        <label class="policy-enabled">
+        <label hlmLabel class="policy-enabled leading-normal">
           <hlm-checkbox #enabled formControlName="enabled" />
           {{ t()('aiModelPolicyEnable') }}
         </label>

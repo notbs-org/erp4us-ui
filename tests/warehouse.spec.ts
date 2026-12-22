@@ -751,3 +751,46 @@ test('fixture: older Inventory catalog is explicitly unavailable', async ({
     main.getByText('No warehouse layouts in this selection.'),
   ).toHaveCount(0);
 });
+
+test('fixture: the warehouse form saves a new name at the read revision', async ({
+  page,
+}) => {
+  let current = { ...row };
+  const commands: unknown[] = [];
+  await page.route(`**${detail}`, (route) => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON();
+      commands.push(body);
+      current = { ...current, name: body.name, revision: 2 };
+    }
+    return route.fulfill({ json: current });
+  });
+  await page.route(`**${detail}/locations?*`, (route) =>
+    route.fulfill({
+      json: {
+        warehouse_revision: current.revision,
+        rows: [],
+        next_after: null,
+      },
+    }),
+  );
+  await page.goto(bookmark);
+  await connect(page, [
+    'inventory.warehouse.read',
+    'inventory.warehouse.write',
+  ]);
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, bookmark);
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Edit warehouse' }).click();
+  await main.getByLabel('Name', { exact: true }).fill('Synthetic store');
+  await main.getByRole('button', { name: 'Save layout change' }).click();
+  await expect(
+    main.getByRole('heading', { name: 'Synthetic store' }),
+  ).toBeVisible();
+  expect(commands).toEqual([
+    { expected_revision: 1, name: 'Synthetic store', active: true },
+  ]);
+});

@@ -96,7 +96,7 @@
       [message]="message ? t()(message) : ''"
     />
     @if (loadFailed()) {
-      <button type="button" (click)="retry()">
+      <button hlmBtn variant="outline" type="button" (click)="retry()">
         <nabs-action-icon action="retry" />
         {{ t()('retryArticle') }}
       </button>
@@ -166,7 +166,7 @@
                 [routerLink]="['/products', article.id]"
                 [queryParams]="scope()"
                 [fragment]="bomView"
-                [title]="t()(label)"
+                [hlmTooltip]="t()(label)"
                 [attr.aria-label]="t()(label) + ' · ' + article.sku"
               >
                 <svg lucideBoxes aria-hidden="true"></svg>

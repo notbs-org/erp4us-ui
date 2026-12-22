@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { NgTemplateOutlet } from '@angular/common';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
@@ -79,6 +80,7 @@ const translationFields = () =>
 
 @Component({
   imports: [
+    HlmTooltip,
     UnitPipe,
     HlmButton,
     HlmCardImports,

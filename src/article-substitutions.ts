@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { DateField } from './date-field';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
@@ -39,6 +42,9 @@ import { Feedback, StatusLabel } from './ui';
 @Component({
   selector: 'nabs-article-substitutions',
   imports: [
+    HlmLabel,
+    HlmTextarea,
+    HlmButton,
     DateField,
     HlmNativeSelectImports,
     HlmCheckbox,

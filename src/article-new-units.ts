@@ -88,7 +88,7 @@ const field = (value = '') => new FormControl(value, { nonNullable: true });
           @if (!service()) {
             <div class="choices">
               @if (canPurchase()) {
-                <label class="choice">
+                <label hlmLabel class="choice leading-normal">
                   <hlm-checkbox
                     [checked]="values().purchaseOther"
                     (checkedChange)="
@@ -98,7 +98,7 @@ const field = (value = '') => new FormControl(value, { nonNullable: true });
                   {{ t()('articleNewPurchaseOther') }}
                 </label>
               }
-              <label class="choice">
+              <label hlmLabel class="choice leading-normal">
                 <hlm-checkbox
                   [checked]="values().salesOther"
                   (checkedChange)="form.controls.salesOther.setValue($event)"

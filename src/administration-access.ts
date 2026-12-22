@@ -1,3 +1,5 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import {
@@ -11,25 +13,15 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import {
-  addAccessUser,
   changeAccessRole,
-  changeAccessUser,
-  createAccessRole,
-  deleteAccessRole,
   readAccessPermissions,
   readAccessRoles,
   readAccessUsers,
-  removeAccessUser,
-  resetAccessPassword,
-  setAccessUserRoles,
   usersManageGrant,
   type AccessArea,
   type AccessCall,
@@ -38,6 +30,7 @@ import {
   type AccessUser,
 } from './access-api';
 import { ADMINISTRATION_DETAILS_STYLE } from './administration-format';
+import { rolesRoute, usersRoute } from './administration-routes';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
@@ -61,22 +54,41 @@ export const failureText = {
   unknown: 'accessUnknown',
 } as const satisfies Record<Exclude<AccessFailure['kind'], 'lockout'>, Message>;
 
-/** Shared loading of the selected company's access data. */
+/** The selected company's right to manage users and roles. It changes with the
+ * person or company only: a renewed token must not reset an open form. */
 export function accessContext() {
   const api = inject(ArticleApi);
-  const granted = computed(
-    () => api.grant()?.permissions.includes(usersManageGrant) ?? false,
+  return computed(
+    () => ({
+      granted: api.grant()?.permissions.includes(usersManageGrant) ?? false,
+      scope: [
+        api.credentialGeneration(),
+        api.grant()?.tenant_id,
+        api.grant()?.organization_id,
+      ].join(),
+    }),
+    { equal: (a, b) => a.granted === b.granted && a.scope === b.scope },
   );
-  return computed(() => ({
-    granted: granted(),
-    generation: api.credentialGeneration(),
-    headers: api.requestHeaders(),
-  }));
 }
 
 /** Reads the session again once a change of one's own access applies. */
-function reloadLater(api: ArticleApi, seconds: number | null) {
+export function reloadLater(api: ArticleApi, seconds: number | null) {
   setTimeout(() => void api.reloadSession(), (seconds ?? 1) * 1000);
+}
+
+export function roleKind(role: AccessRole): Message {
+  if (!role.predefined) return 'accessRoleOwn';
+  return role.modified ? 'accessRoleChanged' : 'accessRolePredefined';
+}
+
+export function signInTime(value: string | null, locale: string) {
+  const time = value ? Date.parse(value) : NaN;
+  return Number.isNaN(time)
+    ? null
+    : new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(time);
 }
 
 /** The first password, shown once with a copy button. */
@@ -152,16 +164,13 @@ export function userName(user: AccessUser) {
 @Component({
   selector: 'nabs-administration-users',
   imports: [
-    HlmCheckbox,
     AbsenceDialog,
     ActionIcon,
     Feedback,
-    FirstPassword,
     HlmButtonImports,
-    HlmInputImports,
-    HlmLabelImports,
+    HlmTooltip,
     ListPanel,
-    ReactiveFormsModule,
+    RouterLink,
     StatusLabel,
     RecordList,
     RecordCell,
@@ -193,7 +202,6 @@ export function userName(user: AccessUser) {
               [hideCaption]="true"
               [rows]="shown()"
               key="id"
-              [expandedKey]="open()"
             >
               <ng-template
                 [nabsCellOf]="shown()"
@@ -202,7 +210,9 @@ export function userName(user: AccessUser) {
                 [label]="t()('accessName')"
                 let-user
               >
-                <bdi>{{ name(user) }}</bdi>
+                <a [routerLink]="[usersRoute, user.id]"
+                  ><bdi>{{ name(user) }}</bdi></a
+                >
                 @if (user.email; as email) {
                   <small class="text-muted-foreground"
                     ><bdi>{{ email }}</bdi></small
@@ -267,18 +277,16 @@ export function userName(user: AccessUser) {
                 let-user
                 hiddenLabel
               >
-                <button
+                <a
                   hlmBtn
                   size="sm"
                   variant="outline"
-                  type="button"
-                  [attr.aria-expanded]="open() === user.id"
+                  [routerLink]="[usersRoute, user.id]"
                   [attr.aria-label]="t()('accessManage') + ' ' + name(user)"
-                  (click)="toggle(user)"
                 >
                   <nabs-action-icon action="edit" />
                   {{ t()('accessManage') }}
-                </button>
+                </a>
                 @if (absenceAvailable()) {
                   @let away = t()('accessAbsence');
                   <button
@@ -287,7 +295,7 @@ export function userName(user: AccessUser) {
                     variant="ghost"
                     type="button"
                     class="ms-1"
-                    [title]="away"
+                    [hlmTooltip]="away"
                     [attr.aria-label]="away + ' ' + name(user)"
                     (click)="openAbsence(user)"
                   >
@@ -295,116 +303,11 @@ export function userName(user: AccessUser) {
                   </button>
                 }
               </ng-template>
-              <ng-template [nabsCellOf]="shown()" nabsCell="detail" let-user>
-                <div class="editor" role="group" [attr.aria-label]="name(user)">
-                  <fieldset [disabled]="busy()">
-                    <legend>{{ t()('accessRoles') }}</legend>
-                    <div class="choices">
-                      @for (role of roles(); track role.id) {
-                        <label>
-                          <hlm-checkbox
-                            [checked]="picked().has(role.id)"
-                            (checkedChange)="pick(role.id, $event)"
-                          />
-                          {{ role.name }}
-                        </label>
-                      }
-                    </div>
-                    <div class="actions">
-                      <button
-                        hlmBtn
-                        type="button"
-                        [disabled]="!rolesChanged(user)"
-                        (click)="saveRoles(user)"
-                      >
-                        <nabs-action-icon action="save" />
-                        {{ t()('accessSaveRoles') }}
-                      </button>
-                    </div>
-                  </fieldset>
-                  @if (confirming(); as step) {
-                    <div class="confirm" role="group">
-                      <p class="m-0">
-                        {{ t()(confirmText[step]) }}
-                      </p>
-                      <div class="actions">
-                        <button
-                          hlmBtn
-                          type="button"
-                          [variant]="
-                            step === 'remove' ? 'destructive' : 'default'
-                          "
-                          [disabled]="busy()"
-                          (click)="run(user, step)"
-                        >
-                          <nabs-action-icon action="confirm" />
-                          {{ t()(confirmAction[step]) }}
-                        </button>
-                        <button
-                          hlmBtn
-                          variant="outline"
-                          type="button"
-                          (click)="confirming.set(null)"
-                        >
-                          <nabs-action-icon action="cancel" />
-                          {{ t()('accessCancel') }}
-                        </button>
-                      </div>
-                    </div>
-                  } @else {
-                    <div class="actions">
-                      <button
-                        hlmBtn
-                        variant="outline"
-                        type="button"
-                        [disabled]="busy()"
-                        (click)="
-                          confirming.set(user.enabled ? 'disable' : 'enable')
-                        "
-                      >
-                        <nabs-action-icon action="power" />
-                        {{
-                          t()(user.enabled ? 'accessDisable' : 'accessEnable')
-                        }}
-                      </button>
-                      <button
-                        hlmBtn
-                        variant="outline"
-                        type="button"
-                        [disabled]="busy()"
-                        (click)="confirming.set('reset')"
-                      >
-                        <nabs-action-icon action="lock" />
-                        {{ t()('accessResetPassword') }}
-                      </button>
-                      <button
-                        hlmBtn
-                        variant="outline"
-                        type="button"
-                        class="text-destructive"
-                        [disabled]="busy()"
-                        (click)="confirming.set('remove')"
-                      >
-                        <nabs-action-icon action="delete" />
-                        {{ t()('accessRemove') }}
-                      </button>
-                    </div>
-                  }
-                  @if (password(); as secret) {
-                    <nabs-first-password
-                      [password]="secret"
-                      [label]="t()('accessNewPassword')"
-                    />
-                  }
-                  @if (notice(); as note) {
-                    <nabs-feedback [tone]="note.tone" [message]="note.text" />
-                  }
-                </div> </ng-template
-            ></nabs-record-list>
+            </nabs-record-list>
           } @else {
             <p>{{ t()('accessNoUsers') }}</p>
           }
-          @if (open() === null && notice(); as note) {
+          @if (notice(); as note) {
             <nabs-feedback [tone]="note.tone" [message]="note.text" />
           }
         }
@@ -422,38 +325,11 @@ export function userName(user: AccessUser) {
       small {
         font-weight: normal;
       }
-      .editor {
-        display: grid;
-        gap: var(--space-3);
-        max-inline-size: 48rem;
-      }
-      .choices {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2) var(--space-4);
-        margin-block: var(--space-2);
-      }
-      .choices label {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-2);
-        margin: 0;
-        font-weight: normal;
-      }
-      .choices input {
-        inline-size: auto;
-      }
-      .confirm {
-        display: grid;
-        gap: var(--space-2);
-        padding: var(--space-3);
-        border: 1px solid var(--edge);
-        border-radius: var(--radius);
-      }
     `,
   ],
 })
 export class AdministrationUsers {
+  protected readonly usersRoute = usersRoute;
   private readonly api = inject(ArticleApi);
   private readonly format = inject(Values).format;
   private readonly absenceDialog = viewChild.required<AbsenceDialog>('absence');
@@ -468,7 +344,6 @@ export class AdministrationUsers {
 
   readonly users = signal<AccessUser[] | null>(null);
   readonly roles = signal<AccessRole[]>([]);
-  readonly seconds = signal<number | null>(null);
   readonly loadError = signal<string | null>(null);
   readonly query = signal('');
   readonly shown = computed(() => {
@@ -482,27 +357,7 @@ export class AdministrationUsers {
     );
   });
 
-  readonly open = signal<string | null>(null);
-  readonly picked = signal(new Set<string>());
-  readonly confirming = signal<
-    'disable' | 'enable' | 'reset' | 'remove' | null
-  >(null);
-  readonly busy = signal(false);
   readonly notice = signal<Notice | null>(null);
-  readonly password = signal<string | null>(null);
-
-  readonly confirmText = {
-    disable: 'accessConfirmDisable',
-    enable: 'accessConfirmEnable',
-    reset: 'accessConfirmReset',
-    remove: 'accessConfirmRemove',
-  } as const satisfies Record<string, Message>;
-  readonly confirmAction = {
-    disable: 'accessDisable',
-    enable: 'accessEnable',
-    reset: 'accessResetPassword',
-    remove: 'accessRemove',
-  } as const satisfies Record<string, Message>;
 
   private readonly searchContext: PageSearchContext = {
     label: 'accessPeople',
@@ -530,14 +385,10 @@ export class AdministrationUsers {
     };
   }
 
-  private async load(granted: boolean, keepNotice = false) {
+  private async load(granted: boolean) {
     this.lifetime.abort();
     this.lifetime = new AbortController();
-    if (!keepNotice) {
-      this.notice.set(null);
-      this.open.set(null);
-      this.password.set(null);
-    }
+    this.notice.set(null);
     this.users.set(null);
     this.loadError.set(null);
     if (!granted) return;
@@ -553,7 +404,6 @@ export class AdministrationUsers {
       return;
     }
     this.roles.set(roles.value);
-    this.seconds.set(users.value.seconds);
     this.users.set(users.value.users);
     void this.loadAbsences(request);
   }
@@ -614,12 +464,6 @@ export class AdministrationUsers {
       : this.t()(failureText[result.kind]);
   }
 
-  private effectText(seconds = this.seconds()) {
-    return seconds
-      ? this.t()('accessTakesEffect').replace('{seconds}', String(seconds))
-      : '';
-  }
-
   name(user: AccessUser) {
     return userName(user);
   }
@@ -632,131 +476,24 @@ export class AdministrationUsers {
   }
 
   signedIn(value: string | null) {
-    if (!value) return this.t()('accessNever');
-    const time = Date.parse(value);
-    if (Number.isNaN(time)) return this.t()('accessNever');
-    return new Intl.DateTimeFormat(this.preferences.locale(), {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(time);
-  }
-
-  toggle(user: AccessUser) {
-    this.confirming.set(null);
-    this.notice.set(null);
-    this.password.set(null);
-    if (this.open() === user.id) {
-      this.open.set(null);
-      return;
-    }
-    this.open.set(user.id);
-    this.picked.set(new Set(user.roles));
-  }
-
-  pick(id: string, on: boolean) {
-    this.picked.update((current) => {
-      const next = new Set(current);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  }
-
-  rolesChanged(user: AccessUser) {
-    const picked = this.picked();
     return (
-      picked.size !== user.roles.length ||
-      user.roles.some((role) => !picked.has(role))
+      signInTime(value, this.preferences.locale()) ?? this.t()('accessNever')
     );
-  }
-
-  private own(user: AccessUser) {
-    return user.id.toLowerCase() === this.api.actorId();
-  }
-
-  private replace(user: AccessUser) {
-    this.users.update((users) =>
-      users ? users.map((row) => (row.id === user.id ? user : row)) : users,
-    );
-  }
-
-  async saveRoles(user: AccessUser) {
-    const roles = this.roles()
-      .map((role) => role.id)
-      .filter((id) => this.picked().has(id));
-    this.busy.set(true);
-    this.notice.set(null);
-    const result = await setAccessUserRoles(user.id, roles, this.request());
-    this.busy.set(false);
-    if (result.kind !== 'ok') {
-      this.notice.set({ tone: 'error', text: this.failure(result) });
-      return;
-    }
-    this.replace(result.value);
-    this.notice.set({
-      tone: 'success',
-      text: `${this.t()('accessRolesSaved')} ${this.effectText()}`,
-    });
-    if (this.own(user)) reloadLater(this.api, this.seconds());
-  }
-
-  async run(user: AccessUser, step: 'disable' | 'enable' | 'reset' | 'remove') {
-    this.busy.set(true);
-    this.notice.set(null);
-    this.password.set(null);
-    const request = this.request();
-    const result =
-      step === 'reset'
-        ? await resetAccessPassword(user.id, request)
-        : step === 'remove'
-          ? await removeAccessUser(user.id, request)
-          : await changeAccessUser(user.id, step, request);
-    this.busy.set(false);
-    this.confirming.set(null);
-    if (result.kind !== 'ok') {
-      this.notice.set({ tone: 'error', text: this.failure(result) });
-      return;
-    }
-    if (step === 'reset') {
-      this.password.set(result.value as string);
-      this.notice.set({ tone: 'success', text: this.t()('accessResetDone') });
-      return;
-    }
-    if (step === 'remove') {
-      this.open.set(null);
-      this.users.update((users) =>
-        users ? users.filter((row) => row.id !== user.id) : users,
-      );
-      this.notice.set({
-        tone: 'success',
-        text: `${this.t()('accessRemoved').replace('{name}', userName(user))}`,
-      });
-      return;
-    }
-    this.replace({ ...user, enabled: step === 'enable' });
-    this.notice.set({
-      tone: 'success',
-      text:
-        step === 'disable'
-          ? this.t()('accessDisabledNow')
-          : `${this.t()('accessEnabledNow')} ${this.effectText()}`,
-    });
   }
 }
 
 @Component({
   selector: 'nabs-administration-roles',
   imports: [
-    HlmCheckbox,
-    HlmNativeSelectImports,
-    HlmTableImports,
+    HlmLabel,
     ActionIcon,
     Feedback,
+    HlmBadge,
     HlmButtonImports,
-    HlmInputImports,
-    HlmLabelImports,
+    HlmCheckbox,
+    HlmTableImports,
     ListPanel,
-    ReactiveFormsModule,
+    RouterLink,
     StatusLabel,
     RecordList,
     RecordCell,
@@ -773,13 +510,81 @@ export class AdministrationUsers {
     } @else {
       <section
         nabsListPanel
+        headingId="access-roles-title"
+        [showTitle]="false"
+        aria-labelledby="access-roles-title"
+        [title]="t()('accessRoleList')"
+      >
+        <nabs-record-list
+          listId="admin.roles"
+          [caption]="t()('accessRoleList')"
+          [hideCaption]="true"
+          [rows]="roles()"
+          key="id"
+        >
+          <ng-template
+            [nabsCellOf]="roles()"
+            [sortValue]="(role) => role.name"
+            nabsCell="accessRoleName"
+            [label]="t()('accessRoleName')"
+            let-role
+          >
+            <a [routerLink]="[rolesRoute, role.id]">{{ role.name }}</a>
+          </ng-template>
+          <ng-template
+            [nabsCellOf]="roles()"
+            [sortValue]="(role) => t()(kind(role))"
+            nabsCell="accessRoleKind"
+            [label]="t()('accessRoleKind')"
+            let-role
+            ><nabs-status-label
+              [tone]="role.modified ? 'warning' : 'neutral'"
+              [icon]="null"
+              >{{ t()(kind(role)) }}</nabs-status-label
+            ></ng-template
+          >
+          <ng-template
+            [nabsCellOf]="roles()"
+            [sortValue]="
+              (role) => (draft().get(role.id) ?? role.permissions).length
+            "
+            nabsCell="accessPermissionCount"
+            [label]="t()('accessPermissionCount')"
+            let-role
+            numeric
+            >{{
+              (draft().get(role.id) ?? role.permissions).length
+            }}</ng-template
+          >
+          <ng-template
+            [nabsCellOf]="roles()"
+            nabsCell="accessManage"
+            [label]="t()('accessManage')"
+            let-role
+            hiddenLabel
+          >
+            <a
+              hlmBtn
+              size="sm"
+              variant="outline"
+              [routerLink]="[rolesRoute, role.id]"
+              [attr.aria-label]="t()('roleEdit') + ' ' + role.name"
+            >
+              <nabs-action-icon action="edit" />
+              {{ t()('roleEdit') }}
+            </a>
+          </ng-template>
+        </nabs-record-list>
+      </section>
+      <section
+        nabsListPanel
         headingId="access-matrix-title"
         aria-labelledby="access-matrix-title"
         [title]="t()('accessMatrix')"
       >
         @if (anyNew()) {
           <p class="new-hint">
-            <span class="new-mark">{{ t()('accessNew') }}</span>
+            <span hlmBadge variant="secondary">{{ t()('accessNew') }}</span>
             {{ t()('accessNewHint') }}
           </p>
         }
@@ -875,7 +680,7 @@ export class AdministrationUsers {
                     <th hlmTh scope="row">{{ permission.label }}</th>
                     @for (role of roles(); track role.id) {
                       <td hlmTd class="cell">
-                        <label>
+                        <label hlmLabel class="leading-normal">
                           <hlm-checkbox
                             [checked]="has(role.id, permission.id)"
                             [disabled]="saving()"
@@ -885,7 +690,9 @@ export class AdministrationUsers {
                             "
                           />
                           @if (isNew(role, permission.id)) {
-                            <span class="new-mark">{{ t()('accessNew') }}</span>
+                            <span hlmBadge variant="secondary">{{
+                              t()('accessNew')
+                            }}</span>
                           }
                         </label>
                       </td>
@@ -896,149 +703,6 @@ export class AdministrationUsers {
             }
           </table>
         </nabs-table-scroll>
-      </section>
-      <section
-        nabsListPanel
-        headingId="access-roles-title"
-        [showTitle]="false"
-        aria-labelledby="access-roles-title"
-        [title]="t()('accessRoleList')"
-      >
-        <nabs-record-list
-          listId="admin.roles"
-          [caption]="t()('accessRoleList')"
-          [hideCaption]="true"
-          [rows]="roles()"
-          key="id"
-        >
-          <ng-template
-            [nabsCellOf]="roles()"
-            [sortValue]="(role) => role.name"
-            nabsCell="accessRoleName"
-            [label]="t()('accessRoleName')"
-            let-role
-          >
-            @if (renaming() === role.id) {
-              <input
-                hlmInput
-                class="rename"
-                maxlength="60"
-                [attr.aria-label]="t()('accessRoleName')"
-                [formControl]="renameControl"
-                (keydown.enter)="rename(role)"
-              />
-            } @else {
-              {{ role.name }}
-            }
-          </ng-template>
-          <ng-template
-            [nabsCellOf]="roles()"
-            [sortValue]="(role) => t()(kind(role))"
-            nabsCell="accessRoleKind"
-            [label]="t()('accessRoleKind')"
-            let-role
-            ><nabs-status-label
-              [tone]="role.modified ? 'warning' : 'neutral'"
-              [icon]="null"
-              >{{ t()(kind(role)) }}</nabs-status-label
-            ></ng-template
-          >
-          <ng-template
-            [nabsCellOf]="roles()"
-            [sortValue]="
-              (role) => (draft().get(role.id) ?? role.permissions).length
-            "
-            nabsCell="accessPermissionCount"
-            [label]="t()('accessPermissionCount')"
-            let-role
-            numeric
-            >{{
-              (draft().get(role.id) ?? role.permissions).length
-            }}</ng-template
-          >
-          <ng-template
-            [nabsCellOf]="roles()"
-            nabsCell="accessManage"
-            [label]="t()('accessManage')"
-            let-role
-            hiddenLabel
-            ><span class="actions">
-              @if (renaming() === role.id) {
-                <button
-                  hlmBtn
-                  size="sm"
-                  type="button"
-                  [disabled]="saving()"
-                  (click)="rename(role)"
-                >
-                  <nabs-action-icon action="save" />
-                  {{ t()('accessSave') }}
-                </button>
-                <button
-                  hlmBtn
-                  size="sm"
-                  variant="outline"
-                  type="button"
-                  (click)="renaming.set(null)"
-                >
-                  <nabs-action-icon action="cancel" />
-                  {{ t()('accessCancel') }}
-                </button>
-              } @else if (deleting() === role.id) {
-                <span>{{ t()('accessConfirmDeleteRole') }}</span>
-                <button
-                  hlmBtn
-                  size="sm"
-                  variant="destructive"
-                  type="button"
-                  [disabled]="saving()"
-                  (click)="remove(role)"
-                >
-                  <nabs-action-icon action="delete" />
-                  {{ t()('accessDelete') }}
-                </button>
-                <button
-                  hlmBtn
-                  size="sm"
-                  variant="outline"
-                  type="button"
-                  (click)="deleting.set(null)"
-                >
-                  <nabs-action-icon action="cancel" />
-                  {{ t()('accessCancel') }}
-                </button>
-              } @else {
-                <button
-                  hlmBtn
-                  size="sm"
-                  variant="outline"
-                  type="button"
-                  [attr.aria-label]="t()('accessRename') + ' ' + role.name"
-                  (click)="startRename(role)"
-                >
-                  <nabs-action-icon action="edit" />
-                  {{ t()('accessRename') }}
-                </button>
-                @if (!role.predefined) {
-                  <button
-                    hlmBtn
-                    size="sm"
-                    variant="outline"
-                    type="button"
-                    [attr.aria-label]="t()('accessDelete') + ' ' + role.name"
-                    (click)="deleting.set(role.id)"
-                  >
-                    <nabs-action-icon action="delete" />
-                    {{ t()('accessDelete') }}
-                  </button>
-                }
-              }
-            </span></ng-template
-          >
-        </nabs-record-list>
-        @if (roleNotice(); as note) {
-          <nabs-feedback [tone]="note.tone" [message]="note.text" />
-        }
       </section>
     }
   `,
@@ -1105,27 +769,12 @@ export class AdministrationUsers {
         padding: var(--space-1);
         cursor: pointer;
       }
-      .cell input {
-        inline-size: 1.1rem;
-        block-size: 1.1rem;
-        min-block-size: 0;
-        margin: 0;
-      }
       .matrix :is(th, td) {
         block-size: auto;
         padding-block: var(--space-1);
       }
       .matrix tr:focus-within {
         background: var(--accent-soft);
-      }
-      .new-mark {
-        display: inline-block;
-        padding: 0 var(--space-1);
-        border-radius: var(--radius);
-        background: var(--accent-soft);
-        color: var(--accent);
-        font-size: 0.75rem;
-        font-weight: 600;
       }
       .new-hint {
         display: flex;
@@ -1134,9 +783,6 @@ export class AdministrationUsers {
         gap: var(--space-2);
         margin: 0;
       }
-      .rename {
-        min-inline-size: 10rem;
-      }
       .actions {
         align-items: center;
       }
@@ -1144,6 +790,8 @@ export class AdministrationUsers {
   ],
 })
 export class AdministrationRoles {
+  protected readonly rolesRoute = rolesRoute;
+  protected readonly kind = roleKind;
   private readonly api = inject(ArticleApi);
   readonly t = inject(Preferences).t;
   readonly context = accessContext();
@@ -1168,10 +816,6 @@ export class AdministrationRoles {
   readonly draft = signal(new Map<string, readonly string[]>());
   readonly saving = signal(false);
   readonly notice = signal<Notice | null>(null);
-  readonly roleNotice = signal<Notice | null>(null);
-  readonly renaming = signal<string | null>(null);
-  readonly deleting = signal<string | null>(null);
-  readonly renameControl = new FormControl('', { nonNullable: true });
   readonly dirty = computed(() =>
     this.roles().filter((role) => {
       const draft = this.draft().get(role.id);
@@ -1261,11 +905,6 @@ export class AdministrationRoles {
     return role.newPermissions.includes(permission);
   }
 
-  kind(role: AccessRole): Message {
-    if (!role.predefined) return 'accessRoleOwn';
-    return role.modified ? 'accessRoleChanged' : 'accessRolePredefined';
-  }
-
   flip(roleId: string, permission: string, on: boolean) {
     this.notice.set(null);
     const current = this.permissions(roleId);
@@ -1327,66 +966,6 @@ export class AdministrationRoles {
       text: `${this.t()('accessRolesSaved')} ${this.effectText()}`,
     });
     this.ownRolesChanged(saved);
-  }
-
-  startRename(role: AccessRole) {
-    this.deleting.set(null);
-    this.roleNotice.set(null);
-    this.renameControl.setValue(role.name);
-    this.renaming.set(role.id);
-  }
-
-  async rename(role: AccessRole) {
-    const name = this.renameControl.value.trim();
-    if (!name || name.length > 60) {
-      this.roleNotice.set({ tone: 'error', text: this.t()('accessInvalid') });
-      return;
-    }
-    this.saving.set(true);
-    const result = await changeAccessRole(
-      role.id,
-      { name, permissions: [...role.permissions] },
-      this.request(),
-    );
-    this.saving.set(false);
-    if (result.kind !== 'ok') {
-      this.roleNotice.set({
-        tone: 'error',
-        text:
-          result.kind === 'conflict'
-            ? this.t()('accessRoleNameTaken')
-            : this.failure(result),
-      });
-      return;
-    }
-    this.renaming.set(null);
-    this.updateRole(result.value);
-    this.roleNotice.set({
-      tone: 'success',
-      text: `${this.t()('accessRoleSaved')} ${this.effectText()}`,
-    });
-  }
-
-  async remove(role: AccessRole) {
-    this.saving.set(true);
-    const result = await deleteAccessRole(role.id, this.request());
-    this.saving.set(false);
-    this.deleting.set(null);
-    if (result.kind !== 'ok') {
-      this.roleNotice.set({
-        tone: 'error',
-        text:
-          result.kind === 'conflict'
-            ? this.t()('accessRoleInUse')
-            : this.failure(result),
-      });
-      return;
-    }
-    this.roles.update((roles) => roles.filter((row) => row.id !== role.id));
-    this.roleNotice.set({
-      tone: 'success',
-      text: this.t()('accessRoleDeleted').replace('{name}', role.name),
-    });
   }
 }
 

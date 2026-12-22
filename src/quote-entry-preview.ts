@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -73,6 +76,9 @@ const emptyQuote: QuoteEntry = {
 @Component({
   selector: 'nabs-quote-entry-preview',
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,

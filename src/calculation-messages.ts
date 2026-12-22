@@ -111,6 +111,8 @@ export const calculationEn = {
   calcWriteOffer: 'Write the offer',
   calcOfferWritten: 'The offer now shows the calculated packages and prices.',
   calcOfferMatches: 'The offer shows these packages and prices.',
+  calcOfferTextsDiffer:
+    'The texts in the offer differ. Write the offer again to take them over.',
   calcOfferDiffers:
     'The offer shows other packages or prices ({total}). Write it again to take them over.',
   calcReplaceOffer: 'Replace the lines of the offer?',
@@ -377,6 +379,8 @@ export const calculationDe: typeof calculationEn = {
   calcOfferWritten:
     'Das Angebot zeigt jetzt die kalkulierten Pakete und Preise.',
   calcOfferMatches: 'Das Angebot zeigt diese Pakete und Preise.',
+  calcOfferTextsDiffer:
+    'Texte im Angebot weichen ab. Erzeuge das Angebot neu, um sie zu übernehmen.',
   calcOfferDiffers:
     'Das Angebot zeigt andere Pakete oder Preise ({total}). Erzeuge es neu, um sie zu übernehmen.',
   calcReplaceOffer: 'Positionen im Angebot ersetzen?',

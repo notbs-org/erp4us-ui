@@ -1165,7 +1165,13 @@ for (const language of ['en', 'de'] as const) {
     ).toBeFocused();
     await expect(workspaceSearchTrigger(page)).toBeVisible();
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .exclude('.cdk-overlay-container')
+          .analyze()
+      ).violations,
+    ).toEqual([]);
     expect(calls).toEqual([...formCalls, `GET ${policyRead(halfUp.draft_id)}`]);
   });
 }

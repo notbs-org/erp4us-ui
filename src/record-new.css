@@ -1,4 +1,4 @@
-/* The create pages in the style of the new article page: cards in a main
+/* The create and edit pages in the style of the new article page: cards in a main
    and a side column, a sticky action bar at the bottom. */
 :host {
   display: block;
@@ -76,6 +76,22 @@ small {
 }
 .similar a {
   font-weight: 600;
+}
+/* Facts of a record next to its form: label and value. */
+.facts {
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 500;
 }
 /* Document lines: cards on narrow pages, a table on wide ones. The page sets
    the columns in --line-columns. */

@@ -1,3 +1,4 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -64,6 +65,7 @@ interface RemainderRow {
 @Component({
   selector: 'nabs-order-remainder',
   imports: [
+    HlmLabel,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -187,9 +189,10 @@ interface RemainderRow {
                 }
               </ng-template>
             </nabs-record-list>
-            <label class="grid w-full max-w-xl gap-1">
+            <label hlmLabel class="grid w-full max-w-xl gap-1 block">
               {{ t()('remainderReason') }}
               <textarea
+                class="mt-1"
                 hlmTextarea
                 rows="3"
                 [maxlength]="maxReason"

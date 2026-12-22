@@ -20,6 +20,7 @@ import {
   LucidePackageCheck,
 } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { RecordList, RecordCell } from './record-list';
@@ -64,9 +65,6 @@ const fieldError: Record<Field, Message> = {
   counted: 'stockInvalidCounted',
   reason: 'stockInvalidReason',
 };
-const cardClass =
-  'min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] @container';
-const headingClass = 'mt-0 mb-3 text-base font-semibold';
 const fieldClass = 'm-0 grid min-w-0 content-start gap-1.5';
 const text = () => new FormControl('', { nonNullable: true });
 
@@ -82,6 +80,7 @@ const text = () => new FormControl('', { nonNullable: true });
     ActionIcon,
     Feedback,
     HlmButtonImports,
+    HlmCardImports,
     HlmInputImports,
     HlmLabelImports,
     RecordList,
@@ -110,142 +109,148 @@ const text = () => new FormControl('', { nonNullable: true });
       @if (!canRead()) {
         <nabs-feedback tone="error" [message]="t()('stockCorrectionDenied')" />
       } @else {
-        <section class="${cardClass}" aria-labelledby="count-heading">
-          <h2 id="count-heading" class="${headingClass}">
-            {{ t()('stockCountHeading') }}
-          </h2>
-          <form
-            class="grid gap-3"
-            novalidate
-            [formGroup]="form"
-            (ngSubmit)="check()"
-          >
-            <div class="grid gap-3 @xl:grid-cols-3">
+        <section hlmCard aria-labelledby="count-heading">
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="count-heading">
+              {{ t()('stockCountHeading') }}
+            </h2>
+          </div>
+          <div hlmCardContent class="@container [overflow-wrap:anywhere]">
+            <form
+              class="grid gap-3"
+              novalidate
+              [formGroup]="form"
+              (ngSubmit)="check()"
+            >
+              <div class="grid gap-3 @xl:grid-cols-3">
+                <p class="${fieldClass}">
+                  <label hlmLabel for="correction-sku">{{ t()('sku') }}</label>
+                  <input
+                    hlmInput
+                    id="correction-sku"
+                    formControlName="sku"
+                    autocomplete="off"
+                    maxlength="32"
+                    required
+                    class="uppercase"
+                    [attr.aria-invalid]="invalid('sku') || null"
+                    [aria-describedby]="hint('sku')"
+                  />
+                  @if (invalid('sku')) {
+                    <small id="correction-sku-error" class="text-destructive">{{
+                      t()(fieldError.sku)
+                    }}</small>
+                  }
+                </p>
+                <p class="${fieldClass}">
+                  <label hlmLabel for="correction-revision">{{
+                    t()('stockRevision')
+                  }}</label>
+                  <input
+                    hlmInput
+                    id="correction-revision"
+                    formControlName="revision"
+                    autocomplete="off"
+                    maxlength="32"
+                    [placeholder]="t()('stockNoRevision')"
+                    [attr.aria-invalid]="invalid('revision') || null"
+                    [aria-describedby]="hint('revision')"
+                  />
+                  @if (invalid('revision')) {
+                    <small
+                      id="correction-revision-error"
+                      class="text-destructive"
+                      >{{ t()(fieldError.revision) }}</small
+                    >
+                  }
+                </p>
+                <p class="${fieldClass}">
+                  <label hlmLabel for="correction-counted">{{
+                    t()('stockCountedPieces')
+                  }}</label>
+                  <input
+                    hlmInput
+                    id="correction-counted"
+                    formControlName="counted"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength="7"
+                    required
+                    [attr.aria-invalid]="invalid('counted') || null"
+                    [aria-describedby]="hint('counted')"
+                  />
+                  @if (invalid('counted')) {
+                    <small
+                      id="correction-counted-error"
+                      class="text-destructive"
+                      >{{ t()(fieldError.counted) }}</small
+                    >
+                  }
+                </p>
+              </div>
               <p class="${fieldClass}">
-                <label hlmLabel for="correction-sku">{{ t()('sku') }}</label>
-                <input
-                  hlmInput
-                  id="correction-sku"
-                  formControlName="sku"
-                  autocomplete="off"
-                  maxlength="32"
-                  required
-                  class="uppercase"
-                  [attr.aria-invalid]="invalid('sku') || null"
-                  [aria-describedby]="hint('sku')"
-                />
-                @if (invalid('sku')) {
-                  <small id="correction-sku-error" class="text-destructive">{{
-                    t()(fieldError.sku)
-                  }}</small>
-                }
-              </p>
-              <p class="${fieldClass}">
-                <label hlmLabel for="correction-revision">{{
-                  t()('stockRevision')
+                <label hlmLabel for="correction-reason">{{
+                  t()('stockReason')
                 }}</label>
                 <input
                   hlmInput
-                  id="correction-revision"
-                  formControlName="revision"
+                  id="correction-reason"
+                  formControlName="reason"
                   autocomplete="off"
-                  maxlength="32"
-                  [placeholder]="t()('stockNoRevision')"
-                  [attr.aria-invalid]="invalid('revision') || null"
-                  [aria-describedby]="hint('revision')"
-                />
-                @if (invalid('revision')) {
-                  <small
-                    id="correction-revision-error"
-                    class="text-destructive"
-                    >{{ t()(fieldError.revision) }}</small
-                  >
-                }
-              </p>
-              <p class="${fieldClass}">
-                <label hlmLabel for="correction-counted">{{
-                  t()('stockCountedPieces')
-                }}</label>
-                <input
-                  hlmInput
-                  id="correction-counted"
-                  formControlName="counted"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  maxlength="7"
+                  maxlength="200"
                   required
-                  [attr.aria-invalid]="invalid('counted') || null"
-                  [aria-describedby]="hint('counted')"
+                  [attr.aria-invalid]="invalid('reason') || null"
+                  [aria-describedby]="
+                    invalid('reason')
+                      ? 'correction-reason-error'
+                      : 'correction-reason-hint'
+                  "
                 />
-                @if (invalid('counted')) {
+                @if (invalid('reason')) {
                   <small
-                    id="correction-counted-error"
+                    id="correction-reason-error"
                     class="text-destructive"
-                    >{{ t()(fieldError.counted) }}</small
+                    >{{ t()(fieldError.reason) }}</small
+                  >
+                } @else {
+                  <small
+                    id="correction-reason-hint"
+                    class="text-muted-foreground"
+                    >{{ t()('stockReasonHint') }}</small
                   >
                 }
               </p>
-            </div>
-            <p class="${fieldClass}">
-              <label hlmLabel for="correction-reason">{{
-                t()('stockReason')
-              }}</label>
-              <input
-                hlmInput
-                id="correction-reason"
-                formControlName="reason"
-                autocomplete="off"
-                maxlength="200"
-                required
-                [attr.aria-invalid]="invalid('reason') || null"
-                [aria-describedby]="
-                  invalid('reason')
-                    ? 'correction-reason-error'
-                    : 'correction-reason-hint'
-                "
-              />
-              @if (invalid('reason')) {
-                <small id="correction-reason-error" class="text-destructive">{{
-                  t()(fieldError.reason)
-                }}</small>
-              } @else {
-                <small
-                  id="correction-reason-hint"
-                  class="text-muted-foreground"
-                  >{{ t()('stockReasonHint') }}</small
-                >
-              }
-            </p>
-            <div class="flex flex-wrap items-center gap-3">
-              <button
-                hlmBtn
-                [variant]="preview().kind === 'ok' ? 'outline' : 'default'"
-                type="submit"
-                [disabled]="preview().kind === 'checking' || busy()"
-              >
-                <nabs-action-icon action="review" />
-                {{
-                  t()(
-                    preview().kind === 'checking'
-                      ? 'stockChecking'
-                      : 'stockCheck'
-                  )
-                }}
-              </button>
-              @if (canBook()) {
-                <a
+              <div class="flex flex-wrap items-center gap-3">
+                <button
                   hlmBtn
-                  variant="link"
-                  class="px-0 no-underline"
-                  [routerLink]="stockImportRoute"
-                  [queryParams]="scopeQuery()"
-                  ><nabs-action-icon action="upload" />{{
-                    t()('stockImportLink')
-                  }}</a
+                  [variant]="preview().kind === 'ok' ? 'outline' : 'default'"
+                  type="submit"
+                  [disabled]="preview().kind === 'checking' || busy()"
                 >
-              }
-            </div>
-          </form>
+                  <nabs-action-icon action="review" />
+                  {{
+                    t()(
+                      preview().kind === 'checking'
+                        ? 'stockChecking'
+                        : 'stockCheck'
+                    )
+                  }}
+                </button>
+                @if (canBook()) {
+                  <a
+                    hlmBtn
+                    variant="link"
+                    class="px-0 no-underline"
+                    [routerLink]="stockImportRoute"
+                    [queryParams]="scopeQuery()"
+                    ><nabs-action-icon action="upload" />{{
+                      t()('stockImportLink')
+                    }}</a
+                  >
+                }
+              </div>
+            </form>
+          </div>
         </section>
         @let state = preview();
         @switch (state.kind) {
@@ -263,116 +268,124 @@ const text = () => new FormControl('', { nonNullable: true });
           }
           @case ('ok') {
             @let outcome = booked() ?? state.value;
-            <section class="${cardClass}" aria-labelledby="preview-heading">
-              <h2
-                id="preview-heading"
-                class="${headingClass} focus:outline-none"
-                tabindex="-1"
-                #previewHeading
-              >
-                {{ t()('stockPreviewHeading') }}:
-                <bdi>{{ outcome.sku }}</bdi>
-                @if (outcome.revision) {
-                  · <bdi>{{ outcome.revision }}</bdi>
-                }
-              </h2>
-              <dl class="m-0 grid grid-cols-2 gap-3 @xl:grid-cols-4">
-                <div class="grid gap-0.5">
-                  <dt class="text-sm text-muted-foreground">
-                    {{ t()('stockExpected') }}
-                  </dt>
-                  <dd class="m-0 text-lg font-semibold tabular-nums">
-                    {{ outcome.expected }} {{ 'EA' | nabsUnit }}
-                  </dd>
-                </div>
-                <div class="grid gap-0.5">
-                  <dt class="text-sm text-muted-foreground">
-                    {{ t()('stockCounted') }}
-                  </dt>
-                  <dd class="m-0 text-lg font-semibold tabular-nums">
-                    {{ outcome.counted }} {{ 'EA' | nabsUnit }}
-                  </dd>
-                </div>
-                <div class="grid gap-0.5">
-                  <dt class="text-sm text-muted-foreground">
-                    {{ t()('stockDifference') }}
-                  </dt>
-                  <dd
-                    class="m-0 text-lg font-semibold tabular-nums"
-                    [class.text-destructive]="
-                      outcome.difference.startsWith('-')
-                    "
-                  >
-                    {{ signed(outcome.difference) }} {{ 'EA' | nabsUnit }}
-                  </dd>
-                </div>
-                <div class="grid gap-0.5">
-                  <dt class="text-sm text-muted-foreground">
-                    {{ t()('stockAvailableAfter') }}
-                  </dt>
-                  <dd class="m-0 text-lg font-semibold tabular-nums">
-                    {{ outcome.available }} {{ 'EA' | nabsUnit }}
-                  </dd>
-                </div>
-              </dl>
-              @if (outcome.allocations.length) {
-                <h3 class="mt-4 mb-1 text-sm font-semibold">
-                  {{ t()('stockAllocations') }}
-                </h3>
-                <ng-container
-                  *ngTemplateOutlet="
-                    orders;
-                    context: { $implicit: outcome.allocations }
-                  "
-                />
-              }
-              @if (outcome.withdrawals.length) {
-                <h3 class="mt-4 mb-1 text-sm font-semibold">
-                  {{ t()('stockWithdrawals') }}
-                </h3>
-                <ng-container
-                  *ngTemplateOutlet="
-                    orders;
-                    context: { $implicit: outcome.withdrawals }
-                  "
-                />
-              }
-              <div class="mt-4 grid gap-3">
-                @if (booked(); as done) {
-                  <nabs-feedback tone="success" [message]="bookedNote(done)" />
-                  <div>
-                    <button
-                      hlmBtn
-                      variant="outline"
-                      type="button"
-                      (click)="another()"
-                    >
-                      <nabs-action-icon action="create" />
-                      {{ t()('stockAnother') }}
-                    </button>
-                  </div>
-                } @else if (outcome.difference === '0') {
-                  <p class="m-0 text-sm">{{ t()('stockNoChange') }}</p>
-                } @else if (!canBook()) {
-                  <p class="m-0 text-sm">{{ t()('stockBookDenied') }}</p>
-                } @else {
-                  @if (bookError(); as error) {
-                    <nabs-feedback tone="error" [message]="t()(error)" />
+            <section hlmCard aria-labelledby="preview-heading">
+              <div hlmCardHeader>
+                <h2
+                  hlmCardTitle
+                  id="preview-heading"
+                  class="focus:outline-none"
+                  tabindex="-1"
+                  #previewHeading
+                >
+                  {{ t()('stockPreviewHeading') }}:
+                  <bdi>{{ outcome.sku }}</bdi>
+                  @if (outcome.revision) {
+                    · <bdi>{{ outcome.revision }}</bdi>
                   }
-                  @if (bookError() !== 'stockChangedSince') {
+                </h2>
+              </div>
+              <div hlmCardContent class="@container [overflow-wrap:anywhere]">
+                <dl class="m-0 grid grid-cols-2 gap-3 @xl:grid-cols-4">
+                  <div class="grid gap-0.5">
+                    <dt class="text-sm text-muted-foreground">
+                      {{ t()('stockExpected') }}
+                    </dt>
+                    <dd class="m-0 text-lg font-semibold tabular-nums">
+                      {{ outcome.expected }} {{ 'EA' | nabsUnit }}
+                    </dd>
+                  </div>
+                  <div class="grid gap-0.5">
+                    <dt class="text-sm text-muted-foreground">
+                      {{ t()('stockCounted') }}
+                    </dt>
+                    <dd class="m-0 text-lg font-semibold tabular-nums">
+                      {{ outcome.counted }} {{ 'EA' | nabsUnit }}
+                    </dd>
+                  </div>
+                  <div class="grid gap-0.5">
+                    <dt class="text-sm text-muted-foreground">
+                      {{ t()('stockDifference') }}
+                    </dt>
+                    <dd
+                      class="m-0 text-lg font-semibold tabular-nums"
+                      [class.text-destructive]="
+                        outcome.difference.startsWith('-')
+                      "
+                    >
+                      {{ signed(outcome.difference) }} {{ 'EA' | nabsUnit }}
+                    </dd>
+                  </div>
+                  <div class="grid gap-0.5">
+                    <dt class="text-sm text-muted-foreground">
+                      {{ t()('stockAvailableAfter') }}
+                    </dt>
+                    <dd class="m-0 text-lg font-semibold tabular-nums">
+                      {{ outcome.available }} {{ 'EA' | nabsUnit }}
+                    </dd>
+                  </div>
+                </dl>
+                @if (outcome.allocations.length) {
+                  <h3 class="mt-4 mb-1 text-sm font-semibold">
+                    {{ t()('stockAllocations') }}
+                  </h3>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      orders;
+                      context: { $implicit: outcome.allocations }
+                    "
+                  />
+                }
+                @if (outcome.withdrawals.length) {
+                  <h3 class="mt-4 mb-1 text-sm font-semibold">
+                    {{ t()('stockWithdrawals') }}
+                  </h3>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      orders;
+                      context: { $implicit: outcome.withdrawals }
+                    "
+                  />
+                }
+                <div class="mt-4 grid gap-3">
+                  @if (booked(); as done) {
+                    <nabs-feedback
+                      tone="success"
+                      [message]="bookedNote(done)"
+                    />
                     <div>
                       <button
                         hlmBtn
+                        variant="outline"
                         type="button"
-                        [disabled]="busy()"
-                        (click)="book(state)"
+                        (click)="another()"
                       >
-                        <nabs-action-icon action="confirm" />
-                        {{ t()(busy() ? 'stockBooking' : 'stockBook') }}
+                        <nabs-action-icon action="create" />
+                        {{ t()('stockAnother') }}
                       </button>
                     </div>
+                  } @else if (outcome.difference === '0') {
+                    <p class="m-0 text-sm">{{ t()('stockNoChange') }}</p>
+                  } @else if (!canBook()) {
+                    <p class="m-0 text-sm">{{ t()('stockBookDenied') }}</p>
+                  } @else {
+                    @if (bookError(); as error) {
+                      <nabs-feedback tone="error" [message]="t()(error)" />
+                    }
+                    @if (bookError() !== 'stockChangedSince') {
+                      <div>
+                        <button
+                          hlmBtn
+                          type="button"
+                          [disabled]="busy()"
+                          (click)="book(state)"
+                        >
+                          <nabs-action-icon action="confirm" />
+                          {{ t()(busy() ? 'stockBooking' : 'stockBook') }}
+                        </button>
+                      </div>
+                    }
                   }
-                }
+                </div>
               </div>
             </section>
           }
@@ -381,75 +394,80 @@ const text = () => new FormControl('', { nonNullable: true });
         @if (past.kind === 'failed') {
           <nabs-feedback tone="error" [message]="t()('stockHistoryFailed')" />
         } @else if (past.kind === 'ok') {
-          <section class="${cardClass}" aria-labelledby="history-heading">
-            <h2 id="history-heading" class="${headingClass}">
-              {{ t()('stockHistory') }}: <bdi>{{ past.sku }}</bdi>
-            </h2>
-            @if (!past.items.length) {
-              <p class="m-0 text-sm text-muted-foreground">
-                {{ t()('stockHistoryEmpty') }}
-              </p>
-            } @else {
-              <nabs-record-list
-                key="id"
-                [caption]="t()('stockHistory') + ': ' + past.sku"
-                [hideCaption]="true"
-                [rows]="past.items"
-              >
-                <ng-template
-                  [nabsCellOf]="past.items"
-                  [sortValue]="(item) => item.recordedAt"
-                  nabsCell="stockDate"
-                  [label]="t()('stockDate')"
-                  let-item
+          <section hlmCard aria-labelledby="history-heading">
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="history-heading">
+                {{ t()('stockHistory') }}: <bdi>{{ past.sku }}</bdi>
+              </h2>
+            </div>
+            <div hlmCardContent class="@container [overflow-wrap:anywhere]">
+              @if (!past.items.length) {
+                <p class="m-0 text-sm text-muted-foreground">
+                  {{ t()('stockHistoryEmpty') }}
+                </p>
+              } @else {
+                <nabs-record-list
+                  key="id"
+                  [caption]="t()('stockHistory') + ': ' + past.sku"
+                  [hideCaption]="true"
+                  [rows]="past.items"
                 >
-                  {{ instant(item.recordedAt) }}
-                </ng-template>
-                <ng-template
-                  [nabsCellOf]="past.items"
-                  [sortValue]="(item) => +item.difference"
-                  nabsCell="stockChange"
-                  [label]="t()('stockChange')"
-                  let-item
-                  numeric
-                >
-                  {{ item.expected }} → {{ item.counted }} {{ 'EA' | nabsUnit }}
-                  <span
-                    class="text-muted-foreground"
-                    [class.text-destructive]="item.difference.startsWith('-')"
-                    >({{ signed(item.difference) }})</span
+                  <ng-template
+                    [nabsCellOf]="past.items"
+                    [sortValue]="(item) => item.recordedAt"
+                    nabsCell="stockDate"
+                    [label]="t()('stockDate')"
+                    let-item
                   >
-                  @if (item.revision) {
-                    <div class="text-sm text-muted-foreground">
-                      {{ item.revision }}
-                    </div>
-                  }
-                </ng-template>
-                <ng-template
-                  [nabsCellOf]="past.items"
-                  [sortValue]="(item) => item.reason"
-                  nabsCell="stockReason"
-                  [label]="t()('stockReason')"
-                  let-item
-                >
-                  {{ item.reason }}
-                </ng-template>
-                <ng-template
-                  [nabsCellOf]="past.items"
-                  [sortValue]="(item) => lines(item).length"
-                  nabsCell="stockOrders"
-                  [label]="t()('stockOrders')"
-                  let-item
-                >
-                  <ng-container
-                    *ngTemplateOutlet="
-                      orders;
-                      context: { $implicit: lines(item) }
-                    "
-                  />
-                </ng-template>
-              </nabs-record-list>
-            }
+                    {{ instant(item.recordedAt) }}
+                  </ng-template>
+                  <ng-template
+                    [nabsCellOf]="past.items"
+                    [sortValue]="(item) => +item.difference"
+                    nabsCell="stockChange"
+                    [label]="t()('stockChange')"
+                    let-item
+                    numeric
+                  >
+                    {{ item.expected }} → {{ item.counted }}
+                    {{ 'EA' | nabsUnit }}
+                    <span
+                      class="text-muted-foreground"
+                      [class.text-destructive]="item.difference.startsWith('-')"
+                      >({{ signed(item.difference) }})</span
+                    >
+                    @if (item.revision) {
+                      <div class="text-sm text-muted-foreground">
+                        {{ item.revision }}
+                      </div>
+                    }
+                  </ng-template>
+                  <ng-template
+                    [nabsCellOf]="past.items"
+                    [sortValue]="(item) => item.reason"
+                    nabsCell="stockReason"
+                    [label]="t()('stockReason')"
+                    let-item
+                  >
+                    {{ item.reason }}
+                  </ng-template>
+                  <ng-template
+                    [nabsCellOf]="past.items"
+                    [sortValue]="(item) => lines(item).length"
+                    nabsCell="stockOrders"
+                    [label]="t()('stockOrders')"
+                    let-item
+                  >
+                    <ng-container
+                      *ngTemplateOutlet="
+                        orders;
+                        context: { $implicit: lines(item) }
+                      "
+                    />
+                  </ng-template>
+                </nabs-record-list>
+              }
+            </div>
           </section>
         }
       }

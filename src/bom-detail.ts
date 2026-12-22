@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { RecordTags } from './record-tags';
 import { ActionIcon } from './action-icon';
 import { Component, computed, effect, inject, signal } from '@angular/core';
@@ -29,6 +30,7 @@ import { DocumentTitle } from './document-title';
 
 @Component({
   imports: [
+    HlmButton,
     ActionIcon,
     BomProcess,
     BomWorkbench,

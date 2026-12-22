@@ -135,7 +135,7 @@
               formControlName="name"
               required
               [attr.aria-invalid]="error()?.field === 'attribute-name' || null"
-              [attr.aria-describedby]="
+              [aria-describedby]="
                 error()?.field === 'attribute-name' ? 'attribute-error' : null
               "
             />
@@ -170,7 +170,7 @@
                 [attr.aria-invalid]="
                   error()?.field === 'attribute-unit' || null
                 "
-                [attr.aria-describedby]="
+                [aria-describedby]="
                   error()?.field === 'attribute-unit'
                     ? 'attribute-unit-hint attribute-error'
                     : 'attribute-unit-hint'
@@ -205,7 +205,7 @@
                     [formControlName]="endpoint.field"
                     [attr.inputmode]="type === 'decimal' ? 'decimal' : null"
                     [attr.aria-invalid]="invalid || null"
-                    [attr.aria-describedby]="
+                    [aria-describedby]="
                       'attribute-range-hint' +
                       (invalid ? ' attribute-error' : '')
                     "
@@ -232,7 +232,7 @@
                 [attr.aria-invalid]="
                   error()?.field === 'attribute-choices' || null
                 "
-                [attr.aria-describedby]="
+                [aria-describedby]="
                   error()?.field === 'attribute-choices'
                     ? 'attribute-choices-hint attribute-error'
                     : 'attribute-choices-hint'
@@ -261,7 +261,7 @@
                 [attr.aria-invalid]="
                   issue?.field === 'attribute-max-selections' || null
                 "
-                [attr.aria-describedby]="
+                [aria-describedby]="
                   issue?.field === 'attribute-max-selections'
                     ? 'attribute-selection-hint attribute-error'
                     : 'attribute-selection-hint'
@@ -298,7 +298,7 @@
                   [id]="labelId"
                   formControlName="label"
                   [attr.aria-invalid]="error()?.field === labelId || null"
-                  [attr.aria-describedby]="
+                  [aria-describedby]="
                     error()?.field === labelId ? 'attribute-error' : null
                   "
                 />
@@ -313,7 +313,7 @@
                   formControlName="synonyms"
                   rows="2"
                   [attr.aria-invalid]="error()?.field === synonymsId || null"
-                  [attr.aria-describedby]="
+                  [aria-describedby]="
                     error()?.field === synonymsId
                       ? hintId + ' attribute-error'
                       : hintId

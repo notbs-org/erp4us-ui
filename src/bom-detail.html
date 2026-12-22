@@ -26,7 +26,7 @@
       t()('access')
     }}</a>
   } @else if (!access.error() && message !== 'busy') {
-    <button type="button" (click)="retry()">
+    <button hlmBtn variant="outline" type="button" (click)="retry()">
       <nabs-action-icon action="retry" />
       {{ t()('bomReadAgain') }}
     </button>

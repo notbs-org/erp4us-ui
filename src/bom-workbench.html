@@ -210,7 +210,12 @@
         </dt>
         <dd>
           @if (findingCounts(); as counts) {
-            <button type="button" class="linkish" (click)="show('analysis')">
+            <button
+              hlmBtn
+              variant="link"
+              type="button"
+              (click)="show('analysis')"
+            >
               <span class="error">{{ counts.error }}</span> /
               <span class="warning">{{ counts.warning }}</span>
             </button>
@@ -220,7 +225,12 @@
               }}</small>
             }
           } @else {
-            <button type="button" class="linkish" (click)="show('analysis')">
+            <button
+              hlmBtn
+              variant="link"
+              type="button"
+              (click)="show('analysis')"
+            >
               –
             </button>
           }
@@ -650,11 +660,11 @@
     <div hlmTabsContent="compare">
       @if (others().length) {
         <div class="tools">
-          <label class="pick">
+          <label hlmLabel class="pick block">
             <svg lucideGitCompareArrows aria-hidden="true"></svg>
             <span>{{ t()('bwCompareWith') }}</span>
             <hlm-native-select
-              class="select"
+              class="mt-1 select"
               [value]="against()"
               (change)="against.set($any($event.target).value)"
             >

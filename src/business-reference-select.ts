@@ -1,3 +1,5 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { type FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -10,12 +12,16 @@ interface BusinessReference {
 
 @Component({
   selector: 'nabs-business-reference-choices',
+  imports: [HlmButton],
   template: `
     @if (options().length) {
       <ul role="list">
         @for (option of options(); track option.id) {
           <li>
             <button
+              hlmBtn
+              variant="outline"
+              size="sm"
               type="button"
               (click)="selected.emit(option)"
               [disabled]="disabled()"
@@ -55,9 +61,11 @@ export class BusinessReferenceChoices<T extends BusinessReference> {
 
 @Component({
   selector: 'nabs-business-reference-select',
-  imports: [HlmNativeSelectImports, ReactiveFormsModule],
+  imports: [HlmLabel, HlmNativeSelectImports, ReactiveFormsModule],
   template: `
-    <label [for]="fieldId()">{{ label() }}</label>
+    <label hlmLabel class="mt-3 mb-1 first:mt-0" [for]="fieldId()">{{
+      label()
+    }}</label>
     <hlm-native-select
       #field
       [selectId]="fieldId()"

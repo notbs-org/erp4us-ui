@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import {
   Component,
   afterNextRender,
@@ -139,6 +140,7 @@ type ClassChoice = { id: string; revision: number; name: string };
  * prices, attributes, tags, images and files follow in the same save. */
 @Component({
   imports: [
+    HlmTooltip,
     ActionIcon,
     ArticleNewUnits,
     AssignmentFields,
@@ -568,7 +570,7 @@ type ClassChoice = { id: string; revision: number; name: string };
                             size="icon-sm"
                             type="button"
                             class="thumb-action start"
-                            [title]="t()('articleNewImageMakeMain')"
+                            [hlmTooltip]="t()('articleNewImageMakeMain')"
                             [attr.aria-label]="
                               t()('articleNewImageMakeMain') +
                               ' ' +
@@ -585,7 +587,7 @@ type ClassChoice = { id: string; revision: number; name: string };
                           size="icon-sm"
                           type="button"
                           class="thumb-action end"
-                          [title]="t()('articleNewImageRemove')"
+                          [hlmTooltip]="t()('articleNewImageRemove')"
                           [attr.aria-label]="
                             t()('articleNewImageRemove') +
                             ' ' +
@@ -641,7 +643,7 @@ type ClassChoice = { id: string; revision: number; name: string };
                           variant="ghost"
                           size="icon-sm"
                           type="button"
-                          [title]="t()('articleNewFileRemove')"
+                          [hlmTooltip]="t()('articleNewFileRemove')"
                           [attr.aria-label]="
                             t()('articleNewFileRemove') + ' ' + file.name
                           "

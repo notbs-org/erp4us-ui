@@ -1336,6 +1336,27 @@ const routes: Routes = [
     data: { module: 'administration', panel: 'roles-guide' },
   },
   {
+    path: `${usersRoute.slice(1)}/:id`,
+    loadComponent: () =>
+      import('./administration-edit').then((page) => page.UserEdit),
+    canDeactivate: [confirmLeave],
+    data: { module: 'administration', panel: 'administration-guide' },
+  },
+  {
+    path: `${rolesRoute.slice(1)}/:id`,
+    loadComponent: () =>
+      import('./administration-edit').then((page) => page.RoleEdit),
+    canDeactivate: [confirmLeave],
+    data: { module: 'administration', panel: 'roles-guide' },
+  },
+  {
+    path: `${apiAccessRoute.slice(1)}/new`,
+    loadComponent: () =>
+      import('./administration-new').then((page) => page.ApiAccessNew),
+    canDeactivate: [confirmLeave],
+    data: { module: 'administration', panel: 'roles-guide' },
+  },
+  {
     path: usersRoute.slice(1),
     loadComponent: () =>
       import('./administration').then((page) => page.AdministrationUsersPage),

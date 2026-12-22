@@ -1,14 +1,9 @@
+import { HlmBadge } from '@spartan-ng/helm/badge';
+import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
+import { HlmTableImports } from '@spartan-ng/helm/table';
 import { ActionIcon } from './action-icon';
-import {
-  Component,
-  computed,
-  ElementRef,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideX } from '@lucide/angular';
 import { systemRoute } from './administration-routes';
 import { InstalledRelease, readMetadata } from './installed-release';
 import type { Message } from './messages';
@@ -36,13 +31,18 @@ const COMPONENTS: Record<string, string> = {
   nats: 'NATS',
 };
 
-let dialogCount = 0;
-
 // The footer names the running release and opens the brand and release dialog;
 // administrators also see its builds and news.
 @Component({
   selector: 'nabs-build-details',
-  imports: [ActionIcon, LucideX, RouterLink, SortHeading],
+  imports: [
+    ActionIcon,
+    HlmBadge,
+    HlmDialogImports,
+    HlmTableImports,
+    RouterLink,
+    SortHeading,
+  ],
   template: `
     <button
       type="button"
@@ -58,128 +58,138 @@ let dialogCount = 0;
         {{ t()('buildDetails') }}
       }
     </button>
-    <dialog
-      #dialog
-      class="build-dialog"
-      [attr.aria-labelledby]="titleId"
-      (click)="closeOnBackdrop($event, dialog)"
-    >
-      <div class="dialog-brand">
-        <img
-          class="on-light"
-          src="/brand/lockup-light.svg"
-          alt="Not Another Business System"
-          width="293"
-          height="60"
-        />
-        <img
-          class="on-dark"
-          src="/brand/lockup-dark.svg"
-          alt="Not Another Business System"
-          width="293"
-          height="60"
-        />
-      </div>
-      <div class="dialog-head">
-        <h2 [id]="titleId">
-          @if (release(); as name) {
-            {{ t()('versionRelease') }} {{ name }}
-          } @else {
-            {{ t()('buildDetails') }}
-          }
-        </h2>
-        <button
-          type="button"
-          class="icon"
-          [attr.aria-label]="t()('shellClose')"
-          (click)="dialog.close()"
-        >
-          <svg lucideX aria-hidden="true"></svg>
-        </button>
-      </div>
-      @if (administrator()) {
-        @if (overview()?.availableRelease; as newer) {
-          <p class="update">
-            {{ t()('versionUpdateAvailable') }} <b>{{ newer }}</b> ·
-            <a [routerLink]="systemRoute" (click)="dialog.close()">{{
-              t()('versionOpenSystem')
-            }}</a>
-          </p>
-        }
-        <table>
-          <thead>
-            <tr>
-              <th scope="col" [attr.aria-sort]="order.direction('name')">
-                <nabs-sort-heading [order]="order" column="name">{{
-                  t()('versionComponent')
-                }}</nabs-sort-heading>
-              </th>
-              <th scope="col" [attr.aria-sort]="order.direction('commit')">
-                <nabs-sort-heading [order]="order" column="commit">{{
-                  t()('buildCommit')
-                }}</nabs-sort-heading>
-              </th>
-              <th scope="col" [attr.aria-sort]="order.direction('time')">
-                <nabs-sort-heading [order]="order" column="time">{{
-                  t()('buildTime')
-                }}</nabs-sort-heading>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (build of orderedBuilds(); track build.service) {
-              <tr>
-                <th scope="row">
-                  {{ name(build.service) }}
-                  @if (differs().has(build.service)) {
-                    <span class="differs">{{ t()('versionDiffers') }}</span>
-                  }
-                </th>
-                <td>
-                  @if (build.commit; as sha) {
-                    <code [title]="sha">{{ sha.slice(0, 7) }}</code>
-                  } @else {
-                    <span class="muted">{{ t()('buildUnknown') }}</span>
-                  }
-                </td>
-                <td [class.muted]="!build.builtAt">
-                  {{
-                    build.builtAt ? date(build.builtAt) : t()('buildUnknown')
-                  }}
-                </td>
-              </tr>
-            }
-            @for (component of orderedComponents(); track component.id) {
-              <tr>
-                <th scope="row">{{ componentName(component.id) }}</th>
-                <td colspan="2">{{ component.version }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-        @if (notice(); as text) {
-          <p class="muted note">{{ t()(text) }}</p>
-        }
-        @if (overview()?.whatsNew?.length) {
-          <h3>{{ t()('versionWhatsNew') }}</h3>
-          @for (notes of overview()!.whatsNew; track notes.release) {
-            <h4>{{ t()('versionRelease') }} {{ notes.release }}</h4>
-            @if (notes.changes.length) {
-              <ul>
-                @for (change of notes.changes; track $index) {
-                  <li>
-                    <span class="group">{{ name(change.group) }}</span>
-                    {{ change.text }}
-                  </li>
-                }
-              </ul>
+    <hlm-dialog #dialog>
+      <hlm-dialog-content
+        *hlmDialogPortal="let ctx"
+        class="block max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:max-w-[34rem]"
+        [closeLabel]="t()('shellClose')"
+      >
+        <div class="dialog-brand">
+          <img
+            class="on-light"
+            src="/brand/lockup-light.svg"
+            alt="Not Another Business System"
+            width="293"
+            height="60"
+          />
+          <img
+            class="on-dark"
+            src="/brand/lockup-dark.svg"
+            alt="Not Another Business System"
+            width="293"
+            height="60"
+          />
+        </div>
+        <div class="dialog-head">
+          <h2 hlmDialogTitle>
+            @if (release(); as name) {
+              {{ t()('versionRelease') }} {{ name }}
             } @else {
-              <p class="muted">{{ t()('versionNoChanges') }}</p>
+              {{ t()('buildDetails') }}
+            }
+          </h2>
+        </div>
+        @if (administrator()) {
+          @if (overview()?.availableRelease; as newer) {
+            <p class="update">
+              {{ t()('versionUpdateAvailable') }} <b>{{ newer }}</b> ·
+              <a [routerLink]="systemRoute" (click)="ctx.close()">{{
+                t()('versionOpenSystem')
+              }}</a>
+            </p>
+          }
+          <table hlmTable>
+            <thead hlmTHead>
+              <tr hlmTr>
+                <th
+                  hlmTh
+                  scope="col"
+                  [attr.aria-sort]="order.direction('name')"
+                >
+                  <nabs-sort-heading [order]="order" column="name">{{
+                    t()('versionComponent')
+                  }}</nabs-sort-heading>
+                </th>
+                <th
+                  hlmTh
+                  scope="col"
+                  [attr.aria-sort]="order.direction('commit')"
+                >
+                  <nabs-sort-heading [order]="order" column="commit">{{
+                    t()('buildCommit')
+                  }}</nabs-sort-heading>
+                </th>
+                <th
+                  hlmTh
+                  scope="col"
+                  [attr.aria-sort]="order.direction('time')"
+                >
+                  <nabs-sort-heading [order]="order" column="time">{{
+                    t()('buildTime')
+                  }}</nabs-sort-heading>
+                </th>
+              </tr>
+            </thead>
+            <tbody hlmTBody>
+              @for (build of orderedBuilds(); track build.service) {
+                <tr hlmTr>
+                  <th hlmTh scope="row">
+                    {{ name(build.service) }}
+                    @if (differs().has(build.service)) {
+                      <span
+                        hlmBadge
+                        variant="outline"
+                        class="ms-1 border-warning"
+                        >{{ t()('versionDiffers') }}</span
+                      >
+                    }
+                  </th>
+                  <td hlmTd>
+                    @if (build.commit; as sha) {
+                      <code [title]="sha">{{ sha.slice(0, 7) }}</code>
+                    } @else {
+                      <span class="muted">{{ t()('buildUnknown') }}</span>
+                    }
+                  </td>
+                  <td hlmTd [class.muted]="!build.builtAt">
+                    {{
+                      build.builtAt ? date(build.builtAt) : t()('buildUnknown')
+                    }}
+                  </td>
+                </tr>
+              }
+              @for (component of orderedComponents(); track component.id) {
+                <tr hlmTr>
+                  <th hlmTh scope="row">{{ componentName(component.id) }}</th>
+                  <td hlmTd colspan="2">{{ component.version }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (notice(); as text) {
+            <p class="muted note">{{ t()(text) }}</p>
+          }
+          @if (overview()?.whatsNew?.length) {
+            <h3>{{ t()('versionWhatsNew') }}</h3>
+            @for (notes of overview()!.whatsNew; track notes.release) {
+              <h4>{{ t()('versionRelease') }} {{ notes.release }}</h4>
+              @if (notes.changes.length) {
+                <ul>
+                  @for (change of notes.changes; track $index) {
+                    <li>
+                      <span class="group">{{ name(change.group) }}</span>
+                      {{ change.text }}
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">{{ t()('versionNoChanges') }}</p>
+              }
             }
           }
         }
-      }
-    </dialog>
+      </hlm-dialog-content>
+    </hlm-dialog>
   `,
   styles: `
     .version-trigger {
@@ -193,21 +203,6 @@ let dialogCount = 0;
       text-decoration: underline dotted;
       text-underline-offset: 0.2em;
       cursor: pointer;
-    }
-
-    .build-dialog {
-      inline-size: min(34rem, calc(100vw - 2rem));
-      max-block-size: calc(100dvh - 2rem);
-      padding: var(--space-5);
-      border: var(--border-width) solid var(--edge);
-      border-radius: var(--radius-lg);
-      color: var(--ink);
-      background: var(--surface);
-      box-shadow: var(--elevation);
-    }
-
-    .build-dialog::backdrop {
-      background: rgb(17 21 27 / 35%);
     }
 
     .dialog-brand {
@@ -239,11 +234,6 @@ let dialogCount = 0;
       font-size: 0.9rem;
     }
 
-    .icon {
-      border-color: transparent;
-      background: transparent;
-    }
-
     .update {
       margin: 0 0 var(--space-3);
       padding: var(--space-2) var(--space-3);
@@ -251,45 +241,14 @@ let dialogCount = 0;
       background: var(--accent-soft);
     }
 
-    table {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-
-    th,
-    td {
-      padding: var(--space-1) var(--space-2) var(--space-1) 0;
-      text-align: start;
-      vertical-align: top;
+    :is(th, td) {
+      white-space: normal;
       overflow-wrap: anywhere;
-    }
-
-    thead th,
-    tbody th {
-      font-weight: 400;
-    }
-
-    thead th {
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-
-    tbody tr + tr {
-      border-block-start: var(--border-width) solid var(--edge);
+      vertical-align: top;
     }
 
     code {
       font-family: var(--font-mono);
-    }
-
-    .differs {
-      display: inline-block;
-      margin-inline-start: var(--space-1);
-      padding: 0 var(--space-1);
-      border: var(--border-width) solid var(--edge);
-      border-radius: var(--radius-sm);
-      border-color: var(--warning);
-      font-size: 0.8rem;
     }
 
     ul {
@@ -316,7 +275,6 @@ let dialogCount = 0;
   `,
 })
 export class BuildDetails {
-  protected readonly titleId = `build-details-${++dialogCount}`;
   protected readonly systemRoute = systemRoute;
   protected readonly t = inject(Preferences).t;
   private readonly preferences = inject(Preferences);
@@ -367,11 +325,10 @@ export class BuildDetails {
   protected readonly differs = computed(
     () => new Set(this.overview()?.differs ?? []),
   );
-  private readonly dialog =
-    viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly dialog = viewChild.required(HlmDialog);
 
   protected open() {
-    this.dialog().nativeElement.showModal();
+    this.dialog().open();
     // A missed answer is asked again now rather than at the next poll.
     if (!this.administrator()) return;
     if (!['loading', 'observed'].includes(this.releases.state().kind))
@@ -379,11 +336,6 @@ export class BuildDetails {
     void readMetadata('/build-info.json', 4096).then((build) =>
       this.ui.set(uiBuild(build)),
     );
-  }
-
-  // Returns nothing: a false handler result would cancel every click inside.
-  protected closeOnBackdrop(event: MouseEvent, dialog: HTMLDialogElement) {
-    if (event.target === dialog) dialog.close();
   }
 
   protected name(id: string) {

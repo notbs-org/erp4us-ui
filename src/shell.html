@@ -48,31 +48,31 @@
             [attr.aria-label]="t()('workspaceWorkflowLinks')"
           >
             @if (goalNavigation.hasDestination('article-classes')) {
-              <a class="button" [routerLink]="classificationRoute">
+              <a hlmBtn variant="outline" [routerLink]="classificationRoute">
                 <svg lucideListTree aria-hidden="true"></svg
                 >{{ t()('browseArticleClasses') }}
               </a>
             }
             @if (goalNavigation.hasDestination('stock')) {
-              <a class="button" [routerLink]="stockThresholdRoute">
+              <a hlmBtn variant="outline" [routerLink]="stockThresholdRoute">
                 <svg lucideSearch aria-hidden="true"></svg
                 >{{ t()('stockThresholdTitle') }}
               </a>
             }
             @if (supplierQuotesEnabled()) {
-              <a class="button" [routerLink]="supplierQuoteRoute">
+              <a hlmBtn variant="outline" [routerLink]="supplierQuoteRoute">
                 <svg lucideFileCheck aria-hidden="true"></svg
                 >{{ t()('supplierQuoteTitle') }}
               </a>
             }
             @if (goalNavigation.hasDestination('supplier-prices')) {
-              <a class="button" [routerLink]="supplierPricesRoute">
+              <a hlmBtn variant="outline" [routerLink]="supplierPricesRoute">
                 <svg lucideTag aria-hidden="true"></svg
                 >{{ t()('supplierPricesEntry') }}
               </a>
             }
             @if (goalNavigation.hasDestination('purchase')) {
-              <a class="button" [routerLink]="manualDraftRoute">
+              <a hlmBtn variant="outline" [routerLink]="manualDraftRoute">
                 <svg lucideShoppingCart aria-hidden="true"></svg
                 >{{ t()('manualPurchaseTitle') }}
               </a>
@@ -207,11 +207,15 @@
       @if (hasSettings()) {
         <button
           #settingsButton
+          hlmBtn
+          variant="outline"
+          size="icon"
           type="button"
           aria-controls="context-panel"
           [attr.aria-expanded]="settingsOpen()"
           [attr.aria-label]="t()(settingsLabel())"
-          [title]="t()(settingsLabel())"
+          [hlmTooltip]="t()(settingsLabel())"
+          position="left"
           (click)="togglePanel('settings')"
         >
           @if (settingsLabel() === 'catalogColumns') {
@@ -224,11 +228,15 @@
       @if (contextPanel()) {
         <button
           #panelButton
+          hlmBtn
+          variant="outline"
+          size="icon"
           type="button"
           aria-controls="context-panel"
           [attr.aria-expanded]="helpOpen()"
           [attr.aria-label]="t()('help')"
-          [title]="t()('help')"
+          [hlmTooltip]="t()('help')"
+          position="left"
           (click)="togglePanel('help')"
         >
           <svg lucideCircleHelp aria-hidden="true"></svg>

@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import { Component, DestroyRef, inject, input, signal } from '@angular/core';
@@ -15,6 +18,9 @@ import { Feedback } from './ui';
 @Component({
   selector: 'nabs-bom-draft-create',
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     RequiredFields,
     ActionIcon,
     BomArticlePicker,
@@ -28,6 +34,8 @@ import { Feedback } from './ui';
     } @else {
       <nabs-bom-article-picker
         fieldId="draft-output"
+        [byName]="true"
+        [article]="article()"
         [connect]="connect()"
         [disabled]="busy()"
         (selected)="article.set($event)"
@@ -36,19 +44,24 @@ import { Feedback } from './ui';
         <p>{{ output.sku }} · {{ output.name }}</p>
       }
     }
-    <form class="form-width" (submit)="$event.preventDefault(); save()">
-      <label for="new-draft-revision">{{ t()('bomNewDraftRevision') }}</label>
-      <input
-        id="new-draft-revision"
-        [formControl]="revision"
-        maxlength="32"
-        (input)="attempt.set(null)"
-        required
-      />
-      <div class="actions">
+    <form class="stack" (submit)="$event.preventDefault(); save()">
+      <div class="field">
+        <label hlmLabel for="new-draft-revision">{{
+          t()('bomNewDraftRevision')
+        }}</label>
+        <input
+          hlmInput
+          id="new-draft-revision"
+          [formControl]="revision"
+          maxlength="32"
+          (input)="attempt.set(null)"
+          required
+        />
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
         <button
+          hlmBtn
           type="submit"
-          class="primary"
           [disabled]="busy() || !!attempt() || (!source() && !article())"
         >
           <nabs-action-icon action="create" />
@@ -63,6 +76,14 @@ import { Feedback } from './ui';
       <a [routerLink]="[base, pin.sku, pin.revision]" [queryParams]="scope()"
         >{{ t()('bomReadAgain') }} · {{ pin.sku }}/{{ pin.revision }}</a
       >
+    }
+  `,
+  styleUrl: './record-new.css',
+  styles: `
+    :host {
+      display: grid;
+      gap: var(--space-3);
+      max-inline-size: 42rem;
     }
   `,
 })

@@ -209,7 +209,7 @@ const en = {
   ...supplierPricesEn,
   manualPurchaseTitle: 'Prepare a purchase draft',
   manualPurchaseIntro:
-    'Review a non-binding purchase request in the selected organization.',
+    'Write down what you need and check the preview. Supplier and price follow later.',
   manualPurchaseInput: 'Purchase request',
   manualPurchasePrompt: 'Describe what you need to buy',
   manualPurchaseHint:
@@ -224,7 +224,6 @@ const en = {
   manualPurchasePreview: 'Preview request',
   manualPurchaseReview: 'Review purchase draft',
   manualPurchaseReviewReady: 'Review the interpreted request before saving.',
-  manualPurchaseEmpty: 'Enter a purchase request to preview the draft.',
   manualPurchaseDenied:
     'This action requires permission in the selected organization.',
   manualPurchaseSignInRequired: 'Sign in to open this purchase draft.',
@@ -257,7 +256,8 @@ const en = {
   manualPurchaseSavedNonBinding:
     'This draft is non-binding. No purchase order was placed by saving it.',
   manualPurchaseId: 'Draft ID',
-  manualPurchaseMissing: 'Unresolved details:',
+  manualPurchaseMissing: 'Still open',
+  manualPurchaseRecord: 'Record',
   manualPurchaseNotFound:
     'No draft was found for this ID in the selected organization.',
   manualPurchaseReopen: 'Open saved draft',
@@ -1242,7 +1242,7 @@ const de: typeof en = {
   ...supplierPricesDe,
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',
   manualPurchaseIntro:
-    'Prüfe eine unverbindliche Einkaufsanfrage in der ausgewählten Organisation.',
+    'Schreib auf, was du brauchst, und sieh dir die Vorschau an. Lieferant und Preis kommen später dazu.',
   manualPurchaseInput: 'Einkaufsanfrage',
   manualPurchasePrompt: 'Beschreibe, was du einkaufen möchtest',
   manualPurchaseHint:
@@ -1257,7 +1257,6 @@ const de: typeof en = {
   manualPurchasePreview: 'Anfrage prüfen',
   manualPurchaseReview: 'Einkaufsentwurf prüfen',
   manualPurchaseReviewReady: 'Prüfe die erkannte Anfrage vor dem Speichern.',
-  manualPurchaseEmpty: 'Gib eine Einkaufsanfrage für die Entwurfsvorschau ein.',
   manualPurchaseDenied:
     'Diese Aktion erfordert eine Berechtigung in der ausgewählten Organisation.',
   manualPurchaseSignInRequired:
@@ -1278,9 +1277,9 @@ const de: typeof en = {
     'Für diese Beschreibung wurde kein Artikel bestätigt.',
   manualPurchaseUnresolved: 'Lieferant und Stückpreis sind noch offen.',
   manualPurchaseNonBinding:
-    'Beim Speichern wird nur ein Entwurf erstellt. Es wird keine Bestellung ausgelöst.',
+    'Beim Speichern entsteht nur ein Entwurf. Bestellt wird damit noch nichts.',
   manualPurchaseSave: 'Entwurf speichern',
-  manualPurchaseRetrySave: 'Denselben Speichervorgang wiederholen',
+  manualPurchaseRetrySave: 'Speichern wiederholen',
   manualPurchaseUncertain:
     'Das Speichern konnte nicht bestätigt werden. Wiederhole denselben Speichervorgang, um kein Duplikat zu erstellen.',
   manualPurchaseConflict:
@@ -1292,9 +1291,10 @@ const de: typeof en = {
   manualPurchaseSavedTitle: 'Gespeicherter Einkaufsentwurf',
   manualPurchaseDetails: 'Entwurfsdetails',
   manualPurchaseSavedNonBinding:
-    'Dieser Entwurf ist unverbindlich. Durch das Speichern wurde keine Bestellung erteilt.',
+    'Dieser Entwurf ist unverbindlich. Bestellt ist damit noch nichts.',
   manualPurchaseId: 'Entwurfs-ID',
-  manualPurchaseMissing: 'Offene Angaben:',
+  manualPurchaseMissing: 'Noch offen',
+  manualPurchaseRecord: 'Datensatz',
   manualPurchaseNotFound:
     'Für diese ID wurde in der ausgewählten Organisation kein Entwurf gefunden.',
   manualPurchaseReopen: 'Gespeicherten Entwurf öffnen',

@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import {
   Component,
   computed,
@@ -55,6 +56,7 @@ interface Suggestion {
 @Component({
   selector: 'nabs-document-text-editor',
   imports: [
+    HlmTooltip,
     ActionIcon,
     FormattedText,
     HlmButtonImports,
@@ -100,7 +102,7 @@ interface Suggestion {
               type="button"
               [disabled]="control().disabled"
               [attr.aria-label]="t()('documentTextBold')"
-              [title]="t()('documentTextBold')"
+              [hlmTooltip]="t()('documentTextBold')"
               (click)="wrap('**')"
             >
               <svg lucideBold aria-hidden="true"></svg>
@@ -112,7 +114,7 @@ interface Suggestion {
               type="button"
               [disabled]="control().disabled"
               [attr.aria-label]="t()('documentTextItalic')"
-              [title]="t()('documentTextItalic')"
+              [hlmTooltip]="t()('documentTextItalic')"
               (click)="wrap('*')"
             >
               <svg lucideItalic aria-hidden="true"></svg>
@@ -124,7 +126,7 @@ interface Suggestion {
               type="button"
               [disabled]="control().disabled"
               [attr.aria-label]="t()('documentTextBullets')"
-              [title]="t()('documentTextBullets')"
+              [hlmTooltip]="t()('documentTextBullets')"
               (click)="list('bullets')"
             >
               <svg lucideList aria-hidden="true"></svg>
@@ -136,7 +138,7 @@ interface Suggestion {
               type="button"
               [disabled]="control().disabled"
               [attr.aria-label]="t()('documentTextNumbers')"
-              [title]="t()('documentTextNumbers')"
+              [hlmTooltip]="t()('documentTextNumbers')"
               (click)="list('numbers')"
             >
               <svg lucideListOrdered aria-hidden="true"></svg>
@@ -186,7 +188,7 @@ interface Suggestion {
               type="button"
               [disabled]="control().disabled"
               [attr.aria-label]="t()('documentTextRemove') + suffix()"
-              [title]="t()('documentTextRemove')"
+              [hlmTooltip]="t()('documentTextRemove')"
               (click)="remove()"
             >
               <nabs-action-icon action="delete" />

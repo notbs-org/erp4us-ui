@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { HlmToaster } from '@spartan-ng/helm/sonner';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { AssemblySetting } from './assembly-setting';
@@ -85,6 +86,7 @@ const narrowScreen = '(max-width: 760px)';
   },
   imports: [
     HlmButton,
+    HlmTooltip,
     HlmSeparator,
     HlmSidebarImports,
     HlmSheetImports,

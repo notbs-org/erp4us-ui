@@ -29,7 +29,8 @@
   @if (!blocked() && subjectValue) {
     @if (selected(); as documentId) {
       <a
-        class="button"
+        hlmBtn
+        variant="outline"
         [routerLink]="[]"
         [queryParams]="scopeQuery()"
         queryParamsHandling="merge"
@@ -104,6 +105,8 @@
         <div class="actions">
           @if (shown.kind === 'list' && shown.page.nextCursor; as cursor) {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               (click)="refresh(cursor)"
               [disabled]="!!uploading()"
@@ -119,7 +122,7 @@
             !versionOf() &&
             shown.kind === 'list'
           ) {
-            <button type="button" class="primary" (click)="openUpload()">
+            <button hlmBtn type="button" (click)="openUpload()">
               <nabs-action-icon action="create" />
               {{ t()('documentsNew') }}
             </button>
@@ -127,8 +130,9 @@
           <!-- The list reloads by itself after an upload; retry only after a failure. -->
           @if (!uploading() && !versionOf() && shown.kind === 'error') {
             <button
+              hlmBtn
+              variant="ghost"
               type="button"
-              class="tertiary"
               (click)="refresh()"
               [disabled]="downloading() !== null"
             >

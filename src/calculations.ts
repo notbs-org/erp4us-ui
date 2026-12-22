@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import {
   Component,
   computed,
@@ -53,6 +54,7 @@ const openCustomer = 'open';
  * those no offer was written from yet. */
 @Component({
   imports: [
+    HlmTooltip,
     ActionIcon,
     CalculationCopyDialog,
     Feedback,
@@ -205,7 +207,7 @@ const openCustomer = 'open';
                       size="icon"
                       class="min-h-(--control)"
                       [attr.aria-label]="named('calculationCopyNamed', item)"
-                      [title]="named('calculationCopyNamed', item)"
+                      [hlmTooltip]="named('calculationCopyNamed', item)"
                       (click)="copyDialog()?.open(item)"
                     >
                       <nabs-action-icon action="copy" />
@@ -220,7 +222,7 @@ const openCustomer = 'open';
                         [attr.aria-label]="
                           named('calculationDeleteNamed', item)
                         "
-                        [title]="named('calculationDeleteNamed', item)"
+                        [hlmTooltip]="named('calculationDeleteNamed', item)"
                         (click)="ask(item)"
                       >
                         <nabs-action-icon action="delete" />

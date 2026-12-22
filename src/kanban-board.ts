@@ -1,3 +1,5 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -83,6 +85,8 @@ const field = () => new FormControl('', { nonNullable: true });
 @Component({
   selector: 'nabs-kanban-board',
   imports: [
+    HlmLabel,
+    HlmButton,
     UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
@@ -289,6 +293,12 @@ export class KanbanBoard implements OnInit {
       void this.router.navigate([kanbanRoute, kind, id], {
         queryParams: this.scopeQuery,
       });
+  }
+
+  protected leave() {
+    void this.router.navigate([kanbanRoute], {
+      queryParams: this.scopeQuery,
+    });
   }
 
   protected refresh() {

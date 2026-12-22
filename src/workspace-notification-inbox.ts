@@ -1,3 +1,5 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { ActionIcon, type ActionName } from './action-icon';
 import {
   Component,
@@ -58,7 +60,14 @@ const icons: Record<string, ActionName> = {
 /** Which kinds the person wants, toasts and browser notifications. */
 @Component({
   selector: 'nabs-notification-settings',
-  imports: [ActionIcon, Feedback, HlmButtonImports, HlmCheckbox],
+  imports: [
+    HlmLabel,
+    HlmTooltip,
+    ActionIcon,
+    Feedback,
+    HlmButtonImports,
+    HlmCheckbox,
+  ],
   template: `
     <div class="toolbar">
       <button
@@ -68,7 +77,7 @@ const icons: Record<string, ActionName> = {
         type="button"
         autofocus
         [attr.aria-label]="t()('inboxBack')"
-        [title]="t()('inboxBack')"
+        [hlmTooltip]="t()('inboxBack')"
         (click)="closed.emit()"
       >
         <nabs-action-icon action="back" />
@@ -80,7 +89,7 @@ const icons: Record<string, ActionName> = {
       <ul class="kinds">
         @for (kind of settings.kinds; track kind.code) {
           <li>
-            <label>
+            <label hlmLabel class="leading-normal">
               <hlm-checkbox
                 [checked]="kind.enabled"
                 (checkedChange)="toggle(kind.code, $event)"
@@ -92,7 +101,7 @@ const icons: Record<string, ActionName> = {
       </ul>
       <ul class="kinds">
         <li>
-          <label>
+          <label hlmLabel class="leading-normal">
             <hlm-checkbox
               [checked]="settings.toasts"
               (checkedChange)="change({ toasts: $event })"
@@ -102,7 +111,7 @@ const icons: Record<string, ActionName> = {
         </li>
         @if (browserSupported) {
           <li>
-            <label>
+            <label hlmLabel class="leading-normal">
               <hlm-checkbox
                 [checked]="settings.browser"
                 (checkedChange)="browser($event)"
@@ -212,6 +221,7 @@ export class NotificationSettingsPanel {
 @Component({
   selector: 'nabs-workspace-notification-inbox',
   imports: [
+    HlmTooltip,
     ActionIcon,
     HlmButtonImports,
     NotificationSettingsPanel,
@@ -235,7 +245,7 @@ export class NotificationSettingsPanel {
           size="icon-sm"
           type="button"
           [attr.aria-label]="t()('notificationsRefresh')"
-          [title]="t()('notificationsRefresh')"
+          [hlmTooltip]="t()('notificationsRefresh')"
           [attr.aria-disabled]="busy() || null"
           (click)="reload()"
         >
@@ -248,7 +258,7 @@ export class NotificationSettingsPanel {
             size="icon-sm"
             type="button"
             [attr.aria-label]="t()('inboxMarkAllRead')"
-            [title]="t()('inboxMarkAllRead')"
+            [hlmTooltip]="t()('inboxMarkAllRead')"
             [attr.aria-disabled]="busy() || null"
             (click)="markAll(refresh)"
           >
@@ -261,7 +271,7 @@ export class NotificationSettingsPanel {
           size="icon-sm"
           type="button"
           [attr.aria-label]="t()('inboxSettings')"
-          [title]="t()('inboxSettings')"
+          [hlmTooltip]="t()('inboxSettings')"
           (click)="settingsOpen.set(true)"
         >
           <nabs-action-icon action="settings" />
@@ -326,7 +336,7 @@ export class NotificationSettingsPanel {
                     size="icon-sm"
                     type="button"
                     data-open
-                    [title]="t()('notificationsMarkRead')"
+                    [hlmTooltip]="t()('notificationsMarkRead')"
                     [attr.aria-label]="t()('notificationsMarkRead')"
                     [attr.aria-disabled]="busy() || null"
                     [attr.aria-describedby]="'notification-' + item.id"
@@ -341,7 +351,7 @@ export class NotificationSettingsPanel {
                     variant="ghost"
                     size="icon-sm"
                     type="button"
-                    [title]="t()('notificationsAcknowledge')"
+                    [hlmTooltip]="t()('notificationsAcknowledge')"
                     [attr.aria-label]="t()('notificationsAcknowledge')"
                     [attr.aria-disabled]="busy() || null"
                     [attr.aria-describedby]="'notification-' + item.id"

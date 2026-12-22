@@ -15,6 +15,8 @@ import {
 } from '@angular/core';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -60,13 +62,15 @@ const articleNumber = /^[A-Z0-9-]{1,32}(?![\s\S])/;
     ActionIcon,
     HlmInputImports,
     HlmButtonImports,
+    HlmCardImports,
+    HlmLabel,
     PageHeading,
     Feedback,
     RouterLink,
     ReactiveFormsModule,
   ],
   templateUrl: './manual-purchase.html',
-  styleUrl: './procurement-review.css',
+  styleUrl: './record-new.css',
 })
 export class ManualPurchase {
   private readonly api = inject(ArticleApi);
@@ -137,6 +141,11 @@ export class ManualPurchase {
     return grant ? this.api.scopeLabel(grant) : '';
   });
   readonly preview = signal<Preview | null>(null);
+  /** The preview that can be saved as it stands. */
+  protected readonly review = computed(() => {
+    const preview = this.preview();
+    return preview && 'proposal' in preview ? preview : null;
+  });
   private readonly savedResult = signal<{
     context: ReturnType<ManualPurchase['context']>;
     draft: SavedDraft;

@@ -11,6 +11,9 @@ export const kanbanEn = {
     'Search Kanban by the ID of a replenishment point, or use the filters.',
   kanbanNew: 'Set up a replenishment point',
   kanbanEdit: 'Edit replenishment point',
+  kanbanBins: 'From where to where',
+  kanbanNext:
+    'Check the settings first. Nothing is saved until you confirm them on the next step.',
   kanbanPointLink: 'Open replenishment point',
   kanbanLookup: 'Open a point by reference',
   kanbanPointId: 'Point ID',
@@ -94,6 +97,9 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
     'Suche in Kanban nach der ID eines Nachschubpunkts oder verwende die Filter.',
   kanbanNew: 'Nachschubpunkt einrichten',
   kanbanEdit: 'Nachschubpunkt bearbeiten',
+  kanbanBins: 'Von wo nach wo',
+  kanbanNext:
+    'Prüfe zuerst die Einstellungen. Gespeichert wird erst, wenn du sie im nächsten Schritt bestätigst.',
   kanbanPointLink: 'Nachschubpunkt öffnen',
   kanbanLookup: 'Punkt über Referenz öffnen',
   kanbanPointId: 'Punkt-ID',

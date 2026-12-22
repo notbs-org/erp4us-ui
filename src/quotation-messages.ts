@@ -53,6 +53,7 @@ export const quotationEn = {
   quotationDocumentDiscountInput: 'Document discount in % (optional)',
   quotationDiscountHelp: 'From 0 to 100 with at most two decimals.',
   quotationOpenPdf: 'Open PDF',
+  quotationOpenPdfVersion: 'Open PDF of the issued version {version}',
   quotationPdfDraft: 'The PDF is ready once the quotation is issued.',
   quotationPdfUnavailable: 'The quotation PDF could not be read.',
   quotationReadRequired:
@@ -226,6 +227,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationDocumentDiscountInput: 'Belegrabatt in % (optional)',
   quotationDiscountHelp: 'Von 0 bis 100 mit höchstens zwei Nachkommastellen.',
   quotationOpenPdf: 'PDF öffnen',
+  quotationOpenPdfVersion: 'PDF der ausgegebenen Version {version} öffnen',
   quotationPdfDraft: 'Das PDF gibt es, sobald das Angebot ausgegeben ist.',
   quotationPdfUnavailable: 'Das Angebots-PDF konnte nicht gelesen werden.',
   quotationReadRequired:

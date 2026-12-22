@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -40,7 +41,7 @@ const failures = {
 // the committed posting and the exact KG balances it affects.
 @Component({
   selector: 'nabs-measured-posting',
-  imports: [ActionIcon, Feedback, RecordList, RecordCell],
+  imports: [HlmButton, ActionIcon, Feedback, RecordList, RecordCell],
   template: `
     @if (canRead()) {
       <section class="posting" aria-labelledby="measured-posting-title">
@@ -98,8 +99,8 @@ const failures = {
             {{ t()('measuredPostingMeaning') }}
           </p>
           <button
+            hlmBtn
             type="button"
-            class="primary"
             aria-describedby="measured-posting-meaning"
             [disabled]="busy()"
             (click)="post()"
@@ -113,7 +114,13 @@ const failures = {
           [message]="message() ? t()(message()!) : ''"
         />
         @if (!posting() && message() === 'measuredPostingUnknown') {
-          <button type="button" [disabled]="busy()" (click)="refresh()">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="refresh()"
+          >
             <nabs-action-icon action="retry" />
             {{ t()('measuredPostingRefresh') }}
           </button>

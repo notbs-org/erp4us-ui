@@ -23,9 +23,11 @@
           (selected)="bin.set($event)"
         />
         <div class="run-quantities">
-          <label>
+          <label hlmLabel class="block">
             {{ t()('stockRunPlanned') }}
             <input
+              class="mt-1"
+              hlmInput
               #plannedField
               [formControl]="planned"
               required
@@ -33,9 +35,11 @@
               maxlength="7"
             />
           </label>
-          <label>
+          <label hlmLabel class="block">
             {{ t()('stockRunGood') }}
             <input
+              class="mt-1"
+              hlmInput
               [formControl]="good"
               required
               inputmode="numeric"
@@ -52,7 +56,7 @@
           <legend>{{ t()('stockRunMeasuredInputs') }}</legend>
           @let controls = measured();
           @for (line of item.lines; track line.position; let i = $index) {
-            <label>
+            <label hlmLabel class="block">
               <strong>{{ line.name }}</strong>
               <span>
                 <bdi
@@ -73,6 +77,8 @@
               }
               <span>{{ t()('stockRunMeasured') }}</span>
               <input
+                class="mt-1"
+                hlmInput
                 [formControl]="controls[i]"
                 required
                 inputmode="numeric"
@@ -82,7 +88,7 @@
           }
         </fieldset>
         <div class="actions">
-          <button type="submit">
+          <button hlmBtn type="submit">
             <nabs-action-icon action="review" />
             {{ t()('stockRunReview') }}
           </button>
@@ -107,19 +113,37 @@
       }
       <div class="actions">
         @if (!locked()) {
-          <button type="button" [disabled]="busy()" (click)="edit()">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="edit()"
+          >
             <nabs-action-icon action="edit" />
             {{ t()('stockRunEdit') }}
           </button>
         }
         @if ((!locked() || uncertain()) && !different()) {
-          <button type="button" [disabled]="busy()" (click)="submit(true)">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="submit(true)"
+          >
             <nabs-action-icon action="save" />
             {{ t()(uncertain() ? 'stockRunReplay' : 'stockRunRecordReviewed') }}
           </button>
         }
         @if (notice() && !different()) {
-          <button type="button" [disabled]="busy()" (click)="submit(false)">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="submit(false)"
+          >
             <nabs-action-icon action="retry" />
             {{ t()('stockRunReadAgain') }}
           </button>
@@ -138,7 +162,7 @@
   <nabs-feedback
     [message]="t()('message' in result ? result.message : 'stockRunIneligible')"
   />
-  <button type="button" (click)="basis.reload()">
+  <button hlmBtn variant="outline" type="button" (click)="basis.reload()">
     <nabs-action-icon action="retry" />
     {{ t()('bomReadAgain') }}
   </button>

@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { HlmKbd } from '@spartan-ng/helm/kbd';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
@@ -23,6 +24,7 @@ import { recordReturnTarget } from './record-links';
 
 @Component({
   imports: [
+    HlmTooltip,
     ActionIcon,
     HlmButtonImports,
     HlmKbd,
@@ -118,10 +120,9 @@ import { recordReturnTarget } from './record-links';
                       hlmBtn
                       variant="ghost"
                       size="icon-sm"
-                      class="icon-button"
                       type="button"
                       [class.pinned]="entry.favorite"
-                      [title]="action"
+                      [hlmTooltip]="action"
                       [attr.aria-label]="action + ' · ' + entry.label"
                       (click)="records.toggle(entry.key)"
                     >

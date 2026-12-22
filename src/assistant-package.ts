@@ -1,3 +1,5 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import {
   Component,
   DestroyRef,
@@ -469,6 +471,8 @@ type SenderRow = { address: string; person: LookupHit<string> | null };
  * itself is set up with the purpose "assistant" under Mail. */
 @Component({
   imports: [
+    HlmLabel,
+    HlmTooltip,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -497,9 +501,10 @@ type SenderRow = { address: string; person: LookupHit<string> | null };
       <p class="note">{{ t()('assistantSendersLead') }}</p>
       @for (row of rows(); track $index; let index = $index) {
         <div class="sender">
-          <label>
+          <label hlmLabel class="block">
             <span>{{ t()('assistantSenderAddress') }}</span>
             <input
+              class="mt-1"
               hlmInput
               type="email"
               autocomplete="off"
@@ -508,9 +513,12 @@ type SenderRow = { address: string; person: LookupHit<string> | null };
             />
           </label>
           <div class="person">
-            <label [for]="'assistant-sender-' + index">{{
-              t()('assistantSenderPerson')
-            }}</label>
+            <label
+              hlmLabel
+              class="mt-3 mb-1 first:mt-0"
+              [for]="'assistant-sender-' + index"
+              >{{ t()('assistantSenderPerson') }}</label
+            >
             <nabs-lookup
               [inputId]="'assistant-sender-' + index"
               [search]="people"
@@ -523,7 +531,7 @@ type SenderRow = { address: string; person: LookupHit<string> | null };
             variant="outline"
             size="icon-sm"
             type="button"
-            [title]="t()('assistantSenderRemove')"
+            [hlmTooltip]="t()('assistantSenderRemove')"
             [attr.aria-label]="t()('assistantSenderRemove')"
             (click)="remove(index)"
           >

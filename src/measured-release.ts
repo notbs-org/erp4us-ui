@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -47,7 +50,15 @@ const inputLine = () =>
 // absent. Every material is named explicitly by the operator.
 @Component({
   selector: 'nabs-measured-release',
-  imports: [RequiredFields, ActionIcon, Feedback, ReactiveFormsModule],
+  imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
+    RequiredFields,
+    ActionIcon,
+    Feedback,
+    ReactiveFormsModule,
+  ],
   template: `
     <form
       class="release"
@@ -63,20 +74,22 @@ const inputLine = () =>
         <legend>{{ t()('measuredReleaseInputs') }}</legend>
         @for (line of inputs.controls; track line; let i = $index) {
           <div class="line" [formGroup]="line">
-            <label>
+            <label hlmLabel class="block">
               {{ t()('measuredReleaseInputSku') }} {{ i + 1 }}
               <input
-                class="technical"
+                hlmInput
+                class="mt-1 technical"
                 formControlName="sku"
                 maxlength="32"
                 autocomplete="off"
                 spellcheck="false"
               />
             </label>
-            <label>
+            <label hlmLabel class="block">
               {{ t()('measuredReleaseInputRevision') }} {{ i + 1 }}
               <input
-                class="technical"
+                hlmInput
+                class="mt-1 technical"
                 formControlName="revision"
                 maxlength="32"
                 autocomplete="off"
@@ -84,7 +97,13 @@ const inputLine = () =>
               />
             </label>
             @if (inputs.length > 1) {
-              <button type="button" [disabled]="busy()" (click)="remove(i)">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="remove(i)"
+              >
                 <nabs-action-icon action="remove" />
                 {{ t()('measuredReleaseRemoveInput') }} {{ i + 1 }}
               </button>
@@ -92,26 +111,35 @@ const inputLine = () =>
           </div>
         }
         @if (inputs.length < 16) {
-          <button type="button" [disabled]="busy()" (click)="add()">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="add()"
+          >
             <nabs-action-icon action="create" />
             {{ t()('measuredReleaseAddInput') }}
           </button>
         }
       </fieldset>
-      <label for="measured-release-residues">{{
-        t()('measuredReleaseResidues')
-      }}</label>
-      <input
-        id="measured-release-residues"
-        class="technical"
-        [formControl]="residues"
-        maxlength="300"
-        autocomplete="off"
-        spellcheck="false"
-      />
+      <div class="field w-full">
+        <label hlmLabel for="measured-release-residues">{{
+          t()('measuredReleaseResidues')
+        }}</label>
+        <input
+          hlmInput
+          id="measured-release-residues"
+          class="technical"
+          [formControl]="residues"
+          maxlength="300"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
       <button
+        hlmBtn
         type="submit"
-        class="primary"
         aria-describedby="measured-release-intro"
         [disabled]="busy()"
       >
@@ -124,6 +152,7 @@ const inputLine = () =>
       />
     </form>
   `,
+  styleUrl: './record-new.css',
   styles: `
     .release {
       display: grid;

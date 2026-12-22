@@ -199,7 +199,7 @@ const maxWays = 4;
                 inputmode="numeric"
                 [formControl]="piecesInput"
                 [attr.aria-invalid]="invalid()"
-                [attr.aria-describedby]="
+                [aria-describedby]="
                   invalid() ? 'article-bom-pieces-error' : null
                 "
               />

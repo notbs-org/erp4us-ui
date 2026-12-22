@@ -74,17 +74,35 @@
       </p>
     }
     <div class="actions">
-      <button type="button" [disabled]="busy()" (click)="settle(true)">
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        [disabled]="busy()"
+        (click)="settle(true)"
+      >
         <nabs-action-icon action="confirm" />
         {{ t()(uncertain() ? 'partialRetryExact' : 'partialApplyReceipt') }}
       </button>
       @if (uncertain()) {
-        <button type="button" [disabled]="busy()" (click)="settle(false)">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="busy()"
+          (click)="settle(false)"
+        >
           <nabs-action-icon action="review" />
           {{ t()('partialCheckOutcome') }}
         </button>
       } @else {
-        <button type="button" [disabled]="busy()" (click)="cancelReview()">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="busy()"
+          (click)="cancelReview()"
+        >
           <nabs-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
@@ -105,9 +123,13 @@
           [formGroup]="transferForm"
           (ngSubmit)="prepare()"
         >
-          <label>
+          <label hlmLabel class="block">
             {{ t()('partialSourceBin') }}
-            <hlm-native-select formControlName="sourceBin" required>
+            <hlm-native-select
+              class="mt-1 block"
+              formControlName="sourceBin"
+              required
+            >
               <option hlmNativeSelectOption value="">
                 {{ t()('warehouseChooseLocation') }}
               </option>
@@ -118,10 +140,14 @@
               }
             </hlm-native-select>
           </label>
-          <label>
+          <label hlmLabel class="block">
             {{ t()('partialDestinationBin') }} ·
             {{ evidence.destination.warehouse.code }}
-            <hlm-native-select formControlName="destinationBin" required>
+            <hlm-native-select
+              class="mt-1 block"
+              formControlName="destinationBin"
+              required
+            >
               <option hlmNativeSelectOption value="">
                 {{ t()('warehouseChooseLocation') }}
               </option>
@@ -132,16 +158,18 @@
               }
             </hlm-native-select>
           </label>
-          <label>
+          <label hlmLabel class="block">
             {{ t()('partialTransferQuantity') }}
             <input
+              class="mt-1"
+              hlmInput
               formControlName="pieces"
               inputmode="numeric"
               maxlength="4"
               required
             />
           </label>
-          <button type="submit" [disabled]="busy()">
+          <button hlmBtn type="submit" [disabled]="busy()">
             <nabs-action-icon action="review" />
             {{ t()('partialReviewReceipt') }}
           </button>
@@ -158,7 +186,13 @@
             )
           "
         />
-        <button type="button" [disabled]="busy()" (click)="reloadLayouts()">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="busy()"
+          (click)="reloadLayouts()"
+        >
           <nabs-action-icon action="retry" />
           {{ t()('partialRefresh') }}
         </button>
@@ -167,7 +201,13 @@
   }
   @if (!review()) {
     <div class="actions">
-      <button type="button" [disabled]="busy()" (click)="close()">
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        [disabled]="busy()"
+        (click)="close()"
+      >
         <nabs-action-icon action="back" />
         {{ t()('partialReturnToLine') }}
       </button>

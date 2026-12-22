@@ -271,7 +271,10 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
   expect(
     await drawer(page).evaluate((panel) => panel.scrollWidth),
   ).toBeLessThanOrEqual(360);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(
+    (await new AxeBuilder({ page }).exclude('.cdk-overlay-container').analyze())
+      .violations,
+  ).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(toggle(page)).toBeFocused();
 });

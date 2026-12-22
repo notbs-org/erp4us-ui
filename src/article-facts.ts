@@ -1,3 +1,4 @@
+import { HlmBadge } from '@spartan-ng/helm/badge';
 import {
   Component,
   computed,
@@ -36,7 +37,7 @@ type ManagementFacts = {
 // Key facts of one Article from their owners; each tile needs its own grant.
 @Component({
   selector: 'nabs-article-facts',
-  imports: [UnitPipe, RouterLink, StatusLabel],
+  imports: [HlmBadge, UnitPipe, RouterLink, StatusLabel],
   template: `
     <ul class="facts" role="list" [attr.aria-label]="t()('articleFacts')">
       @if (management(); as facts) {
@@ -47,10 +48,10 @@ type ManagementFacts = {
               t()(lifecycleLabels[facts.lifecycle])
             }}</nabs-status-label>
             @if (facts.preferred) {
-              <span class="badge">{{ t()('pimPreferred') }}</span>
+              <span hlmBadge variant="outline">{{ t()('pimPreferred') }}</span>
             }
             @if (facts.standardKind !== 'regular') {
-              <span class="badge">{{
+              <span hlmBadge variant="outline">{{
                 t()(standardLabels[facts.standardKind])
               }}</span>
             }
@@ -161,14 +162,6 @@ type ManagementFacts = {
       align-items: center;
       gap: var(--space-1) var(--space-2);
       font-weight: 600;
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-1);
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--accent);
     }
     .muted {
       color: var(--muted);

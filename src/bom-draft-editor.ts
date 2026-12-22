@@ -1,3 +1,10 @@
+import { map, merge } from 'rxjs';
+import { HlmAlertImports } from '@spartan-ng/helm/alert';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { DateField } from './date-field';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
@@ -10,7 +17,9 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { Article } from './article-api';
@@ -32,7 +41,7 @@ import {
 import { validRevision } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { Feedback, Section } from './ui';
+import { Feedback } from './ui';
 import { UnitPipe } from './unit-pipe';
 
 type DraftChange = Parameters<typeof changeDraft>[2];
@@ -40,27 +49,37 @@ type DraftChange = Parameters<typeof changeDraft>[2];
 @Component({
   selector: 'nabs-bom-draft-editor',
   imports: [
+    HlmAlertImports,
+    HlmCardImports,
+    HlmLabel,
+    HlmTextarea,
+    HlmInput,
+    HlmButton,
     UnitPipe,
     DateField,
     RequiredFields,
     ActionIcon,
     BomArticlePicker,
     Feedback,
-    Section,
     ReactiveFormsModule,
     RouterLink,
   ],
   templateUrl: './bom-draft-editor.html',
+  styleUrl: './record-new.css',
   styles: `
     :host {
       display: grid;
       gap: var(--section-gap);
     }
-    li .actions {
-      margin-block: var(--space-2);
+    .draft-lines {
+      display: grid;
+      gap: var(--space-3);
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
-    .form-width {
-      margin-block: var(--space-2);
+    .draft-lines .actions {
+      margin-block-start: var(--space-1);
     }
   `,
 })
@@ -100,6 +119,53 @@ export class BomDraftEditor {
   protected readonly pieces = new FormControl('1', { nonNullable: true });
   protected readonly revision = new FormControl('', { nonNullable: true });
   private readonly lifetime = new AbortController();
+  /** What a save just wrote; typed values of the other form stay. */
+  private written: 'line' | 'properties' | null = null;
+  private shownDraft = '';
+  private readonly typed = toSignal(
+    merge(
+      this.from.valueChanges,
+      this.to.valueChanges,
+      this.note.valueChanges,
+      this.pieces.valueChanges,
+      this.revision.valueChanges,
+    ).pipe(map(() => ({}))),
+  );
+  /** Typed values Manufacturing does not have yet: checks and the release
+   * only ever see the saved revision. */
+  protected readonly pending = computed(() => {
+    this.typed();
+    const item = this.draft();
+    const component = this.component();
+    const line = item.lines.find((row) => row.sku === component?.sku);
+    const pending: ('line' | 'properties')[] = [];
+    if (
+      component &&
+      (!line ||
+        this.pieces.value.trim() !== String(line.pieces) ||
+        this.revision.value !== (line.revision ?? ''))
+    )
+      pending.push('line');
+    if (
+      this.from.value !== (item.valid_from ?? '') ||
+      this.to.value !== (item.valid_to ?? '') ||
+      this.note.value !== (item.note ?? '')
+    )
+      pending.push('properties');
+    return pending;
+  });
+  protected readonly pendingText = computed(() =>
+    this.pending()
+      .map((part) =>
+        part === 'line'
+          ? this.t()('bomUnsavedLine').replace(
+              '{sku}',
+              this.component()?.sku ?? '',
+            )
+          : this.t()('bomUnsavedProperties'),
+      )
+      .join(', '),
+  );
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
@@ -107,13 +173,49 @@ export class BomDraftEditor {
       const item = this.draft();
       this.resetEvidence();
       this.needsRead.set(false);
-      this.component.set(null);
-      this.revision.reset();
-      this.pieces.reset();
-      this.from.reset(item.valid_from ?? '');
-      this.to.reset(item.valid_to ?? '');
-      this.note.reset(item.note ?? '');
+      const same = this.shownDraft === item.identifier;
+      this.shownDraft = item.identifier;
+      const written = same ? this.written : null;
+      this.written = null;
+      if (written !== 'properties') this.resetLine();
+      if (written !== 'line') this.resetProperties(item);
     });
+    // A check that passed says nothing about values typed after it.
+    effect(() => {
+      if (this.pending().length && untracked(this.report)?.valid)
+        untracked(() => this.resetEvidence());
+    });
+  }
+
+  private resetLine() {
+    this.component.set(null);
+    this.revision.reset();
+    this.pieces.reset();
+  }
+
+  private resetProperties(item: BomDetailRecord) {
+    this.from.reset(item.valid_from ?? '');
+    this.to.reset(item.valid_to ?? '');
+    this.note.reset(item.note ?? '');
+  }
+
+  protected resetForms() {
+    this.resetLine();
+    this.resetProperties(this.draft());
+    this.notice.set(null);
+  }
+
+  /** The line first; the dates and the note stay typed and ask again. */
+  protected savePending() {
+    if (this.pending().includes('line')) this.saveLine();
+    else this.saveProperties();
+  }
+
+  /** The exact draft revision a subassembly waits for. */
+  protected draftRevision({ sku, revision, detail }: StructureIssue) {
+    if (revision) return revision;
+    const named = /(\S+)\/([A-Za-z0-9._-]+) is still a draft/.exec(detail);
+    return named?.[1] === sku ? named?.[2] : undefined;
   }
 
   protected chooseArticle(article: Article | null) {
@@ -163,7 +265,13 @@ export class BomDraftEditor {
   }
 
   protected async validate() {
-    if (!this.canPick() || this.busy() || this.needsRead()) return;
+    if (
+      !this.canPick() ||
+      this.busy() ||
+      this.needsRead() ||
+      this.pending().length
+    )
+      return;
     const item = this.draft();
     const owner = this.connect()(this.lifetime.signal);
     if (!owner.current()) return;
@@ -195,6 +303,7 @@ export class BomDraftEditor {
     if (
       decision.kind === 'release' &&
       (!this.canRelease() ||
+        this.pending().length ||
         this.report()?.version !== item.version ||
         !this.report()?.valid)
     )
@@ -211,6 +320,8 @@ export class BomDraftEditor {
     } else if (result.value === 'discarded') {
       this.discarded.emit();
     } else {
+      if (decision.kind === 'set') this.written = 'line';
+      if (decision.kind === 'properties') this.written = 'properties';
       this.refreshed.emit(result.value);
     }
   }

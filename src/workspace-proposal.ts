@@ -306,7 +306,8 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
           }
           @if (current.outcome.link; as link) {
             <a
-              class="button"
+              hlmBtn
+              variant="outline"
               [routerLink]="link"
               [queryParams]="scopeQuery()"
               (click)="checkLink($event)"

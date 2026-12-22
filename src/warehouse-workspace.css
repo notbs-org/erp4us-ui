@@ -5,7 +5,6 @@
 }
 
 .warehouse-toolbar,
-.warehouse-fields,
 .warehouse-location {
   display: flex;
   flex-wrap: wrap;
@@ -24,23 +23,32 @@
 }
 
 .warehouse-review {
-  padding-block: 1rem;
-  border-block-start: var(--border-width) solid var(--edge-strong);
-}
-
-.warehouse-fields label {
-  min-inline-size: 0;
-  flex: 1 1 11rem;
-}
-
-.warehouse-move-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  align-items: end;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--edge);
+  border-radius: var(--radius-md);
 }
 
-.warehouse-move-fields button {
-  justify-self: start;
+.warehouse-review > :is(h3, p, dl) {
+  margin: 0;
+}
+
+.count-form {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+
+.warehouse-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.warehouse-fields .wide {
+  grid-column: 1 / -1;
 }
 
 .located-fields {
@@ -58,13 +66,18 @@
 }
 
 .warehouse-fields .warehouse-checkbox {
-  flex: 0 1 auto;
   align-self: center;
 }
 
 .warehouse-location {
   align-items: center;
   justify-content: space-between;
+}
+
+.warehouse-list {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .warehouse-list > li {
@@ -95,4 +108,9 @@ a svg {
   inline-size: 1em;
   block-size: 1em;
   vertical-align: text-bottom;
+}
+
+.warehouse-fields > button {
+  align-self: end;
+  justify-self: start;
 }

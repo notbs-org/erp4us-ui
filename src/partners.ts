@@ -1,3 +1,5 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
@@ -68,6 +70,8 @@ type CatalogView = PartnerSelection & {
 @Component({
   selector: 'nabs-partners',
   imports: [
+    HlmLabel,
+    HlmButton,
     HlmNativeSelectImports,
     HlmCheckbox,
     RequiredFields,
@@ -92,10 +96,7 @@ type CatalogView = PartnerSelection & {
         [description]="t()('partnersIntro')"
       >
         @if (canRegister()) {
-          <a
-            class="button primary"
-            [routerLink]="[route, 'new']"
-            [queryParams]="detailQuery()"
+          <a hlmBtn [routerLink]="[route, 'new']" [queryParams]="detailQuery()"
             ><nabs-action-icon action="create" />{{ t()('partnerNew') }}</a
           >
         }
@@ -115,7 +116,9 @@ type CatalogView = PartnerSelection & {
         aria-labelledby="partner-page"
       >
         <ng-template #sorting>
-          <label for="partner-sort">{{ t()('catalogSort') }}</label>
+          <label hlmLabel class="mt-3 mb-1 first:mt-0" for="partner-sort">{{
+            t()('catalogSort')
+          }}</label>
           <hlm-native-select
             selectId="partner-sort"
             [disabled]="isLegacy()"
@@ -153,7 +156,12 @@ type CatalogView = PartnerSelection & {
               (removed)="applyRole('')"
             >
               <div primary-filters>
-                <label for="partner-role">{{ t()('partnerRole') }}</label>
+                <label
+                  hlmLabel
+                  class="mt-3 mb-1 first:mt-0"
+                  for="partner-role"
+                  >{{ t()('partnerRole') }}</label
+                >
                 <hlm-native-select
                   selectId="partner-role"
                   [formControl]="roleFilter"
@@ -177,7 +185,9 @@ type CatalogView = PartnerSelection & {
         } @else {
           <ng-template #searchFilters>
             <div>
-              <label for="partner-role">{{ t()('partnerRole') }}</label>
+              <label hlmLabel class="mt-3 mb-1 first:mt-0" for="partner-role">{{
+                t()('partnerRole')
+              }}</label>
               <hlm-native-select
                 selectId="partner-role"
                 [value]="view().role"
@@ -255,7 +265,12 @@ type CatalogView = PartnerSelection & {
             }
           }
           @if (result()?.kind === 'failed') {
-            <button type="button" (click)="retry.update((value) => value + 1)">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="retry.update((value) => value + 1)"
+            >
               <nabs-action-icon action="retry" />
               {{ t()(view().text ? 'partnerSearchRetry' : 'partnerRetry') }}
             </button>

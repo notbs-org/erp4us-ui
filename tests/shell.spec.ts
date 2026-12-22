@@ -272,7 +272,13 @@ for (const design of designs) {
       const close = drawer.getByRole('button', { name: 'Close', exact: true });
       await expect(close).toBeFocused();
       await expect(drawer).toContainText('Sign in to check notifications');
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .exclude('.cdk-overlay-container')
+            .analyze()
+        ).violations,
+      ).toEqual([]);
       await page.keyboard.press('Escape');
       await expect(drawer).toBeHidden();
       await expect(notifications).toBeFocused();

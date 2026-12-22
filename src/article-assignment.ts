@@ -1,3 +1,5 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
@@ -75,6 +77,8 @@ function reference({
 @Component({
   selector: 'nabs-article-assignment',
   imports: [
+    HlmLabel,
+    HlmButton,
     HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,

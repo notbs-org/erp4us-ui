@@ -1,3 +1,5 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
 import { Component, inject, input } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
@@ -128,7 +130,14 @@ export function assignmentValues(fields: readonly Field[]) {
  * article's overview and the new article page. */
 @Component({
   selector: 'nabs-assignment-fields',
-  imports: [UnitPipe, HlmCheckbox, HlmNativeSelectImports, ReactiveFormsModule],
+  imports: [
+    HlmLabel,
+    HlmInput,
+    UnitPipe,
+    HlmCheckbox,
+    HlmNativeSelectImports,
+    ReactiveFormsModule,
+  ],
   template: `
     <div class="fields">
       @for (field of fields(); track field.slot.id) {
@@ -142,7 +151,7 @@ export function assignmentValues(fields: readonly Field[]) {
               {{ field.name }}
             </legend>
             <div>
-              <label class="choice">
+              <label hlmLabel class="choice leading-normal">
                 <hlm-checkbox
                   [inputId]="id"
                   [checked]="field.control.value !== null"
@@ -156,7 +165,7 @@ export function assignmentValues(fields: readonly Field[]) {
               </label>
               @if (field.control.value; as choices) {
                 @for (choice of field.constraint.allowed_ids; track choice) {
-                  <label class="choice">
+                  <label hlmLabel class="choice leading-normal">
                     <hlm-checkbox
                       [checked]="choices.includes(choice)"
                       (checkedChange)="
@@ -185,7 +194,12 @@ export function assignmentValues(fields: readonly Field[]) {
         } @else {
           @let constraint = field.constraint;
           <div class="field">
-            <label [for]="id" [class.required]="field.slot.required">
+            <label
+              hlmLabel
+              class="mt-3 mb-1 first:mt-0"
+              [for]="id"
+              [class.required]="field.slot.required"
+            >
               {{ field.name }}
             </label>
             <div>
@@ -222,6 +236,7 @@ export function assignmentValues(fields: readonly Field[]) {
                   </hlm-native-select>
                 } @else {
                   <input
+                    hlmInput
                     type="text"
                     [id]="id"
                     [formControl]="field.control"
@@ -234,7 +249,7 @@ export function assignmentValues(fields: readonly Field[]) {
                           : null
                     "
                     [attr.aria-invalid]="invalid || null"
-                    [attr.aria-describedby]="
+                    [aria-describedby]="
                       (constraint.type === 'decimal' ? id + '-unit ' : '') +
                       id +
                       '-hint' +

@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -45,6 +46,7 @@ const categoryLabels = {
 
 @Component({
   imports: [
+    HlmButton,
     ActionIcon,
     ArticleCatalog,
     Feedback,
@@ -80,10 +82,12 @@ const categoryLabels = {
         >
           @for (category of categories; track category) {
             <a
-              class="button"
+              hlmBtn
+              [variant]="
+                category === options()?.category ? 'default' : 'outline'
+              "
               [routerLink]="route"
               [queryParams]="categoryParams(category)"
-              [class.primary]="category === options()?.category"
               [attr.aria-current]="
                 category === options()?.category ? 'page' : null
               "

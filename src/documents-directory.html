@@ -28,9 +28,12 @@
   >
     <ng-template #searchFilters>
       <div [formGroup]="form">
-        <label for="documents-filter-category">{{
-          t()('documentsCategory')
-        }}</label>
+        <label
+          hlmLabel
+          class="mt-3 mb-1 first:mt-0"
+          for="documents-filter-category"
+          >{{ t()('documentsCategory') }}</label
+        >
         @let categories = documents.categories();
         <hlm-native-select
           selectId="documents-filter-category"
@@ -49,9 +52,12 @@
         </hlm-native-select>
       </div>
       <div [formGroup]="form">
-        <label for="documents-filter-type">{{
-          t()('documentsFileType')
-        }}</label>
+        <label
+          hlmLabel
+          class="mt-3 mb-1 first:mt-0"
+          for="documents-filter-type"
+          >{{ t()('documentsFileType') }}</label
+        >
         <hlm-native-select
           selectId="documents-filter-type"
           formControlName="type"
@@ -67,7 +73,12 @@
         </hlm-native-select>
       </div>
       <div [formGroup]="form">
-        <label for="documents-filter-sort">{{ t()('documentsSort') }}</label>
+        <label
+          hlmLabel
+          class="mt-3 mb-1 first:mt-0"
+          for="documents-filter-sort"
+          >{{ t()('documentsSort') }}</label
+        >
         <hlm-native-select
           selectId="documents-filter-sort"
           formControlName="sort"
@@ -101,7 +112,7 @@
       }
       @case ('error') {
         <nabs-feedback tone="error" [message]="t()(current.message)" />
-        <button type="button" (click)="retry()">
+        <button hlmBtn variant="outline" type="button" (click)="retry()">
           <nabs-action-icon action="retry" />
           {{ t()('documentsRefresh') }}
         </button>

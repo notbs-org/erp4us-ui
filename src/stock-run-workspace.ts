@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
@@ -31,6 +34,9 @@ type View =
 
 @Component({
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     LucideChevronRight,
     HlmCollapsibleImports,
     RequiredFields,
@@ -88,8 +94,14 @@ type View =
                   class="actions"
                   (submit)="$event.preventDefault(); openRun()"
                 >
-                  <label for="stock-run-id">{{ t()('stockRunId') }}</label>
+                  <label
+                    hlmLabel
+                    class="mt-3 mb-1 first:mt-0"
+                    for="stock-run-id"
+                    >{{ t()('stockRunId') }}</label
+                  >
                   <input
+                    hlmInput
                     id="stock-run-id"
                     type="text"
                     [formControl]="runId"
@@ -97,7 +109,7 @@ type View =
                     maxlength="36"
                     autocomplete="off"
                   />
-                  <button type="submit" [disabled]="runId.invalid">
+                  <button hlmBtn type="submit" [disabled]="runId.invalid">
                     <nabs-action-icon action="open" />
                     {{ t()('stockRunOpen') }}
                   </button>

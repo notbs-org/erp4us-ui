@@ -1,3 +1,4 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { DateField } from './date-field';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
@@ -101,6 +102,7 @@ const maxReason = 500;
 @Component({
   selector: 'nabs-sales-order-actions',
   imports: [
+    HlmLabel,
     DateField,
     HlmCheckbox,
     RequiredFields,
@@ -122,21 +124,26 @@ const maxReason = 500;
       >
         <h3 id="sales-order-change-title">{{ t()('salesOrderChange') }}</h3>
         <p id="sales-order-change-help">{{ t()('salesOrderChangeHelp') }}</p>
-        <label>
+        <label hlmLabel class="block">
           {{ t()('salesDeliveryDate') }}
-          <nabs-date-field [formControl]="deliveryDate" [min]="today()" />
+          <nabs-date-field
+            class="mt-1"
+            [formControl]="deliveryDate"
+            [min]="today()"
+          />
         </label>
         <fieldset>
           <legend>{{ t()('salesOrderLines') }}</legend>
           @for (line of order().lines; track line.id; let i = $index) {
             @let version = line.offeredVersion ? ' ' + line.offeredVersion : '';
             <div class="line">
-              <label>
+              <label hlmLabel class="block">
                 {{ line.name ?? line.sku }} ·
                 <span class="font-mono text-muted-foreground">{{
                   line.sku + version
                 }}</span>
                 <input
+                  class="mt-1"
                   hlmInput
                   [attr.inputmode]="line.unit === 'H' ? 'decimal' : 'numeric'"
                   autocomplete="off"
@@ -151,7 +158,7 @@ const maxReason = 500;
                 />
               </label>
               @if (order().lines.length > 1) {
-                <label class="remove">
+                <label hlmLabel class="remove leading-normal">
                   <hlm-checkbox [formControl]="removed.controls[line.id]" />
                   {{ t()('salesOrderRemoveLine') }}
                 </label>
@@ -162,9 +169,12 @@ const maxReason = 500;
             @let id = 'sales-order-new-line-' + i;
             <fieldset class="new-line" [formGroup]="added">
               <legend>{{ t()('salesOrderNewLine') }} {{ i + 1 }}</legend>
-              <label [for]="id + '-product'">{{
-                t()('planningProduct')
-              }}</label>
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                [for]="id + '-product'"
+                >{{ t()('planningProduct') }}</label
+              >
               <nabs-lookup
                 [inputId]="id + '-product'"
                 [placeholder]="t()('calcArticleSearch')"
@@ -173,9 +183,12 @@ const maxReason = 500;
                 [disabled]="busy()"
                 (valueChange)="choose(added, $event)"
               />
-              <label [for]="id + '-pieces'">{{
-                t()(quantityLabels[added.controls.unit.value])
-              }}</label>
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                [for]="id + '-pieces'"
+                >{{ t()(quantityLabels[added.controls.unit.value]) }}</label
+              >
               <input
                 hlmInput
                 [id]="id + '-pieces'"
@@ -183,9 +196,12 @@ const maxReason = 500;
                 inputmode="decimal"
                 autocomplete="off"
               />
-              <label [for]="id + '-price'">{{
-                t()('quotationUnitPriceInput')
-              }}</label>
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                [for]="id + '-price'"
+                >{{ t()('quotationUnitPriceInput') }}</label
+              >
               <input
                 hlmInput
                 [id]="id + '-price'"
@@ -194,9 +210,12 @@ const maxReason = 500;
                 autocomplete="off"
                 aria-describedby="sales-order-new-line-help"
               />
-              <label [for]="id + '-discount'">{{
-                t()('quotationLineDiscountInput')
-              }}</label>
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                [for]="id + '-discount'"
+                >{{ t()('quotationLineDiscountInput') }}</label
+              >
               <input
                 hlmInput
                 [id]="id + '-discount'"
@@ -261,9 +280,10 @@ const maxReason = 500;
       >
         <h3 id="sales-order-cancel-title">{{ t()('salesOrderCancel') }}</h3>
         <p id="sales-order-cancel-help">{{ t()('salesOrderCancelHelp') }}</p>
-        <label>
+        <label hlmLabel class="block">
           {{ t()('salesCancellationReason') }}
           <textarea
+            class="mt-1"
             hlmTextarea
             rows="3"
             [maxlength]="maxReason"

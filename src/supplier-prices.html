@@ -24,6 +24,8 @@
         tone="error"
       />
       <button
+        hlmBtn
+        variant="outline"
         type="button"
         (click)="loadSuppliers(supplierCursor()); supplierInput.focus()"
       >
@@ -60,6 +62,8 @@
         <div class="actions">
           @if (supplierCursor()) {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               (click)="loadSuppliers(null); supplierInput.focus()"
             >
@@ -69,6 +73,8 @@
           }
           @if (suppliers.kind === 'ready' && suppliers.next; as next) {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               (click)="loadSuppliers(next); supplierInput.focus()"
             >
@@ -78,8 +84,11 @@
           }
         </div>
       }
-      <label for="price-csv">{{ t()('supplierPricesCsv') }}</label>
+      <label hlmLabel class="mt-3 mb-1 first:mt-0" for="price-csv">{{
+        t()('supplierPricesCsv')
+      }}</label>
       <textarea
+        hlmTextarea
         #csvInput
         id="price-csv"
         formControlName="csv"
@@ -88,7 +97,7 @@
         [attr.maxlength]="maxBytes + 1"
         spellcheck="false"
         [attr.aria-invalid]="invalid() === 'csv' || null"
-        [attr.aria-describedby]="
+        [aria-describedby]="
           invalid() === 'csv'
             ? 'price-csv-error price-csv-hint'
             : 'price-csv-hint'
@@ -108,8 +117,8 @@
       </small>
       <div class="actions">
         <button
+          hlmBtn
           type="submit"
-          class="primary"
           [disabled]="suppliers?.kind !== 'ready' || !suppliers.items.length"
           [attr.aria-disabled]="state()?.kind === 'loading' ? 'true' : null"
         >

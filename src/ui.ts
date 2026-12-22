@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -248,12 +249,12 @@ export class StatusLabel {
 }
 
 @Component({
-  imports: [ActionIcon],
+  imports: [HlmButton, ActionIcon],
   selector: 'section[nabsContextPanel]',
   host: { '[attr.aria-labelledby]': 'headingId()' },
   template: `<div class="panel-heading">
       <h2 [id]="headingId()">{{ title() }}</h2>
-      <button type="button" (click)="dismissed.emit()">
+      <button hlmBtn variant="outline" type="button" (click)="dismissed.emit()">
         <nabs-action-icon action="cancel" />
         {{ closeLabel() }}
       </button>

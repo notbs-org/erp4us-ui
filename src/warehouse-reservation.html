@@ -47,20 +47,28 @@
     @if (canReview() && !allocation() && !command()) {
       <form [formGroup]="request" (ngSubmit)="reviewReserve()">
         <fieldset class="warehouse-fields located-fields" [disabled]="busy()">
-          <label>
+          <label hlmLabel class="block">
             {{ t()('locatedQuantity') }}
             <input
+              class="mt-1"
+              hlmInput
               formControlName="quantity"
               inputmode="numeric"
               maxlength="7"
               required
             />
           </label>
-          <label>
+          <label hlmLabel class="block">
             {{ t()('warehouseReference') }}
-            <input formControlName="reference" maxlength="240" required />
+            <input
+              class="mt-1"
+              hlmInput
+              formControlName="reference"
+              maxlength="240"
+              required
+            />
           </label>
-          <button type="submit">
+          <button hlmBtn type="submit">
             <nabs-action-icon action="review" />
             {{ t()('locatedReviewReserve') }}
           </button>
@@ -146,7 +154,13 @@
         <p role="status">{{ t()('locatedReplayHint') }}</p>
       }
       <div class="warehouse-toolbar">
-        <button type="button" [disabled]="busy()" (click)="submit()">
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="busy()"
+          (click)="submit()"
+        >
           <nabs-action-icon action="confirm" />
           {{
             t()(
@@ -161,8 +175,9 @@
         @if (uncertain()) {
           @if (allowed('reservation')) {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
-              class="secondary"
               [disabled]="busy()"
               (click)="readCommitment()"
             >
@@ -183,8 +198,9 @@
           }
         } @else {
           <button
+            hlmBtn
+            variant="outline"
             type="button"
-            class="secondary"
             [disabled]="busy()"
             (click)="cancelReview()"
           >
@@ -290,13 +306,20 @@
       </div>
       @if (canSettle() && !command()) {
         <fieldset class="warehouse-fields located-fields" [disabled]="busy()">
-          <label>
+          <label hlmLabel class="block">
             {{ t()('locatedReason') }}
-            <input [formControl]="reason" maxlength="240" required />
+            <input
+              class="mt-1"
+              hlmInput
+              [formControl]="reason"
+              maxlength="240"
+              required
+            />
           </label>
           <button
+            hlmBtn
+            variant="outline"
             type="button"
-            class="secondary"
             (click)="reviewSettlement('release')"
           >
             <nabs-action-icon action="review" />
@@ -304,8 +327,9 @@
           </button>
           @if (saved.allocated !== '0') {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
-              class="secondary"
               (click)="reviewSettlement('consume')"
             >
               <nabs-action-icon action="review" />
@@ -330,8 +354,9 @@
             </a>
           }
           <button
+            hlmBtn
+            variant="outline"
             type="button"
-            class="secondary"
             [disabled]="busy()"
             (click)="startAnother()"
           >
@@ -346,8 +371,9 @@
     (reservationId() || allocation()) && allowed('reservation') && !command()
   ) {
     <button
+      hlmBtn
+      variant="outline"
       type="button"
-      class="secondary"
       [disabled]="busy()"
       (click)="readCommitment()"
     >

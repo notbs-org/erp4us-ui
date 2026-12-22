@@ -119,7 +119,7 @@ const address = () =>
             maxlength="120"
             required
             autocomplete="off"
-            [attr.aria-describedby]="
+            [aria-describedby]="
               similar().length
                 ? 'partner-new-name-hint partner-new-similar'
                 : 'partner-new-name-hint'
@@ -190,7 +190,7 @@ const address = () =>
         </div>
       </ng-template>
       <ng-template #deliveryPart>
-        <label class="choice wide"
+        <label hlmLabel class="choice wide leading-normal"
           ><hlm-checkbox formControlName="deliverySame" />
           {{ t()('partnerDeliverySame') }}</label
         >
@@ -396,11 +396,11 @@ const address = () =>
                   t()('partnerRole')
                 }}</span>
                 <div class="choices">
-                  <label class="choice"
+                  <label hlmLabel class="choice leading-normal"
                     ><hlm-checkbox formControlName="customer" />
                     {{ t()('customer') }}</label
                   >
-                  <label class="choice"
+                  <label hlmLabel class="choice leading-normal"
                     ><hlm-checkbox formControlName="supplier" />
                     {{ t()('supplier') }}</label
                   >

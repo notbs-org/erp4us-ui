@@ -1,3 +1,5 @@
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -45,6 +47,8 @@ const importMessages = {
 @Component({
   selector: 'nabs-supplier-catalog-binding',
   imports: [
+    HlmInput,
+    HlmButton,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -84,6 +88,7 @@ const importMessages = {
             let-i="index"
           >
             <input
+              hlmInput
               class="technical"
               [formControl]="skus.at(i)"
               [attr.aria-label]="t()('supplierBindingSku') + ' ' + item"
@@ -110,14 +115,14 @@ const importMessages = {
           </ng-template>
         </nabs-record-list>
         <div class="actions">
-          <button type="submit" [disabled]="busy()">
+          <button hlmBtn type="submit" [disabled]="busy()">
             <nabs-action-icon action="review" />
             {{ t()('supplierBindingCheck') }}
           </button>
           @if (ready().length) {
             <button
+              hlmBtn
               type="button"
-              class="primary"
               aria-describedby="supplier-binding-permanent"
               [disabled]="busy()"
               (click)="record()"

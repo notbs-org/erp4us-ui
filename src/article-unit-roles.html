@@ -53,7 +53,7 @@
       </dl>
     }
     @if (state().kind === 'unavailable' || state().kind === 'refresh') {
-      <button type="button" (click)="load(true)">
+      <button hlmBtn variant="outline" type="button" (click)="load(true)">
         <nabs-action-icon action="retry" />
         {{ t()('unitRolesReload') }}
       </button>
@@ -72,10 +72,14 @@
             <fieldset [disabled]="saving()">
               <legend>{{ t()('unitLookupAction') }}</legend>
               @if (api.allowed('unit')) {
-                <label for="article-unit-id">{{
-                  t()('unitLookupLabel')
-                }}</label>
+                <label
+                  hlmLabel
+                  class="mt-3 mb-1 first:mt-0"
+                  for="article-unit-id"
+                  >{{ t()('unitLookupLabel') }}</label
+                >
                 <input
+                  hlmInput
                   id="article-unit-id"
                   [formControl]="unitId"
                   maxlength="36"
@@ -85,6 +89,8 @@
                 <small id="unit-lookup-help">{{ t()('unitLookupHelp') }}</small>
                 <div class="actions">
                   <button
+                    hlmBtn
+                    variant="outline"
                     type="button"
                     (click)="findUnit()"
                     [disabled]="lookup() === 'unitLookupPending'"
@@ -120,10 +126,14 @@
               [options]="unitOptions()"
               [required]="true"
             />
-            <label for="article-stock-increment">{{
-              t()('stockIncrement')
-            }}</label>
+            <label
+              hlmLabel
+              class="mt-3 mb-1 first:mt-0"
+              for="article-stock-increment"
+              >{{ t()('stockIncrement') }}</label
+            >
             <input
+              hlmInput
               id="article-stock-increment"
               formControlName="stockIncrement"
               inputmode="decimal"
@@ -134,7 +144,12 @@
           </fieldset>
           <fieldset [disabled]="saving()">
             <legend>{{ t()('purchaseUnit') }}</legend>
-            <label for="article-purchase-mode">{{ t()('purchaseMode') }}</label>
+            <label
+              hlmLabel
+              class="mt-3 mb-1 first:mt-0"
+              for="article-purchase-mode"
+              >{{ t()('purchaseMode') }}</label
+            >
             <hlm-native-select
               selectId="article-purchase-mode"
               formControlName="purchaseMode"
@@ -179,7 +194,12 @@
                 }
                 @default {
                   <nabs-feedback [message]="t()('packRuleUnavailable')" />
-                  <button type="button" (click)="readPack()">
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    (click)="readPack()"
+                  >
                     <nabs-action-icon action="open" />
                     {{ t()('packRuleRead') }}
                   </button>
@@ -187,10 +207,14 @@
               }
             }
             @if (form.controls.purchaseMode.value !== 'stock') {
-              <label for="article-purchase-increment">{{
-                t()('tradeIncrement')
-              }}</label>
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                for="article-purchase-increment"
+                >{{ t()('tradeIncrement') }}</label
+              >
               <input
+                hlmInput
                 id="article-purchase-increment"
                 formControlName="purchaseIncrement"
                 inputmode="decimal"
@@ -202,7 +226,7 @@
           </fieldset>
           <fieldset [disabled]="saving()">
             <legend>{{ t()('salesUnit') }}</legend>
-            <label for="article-sales-override">
+            <label hlmLabel class="leading-normal" for="article-sales-override">
               <hlm-checkbox
                 inputId="article-sales-override"
                 formControlName="salesOverride"
@@ -218,10 +242,14 @@
                 [options]="unitOptions()"
                 [required]="true"
               />
-              <label for="article-sales-increment">{{
-                t()('tradeIncrement')
-              }}</label>
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                for="article-sales-increment"
+                >{{ t()('tradeIncrement') }}</label
+              >
               <input
+                hlmInput
                 id="article-sales-increment"
                 formControlName="salesIncrement"
                 inputmode="decimal"
@@ -229,8 +257,14 @@
                 placeholder="1"
                 aria-describedby="unit-decimal-help"
               />
-              <label for="article-sales-factor">{{ t()('salesFactor') }}</label>
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                for="article-sales-factor"
+                >{{ t()('salesFactor') }}</label
+              >
               <input
+                hlmInput
                 id="article-sales-factor"
                 formControlName="salesFactor"
                 inputmode="decimal"
@@ -244,22 +278,29 @@
           </fieldset>
         </div>
         <div class="actions">
-          <button
-            type="button"
-            class="primary"
-            (click)="save()"
-            [disabled]="saving()"
-          >
+          <button hlmBtn type="button" (click)="save()" [disabled]="saving()">
             <nabs-action-icon action="save" />
             {{ t()('unitRolesSave') }}
           </button>
-          <button type="button" (click)="cancel()" [disabled]="saving()">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            (click)="cancel()"
+            [disabled]="saving()"
+          >
             <nabs-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         </div>
       } @else {
-        <button #editButton type="button" (click)="edit()">
+        <button
+          hlmBtn
+          variant="outline"
+          #editButton
+          type="button"
+          (click)="edit()"
+        >
           <nabs-action-icon action="edit" />
           {{ t()('unitRolesEdit') }}
         </button>

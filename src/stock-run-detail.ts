@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
@@ -52,6 +53,7 @@ import { UnitPipe } from './unit-pipe';
 @Component({
   selector: 'nabs-stock-run-detail',
   imports: [
+    HlmButton,
     UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,

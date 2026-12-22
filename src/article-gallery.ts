@@ -1,3 +1,7 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
+import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -38,6 +42,10 @@ import { Feedback, StatusLabel } from './ui';
 @Component({
   selector: 'nabs-article-gallery',
   imports: [
+    HlmLabel,
+    HlmTooltip,
+    HlmTextarea,
+    HlmInput,
     HlmNativeSelectImports,
     HlmCheckbox,
     HlmButton,

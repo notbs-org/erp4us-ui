@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
@@ -54,6 +57,9 @@ type Receipt = NonNullable<ReturnType<typeof decodeReplenishment>>;
 @Component({
   selector: 'nabs-partial-replenishment',
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     UnitPipe,
     HlmNativeSelectImports,
     RequiredFields,

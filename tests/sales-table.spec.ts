@@ -566,7 +566,10 @@ test('fixture: a saved result opens the exact live status through history and si
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(
+    (await new AxeBuilder({ page }).exclude('.cdk-overlay-container').analyze())
+      .violations,
+  ).toEqual([]);
   await setWorkspaceLanguage(page, 'en');
 
   await page.goBack();

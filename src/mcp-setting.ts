@@ -1,3 +1,4 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
 import {
   Component,
   computed,
@@ -17,7 +18,7 @@ import { Feedback } from './ui';
 // program. Off until an administrator switches it on; saved when clicked.
 @Component({
   selector: 'nabs-mcp-setting',
-  imports: [Feedback, HlmCheckbox],
+  imports: [HlmLabel, Feedback, HlmCheckbox],
   template: `
     @if (enabled() !== null) {
       <section
@@ -27,7 +28,7 @@ import { Feedback } from './ui';
         <h2 id="mcp-setting-title" class="mt-0 mb-3 text-base font-semibold">
           {{ t()('mcpSettingTitle') }}
         </h2>
-        <label class="flex items-start gap-3">
+        <label hlmLabel class="flex items-start gap-3 leading-normal">
           <hlm-checkbox
             class="mt-0.5"
             [checked]="enabled()!"

@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
@@ -55,6 +58,9 @@ const notices = {
 
 @Component({
   imports: [
+    HlmLabel,
+    HlmTextarea,
+    HlmButton,
     UnitPipe,
     RequiredFields,
     ActionIcon,

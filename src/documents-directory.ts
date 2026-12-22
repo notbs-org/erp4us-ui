@@ -1,3 +1,5 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import {
@@ -55,6 +57,8 @@ type Result =
 // filters Documents supports (text, category, file type, order).
 @Component({
   imports: [
+    HlmLabel,
+    HlmButton,
     HlmNativeSelectImports,
     ActionIcon,
     DocumentDetail,

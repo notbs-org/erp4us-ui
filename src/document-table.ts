@@ -1,3 +1,5 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LucideDownload } from '@lucide/angular';
 import { RouterLink, type Params } from '@angular/router';
@@ -18,7 +20,15 @@ export interface DocumentLink {
 // each title opens the document's own bookmarkable detail.
 @Component({
   selector: 'nabs-document-table',
-  imports: [RouterLink, RecordList, RecordCell, LucideDownload, TagChips],
+  imports: [
+    HlmTooltip,
+    HlmButton,
+    RouterLink,
+    RecordList,
+    RecordCell,
+    LucideDownload,
+    TagChips,
+  ],
   template: `
     <nabs-record-list
       listId="documents"
@@ -49,8 +59,11 @@ export interface DocumentLink {
       </ng-template>
       <ng-template [nabsCellOf]="rows()" nabsCell="download" let-document>
         <button
+          hlmBtn
+          variant="outline"
+          size="icon-sm"
           type="button"
-          [title]="t()('documentsDownload')"
+          [hlmTooltip]="t()('documentsDownload')"
           [attr.aria-disabled]="busy() !== null"
           [attr.aria-label]="
             t()('documentsDownloadLatest') + ' · ' + document.title

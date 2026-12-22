@@ -524,7 +524,11 @@ const kindLabels: Record<ArticleKind, Message> = {
               >
             </div>
             <div class="field">
-              <label class="check" for="article-commercial-serial">
+              <label
+                hlmLabel
+                class="check leading-normal"
+                for="article-commercial-serial"
+              >
                 <hlm-checkbox
                   inputId="article-commercial-serial"
                   formControlName="serialNumbered"

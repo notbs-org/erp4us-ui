@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -62,6 +63,7 @@ export function documentFragment(fragment: string | null) {
 @Component({
   selector: 'nabs-business-documents',
   imports: [
+    HlmButton,
     ActionIcon,
     DocumentCards,
     DocumentDetail,

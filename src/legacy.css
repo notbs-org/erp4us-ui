@@ -86,10 +86,10 @@ svg {
   height: 1.15rem;
   flex: none;
 }
+/* The few native controls left (text buttons in headings and cells, hidden
+   file inputs); everything else is a Helm control. */
 button:where(:not([data-slot], [role='checkbox'])),
-select:where(:not([data-slot])),
-input:where(:not([data-slot])),
-.button {
+input:where(:not([data-slot])) {
   min-height: var(--control);
   background: var(--surface);
   color: var(--ink);
@@ -98,53 +98,13 @@ input:where(:not([data-slot])),
   border-radius: var(--radius-sm);
   padding: 0.4rem var(--space-3);
 }
-button:where(:not([data-slot], [role='checkbox'])),
-.button {
+button:where(:not([data-slot], [role='checkbox'])) {
   display: inline-flex;
   gap: 0.55rem;
   align-items: center;
   justify-content: center;
   font-weight: 600;
-  text-decoration: none;
   cursor: pointer;
-}
-button:where(:not([data-slot], [role='checkbox'])):is(
-    :has(> nabs-action-icon),
-    .primary,
-    .secondary,
-    .tertiary,
-    .danger
-  ),
-.button {
-  min-height: var(--action-height);
-  font-size: var(--action-font);
-  line-height: var(--action-line-height);
-  padding: 0.2rem var(--action-padding);
-}
-button:where(:not([data-slot], [role='checkbox'])).primary,
-.button.primary,
-button:where(:not([data-slot], [role='checkbox'])).secondary,
-.button.secondary,
-button:where(:not([data-slot], [role='checkbox'])).tertiary,
-.button.tertiary,
-button:where(:not([data-slot], [role='checkbox'])).danger,
-.button.danger {
-  max-inline-size: 100%;
-  text-wrap: balance;
-}
-/* Secondary is the plain outlined button; primary and text (tertiary) are
-   the other two levels. */
-.tertiary:is(button, .button) {
-  background: transparent;
-  border-color: transparent;
-}
-.danger:is(button, .button) {
-  border-color: var(--error);
-  color: var(--error);
-}
-.icon-button:is(button, .button):where(:not([data-slot])) {
-  min-inline-size: var(--action-height);
-  padding-inline: var(--space-2);
 }
 .record-section {
   padding-block: var(--section-gap);
@@ -163,22 +123,8 @@ button:where(:not([data-slot], [role='checkbox'])).danger,
   text-align: start;
   vertical-align: top;
 }
-button:where(:not([data-slot], [role='checkbox'])):hover:not(:disabled),
-.button:hover {
+button:where(:not([data-slot], [role='checkbox'])):hover:not(:disabled) {
   background: var(--accent-soft);
-}
-button:where(:not([data-slot], [role='checkbox'])):active:not(:disabled),
-.button:active {
-  box-shadow: inset 0 0 0 var(--border-width) currentColor;
-}
-.primary {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-}
-button:where(:not([data-slot], [role='checkbox'])).primary:hover:not(:disabled),
-.button.primary:hover {
-  background: var(--accent-hover);
 }
 button:where(:not([data-slot], [role='checkbox'])):disabled,
 fieldset:disabled button:where(:not([data-slot], [role='checkbox'])) {
@@ -593,7 +539,7 @@ dd {
   .page-controls button {
     min-inline-size: max(var(--control), 44px);
   }
-  .topbar :is(button, .button),
+  .topbar button,
   .page-controls button {
     min-block-size: max(var(--control), 44px);
   }

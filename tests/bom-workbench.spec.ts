@@ -7,7 +7,12 @@ const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const scope = `tenant=${tenant}&organization=${organization}`;
 
-async function openWorkbench(page: Page, revision: string) {
+async function openWorkbench(
+  page: Page,
+  revision: string,
+  permissions: string[] = [],
+  bodies: unknown[] = [],
+) {
   const writes: string[] = [];
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
@@ -25,6 +30,7 @@ async function openWorkbench(page: Page, revision: string) {
               'manufacturing.plan.read',
               'manufacturing.bom-revision.release',
               'master-data.article.read',
+              ...permissions,
             ],
           },
         ],
@@ -40,6 +46,8 @@ async function openWorkbench(page: Page, revision: string) {
     if (request.method() !== 'GET')
       writes.push(`${request.method()} ${pathname}`);
     const json = simulateBom(pathname, searchParams, request.method(), '');
+    const body = request.postDataJSON() as unknown;
+    if (['PUT', 'PATCH'].includes(request.method())) bodies.push(body);
     const status = typeof json.status === 'number' ? json.status : 200;
     return status === 204
       ? route.fulfill({ status })
@@ -194,4 +202,98 @@ test('an imported draft shows where it came from and what the import did', async
       .getByRole('row', { name: /NM-PACKER\/B/ }),
   ).toContainText('new draft');
   await expectAccessible(page);
+});
+
+test('the draft editor saves the note', async ({ page }) => {
+  const bodies: Record<string, unknown>[] = [];
+  const writes = await openWorkbench(
+    page,
+    'B',
+    ['manufacturing.bom-revision.draft'],
+    bodies,
+  );
+  const main = page.getByRole('main');
+  await main.getByLabel('Revision note').fill('Synthetic change');
+  await main.getByRole('button', { name: 'Save dates and note' }).click();
+  await expect
+    .poll(() => writes)
+    .toContain('PATCH /v1/manufacturing/boms/NM-PACKER/B');
+  expect(bodies.at(-1)).toMatchObject({ note: 'Synthetic change' });
+});
+
+test('the draft editor shows the edited article, finds one by name and never checks unsaved input', async ({
+  page,
+}) => {
+  const writes = await openWorkbench(page, 'B', [
+    'manufacturing.bom-revision.draft',
+  ]);
+  const cable = {
+    schema_version: 1,
+    id: '0b0c6a52-7d8e-4f1a-9b2c-3d4e5f60718a',
+    tenant_id: tenant,
+    organization_id: organization,
+    sku: 'NM-CABLE',
+    name: 'Control cable 5 m',
+    revision: 1,
+  };
+  await page.route('**/v1/articles:search', (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ query: 'cable' });
+    return route.fulfill({
+      json: { matches: [{ sku: cable.sku, name: cable.name }] },
+    });
+  });
+  await page.route(/\/v1\/articles[^?]*\?sku=NM-CABLE$/, (route) =>
+    route.fulfill({ json: cable }),
+  );
+  await page.route('**/v1/manufacturing/boms/NM-PACKER/B/validate', (route) =>
+    route.fulfill({
+      json: {
+        valid: false,
+        version: 1,
+        issues: [
+          {
+            severity: 'error',
+            code: 'missing_assembly',
+            sku: 'NM-DRIVE',
+            detail: 'Subassembly NM-DRIVE/A is still a draft; release it first',
+          },
+        ],
+      },
+    }),
+  );
+  const main = page.getByRole('main');
+  const field = main.getByRole('combobox', { name: 'Choose article' });
+  await field.fill('cable');
+  await page.getByRole('option', { name: /NM-CABLE/ }).click();
+  await expect(field).toHaveValue('NM-CABLE');
+  await expect(
+    main.getByRole('button', { name: 'Save component line · NM-CABLE' }),
+  ).toBeEnabled();
+
+  // The field follows the line being edited.
+  await main.getByRole('button', { name: 'Edit line · NM-FERRULE' }).click();
+  await expect(field).toHaveValue('NM-FERRULE');
+  const check = main.getByRole('button', { name: 'Validate draft' });
+  await expect(check).toBeEnabled();
+  const pieces = main.getByLabel('Whole pieces per output');
+  await pieces.fill('99');
+  await expect(
+    main.getByText('Not saved yet: component line NM-FERRULE'),
+  ).toBeVisible();
+  await expect(check).toBeDisabled();
+  await main.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(field).toHaveValue('');
+  await check.click();
+  await expect(
+    main.getByRole('link', { name: 'Open BOM NM-DRIVE/A' }),
+  ).toHaveAttribute('href', `/manufacturing/boms/NM-DRIVE/A?${scope}`);
+
+  await main.getByRole('button', { name: 'Edit line · NM-FERRULE' }).click();
+  await pieces.fill('98');
+  await main
+    .getByRole('button', { name: 'Save component line · NM-FERRULE' })
+    .click();
+  await expect
+    .poll(() => writes)
+    .toContain('PUT /v1/manufacturing/boms/NM-PACKER/B/lines/NM-FERRULE');
 });

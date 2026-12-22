@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -15,7 +16,7 @@ import { Preferences } from './preferences';
 // Files can be dropped anywhere on the zone or chosen with the native picker;
 // the picker button keeps the zone fully usable by keyboard.
 @Component({
-  imports: [ActionIcon],
+  imports: [HlmButton, ActionIcon],
   selector: 'nabs-document-drop-zone',
   template: `
     <div
@@ -40,6 +41,8 @@ import { Preferences } from './preferences';
         (change)="pick(picker)"
       />
       <button
+        hlmBtn
+        variant="outline"
         type="button"
         [disabled]="disabled()"
         [attr.aria-describedby]="fieldId() + '-hint'"

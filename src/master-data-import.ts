@@ -1,3 +1,4 @@
+import { HlmCardImports } from '@spartan-ng/helm/card';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -157,9 +158,6 @@ const badge: Record<RowStatus, string> = {
 };
 // Large files show this many rows until the person asks for all.
 const shownRows = 200;
-const cardClass =
-  'min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] @container';
-const headingClass = 'mt-0 mb-3 text-base font-semibold';
 
 // Master Data → Import (ui#402) and Stock → Import (ui#408):
 // upload a spreadsheet, review the owner's dry run row by row, then import
@@ -175,6 +173,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
     Feedback,
     HlmBadge,
     HlmButtonImports,
+    HlmCardImports,
     RecordList,
     RecordCell,
     NgTemplateOutlet,
@@ -229,250 +228,275 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
           </div>
         }
         @case ('upload') {
-          <section class="${cardClass}" aria-labelledby="import-upload">
-            <h2 id="import-upload" class="${headingClass}">
-              {{ t()('importUploadHeading') }}
-            </h2>
-            <nabs-document-drop-zone
-              fieldId="import-file"
-              [hint]="config.dropHint"
-              action="importChooseFile"
-              [accept]="accept"
-              [multiple]="false"
-              [disabled]="busy()"
-              (files)="upload($event[0])"
-            />
-            <nabs-feedback
-              [tone]="uploadError() ? 'error' : 'neutral'"
-              [message]="uploadNote()"
-            />
+          <section hlmCard aria-labelledby="import-upload">
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="import-upload">
+                {{ t()('importUploadHeading') }}
+              </h2>
+            </div>
+            <div hlmCardContent class="@container [overflow-wrap:anywhere]">
+              <nabs-document-drop-zone
+                fieldId="import-file"
+                [hint]="config.dropHint"
+                action="importChooseFile"
+                [accept]="accept"
+                [multiple]="false"
+                [disabled]="busy()"
+                (files)="upload($event[0])"
+              />
+              <nabs-feedback
+                [tone]="uploadError() ? 'error' : 'neutral'"
+                [message]="uploadNote()"
+              />
+            </div>
           </section>
-          <section class="${cardClass}" aria-labelledby="import-templates">
-            <h2 id="import-templates" class="${headingClass}">
-              {{ t()('importTemplates') }}
-            </h2>
-            <ul class="m-0 grid list-none gap-3 p-0 @2xl:grid-cols-2">
-              @for (kind of config.kinds; track kind) {
-                <li class="grid min-w-0 content-start gap-1">
-                  <a
-                    hlmBtn
-                    variant="outline"
-                    class="justify-self-start no-underline"
-                    [href]="templates[kind]"
-                    [attr.download]="kind + '.csv'"
-                    ><nabs-action-icon action="download" />
-                    {{ t()(templateText[kind]) }}
-                  </a>
-                  <code class="text-xs text-muted-foreground">{{
-                    columns[kind]
-                  }}</code>
-                </li>
-              }
-            </ul>
-            <p class="mt-3 mb-0 text-sm text-muted-foreground">
-              {{ t()(config.hint) }}
-            </p>
+          <section hlmCard aria-labelledby="import-templates">
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="import-templates">
+                {{ t()('importTemplates') }}
+              </h2>
+            </div>
+            <div hlmCardContent class="@container [overflow-wrap:anywhere]">
+              <ul class="m-0 grid list-none gap-3 p-0 @2xl:grid-cols-2">
+                @for (kind of config.kinds; track kind) {
+                  <li class="grid min-w-0 content-start gap-1">
+                    <a
+                      hlmBtn
+                      variant="outline"
+                      class="justify-self-start no-underline"
+                      [href]="templates[kind]"
+                      [attr.download]="kind + '.csv'"
+                      ><nabs-action-icon action="download" />
+                      {{ t()(templateText[kind]) }}
+                    </a>
+                    <code class="text-xs text-muted-foreground">{{
+                      columns[kind]
+                    }}</code>
+                  </li>
+                }
+              </ul>
+              <p class="mt-3 mb-0 text-sm text-muted-foreground">
+                {{ t()(config.hint) }}
+              </p>
+            </div>
           </section>
         }
         @case ('ok') {
           @let item = state.value;
-          <section class="${cardClass}" aria-labelledby="import-report">
-            <h2
-              id="import-report"
-              class="${headingClass} focus:outline-none"
-              tabindex="-1"
-              #reportHeading
-            >
-              {{ t()(kindText[item.kind]) }}
-            </h2>
-            <p class="mt-0 mb-3 text-sm text-muted-foreground">
-              {{ stamp(item) }}
-              @if (item.ignored_columns.length) {
-                · {{ ignored(item.ignored_columns) }}
-              }
-            </p>
-            <div
-              class="mb-3 flex flex-wrap gap-2"
-              role="group"
-              [attr.aria-label]="t()('importFilter')"
-            >
-              @for (option of filters(); track option.id) {
-                <button
-                  hlmBtn
-                  size="sm"
-                  type="button"
-                  [variant]="filter() === option.id ? 'default' : 'outline'"
-                  [attr.aria-pressed]="filter() === option.id"
-                  (click)="choose(option.id)"
-                >
-                  {{ option.label }}
-                  <span class="tabular-nums">{{ option.count }}</span>
-                </button>
-              }
-            </div>
-            @if (rows().length) {
-              <nabs-record-list
-                key="row"
-                [caption]="t()(kindText[item.kind])"
-                [hideCaption]="true"
-                [rows]="shown()"
+          <section hlmCard aria-labelledby="import-report">
+            <div hlmCardHeader>
+              <h2
+                hlmCardTitle
+                id="import-report"
+                class="focus:outline-none"
+                tabindex="-1"
+                #reportHeading
               >
-                <ng-template
-                  [nabsCellOf]="shown()"
-                  [sortValue]="(row) => row.row"
-                  nabsCell="importRow"
-                  [label]="t()('importRow')"
-                  let-row
+                {{ t()(kindText[item.kind]) }}
+              </h2>
+            </div>
+            <div hlmCardContent class="@container [overflow-wrap:anywhere]">
+              <p class="mt-0 mb-3 text-sm text-muted-foreground">
+                {{ stamp(item) }}
+                @if (item.ignored_columns.length) {
+                  · {{ ignored(item.ignored_columns) }}
+                }
+              </p>
+              <div
+                class="mb-3 flex flex-wrap gap-2"
+                role="group"
+                [attr.aria-label]="t()('importFilter')"
+              >
+                @for (option of filters(); track option.id) {
+                  <button
+                    hlmBtn
+                    size="sm"
+                    type="button"
+                    [variant]="filter() === option.id ? 'default' : 'outline'"
+                    [attr.aria-pressed]="filter() === option.id"
+                    (click)="choose(option.id)"
+                  >
+                    {{ option.label }}
+                    <span class="tabular-nums">{{ option.count }}</span>
+                  </button>
+                }
+              </div>
+              @if (rows().length) {
+                <nabs-record-list
+                  key="row"
+                  [caption]="t()(kindText[item.kind])"
+                  [hideCaption]="true"
+                  [rows]="shown()"
                 >
-                  {{ row.row }}
-                </ng-template>
-                <ng-template
-                  [nabsCellOf]="shown()"
-                  [sortValue]="(row) => row.key"
-                  nabsCell="code"
-                  [label]="t()(item.kind === 'partners' ? 'importCode' : 'sku')"
-                  let-row
-                >
-                  {{ row.key }}
-                  @if (row.revision) {
-                    <div class="text-sm font-normal text-muted-foreground">
-                      {{ row.revision }}
-                    </div>
-                  }
-                </ng-template>
-                @if (item.kind === 'stock') {
                   <ng-template
                     [nabsCellOf]="shown()"
-                    [sortValue]="(row) => row.counted"
-                    nabsCell="stockChange"
-                    [label]="t()('stockChange')"
+                    [sortValue]="(row) => row.row"
+                    nabsCell="importRow"
+                    [label]="t()('importRow')"
                     let-row
-                    numeric
                   >
-                    @if (row.counted !== undefined) {
-                      {{ row.expected ?? 0 }} → {{ row.counted }}
-                      {{ 'EA' | nabsUnit }}
+                    {{ row.row }}
+                  </ng-template>
+                  <ng-template
+                    [nabsCellOf]="shown()"
+                    [sortValue]="(row) => row.key"
+                    nabsCell="code"
+                    [label]="
+                      t()(item.kind === 'partners' ? 'importCode' : 'sku')
+                    "
+                    let-row
+                  >
+                    {{ row.key }}
+                    @if (row.revision) {
+                      <div class="text-sm font-normal text-muted-foreground">
+                        {{ row.revision }}
+                      </div>
                     }
                   </ng-template>
+                  @if (item.kind === 'stock') {
+                    <ng-template
+                      [nabsCellOf]="shown()"
+                      [sortValue]="(row) => row.counted"
+                      nabsCell="stockChange"
+                      [label]="t()('stockChange')"
+                      let-row
+                      numeric
+                    >
+                      @if (row.counted !== undefined) {
+                        {{ row.expected ?? 0 }} → {{ row.counted }}
+                        {{ 'EA' | nabsUnit }}
+                      }
+                    </ng-template>
+                  }
+                  <ng-template
+                    [nabsCellOf]="shown()"
+                    [sortValue]="(row) => statusLabel(row.status)"
+                    nabsCell="importStatus"
+                    [label]="t()('importStatus')"
+                    let-row
+                  >
+                    <span
+                      hlmBadge
+                      variant="outline"
+                      [class]="badge[row.status]"
+                    >
+                      {{ statusLabel(row.status) }}
+                    </span>
+                  </ng-template>
+                  <ng-template
+                    [nabsCellOf]="shown()"
+                    [sortValue]="(row) => row.errors.length"
+                    nabsCell="importDetails"
+                    [label]="t()('importDetails')"
+                    let-row
+                  >
+                    <ng-container
+                      *ngTemplateOutlet="details; context: { $implicit: row }"
+                    />
+                  </ng-template>
+                </nabs-record-list>
+                @if (rows().length > shown().length) {
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    class="mt-2"
+                    (click)="all.set(true)"
+                  >
+                    <nabs-action-icon action="expand" />
+                    {{ more() }}
+                  </button>
                 }
-                <ng-template
-                  [nabsCellOf]="shown()"
-                  [sortValue]="(row) => statusLabel(row.status)"
-                  nabsCell="importStatus"
-                  [label]="t()('importStatus')"
-                  let-row
-                >
-                  <span hlmBadge variant="outline" [class]="badge[row.status]">
-                    {{ statusLabel(row.status) }}
-                  </span>
-                </ng-template>
-                <ng-template
-                  [nabsCellOf]="shown()"
-                  [sortValue]="(row) => row.errors.length"
-                  nabsCell="importDetails"
-                  [label]="t()('importDetails')"
-                  let-row
-                >
-                  <ng-container
-                    *ngTemplateOutlet="details; context: { $implicit: row }"
-                  />
-                </ng-template>
-              </nabs-record-list>
-              @if (rows().length > shown().length) {
-                <button
-                  hlmBtn
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  class="mt-2"
-                  (click)="all.set(true)"
-                >
-                  <nabs-action-icon action="expand" />
-                  {{ more() }}
-                </button>
+              } @else {
+                <p class="m-0 text-sm text-muted-foreground">
+                  {{ t()('importNoRows') }}
+                </p>
               }
-            } @else {
-              <p class="m-0 text-sm text-muted-foreground">
-                {{ t()('importNoRows') }}
-              </p>
-            }
+            </div>
           </section>
           @if (!item.result && item.withdrawals.length) {
-            <section class="${cardClass}" aria-labelledby="import-withdrawals">
-              <h2 id="import-withdrawals" class="${headingClass}">
-                {{ t()('stockWithdrawals') }}
-              </h2>
-              <ul class="m-0 grid list-none gap-1 p-0 text-sm">
-                @for (entry of item.withdrawals; track entry.orderId) {
-                  <li>
-                    @if (orderLabels().get(entry.orderId); as label) {
-                      <a
-                        [routerLink]="[salesOrdersRoute, entry.orderId]"
-                        [queryParams]="scopeQuery()"
-                        >{{ label }}</a
-                      >
-                    } @else {
-                      {{ t()('stockOrderHidden') }}
-                    }
-                    · {{ entry.quantity }} {{ 'EA' | nabsUnit }}
-                  </li>
-                }
-              </ul>
+            <section hlmCard aria-labelledby="import-withdrawals">
+              <div hlmCardHeader>
+                <h2 hlmCardTitle id="import-withdrawals">
+                  {{ t()('stockWithdrawals') }}
+                </h2>
+              </div>
+              <div hlmCardContent class="@container [overflow-wrap:anywhere]">
+                <ul class="m-0 grid list-none gap-1 p-0 text-sm">
+                  @for (entry of item.withdrawals; track entry.orderId) {
+                    <li>
+                      @if (orderLabels().get(entry.orderId); as label) {
+                        <a
+                          [routerLink]="[salesOrdersRoute, entry.orderId]"
+                          [queryParams]="scopeQuery()"
+                          >{{ label }}</a
+                        >
+                      } @else {
+                        {{ t()('stockOrderHidden') }}
+                      }
+                      · {{ entry.quantity }} {{ 'EA' | nabsUnit }}
+                    </li>
+                  }
+                </ul>
+              </div>
             </section>
           }
           @if (!item.result) {
-            <section class="${cardClass}" aria-labelledby="import-apply">
-              <h2 id="import-apply" class="sr-only">
-                {{ t()(config.apply) }}
-              </h2>
-              @if (applyNote(); as note) {
-                <p class="mt-0 mb-3 text-sm">{{ t()(note) }}</p>
-              }
-              <nabs-feedback
-                [tone]="applyError() ? 'error' : 'neutral'"
-                [message]="
-                  applyError()
-                    ? t()(applyError()!)
-                    : busy()
-                      ? t()('importApplying')
-                      : ''
-                "
-              />
-              <div class="flex flex-wrap gap-2">
-                @if (canApply() && writable(item) > 0) {
-                  <button
-                    hlmBtn
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="apply(item)"
-                  >
-                    <nabs-action-icon action="confirm" />
-                    @if (source === 'stock') {
-                    } @else {}
-                    {{ applyLabel(item) }}
-                  </button>
+            <section hlmCard aria-labelledby="import-apply">
+              <div hlmCardContent class="@container [overflow-wrap:anywhere]">
+                <h2 id="import-apply" class="sr-only">
+                  {{ t()(config.apply) }}
+                </h2>
+                @if (applyNote(); as note) {
+                  <p class="mt-0 mb-3 text-sm">{{ t()(note) }}</p>
                 }
-                @if (applyError() === 'importBusy') {
+                <nabs-feedback
+                  [tone]="applyError() ? 'error' : 'neutral'"
+                  [message]="
+                    applyError()
+                      ? t()(applyError()!)
+                      : busy()
+                        ? t()('importApplying')
+                        : ''
+                  "
+                />
+                <div class="flex flex-wrap gap-2">
+                  @if (canApply() && writable(item) > 0) {
+                    <button
+                      hlmBtn
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="apply(item)"
+                    >
+                      <nabs-action-icon action="confirm" />
+                      @if (source === 'stock') {
+                      } @else {}
+                      {{ applyLabel(item) }}
+                    </button>
+                  }
+                  @if (applyError() === 'importBusy') {
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      (click)="reload()"
+                    >
+                      <nabs-action-icon action="retry" />
+                      {{ t()('importRetry') }}
+                    </button>
+                  }
                   <button
                     hlmBtn
                     variant="outline"
                     type="button"
-                    (click)="reload()"
+                    [disabled]="busy()"
+                    (click)="restart()"
                   >
-                    <nabs-action-icon action="retry" />
-                    {{ t()('importRetry') }}
+                    <nabs-action-icon action="create" />
+                    {{ t()('importAnother') }}
                   </button>
-                }
-                <button
-                  hlmBtn
-                  variant="outline"
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="restart()"
-                >
-                  <nabs-action-icon action="create" />
-                  {{ t()('importAnother') }}
-                </button>
+                </div>
               </div>
             </section>
           } @else {

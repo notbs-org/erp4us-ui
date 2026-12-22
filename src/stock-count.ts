@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -77,6 +80,9 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
 @Component({
   selector: 'nabs-stock-count',
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
@@ -167,8 +173,9 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 row.status === 'discrepancy' && canReconcile() && !adjusting()
               ) {
                 <button
+                  hlmBtn
+                  variant="outline"
                   type="button"
-                  class="secondary"
                   [disabled]="busy()"
                   (click)="startAdjustment(row)"
                 >
@@ -184,8 +191,9 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
         <div class="warehouse-toolbar">
           @if (after()) {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
-              class="secondary"
               [disabled]="busy()"
               (click)="readPage(null)"
             >
@@ -195,8 +203,9 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
           }
           @if (result.value.next_after; as next) {
             <button
+              hlmBtn
+              variant="outline"
               type="button"
-              class="secondary"
               [disabled]="busy()"
               (click)="readPage(next)"
             >
@@ -205,8 +214,9 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
             </button>
           }
           <button
+            hlmBtn
+            variant="outline"
             type="button"
-            class="secondary"
             [disabled]="busy()"
             (click)="readPage(after())"
           >
@@ -252,16 +262,25 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
             </dd>
           </dl>
           <div class="warehouse-toolbar">
-            <button type="button" (click)="closeAdjustment()">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="closeAdjustment()"
+            >
               <nabs-action-icon action="cancel" />
               {{ t()('close') }}
             </button>
           </div>
         } @else {
-          <label for="stock-count-adjust-reason">{{
-            t()('stockCountReason')
-          }}</label>
+          <label
+            hlmLabel
+            class="mt-3 mb-1 first:mt-0"
+            for="stock-count-adjust-reason"
+            >{{ t()('stockCountReason') }}</label
+          >
           <input
+            hlmInput
             id="stock-count-adjust-reason"
             [formControl]="adjustReason"
             maxlength="120"
@@ -273,8 +292,8 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
           }}</small>
           <div class="warehouse-toolbar">
             <button
+              hlmBtn
               type="button"
-              class="primary"
               [disabled]="busy()"
               (click)="postAdjustment()"
             >
@@ -288,6 +307,8 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               }}
             </button>
             <button
+              hlmBtn
+              variant="outline"
               type="button"
               [disabled]="busy()"
               (click)="closeAdjustment()"
@@ -335,8 +356,8 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
             <div class="warehouse-toolbar">
               @if (recorded.status === 'discrepancy' && canReconcile()) {
                 <button
+                  hlmBtn
                   type="button"
-                  class="primary"
                   [disabled]="busy() || !!adjusting()"
                   (click)="startAdjustment(recorded)"
                 >
@@ -344,7 +365,13 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                   {{ t()('stockCountAdjust') }}
                 </button>
               }
-              <button type="button" [disabled]="busy()" (click)="newCount()">
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="busy()"
+                (click)="newCount()"
+              >
                 <nabs-action-icon action="create" />
                 {{ t()('stockCountStart') }}
               </button>
@@ -373,8 +400,8 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               <p>{{ t()('stockCountReviewNote') }}</p>
               <div class="warehouse-toolbar">
                 <button
+                  hlmBtn
                   type="button"
-                  class="primary"
                   [disabled]="busy()"
                   (click)="recordCount()"
                 >
@@ -383,7 +410,13 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                     t()(uncertain() ? 'stockCountRetry' : 'stockCountRecord')
                   }}
                 </button>
-                <button type="button" [disabled]="busy()" (click)="editCount()">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="editCount()"
+                >
                   <nabs-action-icon action="cancel" />
                   {{ t()('cancel') }}
                 </button>
@@ -391,43 +424,55 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
             </section>
           } @else {
             <form
-              class="warehouse-fields"
+              class="count-form"
               [formGroup]="selection"
               (ngSubmit)="readBasis()"
             >
-              <label
-                >{{ t()('stockCountBinInput') }}
-                <hlm-native-select formControlName="bin" required>
-                  <option hlmNativeSelectOption value="">
-                    {{ t()('stockCountChooseBin') }}
-                  </option>
-                  @for (bin of activeLocations(); track bin.id) {
-                    <option hlmNativeSelectOption [value]="bin.id">
-                      {{ bin.code }} · {{ bin.name }}
+              <div class="warehouse-fields">
+                <label hlmLabel class="block"
+                  >{{ t()('stockCountBinInput') }}
+                  <hlm-native-select
+                    class="mt-1 block"
+                    formControlName="bin"
+                    required
+                  >
+                    <option hlmNativeSelectOption value="">
+                      {{ t()('stockCountChooseBin') }}
                     </option>
-                  }
-                </hlm-native-select>
-              </label>
-              <label
-                >{{ t()('warehouseSku')
-                }}<input
-                  formControlName="sku"
-                  maxlength="32"
-                  autocomplete="off"
-                  required
-              /></label>
-              <label
-                >{{ t()('stockRevision')
-                }}<input
-                  formControlName="revision"
-                  maxlength="32"
-                  autocomplete="off"
-                  [placeholder]="t()('stockNoRevision')"
-              /></label>
-              <button type="submit" [disabled]="busy()">
-                <nabs-action-icon action="open" />
-                {{ t()('stockCountReadExpected') }}
-              </button>
+                    @for (bin of activeLocations(); track bin.id) {
+                      <option hlmNativeSelectOption [value]="bin.id">
+                        {{ bin.code }} · {{ bin.name }}
+                      </option>
+                    }
+                  </hlm-native-select>
+                </label>
+                <label hlmLabel class="block"
+                  >{{ t()('warehouseSku')
+                  }}<input
+                    class="mt-1"
+                    hlmInput
+                    formControlName="sku"
+                    maxlength="32"
+                    autocomplete="off"
+                    required
+                /></label>
+                <label hlmLabel class="block"
+                  >{{ t()('stockRevision')
+                  }}<input
+                    class="mt-1"
+                    hlmInput
+                    formControlName="revision"
+                    maxlength="32"
+                    autocomplete="off"
+                    [placeholder]="t()('stockNoRevision')"
+                /></label>
+              </div>
+              <div class="warehouse-toolbar">
+                <button hlmBtn type="submit" [disabled]="busy()">
+                  <nabs-action-icon action="open" />
+                  {{ t()('stockCountReadExpected') }}
+                </button>
+              </div>
             </form>
             @if (basis(); as read) {
               @if (!read.value.snapshot) {
@@ -441,40 +486,48 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                   }}
                 </p>
                 <form
-                  class="warehouse-fields"
+                  class="count-form"
                   [formGroup]="observation"
                   (ngSubmit)="review()"
                 >
-                  <label
-                    >{{ t()('stockCountObservedInput')
-                    }}<input
-                      formControlName="observed"
-                      inputmode="numeric"
-                      autocomplete="off"
-                      required
-                      aria-describedby="stock-count-observed-help"
-                    />
-                    <small id="stock-count-observed-help">{{
-                      t()('stockCountObservedHelp')
-                    }}</small>
-                  </label>
-                  <label
-                    >{{ t()('stockCountReason')
-                    }}<input
-                      formControlName="reason"
-                      maxlength="120"
-                      autocomplete="off"
-                      required
-                      aria-describedby="stock-count-reason-help"
-                    />
-                    <small id="stock-count-reason-help">{{
-                      t()('stockCountReasonHelp')
-                    }}</small>
-                  </label>
-                  <button type="submit" class="primary" [disabled]="busy()">
-                    <nabs-action-icon action="review" />
-                    {{ t()('stockCountReview') }}
-                  </button>
+                  <div class="warehouse-fields">
+                    <label hlmLabel class="block"
+                      >{{ t()('stockCountObservedInput')
+                      }}<input
+                        class="mt-1"
+                        hlmInput
+                        formControlName="observed"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        required
+                        aria-describedby="stock-count-observed-help"
+                      />
+                      <small id="stock-count-observed-help">{{
+                        t()('stockCountObservedHelp')
+                      }}</small>
+                    </label>
+                    <label hlmLabel class="block"
+                      >{{ t()('stockCountReason')
+                      }}<input
+                        class="mt-1"
+                        hlmInput
+                        formControlName="reason"
+                        maxlength="120"
+                        autocomplete="off"
+                        required
+                        aria-describedby="stock-count-reason-help"
+                      />
+                      <small id="stock-count-reason-help">{{
+                        t()('stockCountReasonHelp')
+                      }}</small>
+                    </label>
+                  </div>
+                  <div class="warehouse-toolbar">
+                    <button hlmBtn type="submit" [disabled]="busy()">
+                      <nabs-action-icon action="review" />
+                      {{ t()('stockCountReview') }}
+                    </button>
+                  </div>
                 </form>
               } @else {
                 <p>{{ t()('stockCountUnknownPhysical') }}</p>

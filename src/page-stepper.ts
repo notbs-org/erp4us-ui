@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -11,6 +12,7 @@ export type PageSize = (typeof sizes)[number];
 @Component({
   selector: 'nabs-page-stepper',
   imports: [
+    HlmTooltip,
     HlmButton,
     HlmNativeSelectImports,
     LucideChevronLeft,
@@ -22,7 +24,7 @@ export type PageSize = (typeof sizes)[number];
       variant="outline"
       size="icon-sm"
       type="button"
-      [title]="t()('catalogPrevious')"
+      [hlmTooltip]="t()('catalogPrevious')"
       [attr.aria-label]="t()('catalogPrevious')"
       [attr.aria-disabled]="!hasPrevious()"
       (click)="hasPrevious() && previous.emit()"
@@ -40,7 +42,7 @@ export type PageSize = (typeof sizes)[number];
       variant="outline"
       size="icon-sm"
       type="button"
-      [title]="nextLabel() || t()('catalogNext')"
+      [hlmTooltip]="nextLabel() || t()('catalogNext')"
       [attr.aria-label]="nextLabel() || t()('catalogNext')"
       [attr.aria-disabled]="!hasNext() || busy()"
       (click)="hasNext() && !busy() && next.emit()"

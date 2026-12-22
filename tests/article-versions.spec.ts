@@ -238,7 +238,8 @@ test('A draft version is released with one question and lists the open orders on
   await expect(dialog).toContainText('It becomes v1.1.');
   await expect(dialog).toContainText('It becomes v2.0, a new main version.');
   expect(
-    (await new AxeBuilder({ page }).include('dialog').analyze()).violations,
+    (await new AxeBuilder({ page }).include('[role="dialog"]').analyze())
+      .violations,
   ).toEqual([]);
   const fits = dialog.getByRole('radio', { name: /Yes, it fits/ });
   await fits.press('Space');

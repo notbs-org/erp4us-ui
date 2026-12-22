@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import {
   Component,
   computed,
@@ -55,6 +56,7 @@ type Row = {
 // Mailboxes from the operator's mail file are shown read-only.
 @Component({
   imports: [
+    HlmTooltip,
     ActionIcon,
     Feedback,
     HlmAlertImports,
@@ -186,7 +188,7 @@ type Row = {
                     type="button"
                     [disabled]="busy()"
                     [attr.aria-label]="t()('mbTest') + ': ' + row.name"
-                    [title]="t()('mbTest')"
+                    [hlmTooltip]="t()('mbTest')"
                     (click)="test(row)"
                   >
                     <nabs-action-icon action="check" />
@@ -201,7 +203,7 @@ type Row = {
                     aria-haspopup="dialog"
                     [disabled]="busy()"
                     [attr.aria-label]="t()('mbEdit') + ': ' + row.name"
-                    [title]="t()('mbEdit')"
+                    [hlmTooltip]="t()('mbEdit')"
                     (click)="editor.open(row.entry)"
                   >
                     <nabs-action-icon action="edit" />
@@ -217,7 +219,7 @@ type Row = {
                       ': ' +
                       row.name
                     "
-                    [title]="t()(row.enabled ? 'mbDisable' : 'mbEnable')"
+                    [hlmTooltip]="t()(row.enabled ? 'mbDisable' : 'mbEnable')"
                     (click)="toggle(row)"
                   >
                     <nabs-action-icon action="power" />
@@ -230,7 +232,7 @@ type Row = {
                     aria-haspopup="dialog"
                     [disabled]="busy()"
                     [attr.aria-label]="t()('mbDelete') + ': ' + row.name"
-                    [title]="t()('mbDelete')"
+                    [hlmTooltip]="t()('mbDelete')"
                     (click)="confirmRemove(row)"
                   >
                     <nabs-action-icon action="delete" />

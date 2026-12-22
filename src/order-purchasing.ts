@@ -472,13 +472,17 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     <p id="order-purchasing-confirm-help">
                       {{ t()('orderPurchasingConfirmHelp') }}
                     </p>
-                    <label>
+                    <label hlmLabel class="block">
                       {{ t()('orderPurchasingConfirmedDate') }}
-                      <nabs-date-field [formControl]="deliveryDate" />
+                      <nabs-date-field
+                        class="mt-1"
+                        [formControl]="deliveryDate"
+                      />
                     </label>
-                    <label>
+                    <label hlmLabel class="block">
                       {{ t()('orderPurchasingSupplierReference') }}
                       <input
+                        class="mt-1"
                         hlmInput
                         [formControl]="supplierReference"
                         maxlength="64"
@@ -559,9 +563,14 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     <p id="order-purchasing-cancel-help">
                       {{ t()('orderPurchasingCancelHelp') }}
                     </p>
-                    <label>
+                    <label hlmLabel class="block">
                       {{ t()('orderPurchasingCancelReason') }}
-                      <input hlmInput [formControl]="reason" maxlength="500" />
+                      <input
+                        class="mt-1"
+                        hlmInput
+                        [formControl]="reason"
+                        maxlength="500"
+                      />
                     </label>
                     <button
                       hlmBtn

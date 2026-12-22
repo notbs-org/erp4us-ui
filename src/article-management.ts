@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -50,6 +53,9 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
 @Component({
   selector: 'nabs-article-management',
   imports: [
+    HlmLabel,
+    HlmTextarea,
+    HlmButton,
     LucideChevronRight,
     HlmCollapsibleImports,
     HlmNativeSelectImports,
@@ -131,9 +137,12 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                   @if (mode(); as mode) {
                     <form [formGroup]="form" (ngSubmit)="review()">
                       @if (mode === 'lifecycle') {
-                        <label for="pim-lifecycle">{{
-                          t()('pimLifecycle')
-                        }}</label>
+                        <label
+                          hlmLabel
+                          class="mt-3 mb-1 first:mt-0"
+                          for="pim-lifecycle"
+                          >{{ t()('pimLifecycle') }}</label
+                        >
                         <hlm-native-select
                           #editField
                           selectId="pim-lifecycle"
@@ -157,9 +166,12 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                         </hlm-native-select>
                         <p>{{ t()('pimLifecycleHint') }}</p>
                       } @else {
-                        <label for="pim-standard">{{
-                          t()('pimStandardKind')
-                        }}</label>
+                        <label
+                          hlmLabel
+                          class="mt-3 mb-1 first:mt-0"
+                          for="pim-standard"
+                          >{{ t()('pimStandardKind') }}</label
+                        >
                         <hlm-native-select
                           #editField
                           selectId="pim-standard"
@@ -171,36 +183,51 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                             </option>
                           }
                         </hlm-native-select>
-                        <label for="pim-references">{{
-                          t()('pimReferences')
-                        }}</label>
+                        <label
+                          hlmLabel
+                          class="mt-3 mb-1 first:mt-0"
+                          for="pim-references"
+                          >{{ t()('pimReferences') }}</label
+                        >
                         <textarea
+                          hlmTextarea
                           id="pim-references"
                           rows="3"
                           maxlength="245"
                           formControlName="references"
                         ></textarea>
                         @if (facts.lifecycle === 'active') {
-                          <label
+                          <label hlmLabel class="leading-normal"
                             ><hlm-checkbox formControlName="preferred" />{{
                               t()('pimPreferred')
                             }}</label
                           >
                         }
                       }
-                      <label for="pim-reason">{{ t()('pimReason') }}</label>
+                      <label
+                        hlmLabel
+                        class="mt-3 mb-1 first:mt-0"
+                        for="pim-reason"
+                        >{{ t()('pimReason') }}</label
+                      >
                       <textarea
+                        hlmTextarea
                         id="pim-reason"
                         rows="2"
                         maxlength="500"
                         formControlName="reason"
                       ></textarea>
                       <div class="actions">
-                        <button type="submit">
+                        <button hlmBtn type="submit">
                           <nabs-action-icon action="review" />
                           {{ t()('pimReview') }}
                         </button>
-                        <button type="button" (click)="cancelEdit(heading)">
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          type="button"
+                          (click)="cancelEdit(heading)"
+                        >
                           <nabs-action-icon action="cancel" />
                           {{ t()('cancel') }}
                         </button>
@@ -215,13 +242,23 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                   } @else {
                     <div class="actions">
                       @if (canLifecycle() && facts.lifecycle !== 'obsolete') {
-                        <button type="button" (click)="edit('lifecycle')">
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          type="button"
+                          (click)="edit('lifecycle')"
+                        >
                           <nabs-action-icon action="edit" />
                           {{ t()('pimEditLifecycle') }}
                         </button>
                       }
                       @if (canPolicy()) {
-                        <button type="button" (click)="edit('policy')">
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          type="button"
+                          (click)="edit('policy')"
+                        >
                           <nabs-action-icon action="edit" />
                           {{ t()('pimEditPolicy') }}
                         </button>
@@ -232,12 +269,22 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
               } @else {
                 <nabs-feedback [message]="t()(policyMessage())" />
                 @if (policyMessage() === 'pimRevisionChanged') {
-                  <button type="button" (click)="reloadArticle.emit()">
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    (click)="reloadArticle.emit()"
+                  >
                     <nabs-action-icon action="retry" />
                     {{ t()('retryArticle') }}
                   </button>
                 } @else if (policyMessage() === 'pimPolicyUnavailable') {
-                  <button type="button" (click)="editor.refresh()">
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    (click)="editor.refresh()"
+                  >
                     <nabs-action-icon action="retry" />
                     {{ t()('retryArticle') }}
                   </button>

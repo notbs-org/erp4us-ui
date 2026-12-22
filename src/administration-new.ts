@@ -20,19 +20,20 @@ import { Router, RouterLink } from '@angular/router';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
-import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import {
   addAccessUser,
   createAccessRole,
+  createApiAccess,
   readAccessPermissions,
   readAccessRoles,
   type AccessArea,
   type AccessCall,
   type AccessFailure,
   type AccessRole,
+  type ApiSecret,
 } from './access-api';
 import { ActionIcon } from './action-icon';
 import {
@@ -41,8 +42,16 @@ import {
   FirstPassword,
   userName,
 } from './administration-access';
+import { ApiSecretView } from './administration-api-access';
+import {
+  PermissionChoices,
+  PermissionSummary,
+  RoleChoices,
+  type Picked,
+} from './administration-choices';
 import {
   administrationRoute,
+  apiAccessRoute,
   rolesRoute,
   usersRoute,
 } from './administration-routes';
@@ -57,13 +66,6 @@ const administration: Crumb = {
   route: administrationRoute,
 };
 
-function toggled(current: ReadonlySet<string>, id: string, on: boolean) {
-  const next = new Set(current);
-  if (on) next.add(id);
-  else next.delete(id);
-  return next;
-}
-
 /** Adds a person to the company and shows their first password once. */
 @Component({
   imports: [
@@ -72,13 +74,13 @@ function toggled(current: ReadonlySet<string>, id: string, on: boolean) {
     FirstPassword,
     HlmButton,
     HlmCardImports,
-    HlmCheckbox,
     HlmInput,
     HlmLabel,
     NewRecordActions,
     PageHeading,
     ReactiveFormsModule,
     RequiredFields,
+    RoleChoices,
     RouterLink,
   ],
   template: `
@@ -175,33 +177,12 @@ function toggled(current: ReadonlySet<string>, id: string, on: boolean) {
           </section>
         </div>
         <div class="side-column">
-          <section
-            hlmCard
-            role="group"
-            aria-labelledby="user-new-roles"
-            aria-describedby="user-new-roles-hint"
-          >
-            <div hlmCardHeader>
-              <h2 hlmCardTitle id="user-new-roles">
-                {{ t()('accessRoles') }}
-              </h2>
-            </div>
-            <div hlmCardContent class="stack">
-              @for (role of roles(); track role.id) {
-                <label class="choice">
-                  <hlm-checkbox
-                    [checked]="picked().has(role.id)"
-                    [disabled]="busy()"
-                    (checkedChange)="pick(role.id, $event)"
-                  />
-                  {{ role.name }}
-                </label>
-              }
-              <small id="user-new-roles-hint">{{
-                t()('userNewRolesHint')
-              }}</small>
-            </div>
-          </section>
+          <nabs-role-choices
+            [roles]="roles()"
+            [hint]="t()('userNewRolesHint')"
+            [busy]="busy()"
+            [(picked)]="picked"
+          />
         </div>
         <nabs-new-actions
           class="action-bar"
@@ -225,7 +206,7 @@ export class UserNew {
   ];
   protected readonly context = accessContext();
   protected readonly roles = signal<AccessRole[]>([]);
-  protected readonly picked = signal<ReadonlySet<string>>(new Set());
+  protected readonly picked = signal<Picked>(new Set());
   protected readonly loadError = signal<string | null>(null);
   protected readonly message = signal('');
   protected readonly duplicate = signal(false);
@@ -302,10 +283,6 @@ export class UserNew {
     return !this.created() && (this.form.dirty || !!this.picked().size);
   }
 
-  protected pick(id: string, on: boolean) {
-    this.picked.update((current) => toggled(current, id, on));
-  }
-
   protected async save() {
     if (this.busy()) return;
     this.message.set('');
@@ -367,12 +344,13 @@ export class UserNew {
   imports: [
     Feedback,
     HlmCardImports,
-    HlmCheckbox,
     HlmInput,
     HlmLabel,
     HlmNativeSelectImports,
     NewRecordActions,
     PageHeading,
+    PermissionChoices,
+    PermissionSummary,
     ReactiveFormsModule,
     RequiredFields,
   ],
@@ -444,31 +422,11 @@ export class UserNew {
               </div>
             </div>
           </section>
-          @for (area of areas(); track area.id) {
-            <section
-              hlmCard
-              role="group"
-              [attr.aria-labelledby]="'role-new-' + area.id"
-            >
-              <div hlmCardHeader>
-                <h2 hlmCardTitle [id]="'role-new-' + area.id">
-                  {{ area.label }}
-                </h2>
-              </div>
-              <div hlmCardContent class="fields">
-                @for (permission of area.permissions; track permission.id) {
-                  <label class="choice">
-                    <hlm-checkbox
-                      [checked]="picked().has(permission.id)"
-                      [disabled]="busy()"
-                      (checkedChange)="pick(permission.id, $event)"
-                    />
-                    {{ permission.label }}
-                  </label>
-                }
-              </div>
-            </section>
-          }
+          <nabs-permission-choices
+            [areas]="areas() ?? []"
+            [busy]="busy()"
+            [(picked)]="picked"
+          />
         </div>
         <div class="side-column">
           <section hlmCard aria-labelledby="role-new-summary">
@@ -477,22 +435,11 @@ export class UserNew {
                 {{ t()('roleNewPermissions') }}
               </h2>
             </div>
-            <div hlmCardContent class="stack">
-              <p class="m-0 text-sm">
-                {{
-                  t()('roleNewChosen').replace('{count}', '' + picked().size)
-                }}
-              </p>
-              @if (picked().size) {
-                <ul class="m-0 ps-4 text-sm">
-                  @for (area of areas(); track area.id) {
-                    @let count = chosenIn(area);
-                    @if (count) {
-                      <li>{{ area.label }}: {{ count }}</li>
-                    }
-                  }
-                </ul>
-              }
+            <div hlmCardContent>
+              <nabs-permission-summary
+                [areas]="areas() ?? []"
+                [picked]="picked()"
+              />
             </div>
           </section>
         </div>
@@ -522,7 +469,7 @@ export class RoleNew {
   protected readonly context = accessContext();
   protected readonly areas = signal<AccessArea[] | null>(null);
   protected readonly roles = signal<AccessRole[]>([]);
-  protected readonly picked = signal<ReadonlySet<string>>(new Set());
+  protected readonly picked = signal<Picked>(new Set());
   protected readonly loadError = signal<string | null>(null);
   protected readonly message = signal('');
   protected readonly andNext = signal(false);
@@ -595,15 +542,6 @@ export class RoleNew {
     this.picked.set(new Set(role?.permissions ?? []));
   }
 
-  protected pick(id: string, on: boolean) {
-    this.picked.update((current) => toggled(current, id, on));
-  }
-
-  protected chosenIn(area: AccessArea) {
-    const picked = this.picked();
-    return area.permissions.filter(({ id }) => picked.has(id)).length;
-  }
-
   protected async save() {
     if (this.busy()) return;
     this.message.set('');
@@ -636,6 +574,235 @@ export class RoleNew {
     toast.success(this.t()('accessRoleCreated').replace('{name}', role.name));
     if (this.andNext()) this.nameField()?.nativeElement.focus();
     else void this.router.navigate([rolesRoute]);
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  beforeUnload(event: BeforeUnloadEvent) {
+    if (this.dirty() || this.busy()) event.preventDefault();
+  }
+}
+
+/** A new API access; its secret is shown once, right here. */
+@Component({
+  imports: [
+    ActionIcon,
+    ApiSecretView,
+    Feedback,
+    HlmButton,
+    HlmCardImports,
+    HlmInput,
+    HlmLabel,
+    NewRecordActions,
+    PageHeading,
+    ReactiveFormsModule,
+    RequiredFields,
+    RoleChoices,
+    RouterLink,
+  ],
+  template: `
+    <nabs-page-heading
+      [title]="t()('apiAccessAdd')"
+      [description]="t()('apiAccessNewIntro')"
+      [crumbs]="crumbs"
+    />
+    @if (!context().granted) {
+      <nabs-feedback [message]="t()('accessNoGrant')" />
+    } @else if (loadError(); as error) {
+      <nabs-feedback tone="error" [message]="error" />
+    } @else if (created(); as result) {
+      <section hlmCard aria-labelledby="api-access-created">
+        <div hlmCardHeader>
+          <h2
+            #createdHeading
+            hlmCardTitle
+            id="api-access-created"
+            tabindex="-1"
+          >
+            {{
+              t()('apiAccessSecretTitle').replace('{name}', result.access.name)
+            }}
+          </h2>
+          <p hlmCardDescription>{{ t()('apiAccessSecretHelp') }}</p>
+        </div>
+        <div hlmCardContent class="stack">
+          <nabs-api-secret [secret]="result" />
+          <div class="flex flex-wrap items-center gap-2">
+            <a hlmBtn [routerLink]="listRoute">
+              <nabs-action-icon action="back" />
+              {{ t()('apiAccessBack') }}
+            </a>
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="created.set(null)"
+            >
+              <nabs-action-icon action="create" />
+              {{ t()('apiAccessAnother') }}
+            </button>
+          </div>
+        </div>
+      </section>
+    } @else {
+      <form
+        class="new-record"
+        [formGroup]="form"
+        novalidate
+        [attr.aria-busy]="busy()"
+        (ngSubmit)="save()"
+      >
+        <div class="main-column">
+          <section hlmCard aria-labelledby="api-access-basics">
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="api-access-basics">
+                {{ t()('apiAccessBasics') }}
+              </h2>
+            </div>
+            <div hlmCardContent class="stack">
+              <div class="field">
+                <label hlmLabel for="api-access-name">{{
+                  t()('apiAccessName')
+                }}</label>
+                <input
+                  hlmInput
+                  id="api-access-name"
+                  formControlName="name"
+                  autocomplete="off"
+                  maxlength="60"
+                  required
+                  aria-describedby="api-access-name-hint"
+                  [attr.aria-invalid]="duplicate() || null"
+                />
+                <small id="api-access-name-hint">{{
+                  t()('apiAccessNameHint')
+                }}</small>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="side-column">
+          <nabs-role-choices
+            [roles]="roles()"
+            [hint]="t()('apiAccessRolesHint')"
+            [busy]="busy()"
+            [(picked)]="picked"
+          />
+        </div>
+        <nabs-new-actions
+          class="action-bar"
+          [label]="t()('apiAccessAdd')"
+          [busy]="busy()"
+          [message]="busy() ? t()('busy') : message()"
+          [cancelRoute]="listRoute"
+        />
+      </form>
+    }
+  `,
+  styleUrl: './record-new.css',
+})
+export class ApiAccessNew {
+  private readonly api = inject(ArticleApi);
+  readonly t = inject(Preferences).t;
+  protected readonly listRoute = apiAccessRoute;
+  protected readonly crumbs: readonly Crumb[] = [
+    administration,
+    { label: 'apiAccesses', route: apiAccessRoute },
+  ];
+  protected readonly context = accessContext();
+  protected readonly roles = signal<AccessRole[]>([]);
+  protected readonly picked = signal<Picked>(new Set());
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly message = signal('');
+  protected readonly duplicate = signal(false);
+  readonly busy = signal(false);
+  /** Kept only while this page shows it. */
+  protected readonly created = signal<ApiSecret | null>(null);
+  private readonly createdHeading =
+    viewChild<ElementRef<HTMLElement>>('createdHeading');
+  private lifetime = new AbortController();
+  protected readonly form = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(60)],
+    }),
+  });
+
+  constructor() {
+    effect((onCleanup) => {
+      const { granted } = this.context();
+      const controller = new AbortController();
+      this.lifetime = controller;
+      onCleanup(() => controller.abort());
+      untracked(() => {
+        this.clear();
+        this.busy.set(false);
+        this.created.set(null);
+        this.loadError.set(null);
+        if (granted) void this.load();
+      });
+    });
+    effect(() => this.createdHeading()?.nativeElement.focus());
+  }
+
+  private request(): AccessCall {
+    return {
+      headers: this.api.requestHeaders(),
+      signal: this.lifetime.signal,
+    };
+  }
+
+  private async load() {
+    const request = this.request();
+    const roles = await readAccessRoles(request);
+    if (request.signal.aborted) return;
+    if (roles.kind === 'ok') this.roles.set(roles.value);
+    else this.loadError.set(this.failure(roles));
+  }
+
+  private failure(result: AccessFailure) {
+    return result.kind === 'lockout'
+      ? result.detail
+      : this.t()(failureText[result.kind]);
+  }
+
+  private clear() {
+    this.form.reset();
+    this.picked.set(new Set());
+    this.message.set('');
+    this.duplicate.set(false);
+  }
+
+  dirty() {
+    return !this.created() && (this.form.dirty || !!this.picked().size);
+  }
+
+  protected async save() {
+    if (this.busy()) return;
+    this.message.set('');
+    this.duplicate.set(false);
+    const name = this.form.controls.name.value.trim();
+    // An empty name is marked and counted by the form already.
+    if (this.form.invalid || !name) return this.form.markAllAsTouched();
+    const roles = this.roles()
+      .map((role) => role.id)
+      .filter((id) => this.picked().has(id));
+    if (!roles.length) return this.message.set(this.t()('apiAccessNeedsRole'));
+    const request = this.request();
+    this.busy.set(true);
+    const result = await createApiAccess({ name, roles }, request);
+    if (request.signal.aborted) return;
+    this.busy.set(false);
+    if (result.kind !== 'ok') {
+      this.duplicate.set(result.kind === 'conflict');
+      this.message.set(
+        result.kind === 'conflict'
+          ? this.t()('apiAccessDuplicate')
+          : this.failure(result),
+      );
+      return;
+    }
+    this.clear();
+    this.created.set(result.value);
   }
 
   @HostListener('window:beforeunload', ['$event'])

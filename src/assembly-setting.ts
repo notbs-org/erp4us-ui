@@ -1,3 +1,4 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
 import {
   Component,
   computed,
@@ -108,7 +109,7 @@ export class AssemblySetting {
 // Company profile → Own assembly: a choice of two, saved when clicked.
 @Component({
   selector: 'nabs-assembly-setting',
-  imports: [Feedback, HlmRadioGroupImports],
+  imports: [HlmLabel, Feedback, HlmRadioGroupImports],
   template: `
     @if (setting.canRead() && setting.settings(); as current) {
       <section
@@ -129,7 +130,7 @@ export class AssemblySetting {
           [disabled]="busy() || !setting.canWrite()"
         >
           @for (option of options; track option.value) {
-            <label class="flex items-start gap-3">
+            <label hlmLabel class="flex items-start gap-3 leading-normal">
               <hlm-radio class="mt-0.5" [value]="option.value">
                 <hlm-radio-indicator indicator />
               </hlm-radio>

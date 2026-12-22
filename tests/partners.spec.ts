@@ -885,3 +885,48 @@ test('fixture: empty, unavailable and denied list states; scope change cancels a
     release();
   }
 });
+
+test('fixture: name and terms of a partner are saved with the reviewed revision', async ({
+  page,
+}) => {
+  let record: Record<string, unknown> = {
+    ...last,
+    profile: {
+      address,
+      delivery_address: address,
+      contact: 'Synthetic buyer',
+      payment_days: 30,
+      currency: 'EUR',
+      language: 'de',
+    },
+  };
+  const commands: unknown[] = [];
+  await page.route(`**${ownerDetail}`, (route) =>
+    route.fulfill({ json: record }),
+  );
+  await page.route(`**${ownerDetail}/update-details`, (route) => {
+    const body = route.request().postDataJSON();
+    commands.push(body);
+    record = { ...record, name: body.name, revision: 2 };
+    return route.fulfill({ status: 204 });
+  });
+  await connect(page, [
+    'master-data.partner.read',
+    'master-data.partner.details.write',
+  ]);
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, scopedDetail);
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Edit partner' }).click();
+  await main.getByLabel('Name', { exact: true }).fill('Synthetic Works');
+  await main.getByLabel('Payment').fill('14');
+  await main.getByRole('button', { name: 'Save partner' }).click();
+  await expect.poll(() => commands).toHaveLength(1);
+  expect(commands[0]).toMatchObject({
+    expected_revision: 1,
+    name: 'Synthetic Works',
+    profile_details: { payment_days: 14 },
+  });
+});

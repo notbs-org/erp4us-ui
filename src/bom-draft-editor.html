@@ -1,208 +1,321 @@
-<nabs-section [title]="t()('bomDraftStatus') + ' · ' + draft().identifier">
-  @if (busy()) {
-    <nabs-feedback [message]="t()('busy')" />
-  }
-  @if (notice(); as message) {
-    <nabs-feedback [message]="t()(message)" />
-  }
-  @if (issueCode(); as code) {
-    <p>
-      <code>{{ code }}</code>
-    </p>
-  }
-  @if (waiting().length > 1) {
-    <p>
-      {{ t()('bomReleasesWaiting').replace('{list}', waiting().join(', ')) }}
-    </p>
-  }
-  @if (issues().length) {
-    <ul>
-      @for (issue of issues(); track $index) {
-        <li>
-          {{
-            t()(
-              issue.severity === 'error' ? 'bomErrorIssue' : 'bomWarningIssue'
-            )
-          }}
-          @if (issue.code === 'missing_assembly' && issue.sku) {
-            <!-- A subassembly that waits for its release: say so and lead
-                 there, instead of the engine's English text. -->
-            ·
+<section hlmCard>
+  <div hlmCardHeader>
+    <h2 hlmCardTitle>
+      {{ t()('bomDraftStatus') + ' · ' + draft().identifier }}
+    </h2>
+  </div>
+  <div hlmCardContent class="stack">
+    @if (busy()) {
+      <nabs-feedback [message]="t()('busy')" />
+    }
+    @if (notice(); as message) {
+      <nabs-feedback [message]="t()(message)" />
+    }
+    @if (issueCode(); as code) {
+      <p>
+        <code>{{ code }}</code>
+      </p>
+    }
+    @if (waiting().length > 1) {
+      <p>
+        {{ t()('bomReleasesWaiting').replace('{list}', waiting().join(', ')) }}
+      </p>
+    }
+    @if (issues().length) {
+      <ul>
+        @for (issue of issues(); track $index) {
+          <li>
             {{
               t()(
-                issue.detail.includes('still a draft')
-                  ? 'bomSubassemblyDraft'
-                  : 'bomSubassemblyMissing'
-              ).replace('{sku}', issue.sku)
+                issue.severity === 'error' ? 'bomErrorIssue' : 'bomWarningIssue'
+              )
             }}
-            ·
-            <a
-              [routerLink]="[base, 'article', issue.sku]"
-              [queryParams]="scope()"
-              >{{ t()('bomOpenSubassembly').replace('{sku}', issue.sku) }}</a
-            >
-          } @else {
-            · <code>{{ issue.code }}</code>
-            @if (issue.sku) {
-              · {{ issue.sku }}
-            }
-            · {{ issue.detail }}
-          }
-        </li>
-      }
-    </ul>
-  }
-  @if (needsRead()) {
-    <button type="button" (click)="readCurrent.emit()">
-      <nabs-action-icon action="retry" />
-      {{ t()('bomReadAgain') }}
-    </button>
-  }
-  <div class="actions">
-    @if (canPick()) {
-      <button
-        type="button"
-        [disabled]="busy() || needsRead()"
-        (click)="validate()"
-      >
-        <nabs-action-icon action="review" />
-        {{ t()('bomValidateDraft') }}
-      </button>
-    }
-    @if (canRelease() && report()?.valid) {
-      <button
-        type="button"
-        [disabled]="busy() || needsRead()"
-        (click)="review.set({ kind: 'release' })"
-      >
-        <nabs-action-icon action="review" />
-        {{ t()('bomReviewRelease') }}
-      </button>
-    }
-    <button
-      type="button"
-      [disabled]="busy() || needsRead()"
-      (click)="review.set({ kind: 'discard' })"
-    >
-      <nabs-action-icon action="undo" />
-      {{ t()('bomReviewDiscard') }}
-    </button>
-  </div>
-  @if (review(); as decision) {
-    <div class="card">
-      <p>
-        {{ draft().identifier }} · {{ t()('bomVersion') }} {{ draft().version }}
-      </p>
-      <p>
-        {{
-          t()(
-            decision.kind === 'release'
-              ? 'bomConfirmRelease'
-              : 'bomConfirmDiscard'
-          )
-        }}
-      </p>
-      <div class="actions">
-        <button
-          type="button"
-          class="primary"
-          (click)="change(decision)"
-          [disabled]="busy() || needsRead()"
-        >
-          <nabs-action-icon action="confirm" />
-          {{ t()(decision.kind === 'release' ? 'bomRelease' : 'bomDiscard') }}
-        </button>
-        <button type="button" (click)="review.set(null)">
-          <nabs-action-icon action="cancel" />
-          {{ t()('cancel') }}
-        </button>
-      </div>
-    </div>
-  }
-</nabs-section>
-<nabs-section [title]="t()('bomSaveProperties')">
-  <form class="form-width" (submit)="$event.preventDefault(); saveProperties()">
-    <label for="draft-valid-from">{{ t()('bomValidFrom') }}</label>
-    <nabs-date-field inputId="draft-valid-from" [formControl]="from" />
-    <label for="draft-valid-to">{{ t()('bomValidTo') }}</label>
-    <nabs-date-field inputId="draft-valid-to" [formControl]="to" />
-    <label for="draft-note">{{ t()('bomNote') }}</label>
-    <textarea id="draft-note" [formControl]="note"></textarea>
-    <div class="actions">
-      <button type="submit" [disabled]="busy() || needsRead()">
-        <nabs-action-icon action="save" />
-        {{ t()('bomSaveProperties') }}
-      </button>
-    </div>
-  </form>
-</nabs-section>
-<nabs-section [title]="t()('bomSaveLine')">
-  @if (draft().lines.length) {
-    <ul>
-      @for (line of draft().lines; track line.position) {
-        <li>
-          {{ line.sku }} · {{ line.name }} · {{ line.pieces }}
-          {{ line.unit | nabsUnit }}
-          <div class="actions">
-            @if (canPick()) {
-              <button
-                type="button"
-                (click)="edit(line, quantity)"
-                [disabled]="busy() || needsRead()"
+            @if (issue.code === 'missing_assembly' && issue.sku) {
+              @let pin = draftRevision(issue);
+              <!-- A subassembly that waits for its release: say so and lead
+                 there, instead of the engine's English text. -->
+              ·
+              {{
+                t()(
+                  issue.detail.includes('still a draft')
+                    ? 'bomSubassemblyDraft'
+                    : 'bomSubassemblyMissing'
+                ).replace('{sku}', issue.sku)
+              }}
+              ·
+              <a
+                [routerLink]="
+                  pin ? [base, issue.sku, pin] : [base, 'article', issue.sku]
+                "
+                [queryParams]="scope()"
+                >{{
+                  pin
+                    ? t()('bomOpenRevision').replace(
+                        '{pin}',
+                        issue.sku + '/' + pin
+                      )
+                    : t()('bomOpenSubassembly').replace('{sku}', issue.sku)
+                }}</a
               >
-                <nabs-action-icon action="edit" /> {{ t()('bomEditLine') }} ·
-                {{ line.sku }}
-              </button>
+            } @else {
+              · <code>{{ issue.code }}</code>
+              @if (issue.sku) {
+                · {{ issue.sku }}
+              }
+              · {{ issue.detail }}
             }
+          </li>
+        }
+      </ul>
+    }
+    @if (needsRead()) {
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        (click)="readCurrent.emit()"
+      >
+        <nabs-action-icon action="retry" />
+        {{ t()('bomReadAgain') }}
+      </button>
+    }
+    @if (pending().length) {
+      <div hlmAlert role="status">
+        <h3 hlmAlertTitle class="m-0">
+          {{ t()('bomUnsaved').replace('{list}', pendingText()) }}
+        </h3>
+        <div hlmAlertDescription class="grid gap-3">
+          <p class="m-0">{{ t()('bomUnsavedHelp') }}</p>
+          <div class="flex flex-wrap gap-2">
             <button
+              hlmBtn
               type="button"
-              (click)="change({ kind: 'remove', sku: line.sku })"
+              size="sm"
               [disabled]="busy() || needsRead()"
+              (click)="savePending()"
             >
-              <nabs-action-icon action="remove" /> {{ t()('bomRemoveLine') }} ·
-              {{ line.sku }}
+              <nabs-action-icon action="save" />
+              {{ t()('bomUnsavedSave') }}
+            </button>
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              size="sm"
+              [disabled]="busy()"
+              (click)="resetForms()"
+            >
+              <nabs-action-icon action="undo" />
+              {{ t()('bomUnsavedReset') }}
             </button>
           </div>
-        </li>
-      }
-    </ul>
-  }
-  @if (canPick()) {
-    <nabs-bom-article-picker
-      fieldId="draft-component"
-      [connect]="connect()"
-      [disabled]="busy() || needsRead()"
-      (selected)="chooseArticle($event)"
-    />
-  }
-  <form
-    class="form-width"
-    (submit)="$event.preventDefault(); saveLine()"
-    [hidden]="!canPick()"
-  >
-    @if (component(); as selected) {
-      <p>{{ selected.sku }} · {{ selected.name }}</p>
+        </div>
+      </div>
     }
-    <label for="draft-line-quantity">{{ t()('bomPieces') }}</label>
-    <input
-      #quantity
-      id="draft-line-quantity"
-      inputmode="numeric"
-      [formControl]="pieces"
-      maxlength="7"
-      required
-    />
-    <label for="draft-line-revision">{{ t()('bomComponentRevision') }}</label>
-    <input id="draft-line-revision" [formControl]="revision" maxlength="32" />
     <div class="actions">
+      @if (canPick()) {
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="busy() || needsRead() || !!pending().length"
+          (click)="validate()"
+        >
+          <nabs-action-icon action="review" />
+          {{ t()('bomValidateDraft') }}
+        </button>
+      }
+      @if (canRelease() && report()?.valid) {
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="busy() || needsRead()"
+          (click)="review.set({ kind: 'release' })"
+        >
+          <nabs-action-icon action="review" />
+          {{ t()('bomReviewRelease') }}
+        </button>
+      }
       <button
-        type="submit"
-        class="primary"
-        [disabled]="!component() || busy() || needsRead()"
+        hlmBtn
+        variant="outline"
+        type="button"
+        [disabled]="busy() || needsRead()"
+        (click)="review.set({ kind: 'discard' })"
       >
-        <nabs-action-icon action="save" />
-        {{ t()('bomSaveLine') }}
+        <nabs-action-icon action="undo" />
+        {{ t()('bomReviewDiscard') }}
       </button>
     </div>
-  </form>
-</nabs-section>
+    @if (review(); as decision) {
+      <div class="card">
+        <p>
+          {{ draft().identifier }} · {{ t()('bomVersion') }}
+          {{ draft().version }}
+        </p>
+        <p>
+          {{
+            t()(
+              decision.kind === 'release'
+                ? 'bomConfirmRelease'
+                : 'bomConfirmDiscard'
+            )
+          }}
+        </p>
+        <div class="actions">
+          <button
+            hlmBtn
+            type="button"
+            (click)="change(decision)"
+            [disabled]="busy() || needsRead()"
+          >
+            <nabs-action-icon action="confirm" />
+            {{ t()(decision.kind === 'release' ? 'bomRelease' : 'bomDiscard') }}
+          </button>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            (click)="review.set(null)"
+          >
+            <nabs-action-icon action="cancel" />
+            {{ t()('cancel') }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</section>
+<section hlmCard>
+  <div hlmCardHeader>
+    <h2 hlmCardTitle>{{ t()('bomSaveProperties') }}</h2>
+  </div>
+  <div hlmCardContent class="stack">
+    <form class="stack" (submit)="$event.preventDefault(); saveProperties()">
+      <div class="fields">
+        <div class="field">
+          <label hlmLabel for="draft-valid-from">{{
+            t()('bomValidFrom')
+          }}</label>
+          <nabs-date-field inputId="draft-valid-from" [formControl]="from" />
+        </div>
+        <div class="field">
+          <label hlmLabel for="draft-valid-to">{{ t()('bomValidTo') }}</label>
+          <nabs-date-field inputId="draft-valid-to" [formControl]="to" />
+        </div>
+        <div class="field wide">
+          <label hlmLabel for="draft-note">{{ t()('bomNote') }}</label>
+          <textarea hlmTextarea id="draft-note" [formControl]="note"></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button hlmBtn type="submit" [disabled]="busy() || needsRead()">
+          <nabs-action-icon action="save" />
+          {{ t()('bomSaveProperties') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+<section hlmCard>
+  <div hlmCardHeader>
+    <h2 hlmCardTitle>{{ t()('bomSaveLine') }}</h2>
+  </div>
+  <div hlmCardContent class="stack">
+    @if (draft().lines.length) {
+      <ul class="draft-lines">
+        @for (line of draft().lines; track line.position) {
+          <li>
+            {{ line.sku }} · {{ line.name }} · {{ line.pieces }}
+            {{ line.unit | nabsUnit }}
+            <div class="actions">
+              @if (canPick()) {
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  (click)="edit(line, quantity)"
+                  [disabled]="busy() || needsRead()"
+                >
+                  <nabs-action-icon action="edit" /> {{ t()('bomEditLine') }} ·
+                  {{ line.sku }}
+                </button>
+              }
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="change({ kind: 'remove', sku: line.sku })"
+                [disabled]="busy() || needsRead()"
+              >
+                <nabs-action-icon action="remove" />
+                {{ t()('bomRemoveLine') }} ·
+                {{ line.sku }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+    @if (canPick()) {
+      <nabs-bom-article-picker
+        fieldId="draft-component"
+        [byName]="true"
+        [article]="component()"
+        [connect]="connect()"
+        [disabled]="busy() || needsRead()"
+        (selected)="chooseArticle($event)"
+      />
+    }
+    <form
+      class="stack"
+      (submit)="$event.preventDefault(); saveLine()"
+      [hidden]="!canPick()"
+    >
+      @if (component(); as selected) {
+        <p>{{ selected.sku }} · {{ selected.name }}</p>
+      }
+      <div class="fields">
+        <div class="field">
+          <label hlmLabel for="draft-line-quantity">{{
+            t()('bomPieces')
+          }}</label>
+          <input
+            hlmInput
+            #quantity
+            id="draft-line-quantity"
+            inputmode="numeric"
+            [formControl]="pieces"
+            maxlength="7"
+            required
+          />
+        </div>
+        <div class="field">
+          <label hlmLabel for="draft-line-revision">{{
+            t()('bomComponentRevision')
+          }}</label>
+          <input
+            hlmInput
+            id="draft-line-revision"
+            [formControl]="revision"
+            maxlength="32"
+          />
+        </div>
+      </div>
+      <div class="actions">
+        <button
+          hlmBtn
+          type="submit"
+          [disabled]="!component() || busy() || needsRead()"
+        >
+          <nabs-action-icon action="save" />
+          {{ t()('bomSaveLine') }}
+          @if (component(); as selected) {
+            · {{ selected.sku }}
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+</section>

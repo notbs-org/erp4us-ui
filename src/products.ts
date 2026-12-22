@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { AssistantPanel } from './assistant-panel';
 import { RecordTags } from './record-tags';
@@ -164,7 +167,7 @@ export class ProductGuide {
 export class ClassifiedProductGuide {}
 
 @Component({
-  imports: [ActionIcon, PageHeading, RouterLink, ArticleCatalog],
+  imports: [HlmButton, ActionIcon, PageHeading, RouterLink, ArticleCatalog],
   template: `
     <nabs-page-heading
       [title]="t()('products')"
@@ -174,7 +177,7 @@ export class ClassifiedProductGuide {}
       [description]="t()('productIntro')"
     >
       @if (api.canRegisterArticles()) {
-        <a class="button primary" routerLink="/products/new"
+        <a hlmBtn routerLink="/products/new"
           ><nabs-action-icon action="create" />{{ t()('register') }}</a
         >
       }
@@ -189,6 +192,9 @@ export class Products {
 
 @Component({
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     RecordTags,
     RequiredFields,
     ActionIcon,
@@ -225,7 +231,7 @@ export class Products {
       @if (resultArticle(); as record) {
         <nabs-action-group>
           @if (canRename() && !editing()) {
-            <button type="button" class="primary" (click)="startRename(record)">
+            <button hlmBtn type="button" (click)="startRename(record)">
               <nabs-action-icon action="edit" />
               {{ t()('articleEdit') }}
             </button>
@@ -233,8 +239,8 @@ export class Products {
           @if (bomScope(record.sku); as scope) {
             <ng-template #directory>
               <a
-                class="button"
-                [class.primary]="!canRename()"
+                hlmBtn
+                [variant]="!canRename() ? 'default' : 'outline'"
                 [routerLink]="bomExplorer"
                 [queryParams]="{
                   tenant: scope.tenant,
@@ -253,7 +259,8 @@ export class Products {
             }
             <ng-template #more>
               <a
-                class="button"
+                hlmBtn
+                variant="outline"
                 [routerLink]="[bomExplorer, 'where-used', record.sku]"
                 [queryParams]="scope"
                 ><nabs-action-icon action="search" />{{
@@ -346,8 +353,14 @@ export class Products {
                   class="form-width"
                   (submit)="$event.preventDefault(); saveName(record)"
                 >
-                  <label for="article-rename">{{ t()('name') }}</label>
+                  <label
+                    hlmLabel
+                    class="mt-3 mb-1 first:mt-0"
+                    for="article-rename"
+                    >{{ t()('name') }}</label
+                  >
                   <input
+                    hlmInput
                     id="article-rename"
                     #renameInput
                     [formControl]="name"
@@ -356,20 +369,23 @@ export class Products {
                   />
                   <div class="actions">
                     @if (renameRequiresRead()) {
-                      <button type="button" (click)="reloadRecord()">
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        type="button"
+                        (click)="reloadRecord()"
+                      >
                         <nabs-action-icon action="retry" />
                         {{ t()('retryArticle') }}
                       </button>
                     } @else {
-                      <button
-                        type="submit"
-                        class="primary"
-                        [disabled]="renameBusy()"
-                      >
+                      <button hlmBtn type="submit" [disabled]="renameBusy()">
                         <nabs-action-icon action="save" />
                         {{ t()('save') }}
                       </button>
                       <button
+                        hlmBtn
+                        variant="outline"
                         type="button"
                         [disabled]="renameBusy()"
                         (click)="editing.set(false)"
@@ -504,7 +520,7 @@ export class Products {
         @if (
           status() === 'unavailable' || status() === 'articleContextChanged'
         ) {
-          <button type="button" (click)="retry()">
+          <button hlmBtn variant="outline" type="button" (click)="retry()">
             <nabs-action-icon action="retry" />
             {{ t()('retryArticle') }}
           </button>
@@ -514,7 +530,8 @@ export class Products {
           (status() === 'tokenMissing' || (loopback && status() === 'denied'))
         ) {
           <a
-            class="button"
+            hlmBtn
+            variant="outline"
             routerLink="/local-access"
             [queryParams]="accessQuery()"
             ><nabs-action-icon action="login" />{{
@@ -522,7 +539,7 @@ export class Products {
             }}</a
           >
         } @else {
-          <a class="button" routerLink="/products"
+          <a hlmBtn variant="outline" routerLink="/products"
             ><nabs-action-icon action="back" />{{ t()('backToProducts') }}</a
           >
         }

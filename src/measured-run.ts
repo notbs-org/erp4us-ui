@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -60,6 +63,9 @@ const readMessages = {
 @Component({
   selector: 'nabs-measured-run',
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -86,18 +92,23 @@ const readMessages = {
         />
         @for (pin of definition().materials; track pin.sku) {
           <div class="field">
-            <label [for]="'measured-run-' + pin.sku">
+            <label
+              hlmLabel
+              class="mt-3 mb-1 first:mt-0"
+              [for]="'measured-run-' + pin.sku"
+            >
               {{ t()(roles[pin.role]) }} ·
               <span class="technical">{{ pin.sku }}</span>
               · {{ t()('measuredRunQuantity') }}
             </label>
             <input
+              hlmInput
               [id]="'measured-run-' + pin.sku"
               [formControl]="control(pin.sku)"
               inputmode="decimal"
               autocomplete="off"
               maxlength="25"
-              [attr.aria-describedby]="'measured-run-hint-' + pin.sku"
+              [aria-describedby]="'measured-run-hint-' + pin.sku"
             />
             <small [id]="'measured-run-hint-' + pin.sku">
               {{ t()('measuredIncrement') }}: {{ pin.increment }} kg
@@ -117,8 +128,8 @@ const readMessages = {
         </p>
         <p id="measured-run-permanent">{{ t()('measuredRunPermanent') }}</p>
         <button
+          hlmBtn
           type="submit"
-          class="primary"
           aria-describedby="measured-run-permanent"
           [disabled]="busy()"
         >
@@ -136,15 +147,18 @@ const readMessages = {
         {{ t()('measuredRunRecorded') }}
         <span class="technical">{{ run.runId }}</span>
       </p>
-      <button type="button" (click)="restart()">
+      <button hlmBtn variant="outline" type="button" (click)="restart()">
         <nabs-action-icon action="create" />
         {{ t()('measuredRunNew') }}
       </button>
     }
     <form class="measured-read" (submit)="$event.preventDefault(); read()">
       <div class="field">
-        <label for="measured-run-id">{{ t()('measuredRunReadId') }}</label>
+        <label hlmLabel class="mt-3 mb-1 first:mt-0" for="measured-run-id">{{
+          t()('measuredRunReadId')
+        }}</label>
         <input
+          hlmInput
           id="measured-run-id"
           class="technical"
           [formControl]="runId"
@@ -153,7 +167,7 @@ const readMessages = {
           spellcheck="false"
         />
       </div>
-      <button type="submit" [disabled]="busy()">
+      <button hlmBtn type="submit" [disabled]="busy()">
         <nabs-action-icon action="open" />
         {{ t()('measuredRunRead') }}
       </button>

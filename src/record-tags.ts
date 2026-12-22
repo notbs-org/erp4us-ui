@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import {
   afterNextRender,
   Component,
@@ -44,10 +45,12 @@ const tones: Record<TagColor, string> = {
 /** The record's tags as chips; a click searches everything with that tag. */
 @Component({
   selector: 'nabs-tag-chips',
-  imports: [HlmBadge],
+  imports: [HlmButton, HlmBadge],
   template: `
     @for (tag of tags(); track tag) {
       <button
+        hlmBtn
+        variant="outline"
         type="button"
         hlmBadge
         variant="secondary"
@@ -75,7 +78,7 @@ export class TagChips {
 /** Shows and changes a record's tags; the owning service keeps them. */
 @Component({
   selector: 'nabs-record-tags',
-  imports: [HlmBadge, HlmButton, HlmComboboxImports, ActionIcon],
+  imports: [HlmTooltip, HlmBadge, HlmButton, HlmComboboxImports, ActionIcon],
   template: `
     <div class="flex flex-wrap items-center gap-1" data-testid="record-tags">
       @for (tag of current(); track tag) {
@@ -148,7 +151,7 @@ export class TagChips {
             size="icon-sm"
             type="button"
             [attr.aria-label]="t()('cancel')"
-            [title]="t()('cancel')"
+            [hlmTooltip]="t()('cancel')"
             (click)="adding.set(false)"
           >
             <nabs-action-icon action="cancel" />
@@ -160,7 +163,7 @@ export class TagChips {
             size="icon-sm"
             type="button"
             [attr.aria-label]="t()('tagAdd')"
-            [title]="t()('tagAdd')"
+            [hlmTooltip]="t()('tagAdd')"
             (click)="open()"
           >
             <nabs-action-icon action="tag" />

@@ -77,8 +77,6 @@ export const accessEn = {
   accessRolePredefined: 'Predefined',
   accessRoleChanged: 'Predefined, changed',
   accessRoleOwn: 'Own role',
-  accessRename: 'Rename',
-  accessSave: 'Save',
   accessDelete: 'Delete',
   accessConfirmDeleteRole: 'Delete this role?',
   accessRoleSaved: 'Role saved.',
@@ -90,6 +88,10 @@ export const accessEn = {
   accessCopyNone: 'No permissions',
   accessCreateRole: 'Create role',
   accessRoleCreated: '{name} was created.',
+  roleEdit: 'Edit',
+  roleEditDelete: 'Delete role',
+  roleEditDeleteHint:
+    'Only possible while nobody has this role. Take it away from the people first.',
   apiAccesses: 'API access',
   apiAccessesIntro:
     'Machine access for other systems, such as CAD or PDM. Each access signs in with its own secret and may do what its roles allow. Everything it does is recorded under its name.',
@@ -99,12 +101,16 @@ export const accessEn = {
   apiAccessCreated: 'Created',
   apiAccessRotated: 'New secret',
   apiAccessAdd: 'Create API access',
+  apiAccessNewIntro:
+    'For another system, such as CAD or PDM. After creating it you see its secret once.',
+  apiAccessBasics: 'Other system',
+  apiAccessAnother: 'Another API access',
+  apiAccessBack: 'Back to the API accesses',
   apiAccessName: 'Name',
   apiAccessNameHint:
     'Shown as the author of everything it does, for example CAD import.',
   apiAccessRolesHint:
     'Pick at least one role. Managing users and roles is never part of an API access.',
-  apiAccessCreate: 'Create',
   apiAccessNeedsRole: 'Pick at least one role.',
   apiAccessDuplicate: 'An API access with this name already exists.',
   apiAccessRotate: 'New secret',
@@ -152,10 +158,11 @@ export const accessDe: typeof accessEn = {
   accessConfirmReset:
     'Ein neues Erstpasswort setzen? Die Person wird abgemeldet und wählt bei der nächsten Anmeldung ein eigenes Passwort.',
   accessConfirmRemove:
-    'Diese Person entfernen? Dein Konto und ihre Rollen in allen Firmen werden gelöscht.',
-  accessDisabledNow: 'Gesperrt. Deine Sitzungen sind beendet.',
+    'Diese Person entfernen? Ihr Konto und ihre Rollen in allen Firmen werden gelöscht.',
+  accessDisabledNow: 'Gesperrt. Die Person ist überall abgemeldet.',
   accessEnabledNow: 'Entsperrt.',
-  accessResetDone: 'Neues Erstpasswort gesetzt. Deine Sitzungen sind beendet.',
+  accessResetDone:
+    'Neues Erstpasswort gesetzt. Die Person ist überall abgemeldet.',
   accessRemoved: '{name} wurde entfernt.',
   accessNewPassword: 'Neues Erstpasswort',
   accessFirstPasswordFor: 'Erstpasswort für',
@@ -201,8 +208,6 @@ export const accessDe: typeof accessEn = {
   accessRolePredefined: 'Vordefiniert',
   accessRoleChanged: 'Vordefiniert, geändert',
   accessRoleOwn: 'Eigene Rolle',
-  accessRename: 'Umbenennen',
-  accessSave: 'Speichern',
   accessDelete: 'Löschen',
   accessConfirmDeleteRole: 'Diese Rolle löschen?',
   accessRoleSaved: 'Rolle gespeichert.',
@@ -215,6 +220,10 @@ export const accessDe: typeof accessEn = {
   accessCopyNone: 'Keine Berechtigungen',
   accessCreateRole: 'Rolle anlegen',
   accessRoleCreated: '{name} wurde angelegt.',
+  roleEdit: 'Bearbeiten',
+  roleEditDelete: 'Rolle löschen',
+  roleEditDeleteHint:
+    'Geht nur, solange niemand diese Rolle hat. Nimm sie den Personen vorher weg.',
   apiAccesses: 'API-Zugänge',
   apiAccessesIntro:
     'Maschinen-Zugänge für andere Systeme, etwa CAD oder PDM. Jeder Zugang meldet sich mit eigenem Secret an und darf, was seine Rollen erlauben. Alles, was er tut, wird unter seinem Namen protokolliert.',
@@ -224,12 +233,16 @@ export const accessDe: typeof accessEn = {
   apiAccessCreated: 'Angelegt',
   apiAccessRotated: 'Neues Secret',
   apiAccessAdd: 'API-Zugang anlegen',
+  apiAccessNewIntro:
+    'Für ein anderes System, zum Beispiel CAD oder PDM. Nach dem Anlegen siehst du das Secret einmal.',
+  apiAccessBasics: 'Anderes System',
+  apiAccessAnother: 'Weiterer API-Zugang',
+  apiAccessBack: 'Zurück zu den API-Zugängen',
   apiAccessName: 'Name',
   apiAccessNameHint:
     'Erscheint als Urheber von allem, was der Zugang tut, z. B. CAD-Import.',
   apiAccessRolesHint:
     'Wähle mindestens eine Rolle. Benutzer und Rollen verwalten kann ein API-Zugang nie.',
-  apiAccessCreate: 'Anlegen',
   apiAccessNeedsRole: 'Wähle mindestens eine Rolle.',
   apiAccessDuplicate: 'Ein API-Zugang mit diesem Namen existiert schon.',
   apiAccessRotate: 'Neues Secret',

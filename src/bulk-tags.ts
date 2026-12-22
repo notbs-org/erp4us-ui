@@ -1,3 +1,4 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { toast } from '@spartan-ng/brain/sonner';
 import {
   Component,
@@ -33,7 +34,7 @@ const failures: Readonly<Record<string, Message>> = {
  * API as a single record. */
 @Component({
   selector: 'nabs-bulk-tags',
-  imports: [ActionIcon, Feedback, HlmButtonImports, HlmInputImports],
+  imports: [HlmLabel, ActionIcon, Feedback, HlmButtonImports, HlmInputImports],
   template: `
     @if (selected().length) {
       <form
@@ -44,7 +45,9 @@ const failures: Readonly<Record<string, Message>> = {
         <span>{{
           t()('bulkTagSelected').replace('{count}', '' + selected().length)
         }}</span>
-        <label class="sr-only" [for]="inputId">{{ t()('bulkTagLabel') }}</label>
+        <label hlmLabel class="sr-only mt-3 mb-1 first:mt-0" [for]="inputId">{{
+          t()('bulkTagLabel')
+        }}</label>
         <input
           hlmInput
           [id]="inputId"

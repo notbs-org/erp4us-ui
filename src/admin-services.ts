@@ -1,3 +1,4 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RuntimeV2Panel } from './runtime-v2';
@@ -173,6 +174,8 @@ export function serviceViews(
 @Component({
   selector: 'nabs-admin-services',
   imports: [
+    HlmLabel,
+    HlmButtonImports,
     HlmNativeSelectImports,
     ActionIcon,
     FilterBar,
@@ -228,14 +231,16 @@ export function serviceViews(
     >
       <div class="observed">
         <span role="status">{{ observedLabel() }}</span>
-        <button type="button" class="tertiary" (click)="refresh()">
+        <button hlmBtn variant="ghost" type="button" (click)="refresh()">
           <nabs-action-icon action="retry" />
           {{ t()('svcRefresh') }}
         </button>
       </div>
       <ng-template #searchFilters>
         <div>
-          <label for="svc-state">{{ t()('svcFilterState') }}</label>
+          <label hlmLabel class="mt-3 mb-1 first:mt-0" for="svc-state">{{
+            t()('svcFilterState')
+          }}</label>
           <hlm-native-select selectId="svc-state" [formControl]="stateFilter">
             <option hlmNativeSelectOption value="">
               {{ t()('svcFilterAll') }}
@@ -249,7 +254,9 @@ export function serviceViews(
           </hlm-native-select>
         </div>
         <div>
-          <label for="svc-updates">{{ t()('svcUpdate') }}</label>
+          <label hlmLabel class="mt-3 mb-1 first:mt-0" for="svc-updates">{{
+            t()('svcUpdate')
+          }}</label>
           <hlm-native-select
             selectId="svc-updates"
             [formControl]="updateFilter"
@@ -362,8 +369,9 @@ export function serviceViews(
               }}</a>
               @if (row.logs; as source) {
                 <button
+                  hlmBtn
+                  variant="ghost"
                   type="button"
-                  class="tertiary"
                   (click)="viewLogs.emit(source)"
                 >
                   <nabs-action-icon action="history" />
@@ -634,7 +642,7 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
   template: `
     <nabs-page-heading [title]="service()?.name ?? id()" [crumbs]="crumbs">
       @if (service()?.logs) {
-        <a class="button" [routerLink]="systemRoute" fragment="logs"
+        <a hlmBtn variant="outline" [routerLink]="systemRoute" fragment="logs"
           ><nabs-action-icon action="history" />{{ t()('svcLogs') }}</a
         >
       }

@@ -1,3 +1,4 @@
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { ActionIcon } from './action-icon';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -29,6 +30,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
 @Component({
   selector: 'footer[nabsWorkspaceStatus]',
   imports: [
+    HlmTooltip,
     ActionIcon,
     NgTemplateOutlet,
     RouterLink,
@@ -83,9 +85,11 @@ import { WorkspaceNotifications } from './workspace-notifications';
         @if (api.accessExpired() || api.accessExpiring()) {
           @if (identity.canRenew()) {
             <button
+              hlmBtn
+              variant="ghost"
+              size="icon-sm"
               type="button"
-              class="tertiary icon-button"
-              [title]="t()('shellRenewAccess')"
+              [hlmTooltip]="t()('shellRenewAccess')"
               [attr.aria-label]="t()('shellRenewAccess')"
               (click)="identity.renew()"
             >
@@ -93,10 +97,12 @@ import { WorkspaceNotifications } from './workspace-notifications';
             </button>
           } @else {
             <a
-              class="button tertiary icon-button"
+              hlmBtn
+              variant="ghost"
+              size="icon-sm"
               routerLink="/local-access"
               [queryParams]="accessQuery()"
-              [title]="t()('workspaceAccess')"
+              [hlmTooltip]="t()('workspaceAccess')"
               [attr.aria-label]="t()('workspaceAccess')"
             >
               <svg lucideLogIn aria-hidden="true"></svg>
@@ -169,7 +175,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
             variant="ghost"
             size="icon-sm"
             type="button"
-            [title]="t()('shellClose')"
+            [hlmTooltip]="t()('shellClose')"
             [attr.aria-label]="t()('shellClose')"
             (click)="inboxOpen.set(false)"
           >

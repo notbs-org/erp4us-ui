@@ -1,3 +1,6 @@
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
@@ -40,6 +43,9 @@ interface Continuation {
 
 @Component({
   imports: [
+    HlmLabel,
+    HlmInput,
+    HlmButton,
     HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
@@ -73,10 +79,14 @@ interface Continuation {
               {{ t()('articleContinuationOrigin') }}: {{ interpreted()?.value }}
             </h2>
             <form (submit)="$event.preventDefault(); continueWithPhrase()">
-              <label for="article-follow-up">{{
-                t()('articleFollowUp')
-              }}</label>
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                for="article-follow-up"
+                >{{ t()('articleFollowUp') }}</label
+              >
               <input
+                hlmInput
                 id="article-follow-up"
                 [formControl]="followUp"
                 maxlength="64"
@@ -87,16 +97,19 @@ interface Continuation {
                 t()('articleFollowUpHint')
               }}</small>
               <div class="actions">
-                <button type="submit">
+                <button hlmBtn type="submit">
                   <nabs-action-icon action="confirm" />
                   {{ t()('articleFollowUpSubmit') }}
                 </button>
               </div>
             </form>
             <form (submit)="$event.preventDefault(); narrow(selection.value)">
-              <label for="article-sku-selection">{{
-                t()('articleSelectSku')
-              }}</label>
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                for="article-sku-selection"
+                >{{ t()('articleSelectSku') }}</label
+              >
               <hlm-native-select
                 selectId="article-sku-selection"
                 [formControl]="selection"
@@ -111,11 +124,16 @@ interface Continuation {
                 }
               </hlm-native-select>
               <div class="actions">
-                <button type="submit" [disabled]="!selection.value">
+                <button hlmBtn type="submit" [disabled]="!selection.value">
                   <nabs-action-icon action="choose" />
                   {{ t()('articleSelectionSubmit') }}
                 </button>
-                <button type="button" (click)="clearContinuation()">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  (click)="clearContinuation()"
+                >
                   <nabs-action-icon action="reset" />
                   {{ t()('articleContinuationClear') }}
                 </button>
