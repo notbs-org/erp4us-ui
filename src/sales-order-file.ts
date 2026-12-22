@@ -490,6 +490,15 @@ export class SalesOrderFile {
       ? order.lines.reduce((sum, line) => sum + Number(line.pieces), 0)
       : null;
     return [
+      ...(order
+        ? [
+            {
+              label: t('customer'),
+              value: order.customer.name,
+              partnerId: order.customer.id,
+            },
+          ]
+        : []),
       ...(due
         ? [{ label: t('salesOrderFileDelivery'), value: format.date(due) }]
         : []),
