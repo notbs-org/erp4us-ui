@@ -25,24 +25,25 @@
   "
 >
   @if (exact && catalog === 'attributes') {
-    <a class="button" [routerLink]="attributesRoute"
+    <a hlmBtn variant="outline" [routerLink]="attributesRoute"
       ><nabs-action-icon action="open" />
       {{ t()('attributeDefinitions') }}
     </a>
   } @else if (exact || catalog === 'attributes') {
-    <a class="button" [routerLink]="classesRoute"
+    <a hlmBtn variant="outline" [routerLink]="classesRoute"
       ><nabs-action-icon action="open" />
       {{ t()('articleClasses') }}
     </a>
   } @else if (!accessError()) {
-    <a class="button" [routerLink]="attributesRoute"
+    <a hlmBtn variant="outline" [routerLink]="attributesRoute"
       ><nabs-action-icon action="open" />
       {{ t()('attributeDefinitions') }}
     </a>
   }
   @if (!exact && !accessError() && canDefine()) {
     <a
-      class="button"
+      hlmBtn
+      variant="outline"
       [routerLink]="createAttributeRoute"
       [queryParams]="scopeQuery()"
       ><nabs-action-icon action="create" />
@@ -52,7 +53,8 @@
   @if (catalog === 'classes' && !accessError() && canDefine()) {
     @if (!exact) {
       <a
-        class="button"
+        hlmBtn
+        variant="outline"
         [routerLink]="createClassRoute"
         [queryParams]="scopeQuery()"
         ><nabs-action-icon action="create" />
@@ -61,7 +63,8 @@
     } @else if (published() && reference(); as source) {
       @if (source.revision < 2147483647) {
         <a
-          class="button"
+          hlmBtn
+          variant="outline"
           [routerLink]="[
             classesRoute,
             source.id,

@@ -20,6 +20,7 @@ import { AdminDatabases, AdminNats } from './admin-data';
 import { AdminServices } from './admin-services';
 import { ADMINISTRATION_DETAILS_STYLE } from './administration-format';
 import {
+  accessContext,
   AdministrationRoles,
   AdministrationUsers,
 } from './administration-access';
@@ -33,7 +34,11 @@ import {
 import { ArticleApi } from './article-api';
 import { DiagnosticLogsV2 } from './diagnostic-logs-v2';
 import { Preferences } from './preferences';
-import { administrationRoute } from './administration-routes';
+import {
+  administrationRoute,
+  rolesRoute,
+  usersRoute,
+} from './administration-routes';
 import { type Crumb, PageHeading } from './ui';
 
 const crumbs: readonly Crumb[] = [
@@ -41,13 +46,26 @@ const crumbs: readonly Crumb[] = [
 ];
 
 @Component({
-  imports: [AdministrationUsers, PageHeading],
+  imports: [
+    ActionIcon,
+    AdministrationUsers,
+    HlmButton,
+    PageHeading,
+    RouterLink,
+  ],
   template: `
     <nabs-page-heading
       [title]="t()('adminUsers')"
       [description]="t()('adminUsersIntro')"
       [crumbs]="crumbs"
-    />
+    >
+      @if (context().granted) {
+        <a hlmBtn [routerLink]="[route, 'new']">
+          <nabs-action-icon action="create" />
+          {{ t()('accessAddUser') }}
+        </a>
+      }
+    </nabs-page-heading>
     <nabs-administration-users />
   `,
   styles: `
@@ -58,18 +76,33 @@ const crumbs: readonly Crumb[] = [
   `,
 })
 export class AdministrationUsersPage {
+  readonly context = accessContext();
+  readonly route = usersRoute;
   readonly t = inject(Preferences).t;
   readonly crumbs = crumbs;
 }
 
 @Component({
-  imports: [AdministrationRoles, PageHeading],
+  imports: [
+    ActionIcon,
+    AdministrationRoles,
+    HlmButton,
+    PageHeading,
+    RouterLink,
+  ],
   template: `
     <nabs-page-heading
       [title]="t()('adminRoles')"
       [description]="t()('adminRolesIntro')"
       [crumbs]="crumbs"
-    />
+    >
+      @if (context().granted) {
+        <a hlmBtn [routerLink]="[route, 'new']">
+          <nabs-action-icon action="create" />
+          {{ t()('accessNewRole') }}
+        </a>
+      }
+    </nabs-page-heading>
     <nabs-administration-roles />
   `,
   styles: `
@@ -80,6 +113,8 @@ export class AdministrationUsersPage {
   `,
 })
 export class AdministrationRolesPage {
+  readonly context = accessContext();
+  readonly route = rolesRoute;
   readonly t = inject(Preferences).t;
   readonly crumbs = crumbs;
 }

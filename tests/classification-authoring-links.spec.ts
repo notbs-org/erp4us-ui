@@ -127,7 +127,7 @@ for (const editor of editors) {
     });
     const target = `${editor.path}?${scope}`;
     const main = page.getByRole('main');
-    const name = main.getByLabel(/^(Canonical name|Kanonischer Name)$/);
+    const name = main.getByLabel(/^(Canonical name|Name)$/);
     await page.goto(target);
     await expect(main.getByRole('heading', { name: editor.en })).toBeVisible();
     await expect(main).toContainText('Sign in through Workspace access');

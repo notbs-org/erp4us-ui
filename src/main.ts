@@ -771,6 +771,7 @@ const routes: Routes = [
     path: stockOrderRoute.slice(1),
     loadComponent: () =>
       import('./stock-order').then((page) => page.StockOrder),
+    canDeactivate: [confirmLeave],
     data: { module: 'procurement' },
   },
   {
@@ -822,6 +823,13 @@ const routes: Routes = [
   {
     path: `${goodsReceiptRoute.slice(1)}/:id`,
     loadComponent: loadGoodsReceipt,
+    data: { module: 'inventory', panel: receiptHelp },
+  },
+  {
+    path: `${goodsReceiptRoute.slice(1)}/:id/new`,
+    loadComponent: () =>
+      import('./goods-receipt-new').then((page) => page.GoodsReceiptNew),
+    canDeactivate: [confirmLeave],
     data: { module: 'inventory', panel: receiptHelp },
   },
   {
@@ -1004,10 +1012,7 @@ const routes: Routes = [
     path: `${partnersRoute.slice(1)}/new`,
     loadComponent: () =>
       import('./partner-new').then((page) => page.PartnerNew),
-    canDeactivate: [
-      (page: import('./partner-new').PartnerNew) =>
-        !page.busy() && (!page.dirty() || window.confirm(page.t()('discard'))),
-    ],
+    canDeactivate: [confirmLeave],
     data: { module: 'master-data', panel: 'partner-guide' },
   },
   {
@@ -1162,6 +1167,13 @@ const routes: Routes = [
     data: { module: 'order-flow', panel: 'sales-list-guide' },
   },
   {
+    path: `${salesOrdersRoute.slice(1)}/new`,
+    loadComponent: () =>
+      import('./sales-order-new').then((page) => page.SalesOrderNew),
+    canDeactivate: [confirmLeave],
+    data: { module: 'sales', panel: 'sales-list-guide' },
+  },
+  {
     path: `${salesOrdersRoute.slice(1)}/:orderId/${salesOrderFileSegment}`,
     loadComponent: () =>
       import('./sales-order-file').then((page) => page.SalesOrderFile),
@@ -1265,6 +1277,20 @@ const routes: Routes = [
     loadComponent: () =>
       import('./administration').then((page) => page.AdministrationSystem),
     data: { module: 'administration', panel: 'system-guide' },
+  },
+  {
+    path: `${usersRoute.slice(1)}/new`,
+    loadComponent: () =>
+      import('./administration-new').then((page) => page.UserNew),
+    canDeactivate: [confirmLeave],
+    data: { module: 'administration', panel: 'administration-guide' },
+  },
+  {
+    path: `${rolesRoute.slice(1)}/new`,
+    loadComponent: () =>
+      import('./administration-new').then((page) => page.RoleNew),
+    canDeactivate: [confirmLeave],
+    data: { module: 'administration', panel: 'roles-guide' },
   },
   {
     path: usersRoute.slice(1),

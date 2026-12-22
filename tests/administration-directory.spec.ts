@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import {
   administrationArea,
@@ -243,7 +244,16 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
   page,
 }) => {
   const bodies: unknown[] = [];
-  const requested = await serve(
+  const kim = {
+    ...accessUsers[1],
+    id: '0d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6',
+    first_name: 'Kim',
+    last_name: 'New',
+    email: 'kim@example.com',
+    roles: ['sales'],
+  };
+  let added = false;
+  await serve(
     page,
     [manage],
     {
@@ -253,24 +263,21 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
         if (body) bodies.push(body);
         if (method === 'GET' && path === '/v1/admin/users')
           return route.fulfill({
-            json: { users: accessUsers, takes_effect_within_seconds: 30 },
+            json: {
+              users: added ? [...accessUsers, kim] : accessUsers,
+              takes_effect_within_seconds: 30,
+            },
           });
         if (method === 'GET' && path === '/v1/admin/roles')
           return route.fulfill({ json: { roles: accessRoles } });
         if (method === 'POST' && path === '/v1/admin/users') {
           if ((body as { email: string }).email === 'robin@example.com')
             return route.fulfill({ status: 409, json: { status: 409 } });
+          added = true;
           return route.fulfill({
             status: 201,
             json: {
-              user: {
-                ...accessUsers[1],
-                id: '0d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6',
-                first_name: 'Kim',
-                last_name: 'New',
-                email: 'kim@example.com',
-                roles: ['sales'],
-              },
+              user: kim,
               first_password: 'Synthetic-First-42',
               takes_effect_within_seconds: 30,
             },
@@ -321,7 +328,8 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
   });
 
   await test.step('a new person gets the first password once', async () => {
-    const form = page.getByRole('region', { name: 'Add a person' });
+    await page.getByRole('link', { name: 'Add a person' }).click();
+    const form = page.getByRole('main');
     await form.getByLabel('First name').fill('Kim');
     await form.getByLabel('Last name').fill('New');
     await form.getByLabel('E-mail').fill('robin@example.com');
@@ -339,6 +347,7 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
     });
     await expect(secret).toContainText('Synthetic-First-42');
     await expect(form).toContainText('Added. Takes effect within 30 seconds.');
+    await form.getByRole('link', { name: 'Back to the users' }).click();
     await expect(people.getByRole('row', { name: /Kim New/ })).toBeVisible();
   });
 
@@ -362,9 +371,76 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
       roles: ['sales'],
     },
   ]);
-  expect(requested.filter((entry) => entry.startsWith('GET'))).toEqual([
-    'GET /v1/admin/users',
-    'GET /v1/admin/roles',
+});
+
+test('fixture: a new role copies permissions, adds more and is saved in one step', async ({
+  page,
+}) => {
+  const bodies: unknown[] = [];
+  await serve(
+    page,
+    [manage],
+    {
+      organizations,
+      access: async (route, method, path) => {
+        if (method === 'GET' && path === '/v1/admin/permissions')
+          return route.fulfill({
+            json: { areas, takes_effect_within_seconds: 30 },
+          });
+        if (method === 'GET' && path === '/v1/admin/roles')
+          return route.fulfill({ json: { roles: accessRoles } });
+        if (method === 'POST' && path === '/v1/admin/roles') {
+          const body = route.request().postDataJSON() as { name: string };
+          bodies.push(body);
+          if (body.name === 'Sales')
+            return route.fulfill({ status: 409, json: { status: 409 } });
+          return route.fulfill({
+            status: 201,
+            json: {
+              id: 'shipping',
+              predefined: false,
+              modified: false,
+              new_permissions: [],
+              ...body,
+            },
+          });
+        }
+        return route.fulfill({ status: 500 });
+      },
+    },
+    '/administration/roles',
+  );
+  await page.getByRole('link', { name: 'New role' }).click();
+  const main = page.getByRole('main');
+  const name = main.getByLabel('Role name');
+  const create = main.getByRole('button', { name: 'Create role' });
+  await create.click();
+  await expect(name).toBeFocused();
+  await name.fill('Sales');
+  await main
+    .getByLabel('Start with the permissions of')
+    .selectOption({ label: 'Sales' });
+  await expect(
+    main.getByRole('checkbox', { name: 'View sales orders' }),
+  ).toBeChecked();
+  const cancel = main.getByRole('checkbox', { name: 'Cancel sales orders' });
+  await cancel.click();
+  await expect(cancel).toBeChecked();
+  await expect(main).toContainText('2 permissions chosen');
+  await create.click();
+  await expect(main).toContainText('A role with this name already exists.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  await name.fill('Shipping');
+  await create.click();
+  await expect(page).toHaveURL(/\/administration\/roles$/);
+  const permissions = ['sales.order.read', 'sales.order.cancel'];
+  expect(bodies).toEqual([
+    { name: 'Sales', permissions },
+    { name: 'Shipping', permissions },
   ]);
 });
 

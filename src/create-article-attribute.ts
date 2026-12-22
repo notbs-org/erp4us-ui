@@ -1,3 +1,8 @@
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { missingField, RequiredFields } from './required-fields';
@@ -58,6 +63,11 @@ const translationFields = () =>
 
 @Component({
   imports: [
+    HlmButton,
+    HlmCardImports,
+    HlmInput,
+    HlmLabel,
+    HlmTextarea,
     HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
@@ -67,37 +77,30 @@ const translationFields = () =>
     PageHeading,
   ],
   templateUrl: './create-article-attribute.html',
+  styleUrl: './record-new.css',
   styles: `
-    form,
     fieldset {
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    legend {
+      margin-block-end: var(--space-2);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .group {
       display: grid;
       gap: var(--space-3);
     }
-    fieldset {
-      min-inline-size: 0;
-    }
-    label,
-    small {
-      display: block;
-    }
-    textarea,
-    input,
-    select {
-      max-inline-size: 100%;
-    }
-    section,
     code,
     pre {
       overflow-wrap: anywhere;
     }
     pre {
+      margin: 0;
       white-space: pre-wrap;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-      margin-block-start: var(--space-3);
     }
   `,
 })
@@ -106,9 +109,8 @@ export class CreateArticleAttribute {
   protected readonly t = inject(Preferences).t;
   protected readonly attributesRoute = classificationAttributesRoute;
   protected readonly locales = attributeLocales;
-  protected readonly grant = this.api.grant;
   protected readonly scopeQuery = computed(() =>
-    recordScopeQuery(this.grant()),
+    recordScopeQuery(this.api.grant()),
   );
   private readonly access = classificationAuthoringAccess(
     'attributeCreateSignIn',

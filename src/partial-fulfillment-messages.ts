@@ -1,22 +1,12 @@
 export const partialFulfillmentEn = {
-  partialOrderNew: 'New partial-delivery order',
-  partialOrderIntro:
-    'Two to eight lines with partial delivery allowed. After confirmation, Inventory allocates and dispatches each line separately.',
   partialOrderNoCustomer: 'Find and select a customer first.',
   partialOrderLine: 'Line',
-  partialOrderChooseProduct: 'Choose an article',
-  partialOrderPieces: 'Quantity (EA)',
   partialOrderAddLine: 'Add line',
   partialOrderRemoveLine: 'Remove line',
-  partialOrderClose: 'Close',
   partialOrderSaving: 'Saving the draft…',
-  partialOrderSaved: 'Draft saved. It is not confirmed yet.',
-  partialOrderSavedLines: 'Lines as saved by Sales',
-  partialOrderConfirm: 'Confirm order',
   partialOrderConfirmHint:
     'Confirmation assigns the order number and freezes the lines. It cannot be undone here.',
   partialOrderConfirming: 'Confirming the order…',
-  partialOrderConfirmed: 'Order confirmed',
   partialOrderNoConfirmGrant:
     'Confirming requires the Sales order confirmation permission.',
   partialOrderInvalid:
@@ -101,28 +91,18 @@ export const partialFulfillmentEn = {
 };
 
 export const partialFulfillmentDe = {
-  partialOrderNew: 'Neuer Auftrag mit Teillieferung',
-  partialOrderIntro:
-    'Zwei bis acht Positionen, Teillieferung erlaubt. Nach der Bestätigung reserviert und versendet das Lager jede Position einzeln.',
   partialOrderNoCustomer: 'Suche und wähle zuerst einen Kunden.',
   partialOrderLine: 'Position',
-  partialOrderChooseProduct: 'Artikel wählen',
-  partialOrderPieces: 'Menge (EA)',
   partialOrderAddLine: 'Position hinzufügen',
   partialOrderRemoveLine: 'Position entfernen',
-  partialOrderClose: 'Schließen',
   partialOrderSaving: 'Entwurf wird gespeichert…',
-  partialOrderSaved: 'Entwurf gespeichert. Er ist noch nicht bestätigt.',
-  partialOrderSavedLines: 'Positionen, wie Sales sie gespeichert hat',
-  partialOrderConfirm: 'Auftrag bestätigen',
   partialOrderConfirmHint:
     'Die Bestätigung vergibt die Auftragsnummer und friert die Positionen ein. Sie kann hier nicht rückgängig gemacht werden.',
   partialOrderConfirming: 'Auftrag wird bestätigt…',
-  partialOrderConfirmed: 'Auftrag bestätigt',
   partialOrderNoConfirmGrant:
     'Zum Bestätigen brauchst du die Berechtigung zur Auftragsbestätigung.',
   partialOrderInvalid:
-    'Wähle für jede Position einen Artikel und gib ganze EA von 1 bis 1000 ein.',
+    'Wähle für jede Position einen Artikel und gib ganze Stück von 1 bis 1000 ein.',
   partialOrderRejected:
     'Der Auftrag wurde abgelehnt: Kunde oder eine Position ist nicht zulässig.',
   partialOrderDenied: 'Diese Aktion wurde verweigert.',

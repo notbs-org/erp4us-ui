@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './support/fixture';
 
@@ -68,7 +69,7 @@ function snapshot(body: Body, status: 'draft' | 'confirmed') {
   };
 }
 
-async function openPartialDraft(
+async function openNewOrder(
   page: Page,
   baseURL: string | undefined,
   permissions: string[],
@@ -85,7 +86,11 @@ async function openPartialDraft(
       ...permissions,
     ],
     (route, url) => {
-      if (url.pathname.startsWith('/v1/sales/partial-orders'))
+      if (
+        url.pathname.startsWith('/v1/sales/partial-orders') ||
+        (url.pathname.startsWith('/v1/sales/orders') &&
+          route.request().method() === 'POST')
+      )
         return sales(route, url);
       if (route.request().method() !== 'GET') return undefined;
       switch (url.pathname) {
@@ -103,27 +108,127 @@ async function openPartialDraft(
     },
   );
   await page.getByRole('link', { name: 'Sales', exact: true }).click();
-  await page
-    .getByRole('button', { name: 'New partial-delivery order' })
-    .click();
-  const form = page.getByRole('region', { name: 'New partial-delivery order' });
-  await form.getByRole('combobox', { name: 'Customer' }).fill('Atlas');
+  await page.getByRole('link', { name: 'New order' }).click();
+  const form = page.getByRole('main');
+  await form
+    .getByRole('combobox', { name: 'Customer name or code' })
+    .fill('Atlas');
   await page.getByRole('option', { name: /CUS-ATLAS/ }).click();
   return form;
 }
 
-async function fillLines(form: ReturnType<Page['getByRole']>) {
-  const first = form.getByRole('group', { name: 'Line 1' });
-  await first
-    .getByLabel('Article and revision')
-    .selectOption({ label: 'NM-1000 · Modular handling system (A)' });
-  await first.getByLabel('Quantity (EA)').fill('10');
-  const second = form.getByRole('group', { name: 'Line 2' });
-  await second
-    .getByLabel('Article and revision')
-    .selectOption({ label: 'NM-2000 · Servo drive assembly (A)' });
-  await second.getByLabel('Quantity (EA)').fill('3');
+type Form = ReturnType<Page['getByRole']>;
+
+async function fillLine(form: Form, line: number, sku: string, pieces: string) {
+  const group = form.getByRole('group', { name: `Line ${line}` });
+  await group.getByRole('combobox').fill(sku);
+  await form.page().getByRole('option', { name: sku }).click();
+  await group.getByLabel('Pieces').fill(pieces);
 }
+
+async function fillLines(form: Form) {
+  await fillLine(form, 1, 'NM-1000', '10');
+  await form.getByRole('button', { name: 'Add line' }).click();
+  await fillLine(form, 2, 'NM-2000', '3');
+}
+
+test('fixture: an order with one line is saved, confirmed and started over', async ({
+  page,
+  baseURL,
+}) => {
+  const writes: { path: string; body: Record<string, unknown> }[] = [];
+  let refuse = true;
+  const order = (body: Record<string, unknown>, confirmed: boolean) => ({
+    id: body['id'],
+    status: confirmed ? 'confirmed' : 'draft',
+    revision: confirmed ? 2 : 1,
+    ...(confirmed ? { order_number: 'SO-00000300' } : {}),
+    customer: { id: customer.id, code: customer.code, name: customer.name },
+    currency: 'EUR',
+    total: { amount: '4980.00', currency: 'EUR' },
+    lines: [
+      {
+        id: lineIds[0],
+        sku: 'NM-1000',
+        product_revision: 'A',
+        name: 'Modular handling system',
+        quantity: { value: '2', unit: 'EA' },
+        unit_price: {
+          amount: '2490',
+          currency: 'EUR',
+          per: { value: '1', unit: 'EA' },
+        },
+        net: { amount: '4980.00', currency: 'EUR' },
+      },
+    ],
+  });
+  const form = await openNewOrder(
+    page,
+    baseURL,
+    ['sales.order.confirm'],
+    (route, url) => {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      writes.push({ path: url.pathname, body });
+      if (refuse) {
+        refuse = false;
+        return route.fulfill({ status: 422 });
+      }
+      return url.pathname.endsWith('/confirmation')
+        ? route.fulfill({ json: order({ ...writes[0]?.body }, true) })
+        : route.fulfill({ status: 201, json: order(body, false) });
+    },
+  );
+  await fillLine(form, 1, 'NM-1000', '2');
+  await form.getByRole('button', { name: 'Save draft' }).click();
+  await expect(form).toContainText('Choose an eligible customer and article');
+  await form.getByRole('button', { name: 'Save draft' }).click();
+  await expect(
+    form.getByRole('heading', { name: 'Order saved as a draft' }),
+  ).toBeFocused();
+  expect(writes[1]).toEqual(writes[0]);
+  expect(writes[0]).toEqual({
+    path: '/v1/sales/orders',
+    body: {
+      id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      customer_id: customer.id,
+      sku: 'NM-1000',
+      product_revision: 'A',
+      quantity: { value: '2', unit: 'EA' },
+    },
+  });
+  await expect(form).toContainText('EUR 4,980.00');
+  await form.getByRole('button', { name: 'Confirm order' }).click();
+  await expect(form).toContainText('Order confirmed: SO-00000300');
+  expect(writes[2]).toEqual({
+    path: `/v1/sales/orders/${String(writes[0]?.body['id'])}/confirmation`,
+    body: {
+      command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      expected_revision: 1,
+    },
+  });
+  await form.getByRole('button', { name: 'Another order' }).click();
+  await expect(
+    form.getByRole('combobox', { name: 'Customer name or code' }),
+  ).toHaveValue('');
+  await expect(form.getByRole('group', { name: /^Line/ })).toHaveCount(1);
+});
+
+test('fixture: the new order page stays readable and accessible on a phone', async ({
+  page,
+  baseURL,
+}) => {
+  const form = await openNewOrder(page, baseURL, [], () => undefined);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fillLines(form);
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  // Leaving a started order asks first.
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await form.getByRole('link', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(/\/sales\/orders\/new/);
+});
 
 test('fixture: a partial-delivery order is saved as a draft and confirmed explicitly', async ({
   page,
@@ -132,7 +237,7 @@ test('fixture: a partial-delivery order is saved as a draft and confirmed explic
   const writes: { path: string; body: Record<string, unknown> }[] = [];
   let saved: Body | null = null;
   let failCreate = true;
-  const form = await openPartialDraft(
+  const form = await openNewOrder(
     page,
     baseURL,
     ['sales.order.confirm'],
@@ -155,22 +260,19 @@ test('fixture: a partial-delivery order is saved as a draft and confirmed explic
       return route.fulfill({ status: 404 });
     },
   );
-  await expect(form.getByRole('group', { name: /^Line/ })).toHaveCount(2);
   await expect(form.getByRole('button', { name: /Remove line/ })).toHaveCount(
     0,
   );
+  await fillLines(form);
   await form.getByRole('button', { name: 'Add line' }).click();
   await expect(form.getByRole('group', { name: /^Line/ })).toHaveCount(3);
   await form.getByRole('button', { name: 'Remove line 3' }).click();
-  await fillLines(form);
 
   // An unreachable owner keeps the command for an exact retry.
   await form.getByRole('button', { name: 'Save draft' }).click();
   await expect(form).toContainText('Sales could not be reached');
   await form.getByRole('button', { name: 'Save draft' }).click();
-  await expect(form.getByRole('status').first()).toHaveText(
-    'Draft saved. It is not confirmed yet.',
-  );
+  await expect(form).toContainText('Order saved as a draft');
   expect(writes[0]?.body).toEqual(writes[1]?.body);
   expect(writes[1]?.body).toEqual({
     id: expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -189,9 +291,10 @@ test('fixture: a partial-delivery order is saved as a draft and confirmed explic
       },
     ],
   });
-  const lines = form.getByRole('table', { name: 'Lines as saved by Sales' });
-  await expect(lines.getByRole('row')).toHaveCount(3);
-  await expect(lines).toContainText('Servo drive assembly');
+  await expect(form.getByRole('listitem')).toHaveText([
+    /10.*NM-1000/,
+    /3.*NM-2000 · Servo drive assembly/,
+  ]);
 
   await form.getByRole('button', { name: 'Confirm order' }).click();
   await expect(form).toContainText('Order confirmed: SO-00000301');
@@ -216,7 +319,7 @@ test('fixture: partial-delivery orders keep invalid, rejected, disabled and unve
     { status: 404 },
   ];
   let requests = 0;
-  const form = await openPartialDraft(page, baseURL, [], (route) => {
+  const form = await openNewOrder(page, baseURL, [], (route) => {
     requests++;
     const reply = replies.shift();
     if (reply) return route.fulfill(reply);
@@ -229,11 +332,7 @@ test('fixture: partial-delivery orders keep invalid, rejected, disabled and unve
     });
   });
   await form.getByRole('button', { name: 'Save draft' }).click();
-  // Lines without an article are marked and counted, without a message.
-  await expect(
-    form.getByRole('button', { name: '2 fields still missing' }),
-  ).toBeVisible();
-  await expect(form).not.toContainText('Choose an article for every line');
+  await expect(form).toContainText('Choose an article for every line');
   expect(requests).toBe(0);
 
   await fillLines(form);
@@ -243,20 +342,20 @@ test('fixture: partial-delivery orders keep invalid, rejected, disabled and unve
   await expect(form).toContainText('not enabled for this installation');
   await form.getByRole('button', { name: 'Save draft' }).click();
   await expect(form).toContainText('does not match the request');
-  await expect(form.getByRole('table')).toHaveCount(0);
+  await expect(form).not.toContainText('Order saved as a draft');
 });
 
 test('fixture: without the confirmation grant a saved draft stays unconfirmed', async ({
   page,
   baseURL,
 }) => {
-  const form = await openPartialDraft(page, baseURL, [], (route) => {
+  const form = await openNewOrder(page, baseURL, [], (route) => {
     const body = route.request().postDataJSON() as Body;
     return route.fulfill({ status: 201, json: snapshot(body, 'draft') });
   });
   await fillLines(form);
   await form.getByRole('button', { name: 'Save draft' }).click();
-  await expect(form).toContainText('Draft saved. It is not confirmed yet.');
+  await expect(form).toContainText('Order saved as a draft');
   await expect(form.getByRole('button', { name: 'Confirm order' })).toHaveCount(
     0,
   );

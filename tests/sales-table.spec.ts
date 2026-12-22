@@ -479,7 +479,10 @@ test('fixture: a saved result opens the exact live status through history and si
         });
       if (url.pathname === '/v1/partners')
         return route.fulfill({
-          json: { items: [orders[0].customer], next_after: null },
+          json: {
+            items: [{ ...orders[0].customer, ...scope, roles: ['customer'] }],
+            next_after: null,
+          },
         });
       if (url.pathname === '/v1/manufacturing/products')
         return route.fulfill({ json: [product] });
@@ -489,9 +492,13 @@ test('fixture: a saved result opens the exact live status through history and si
     },
   );
   await page.getByRole('link', { name: 'Sales', exact: true }).click();
-  await page.getByRole('button', { name: 'New draft' }).click();
-  await expect(page.getByRole('option', { name: /CUS-0/ })).toHaveCount(1);
-  await page.getByLabel('Pieces', { exact: true }).fill('1');
+  await page.getByRole('link', { name: 'New order' }).click();
+  await page
+    .getByRole('combobox', { name: 'Customer name or code' })
+    .fill('CUS-0');
+  await page.getByRole('option', { name: /CUS-0/ }).click();
+  await page.getByRole('combobox', { name: /Article/ }).fill(product.sku);
+  await page.getByRole('option', { name: product.sku }).click();
   await page.getByRole('button', { name: 'Save draft' }).click();
   const link = page.getByRole('link', { name: 'Open saved order' });
   await expect(link).toBeVisible();

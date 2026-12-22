@@ -2,7 +2,7 @@
   [title]="t()(successor ? 'classComposeNext' : 'classCompose')"
   [description]="t()('classComposeIntro')"
 >
-  <a class="button" [routerLink]="classesRoute"
+  <a hlmBtn variant="outline" [routerLink]="classesRoute"
     ><nabs-action-icon action="open" />
     {{ t()('articleClasses') }}
   </a>
@@ -17,265 +17,365 @@
     <p>{{ label }}</p>
   }
 } @else {
-  @if (grant(); as selected) {
-    <section class="card" aria-labelledby="class-scope">
-      <h2 id="class-scope">{{ scopeLabel() }}</h2>
-      <p>
-        {{ t()('classifiedScope') }} <code>{{ selected.tenant_id }}</code> /
-        <code>{{ selected.organization_id }}</code>
-      </p>
-      @if (predecessor(); as source) {
-        <p>
-          <a
-            [routerLink]="[
-              classesRoute,
-              source.id,
-              'revisions',
-              source.revision,
-            ]"
-            [queryParams]="scopeQuery()"
-          >
-            {{ t()('classSourceRevision') }} {{ source.revision }}
-          </a>
-        </p>
-        <p>{{ t()('classNoLabelInheritance') }}</p>
-      }
-    </section>
-  }
   @if (sourceError(); as error) {
     <nabs-feedback [message]="t()(error)" />
     @if (error !== 'busy') {
-      <button type="button" (click)="loadSource()">
+      <button hlmBtn variant="outline" type="button" (click)="loadSource()">
         <nabs-action-icon action="retry" />
         {{ t()('classReadSourceAgain') }}
       </button>
     }
-  } @else {
-    @if (!review()) {
-      <section class="card" aria-labelledby="class-find">
-        <h2 #editorHeading id="class-find" tabindex="-1">
-          {{ t()('classFindDefinitions') }}
-        </h2>
-        <p>{{ t()('classFindDefinitionsHint') }}</p>
-        @if (discovery(); as message) {
-          <nabs-feedback [message]="t()(message)" />
-        }
-        @if (found().length) {
-          <ul>
-            @for (candidate of found(); track candidate.id) {
-              <li>
-                <bdi>{{ candidate.label }}</bdi>
-                <code>{{ candidate.id }}</code>
-                <button
-                  type="button"
-                  (click)="add(candidate)"
-                  [attr.aria-disabled]="discovering() || null"
-                  [attr.aria-label]="
-                    t()('classAddSlot') +
-                    ': ' +
-                    candidate.label +
-                    ' (' +
-                    candidate.id +
-                    ')'
-                  "
-                >
-                  <nabs-action-icon action="create" />
-                  {{ t()('classAddSlot') }}
-                </button>
-              </li>
-            }
-          </ul>
-        }
-      </section>
-    }
-
-    <section class="card" aria-labelledby="class-slots">
-      <h2 #slotsHeading id="class-slots" tabindex="-1">
-        {{ t()('classSlots') }}
-      </h2>
-      @if (!slots().length) {
-        <p>{{ t()('classSlotsRequired') }}</p>
-      }
-      <ul>
-        @for (slot of slots(); track slot.id) {
-          <li>
-            <strong
-              ><bdi>{{ slot.label }}</bdi></strong
-            >
-            <code>{{ slot.id }}</code>
-            @let constraint = slot.definition.constraint;
-            <span>
-              {{ t()(typeLabel[constraint.type]) }}
-              @if (constraint.type === 'decimal') {
-                · <bdi>{{ constraint.unit }}</bdi>
-              }
-              @if (
-                (constraint.type === 'integer' ||
-                  constraint.type === 'decimal') &&
-                  constraint.range;
-                as range
-              ) {
-                · {{ t()('attributeRangeMin') }}: <bdi>{{ range.min }}</bdi>,
-                {{ t()('attributeRangeMax') }}: <bdi>{{ range.max }}</bdi>
-              }
-              @if (
-                constraint.type === 'enum' || constraint.type === 'multi_select'
-              ) {
-                ·
-                @if (constraint.type === 'multi_select') {
-                  {{ t()('classificationChoiceIds') }}:
-                }
-                @for (
-                  choice of constraint.type === 'enum'
-                    ? constraint.choices
-                    : constraint.allowed_ids;
-                  track choice;
-                  let last = $last
-                ) {
-                  <bdi>{{ choice }}</bdi>
-                  @if (!last) {
-                    ,
-                  }
-                }
-                @if (constraint.type === 'multi_select') {
-                  · {{ t()('classificationMaxSelections') }}:
-                  {{ constraint.max_selections }}
-                }
-              }
-            </span>
-            @if (review()) {
-              <span>{{
-                t()(
-                  slot.required
-                    ? 'classificationRequired'
-                    : 'classificationOptional'
-                )
-              }}</span>
-            } @else {
-              <label>
-                <hlm-checkbox
-                  [checked]="slot.required"
-                  (checkedChange)="setRequired(slot.id, $event)"
-                />
-                {{ t()('classificationRequired') }}: <bdi>{{ slot.label }}</bdi>
-              </label>
-              <button
-                type="button"
-                (click)="remove(slot.id, slotsHeading)"
-                [attr.aria-label]="t()('classRemoveSlot') + ': ' + slot.label"
-              >
-                <nabs-action-icon action="remove" />
-                {{ t()('classRemoveSlot') }}
-              </button>
-            }
-          </li>
-        }
-      </ul>
-    </section>
-
-    @if (review(); as reviewed) {
-      @let ref = reviewed.proposal.reference;
-      <section class="card" aria-labelledby="class-review">
-        <h2 #reviewHeading id="class-review" tabindex="-1">
-          {{ t()('classReview') }}
-        </h2>
-        <p>{{ t()('classifiedScope') }} {{ scopeLabel() }}</p>
-        <p>
-          {{ t()('classificationClassId') }}: <code>{{ ref.id }}</code>
-        </p>
-        <p>
-          {{ t()('revision') }}: <code>{{ ref.revision }}</code>
-        </p>
-        <pre>{{ reviewed.proposal.body }}</pre>
-        @if (reviewed.write === 'conflict') {
-          <p>{{ t()('classConflict') }}</p>
-        }
-        <nabs-feedback [message]="t()(feedback[reviewed.state])" />
-        <div class="actions">
-          @if (reviewed.state === 'review') {
-            <button type="button" (click)="applyOrCheck()">
-              <nabs-action-icon action="confirm" />
-              {{ t()('classApply') }}
-            </button>
-          }
-          @if (
-            reviewed.state === 'review' ||
-            reviewed.state === 'invalid' ||
-            reviewed.state === 'writeDenied'
-          ) {
-            <button type="button" (click)="edit()">
-              <nabs-action-icon action="back" />
-              {{ t()('assignmentBack') }}
-            </button>
-          }
-          @if (
-            reviewed.state === 'unknown' || reviewed.state === 'readDenied'
-          ) {
-            <button type="button" (click)="applyOrCheck()">
-              <nabs-action-icon action="review" />
-              {{ t()('classCheckAgain') }}
-            </button>
-          }
-          @if (
-            reviewed.state === 'matching' || reviewed.state === 'different'
-          ) {
-            <a
-              class="button"
-              [routerLink]="[classesRoute, ref.id, 'revisions', ref.revision]"
-              [queryParams]="scopeQuery()"
-              ><nabs-action-icon action="open" />
-              {{ t()('classOpenExact') }}
-            </a>
-          }
-        </div>
-      </section>
-    } @else {
-      <section class="card" aria-labelledby="class-details">
-        <h2 id="class-details">{{ t()('classDetails') }}</h2>
-        <form
-          #formElement
-          [formGroup]="form"
-          autocomplete="off"
-          (ngSubmit)="prepare(formElement, slotsHeading)"
-        >
-          <label for="class-name">{{ t()('attributeCanonicalName') }}</label>
-          <input id="class-name" formControlName="name" />
-          @for (locale of locales; track locale) {
-            <fieldset [formGroupName]="locale">
-              <legend>
-                {{
-                  t()(locale === 'de' ? 'attributeGerman' : 'attributeEnglish')
-                }}
-              </legend>
-              <label [for]="'class-label-' + locale">{{
-                t()('attributeLabel')
-              }}</label>
-              <input [id]="'class-label-' + locale" formControlName="label" />
-              <label [for]="'class-synonyms-' + locale">{{
-                t()('attributeSynonyms')
-              }}</label>
-              <textarea
-                [id]="'class-synonyms-' + locale"
-                formControlName="synonyms"
-                rows="3"
-                [attr.aria-describedby]="'class-synonyms-hint-' + locale"
-              ></textarea>
-              <small [id]="'class-synonyms-hint-' + locale">{{
-                t()('attributeSynonymsHint')
-              }}</small>
-            </fieldset>
-          }
-          @if (formError(); as error) {
-            <nabs-feedback [message]="t()(error)" />
-          }
-          <div>
-            <button type="submit" [attr.aria-disabled]="discovering() || null">
-              <nabs-action-icon action="review" />
+  } @else if (review(); as reviewed) {
+    @let ref = reviewed.proposal.reference;
+    <div class="new-record">
+      <div class="main-column">
+        <section hlmCard aria-labelledby="class-review">
+          <div hlmCardHeader>
+            <h2 #reviewHeading hlmCardTitle id="class-review" tabindex="-1">
               {{ t()('classReview') }}
-            </button>
+            </h2>
           </div>
-        </form>
-      </section>
-    }
+          <div hlmCardContent class="stack">
+            <p class="m-0 text-lg font-semibold">
+              <bdi>{{ reviewed.proposal.published.name }}</bdi>
+            </p>
+            @if (reviewed.write === 'conflict') {
+              <p class="m-0">{{ t()('classConflict') }}</p>
+            }
+            <nabs-feedback [message]="t()(feedback[reviewed.state])" />
+          </div>
+        </section>
+        <section hlmCard aria-labelledby="class-slots">
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="class-slots">{{ t()('classSlots') }}</h2>
+          </div>
+          <div hlmCardContent>
+            <ul class="slots">
+              @for (slot of slots(); track slot.id) {
+                <li>
+                  <div class="min-w-0">
+                    <ng-container
+                      *ngTemplateOutlet="slotText; context: { $implicit: slot }"
+                    />
+                  </div>
+                  <span>{{
+                    t()(
+                      slot.required
+                        ? 'classificationRequired'
+                        : 'classificationOptional'
+                    )
+                  }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        </section>
+      </div>
+      <div class="side-column">
+        <section hlmCard aria-labelledby="class-payload">
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="class-payload">
+              {{ t()('attributePayload') }}
+            </h2>
+          </div>
+          <div hlmCardContent class="stack text-sm">
+            <p class="m-0">{{ scopeLabel() }}</p>
+            <p class="m-0">
+              {{ t()('classificationClassId') }}: <code>{{ ref.id }}</code>
+            </p>
+            <p class="m-0">
+              {{ t()('revision') }}: <code>{{ ref.revision }}</code>
+            </p>
+            <pre>{{ reviewed.proposal.body }}</pre>
+          </div>
+        </section>
+      </div>
+      <div class="action-bar">
+        @if (reviewed.state === 'review') {
+          <button hlmBtn type="button" (click)="applyOrCheck()">
+            <nabs-action-icon action="publish" />
+            {{ t()('classApply') }}
+          </button>
+        }
+        @if (
+          reviewed.state === 'review' ||
+          reviewed.state === 'invalid' ||
+          reviewed.state === 'writeDenied'
+        ) {
+          <button hlmBtn variant="outline" type="button" (click)="edit()">
+            <nabs-action-icon action="back" />
+            {{ t()('assignmentBack') }}
+          </button>
+        }
+        @if (reviewed.state === 'unknown' || reviewed.state === 'readDenied') {
+          <button hlmBtn type="button" (click)="applyOrCheck()">
+            <nabs-action-icon action="review" />
+            {{ t()('classCheckAgain') }}
+          </button>
+        }
+        @if (reviewed.state === 'matching' || reviewed.state === 'different') {
+          <a
+            hlmBtn
+            [routerLink]="[classesRoute, ref.id, 'revisions', ref.revision]"
+            [queryParams]="scopeQuery()"
+            ><nabs-action-icon action="open" />
+            {{ t()('classOpenExact') }}
+          </a>
+        }
+      </div>
+    </div>
+  } @else {
+    <form
+      #formElement
+      class="new-record"
+      [formGroup]="form"
+      autocomplete="off"
+      novalidate
+      (ngSubmit)="prepare(formElement, slotsHeading)"
+    >
+      <div class="main-column">
+        <section hlmCard aria-labelledby="class-details">
+          <div hlmCardHeader>
+            <h2 #editorHeading hlmCardTitle id="class-details" tabindex="-1">
+              {{ t()('partnerNewBasics') }}
+            </h2>
+          </div>
+          <div hlmCardContent class="stack">
+            <div class="field">
+              <label hlmLabel for="class-name">{{
+                t()('attributeCanonicalName')
+              }}</label>
+              <input
+                hlmInput
+                id="class-name"
+                formControlName="name"
+                required
+                aria-describedby="class-name-hint"
+              />
+              <small id="class-name-hint">{{ t()('classNameHint') }}</small>
+            </div>
+            @if (predecessor(); as source) {
+              <p class="m-0 text-sm">
+                <a
+                  [routerLink]="[
+                    classesRoute,
+                    source.id,
+                    'revisions',
+                    source.revision,
+                  ]"
+                  [queryParams]="scopeQuery()"
+                >
+                  {{ t()('classSourceRevision') }} {{ source.revision }}
+                </a>
+              </p>
+            }
+          </div>
+        </section>
+        <section hlmCard aria-labelledby="class-slots">
+          <div hlmCardHeader>
+            <h2 #slotsHeading hlmCardTitle id="class-slots" tabindex="-1">
+              {{ t()('classSlots') }}
+            </h2>
+          </div>
+          <div hlmCardContent class="stack">
+            <div class="field">
+              <label hlmLabel for="class-find">{{
+                t()('classFindDefinitions')
+              }}</label>
+              @for (round of [round()]; track round) {
+                <nabs-lookup
+                  inputId="class-find"
+                  [placeholder]="t()('classFindPlaceholder')"
+                  [search]="findDefinition"
+                  [empty]="t()('classNoDefinitions')"
+                  [disabled]="discovering()"
+                  (valueChange)="picked($event)"
+                />
+              }
+              <small>
+                {{ t()('classFindDefinitionsHint') }}
+                <a
+                  [routerLink]="createAttributeRoute"
+                  [queryParams]="scopeQuery()"
+                  >{{ t()('attributeCreate') }}</a
+                >
+              </small>
+            </div>
+            @if (discovery(); as message) {
+              <nabs-feedback [message]="t()(message)" />
+            }
+            @if (found().length) {
+              <ul class="slots">
+                @for (candidate of found(); track candidate.id) {
+                  <li>
+                    <div class="min-w-0">
+                      <bdi class="block font-medium">{{ candidate.label }}</bdi>
+                      <code class="text-xs text-muted-foreground">{{
+                        candidate.id
+                      }}</code>
+                    </div>
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      (click)="add(candidate)"
+                      [attr.aria-disabled]="discovering() || null"
+                      [attr.aria-label]="
+                        t()('classAddSlot') +
+                        ': ' +
+                        candidate.label +
+                        ' (' +
+                        candidate.id +
+                        ')'
+                      "
+                    >
+                      <nabs-action-icon action="create" />
+                      {{ t()('classAddSlot') }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            @if (!slots().length) {
+              <p class="m-0 text-sm text-muted-foreground">
+                {{ t()('classSlotsRequired') }}
+              </p>
+            } @else {
+              <ul class="slots">
+                @for (slot of slots(); track slot.id) {
+                  <li>
+                    <div class="min-w-0">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          slotText;
+                          context: { $implicit: slot }
+                        "
+                      />
+                    </div>
+                    <span class="flex flex-wrap items-center gap-3">
+                      <label class="choice">
+                        <hlm-checkbox
+                          [checked]="slot.required"
+                          [aria-label]="
+                            t()('classificationRequired') + ': ' + slot.label
+                          "
+                          (checkedChange)="setRequired(slot.id, $event)"
+                        />
+                        {{ t()('classificationRequired') }}
+                      </label>
+                      <button
+                        hlmBtn
+                        variant="ghost"
+                        size="icon"
+                        type="button"
+                        (click)="remove(slot.id, slotsHeading)"
+                        [title]="t()('classRemoveSlot')"
+                        [attr.aria-label]="
+                          t()('classRemoveSlot') + ': ' + slot.label
+                        "
+                      >
+                        <nabs-action-icon action="remove" />
+                      </button>
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+      </div>
+      <div class="side-column">
+        <section hlmCard aria-labelledby="class-translations">
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="class-translations">
+              {{ t()('classTranslations') }}
+            </h2>
+          </div>
+          <div hlmCardContent class="stack">
+            @if (predecessor()) {
+              <small>{{ t()('classNoLabelInheritance') }}</small>
+            }
+            @for (locale of locales; track locale) {
+              <fieldset class="group" [formGroupName]="locale">
+                <legend>
+                  {{
+                    t()(
+                      locale === 'de' ? 'attributeGerman' : 'attributeEnglish'
+                    )
+                  }}
+                </legend>
+                <div class="field">
+                  <label hlmLabel [for]="'class-label-' + locale">{{
+                    t()('attributeLabel')
+                  }}</label>
+                  <input
+                    hlmInput
+                    [id]="'class-label-' + locale"
+                    formControlName="label"
+                  />
+                </div>
+                <div class="field">
+                  <label hlmLabel [for]="'class-synonyms-' + locale">{{
+                    t()('attributeSynonyms')
+                  }}</label>
+                  <textarea
+                    hlmTextarea
+                    [id]="'class-synonyms-' + locale"
+                    formControlName="synonyms"
+                    rows="2"
+                    aria-describedby="class-synonyms-hint"
+                  ></textarea>
+                </div>
+              </fieldset>
+            }
+            <small id="class-synonyms-hint">{{
+              t()('attributeSynonymsHint')
+            }}</small>
+          </div>
+        </section>
+      </div>
+      <nabs-new-actions
+        class="action-bar"
+        icon="review"
+        [label]="t()('classReview')"
+        [message]="formError() ? t()(formError()!) : ''"
+        [cancelRoute]="classesRoute"
+      />
+    </form>
   }
 }
+
+<ng-template #slotText let-slot>
+  <bdi class="block font-medium">{{ slot.label }}</bdi>
+  @let constraint = slot.definition.constraint;
+  <span class="text-sm text-muted-foreground">
+    {{ t()(typeText(slot)) }}
+    @if (constraint.type === 'decimal') {
+      · <bdi>{{ constraint.unit }}</bdi>
+    }
+    @if (
+      (constraint.type === 'integer' || constraint.type === 'decimal') &&
+        constraint.range;
+      as range
+    ) {
+      · {{ t()('attributeRangeMin') }}: <bdi>{{ range.min }}</bdi>,
+      {{ t()('attributeRangeMax') }}: <bdi>{{ range.max }}</bdi>
+    }
+    @if (constraint.type === 'enum' || constraint.type === 'multi_select') {
+      ·
+      @if (constraint.type === 'multi_select') {
+        {{ t()('classificationChoiceIds') }}:
+      }
+      <bdi>{{
+        (constraint.type === 'enum'
+          ? constraint.choices
+          : constraint.allowed_ids
+        ).join(', ')
+      }}</bdi>
+      @if (constraint.type === 'multi_select') {
+        · {{ t()('classificationMaxSelections') }}:
+        {{ constraint.max_selections }}
+      }
+    }
+  </span>
+</ng-template>

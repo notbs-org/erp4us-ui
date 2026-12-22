@@ -176,7 +176,6 @@ export const orderPurchasingEn = {
   stockOrderRefused:
     'Procurement refused the draft: an unknown article, a missing purchase price, more than one currency or a partner that is not a supplier.',
   stockOrderDenied: 'Your role cannot draft purchase orders.',
-  stockOrderCreated: 'The draft was saved. Issue it when it is complete.',
   stockOrderIssued: 'The purchase order was issued.',
 };
 
@@ -360,7 +359,5 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     stockOrderRefused:
       'Der Entwurf wurde abgelehnt: unbekannter Artikel, fehlender Einkaufspreis, mehr als eine Währung oder ein Partner, der kein Lieferant ist.',
     stockOrderDenied: 'Deine Rolle darf keine Bestellungen entwerfen.',
-    stockOrderCreated:
-      'Der Entwurf wurde gespeichert. Löse ihn aus, wenn er vollständig ist.',
     stockOrderIssued: 'Die Bestellung wurde ausgelöst.',
   };

@@ -1,9 +1,7 @@
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { tagQuery } from './tag-values';
 import { MailNewBlock } from './mail-new-block';
-import { blank, RequiredFields } from './required-fields';
 import { ActionIcon, RowAction } from './action-icon';
-import { ActionGroup } from './action-group';
 import {
   Component,
   computed,
@@ -15,13 +13,12 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Location, NgTemplateOutlet } from '@angular/common';
+import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { ArticleApi, isArticleId } from './article-api';
+import { ArticleApi } from './article-api';
 import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
@@ -32,9 +29,6 @@ import { TagChips } from './record-tags';
 import { status, Values } from './values';
 import {
   confirmSalesOrder,
-  fetchSalesJson,
-  readPlanningProducts,
-  saveSalesDraft,
   salesArticle,
   salesFilters,
   SalesHttpError,
@@ -44,7 +38,6 @@ import {
   type SalesOrder as Order,
 } from './sales-api';
 import { SalesCustomerSearch } from './sales-customer-search';
-import { PartialOrderDraft } from './partial-order-draft';
 import {
   readSalesDirectory,
   type SalesDirectoryCursor,
@@ -55,23 +48,6 @@ import { recordScopeQuery } from './record-links';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { PageStepper, type PageSize } from './page-stepper';
-
-interface Customer {
-  id: string;
-  name: string;
-  code: string;
-  profile?: { currency: string };
-}
-interface Product {
-  sku: string;
-  revision: string;
-  name: string;
-  price_eur: string;
-}
-interface Page<T> {
-  items: T[];
-  next_after: string | null;
-}
 
 // Browser Back rereads the same page. Keep criteria and owner cursors in memory,
 // tied to the verified session and the history entry that opened the order.
@@ -139,15 +115,10 @@ function localToday() {
   imports: [
     HlmNativeSelectImports,
     TagChips,
-    RequiredFields,
     MailNewBlock,
     ActionIcon,
     RowAction,
-    ActionGroup,
-    HlmInputImports,
     HlmButtonImports,
-    FormsModule,
-    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
     Feedback,
@@ -157,7 +128,6 @@ function localToday() {
     PageStepper,
     StatusLabel,
     SalesCustomerSearch,
-    PartialOrderDraft,
     RecordCell,
     RecordList,
   ],
@@ -166,32 +136,15 @@ function localToday() {
       [title]="t()('salesOrderList')"
       [description]="t()('salesIntro')"
     >
-      @if (
-        canReadOrders() &&
-        api.canCreateSalesDraft() &&
-        !(draftOpen() && partialOpen())
-      ) {
-        <nabs-action-group>
-          @if (!draftOpen()) {
-            <button hlmBtn type="button" (click)="openDraft()">
-              <nabs-action-icon action="create" />
-              {{ t()('salesNewDraft') }}
-            </button>
-          }
-          @if (!partialOpen()) {
-            <ng-template #secondary>
-              <button
-                hlmBtn
-                variant="outline"
-                type="button"
-                (click)="partialOpen.set(true)"
-              >
-                <nabs-action-icon action="create" />
-                {{ t()('partialOrderNew') }}
-              </button>
-            </ng-template>
-          }
-        </nabs-action-group>
+      @if (canReadOrders() && api.canCreateSalesDraft()) {
+        <a
+          hlmBtn
+          [routerLink]="[salesOrdersRoute, 'new']"
+          [queryParams]="orderScope()"
+        >
+          <nabs-action-icon action="create" />
+          {{ t()('orderNew') }}
+        </a>
       }
     </nabs-page-heading>
     @if (!canReadOrders()) {
@@ -202,122 +155,11 @@ function localToday() {
       />
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
-      <ng-template #draftForm>
-        <form
-          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-w-2xl"
-          (ngSubmit)="create()"
-        >
-          <h2 class="mt-0 mb-3 text-base font-semibold">
-            {{ t()('salesNewDraft') }}
-          </h2>
-          <nabs-sales-customer-search
-            fieldId="sales-draft-customer-query"
-            [disabled]="saving() || !!saved()"
-            (selected)="selectDiscoveredCustomer($event)"
-          />
-          <label for="sales-customer">{{ t()('customer') }}</label>
-          <hlm-native-select
-            selectId="sales-customer"
-            [value]="'' + customerIndex"
-            (valueChange)="selectCustomer(+($event ?? 0))"
-            [disabled]="saving() || !!saved()"
-          >
-            @if (discoveredCustomer(); as customer) {
-              <option hlmNativeSelectOption value="-1">
-                {{ customer.code }} · {{ customer.name }}
-              </option>
-            }
-            @for (item of customers(); track item.id; let i = $index) {
-              <option hlmNativeSelectOption [value]="'' + i">
-                {{ item.code }} · {{ item.name }}
-              </option>
-            }
-          </hlm-native-select>
-          @if (nextCustomer(); as cursor) {
-            <button
-              hlmBtn
-              variant="outline"
-              type="button"
-              (click)="moreCustomers(cursor)"
-              [disabled]="saving() || !!saved()"
-            >
-              <nabs-action-icon action="next" />
-              {{ t()('salesNextCustomers') }}
-            </button>
-          }
-          <label for="sales-product">{{ t()('planningProduct') }}</label>
-          <hlm-native-select
-            selectId="sales-product"
-            [value]="'' + productIndex"
-            (valueChange)="selectProduct(+($event ?? 0))"
-            [disabled]="saving() || !!saved()"
-          >
-            @for (item of products(); track $index; let i = $index) {
-              <option hlmNativeSelectOption [value]="'' + i">
-                {{ item.sku }} · {{ item.name }} ({{ item.revision }}) · EUR
-                {{ item.price_eur }}
-              </option>
-            }
-          </hlm-native-select>
-          <label for="sales-pieces">{{ t()('planningPieces') }}</label>
-          <input
-            hlmInput
-            id="sales-pieces"
-            name="pieces"
-            inputmode="numeric"
-            autocomplete="off"
-            [(ngModel)]="pieces"
-            [disabled]="saving() || !!saved()"
-            required
-          />
-          <div class="mt-3 flex flex-wrap items-center gap-2">
-            @if (saved(); as order) {
-              <p>
-                {{ t()('salesSaved') }}:
-                {{ format().money(order.total, order.currency) }}
-              </p>
-              @if (isArticleId(order.id) && orderScope(); as scope) {
-                <a
-                  [routerLink]="[salesOrdersRoute, order.id]"
-                  [queryParams]="scope"
-                >
-                  {{ t()('salesOpenOrder') }}
-                </a>
-              }
-              <button
-                hlmBtn
-                variant="outline"
-                type="button"
-                (click)="newDraft()"
-              >
-                <nabs-action-icon action="create" />
-                {{ t()('salesNewDraft') }}
-              </button>
-            } @else {
-              <button
-                hlmBtn
-                type="submit"
-                [disabled]="saving() || !draftCustomer() || !products().length"
-              >
-                <nabs-action-icon action="save" />
-                {{ t()('salesSaveDraft') }}
-              </button>
-            }
-          </div>
-          <nabs-feedback [message]="formMessage() ? t()(formMessage()!) : ''" />
-        </form>
-      </ng-template>
-      @if (api.canCreateSalesDraft() && draftOpen()) {
-        <ng-container [ngTemplateOutlet]="draftForm" />
-      }
-      @if (api.canCreateSalesDraft() && partialOpen()) {
-        <nabs-partial-order-draft (closed)="partialOpen.set(false)" />
-      }
       <nabs-mail-new class="mb-(--section-gap) block" step="sales-orders" />
       <section
         nabsListPanel
         headingId="sales-saved-orders"
-        [showTitle]="draftOpen() || partialOpen()"
+        [showTitle]="false"
         [title]="t()('salesSavedOrders')"
       >
         <ng-template #searchFilters>
@@ -607,16 +449,6 @@ function localToday() {
       }
     }
   `,
-  styles: [
-    `
-      form select {
-        max-inline-size: 100%;
-      }
-      .shipment-terms {
-        width: auto;
-      }
-    `,
-  ],
 })
 export class SalesOrders {
   protected readonly salesArticle = salesArticle;
@@ -626,7 +458,6 @@ export class SalesOrders {
   );
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly salesStatus = status;
-  protected readonly isArticleId = isArticleId;
   protected readonly orderScope = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
@@ -703,10 +534,6 @@ export class SalesOrders {
       ];
     },
   );
-  readonly customers = signal<Customer[]>([]);
-  protected readonly discoveredCustomer = signal<PartnerReference | null>(null);
-  readonly products = signal<Product[]>([]);
-  readonly nextCustomer = signal<string | null>(null);
   readonly orders = signal<SalesDirectoryPage>({ items: [], next: null });
   /** Exceptions first: confirmed orders past their delivery date and not
    * fully shipped lead. The combined directory already lists them first
@@ -816,10 +643,7 @@ export class SalesOrders {
   protected readonly legacyList = computed(
     () => this.directorySource() === 'legacy-list',
   );
-  readonly formMessage = signal<Message | null>(null);
   readonly listMessage = signal<Message | null>(null);
-  readonly saving = signal(false);
-  readonly saved = signal<Order | null>(null);
   readonly reviewOrder = signal<Order | null>(null);
   readonly confirmationPending = signal(false);
   readonly confirmationMessage = signal<Message | null>(null);
@@ -835,30 +659,15 @@ export class SalesOrders {
             this.api.canReadReservation())),
     ),
   );
-  customerIndex = 0;
-  productIndex = 0;
-  pieces = '';
   private access?: {
     headers: Record<string, string>;
     signal: AbortSignal;
     scope: ReturnType<ArticleApi['scopedContext']>;
   };
   private orderLoad?: AbortController;
-  private customerLoad?: AbortController;
-  private command?: { identity: string; id: string };
   private confirmationId?: string;
   protected readonly cursors = signal<readonly SalesDirectoryCursor[]>([]);
   protected readonly size = signal<PageSize>(25);
-
-  protected readonly draftOpen = signal(false);
-  protected readonly partialOpen = signal(false);
-
-  protected openDraft() {
-    this.draftOpen.set(true);
-    setTimeout(() =>
-      document.getElementById('sales-draft-customer-query')?.focus(),
-    );
-  }
 
   constructor() {
     inject(PageSearch).register(this.pageSearchContext);
@@ -876,16 +685,10 @@ export class SalesOrders {
     });
     effect((onCleanup) => {
       const canRead = this.canReadOrders();
-      const canCreate = this.api.canCreateSalesDraft();
       const headers = this.api.requestHeaders();
       const scope = this.api.scopedContext();
       this.access = undefined;
-      this.customers.set([]);
-      this.discoveredCustomer.set(null);
-      this.products.set([]);
-      this.nextCustomer.set(null);
       this.orders.set({ items: [], next: null });
-      this.newDraft();
       this.cancelReview();
       this.confirmationPending.set(false);
       this.confirmedOrder.set(null);
@@ -895,9 +698,6 @@ export class SalesOrders {
       this.filterValue.reset();
       this.directorySource.set(null);
       this.cursors.set([]);
-      this.productIndex = 0;
-      this.customerIndex = 0;
-      this.saving.set(false);
       if (!canRead) return;
       const active = new AbortController();
       this.access = { headers, signal: active.signal, scope };
@@ -917,10 +717,6 @@ export class SalesOrders {
         } else void this.moreOrders();
         restored = undefined;
         pendingGoal = undefined;
-        if (canCreate) {
-          void this.moreCustomers();
-          void this.loadProducts({ headers, signal: active.signal, scope });
-        }
       });
     });
   }
@@ -1074,135 +870,6 @@ export class SalesOrders {
       error instanceof SalesHttpError &&
       (error.status === 401 || error.status === 403)
     );
-  }
-
-  async moreCustomers(cursor?: string) {
-    const access = this.currentAccess();
-    if (!access) return;
-    this.customerLoad?.abort();
-    this.customerLoad = new AbortController();
-    const signal = AbortSignal.any([access.signal, this.customerLoad.signal]);
-    try {
-      const query = new URLSearchParams({ role: 'customer', limit: '50' });
-      if (cursor) query.set('after', cursor);
-      const page = await fetchSalesJson<Page<Customer>>(
-        `/v1/partners?${query}`,
-        access.headers,
-        signal,
-      );
-      if (!signal.aborted && this.currentAccess() === access) {
-        if (this.customerIndex !== -1) this.selectCustomer(0);
-        this.customers.set(
-          page.items.filter((customer) => customer.profile?.currency === 'EUR'),
-        );
-        this.nextCustomer.set(page.next_after);
-      }
-    } catch {
-      if (!signal.aborted) this.formMessage.set('unavailable');
-    }
-  }
-
-  private async loadProducts({
-    headers,
-    signal,
-  }: NonNullable<SalesOrders['access']>) {
-    try {
-      const products = await readPlanningProducts<Product>(headers, signal);
-      if (!signal.aborted) this.products.set(products);
-    } catch {
-      if (!signal.aborted) this.formMessage.set('unavailable');
-    }
-  }
-
-  newDraft() {
-    this.command = undefined;
-    this.saved.set(null);
-    this.formMessage.set(null);
-    this.pieces = '';
-  }
-
-  selectProduct(index: number) {
-    this.productIndex = index;
-  }
-
-  selectCustomer(index: number) {
-    this.customerIndex = index;
-  }
-
-  protected selectDiscoveredCustomer(customer: PartnerReference) {
-    if (
-      !this.currentAccess() ||
-      !this.api.canCreateSalesDraft() ||
-      this.saving() ||
-      this.saved()
-    )
-      return;
-    this.discoveredCustomer.set(customer);
-    this.selectCustomer(-1);
-  }
-
-  protected draftCustomer() {
-    return this.customerIndex === -1
-      ? this.discoveredCustomer()
-      : this.customers()[this.customerIndex];
-  }
-
-  async create() {
-    const access = this.currentAccess();
-    const customer = this.draftCustomer();
-    const product = this.products()[this.productIndex];
-    if (
-      !access ||
-      this.saving() ||
-      this.saved() ||
-      !this.api.canCreateSalesDraft()
-    )
-      return;
-    if (
-      !customer ||
-      !product ||
-      !/^(?:[1-9][0-9]{0,2}|1000)$/.test(this.pieces)
-    ) {
-      // An empty required field is marked and counted by the form.
-      this.formMessage.set(
-        customer && product && blank(this.pieces) ? null : 'salesInvalid',
-      );
-      return;
-    }
-    const input = {
-      customer_id: customer.id,
-      sku: product.sku,
-      product_revision: product.revision,
-      pieces: this.pieces,
-    };
-    const identity = JSON.stringify(input);
-    if (this.command?.identity !== identity)
-      this.command = { identity, id: crypto.randomUUID() };
-    this.saving.set(true);
-    this.formMessage.set('busy');
-    try {
-      const draft = await saveSalesDraft(access.headers, access.signal, {
-        ...input,
-        id: this.command.id,
-      });
-      if (this.currentAccess() === access) {
-        this.saved.set(draft);
-        this.formMessage.set(null);
-        if (!this.confirmationPending() && !this.reviewOrder())
-          void this.moreOrders();
-      }
-    } catch (error) {
-      if (!access.signal.aborted)
-        this.formMessage.set(
-          error instanceof SalesHttpError && error.status === 422
-            ? 'salesInvalid'
-            : this.isDenied(error)
-              ? 'salesWriteDenied'
-              : 'unavailable',
-        );
-    } finally {
-      if (!access.signal.aborted) this.saving.set(false);
-    }
   }
 
   protected revealReviewStatus(button: HTMLButtonElement) {

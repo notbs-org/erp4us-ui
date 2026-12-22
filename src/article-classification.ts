@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -69,6 +70,7 @@ type ViewRead = ClassificationRead<
 @Component({
   imports: [
     ActionIcon,
+    HlmButton,
     RouterLink,
     ReactiveFormsModule,
     ClassifiedArticleCatalog,

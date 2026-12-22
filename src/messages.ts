@@ -1,5 +1,6 @@
 import { controlsDe, controlsEn } from './controls-messages';
 import { articleNewDe, articleNewEn } from './article-new-messages';
+import { recordNewDe, recordNewEn } from './record-new-messages';
 import { assistantSheetDe, assistantSheetEn } from './assistant-sheet-messages';
 import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
 import { refusalDe, refusalEn } from './refusal-messages';
@@ -105,6 +106,7 @@ import {
 const en = {
   ...controlsEn,
   ...articleNewEn,
+  ...recordNewEn,
   ...assistantSheetEn,
   ...refusalEn,
   ...pagePatternsEn,
@@ -377,9 +379,7 @@ const en = {
   salesIntro: 'Find, save and confirm customer orders.',
   salesReadRequired: 'This organization does not grant access to sales orders.',
   salesListSignIn: 'Sign in through Workspace access to find sales orders.',
-  salesNewDraft: 'New draft',
   salesSaveDraft: 'Save draft',
-  salesNextCustomers: 'More customers',
   salesSaved: 'Draft saved',
   salesSavedOrders: 'Saved orders',
   salesOpenOrder: 'Open saved order',
@@ -690,7 +690,7 @@ const en = {
   purchaseDirectoryGuideWork:
     'Use the central search to find an order by number, supplier or article no. Remove the active filter above the results to return to the full list.',
   salesListGuidePurpose:
-    'Review saved drafts and confirmed orders. Choose New draft to enter an order.',
+    'Review saved drafts and confirmed orders. Choose New order to enter one.',
   salesListGuideWork:
     'Use the central search to find an order by customer, order number or article no. Open a confirmed order to check reservations for each line.',
   stockGuidePurpose:
@@ -1085,7 +1085,7 @@ const en = {
   general: 'General information',
   save: 'Save article',
   cancel: 'Cancel',
-  discard: 'Discard unsaved article changes?',
+  discard: 'Discard unsaved changes?',
   details: 'Article details',
   revision: 'Revision',
   backToProducts: 'Back to articles',
@@ -1137,6 +1137,7 @@ const en = {
 const de: typeof en = {
   ...controlsDe,
   ...articleNewDe,
+  ...recordNewDe,
   ...assistantSheetDe,
   ...refusalDe,
   ...pagePatternsDe,
@@ -1422,9 +1423,7 @@ const de: typeof en = {
     'Für diese Organisation fehlt die Leseberechtigung für Kundenaufträge.',
   salesListSignIn:
     'Melde dich über den Arbeitsbereichszugang an, um Kundenaufträge zu finden.',
-  salesNewDraft: 'Neuer Entwurf',
   salesSaveDraft: 'Entwurf speichern',
-  salesNextCustomers: 'Weitere Kunden',
   salesSaved: 'Entwurf gespeichert',
   salesSavedOrders: 'Gespeicherte Aufträge',
   salesOpenOrder: 'Gespeicherten Auftrag öffnen',
@@ -1746,7 +1745,7 @@ const de: typeof en = {
   purchaseDirectoryGuideWork:
     'Suche oben nach Bestellnummer, Lieferant oder Artikelnummer. Entferne den aktiven Filter über den Ergebnissen, um wieder die ganze Liste zu sehen.',
   salesListGuidePurpose:
-    'Hier prüfst du gespeicherte Entwürfe und bestätigte Aufträge. Wähle „Neuer Entwurf“, um einen Auftrag zu erfassen.',
+    'Hier prüfst du gespeicherte Entwürfe und bestätigte Aufträge. Wähle „Neuer Auftrag“, um einen zu erfassen.',
   salesListGuideWork:
     'Suche oben nach Kunde, Auftragsnummer oder Artikelnummer. Öffne einen bestätigten Auftrag, um die Reservierungen je Position zu prüfen.',
   stockGuidePurpose:
@@ -2158,7 +2157,7 @@ const de: typeof en = {
   general: 'Allgemeine Informationen',
   save: 'Artikel speichern',
   cancel: 'Abbrechen',
-  discard: 'Nicht gespeicherte Artikeländerungen verwerfen?',
+  discard: 'Nicht gespeicherte Änderungen verwerfen?',
   details: 'Artikeldetails',
   revision: 'Revision',
   backToProducts: 'Zurück zu Artikeln',

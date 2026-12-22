@@ -1541,5 +1541,7 @@ export class ProductRegistration {
   }
 }
 
-export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
+export const confirmLeave: CanDeactivateFn<
+  Pick<ProductRegistration, 'busy' | 'dirty' | 't'>
+> = (page) =>
   !page.busy() && (!page.dirty() || window.confirm(page.t()('discard')));

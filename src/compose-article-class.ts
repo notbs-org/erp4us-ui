@@ -1,4 +1,12 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmTextarea } from '@spartan-ng/helm/textarea';
+import { Lookup, type LookupHit, type LookupSearch } from './lookup';
+import { NewRecordActions } from './record-new-actions';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
 import {
@@ -19,6 +27,8 @@ import {
   attributeLocales,
   classificationRoute,
   classificationSuccessorSource,
+  createAttributeRoute,
+  listClassification,
   maxClassificationWriteBytes,
   maxClassSlots,
   publishClassRevision,
@@ -30,6 +40,7 @@ import {
   verifyClassProposal,
   type AttributeDefinition,
   type ClassificationCandidate,
+  type ClassificationPage,
   type ClassificationRead,
   type ClassProposal,
 } from './article-classification-api';
@@ -67,7 +78,15 @@ const translationFields = () =>
 
 @Component({
   imports: [
+    HlmButton,
+    HlmCardImports,
     HlmCheckbox,
+    HlmInput,
+    HlmLabel,
+    HlmTextarea,
+    Lookup,
+    NewRecordActions,
+    NgTemplateOutlet,
     RequiredFields,
     ActionIcon,
     ReactiveFormsModule,
@@ -76,37 +95,45 @@ const translationFields = () =>
     PageHeading,
   ],
   templateUrl: './compose-article-class.html',
+  styleUrl: './record-new.css',
   styles: `
-    form,
-    fieldset,
-    li {
-      display: grid;
-      gap: var(--space-2);
-    }
     fieldset {
       min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
     }
-    li {
-      justify-items: start;
+    legend {
+      margin-block-end: var(--space-2);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .group {
+      display: grid;
+      gap: var(--space-3);
+    }
+    .slots {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .slots li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-3);
       padding-block: var(--space-2);
+      border-block-end: 1px solid var(--edge);
     }
-    input,
-    textarea {
-      max-inline-size: 100%;
-    }
-    section,
     code,
     pre {
       overflow-wrap: anywhere;
     }
     pre {
+      margin: 0;
       white-space: pre-wrap;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-      margin-block-start: var(--space-3);
     }
   `,
 })
@@ -119,6 +146,9 @@ export class ComposeArticleClass {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly classesRoute = classificationRoute;
+  protected readonly createAttributeRoute = createAttributeRoute;
+  // Starts the lookup afresh after each added definition.
+  protected readonly round = signal(0);
   protected readonly locales = attributeLocales;
   protected readonly successor = this.route.snapshot.data['successor'] === true;
   protected readonly predecessor = computed(() =>
@@ -175,6 +205,9 @@ export class ComposeArticleClass {
     boolean: 'classificationBoolean',
     multi_select: 'classificationMultiSelect',
   } as const;
+  protected typeText(slot: Slot) {
+    return this.typeLabel[slot.definition.constraint.type];
+  }
   private readonly reviewHeading =
     viewChild<ElementRef<HTMLElement>>('reviewHeading');
   private readonly editorHeading =
@@ -321,6 +354,69 @@ export class ComposeArticleClass {
         ? 'classNoDefinitions'
         : 'classSelectDefinition',
     );
+  }
+
+  /** Definitions by part of their name, or by an exact label or synonym. */
+  protected readonly findDefinition: LookupSearch<ClassificationCandidate> =
+    async (text, signal) => {
+      const operation = this.operation();
+      if (!operation) return [];
+      const { headers } = operation;
+      const hits = new Map<string, ClassificationCandidate>();
+      if (validClassificationName(text)) {
+        const resolved = await resolveClassification(
+          headers,
+          signal,
+          'attributes',
+          this.preferences.locale(),
+          text,
+        );
+        if (resolved.kind === 'ready')
+          for (const match of resolved.value.matches) hits.set(match.id, match);
+      }
+      // The owner lists 50 definitions a page; four pages are plenty here.
+      const wanted = text.toLocaleLowerCase();
+      let after: string | null = null;
+      for (let count = 0; count < 4 && hits.size < 8; count++) {
+        const page: ClassificationRead<ClassificationPage> =
+          await listClassification(
+            headers,
+            signal,
+            'attributes',
+            '',
+            after,
+            50,
+          );
+        if (page.kind !== 'ready') {
+          if (hits.size) break;
+          return { note: this.t()(this.readError(page.kind)) };
+        }
+        for (const item of page.value.items)
+          if (
+            item.kind === 'attribute' &&
+            !hits.has(item.id) &&
+            item.definition.name.toLocaleLowerCase().includes(wanted)
+          )
+            hits.set(item.id, {
+              id: item.id,
+              revision: 1,
+              label: item.definition.name,
+            });
+        after = page.value.next;
+        if (!after) break;
+      }
+      return [...hits.values()].slice(0, 8).map((candidate) => ({
+        key: candidate.id,
+        label: candidate.label,
+        value: candidate,
+      }));
+    };
+
+  protected async picked(hit: LookupHit<ClassificationCandidate> | null) {
+    if (!hit) return;
+    await this.add(hit.value);
+    this.round.update((round) => round + 1);
+    setTimeout(() => document.getElementById('class-find')?.focus());
   }
 
   protected clearSearch() {

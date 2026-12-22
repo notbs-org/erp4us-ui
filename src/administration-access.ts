@@ -1,6 +1,5 @@
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
-import { onlyMissing, RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -145,7 +144,7 @@ export class FirstPassword {
   }
 }
 
-function userName(user: AccessUser) {
+export function userName(user: AccessUser) {
   const name = [user.firstName, user.lastName].filter(Boolean).join(' ');
   return name || user.email || user.username;
 }
@@ -154,7 +153,6 @@ function userName(user: AccessUser) {
   selector: 'nabs-administration-users',
   imports: [
     HlmCheckbox,
-    RequiredFields,
     AbsenceDialog,
     ActionIcon,
     Feedback,
@@ -411,90 +409,6 @@ function userName(user: AccessUser) {
           }
         }
       </section>
-      <section
-        nabsListPanel
-        headingId="access-add-title"
-        aria-labelledby="access-add-title"
-        [title]="t()('accessAddUser')"
-      >
-        <form
-          class="grid gap-3"
-          [formGroup]="form"
-          novalidate
-          (ngSubmit)="add()"
-        >
-          <fieldset class="fields" [disabled]="adding()">
-            <p class="field">
-              <label hlmLabel for="access-first-name">{{
-                t()('accessFirstName')
-              }}</label>
-              <input
-                hlmInput
-                id="access-first-name"
-                formControlName="first_name"
-                autocomplete="off"
-                maxlength="100"
-              />
-            </p>
-            <p class="field">
-              <label hlmLabel for="access-last-name">{{
-                t()('accessLastName')
-              }}</label>
-              <input
-                hlmInput
-                id="access-last-name"
-                formControlName="last_name"
-                autocomplete="off"
-                maxlength="100"
-              />
-            </p>
-            <p class="field wide">
-              <label hlmLabel for="access-email">{{
-                t()('accessEmail')
-              }}</label>
-              <input
-                hlmInput
-                id="access-email"
-                type="email"
-                formControlName="email"
-                autocomplete="off"
-                maxlength="254"
-                required
-                [attr.aria-invalid]="addError() === 'duplicate' || null"
-              />
-            </p>
-          </fieldset>
-          <fieldset [disabled]="adding()">
-            <legend>{{ t()('accessRoles') }}</legend>
-            <div class="choices">
-              @for (role of roles(); track role.id) {
-                <label>
-                  <hlm-checkbox
-                    [checked]="newRoles().has(role.id)"
-                    (checkedChange)="pickNew(role.id, $event)"
-                  />
-                  {{ role.name }}
-                </label>
-              }
-            </div>
-          </fieldset>
-          <div class="actions">
-            <button hlmBtn type="submit" [disabled]="adding()">
-              <nabs-action-icon action="create" />
-              {{ t()('accessAdd') }}
-            </button>
-          </div>
-        </form>
-        @if (created(); as result) {
-          <nabs-first-password
-            [password]="result.password"
-            [label]="t()('accessFirstPasswordFor') + ' ' + result.name"
-          />
-        }
-        @if (addNotice(); as note) {
-          <nabs-feedback [tone]="note.tone" [message]="note.text" />
-        }
-      </section>
     }
     <nabs-absence-dialog #absence (saved)="absenceSaved($event)" />
   `,
@@ -536,23 +450,6 @@ function userName(user: AccessUser) {
         border: 1px solid var(--edge);
         border-radius: var(--radius);
       }
-      .fields {
-        display: grid;
-        gap: var(--space-3);
-        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-        max-inline-size: 48rem;
-      }
-      .field {
-        display: grid;
-        gap: var(--space-1);
-        margin: 0;
-      }
-      .wide {
-        grid-column: 1 / -1;
-      }
-      form .actions {
-        margin: 0;
-      }
     `,
   ],
 })
@@ -593,26 +490,6 @@ export class AdministrationUsers {
   readonly busy = signal(false);
   readonly notice = signal<Notice | null>(null);
   readonly password = signal<string | null>(null);
-
-  readonly form = new FormGroup({
-    first_name: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.maxLength(100)],
-    }),
-    last_name: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.maxLength(100)],
-    }),
-    email: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.email],
-    }),
-  });
-  readonly newRoles = signal(new Set<string>());
-  readonly adding = signal(false);
-  readonly addError = signal<'duplicate' | null>(null);
-  readonly addNotice = signal<Notice | null>(null);
-  readonly created = signal<{ name: string; password: string } | null>(null);
 
   readonly confirmText = {
     disable: 'accessConfirmDisable',
@@ -785,15 +662,6 @@ export class AdministrationUsers {
     });
   }
 
-  pickNew(id: string, on: boolean) {
-    this.newRoles.update((current) => {
-      const next = new Set(current);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  }
-
   rolesChanged(user: AccessUser) {
     const picked = this.picked();
     return (
@@ -874,59 +742,12 @@ export class AdministrationUsers {
           : `${this.t()('accessEnabledNow')} ${this.effectText()}`,
     });
   }
-
-  async add() {
-    this.addNotice.set(null);
-    this.addError.set(null);
-    this.created.set(null);
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      // Empty fields are marked and counted by the form already.
-      if (!onlyMissing(this.form))
-        this.addNotice.set({ tone: 'error', text: this.t()('accessFixForm') });
-      return;
-    }
-    const value = this.form.getRawValue();
-    // Names are optional; without them the lists show the e-mail address.
-    const person = {
-      ...(value.first_name.trim() && { first_name: value.first_name.trim() }),
-      ...(value.last_name.trim() && { last_name: value.last_name.trim() }),
-      email: value.email.trim(),
-      roles: this.roles()
-        .map((role) => role.id)
-        .filter((id) => this.newRoles().has(id)),
-    };
-    this.adding.set(true);
-    const result = await addAccessUser(person, this.request());
-    this.adding.set(false);
-    if (result.kind !== 'ok') {
-      if (result.kind === 'conflict') this.addError.set('duplicate');
-      this.addNotice.set({
-        tone: 'error',
-        text:
-          result.kind === 'conflict'
-            ? this.t()('accessDuplicateEmail')
-            : this.failure(result),
-      });
-      return;
-    }
-    const { user, password, seconds } = result.value;
-    this.users.update((users) => (users ? [...users, user] : [user]));
-    this.created.set({ name: userName(user), password });
-    this.addNotice.set({
-      tone: 'success',
-      text: `${this.t()('accessAdded')} ${this.effectText(seconds)}`,
-    });
-    this.form.reset();
-    this.newRoles.set(new Set());
-  }
 }
 
 @Component({
   selector: 'nabs-administration-roles',
   imports: [
     HlmCheckbox,
-    RequiredFields,
     HlmNativeSelectImports,
     HlmTableImports,
     ActionIcon,
@@ -1219,55 +1040,6 @@ export class AdministrationUsers {
           <nabs-feedback [tone]="note.tone" [message]="note.text" />
         }
       </section>
-      <section
-        nabsListPanel
-        headingId="access-new-role-title"
-        aria-labelledby="access-new-role-title"
-        [title]="t()('accessNewRole')"
-      >
-        <form class="filter-bar" [formGroup]="newRole" (ngSubmit)="create()">
-          <div>
-            <label hlmLabel for="access-role-name">{{
-              t()('accessRoleName')
-            }}</label>
-            <input
-              hlmInput
-              id="access-role-name"
-              formControlName="name"
-              maxlength="60"
-              required
-            />
-          </div>
-          <div>
-            <label hlmLabel for="access-role-copy">{{
-              t()('accessCopyFrom')
-            }}</label>
-            <hlm-native-select
-              selectId="access-role-copy"
-              class="block max-w-full"
-              formControlName="from"
-            >
-              <option hlmNativeSelectOption value="">
-                {{ t()('accessCopyNone') }}
-              </option>
-              @for (role of roles(); track role.id) {
-                <option hlmNativeSelectOption [value]="role.id">
-                  {{ role.name }}
-                </option>
-              }
-            </hlm-native-select>
-          </div>
-          <div class="actions">
-            <button hlmBtn type="submit" [disabled]="saving()">
-              <nabs-action-icon action="create" />
-              {{ t()('accessCreateRole') }}
-            </button>
-          </div>
-        </form>
-        @if (createNotice(); as note) {
-          <nabs-feedback [tone]="note.tone" [message]="note.text" />
-        }
-      </section>
     }
   `,
   styles: [
@@ -1397,15 +1169,9 @@ export class AdministrationRoles {
   readonly saving = signal(false);
   readonly notice = signal<Notice | null>(null);
   readonly roleNotice = signal<Notice | null>(null);
-  readonly createNotice = signal<Notice | null>(null);
   readonly renaming = signal<string | null>(null);
   readonly deleting = signal<string | null>(null);
   readonly renameControl = new FormControl('', { nonNullable: true });
-  readonly newRole = new FormGroup({
-    name: new FormControl('', { nonNullable: true }),
-    from: new FormControl('', { nonNullable: true }),
-  });
-
   readonly dirty = computed(() =>
     this.roles().filter((role) => {
       const draft = this.draft().get(role.id);
@@ -1620,44 +1386,6 @@ export class AdministrationRoles {
     this.roleNotice.set({
       tone: 'success',
       text: this.t()('accessRoleDeleted').replace('{name}', role.name),
-    });
-  }
-
-  async create() {
-    this.createNotice.set(null);
-    const { name, from } = this.newRole.getRawValue();
-    const trimmed = name.trim();
-    if (!trimmed || trimmed.length > 60) {
-      // An empty name is marked and counted by the form already.
-      if (trimmed)
-        this.createNotice.set({
-          tone: 'error',
-          text: this.t()('accessInvalid'),
-        });
-      return;
-    }
-    const permissions = from ? [...this.permissions(from)] : [];
-    this.saving.set(true);
-    const result = await createAccessRole(
-      { name: trimmed, permissions },
-      this.request(),
-    );
-    this.saving.set(false);
-    if (result.kind !== 'ok') {
-      this.createNotice.set({
-        tone: 'error',
-        text:
-          result.kind === 'conflict'
-            ? this.t()('accessRoleNameTaken')
-            : this.failure(result),
-      });
-      return;
-    }
-    this.roles.update((roles) => [...roles, result.value]);
-    this.newRole.reset();
-    this.createNotice.set({
-      tone: 'success',
-      text: `${this.t()('accessRoleCreated').replace('{name}', result.value.name)} ${this.effectText()}`,
     });
   }
 }

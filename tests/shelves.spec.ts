@@ -275,7 +275,7 @@ test('A goods receipt is booked with the open quantity onto the shelf where the 
   const main = page.getByRole('main');
   // The date we ordered for keeps its origin.
   await expect(main).toContainText('Ordered for');
-  await main.getByRole('button', { name: 'Book goods receipt' }).click();
+  await main.getByRole('link', { name: 'Book goods receipt' }).click();
   await expect(main.getByLabel('Received now of Der stille Hafen')).toHaveValue(
     '3',
   );
@@ -285,8 +285,9 @@ test('A goods receipt is booked with the open quantity onto the shelf where the 
   // Cancel discards what was typed: reopening shows the proposal again.
   await main.getByLabel('Received now of Der stille Hafen').fill('1');
   await main.getByLabel('Onto shelf for Der stille Hafen').selectOption('');
-  await main.getByRole('button', { name: 'Cancel' }).click();
-  await main.getByRole('button', { name: 'Book goods receipt' }).click();
+  page.once('dialog', (dialog) => void dialog.accept());
+  await main.getByRole('link', { name: 'Cancel' }).click();
+  await main.getByRole('link', { name: 'Book goods receipt' }).click();
   await expect(main.getByLabel('Received now of Der stille Hafen')).toHaveValue(
     '3',
   );

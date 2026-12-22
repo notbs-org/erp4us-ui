@@ -11,7 +11,14 @@
   "
   [description]="detail ? undefined : t()('purchaseDirectoryIntro')"
   [crumbs]="crumbs()"
-/>
+>
+  @if (!detail && canDraft()) {
+    <a hlmBtn [routerLink]="newOrderRoute" [queryParams]="scopeQuery()">
+      <nabs-action-icon action="create" />
+      {{ t()('purchaseNew') }}
+    </a>
+  }
+</nabs-page-heading>
 
 @if (detail || !allowed()) {
   <nabs-feedback [message]="notice ? t()(notice) : ''" />

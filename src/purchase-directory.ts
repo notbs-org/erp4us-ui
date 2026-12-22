@@ -40,6 +40,7 @@ import { RecordTags } from './record-tags';
 import {
   orderPurchasingGrants,
   readOrderPurchaseOrder,
+  stockOrderRoute,
   type OrderPurchaseOrder,
 } from './order-purchasing-api';
 import { StockPurchaseOrders } from './stock-purchase-orders';
@@ -94,6 +95,12 @@ export class PurchaseDirectory {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly directoryRoute = purchaseDirectoryRoute;
+  protected readonly newOrderRoute = stockOrderRoute;
+  protected readonly canDraft = computed(() =>
+    (['draft', 'article', 'partner'] as const).every((name) =>
+      this.api.grant()?.permissions.includes(orderPurchasingGrants[name]),
+    ),
+  );
   private readonly path = toSignal(this.route.url, { requireSync: true });
   private readonly query = toSignal(this.route.queryParamMap, {
     requireSync: true,

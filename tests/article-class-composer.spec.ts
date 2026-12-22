@@ -364,3 +364,44 @@ test('a reader cannot compose through a direct URL or an exact successor in anot
   ).toBeVisible();
   expect(ownerRequests).toEqual([]);
 });
+
+test('an attribute found by part of its name joins the class and is published', async ({
+  page,
+}) => {
+  await definitions(page);
+  // Only a complete label or synonym resolves; the list matches parts.
+  await page.route('**/attributes/resolve?*', (route) =>
+    route.fulfill({ json: { outcome: 'none', matches: [] } }),
+  );
+  await page.route(/\/v1\/classification\/attributes\?/, (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          { id: power, definition: ratedPower },
+          { id: pole, definition: poles },
+        ],
+      },
+    }),
+  );
+  const bodies: unknown[] = [];
+  await page.route('**/v1/classification/classes/**', (route) => {
+    if (route.request().method() !== 'PUT')
+      return route.fulfill({ status: 503 });
+    bodies.push(route.request().postDataJSON());
+    return route.fulfill({ status: 422 });
+  });
+  await signIn(page, `${classes}/new`);
+  const lookup = page.getByRole('combobox', { name: 'Add an attribute' });
+  await lookup.fill('pole');
+  await page.getByRole('option', { name: 'Pole pairs' }).click();
+  await expect(page.getByText('Definition added as optional.')).toBeVisible();
+  await page.getByLabel('Canonical name').fill('Motor');
+  await page.getByRole('button', { name: 'Review class revision' }).click();
+  await page.getByRole('button', { name: 'Publish class revision' }).click();
+  await expect(
+    page.getByText(/Master Data rejected the proposal/),
+  ).toBeVisible();
+  expect(bodies).toEqual([
+    { name: 'Motor', attributes: [{ attribute_id: pole, required: false }] },
+  ]);
+});

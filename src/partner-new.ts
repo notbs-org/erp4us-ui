@@ -20,14 +20,12 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toast } from '@spartan-ng/brain/sonner';
-import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { debounceTime } from 'rxjs';
-import { ActionIcon } from './action-icon';
 import { ArticleApi, isLoopback } from './article-api';
 import type { Message } from './messages';
 import {
@@ -41,6 +39,7 @@ import {
 } from './partner-api';
 import { Preferences } from './preferences';
 import { partnerCatalogQuery, recordScopeQuery } from './record-links';
+import { NewRecordActions } from './record-new-actions';
 import { blank, onlyMissing, RequiredFields } from './required-fields';
 import { Feedback, PageHeading, type Crumb } from './ui';
 import type { ProposalDraft } from './workspace-proposal-api';
@@ -83,14 +82,13 @@ const address = () =>
  * needed; address and terms follow in the same save. */
 @Component({
   imports: [
-    ActionIcon,
     Feedback,
-    HlmButton,
     HlmCardImports,
     HlmCheckbox,
     HlmInput,
     HlmInputGroupImports,
     HlmLabel,
+    NewRecordActions,
     NgTemplateOutlet,
     PageHeading,
     ReactiveFormsModule,
@@ -383,45 +381,21 @@ const address = () =>
           </div>
         </ng-template>
 
-        <div class="action-bar wide">
-          <button
-            hlmBtn
-            type="submit"
-            [disabled]="busy()"
-            (click)="createNext(false)"
-          >
-            <nabs-action-icon action="save" />
-            {{ t()('partnerNewCreate') }}
-          </button>
-          <button
-            hlmBtn
-            variant="outline"
-            type="submit"
-            [disabled]="busy()"
-            (click)="createNext(true)"
-          >
-            <nabs-action-icon action="create" />
-            {{ t()('articleNewCreateNext') }}
-          </button>
-          @if (status(); as message) {
-            <nabs-feedback
-              id="partner-new-feedback"
-              [tone]="busy() ? 'neutral' : 'error'"
-              [message]="t()(message)"
-            />
-            @if (loopback && message === 'partnerWriteDenied') {
-              <a routerLink="/local-access">{{ t()('access') }}</a>
-            }
+        <nabs-new-actions
+          class="action-bar"
+          icon="save"
+          [label]="t()('partnerNewCreate')"
+          [busy]="busy()"
+          [message]="status() ? t()(status()!) : ''"
+          [withNext]="true"
+          [(andNext)]="andNext"
+          [cancelRoute]="partnersRoute"
+          [cancelQuery]="catalogQuery()"
+        >
+          @if (loopback && status() === 'partnerWriteDenied') {
+            <a routerLink="/local-access">{{ t()('access') }}</a>
           }
-          <a
-            hlmBtn
-            variant="outline"
-            class="cancel"
-            [routerLink]="partnersRoute"
-            [queryParams]="catalogQuery()"
-            ><nabs-action-icon action="cancel" />{{ t()('cancel') }}</a
-          >
-        </div>
+        </nabs-new-actions>
       </form>
     }
   `,
@@ -437,7 +411,7 @@ export class PartnerNew {
   protected readonly prefilled = signal(false);
   protected readonly round = signal(0);
   protected codeTyped = false;
-  private andNext = false;
+  protected readonly andNext = signal(false);
   private readonly api = inject(ArticleApi);
   private readonly router = inject(Router);
   private readonly role = (inject(ActivatedRoute).snapshot.queryParamMap.get(
@@ -541,10 +515,6 @@ export class PartnerNew {
       });
       this.prefilled.set(true);
     }
-  }
-
-  protected createNext(next: boolean) {
-    this.andNext = next;
   }
 
   protected addressGroup(prefix: 'billing' | 'delivery') {
@@ -682,7 +652,7 @@ export class PartnerNew {
       },
     );
     this.reset();
-    if (this.andNext) {
+    if (this.andNext()) {
       requestAnimationFrame(() => this.nameField().nativeElement.focus());
       return;
     }

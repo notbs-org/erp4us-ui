@@ -32,24 +32,25 @@ export const classificationEn = {
   classCompose: 'Compose an article class',
   classComposeNext: 'Compose the next class revision',
   classComposeIntro:
-    'Reuse published definitions. Publishing adds an immutable class revision; existing article assignments keep their original revision.',
+    'A class says which attributes similar articles have. Once published, a revision never changes; existing article assignments keep their revision.',
   classSourceRevision: 'Open source revision',
   classNoLabelInheritance:
     'Enter the labels and synonyms for this revision. Earlier translations do not carry over.',
   classReadSourceAgain: 'Read source revision again',
-  classFindDefinitions: 'Find reusable definitions',
-  classFindDefinitionsHint:
-    'Type a canonical name or synonym in the search at the top, then add a definition from the matches.',
+  classFindDefinitions: 'Add an attribute',
+  classFindDefinitionsHint: 'Is the attribute missing?',
   classNoDefinitions: 'No matching definition in this scope.',
   classSelectDefinition: 'Choose a definition by its label and ID.',
   classDuplicateSlot: 'This definition is already in the class.',
   classSlotLimit: 'A class revision can contain at most 16 slots.',
+  classFindPlaceholder: 'Name or synonym',
+  classNameHint: 'What the articles have in common, for example Drive motor.',
+  classTranslations: 'Translations',
   classAddSlot: 'Add definition',
   classSlotAdded: 'Definition added as optional.',
   classRemoveSlot: 'Remove slot',
   classSlots: 'Class slots',
   classSlotsRequired: 'Add at least one definition to review the class.',
-  classDetails: 'Class name and translations',
   classReview: 'Review class revision',
   classReviewHint:
     'Check the scope, UUID, revision and complete slot set before publishing.',
@@ -80,7 +81,7 @@ export const classificationEn = {
     'Find immutable definitions that published classes can reuse.',
   attributeCreate: 'Create a reusable attribute',
   attributeCreateIntro:
-    'Define a nominal article attribute for classes to reuse. Review the exact definition before applying it in the selected company and organization.',
+    'An attribute describes one property, such as the rated voltage, and can be part of several classes. You check it once more before it is created.',
   attributeCreateSignIn:
     'Sign in through Workspace access to create an attribute definition.',
   attributeDefineRequired:
@@ -121,7 +122,7 @@ export const classificationEn = {
   attributeReviewTitle: 'Reviewed attribute definition',
   attributeReviewHint:
     'Applying creates an immutable definition at this ID. To change it later, create a new definition.',
-  attributePayload: 'Exact JSON request body',
+  attributePayload: 'Technical details',
   attributeApply: 'Apply definition',
   attributeCheck: 'Check exact definition again',
   attributeMatching:
@@ -321,35 +322,34 @@ export const classificationDe: typeof classificationEn = {
   classCompose: 'Artikelklasse zusammenstellen',
   classComposeNext: 'Nächste Klassenrevision zusammenstellen',
   classComposeIntro:
-    'Verwende veröffentlichte Definitionen. Die Veröffentlichung legt eine unveränderliche Klassenrevision an. Bestehende Artikelzuordnungen behalten ihre ursprüngliche Revision.',
+    'Eine Klasse legt fest, welche Attribute ähnliche Artikel haben. Eine veröffentlichte Revision ändert sich nicht mehr; bestehende Zuordnungen behalten ihre Revision.',
   classSourceRevision: 'Ausgangsrevision öffnen',
   classNoLabelInheritance:
     'Erfasse Bezeichnungen und Synonyme für diese Revision. Frühere Übersetzungen werden nicht übernommen.',
   classReadSourceAgain: 'Ausgangsrevision erneut lesen',
-  classFindDefinitions: 'Wiederverwendbare Definitionen finden',
-  classFindDefinitionsHint:
-    'Gib oben in der Suche einen kanonischen Namen oder ein Synonym ein und füge dann eine Definition aus den Treffern hinzu.',
-  classNoDefinitions:
-    'In diesem Bereich wurde keine passende Definition gefunden.',
+  classFindDefinitions: 'Attribut hinzufügen',
+  classFindDefinitionsHint: 'Das Attribut fehlt noch?',
+  classNoDefinitions: 'Kein passendes Attribut gefunden.',
   classSelectDefinition:
-    'Wähle eine Definition anhand von Bezeichnung und ID aus.',
-  classDuplicateSlot: 'Diese Definition gehört bereits zur Klasse.',
-  classSlotLimit:
-    'Eine Klassenrevision kann höchstens 16 Attributplätze enthalten.',
-  classAddSlot: 'Definition hinzufügen',
-  classSlotAdded: 'Definition als optional hinzugefügt.',
-  classRemoveSlot: 'Attributplatz entfernen',
-  classSlots: 'Attributplätze der Klasse',
+    'Wähle ein Attribut anhand von Bezeichnung und ID aus.',
+  classDuplicateSlot: 'Dieses Attribut gehört bereits zur Klasse.',
+  classSlotLimit: 'Eine Klasse kann höchstens 16 Attribute enthalten.',
+  classFindPlaceholder: 'Name oder Synonym',
+  classNameHint: 'Was die Artikel gemeinsam haben, zum Beispiel Antriebsmotor.',
+  classTranslations: 'Übersetzungen',
+  classAddSlot: 'Hinzufügen',
+  classSlotAdded: 'Attribut als optional hinzugefügt.',
+  classRemoveSlot: 'Attribut entfernen',
+  classSlots: 'Attribute der Klasse',
   classSlotsRequired:
-    'Füge mindestens eine Definition hinzu, um die Klasse zu prüfen.',
-  classDetails: 'Klassenname und Übersetzungen',
-  classReview: 'Klassenrevision prüfen',
+    'Füge mindestens ein Attribut hinzu, um die Klasse zu prüfen.',
+  classReview: 'Klasse prüfen',
   classReviewHint:
-    'Prüfe vor der Veröffentlichung den Bereich, die UUID, die Revision und alle Attributplätze.',
-  classApply: 'Klassenrevision veröffentlichen',
+    'Prüfe Name und Attribute vor der Veröffentlichung. Danach ist diese Revision unveränderlich.',
+  classApply: 'Klasse veröffentlichen',
   classConflict:
     'Die Klasse wurde inzwischen geändert. Die vorgeschlagene Revision wurde gezielt gelesen.',
-  classMatching: 'Die geprüfte Klassenrevision ist bestätigt.',
+  classMatching: 'Die Klasse ist veröffentlicht und bestätigt.',
   classDifferent:
     'Die genaue Revision enthält andere Angaben. Öffne sie, um die veröffentlichten Angaben zu prüfen.',
   classUnknown:
@@ -373,12 +373,12 @@ export const classificationDe: typeof classificationEn = {
     'Suche unveränderliche Definitionen, die veröffentlichte Klassen wiederverwenden können.',
   attributeCreate: 'Wiederverwendbares Attribut anlegen',
   attributeCreateIntro:
-    'Lege ein Artikelnennattribut an, das Klassen wiederverwenden können. Prüfe die genaue Definition, bevor du sie im gewählten Mandanten und in der gewählten Organisation übernimmst.',
+    'Ein Attribut beschreibt eine Eigenschaft, zum Beispiel die Nennspannung, und kann zu mehreren Klassen gehören. Vor dem Anlegen prüfst du es noch einmal.',
   attributeCreateSignIn:
     'Melde dich über den Arbeitsbereichszugang an, um eine Attributdefinition anzulegen.',
   attributeDefineRequired:
     'Im gewählten Bereich fehlt die Berechtigung, Klassifikationsattribute zu definieren.',
-  attributeCanonicalName: 'Kanonischer Name',
+  attributeCanonicalName: 'Name',
   attributeLocaleView:
     'Bezeichnung und Synonyme werden in der aktuellen Arbeitsbereichssprache angezeigt. Wechsle die Sprache, um die andere Sprachfassung zu sehen.',
   attributeLabel: 'Bezeichnung (optional)',
@@ -387,7 +387,7 @@ export const classificationDe: typeof classificationEn = {
   attributeEnglish: 'Englisch (EN)',
   attributeUnitHint:
     'Gib den exakten Code einer bereits in diesem Bereich registrierten Einheit ein, zum Beispiel KG. Die Stammdaten prüfen die Registrierung beim Übernehmen.',
-  attributeRangeOptional: 'Inklusive Grenzen (optional)',
+  attributeRangeOptional: 'Grenzen (optional)',
   attributeRangeMin: 'Untergrenze',
   attributeRangeMax: 'Obergrenze',
   attributeBothBounds:
@@ -411,15 +411,14 @@ export const classificationDe: typeof classificationEn = {
     'Gib eine nicht leere Bezeichnung mit 1–120 Zeichen ohne Steuerzeichen ein.',
   attributeInvalidSynonyms:
     'Gib bis zu vier unterschiedliche, nicht leere Synonyme an, die von der Bezeichnung abweichen: 1–120 Zeichen pro Zeile ohne Steuerzeichen.',
-  attributeReview: 'Definition prüfen',
-  attributeReviewTitle: 'Geprüfte Attributdefinition',
+  attributeReview: 'Attribut prüfen',
+  attributeReviewTitle: 'Geprüftes Attribut',
   attributeReviewHint:
-    'Beim Übernehmen wird unter dieser ID eine unveränderliche Definition angelegt. Für eine spätere Änderung legst du eine neue Definition an.',
-  attributePayload: 'Exakter JSON-Anfrageinhalt',
-  attributeApply: 'Definition übernehmen',
+    'Nach dem Anlegen lässt sich das Attribut nicht mehr ändern. Für eine Änderung legst du ein neues an.',
+  attributePayload: 'Technische Angaben',
+  attributeApply: 'Attribut anlegen',
   attributeCheck: 'Genaue Definition erneut prüfen',
-  attributeMatching:
-    'Die Stammdaten bestätigen die geprüfte Definition und ihre lokalisierten Werte.',
+  attributeMatching: 'Das Attribut ist angelegt und bestätigt.',
   attributeDifferent:
     'Unter dieser ID sind eine andere unveränderliche Definition oder andere lokalisierte Werte gespeichert. Öffne die gespeicherte Definition zur Prüfung.',
   attributeUnknown:
