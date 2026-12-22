@@ -297,3 +297,52 @@ test('the draft editor shows the edited article, finds one by name and never che
     .poll(() => writes)
     .toContain('PUT /v1/manufacturing/boms/NM-PACKER/B/lines/NM-FERRULE');
 });
+
+test('a new draft revision is created for the article found by name', async ({
+  page,
+}) => {
+  const writes: unknown[] = [];
+  await openWorkbench(page, 'B', ['manufacturing.bom-revision.draft']);
+  await page.route('**/v1/articles:search', (route) =>
+    route.fulfill({
+      json: { matches: [{ sku: 'NM-FRAME', name: 'Welded frame' }] },
+    }),
+  );
+  await page.route(/\/v1\/articles[^?]*\?sku=NM-FRAME$/, (route) =>
+    route.fulfill({
+      json: {
+        schema_version: 1,
+        id: '0b0c6a52-7d8e-4f1a-9b2c-3d4e5f60718b',
+        tenant_id: tenant,
+        organization_id: organization,
+        sku: 'NM-FRAME',
+        name: 'Welded frame',
+        revision: 1,
+      },
+    }),
+  );
+  await page.route('**/v1/manufacturing/boms', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 409,
+      json: { status: 409, code: 'pin_exists', detail: 'Synthetic conflict' },
+    });
+  });
+  const main = page.getByRole('main');
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/manufacturing/boms?${scope}`);
+  await main.getByRole('button', { name: 'Create draft revision' }).click();
+  await main.getByRole('combobox', { name: 'Choose article' }).fill('frame');
+  await page.getByRole('option', { name: /NM-FRAME/ }).click();
+  await main.getByLabel('New BOM revision').fill('A');
+  await main
+    .locator('form')
+    .getByRole('button', { name: 'Create draft revision' })
+    .click();
+  await expect
+    .poll(() => writes)
+    .toEqual([expect.objectContaining({ sku: 'NM-FRAME', revision: 'A' })]);
+});
