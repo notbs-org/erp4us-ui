@@ -80,6 +80,9 @@ export type QuotationPrefill = {
 // Typing pauses this long before the owner is asked.
 const searchDelay = 250;
 
+/** The product choice of a free line: a service that is no article. */
+const free = '@';
+
 type LineForm = FormGroup<{
   product: FormControl<string>;
   pieces: FormControl<string>;
@@ -88,6 +91,9 @@ type LineForm = FormGroup<{
   // How a service is sold: by the hour or as a flat rate. Goods: EA.
   unit: FormControl<LineUnit>;
   text: FormControl<string>;
+  // What the customer reads: required for a free line, else it replaces the
+  // article's name.
+  title: FormControl<string>;
 }>;
 
 const lineForm = (line?: QuotationLine): LineForm =>
@@ -112,7 +118,16 @@ const lineForm = (line?: QuotationLine): LineForm =>
     }),
     unit: new FormControl<LineUnit>(line?.unit ?? 'EA', { nonNullable: true }),
     text: new FormControl(line?.text ?? '', { nonNullable: true }),
+    title: new FormControl(line?.own_title ? line.name : '', {
+      nonNullable: true,
+    }),
   });
+
+const freeLine = () => {
+  const line = lineForm();
+  line.patchValue({ product: free, unit: 'LS' });
+  return line;
+};
 
 // The actor chooses the customer and the lines: released product revisions,
 // quantities and optional prices and discounts. Sales resolves the customer
@@ -216,40 +231,59 @@ const lineForm = (line?: QuotationLine): LineForm =>
               <div
                 class="mb-2 grid min-w-0 gap-2 @md:col-span-3 @2xl:col-span-1 @2xl:mb-0"
               >
-                <label hlmLabel class="@2xl:sr-only" [for]="id + '-product'">{{
-                  t()('planningProduct')
-                }}</label>
-                <hlm-combobox
-                  formControlName="product"
-                  [itemToString]="productLabel"
-                  [filter]="serverFiltered"
-                  (searchChange)="findArticle(line, $event)"
-                >
-                  <hlm-combobox-input
-                    class="min-h-(--control) max-[761px]:min-h-[44px]"
-                    [inputId]="id + '-product'"
-                    [placeholder]="t()('quotationFindArticle')"
-                    [triggerAriaLabel]="t()('quotationChooseProduct')"
+                @if (freeAt(i) || line.controls.title.value) {
+                  <label hlmLabel class="@2xl:sr-only" [for]="id + '-title'">{{
+                    t()('quotationLineTitle')
+                  }}</label>
+                  <input
+                    hlmInput
+                    [id]="id + '-title'"
+                    formControlName="title"
+                    maxlength="120"
+                    autocomplete="off"
+                    [placeholder]="t()('quotationLineTitle')"
+                    [required]="freeAt(i)"
                   />
-                  <hlm-combobox-content *hlmComboboxPortal>
-                    @if (articleStatus(); as status) {
-                      <hlm-combobox-status>{{
-                        t()(status)
-                      }}</hlm-combobox-status>
-                    } @else {
-                      <hlm-combobox-empty>{{
-                        t()('quotationNoProductMatch')
-                      }}</hlm-combobox-empty>
-                    }
-                    <div hlmComboboxList>
-                      @for (item of matches(line); track item.key) {
-                        <hlm-combobox-item [value]="item.key">{{
-                          item.label
-                        }}</hlm-combobox-item>
+                }
+                @if (!freeAt(i)) {
+                  <label
+                    hlmLabel
+                    class="@2xl:sr-only"
+                    [for]="id + '-product'"
+                    >{{ t()('planningProduct') }}</label
+                  >
+                  <hlm-combobox
+                    formControlName="product"
+                    [itemToString]="productLabel"
+                    [filter]="serverFiltered"
+                    (searchChange)="findArticle(line, $event)"
+                  >
+                    <hlm-combobox-input
+                      class="min-h-(--control) max-[761px]:min-h-[44px]"
+                      [inputId]="id + '-product'"
+                      [placeholder]="t()('quotationFindArticle')"
+                      [triggerAriaLabel]="t()('quotationChooseProduct')"
+                    />
+                    <hlm-combobox-content *hlmComboboxPortal>
+                      @if (articleStatus(); as status) {
+                        <hlm-combobox-status>{{
+                          t()(status)
+                        }}</hlm-combobox-status>
+                      } @else {
+                        <hlm-combobox-empty>{{
+                          t()('quotationNoProductMatch')
+                        }}</hlm-combobox-empty>
                       }
-                    </div>
-                  </hlm-combobox-content>
-                </hlm-combobox>
+                      <div hlmComboboxList>
+                        @for (item of matches(line); track item.key) {
+                          <hlm-combobox-item [value]="item.key">{{
+                            item.label
+                          }}</hlm-combobox-item>
+                        }
+                      </div>
+                    </hlm-combobox-content>
+                  </hlm-combobox>
+                }
               </div>
               <div
                 class="grid gap-2 @md:row-span-3 @md:grid-rows-subgrid @2xl:row-span-1 @2xl:grid-rows-none @2xl:content-start"
@@ -381,6 +415,16 @@ const lineForm = (line?: QuotationLine): LineForm =>
             <nabs-action-icon action="create" />
             {{ t()('quotationAddLine') }}
           </button>
+          <button
+            hlmBtn
+            variant="ghost"
+            type="button"
+            (click)="addFreeLine()"
+            [disabled]="busy() || lines.length >= maxLines"
+          >
+            <nabs-action-icon action="create" />
+            {{ t()('quotationAddFreeLine') }}
+          </button>
           @if (lines.length >= maxLines) {
             <small
               class="text-sm text-muted-foreground"
@@ -391,6 +435,24 @@ const lineForm = (line?: QuotationLine): LineForm =>
         </div>
       </ng-template>
       <ng-template #termsPart>
+        <div class="grid max-w-md gap-2">
+          <label hlmLabel [for]="headingId() + '-subject'">{{
+            t()('quotationSubject')
+          }}</label>
+          <input
+            hlmInput
+            [id]="headingId() + '-subject'"
+            formControlName="subject"
+            maxlength="80"
+            autocomplete="off"
+            [aria-describedby]="headingId() + '-subject-help'"
+          />
+          <small
+            class="text-sm text-muted-foreground"
+            [id]="headingId() + '-subject-help'"
+            >{{ t()('quotationSubjectHelp') }}</small
+          >
+        </div>
         <div class="grid max-w-xs gap-2">
           <label hlmLabel [for]="headingId() + '-delivery-date'">{{
             t()('quotationConvertDeliveryDate')
@@ -490,6 +552,19 @@ const lineForm = (line?: QuotationLine): LineForm =>
             <nabs-action-icon action="create" />
             {{ t()('articleNewCreateNext') }}
           </button>
+          @if (calculable()) {
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              [disabled]="busy()"
+              [title]="t()('quotationStartCalculationHelp')"
+              (click)="startCalculation()"
+            >
+              <nabs-action-icon action="calculate" />
+              {{ t()('quotationStartCalculation') }}
+            </button>
+          }
           <ng-container [ngTemplateOutlet]="feedbackPart" />
           <button
             hlmBtn
@@ -549,6 +624,9 @@ export class QuotationOfferForm {
   /** Why Sales refused the offer, in words naming the record; replaces status. */
   readonly detail = input<string | null>(null);
   readonly submitted = output<QuotationOfferInput>();
+  /** Offers to start from a calculation: only the customer is needed. */
+  readonly calculable = input(false);
+  readonly calculate = output<QuotationOfferInput>();
   readonly cancelled = output<void>();
   /** Laid out as the new quotation page: cards and a sticky action bar. */
   readonly page = input(false);
@@ -620,12 +698,13 @@ export class QuotationOfferForm {
     for (const { sku, name } of this.articles())
       add({ sku, name, revision: '', price_eur: null });
     for (const line of this.initial()?.lines ?? [])
-      add({
-        sku: line.sku,
-        name: line.name,
-        revision: line.product_revision ?? '',
-        price_eur: null,
-      });
+      if (line.sku)
+        add({
+          sku: line.sku,
+          name: line.name,
+          revision: line.product_revision ?? '',
+          price_eur: null,
+        });
     return catalog;
   });
   protected readonly options = computed(() =>
@@ -682,15 +761,21 @@ export class QuotationOfferForm {
   protected serviceAt(index: number) {
     return this.unitOf(index) !== 'EA';
   }
+  protected freeAt(index: number) {
+    return this.lines.at(index)?.controls.product.value === free;
+  }
   protected anyService() {
     return this.lines.controls.some((_, index) => this.serviceAt(index));
   }
   /** Sales has no price for the article in this unit. */
   protected priceNeeded(index: number) {
+    if (this.freeAt(index)) return true;
     const article = this.articleAt(index);
     return !!article && article.price?.unit !== this.unitOf(index);
   }
   protected priceNote(index: number) {
+    // Nobody else has a price for a free line.
+    if (this.freeAt(index)) return null;
     if (this.priceNeeded(index))
       return blank(this.lines.at(index).controls.price.value)
         ? this.t()('quotationNoCatalogPrice')
@@ -728,6 +813,7 @@ export class QuotationOfferForm {
     discount: new FormControl('', { nonNullable: true }),
     // The delivery date the customer asked for; Sales prints it.
     deliveryDate: new FormControl('', { nonNullable: true }),
+    subject: new FormControl('', { nonNullable: true }),
   });
 
   constructor() {
@@ -736,7 +822,8 @@ export class QuotationOfferForm {
       untracked(() => {
         this.customer.set(offer?.customer ?? null);
         this.lines.clear();
-        for (const line of offer?.lines ?? [undefined]) {
+        // An empty offer still starts with a line to fill in.
+        for (const line of offer?.lines.length ? offer.lines : [undefined]) {
           const form = this.watched(lineForm(line));
           this.lines.push(form);
           if (line) void this.learn(form, true);
@@ -750,6 +837,7 @@ export class QuotationOfferForm {
         );
         this.form.controls.discount.reset(offer?.discount?.percent ?? '');
         this.form.controls.deliveryDate.reset(offer?.deliveryDate ?? '');
+        this.form.controls.subject.reset(offer?.subject ?? '');
       });
     });
     effect(() => {
@@ -961,10 +1049,36 @@ export class QuotationOfferForm {
     this.lines.push(this.watched(lineForm()));
   }
 
+  protected addFreeLine() {
+    if (this.lines.length >= maxQuotationLines) return;
+    // The empty first line gives way to it.
+    const first = this.lines.at(0);
+    if (this.lines.length === 1 && !first.controls.product.value)
+      this.lines.clear();
+    this.lines.push(this.watched(freeLine()));
+  }
+
   protected removeLine(index: number) {
     if (this.lines.length <= 1) return;
     this.lines.removeAt(index);
     this.saved.update((prices) => prices.filter((_, at) => at !== index));
+  }
+
+  protected startCalculation() {
+    const customer = this.customer();
+    if (!customer) {
+      this.local.set('quotationChooseCustomer');
+      return;
+    }
+    const date = this.form.controls.deliveryDate.value;
+    const subject = this.form.controls.subject.value.trim();
+    this.next.set(false);
+    this.calculate.emit({
+      customer_id: customer.id,
+      lines: [],
+      ...(date ? { delivery_date: date } : {}),
+      ...(subject ? { subject } : {}),
+    });
   }
 
   protected submit() {
@@ -975,6 +1089,14 @@ export class QuotationOfferForm {
     }
     const lines: QuotationLineInput[] = [];
     for (const [index, value] of this.lines.getRawValue().entries()) {
+      if (value.product === free && blank(value.title)) {
+        this.local.set('quotationTitleMissing');
+        return;
+      }
+      if (value.product === free && blank(value.price)) {
+        this.local.set('quotationFreePriceMissing');
+        return;
+      }
       if (blank(value.price) && this.priceNeeded(index)) {
         this.local.set('quotationPriceMissing');
         return;
@@ -998,12 +1120,14 @@ export class QuotationOfferForm {
       return;
     }
     const date = this.form.controls.deliveryDate.value;
+    const subject = this.form.controls.subject.value.trim();
     this.local.set(null);
     this.submitted.emit({
       customer_id: customer.id,
       lines,
       ...(percent !== null ? { discount_percent: percent } : {}),
       ...(date ? { delivery_date: date } : {}),
+      ...(subject ? { subject } : {}),
     });
   }
 
@@ -1014,6 +1138,7 @@ export class QuotationOfferForm {
       price: string;
       discount: string;
       text: string;
+      title: string;
     },
     unit: LineUnit,
   ): QuotationLineInput | null {
@@ -1024,12 +1149,13 @@ export class QuotationOfferForm {
         ? (canonicalUnitPrice(value.pieces) ?? '')
         : value.pieces.trim();
     const text = canonicalText(value.text);
+    const title = value.title.trim();
     const priceText = value.price.trim();
     const discountText = value.discount.trim();
     const price = priceText ? canonicalUnitPrice(priceText) : null;
     const discount = discountText ? canonicalPercent(discountText) : null;
     if (
-      !isQuotationSku(sku) ||
+      (value.product !== free && !isQuotationSku(sku)) ||
       (revision !== '' && !isQuotationRevision(revision)) ||
       !isLineQuantity(pieces, unit) ||
       (priceText && price === null) ||
@@ -1037,7 +1163,8 @@ export class QuotationOfferForm {
     )
       return null;
     return {
-      sku,
+      ...(sku ? { sku } : {}),
+      ...(title ? { title } : {}),
       // A saved line without a product revision keeps naming the article.
       ...(revision ? { product_revision: revision } : {}),
       quantity: { value: pieces, unit },

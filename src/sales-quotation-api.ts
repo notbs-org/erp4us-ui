@@ -45,6 +45,7 @@ export type QuotationStatus = (typeof quotationStatuses)[number];
 export type QuotationLine = {
   // Owner line id; Sales 2.x returns its single line without one.
   id: string | null;
+  /** Empty for a free line, a service that is no article. */
   sku: string;
   // Absent (null) for a Master Data article sold without a Manufacturing
   // product revision (Sales 4.1, core#671).
@@ -68,6 +69,8 @@ export type QuotationLine = {
   manual_price: boolean;
   /** What the line covers, on reads of one quotation; pages leave it out. */
   text: string | null;
+  /** The name was written for this line instead of taken from the article. */
+  own_title: boolean;
 };
 
 export type QuotationOffer = {
@@ -79,7 +82,12 @@ export type QuotationOffer = {
   total: string;
   /** The delivery date the customer asked for, YYYY-MM-DD. */
   deliveryDate: string | null;
+  /** What the quotation is about, printed below its number. */
+  subject: string | null;
 };
+
+/** The version another one replaces. */
+export type ReplacedVersion = { version: number; issuedAt: string };
 
 export type Quotation = {
   id: string;
@@ -88,7 +96,11 @@ export type Quotation = {
   status: QuotationStatus;
   createdAt: string;
   updatedAt: string;
+  /** The offer of `version`: the first draft, then the version issued last. */
   offer: QuotationOffer;
+  version: number;
+  /** The next version while it is written. */
+  draft: { version: number; offer: QuotationOffer; createdAt: string } | null;
   issuance: {
     number: string;
     issuedAt: string;
@@ -96,6 +108,7 @@ export type Quotation = {
     issuedByName: string | null;
     validUntil: string;
     revision: number;
+    replaces: ReplacedVersion | null;
   } | null;
   decision: {
     outcome: 'accepted' | 'declined';
@@ -115,7 +128,9 @@ export type Quotation = {
 // Sales 3.0 write shape: the actor's lines in order. A line without a unit
 // price takes the catalog price when Sales saves the draft.
 export type QuotationLineInput = {
-  sku: string;
+  // Omitted for a free line, which then needs a title and a price.
+  sku?: string;
+  title?: string;
   // Omitted for a Master Data article without a product revision.
   product_revision?: string;
   quantity: { value: string; unit: LineUnit };
@@ -133,6 +148,7 @@ export type QuotationOfferInput = {
   lines: QuotationLineInput[];
   discount_percent?: string;
   delivery_date?: string;
+  subject?: string;
 };
 
 export type QuotationRead =
@@ -244,8 +260,8 @@ function decodeLine(line: unknown): QuotationLine | null {
   if (
     !object(line) ||
     !isDirectoryId(line.id) ||
-    typeof line.sku !== 'string' ||
-    !isQuotationSku(line.sku) ||
+    (line.sku !== undefined &&
+      (typeof line.sku !== 'string' || !isQuotationSku(line.sku))) ||
     (line.product_revision !== undefined &&
       (typeof line.product_revision !== 'string' ||
         !isQuotationRevision(line.product_revision))) ||
@@ -271,7 +287,7 @@ function decodeLine(line: unknown): QuotationLine | null {
   if (net === null || version === false || lineText === 'invalid') return null;
   return {
     id: line.id.toLowerCase(),
-    sku: line.sku,
+    sku: line.sku ?? '',
     offeredVersion: version,
     product_revision:
       typeof line.product_revision === 'string' ? line.product_revision : null,
@@ -285,6 +301,7 @@ function decodeLine(line: unknown): QuotationLine | null {
     price_break_from: priceBreakFrom(line.price_break_from, line.quantity.unit),
     manual_price: line.manual_price === true,
     text: lineText,
+    own_title: line.own_title === true,
   };
 }
 
@@ -296,7 +313,6 @@ function decodeLines(value: Record<string, unknown>): QuotationOffer | null {
   if (
     !customer ||
     !Array.isArray(lines) ||
-    !lines.length ||
     lines.length > maxQuotationLines ||
     currency !== 'EUR' ||
     subtotal === null ||
@@ -316,8 +332,9 @@ function decodeLines(value: Record<string, unknown>): QuotationOffer | null {
       return null;
     documentDiscount = { percent: discount.percent, amount };
   }
-  const { delivery_date } = value;
+  const { delivery_date, subject } = value;
   if (delivery_date !== undefined && !isCalendarDay(delivery_date)) return null;
+  if (subject !== undefined && !text(subject, 80)) return null;
   return {
     customer,
     lines: decoded,
@@ -326,6 +343,7 @@ function decodeLines(value: Record<string, unknown>): QuotationOffer | null {
     discount: documentDiscount,
     total,
     deliveryDate: delivery_date ?? null,
+    subject: subject ?? null,
   };
 }
 
@@ -369,6 +387,7 @@ function decodeOffer(value: unknown): QuotationOffer | null {
         price_break_from: null,
         manual_price: false,
         text: null,
+        own_title: false,
       },
     ],
     currency,
@@ -376,7 +395,15 @@ function decodeOffer(value: unknown): QuotationOffer | null {
     discount: null,
     total,
     deliveryDate: null,
+    subject: null,
   };
+}
+
+function decodeReplaced(value: unknown): ReplacedVersion | null | 'invalid' {
+  if (value === undefined) return null;
+  return object(value) && revision(value.version) && instant(value.issued_at)
+    ? { version: value.version, issuedAt: value.issued_at }
+    : 'invalid';
 }
 
 export function decodeQuotation(value: unknown): Quotation | null {
@@ -407,6 +434,29 @@ export function decodeQuotation(value: unknown): Quotation | null {
     return null;
   // A draft has no issuance; every later state carries the owner's evidence.
   if ((status === 'draft') === issued) return null;
+  // An older Sales kept one version only.
+  const version = value.version ?? 1;
+  const replaces = decodeReplaced(value.replaces);
+  if (!revision(version) || replaces === 'invalid') return null;
+  // Only an issued quotation has something to sell without a line.
+  if (issued && !offer.lines.length) return null;
+  let draft: Quotation['draft'] = null;
+  if (value.draft !== undefined) {
+    const next = object(value.draft) ? value.draft : {};
+    const nextOffer = decodeOffer(next.offer);
+    if (
+      !issued ||
+      !nextOffer ||
+      next.version !== version + 1 ||
+      !instant(next.created_at)
+    )
+      return null;
+    draft = {
+      version: next.version,
+      offer: nextOffer,
+      createdAt: next.created_at,
+    };
+  }
   let recorded: Quotation['decision'] = null;
   if (decision !== undefined) {
     if (
@@ -455,6 +505,8 @@ export function decodeQuotation(value: unknown): Quotation | null {
     createdAt: created_at,
     updatedAt: updated_at,
     offer,
+    version,
+    draft,
     issuance: issued
       ? {
           number: value.quotation_number as string,
@@ -463,6 +515,7 @@ export function decodeQuotation(value: unknown): Quotation | null {
           issuedByName: actorName(value.issued_by_name),
           validUntil: value.valid_until as string,
           revision: value.issued_revision as number,
+          replaces,
         }
       : null,
     decision: recorded,
@@ -662,6 +715,178 @@ export async function convertQuotation(
     ? { kind: 'converted', orderId: write.value }
     : { kind: unknownAsUnavailable(write.kind), refusal: write.refusal };
 }
+
+const versioned =
+  (step: 'versions' | 'draft-version/discard') =>
+  (
+    quotation: Quotation,
+    headers: Record<string, string>,
+    signal: AbortSignal,
+  ) => {
+    const { id, revision: expected_revision } = quotation;
+    const path = `${quotationsPath}/${id}/${step}`;
+    return command(path, 'POST', { expected_revision }, id, headers, signal);
+  };
+
+/** The next version of an issued quotation, as a copy to change. */
+export const startVersion = versioned('versions');
+/** Drops the next version before it is issued. */
+export const discardVersion = versioned('draft-version/discard');
+
+export const versionStatuses = [...quotationStatuses, 'replaced'] as const;
+export type VersionStatus = (typeof versionStatuses)[number];
+
+export type QuotationVersion = {
+  version: number;
+  status: VersionStatus;
+  total: string;
+  issuedAt: string | null;
+  issuedByName: string | null;
+  validUntil: string | null;
+};
+
+export type ChangeKind = 'added' | 'removed' | 'changed';
+export const changeKinds: readonly unknown[] = ['added', 'removed', 'changed'];
+
+type ChangedLine = {
+  name: string;
+  quantity: string;
+  unit: LineUnit;
+  net: string;
+};
+
+export type VersionChanges = {
+  lines: {
+    kind: ChangeKind;
+    before: ChangedLine | null;
+    after: ChangedLine | null;
+    textChanged: boolean;
+  }[];
+  totalBefore: string;
+  totalAfter: string;
+};
+
+export type QuotationVersionDetail = QuotationVersion & {
+  offer: QuotationOffer;
+  /** Against the version before; null for the first. */
+  changes: VersionChanges | null;
+};
+
+function decodeVersion(value: unknown): QuotationVersion | null {
+  if (!object(value)) return null;
+  const total = eur(value.total);
+  const { issued_at, valid_until } = value;
+  return revision(value.version) &&
+    versionStatuses.includes(value.status as VersionStatus) &&
+    total !== null &&
+    (issued_at === undefined || instant(issued_at)) &&
+    (valid_until === undefined || instant(valid_until))
+    ? {
+        version: value.version,
+        status: value.status as VersionStatus,
+        total,
+        issuedAt: issued_at ?? null,
+        issuedByName: actorName(value.issued_by_name),
+        validUntil: valid_until ?? null,
+      }
+    : null;
+}
+
+function decodeChangedLine(value: unknown): ChangedLine | null | 'invalid' {
+  if (value === undefined) return null;
+  const net = object(value) ? eur(value.net) : null;
+  return object(value) &&
+    text(value.name) &&
+    net !== null &&
+    object(value.quantity) &&
+    typeof value.quantity.value === 'string' &&
+    isLineUnit(value.quantity.unit)
+    ? {
+        name: value.name,
+        quantity: value.quantity.value,
+        unit: value.quantity.unit,
+        net,
+      }
+    : 'invalid';
+}
+
+function decodeChanges(value: unknown): VersionChanges | null {
+  if (!object(value) || !Array.isArray(value.lines)) return null;
+  const totalBefore = eur(value.total_before);
+  const totalAfter = eur(value.total_after);
+  const lines: VersionChanges['lines'] = [];
+  for (const line of value.lines) {
+    const before = decodeChangedLine(object(line) ? line.before : null);
+    const after = decodeChangedLine(object(line) ? line.after : null);
+    if (
+      !object(line) ||
+      !changeKinds.includes(line.kind) ||
+      before === 'invalid' ||
+      after === 'invalid'
+    )
+      return null;
+    lines.push({
+      kind: line.kind as ChangeKind,
+      before,
+      after,
+      textChanged: line.text_changed === true,
+    });
+  }
+  return totalBefore !== null && totalAfter !== null
+    ? { lines, totalBefore, totalAfter }
+    : null;
+}
+
+/** Every version, the newest first. */
+export const readVersions = (
+  id: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) =>
+  ownerRead(
+    `${quotationsPath}/${id}/versions`,
+    call(headers, signal),
+    (body): QuotationVersion[] | null => {
+      if (!object(body) || !Array.isArray(body.items)) return null;
+      const items = body.items.map(decodeVersion);
+      return items.every((item) => item !== null) ? items : null;
+    },
+  );
+
+export const readVersion = (
+  id: string,
+  version: number,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) =>
+  ownerRead(
+    `${quotationsPath}/${id}/versions/${version}`,
+    call(headers, signal),
+    (body): QuotationVersionDetail | null => {
+      const summary = decodeVersion(body);
+      const offer = object(body) ? decodeOffer(body.offer) : null;
+      const changes =
+        object(body) && body.changes !== undefined
+          ? decodeChanges(body.changes)
+          : null;
+      if (!summary || !offer || summary.version !== version) return null;
+      if (object(body) && body.changes !== undefined && !changes) return null;
+      return { ...summary, offer, changes };
+    },
+  );
+
+/** The document of an issued version, also after a later one replaced it. */
+export const readVersionPdf = (
+  id: string,
+  version: number,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<QuotationPdf> =>
+  readOwnerPdf(
+    `${quotationsPath}/${id}/versions/${version}/pdf`,
+    headers,
+    signal,
+  );
 
 /** The printable A4 quotation Sales renders from the issued snapshot. */
 export function readQuotationPdf(

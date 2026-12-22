@@ -59,6 +59,7 @@ const workspace = registryTarget
           }
         },
       },
+      '^/v1/workspace/calculation-suggestions$': { target: registryTarget },
     }
   : {};
 

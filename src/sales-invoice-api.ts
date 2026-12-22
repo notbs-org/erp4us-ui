@@ -173,7 +173,8 @@ function decodeLine(value: unknown): InvoiceLine | null {
   const lineText = documentText(value['text']);
   if (
     !isDirectoryId(value['line_id']) ||
-    !text(value['sku'], 64) ||
+    // Absent for a free line of the order.
+    (value['sku'] !== undefined && !text(value['sku'], 64)) ||
     !text(value['name'], 300) ||
     !object(quantity) ||
     !isLineUnit(unit) ||
@@ -196,7 +197,7 @@ function decodeLine(value: unknown): InvoiceLine | null {
     return null;
   return {
     lineId: value['line_id'].toLowerCase(),
-    sku: value['sku'],
+    sku: value['sku'] ?? '',
     name: value['name'],
     quantity: quantity['value'],
     unit,

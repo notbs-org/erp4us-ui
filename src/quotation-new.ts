@@ -12,6 +12,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toast } from '@spartan-ng/brain/sonner';
 import { ArticleApi, isArticleId } from './article-api';
 import { assignMail, readWorkMail, type WorkMail } from './mail-work-api';
+import { calculationGrants } from './calculation-api';
 import type { Message } from './messages';
 import { readPartner } from './partner-api';
 import { Preferences } from './preferences';
@@ -69,7 +70,9 @@ const crumbs = [
         [status]="formMessage()"
         [detail]="formDetail()"
         [prefill]="prefill()"
+        [calculable]="canCalculate()"
         (submitted)="create($event)"
+        (calculate)="create($event, true)"
         (cancelled)="close()"
       />
     }
@@ -87,6 +90,9 @@ export class QuotationNew {
       this.api.freshCredential() &&
       this.has(quotationGrants.draft) &&
       this.api.canReadPartners(),
+  );
+  protected readonly canCalculate = computed(() =>
+    [calculationGrants.read, calculationGrants.write].every(this.has),
   );
   private readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
@@ -174,7 +180,7 @@ export class QuotationNew {
     });
   }
 
-  protected async create(offer: QuotationOfferInput) {
+  protected async create(offer: QuotationOfferInput, calculate = false) {
     const controller = this.draftScope;
     if (
       !controller ||
@@ -229,6 +235,7 @@ export class QuotationNew {
     const open = () =>
       void this.router.navigate([salesQuotationsRoute, quotation.id], {
         queryParams: this.scopeQuery(),
+        ...(calculate ? { fragment: 'calculation' } : {}),
       });
     const editor = this.editor();
     const next = editor?.next() ?? false;

@@ -1,4 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
+import {
+  calculate,
+  calculatedLines,
+  createCalculations,
+  exampleCalculation,
+} from './calculations.mjs';
 import { articles } from './novamotion.mjs';
 
 // A synthetic customer address, as the Master Data partner profile has one.
@@ -61,7 +67,22 @@ export function quotationPermission(method, path, body) {
     return method === 'GET' ? ['manufacturing.plan.read'] : null;
   if (path === textsPath) return method === 'GET' ? [grants.read] : null;
   if (path !== root && !path.startsWith(`${root}/`)) return null;
-  const [first, action] = path.slice(root.length + 1).split('/');
+  const [first, action, step] = path.slice(root.length + 1).split('/');
+  if (action === 'calculation') {
+    if (step === 'offer') return ['sales.calculation.read', grants.draft];
+    if (step === 'copy')
+      return [
+        'sales.calculation.read',
+        'sales.calculation.write',
+        grants.draft,
+      ];
+    return [
+      method === 'GET' ? 'sales.calculation.read' : 'sales.calculation.write',
+    ];
+  }
+  if (action === 'versions')
+    return [method === 'GET' ? grants.read : grants.draft];
+  if (action === 'draft-version') return [grants.draft];
   if (
     method === 'GET' &&
     (!action || action === 'pdf' || first === 'by-number')
@@ -118,8 +139,10 @@ export function priceOffer(customer, lines, documentDiscount) {
       10000000000n,
     );
     return {
-      id: `51000000-0000-4000-8000-${String(line.key ?? index + 1).padStart(12, '0')}`,
-      sku: line.product.sku,
+      id:
+        line.id ??
+        `51000000-0000-4000-8000-${String(line.key ?? index + 1).padStart(12, '0')}`,
+      ...(line.product.sku ? { sku: line.product.sku } : {}),
       ...(line.articleVersion
         ? { article_version: line.articleVersion }
         : line.product.revision
@@ -139,6 +162,7 @@ export function priceOffer(customer, lines, documentDiscount) {
         ? { price_break_from: { value: line.breakFrom, unit: 'EA' } }
         : {}),
       ...(line.manual ? { manual_price: true } : {}),
+      ...(line.ownTitle ? { own_title: true } : {}),
       ...(line.text ? { text: line.text } : {}),
     };
   });
@@ -303,8 +327,43 @@ export function createQuotationScenario(
       },
     ].map((row) => [row.id, row]),
   );
+  // The approved example as a project: version 1 issued from its
+  // calculation, version 2 being written with a dearer control cabinet.
+  const calculations = createCalculations(actor);
+  const project = '50000000-0000-4000-8000-000000000007';
+  const example = exampleCalculation();
+  calculations.save(project, 1, calculate(example));
+  calculations.freeze(project, 1);
+  const cabinet = structuredClone(example);
+  cabinet.packages[4].costs[1].quantity.value = '140';
+  calculations.save(project, 2, calculate(cabinet));
+  const calculatedOffer = (version) => ({
+    ...priceOffer(
+      customer,
+      calculatedLines(calculations.get(project, version).state),
+    ),
+    subject: 'Maschinenbeladung',
+  });
+  records.set(project, {
+    id: project,
+    revision: 5,
+    status: 'issued',
+    created_at: created,
+    updated_at: iso(now - day),
+    offer: calculatedOffer(1),
+    ...issued('SQ-00000006', 3, now + 20 * day, now - 4 * day),
+    draft: {
+      version: 2,
+      offer: calculatedOffer(2),
+      created_at: iso(now - day),
+      created_by: actor,
+    },
+  });
+  for (const row of records.values()) row.version = 1;
+  // Replaced versions by quotation, the oldest first.
+  const archive = new Map();
   const commands = new Map();
-  let numbers = 5;
+  let numbers = 6;
   let orders = 0;
   // Sales derives expiry when it reads: an undecided offer past its cutoff.
   const view = (row) =>
@@ -326,12 +385,11 @@ export function createQuotationScenario(
       !keysWithin(
         input,
         ['customer_id', 'lines'],
-        ['discount_percent', 'delivery_date'],
+        ['discount_percent', 'delivery_date', 'subject'],
       ) ||
       (input.delivery_date !== undefined &&
         !/^\d{4}-\d{2}-\d{2}$/.test(input.delivery_date)) ||
       !Array.isArray(input.lines) ||
-      input.lines.length < 1 ||
       input.lines.length > 50 ||
       (input.discount_percent !== undefined &&
         !percentPattern.test(input.discount_percent))
@@ -344,9 +402,17 @@ export function createQuotationScenario(
       if (
         !keysWithin(
           line,
-          ['sku', 'quantity'],
-          ['product_revision', 'unit_price', 'discount_percent', 'text'],
+          ['quantity'],
+          [
+            'sku',
+            'title',
+            'product_revision',
+            'unit_price',
+            'discount_percent',
+            'text',
+          ],
         ) ||
+        !(line.sku || (line.title && price)) ||
         !keysWithin(line.quantity, ['value', 'unit']) ||
         !['EA', 'H', 'LS'].includes(unit) ||
         !/^[0-9]+(?:\.[0-9]{1,2})?$/.test(line.quantity.value) ||
@@ -361,6 +427,20 @@ export function createQuotationScenario(
           !percentPattern.test(line.discount_percent))
       )
         return null;
+      if (!line.sku) {
+        lines.push({
+          product: { name: line.title },
+          pieces: line.quantity.value,
+          price: price.amount,
+          discount: line.discount_percent,
+          key: index + 1,
+          unit,
+          manual: true,
+          ownTitle: true,
+          text: line.text,
+        });
+        continue;
+      }
       // Without a product revision Sales prices a Master Data article.
       const article =
         line.product_revision === undefined
@@ -396,7 +476,8 @@ export function createQuotationScenario(
               },
             }
           : {}),
-        product: item,
+        product: line.title ? { ...item, name: line.title } : item,
+        ownTitle: !!line.title,
         pieces: line.quantity.value,
         price: price?.amount ?? item.price_eur,
         discount: line.discount_percent,
@@ -407,10 +488,11 @@ export function createQuotationScenario(
       });
     }
     if (!customers.includes(input.customer_id)) return undefined;
-    const offer = priceOffer(customer, lines, input.discount_percent);
-    return input.delivery_date
-      ? { ...offer, delivery_date: input.delivery_date }
-      : offer;
+    return {
+      ...priceOffer(customer, lines, input.discount_percent),
+      ...(input.delivery_date ? { delivery_date: input.delivery_date } : {}),
+      ...(input.subject ? { subject: input.subject } : {}),
+    };
   };
   const convertible = (offer) =>
     offer.lines.length === 1 &&
@@ -418,6 +500,192 @@ export function createQuotationScenario(
     !Number(offer.discount?.percent ?? 0);
   // A one-page synthetic A4 document; Sales renders the real one.
   const pdf = (row) => quotationPdf(row);
+  const working = (row) =>
+    row.draft?.version ?? (row.status === 'draft' ? row.version : null);
+  const offerOf = (row, version) =>
+    row.draft?.version === version
+      ? row.draft.offer
+      : row.version === version
+        ? row.offer
+        : undefined;
+  const writeOffer = (row, offer) =>
+    row.draft ? { draft: { ...row.draft, offer } } : { offer };
+
+  const calculationStep = (row, method, step, query, body) => {
+    const wanted = Number(query.get('version') ?? working(row) ?? row.version);
+    const saved = calculations.get(row.id, wanted);
+    if (method === 'PUT' && !step) {
+      const version = working(row);
+      const known = version && calculations.get(row.id, version);
+      if (!version || (known?.revision ?? 0) !== body?.expected_revision)
+        return fail(409, 'stale_calculation');
+      calculations.save(row.id, version, calculate(body.calculation));
+      return ok(calculations.view(row.id, version, offerOf(row, version)));
+    }
+    if (!saved) return fail(404, 'calculation_missing');
+    if (method === 'GET') {
+      if (!step)
+        return ok(calculations.view(row.id, wanted, offerOf(row, wanted)));
+      if (step === 'price-changes')
+        return ok(calculations.unchanged(row.id, wanted));
+      if (step === 'changes')
+        return calculations.get(row.id, wanted - 1)
+          ? ok({
+              since_version: wanted - 1,
+              ...calculations.changes(row.id, wanted),
+            })
+          : fail(404, 'calculation_missing');
+      if (step === 'suggestions')
+        return ok({
+          items: saved.state.shared.some(({ name }) => name === 'Transport')
+            ? []
+            : [
+                {
+                  kind: 'missing',
+                  cost_kind: 'other',
+                  name: 'Transport',
+                  amount: { amount: '890.00', currency: 'EUR' },
+                  quotation_id: '50000000-0000-4000-8000-000000000003',
+                  version: 1,
+                  quotation_number: 'SQ-00000002',
+                  customer: customer.name,
+                },
+              ],
+        });
+      if (step === 'pdf')
+        return {
+          status: 200,
+          name: `${row.quotation_number ?? 'kalkulation'}-intern`,
+          pdf: syntheticPdf([
+            'INTERN - nicht an den Kunden geben',
+            `Angebot netto EUR ${saved.state.figures.price.amount}`,
+          ]),
+        };
+      return fail(404, 'unknown_read');
+    }
+    if (step === 'copy') {
+      if (!uuid.test(body?.quotation_id ?? '')) return fail(400, 'invalid_id');
+      const time = iso(Date.now());
+      const target = {
+        id: body.quotation_id,
+        revision: 1,
+        status: 'draft',
+        version: 1,
+        created_at: time,
+        updated_at: time,
+        offer: {
+          ...priceOffer(customer, []),
+          ...(row.offer.subject ? { subject: row.offer.subject } : {}),
+        },
+      };
+      records.set(target.id, target);
+      calculations.save(target.id, 1, calculations.renew(saved.state));
+      return result(201, target);
+    }
+    if (wanted !== working(row) || saved.revision !== body?.expected_revision)
+      return fail(409, 'stale_calculation');
+    if (step === 'recalculate') {
+      calculations.save(row.id, wanted, saved.state);
+      return ok(calculations.view(row.id, wanted, offerOf(row, wanted)));
+    }
+    if (step === 'offer') {
+      if (row.revision !== body.expected_quotation_revision)
+        return fail(409, 'stale_revision');
+      const { subject } = offerOf(row, wanted);
+      const offer = {
+        ...priceOffer(customer, calculatedLines(saved.state)),
+        ...(subject ? { subject } : {}),
+      };
+      Object.assign(row, {
+        ...writeOffer(row, offer),
+        revision: row.revision + 1,
+        updated_at: iso(Date.now()),
+      });
+      return ok(view(row));
+    }
+    return fail(501, 'simulation_endpoint_not_implemented');
+  };
+
+  const versionViews = (row) => {
+    const current = view(row);
+    const { quotation_number, issued_at, issued_by, issued_by_name } = current;
+    const issuedFacts = issued_at && {
+      quotation_number,
+      issued_at,
+      issued_by,
+      ...(issued_by_name ? { issued_by_name } : {}),
+      issued_revision: current.issued_revision,
+      valid_until: current.valid_until,
+      ...(current.replaces ? { replaces: current.replaces } : {}),
+    };
+    return [
+      ...(row.draft
+        ? [
+            {
+              version: row.draft.version,
+              status: 'draft',
+              total: row.draft.offer.total,
+              offer: row.draft.offer,
+            },
+          ]
+        : []),
+      {
+        version: row.version,
+        status: current.status,
+        total: row.offer.total,
+        ...issuedFacts,
+        offer: row.offer,
+      },
+      ...(archive.get(row.id) ?? []).toReversed(),
+    ];
+  };
+  const changed = (before, after) => {
+    const line = ({ name, quantity, net }) => ({ name, quantity, net });
+    const old = new Map(before.lines.map((row) => [row.name, row]));
+    const lines = after.lines.flatMap((row) => {
+      const was = old.get(row.name);
+      old.delete(row.name);
+      if (!was)
+        return [{ kind: 'added', after: line(row), text_changed: false }];
+      return was.net.amount === row.net.amount && was.text === row.text
+        ? []
+        : [
+            {
+              kind: 'changed',
+              before: line(was),
+              after: line(row),
+              text_changed: was.text !== row.text,
+            },
+          ];
+    });
+    for (const was of old.values())
+      lines.push({ kind: 'removed', before: line(was), text_changed: false });
+    return {
+      lines,
+      total_before: before.total,
+      total_after: after.total,
+    };
+  };
+  const versionRead = (row, number, part) => {
+    const all = versionViews(row);
+    if (!number)
+      return ok({ items: all.map(({ offer: _offer, ...item }) => item) });
+    const at = all.findIndex(({ version }) => version === Number(number));
+    if (at < 0) return fail(404, 'version_missing');
+    if (part === 'pdf')
+      return all[at].status === 'draft'
+        ? fail(409, 'quotation_draft')
+        : {
+            status: 200,
+            pdf: pdf(all[at]),
+            name: `${all[at].quotation_number}-v${number}`,
+          };
+    const before = all[at + 1];
+    return ok({
+      ...all[at],
+      ...(before ? { changes: changed(before.offer, all[at].offer) } : {}),
+    });
+  };
 
   const handle = (
     method,
@@ -444,7 +712,7 @@ export function createQuotationScenario(
       return ok({ items: [...used.values()].slice(0, 10) });
     }
     if (path === productsPath) return ok(empty ? [] : quotationProducts);
-    const [id, action] = path.slice(root.length + 1).split('/');
+    const [id, action, step, part] = path.slice(root.length + 1).split('/');
     if (method === 'GET' && path === root) {
       const after = query.get('after') ?? '';
       const limit = Math.min(Number(query.get('limit') ?? 25), 50);
@@ -469,6 +737,19 @@ export function createQuotationScenario(
             ...row.offer,
             lines: row.offer.lines.map(({ text: _text, ...line }) => line),
           },
+          ...(row.draft
+            ? {
+                draft: {
+                  ...row.draft,
+                  offer: {
+                    ...row.draft.offer,
+                    lines: row.draft.offer.lines.map(
+                      ({ text: _text, ...line }) => line,
+                    ),
+                  },
+                },
+              }
+            : {}),
         })),
         next_after: rows.length > page.length ? page.at(-1).id : null,
       });
@@ -490,6 +771,7 @@ export function createQuotationScenario(
         id: body.id,
         revision: 1,
         status: 'draft',
+        version: 1,
         created_at: time,
         updated_at: time,
         offer,
@@ -514,34 +796,81 @@ export function createQuotationScenario(
       return row.status === 'draft'
         ? fail(409, 'quotation_draft')
         : { status: 200, pdf: pdf(view(row)), name: row.quotation_number };
+    if (action === 'calculation')
+      return calculationStep(row, method, step, query, body);
+    if (method === 'GET' && action === 'versions')
+      return versionRead(row, step, part);
     if (body?.expected_revision !== row.revision)
       return fail(409, 'stale_revision');
     const current = view(row);
     const time = iso(Date.now());
     if (method === 'PUT' && !action) {
-      if (row.status !== 'draft') return fail(409, 'not_draft');
+      if (!working(row)) return fail(409, 'not_draft');
       const offer = offerFrom(body.offer, customers);
       if (offer === null) return fail(400, 'invalid_offer');
       if (!offer) return fail(422, 'invalid_offer');
       if (offer.problem) return refused(offer);
       Object.assign(row, {
-        offer,
+        ...writeOffer(row, offer),
         revision: row.revision + 1,
         updated_at: time,
       });
       return ok(view(row));
     }
+    if (action === 'versions') {
+      if (row.draft || ['draft', 'accepted'].includes(current.status))
+        return fail(409, 'version_not_startable');
+      Object.assign(row, {
+        draft: {
+          version: row.version + 1,
+          offer: structuredClone(row.offer),
+          created_at: time,
+          created_by: actor,
+        },
+        revision: row.revision + 1,
+        updated_at: time,
+      });
+      calculations.copy(row.id, row.version, row.version + 1);
+      return result(201, view(row));
+    }
+    if (action === 'draft-version') {
+      if (!row.draft) return fail(409, 'no_draft_version');
+      calculations.drop(row.id, row.draft.version);
+      delete row.draft;
+      Object.assign(row, { revision: row.revision + 1, updated_at: time });
+      return ok(view(row));
+    }
     if (action === 'issue') {
-      if (row.status !== 'draft') return fail(409, 'not_draft');
+      if (!working(row)) return fail(409, 'not_draft');
+      if (!offerOf(row, working(row)).lines.length)
+        return fail(422, 'empty_offer');
       const cutoff = Date.parse(body.valid_until ?? '');
       if (Number.isNaN(cutoff) || cutoff <= Date.now())
         return fail(422, 'invalid_validity');
-      numbers += 1;
+      calculations.freeze(row.id, working(row));
+      const replaced = row.draft && {
+        version: row.version,
+        issued_at: row.issued_at,
+      };
+      if (row.draft) {
+        archive.set(row.id, [
+          ...(archive.get(row.id) ?? []),
+          { ...versionViews(row)[1], status: 'replaced' },
+        ]);
+        Object.assign(row, {
+          version: row.draft.version,
+          offer: row.draft.offer,
+          replaces: replaced,
+        });
+        delete row.draft;
+        delete row.decision;
+      } else numbers += 1;
       Object.assign(row, {
         status: 'issued',
         revision: row.revision + 1,
         updated_at: time,
-        quotation_number: `SQ-${String(numbers).padStart(8, '0')}`,
+        quotation_number:
+          row.quotation_number ?? `SQ-${String(numbers).padStart(8, '0')}`,
         issued_at: time,
         issued_by: actor,
         ...named('issued_by_name'),
@@ -553,6 +882,10 @@ export function createQuotationScenario(
     if (action === 'accept' || action === 'decline') {
       if (current.status !== 'issued') return fail(409, 'not_open');
       const outcome = action === 'accept' ? 'accepted' : 'declined';
+      if (row.draft && outcome === 'accepted') {
+        calculations.drop(row.id, row.draft.version);
+        delete row.draft;
+      }
       Object.assign(row, {
         status: outcome,
         revision: row.revision + 1,
@@ -608,7 +941,7 @@ function quotationPdf(row) {
     '',
     ...row.offer.lines.map(
       (line) =>
-        `${line.sku}${line.article_version ? ` ${line.article_version.label}` : `/${line.product_revision}`}  ${line.quantity.value} ${line.quantity.unit} x EUR ${line.unit_price.amount}` +
+        `${line.sku ?? line.name}${!line.sku ? '' : line.article_version ? ` ${line.article_version.label}` : `/${line.product_revision}`}  ${line.quantity.value} ${line.quantity.unit} x EUR ${line.unit_price.amount}` +
         `${line.discount_percent ? ` -${line.discount_percent} %` : ''} = EUR ${line.net.amount}`,
     ),
     '',

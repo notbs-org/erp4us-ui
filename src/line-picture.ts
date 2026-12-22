@@ -96,7 +96,8 @@ export class LinePicture {
       const sku = this.sku();
       this.api.scopedContext();
       this.picture.set(null);
-      if (!this.allowed() || !this.api.credentialStillCurrent()) return;
+      // A free line is no article.
+      if (!sku || !this.allowed() || !this.api.credentialStillCurrent()) return;
       let current = true;
       onCleanup(() => (current = false));
       this.pictures.read(sku).then(

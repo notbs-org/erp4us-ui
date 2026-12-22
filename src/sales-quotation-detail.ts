@@ -54,10 +54,12 @@ import {
   quotationOpen,
   readQuotation,
   salesQuotationsRoute,
+  startVersion,
   updateQuotation,
   type Quotation,
   type QuotationCommand,
   type QuotationLine,
+  type QuotationOffer,
   type QuotationOfferInput,
   type QuotationRead,
 } from './sales-quotation-api';
@@ -65,13 +67,21 @@ import { quotationValidity } from './sales-quotations';
 import { openPdfBlob } from './owner-pdf';
 import { RecordMail } from './record-mail';
 import { Feedback, PageHeading, parentCrumbs, StatusLabel } from './ui';
+import { NgTemplateOutlet } from '@angular/common';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTabsImports } from '@spartan-ng/helm/tabs';
+import { calculationGrants } from './calculation-api';
+import { CalculationTexts } from './calculation-texts';
+import { QuotationCalculation } from './quotation-calculation';
+import { QuotationVersions, versionStartable } from './quotation-versions';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { DocumentTitle } from './document-title';
 import { FormattedText } from './formatted-text';
 import { WorkspaceRecords } from './workspace-records';
 
+type Tab = 'offer' | 'calculation' | 'versions';
 type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
@@ -85,15 +95,21 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     PriceBreakNote,
     RecordMail,
     BusinessDocuments,
+    CalculationTexts,
     DeliveryDateProposal,
     Feedback,
     FormattedText,
+    HlmBadgeImports,
     HlmButtonImports,
     HlmInputImports,
     HlmLabelImports,
+    HlmTabsImports,
+    NgTemplateOutlet,
     PageHeading,
     ProcessStrip,
+    QuotationCalculation,
     QuotationOfferForm,
+    QuotationVersions,
     ReactiveFormsModule,
     RecordLayout,
     RouterLink,
@@ -127,42 +143,122 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
       }
     }
     @if (quotation(); as saved) {
-      <nabs-record-layout>
-        <nabs-task-navigator
-          aside
-          id="quotation-tasks"
-          [label]="t()('recordTasks')"
-          [tasks]="tasks()"
-          [current]="nextTask()"
-          [expanded]="wide()"
-          (act)="onStep($event)"
+      @if (tabs().length > 1) {
+        <div
+          hlmTabs
+          class="gap-4"
+          [tab]="tab()"
+          (tabActivated)="tab.set($any($event))"
         >
-          @switch (pending()) {
-            @case ('issue') {
-              <form
-                class="grid max-w-xl gap-2"
-                [formGroup]="issueForm"
-                (ngSubmit)="issue(saved)"
+          <div
+            hlmTabsList
+            variant="line"
+            class="w-full justify-start overflow-x-auto border-b"
+            [attr.aria-label]="t()('calcTabs')"
+          >
+            @for (item of tabs(); track item.id) {
+              <button
+                type="button"
+                class="min-h-(--control) flex-none gap-2 px-3 text-muted-foreground"
+                [hlmTabsTrigger]="item.id"
               >
-                <label hlmLabel for="quotation-valid-through">{{
-                  t()('quotationValidThrough')
-                }}</label>
-                <nabs-date-field
-                  inputId="quotation-valid-through"
-                  formControlName="validThrough"
-                  [min]="today()"
-                  aria-describedby="quotation-valid-through-help"
-                />
-                <small
-                  id="quotation-valid-through-help"
-                  class="text-muted-foreground"
-                  >{{ t()('quotationValidThroughHelp') }}</small
+                {{ t()(item.label) }}
+              </button>
+            }
+          </div>
+          <div hlmTabsContent="offer">
+            <ng-container [ngTemplateOutlet]="offerView" />
+          </div>
+          <div hlmTabsContent="calculation">
+            @if (tab() === 'calculation') {
+              <nabs-quotation-calculation
+                [quotation]="saved"
+                (offered)="show($event)"
+              />
+            }
+          </div>
+          <div hlmTabsContent="versions">
+            @if (tab() === 'versions') {
+              <nabs-quotation-versions
+                [quotation]="saved"
+                (changed)="show($event)"
+              />
+            }
+          </div>
+        </div>
+      } @else {
+        <ng-container [ngTemplateOutlet]="offerView" />
+      }
+      <ng-template #offerView>
+        @let offer = saved.draft?.offer ?? saved.offer;
+        <nabs-record-layout>
+          <nabs-task-navigator
+            aside
+            id="quotation-tasks"
+            [label]="t()('recordTasks')"
+            [tasks]="tasks()"
+            [current]="nextTask()"
+            [expanded]="wide()"
+            (act)="onStep($event)"
+          >
+            @switch (pending()) {
+              @case ('issue') {
+                <form
+                  class="grid max-w-xl gap-2"
+                  [formGroup]="issueForm"
+                  (ngSubmit)="issue(saved)"
                 >
-                <p class="my-1">{{ t()('quotationIssueNote') }}</p>
+                  <label hlmLabel for="quotation-valid-through">{{
+                    t()('quotationValidThrough')
+                  }}</label>
+                  <nabs-date-field
+                    inputId="quotation-valid-through"
+                    formControlName="validThrough"
+                    [min]="today()"
+                    aria-describedby="quotation-valid-through-help"
+                  />
+                  <small
+                    id="quotation-valid-through-help"
+                    class="text-muted-foreground"
+                    >{{ t()('quotationValidThroughHelp') }}</small
+                  >
+                  <p class="my-1">{{ issueNote(saved) }}</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button hlmBtn type="submit" [disabled]="busy()">
+                      <nabs-action-icon action="confirm" />
+                      {{
+                        saved.draft
+                          ? t()('versionIssue').replace(
+                              '{version}',
+                              '' + saved.draft.version
+                            )
+                          : t()('quotationIssueConfirm')
+                      }}
+                    </button>
+                    <button
+                      hlmBtn
+                      variant="ghost"
+                      type="button"
+                      (click)="pending.set(null)"
+                      [disabled]="busy()"
+                    >
+                      <nabs-action-icon action="cancel" />
+                      {{ t()('cancel') }}
+                    </button>
+                  </div>
+                </form>
+              }
+              @case ('accept') {
+                <p class="mt-0 mb-3">{{ t()('quotationAcceptNote') }}</p>
                 <div class="flex flex-wrap gap-2">
-                  <button hlmBtn type="submit" [disabled]="busy()">
+                  <button
+                    hlmBtn
+                    type="button"
+                    (click)="decide(saved, 'accept')"
+                    [disabled]="busy()"
+                  >
                     <nabs-action-icon action="confirm" />
-                    {{ t()('quotationIssueConfirm') }}
+                    {{ t()('quotationAcceptConfirm') }}
                   </button>
                   <button
                     hlmBtn
@@ -175,342 +271,366 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                     {{ t()('cancel') }}
                   </button>
                 </div>
-              </form>
+              }
+              @case ('decline') {
+                <p class="mt-0 mb-3">{{ t()('quotationDeclineNote') }}</p>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    hlmBtn
+                    type="button"
+                    (click)="decide(saved, 'decline')"
+                    [disabled]="busy()"
+                  >
+                    <nabs-action-icon action="stop" />
+                    {{ t()('quotationDeclineConfirm') }}
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    type="button"
+                    (click)="pending.set(null)"
+                    [disabled]="busy()"
+                  >
+                    <nabs-action-icon action="cancel" />
+                    {{ t()('cancel') }}
+                  </button>
+                </div>
+              }
+              @case ('convert') {
+                <p class="mt-0 mb-3">
+                  {{
+                    t()(
+                      saved.status === 'issued'
+                        ? 'quotationAcceptConvertNote'
+                        : 'quotationConvertNote'
+                    )
+                  }}
+                </p>
+                <label hlmLabel class="mb-3 grid justify-items-start gap-2">
+                  {{ t()('quotationConvertDeliveryDate') }}
+                  <nabs-date-field
+                    [formControl]="deliveryDate"
+                    [min]="today()"
+                  />
+                </label>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    hlmBtn
+                    type="button"
+                    (click)="convert(saved)"
+                    [disabled]="busy()"
+                  >
+                    <nabs-action-icon action="confirm" />
+                    {{ t()('quotationConvertConfirm') }}
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    type="button"
+                    (click)="pending.set(null)"
+                    [disabled]="busy()"
+                  >
+                    <nabs-action-icon action="cancel" />
+                    {{ t()('cancel') }}
+                  </button>
+                </div>
+              }
             }
-            @case ('accept') {
-              <p class="mt-0 mb-3">{{ t()('quotationAcceptNote') }}</p>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  hlmBtn
-                  type="button"
-                  (click)="decide(saved, 'accept')"
-                  [disabled]="busy()"
-                >
-                  <nabs-action-icon action="confirm" />
-                  {{ t()('quotationAcceptConfirm') }}
-                </button>
-                <button
-                  hlmBtn
-                  variant="ghost"
-                  type="button"
-                  (click)="pending.set(null)"
-                  [disabled]="busy()"
-                >
-                  <nabs-action-icon action="cancel" />
-                  {{ t()('cancel') }}
-                </button>
-              </div>
-            }
-            @case ('decline') {
-              <p class="mt-0 mb-3">{{ t()('quotationDeclineNote') }}</p>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  hlmBtn
-                  type="button"
-                  (click)="decide(saved, 'decline')"
-                  [disabled]="busy()"
-                >
-                  <nabs-action-icon action="stop" />
-                  {{ t()('quotationDeclineConfirm') }}
-                </button>
-                <button
-                  hlmBtn
-                  variant="ghost"
-                  type="button"
-                  (click)="pending.set(null)"
-                  [disabled]="busy()"
-                >
-                  <nabs-action-icon action="cancel" />
-                  {{ t()('cancel') }}
-                </button>
-              </div>
-            }
-            @case ('convert') {
-              <p class="mt-0 mb-3">
-                {{
-                  t()(
-                    saved.status === 'issued'
-                      ? 'quotationAcceptConvertNote'
-                      : 'quotationConvertNote'
-                  )
-                }}
+          </nabs-task-navigator>
+          <section
+            class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+            id="quotation-offer"
+            aria-labelledby="quotation-status"
+          >
+            <h2
+              id="quotation-status"
+              class="mt-0 mb-3 text-base font-semibold flex items-center gap-2"
+            >
+              {{ t()('salesOrderStatus') }}:
+              <nabs-status-label
+                [tone]="quotations[saved.status].tone"
+                [icon]="quotations[saved.status].icon"
+                >{{ t()(quotations[saved.status].label) }}</nabs-status-label
+              >
+              @if (saved.version > 1 || saved.draft) {
+                <span hlmBadge variant="outline">{{
+                  versionLabel(saved.version)
+                }}</span>
+              }
+            </h2>
+            @if (saved.draft; as next) {
+              <p
+                role="status"
+                class="mt-0 mb-3 rounded-md border-s-3 border-warning bg-warning/10 px-3 py-2 text-sm"
+              >
+                {{ draftNote(saved.version, next.version) }}
               </p>
-              <label hlmLabel class="mb-3 grid justify-items-start gap-2">
-                {{ t()('quotationConvertDeliveryDate') }}
-                <nabs-date-field [formControl]="deliveryDate" [min]="today()" />
-              </label>
-              <div class="flex flex-wrap gap-2">
+            }
+            <dl
+              class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+            >
+              <dt>{{ t()('customer') }}</dt>
+              <dd>
+                @if (partnerScope(); as partnerQuery) {
+                  <a
+                    [routerLink]="[partnersRoute, saved.offer.customer.id]"
+                    [queryParams]="partnerQuery"
+                    ><bdi>{{ saved.offer.customer.name }}</bdi></a
+                  >
+                } @else {
+                  <bdi>{{ saved.offer.customer.name }}</bdi>
+                }
+                ·
+                <bdi class="font-mono text-muted-foreground">{{
+                  saved.offer.customer.code
+                }}</bdi>
+              </dd>
+              @if (offer.subject; as subject) {
+                <dt>{{ t()('quotationSubjectShort') }}</dt>
+                <dd>{{ subject }}</dd>
+              }
+              <dt>{{ t()('quotationTotal') }}</dt>
+              <dd>
+                {{ format().money(offer.total, offer.currency) }}
+                @if (saved.draft; as next) {
+                  <span class="text-muted-foreground"
+                    >({{ versionLabel(next.version) }},
+                    {{ t()('quotationStatusDraft') }})</span
+                  >
+                }
+              </dd>
+              <dt>{{ t()('quotationValidUntil') }}</dt>
+              <dd>
+                @if (saved.issuance) {
+                  <time [attr.datetime]="saved.issuance.validUntil">{{
+                    validity(saved.issuance.validUntil)
+                  }}</time>
+                } @else {
+                  {{ t()('quotationValidityOnIssue') }}
+                }
+              </dd>
+              @if (offer.deliveryDate; as requested) {
+                <dt>{{ t()('quotationRequestedDate') }}</dt>
+                <dd>
+                  <time [attr.datetime]="requested">{{
+                    format().date(requested)
+                  }}</time>
+                </dd>
+              }
+              <dt>{{ t()('tags') }}</dt>
+              <dd>
+                <nabs-record-tags
+                  kind="quotation"
+                  [id]="saved.id"
+                  [tags]="saved.tags"
+                />
+              </dd>
+            </dl>
+            @if (saved.status === 'draft') {
+              <p class="mt-3 mb-0 text-muted-foreground">
+                {{ t()('quotationDraftNote') }}
+              </p>
+            }
+            @if (saved.status === 'expired') {
+              <p class="mt-3 mb-0 text-muted-foreground">
+                {{ t()('quotationExpiredNote') }}
+              </p>
+            }
+            @if (saved.issuance) {
+              <nabs-record-mail
+                class="mt-3 block"
+                [record]="{ kind: 'sales-quotation', id: saved.id }"
+                [number]="saved.issuance.number"
+                [partnerId]="saved.offer.customer.id"
+                audience="customer"
+              >
                 <button
                   hlmBtn
+                  variant="outline"
                   type="button"
-                  (click)="convert(saved)"
-                  [disabled]="busy()"
+                  (click)="openPdf(saved)"
+                  [disabled]="pdfBusy()"
                 >
-                  <nabs-action-icon action="confirm" />
-                  {{ t()('quotationConvertConfirm') }}
+                  <nabs-action-icon action="file" />
+                  {{ t()('quotationOpenPdf') }}
                 </button>
+              </nabs-record-mail>
+              <nabs-feedback
+                [tone]="pdfMessage() === 'busy' ? 'neutral' : 'error'"
+                [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
+              />
+            }
+          </section>
+          <section
+            class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground"
+            aria-labelledby="quotation-lines"
+          >
+            <h2 id="quotation-lines" class="mt-0 mb-3 text-base font-semibold">
+              {{ t()('quotationLines') }}
+              @if (saved.draft; as next) {
+                <span hlmBadge variant="outline" class="ms-2 align-middle"
+                  >{{ versionLabel(next.version) }} ·
+                  {{ t()('quotationStatusDraft') }}</span
+                >
+              }
+            </h2>
+            @if (!offer.lines.length) {
+              <p class="m-0 text-muted-foreground">
+                {{ t()('quotationEmptyOffer') }}
+              </p>
+            } @else {
+              <nabs-record-list
+                listId="sales-quotations.lines"
+                [caption]="t()('quotationLines')"
+                [hideCaption]="true"
+                [columns]="lineColumns()"
+                [rows]="offer.lines"
+                [key]="lineKey"
+              >
+                <ng-template
+                  [nabsCellOf]="offer.lines"
+                  nabsCell="product"
+                  let-line
+                >
+                  <div class="flex items-center gap-3">
+                    @if (line.sku) {
+                      <nabs-line-picture [sku]="line.sku" />
+                    }
+                    <div class="min-w-0">
+                      {{ line.name }}
+                      <span
+                        class="block font-mono text-xs text-muted-foreground"
+                        >{{ salesArticle(line) }}</span
+                      >
+                      @if (line.text; as text) {
+                        <nabs-formatted-text
+                          class="mt-1 text-muted-foreground"
+                          [text]="text"
+                        />
+                      }
+                    </div>
+                  </div>
+                </ng-template>
+                <ng-template
+                  [nabsCellOf]="offer.lines"
+                  nabsCell="price"
+                  let-line
+                >
+                  {{
+                    format().unitPrice(
+                      line.unit_price,
+                      line.price_per,
+                      line.unit,
+                      offer.currency
+                    )
+                  }}
+                  <nabs-price-break-note
+                    [from]="line.price_break_from"
+                    [unit]="line.unit"
+                    [manual]="line.manual_price && !!line.sku"
+                  />
+                </ng-template>
+              </nabs-record-list>
+              <dl
+                class="mt-3 mb-0 ml-auto grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-end"
+              >
+                @if (offer.discount || offer.lines.length > 1) {
+                  <dt>{{ t()('quotationSubtotal') }}</dt>
+                  <dd>
+                    {{ format().money(offer.subtotal, offer.currency) }}
+                  </dd>
+                }
+                @if (offer.discount; as discount) {
+                  <dt>
+                    {{ t()('quotationDocumentDiscount') }}
+                    ({{ format().percent(discount.percent) }})
+                  </dt>
+                  <dd>
+                    − {{ format().money(discount.amount, offer.currency) }}
+                  </dd>
+                }
+                <dt>{{ t()('quotationTotal') }}</dt>
+                <dd class="font-semibold">
+                  {{ format().money(offer.total, offer.currency) }}
+                </dd>
+              </dl>
+            }
+            @if (deliveryLines(); as lines) {
+              <div class="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   hlmBtn
-                  variant="ghost"
+                  variant="outline"
                   type="button"
-                  (click)="pending.set(null)"
-                  [disabled]="busy()"
+                  [attr.aria-expanded]="deliveryOpen()"
+                  (click)="deliveryOpen.set(!deliveryOpen())"
                 >
-                  <nabs-action-icon action="cancel" />
-                  {{ t()('cancel') }}
+                  <nabs-action-icon action="search" />
+                  {{ t()('deliveryAsk') }}
                 </button>
               </div>
-            }
-          }
-        </nabs-task-navigator>
-        <section
-          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
-          id="quotation-offer"
-          aria-labelledby="quotation-status"
-        >
-          <h2
-            id="quotation-status"
-            class="mt-0 mb-3 text-base font-semibold flex items-center gap-2"
-          >
-            {{ t()('salesOrderStatus') }}:
-            <nabs-status-label
-              [tone]="quotations[saved.status].tone"
-              [icon]="quotations[saved.status].icon"
-              >{{ t()(quotations[saved.status].label) }}</nabs-status-label
-            >
-          </h2>
-          <dl
-            class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
-          >
-            <dt>{{ t()('customer') }}</dt>
-            <dd>
-              @if (partnerScope(); as partnerQuery) {
-                <a
-                  [routerLink]="[partnersRoute, saved.offer.customer.id]"
-                  [queryParams]="partnerQuery"
-                  ><bdi>{{ saved.offer.customer.name }}</bdi></a
-                >
-              } @else {
-                <bdi>{{ saved.offer.customer.name }}</bdi>
+              @if (deliveryOpen()) {
+                <nabs-delivery-date-proposal
+                  [question]="{ kind: 'lines', lines }"
+                />
               }
-              ·
-              <bdi class="font-mono text-muted-foreground">{{
-                saved.offer.customer.code
-              }}</bdi>
-            </dd>
-            <dt>{{ t()('quotationTotal') }}</dt>
-            <dd>
-              {{ format().money(saved.offer.total, saved.offer.currency) }}
-            </dd>
-            <dt>{{ t()('quotationValidUntil') }}</dt>
-            <dd>
-              @if (saved.issuance) {
-                <time [attr.datetime]="saved.issuance.validUntil">{{
-                  validity(saved.issuance.validUntil)
-                }}</time>
-              } @else {
-                {{ t()('quotationValidityOnIssue') }}
-              }
-            </dd>
-            @if (saved.offer.deliveryDate; as requested) {
-              <dt>{{ t()('quotationRequestedDate') }}</dt>
-              <dd>
-                <time [attr.datetime]="requested">{{
-                  format().date(requested)
-                }}</time>
-              </dd>
             }
-            <dt>{{ t()('tags') }}</dt>
-            <dd>
-              <nabs-record-tags
-                kind="quotation"
-                [id]="saved.id"
-                [tags]="saved.tags"
-              />
-            </dd>
-          </dl>
-          @if (saved.status === 'draft') {
-            <p class="mt-3 mb-0 text-muted-foreground">
-              {{ t()('quotationDraftNote') }}
-            </p>
-          }
-          @if (saved.status === 'expired') {
-            <p class="mt-3 mb-0 text-muted-foreground">
-              {{ t()('quotationExpiredNote') }}
-            </p>
-          }
-          @if (saved.issuance) {
-            <nabs-record-mail
-              class="mt-3 block"
-              [record]="{ kind: 'sales-quotation', id: saved.id }"
-              [number]="saved.issuance.number"
-              [partnerId]="saved.offer.customer.id"
-              audience="customer"
-            >
+          </section>
+
+          @if (actionMessage(); as notice) {
+            <nabs-feedback
+              [tone]="notice === 'busy' ? 'neutral' : 'error'"
+              [message]="actionNotice()"
+            />
+            @if (notice === 'quotationStale') {
               <button
                 hlmBtn
                 variant="outline"
                 type="button"
-                (click)="openPdf(saved)"
-                [disabled]="pdfBusy()"
+                (click)="retryRead()"
               >
-                <nabs-action-icon action="file" />
-                {{ t()('quotationOpenPdf') }}
+                <nabs-action-icon action="retry" />
+                {{ t()('quotationReload') }}
               </button>
-            </nabs-record-mail>
-            <nabs-feedback
-              [tone]="pdfMessage() === 'busy' ? 'neutral' : 'error'"
-              [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
+            }
+          }
+
+          @if (editing()) {
+            <nabs-quotation-offer-form
+              headingId="quotation-edit"
+              [title]="t()('quotationEdit')"
+              [submitLabel]="t()('quotationSaveChanges')"
+              [initial]="offer"
+              [busy]="busy()"
+              [status]="formMessage()"
+              [detail]="formDetail()"
+              (submitted)="update(saved, $event)"
+              (cancelled)="editing.set(false)"
             />
           }
-        </section>
-        <section
-          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground"
-          aria-labelledby="quotation-lines"
-        >
-          <h2 id="quotation-lines" class="mt-0 mb-3 text-base font-semibold">
-            {{ t()('quotationLines') }}
-          </h2>
-          <nabs-record-list
-            listId="sales-quotations.lines"
-            [caption]="t()('quotationLines')"
-            [hideCaption]="true"
-            [columns]="lineColumns()"
-            [rows]="saved.offer.lines"
-            [key]="lineKey"
-          >
-            <ng-template
-              [nabsCellOf]="saved.offer.lines"
-              nabsCell="product"
-              let-line
-            >
-              <div class="flex items-center gap-3">
-                <nabs-line-picture [sku]="line.sku" />
-                <div class="min-w-0">
-                  {{ line.name }}
-                  <span class="block font-mono text-xs text-muted-foreground">{{
-                    salesArticle(line)
-                  }}</span>
-                  @if (line.text; as text) {
-                    <nabs-formatted-text
-                      class="mt-1 text-muted-foreground"
-                      [text]="text"
-                    />
-                  }
-                </div>
-              </div>
-            </ng-template>
-            <ng-template
-              [nabsCellOf]="saved.offer.lines"
-              nabsCell="price"
-              let-line
-            >
-              {{
-                format().unitPrice(
-                  line.unit_price,
-                  line.price_per,
-                  line.unit,
-                  saved.offer.currency
-                )
-              }}
-              <nabs-price-break-note
-                [from]="line.price_break_from"
-                [unit]="line.unit"
-                [manual]="line.manual_price"
-              />
-            </ng-template>
-          </nabs-record-list>
-          <dl
-            class="mt-3 mb-0 ml-auto grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-end"
-          >
-            @if (saved.offer.discount || saved.offer.lines.length > 1) {
-              <dt>{{ t()('quotationSubtotal') }}</dt>
-              <dd>
-                {{ format().money(saved.offer.subtotal, saved.offer.currency) }}
-              </dd>
-            }
-            @if (saved.offer.discount; as discount) {
-              <dt>
-                {{ t()('quotationDocumentDiscount') }}
-                ({{ format().percent(discount.percent) }})
-              </dt>
-              <dd>
-                − {{ format().money(discount.amount, saved.offer.currency) }}
-              </dd>
-            }
-            <dt>{{ t()('quotationTotal') }}</dt>
-            <dd class="font-semibold">
-              {{ format().money(saved.offer.total, saved.offer.currency) }}
-            </dd>
-          </dl>
-          @if (deliveryLines(); as lines) {
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-              <button
-                hlmBtn
-                variant="outline"
-                type="button"
-                [attr.aria-expanded]="deliveryOpen()"
-                (click)="deliveryOpen.set(!deliveryOpen())"
-              >
-                <nabs-action-icon action="search" />
-                {{ t()('deliveryAsk') }}
-              </button>
-            </div>
-            @if (deliveryOpen()) {
-              <nabs-delivery-date-proposal
-                [question]="{ kind: 'lines', lines }"
-              />
-            }
+
+          @if (mayWord()) {
+            <nabs-calculation-texts
+              [quotation]="saved"
+              (offered)="show($event)"
+            />
           }
-        </section>
 
-        @if (actionMessage(); as notice) {
-          <nabs-feedback
-            [tone]="notice === 'busy' ? 'neutral' : 'error'"
-            [message]="actionNotice()"
+          <nabs-mail-conversation
+            id="quotation-mail"
+            sectionId="quotation-mail"
+            [reference]="{ kind: 'sales-quotation', id: saved.id }"
+            [partnerId]="saved.offer.customer.id"
           />
-          @if (notice === 'quotationStale') {
-            <button
-              hlmBtn
-              variant="outline"
-              type="button"
-              (click)="retryRead()"
-            >
-              <nabs-action-icon action="retry" />
-              {{ t()('quotationReload') }}
-            </button>
+          @if (canReadDocuments()) {
+            <nabs-business-documents
+              id="quotation-documents"
+              kind="sales-quotation"
+              [entityId]="saved.id"
+              [scope]="documentScope()"
+            />
           }
-        }
-
-        @if (editing()) {
-          <nabs-quotation-offer-form
-            headingId="quotation-edit"
-            [title]="t()('quotationEdit')"
-            [submitLabel]="t()('quotationSaveChanges')"
-            [initial]="saved.offer"
-            [busy]="busy()"
-            [status]="formMessage()"
-            [detail]="formDetail()"
-            (submitted)="update(saved, $event)"
-            (cancelled)="editing.set(false)"
-          />
-        }
-
-        <nabs-mail-conversation
-          id="quotation-mail"
-          sectionId="quotation-mail"
-          [reference]="{ kind: 'sales-quotation', id: saved.id }"
-          [partnerId]="saved.offer.customer.id"
-        />
-        @if (canReadDocuments()) {
-          <nabs-business-documents
-            id="quotation-documents"
-            kind="sales-quotation"
-            [entityId]="saved.id"
-            [scope]="documentScope()"
-          />
-        }
-      </nabs-record-layout>
+        </nabs-record-layout>
+      </ng-template>
     }
   `,
 })
@@ -521,7 +641,7 @@ export class SalesQuotationDetail {
   protected readonly deliveryOpen = signal(false);
   protected readonly deliveryLines = computed(() => {
     const permissions = this.api.grant()?.permissions ?? [];
-    const lines = (this.quotation()?.offer.lines ?? [])
+    const lines = (this.working()?.lines ?? [])
       .filter((line) => line.unit === 'EA')
       .map((line) => ({
         sku: line.sku,
@@ -617,6 +737,33 @@ export class SalesQuotationDetail {
     const result = this.result();
     return result?.kind === 'found' ? result.quotation : null;
   });
+  /** What the page shows and changes: the next version while there is one. */
+  protected readonly working = computed(() => {
+    const saved = this.quotation();
+    return saved?.draft?.offer ?? saved?.offer ?? null;
+  });
+  protected readonly tab = signal<Tab>('offer');
+  // A quotation with one version and no calculation is just the offer.
+  protected readonly tabs = computed(() => {
+    const saved = this.quotation();
+    const tabs: { id: Tab; label: Message }[] = [];
+    if (this.has(calculationGrants.read))
+      tabs.push({ id: 'calculation', label: 'calcTabCalculation' });
+    tabs.push({ id: 'offer', label: 'calcTabOffer' });
+    if (saved && (saved.version > 1 || saved.draft))
+      tabs.push({ id: 'versions', label: 'calcTabVersions' });
+    return tabs;
+  });
+  /** Whether the assistant may suggest texts for the packages here. */
+  protected readonly mayWord = computed(() => {
+    const saved = this.quotation();
+    return (
+      !!saved &&
+      (saved.status === 'draft' || !!saved.draft) &&
+      this.has(calculationGrants.write) &&
+      this.has(quotationGrants.draft)
+    );
+  });
   protected readonly editing = signal(false);
   protected readonly pending = signal<Pending>(null);
   protected readonly busy = signal(false);
@@ -655,11 +802,15 @@ export class SalesQuotationDetail {
     if (!saved || this.busy()) return [];
     const writeDraft =
       this.has(quotationGrants.draft) && this.api.canReadPartners();
-    const actions: ('edit' | NonNullable<Pending>)[] = [];
-    if (saved.status === 'draft') {
+    const actions: ('edit' | 'version' | NonNullable<Pending>)[] = [];
+    if (saved.status === 'draft' || saved.draft) {
       if (writeDraft) actions.push('edit');
-      if (this.has(quotationGrants.issue)) actions.push('issue');
+      // An empty offer waits for its lines.
+      if (this.has(quotationGrants.issue) && this.working()?.lines.length)
+        actions.push('issue');
     }
+    if (this.has(quotationGrants.draft) && versionStartable(saved))
+      actions.push('version');
     // Conversion creates the confirmed order, so one step records the
     // acceptance and creates the order when the user may do both.
     const convert =
@@ -742,7 +893,7 @@ export class SalesQuotationDetail {
         phase: phases.quotation,
         label: t('taskIssue'),
         icon: LucideSend,
-        state: issued ? 'done' : 'open',
+        state: issued && !saved.draft ? 'done' : 'open',
         actions: offer('issue', 'edit'),
         done: saved.issuance && {
           at: saved.issuance.issuedAt,
@@ -761,7 +912,9 @@ export class SalesQuotationDetail {
             : saved.status === 'expired'
               ? 'blocked'
               : undefined,
-        actions: open ? offer('convert', 'accept', 'decline') : [],
+        actions: open
+          ? offer('convert', 'accept', 'decline', 'version')
+          : offer('version'),
         done: decision && {
           at: decision.decidedAt,
           outcome: t(this.quotations[decision.outcome].label),
@@ -814,9 +967,10 @@ export class SalesQuotationDetail {
       accept: 'confirm',
       decline: 'stop',
       convert: 'create',
+      version: 'copy',
     } as const;
     const make = (
-      id: 'edit' | NonNullable<Pending>,
+      id: 'edit' | 'version' | NonNullable<Pending>,
       label: Message | (() => Message),
       primary = true,
     ): StepAction => ({
@@ -832,6 +986,7 @@ export class SalesQuotationDetail {
       issue: make('issue', 'quotationIssue'),
       accept: make('accept', 'quotationAccept'),
       decline: make('decline', 'quotationDecline', false),
+      version: make('version', 'versionStart', false),
       convert: make('convert', () =>
         this.quotation()?.status === 'issued'
           ? 'quotationAcceptConvert'
@@ -841,6 +996,7 @@ export class SalesQuotationDetail {
   })();
   protected onStep(id: string) {
     if (id === 'edit') this.startEdit();
+    else if (id === 'version') this.nextVersion();
     else this.pending.set(id as Pending);
     // The order takes the date the customer asked for unless changed here.
     const requested = this.quotation()?.offer.deliveryDate;
@@ -876,13 +1032,13 @@ export class SalesQuotationDetail {
   });
   protected readonly format = inject(Values).format;
   protected readonly lineKey = (line: QuotationLine) =>
-    String(this.quotation()?.offer.lines.indexOf(line));
+    String(this.working()?.lines.indexOf(line));
   protected readonly lineColumns = computed(
     (): RecordColumn<QuotationLine>[] => {
       const t = this.t();
       const format = this.format();
-      const saved = this.quotation();
-      const currency = saved?.offer.currency;
+      const saved = this.working();
+      const currency = saved?.currency;
       return [
         {
           key: 'product',
@@ -895,7 +1051,7 @@ export class SalesQuotationDetail {
           sort: (line) => Number(line.pieces),
           // Hours of services and pieces of goods share the column.
           label: t(
-            saved?.offer.lines.some((line) => line.unit !== 'EA')
+            saved?.lines.some((line) => line.unit !== 'EA')
               ? 'salesQuantity'
               : 'planningPieces',
           ),
@@ -964,6 +1120,18 @@ export class SalesQuotationDetail {
         ? (saved.issuance?.number ?? this.t()('quotationUnnumbered'))
         : undefined;
     });
+    // A link can name the view: a copied calculation opens where it goes on.
+    const view = toSignal(this.route.fragment);
+    const record = computed(() => this.path()[2]?.path);
+    effect(() => {
+      record();
+      const fragment = view();
+      this.tab.set(
+        fragment === 'calculation' || fragment === 'versions'
+          ? fragment
+          : 'offer',
+      );
+    });
     effect((onCleanup) => {
       const access = this.access();
       this.retry();
@@ -988,8 +1156,43 @@ export class SalesQuotationDetail {
     });
   }
 
-  protected hasLineDiscount(quotation: Quotation) {
-    return quotation.offer.lines.some((line) => line.discount_percent !== null);
+  protected hasLineDiscount(offer: QuotationOffer) {
+    return offer.lines.some((line) => line.discount_percent !== null);
+  }
+
+  /** Another view of the page changed the quotation. */
+  protected show(quotation: Quotation) {
+    this.now.set(Date.now());
+    this.result.set({ kind: 'found', quotation });
+    // The versions tab goes with the only version left.
+    if (!this.tabs().some(({ id }) => id === this.tab())) this.tab.set('offer');
+  }
+
+  private nextVersion() {
+    const saved = this.quotation();
+    if (!saved) return;
+    void this.run(
+      (signal) => startVersion(saved, this.api.requestHeaders(), signal),
+      'action',
+    );
+  }
+
+  protected versionLabel(version: number) {
+    return this.t()('calcVersion').replace('{version}', `${version}`);
+  }
+
+  protected draftNote(version: number, next: number) {
+    return `${this.t()('versionDraftNote')} ${this.t()('versionDraftOver')}`
+      .replaceAll('{next}', `${next}`)
+      .replaceAll('{version}', `${version}`);
+  }
+
+  protected issueNote({ version, draft }: Quotation) {
+    return draft
+      ? this.t()('versionIssueNote')
+          .replaceAll('{next}', `${draft.version}`)
+          .replaceAll('{version}', `${version}`)
+      : this.t()('quotationIssueNote');
   }
 
   protected validity(value: string) {

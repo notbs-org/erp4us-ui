@@ -1,0 +1,1336 @@
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { HlmAlertImports } from '@spartan-ng/helm/alert';
+import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
+import { HlmEmptyImports } from '@spartan-ng/helm/empty';
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmTableImports } from '@spartan-ng/helm/table';
+import { ActionIcon } from './action-icon';
+import { ArticleApi } from './article-api';
+import {
+  calculationGrants,
+  calculationInput,
+  copyCalculation,
+  emptyCalculation,
+  readCalculation,
+  readCalculationPdf,
+  readPriceChanges,
+  recalculate,
+  saveCalculation,
+  writeOffer,
+  type Calculation,
+  type CalculationChanges,
+  type CalculationInput,
+  type CalculationPackage,
+  type Cost,
+  type CostInput,
+} from './calculation-api';
+import { CalculationAssistant } from './calculation-assistant';
+import { CalculationCostDialog } from './calculation-cost-dialog';
+import { shownDecimal, typedDecimal, typedEur } from './calculation-form';
+import {
+  CalculationPackageDialog,
+  type PackageFacts,
+} from './calculation-package-dialog';
+import type { Message } from './messages';
+import { openPdfBlob } from './owner-pdf';
+import type { OwnerWrite } from './owner-client';
+import type { PartnerReference } from './partner-api';
+import { Preferences } from './preferences';
+import { recordScopeQuery } from './record-links';
+import { refusalText } from './refusal';
+import { SalesCustomerSearch } from './sales-customer-search';
+import {
+  quotationGrants,
+  salesQuotationsRoute,
+  type Quotation,
+} from './sales-quotation-api';
+import { Feedback } from './ui';
+import { Values } from './values';
+
+type State =
+  | { kind: 'busy' | 'none' | 'denied' | 'unavailable' }
+  | { kind: 'ready'; calculation: Calculation };
+
+/** The internal calculation of a quotation: packages with their costs, the
+ * costs of the whole project and the way to the price. Every change is saved
+ * at once and comes back computed by Sales. */
+@Component({
+  selector: 'nabs-quotation-calculation',
+  imports: [
+    ActionIcon,
+    CalculationAssistant,
+    CalculationCostDialog,
+    CalculationPackageDialog,
+    Feedback,
+    HlmAlertImports,
+    HlmBadgeImports,
+    HlmButtonImports,
+    HlmCardImports,
+    HlmDialogImports,
+    HlmEmptyImports,
+    HlmInputGroupImports,
+    HlmLabelImports,
+    HlmNativeSelectImports,
+    HlmTableImports,
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    SalesCustomerSearch,
+  ],
+  template: `
+    @let state = result();
+    @switch (state.kind) {
+      @case ('busy') {
+        <nabs-feedback [message]="t()('busy')" />
+      }
+      @case ('denied') {
+        <nabs-feedback tone="error" [message]="t()('calcDenied')" />
+      }
+      @case ('unavailable') {
+        <nabs-feedback tone="error" [message]="t()('calcUnavailable')" />
+        <button hlmBtn variant="outline" type="button" (click)="reload()">
+          <nabs-action-icon action="retry" />
+          {{ t()('calcRetry') }}
+        </button>
+      }
+      @case ('none') {
+        <section hlmEmpty class="rounded-lg border bg-card">
+          <div hlmEmptyHeader>
+            <h2 hlmEmptyTitle>{{ t()('calcStartEmpty') }}</h2>
+            <p hlmEmptyDescription>
+              {{ t()(mayStart() ? 'calcStartHelp' : 'calcNoneForVersion') }}
+            </p>
+          </div>
+          @if (mayStart()) {
+            <div hlmEmptyContent>
+              <button
+                hlmBtn
+                type="button"
+                [disabled]="saving()"
+                (click)="start()"
+              >
+                <nabs-action-icon action="calculate" />
+                {{ t()('calcStart') }}
+              </button>
+              <nabs-feedback tone="error" [message]="notice() ?? ''" />
+            </div>
+          }
+        </section>
+      }
+      @case ('ready') {
+        @let saved = state.calculation;
+        <div class="new-record">
+          <div class="main-column">
+            @if (priceChanges(); as changes) {
+              <hlm-alert role="status">
+                <h2 hlmAlertTitle>{{ t()('calcPricesChanged') }}</h2>
+                <div hlmAlertDescription class="grid gap-2">
+                  <ul class="m-0 grid gap-1 p-0 ps-4">
+                    @for (change of changes.costs; track change.id) {
+                      <li>
+                        {{ change.name }}: {{ amountOf(change.before?.cost) }} →
+                        {{ amountOf(change.after?.cost) }}
+                      </li>
+                    }
+                  </ul>
+                  <p class="m-0">
+                    {{
+                      t()('calcPricesChangedTotal')
+                        .replace('{after}', eur(changes.after.price))
+                        .replace('{before}', eur(changes.before.price))
+                    }}
+                  </p>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      hlmBtn
+                      type="button"
+                      size="sm"
+                      [disabled]="saving()"
+                      (click)="refresh(saved)"
+                    >
+                      <nabs-action-icon action="retry" />
+                      {{ t()('calcRecalculate') }}
+                    </button>
+                    <button
+                      hlmBtn
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      (click)="priceChanges.set(null)"
+                    >
+                      <nabs-action-icon action="cancel" />
+                      {{ t()('calcKeepPrices') }}
+                    </button>
+                  </div>
+                </div>
+              </hlm-alert>
+            }
+            @if (saved.frozen) {
+              <nabs-feedback
+                [message]="
+                  t()('calcFrozen').replace('{version}', '' + saved.version)
+                "
+              />
+            }
+            <section hlmCard aria-labelledby="calculation-packages">
+              <div hlmCardHeader class="card-head">
+                <h2 hlmCardTitle id="calculation-packages">
+                  {{ t()('calcPackages') }}
+                  <span hlmBadge variant="outline" class="ms-2 align-middle">{{
+                    t()('calcInternal')
+                  }}</span>
+                </h2>
+                @if (editable()) {
+                  <button
+                    hlmBtn
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    [disabled]="saving()"
+                    (click)="packageDialog()?.open(null)"
+                  >
+                    <nabs-action-icon action="create" />
+                    {{ t()('calcAddPackage') }}
+                  </button>
+                }
+              </div>
+              <div hlmCardContent>
+                @if (saved.packages.length) {
+                  <div hlmTableContainer>
+                    <table hlmTable>
+                      <thead hlmTHead>
+                        <tr hlmTr>
+                          <th hlmTh scope="col">{{ t()('calcPackage') }}</th>
+                          <th hlmTh scope="col" class="wide-only text-end">
+                            {{ t()('calcMaterial') }}
+                          </th>
+                          <th hlmTh scope="col" class="wide-only text-end">
+                            {{ t()('calcLabour') }}
+                          </th>
+                          <th hlmTh scope="col" class="wide-only text-end">
+                            {{ t()('calcShare') }}
+                          </th>
+                          <th hlmTh scope="col" class="text-end">
+                            {{ t()('calcPrice') }}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody hlmTBody>
+                        @for (
+                          item of saved.packages;
+                          track item.id;
+                          let first = $first
+                        ) {
+                          @let open = expanded().has(item.id);
+                          <tr hlmTr>
+                            <th
+                              hlmTh
+                              scope="row"
+                              class="h-auto py-1.5 font-medium whitespace-normal"
+                            >
+                              <button
+                                hlmBtn
+                                type="button"
+                                variant="ghost"
+                                class="h-auto min-h-(--control) max-w-full justify-start px-1 text-start whitespace-normal"
+                                [attr.aria-expanded]="open"
+                                [attr.aria-label]="
+                                  t()(
+                                    open ? 'calcCollapse' : 'calcExpand'
+                                  ).replace('{package}', item.title)
+                                "
+                                (click)="toggle(item.id)"
+                              >
+                                <nabs-action-icon
+                                  [action]="open ? 'collapse' : 'expand'"
+                                />
+                                {{ item.title }}
+                              </button>
+                            </th>
+                            <td hlmTd class="wide-only text-end tabular-nums">
+                              {{ figure(item.figures.material) }}
+                            </td>
+                            <td hlmTd class="wide-only text-end tabular-nums">
+                              {{ figure(item.figures.labour) }}
+                              <span
+                                class="block text-xs text-muted-foreground"
+                                >{{ hours(item.figures.hours) }}</span
+                              >
+                            </td>
+                            <td hlmTd class="wide-only text-end tabular-nums">
+                              {{ figure(item.figures.shared) }}
+                            </td>
+                            <td
+                              hlmTd
+                              class="text-end font-semibold tabular-nums"
+                            >
+                              {{ figure(item.figures.price) }}
+                            </td>
+                          </tr>
+                          @if (open) {
+                            <tr hlmTr class="hover:bg-transparent">
+                              <td
+                                hlmTd
+                                colspan="5"
+                                class="bg-muted/30 whitespace-normal"
+                              >
+                                <ng-container
+                                  *ngTemplateOutlet="
+                                    costs;
+                                    context: {
+                                      $implicit: item.costs,
+                                      packageId: item.id,
+                                      title: item.title,
+                                    }
+                                  "
+                                />
+                                @if (editable()) {
+                                  <div class="mt-1 flex flex-wrap gap-1">
+                                    <button
+                                      hlmBtn
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      class="h-auto min-h-(--control) max-w-full whitespace-normal text-start"
+                                      [attr.aria-label]="
+                                        t()('calcAddCostTo').replace(
+                                          '{package}',
+                                          item.title
+                                        )
+                                      "
+                                      (click)="addCost(item)"
+                                    >
+                                      <nabs-action-icon action="create" />
+                                      {{ t()('calcAddCost') }}
+                                    </button>
+                                    <button
+                                      hlmBtn
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      class="min-h-(--control)"
+                                      (click)="editPackage(item)"
+                                    >
+                                      <nabs-action-icon action="edit" />
+                                      {{ t()('calcEditPackage') }}
+                                    </button>
+                                    @if (!first) {
+                                      <button
+                                        hlmBtn
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        class="min-h-(--control)"
+                                        [disabled]="saving()"
+                                        (click)="moveUp(saved, item.id)"
+                                      >
+                                        <nabs-action-icon action="moveUp" />
+                                        {{ t()('calcMoveUp') }}
+                                      </button>
+                                    }
+                                  </div>
+                                }
+                              </td>
+                            </tr>
+                          }
+                        }
+                      </tbody>
+                      <tfoot hlmTFoot>
+                        <tr hlmTr>
+                          <th hlmTh scope="row">{{ t()('calcTotal') }}</th>
+                          <td hlmTd class="wide-only text-end tabular-nums">
+                            {{ figure(saved.figures.material) }}
+                          </td>
+                          <td hlmTd class="wide-only text-end tabular-nums">
+                            {{ figure(saved.figures.labour) }}
+                            <span class="block text-xs text-muted-foreground">{{
+                              hours(saved.figures.hours)
+                            }}</span>
+                          </td>
+                          <td hlmTd class="wide-only text-end tabular-nums">
+                            {{ figure(saved.figures.shared) }}
+                          </td>
+                          <td
+                            hlmTd
+                            class="text-end font-semibold tabular-nums"
+                            data-total
+                          >
+                            {{ figure(saved.figures.price) }}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                } @else {
+                  <p class="m-0 text-muted-foreground">
+                    {{ t()('calcPackageHelp') }}
+                  </p>
+                }
+              </div>
+            </section>
+
+            <section hlmCard aria-labelledby="calculation-shared">
+              <div hlmCardHeader class="card-head flex-wrap">
+                <h2 hlmCardTitle id="calculation-shared">
+                  {{ t()('calcShared') }}
+                </h2>
+                <div class="flex items-center gap-2">
+                  <label hlmLabel for="calculation-allocation">{{
+                    t()('calcAllocation')
+                  }}</label>
+                  <hlm-native-select
+                    selectId="calculation-allocation"
+                    [formControl]="allocation"
+                  >
+                    <option hlmNativeSelectOption value="hours">
+                      {{ t()('calcByHours') }}
+                    </option>
+                    <option hlmNativeSelectOption value="value">
+                      {{ t()('calcByValue') }}
+                    </option>
+                  </hlm-native-select>
+                </div>
+              </div>
+              <div hlmCardContent class="grid gap-2">
+                @if (
+                  saved.shared.length &&
+                  saved.packages.length &&
+                  saved.allocatedBy !== saved.settings.allocation
+                ) {
+                  <p class="m-0 text-sm text-muted-foreground">
+                    {{
+                      t()('calcAllocatedOtherwise').replace(
+                        '{basis}',
+                        t()(
+                          saved.allocatedBy === 'value'
+                            ? 'calcByValue'
+                            : 'calcEqually'
+                        )
+                      )
+                    }}
+                  </p>
+                }
+                @if (saved.shared.length) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      costs;
+                      context: {
+                        $implicit: saved.shared,
+                        packageId: null,
+                        title: t()('calcShared'),
+                      }
+                    "
+                  />
+                } @else {
+                  <p class="m-0 text-muted-foreground">
+                    {{ t()('calcSharedNone') }} {{ t()('calcSharedHelp') }}
+                  </p>
+                }
+                @if (editable()) {
+                  <button
+                    hlmBtn
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    class="h-auto min-h-(--control) max-w-full justify-self-start whitespace-normal"
+                    [attr.aria-label]="
+                      t()('calcAddCostTo').replace(
+                        '{package}',
+                        t()('calcShared')
+                      )
+                    "
+                    (click)="addCost(null)"
+                  >
+                    <nabs-action-icon action="create" />
+                    {{ t()('calcAddCost') }}
+                  </button>
+                }
+              </div>
+            </section>
+          </div>
+
+          <aside class="side-column">
+            <section hlmCard aria-labelledby="calculation-bridge">
+              <div hlmCardHeader>
+                <h2 hlmCardTitle id="calculation-bridge">
+                  {{ t()('calcBridge') }}
+                </h2>
+              </div>
+              <div hlmCardContent class="grid gap-3">
+                <dl class="figures">
+                  <dt>{{ t()('calcMaterial') }}</dt>
+                  <dd>{{ figure(saved.figures.material) }}</dd>
+                  <dt>
+                    {{ t()('calcMarkup') }}
+                    {{ percent(saved.settings.material_markup_percent) }}
+                  </dt>
+                  <dd>{{ figure(saved.figures.markup) }}</dd>
+                  <dt>
+                    {{ t()('calcLabour') }} {{ hours(saved.figures.hours) }}
+                  </dt>
+                  <dd>{{ figure(saved.figures.labour) }}</dd>
+                  <dt>{{ t()('calcTravelOther') }}</dt>
+                  <dd>{{ figure(saved.figures.other) }}</dd>
+                  <dt class="line">{{ t()('calcSubtotal') }}</dt>
+                  <dd class="line">{{ figure(saved.figures.subtotal) }}</dd>
+                  <dt>
+                    {{ t()('calcReserve') }}
+                    {{ percent(saved.settings.reserve_percent) }}
+                  </dt>
+                  <dd>{{ figure(saved.figures.reserve) }}</dd>
+                  <dt class="text-muted-foreground">
+                    {{ rounded(saved) }}
+                  </dt>
+                  <dd></dd>
+                  <dt class="line text-base font-semibold">
+                    {{ t()('calcNet') }}
+                  </dt>
+                  <dd class="line text-base font-semibold" data-price>
+                    {{ eur(saved.figures.price) }}
+                  </dd>
+                </dl>
+                @if (saved.figures.margin; as margin) {
+                  <div
+                    class="flex h-2 overflow-hidden rounded-full bg-muted"
+                    aria-hidden="true"
+                  >
+                    <span
+                      class="bg-primary"
+                      [style.flex-basis.%]="costShare(saved)"
+                    ></span>
+                  </div>
+                  <p class="m-0 text-sm" data-margin>
+                    {{ t()('calcCost') }} {{ eur(saved.figures.cost!) }} ·
+                    <strong [class.text-destructive]="margin.startsWith('-')"
+                      >{{ t()('calcMargin') }} {{ eur(margin) }}
+                      @if (saved.figures.marginPercent; as share) {
+                        ({{ percent(share) }})
+                      }
+                    </strong>
+                  </p>
+                } @else {
+                  <p class="m-0 text-sm" data-margin>
+                    {{
+                      t()('calcMarginUnknown').replace('{names}', names(saved))
+                    }}
+                  </p>
+                }
+                @if (openLines(saved); as open) {
+                  <nabs-feedback
+                    tone="error"
+                    [message]="t()('calcPriceMissing').replace('{names}', open)"
+                  />
+                }
+                @if (editable()) {
+                  <form
+                    class="grid gap-3 border-t pt-3"
+                    [formGroup]="settings"
+                    (ngSubmit)="saveSettings(saved)"
+                  >
+                    @for (field of settingFields; track field.id) {
+                      <div class="setting">
+                        <label
+                          hlmLabel
+                          class="font-normal"
+                          [for]="'calculation-' + field.id"
+                          >{{ t()(field.label) }}</label
+                        >
+                        <div hlmInputGroup>
+                          <input
+                            hlmInputGroupInput
+                            class="text-end"
+                            [id]="'calculation-' + field.id"
+                            [formControlName]="field.id"
+                            inputmode="decimal"
+                            autocomplete="off"
+                          />
+                          <div hlmInputGroupAddon align="inline-end">
+                            {{ field.unit }}
+                          </div>
+                        </div>
+                      </div>
+                    }
+                    @if (settings.dirty) {
+                      <button
+                        hlmBtn
+                        type="submit"
+                        variant="outline"
+                        class="justify-self-start"
+                        [disabled]="saving()"
+                      >
+                        <nabs-action-icon action="save" />
+                        {{ t()('calcSave') }}
+                      </button>
+                    }
+                  </form>
+                }
+              </div>
+            </section>
+            @if (editable()) {
+              <nabs-calculation-assistant
+                [calculation]="saved"
+                [busy]="saving()"
+                (changed)="keep($event)"
+              />
+            }
+          </aside>
+
+          <div class="action-bar">
+            @if (editable() && mayOffer()) {
+              <button
+                hlmBtn
+                type="button"
+                [disabled]="
+                  saving() ||
+                  !saved.packages.length ||
+                  !!openLines(saved) ||
+                  !!saved.offer?.matches
+                "
+                (click)="askOffer(saved)"
+              >
+                <nabs-action-icon action="publish" />
+                {{ t()('calcWriteOffer') }}
+              </button>
+            }
+            <button
+              hlmBtn
+              type="button"
+              variant="outline"
+              [disabled]="pdfBusy()"
+              (click)="openPdf(saved)"
+            >
+              <nabs-action-icon action="file" />
+              {{ t()('calcPdf') }}
+            </button>
+            @if (mayCopy()) {
+              <button
+                hlmBtn
+                type="button"
+                variant="outline"
+                aria-haspopup="dialog"
+                (click)="openCopy()"
+              >
+                <nabs-action-icon action="copy" />
+                {{ t()('calcCopy') }}
+              </button>
+            }
+            <nabs-feedback
+              [tone]="notice() ? 'error' : 'neutral'"
+              [message]="notice() ?? status(saved)"
+            />
+            <small class="ms-auto max-w-prose">{{
+              t()('calcInternalNote')
+            }}</small>
+          </div>
+        </div>
+      }
+    }
+
+    <ng-template #costs let-lines let-packageId="packageId" let-title="title">
+      <ul class="m-0 grid list-none gap-0 p-0" [attr.aria-label]="title">
+        @for (line of asCosts(lines); track line.input.id) {
+          <li class="cost">
+            <span class="min-w-0">
+              <span class="font-medium [overflow-wrap:anywhere]">{{
+                line.name
+              }}</span>
+              <span class="block text-xs text-muted-foreground">
+                {{ describe(line) }}
+                @if (line.source?.draft) {
+                  <span hlmBadge variant="outline">{{
+                    t()('calcDraftBom')
+                  }}</span>
+                }
+              </span>
+              @for (gap of missingParts(line); track gap) {
+                <span class="block text-xs text-warning">{{ gap }}</span>
+              }
+            </span>
+            <span class="text-end tabular-nums">
+              @if (line.value !== null) {
+                {{ figure(line.value) }}
+              } @else {
+                <span class="text-destructive">{{
+                  t()(
+                    line.input.kind === 'other'
+                      ? 'calcAmountUnknown'
+                      : line.input.quantity
+                        ? 'calcPriceUnknown'
+                        : 'calcQuantityUnknown'
+                  )
+                }}</span>
+              }
+              @if (line.input.kind === 'labour' && line.input.quantity) {
+                <span class="block text-xs text-muted-foreground">{{
+                  line.cost === null
+                    ? t()('calcCostUnknown')
+                    : t()('calcCost') + ' ' + figure(line.cost)
+                }}</span>
+              }
+            </span>
+            @if (editable()) {
+              <button
+                hlmBtn
+                type="button"
+                variant="ghost"
+                size="icon"
+                [attr.aria-label]="
+                  t()('calcEditNamed').replace('{name}', line.name)
+                "
+                [title]="t()('calcEditNamed').replace('{name}', line.name)"
+                (click)="editCost(line, packageId, title)"
+              >
+                <nabs-action-icon action="edit" />
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    </ng-template>
+
+    <nabs-calculation-cost-dialog
+      (saved)="saveCost($event)"
+      (removed)="removeCost($event)"
+    />
+    <nabs-calculation-package-dialog
+      (saved)="savePackage($event)"
+      (removed)="removePackage($event)"
+    />
+    <hlm-dialog #replaceDialog>
+      <hlm-dialog-content
+        *hlmDialogPortal="let ctx"
+        class="sm:max-w-md"
+        [closeLabel]="t()('shellClose')"
+      >
+        <hlm-dialog-header>
+          <h2 hlmDialogTitle>{{ t()('calcReplaceOffer') }}</h2>
+          <p hlmDialogDescription>{{ t()('calcReplaceOfferHelp') }}</p>
+        </hlm-dialog-header>
+        <hlm-dialog-footer>
+          <button hlmBtn type="button" variant="outline" (click)="ctx.close()">
+            <nabs-action-icon action="cancel" />
+            {{ t()('cancel') }}
+          </button>
+          <button
+            hlmBtn
+            type="button"
+            [disabled]="saving()"
+            (click)="ctx.close(); offer()"
+          >
+            <nabs-action-icon action="publish" />
+            {{ t()('calcReplaceConfirm') }}
+          </button>
+        </hlm-dialog-footer>
+      </hlm-dialog-content>
+    </hlm-dialog>
+    <hlm-dialog #copyDialog>
+      <hlm-dialog-content
+        *hlmDialogPortal="let ctx"
+        class="sm:max-w-md"
+        [closeLabel]="t()('shellClose')"
+      >
+        <hlm-dialog-header>
+          <h2 hlmDialogTitle>{{ t()('calcCopy') }}</h2>
+          <p hlmDialogDescription>{{ t()('calcCopyHelp') }}</p>
+        </hlm-dialog-header>
+        <nabs-sales-customer-search
+          fieldId="calculation-copy-customer"
+          [label]="t()('calcCopyCustomer')"
+          [initial]="copyTo()"
+          (selected)="copyTo.set($event)"
+        />
+        <nabs-feedback tone="error" [message]="copyNotice() ?? ''" />
+        <hlm-dialog-footer>
+          <button hlmBtn type="button" variant="outline" (click)="ctx.close()">
+            <nabs-action-icon action="cancel" />
+            {{ t()('cancel') }}
+          </button>
+          <button
+            hlmBtn
+            type="button"
+            [disabled]="saving() || !copyTo()"
+            (click)="copy()"
+          >
+            <nabs-action-icon action="copy" />
+            {{ t()('calcCopyConfirm') }}
+          </button>
+        </hlm-dialog-footer>
+      </hlm-dialog-content>
+    </hlm-dialog>
+  `,
+  styleUrl: './record-new.css',
+  styles: `
+    .cost {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: var(--space-2) var(--space-3);
+      align-items: center;
+      padding-block: var(--space-2);
+      border-block-end: 1px solid var(--edge);
+    }
+    .figures {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-1) var(--space-3);
+      margin: 0;
+    }
+    .figures dd {
+      margin: 0;
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+    .figures .line {
+      margin-block-start: var(--space-1);
+      padding-block-start: var(--space-2);
+      border-block-start: 1px solid var(--edge);
+    }
+    .setting {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 8rem;
+      gap: var(--space-2);
+      align-items: center;
+    }
+    @media (max-width: 760px) {
+      .wide-only {
+        display: none;
+      }
+    }
+  `,
+})
+export class QuotationCalculation {
+  readonly quotation = input.required<Quotation>();
+  /** The offer was written: the page shows the quotation Sales returned. */
+  readonly offered = output<Quotation>();
+
+  private readonly api = inject(ArticleApi);
+  private readonly preferences = inject(Preferences);
+  private readonly router = inject(Router);
+  protected readonly t = this.preferences.t;
+  private readonly format = inject(Values).format;
+  private readonly german = computed(() =>
+    this.preferences.locale().startsWith('de'),
+  );
+  private readonly costDialog = viewChild(CalculationCostDialog);
+  protected readonly packageDialog = viewChild(CalculationPackageDialog);
+  private readonly replaceDialog = viewChild<HlmDialog>('replaceDialog');
+  private readonly copyDialog = viewChild<HlmDialog>('copyDialog');
+
+  protected readonly result = signal<State>({ kind: 'busy' });
+  protected readonly saving = signal(false);
+  protected readonly notice = signal<string | null>(null);
+  protected readonly pdfBusy = signal(false);
+  protected readonly priceChanges = signal<CalculationChanges | null>(null);
+  protected readonly copyTo = signal<PartnerReference | null>(null);
+  protected readonly copyNotice = signal<string | null>(null);
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
+  private copyTarget = '';
+  /** The package an open dialog is about; null for the whole project. */
+  private costPackage: string | null = null;
+  private readonly retry = signal(0);
+  private readonly lifetime = new AbortController();
+
+  protected readonly settingFields = [
+    { id: 'markup', label: 'calcMarkup', unit: '%' },
+    { id: 'reserve', label: 'calcReserve', unit: '%' },
+    { id: 'step', label: 'calcRounding', unit: 'EUR' },
+  ] as const satisfies readonly { id: string; label: Message; unit: string }[];
+  protected readonly settings = new FormGroup({
+    markup: new FormControl('', { nonNullable: true }),
+    reserve: new FormControl('', { nonNullable: true }),
+    step: new FormControl('', { nonNullable: true }),
+  });
+  protected readonly allocation = new FormControl<'hours' | 'value'>('hours', {
+    nonNullable: true,
+  });
+
+  private readonly has = (grant: string) =>
+    this.api.grant()?.permissions.includes(grant) ?? false;
+  /** The version somebody writes now: the first draft or the next one. */
+  private readonly working = computed(() => {
+    const quotation = this.quotation();
+    if (quotation.draft) return quotation.draft.version;
+    return quotation.issuance ? null : quotation.version;
+  });
+  protected readonly mayStart = computed(
+    () => this.has(calculationGrants.write) && this.working() !== null,
+  );
+  protected readonly mayOffer = computed(() => this.has(quotationGrants.draft));
+  protected readonly mayCopy = computed(
+    () =>
+      this.has(calculationGrants.write) &&
+      this.has(quotationGrants.draft) &&
+      this.api.canReadPartners(),
+  );
+  protected readonly editable = computed(() => {
+    const state = this.result();
+    return (
+      this.mayStart() &&
+      state.kind === 'ready' &&
+      !state.calculation.frozen &&
+      state.calculation.version === this.working()
+    );
+  });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    // A quotation read again keeps its calculation; another version has its
+    // own.
+    const key = computed(() => {
+      const quotation = this.quotation();
+      return `${quotation.id}:${this.working() ?? quotation.version}`;
+    });
+    effect((onCleanup) => {
+      key();
+      this.retry();
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      untracked(() => void this.read(controller.signal));
+    });
+    effect(() => {
+      if (this.editable()) this.allocation.enable({ emitEvent: false });
+      else this.allocation.disable({ emitEvent: false });
+    });
+    this.allocation.valueChanges.subscribe((allocation) =>
+      this.change((next) => {
+        next.settings = { ...next.settings, allocation };
+      }),
+    );
+  }
+
+  private async read(signal: AbortSignal) {
+    this.result.set({ kind: 'busy' });
+    this.priceChanges.set(null);
+    this.notice.set(null);
+    const { id } = this.quotation();
+    const found = await readCalculation(id, this.api.requestHeaders(), signal);
+    if (signal.aborted) return;
+    if (found.kind !== 'ok') {
+      this.result.set({ kind: found.kind === 'missing' ? 'none' : found.kind });
+      return;
+    }
+    this.show(found.value);
+    if (!this.editable()) return;
+    // Only a notice: prices are taken when somebody asks for it.
+    const changes = await readPriceChanges(
+      id,
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (!signal.aborted && changes.kind === 'ok' && changes.value.costs.length)
+      this.priceChanges.set(changes.value);
+  }
+
+  protected reload() {
+    this.retry.update((attempt) => attempt + 1);
+  }
+
+  private show(calculation: Calculation) {
+    const german = this.german();
+    const { settings } = calculation;
+    this.result.set({ kind: 'ready', calculation });
+    this.settings.reset({
+      markup: shownDecimal(settings.material_markup_percent, german),
+      reserve: shownDecimal(settings.reserve_percent, german),
+      step: shownDecimal(settings.rounding_step.amount, german),
+    });
+    this.allocation.setValue(settings.allocation, { emitEvent: false });
+  }
+
+  // --- saving ---------------------------------------------------------------
+
+  private get current() {
+    const state = this.result();
+    return state.kind === 'ready' ? state.calculation : null;
+  }
+
+  /** Why a write failed, in words; reads again when somebody was faster. */
+  private failed(result: Exclude<OwnerWrite<unknown>, { kind: 'ok' }>) {
+    if (result.kind === 'conflict' || result.kind === 'unknown') this.reload();
+    return (
+      refusalText(this.t(), result.refusal) ??
+      this.t()(
+        (
+          {
+            denied: 'calcWriteDenied',
+            missing: 'calcUnavailable',
+            conflict: 'calcStale',
+            invalid: 'calcInvalid',
+            unknown: 'calcWriteUnknown',
+          } as const
+        )[result.kind],
+      )
+    );
+  }
+
+  private async run<T>(
+    write: (signal: AbortSignal) => Promise<OwnerWrite<T>>,
+    done: (value: T) => void,
+  ): Promise<string | null> {
+    if (this.saving()) return this.t()('calcSaving');
+    this.saving.set(true);
+    this.notice.set(null);
+    const result = await write(this.lifetime.signal);
+    this.saving.set(false);
+    if (this.lifetime.signal.aborted) return null;
+    if (result.kind !== 'ok') {
+      const reason = this.failed(result);
+      this.notice.set(reason);
+      return reason;
+    }
+    done(result.value);
+    return null;
+  }
+
+  /** Saves the calculation as it would be after `edit`. */
+  private save(input: CalculationInput) {
+    return this.run(
+      (signal) =>
+        saveCalculation(
+          this.quotation().id,
+          this.current?.revision ?? 0,
+          input,
+          this.api.requestHeaders(),
+          signal,
+        ),
+      (saved) => this.show(saved),
+    );
+  }
+
+  private change(edit: (input: CalculationInput) => void) {
+    const saved = this.current;
+    if (!saved) return Promise.resolve(null);
+    const input = calculationInput(saved);
+    edit(input);
+    return this.save(input);
+  }
+
+  protected start() {
+    void this.save(emptyCalculation());
+  }
+
+  /** The assistant's card took something over. */
+  protected keep(input: CalculationInput) {
+    void this.save(input);
+  }
+
+  protected refresh(saved: Calculation) {
+    void this.run(
+      (signal) => recalculate(saved, this.api.requestHeaders(), signal),
+      (next) => {
+        this.priceChanges.set(null);
+        this.show(next);
+      },
+    );
+  }
+
+  protected saveSettings(saved: Calculation) {
+    const german = this.german();
+    const typed = this.settings.getRawValue();
+    const markup = typedDecimal(typed.markup, german, 2);
+    const reserve = typedDecimal(typed.reserve, german, 2);
+    const step = typedEur(typed.step, german);
+    if (
+      markup === null ||
+      reserve === null ||
+      Number(markup) > 1000 ||
+      Number(reserve) > 100
+    ) {
+      this.notice.set(this.t()('calcPercentInvalid'));
+      return;
+    }
+    if (!step) {
+      this.notice.set(this.t()('calcStepInvalid'));
+      return;
+    }
+    void this.change((next) => {
+      next.settings = {
+        material_markup_percent: markup,
+        reserve_percent: reserve,
+        rounding_step: step,
+        allocation: saved.settings.allocation,
+      };
+    });
+  }
+
+  // --- packages and costs ---------------------------------------------------
+
+  protected toggle(id: string) {
+    this.expanded.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  protected editPackage(item: CalculationPackage) {
+    const { id, title, text, sku } = item;
+    this.packageDialog()?.open({
+      id,
+      title,
+      ...(text ? { text } : {}),
+      ...(sku ? { sku } : {}),
+    });
+  }
+
+  protected async savePackage(facts: PackageFacts) {
+    const dialog = this.packageDialog();
+    dialog?.state(true);
+    const failure = await this.change((next) => {
+      const known = next.packages.findIndex((item) => item.id === facts.id);
+      if (known < 0) next.packages.push({ ...facts, costs: [] });
+      else
+        next.packages[known] = { ...facts, costs: next.packages[known].costs };
+    });
+    if (failure) dialog?.state(false, failure);
+    else {
+      // The next thing to enter are its costs.
+      this.expanded.update((open) => new Set(open).add(facts.id));
+      dialog?.close();
+    }
+  }
+
+  protected async removePackage(id: string) {
+    const dialog = this.packageDialog();
+    dialog?.state(true);
+    const failure = await this.change((next) => {
+      next.packages = next.packages.filter((item) => item.id !== id);
+    });
+    if (failure) dialog?.state(false, failure);
+    else dialog?.close();
+  }
+
+  protected moveUp(saved: Calculation, id: string) {
+    void this.change((next) => {
+      const at = next.packages.findIndex((item) => item.id === id);
+      const [item] = next.packages.splice(at, 1);
+      next.packages.splice(Math.max(0, at - 1), 0, item);
+    });
+  }
+
+  protected addCost(item: CalculationPackage | null) {
+    this.costPackage = item?.id ?? null;
+    this.costDialog()?.open(item?.title ?? this.t()('calcShared'), null);
+  }
+
+  protected editCost(line: Cost, packageId: string | null, title: string) {
+    this.costPackage = packageId;
+    this.costDialog()?.open(title, line);
+  }
+
+  private async changeCosts(edit: (costs: CostInput[]) => CostInput[]) {
+    const dialog = this.costDialog();
+    dialog?.state(true);
+    const failure = await this.change((next) => {
+      const item = next.packages.find(({ id }) => id === this.costPackage);
+      if (item) item.costs = edit(item.costs);
+      else next.shared = edit(next.shared);
+    });
+    if (failure) dialog?.state(false, failure);
+    else dialog?.close();
+  }
+
+  protected saveCost(line: CostInput) {
+    void this.changeCosts((costs) =>
+      costs.some(({ id }) => id === line.id)
+        ? costs.map((known) => (known.id === line.id ? line : known))
+        : [...costs, line],
+    );
+  }
+
+  protected removeCost(id: string) {
+    void this.changeCosts((costs) => costs.filter((line) => line.id !== id));
+  }
+
+  // --- the offer, the paper and a copy --------------------------------------
+
+  protected askOffer(saved: Calculation) {
+    const quotation = this.quotation();
+    const lines = (quotation.draft?.offer ?? quotation.offer).lines;
+    const packages = new Set(saved.packages.map(({ id }) => id));
+    // Lines somebody wrote by hand would be lost.
+    if (lines.some((line) => !line.id || !packages.has(line.id)))
+      this.replaceDialog()?.open();
+    else this.offer();
+  }
+
+  protected offer() {
+    const saved = this.current;
+    if (!saved) return;
+    void this.run(
+      (signal) =>
+        writeOffer(saved, this.quotation(), this.api.requestHeaders(), signal),
+      (quotation) => {
+        this.result.set({
+          kind: 'ready',
+          calculation: {
+            ...saved,
+            offer: {
+              total: (quotation.draft?.offer ?? quotation.offer).total,
+              matches: true,
+            },
+          },
+        });
+        this.offered.emit(quotation);
+      },
+    );
+  }
+
+  protected async openPdf(saved: Calculation) {
+    this.pdfBusy.set(true);
+    const read = await readCalculationPdf(
+      saved,
+      this.german() ? 'de' : 'en',
+      this.api.requestHeaders(),
+      this.lifetime.signal,
+    );
+    this.pdfBusy.set(false);
+    if (this.lifetime.signal.aborted) return;
+    if (read.kind === 'ready') openPdfBlob(read.pdf);
+    else this.notice.set(this.t()('calcPdfFailed'));
+  }
+
+  protected openCopy() {
+    this.copyTarget = crypto.randomUUID();
+    this.copyNotice.set(null);
+    this.copyTo.set(null);
+    this.copyDialog()?.open();
+  }
+
+  protected async copy() {
+    const saved = this.current;
+    const customer = this.copyTo();
+    if (!saved || !customer) return;
+    const failure = await this.run(
+      (signal) =>
+        copyCalculation(
+          saved,
+          { quotation: this.copyTarget, customer: customer.id },
+          this.api.requestHeaders(),
+          signal,
+        ),
+      (quotation) => {
+        this.copyDialog()?.close();
+        void this.router.navigate([salesQuotationsRoute, quotation.id], {
+          queryParams: recordScopeQuery(this.api.grant()),
+          fragment: 'calculation',
+        });
+      },
+    );
+    this.copyNotice.set(failure);
+    this.notice.set(null);
+  }
+
+  // --- words for the template -----------------------------------------------
+
+  protected readonly asCosts = (lines: unknown) => lines as Cost[];
+  protected readonly eur = (amount: string) => this.format().money(amount);
+  protected figure(amount: string) {
+    // The column says what it is; the currency would only repeat.
+    return this.format()
+      .money(amount)
+      .replace(/^EUR\u00a0/, '');
+  }
+  protected amountOf(amount: string | null | undefined) {
+    return amount ? this.eur(amount) : '–';
+  }
+  protected percent(value: string) {
+    return this.format().percent(value);
+  }
+  protected hours(value: string) {
+    return this.format().quantity(value, 'H');
+  }
+
+  protected rounded(saved: Calculation) {
+    const { amount } = saved.settings.rounding_step;
+    return Number(amount)
+      ? this.t()('calcRoundingTo').replace('{step}', this.eur(amount))
+      : '';
+  }
+
+  /** The width of the cost bar; a picture only, the figures are Sales'. */
+  protected costShare(saved: Calculation) {
+    const price = Number(saved.figures.price);
+    const cost = Number(saved.figures.cost);
+    return price > 0 ? Math.min(100, (cost / price) * 100) : 100;
+  }
+
+  protected names(saved: Calculation) {
+    return saved.gaps.map(({ name }) => name).join(', ');
+  }
+
+  /** The lines that keep the offer back, or an empty text. */
+  protected openLines(saved: Calculation) {
+    return saved.gaps
+      .filter(({ missing }) => missing !== 'cost')
+      .map(({ name }) => name)
+      .join(', ');
+  }
+
+  protected describe(line: Cost) {
+    const { quantity, sku, bom_revision, note, charge_rate, cost_rate, kind } =
+      line.input;
+    const format = this.format();
+    const rate =
+      kind === 'labour'
+        ? (charge_rate ?? line.source?.chargeRate)
+        : // The cost of a bill of materials is for all pieces together.
+          bom_revision
+          ? null
+          : (cost_rate ?? line.source?.costRate);
+    return [
+      quantity && format.quantity(quantity.value, quantity.unit),
+      rate &&
+        format.unitPrice(rate.amount, rate.per.value, rate.per.unit, 'EUR'),
+      sku && (bom_revision ? `${sku} / ${bom_revision}` : sku),
+      note,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  protected missingParts(line: Cost) {
+    const { withoutPrice = 0, withoutSupplier = 0 } = line.source ?? {};
+    return [
+      withoutPrice &&
+        this.t()('calcPartsWithoutPrice').replace('{count}', `${withoutPrice}`),
+      withoutSupplier &&
+        this.t()('calcPartsWithoutSupplier').replace(
+          '{count}',
+          `${withoutSupplier}`,
+        ),
+    ].filter((text) => typeof text === 'string');
+  }
+
+  protected status(saved: Calculation) {
+    if (this.saving()) return this.t()('calcSaving');
+    if (!this.editable()) return '';
+    if (saved.offer?.matches) return this.t()('calcOfferMatches');
+    if (saved.offer && Number(saved.offer.total) && saved.packages.length)
+      return this.t()('calcOfferDiffers').replace(
+        '{total}',
+        this.eur(saved.offer.total),
+      );
+    return this.t()('calcSaved').replace(
+      '{time}',
+      this.format().instant(saved.updatedAt),
+    );
+  }
+}

@@ -50,6 +50,7 @@ import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 import { warehouseDe, warehouseEn } from './warehouse-messages';
 import { pagePatternsDe, pagePatternsEn } from './page-patterns-messages';
 import { kanbanDe, kanbanEn } from './kanban-messages';
+import { calculationDe, calculationEn } from './calculation-messages';
 import { quotationDe, quotationEn } from './quotation-messages';
 import { navigatorDe, navigatorEn } from './navigator-messages';
 import { partnerFileDe, partnerFileEn } from './partner-file-messages';
@@ -129,6 +130,7 @@ const en = {
   ...shelfEn,
   ...warehouseEn,
   ...kanbanEn,
+  ...calculationEn,
   ...quotationEn,
   ...navigatorEn,
   ...partnerFileEn,
@@ -1160,6 +1162,7 @@ const de: typeof en = {
   ...shelfDe,
   ...warehouseDe,
   ...kanbanDe,
+  ...calculationDe,
   ...quotationDe,
   ...navigatorDe,
   ...partnerFileDe,

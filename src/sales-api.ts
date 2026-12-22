@@ -282,7 +282,8 @@ export const maxSalesOrderLines = 50;
 function decodeLine(line: unknown, many: boolean) {
   if (
     !isObject(line) ||
-    typeof line.sku !== 'string' ||
+    // Absent for a free line, a service that is no article.
+    (line.sku !== undefined && typeof line.sku !== 'string') ||
     (line.product_revision !== undefined &&
       (typeof line.product_revision !== 'string' || !line.product_revision)) ||
     (line['discount_percent'] !== undefined &&
@@ -298,7 +299,7 @@ function decodeLine(line: unknown, many: boolean) {
   return {
     id: isDirectoryId(line.id) ? line.id : undefined,
     name: typeof line.name === 'string' ? line.name : null,
-    sku: line.sku,
+    sku: line.sku ?? '',
     offeredVersion: version,
     // Absent for a Master Data article sold without a product revision.
     product_revision:
