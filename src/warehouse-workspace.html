@@ -194,29 +194,41 @@
                   )
                 }}
               </p>
-              @if (can('edit') && !editor()) {
+              @if (!editor()) {
                 <div class="warehouse-toolbar">
-                  <button
-                    hlmBtn
-                    variant="outline"
-                    type="button"
-                    [disabled]="busy() || !!command()"
-                    (click)="openEditor('warehouse')"
-                  >
-                    <nabs-action-icon action="edit" />
-                    {{ t()('warehouseEdit') }}
-                  </button>
-                  @if (result.value.warehouse.active) {
+                  @if (can('edit')) {
                     <button
                       hlmBtn
                       variant="outline"
                       type="button"
                       [disabled]="busy() || !!command()"
-                      (click)="openEditor('location')"
+                      (click)="openEditor('warehouse')"
                     >
-                      <nabs-action-icon action="create" />
-                      {{ t()('warehouseAddLocation') }}
+                      <nabs-action-icon action="edit" />
+                      {{ t()('warehouseEdit') }}
                     </button>
+                    @if (result.value.warehouse.active) {
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        type="button"
+                        [disabled]="busy() || !!command()"
+                        (click)="openEditor('location')"
+                      >
+                        <nabs-action-icon action="create" />
+                        {{ t()('warehouseAddLocation') }}
+                      </button>
+                    }
+                  }
+                  @if (activeLocations().length) {
+                    <nabs-print-label
+                      text="printLabels"
+                      [path]="
+                        '/v1/inventory/warehouses/' +
+                        result.value.warehouse.id +
+                        '/location-labels'
+                      "
+                    />
                   }
                 </div>
               }
@@ -256,21 +268,34 @@
                         }
                       </div>
                     </div>
-                    @if (can('edit') && !editor()) {
-                      <button
-                        hlmBtn
-                        variant="outline"
-                        type="button"
-                        [disabled]="busy() || !!command()"
-                        [attr.aria-label]="
-                          t()('warehouseEditLocation') + ': ' + location.code
+                    <div class="flex flex-wrap gap-2">
+                      <nabs-print-label
+                        [compact]="true"
+                        [of]="location.code"
+                        [path]="
+                          '/v1/inventory/warehouses/' +
+                          result.value.warehouse.id +
+                          '/locations/' +
+                          location.id +
+                          '/label'
                         "
-                        (click)="openEditor('location', location)"
-                      >
-                        <nabs-action-icon action="edit" />
-                        {{ t()('warehouseEditLocation') }}
-                      </button>
-                    }
+                      />
+                      @if (can('edit') && !editor()) {
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          type="button"
+                          [disabled]="busy() || !!command()"
+                          [attr.aria-label]="
+                            t()('warehouseEditLocation') + ': ' + location.code
+                          "
+                          (click)="openEditor('location', location)"
+                        >
+                          <nabs-action-icon action="edit" />
+                          {{ t()('warehouseEditLocation') }}
+                        </button>
+                      }
+                    </div>
                   </li>
                 }
               </ul>

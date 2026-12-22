@@ -19,6 +19,7 @@ import {
 import { DeliveredUnitService, unitKindLabel } from './delivered-unit-service';
 import type { Message } from './messages';
 import { partnersRoute, readPartner } from './partner-api';
+import { PrintLabel } from './print-label';
 import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import {
@@ -61,14 +62,21 @@ interface PartRow {
     HlmButton,
     ListPanel,
     PageHeading,
+    PrintLabel,
     RecordCell,
     RecordList,
     RouterLink,
     Section,
   ],
   template: `
-    <nabs-page-heading [title]="title()" [subtitle]="subtitle()" />
     @let state = load();
+    <nabs-page-heading [title]="title()" [subtitle]="subtitle()">
+      @if (state.kind === 'unit') {
+        <nabs-print-label
+          [path]="'/v1/inventory/instances/' + state.unit.id + '/label'"
+        />
+      }
+    </nabs-page-heading>
     @if (access().error; as error) {
       <nabs-feedback [message]="t()(error)" />
     } @else if (state.kind === 'choose') {

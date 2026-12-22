@@ -5,6 +5,7 @@ import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
+import { PrintLabel } from './print-label';
 import { blank, RequiredFields } from './required-fields';
 import { StockCountPanel } from './stock-count';
 import { NgTemplateOutlet } from '@angular/common';
@@ -184,6 +185,7 @@ interface MoveCommand {
     PageHeading,
     PageTabs,
     PageStepper,
+    PrintLabel,
     WarehouseReservation,
     WarehouseVersions,
     RecordList,

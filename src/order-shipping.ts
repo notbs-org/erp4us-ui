@@ -37,6 +37,7 @@ import {
   type ShippingRead,
   type ShippingWrite,
 } from './order-shipping-api';
+import { PrintLabel } from './print-label';
 import { openPdfBlob } from './owner-pdf';
 import { NgTemplateOutlet } from '@angular/common';
 import type { MailRecord, MailReference } from './mail-api';
@@ -104,6 +105,7 @@ const maxSerials = 200;
     RecordList,
     RouterLink,
     NgTemplateOutlet,
+    PrintLabel,
     RecordMail,
   ],
   template: `
@@ -118,6 +120,7 @@ const maxSerials = 200;
         <nabs-action-icon action="file" />
         {{ t()('orderShippingOpenNote').replace('{note}', shipment.note) }}
       </button>
+      <nabs-print-label [path]="labelPath(shipment.id)" [of]="shipment.note" />
     </ng-template>
     <section
       class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -924,6 +927,10 @@ export class OrderShipping {
     if (signal.aborted) return;
     this.panelMessage.set(writeFailures[result.kind]);
     if ('refusal' in result) this.refusal.set(result.refusal ?? null);
+  }
+
+  protected labelPath(shipment: string) {
+    return `/v1/sales/orders/${encodeURIComponent(this.order().id)}/shipments/${encodeURIComponent(shipment)}/label`;
   }
 
   protected async openNote(shipment: Shipment) {

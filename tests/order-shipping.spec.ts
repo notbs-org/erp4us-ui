@@ -228,7 +228,7 @@ async function serve(
       if (
         method === 'GET' &&
         path.startsWith(`/v1/sales/orders/${orderId}/shipments/`) &&
-        path.endsWith('/delivery-note')
+        /\/(delivery-note|label)$/.test(path)
       ) {
         const answer = state.notes.shift();
         return answer ? answer(route) : route.fulfill({ status: 503 });
@@ -286,6 +286,23 @@ test('fixture: Sales shows shipped and open quantities and opens each delivery n
   await (await popup).close();
   expect(noteRequests).toBe(1);
   await expect(section).not.toContainText('Sales has not received');
+
+  // The address label of the same parcel; a failure is said, not swallowed.
+  const label = section.getByRole('button', { name: 'Label: DN-00000007' });
+  state.notes.push((route) => {
+    expect(new URL(route.request().url()).pathname).toMatch(/\/label$/);
+    return route.fulfill({
+      contentType: 'application/pdf',
+      body: '%PDF-1.7\n% synthetic\n',
+    });
+  });
+  const parcel = page.waitForEvent('popup');
+  await label.click();
+  await (await parcel).close();
+  await label.click();
+  await expect(
+    page.getByText('The label could not be loaded. Try again.'),
+  ).toBeVisible();
   expect(
     (await new AxeBuilder({ page }).include('nabs-order-shipping').analyze())
       .violations,
