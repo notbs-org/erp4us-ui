@@ -1469,6 +1469,8 @@ test('Without the quotation read grant the directory explains the missing permis
 test('The quotation shows its sales flow and owner-backed tasks without implying progress', async ({
   page,
 }) => {
+  // Measures bars that move while scrolling, so it needs their real motion.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await serveQuotations(page);
   await signIn(page, allGrants);
   const main = page.getByRole('main');

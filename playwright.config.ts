@@ -11,6 +11,8 @@ export default defineConfig({
     baseURL: url,
     trace: process.env.CI ? 'retain-on-failure' : 'off',
     locale: 'en-US',
+    // Contrast checks must not catch a button halfway through a colour change.
+    contextOptions: { reducedMotion: 'reduce' },
     storageState: {
       cookies: [],
       origins: [
