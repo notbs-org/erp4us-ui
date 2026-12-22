@@ -19,7 +19,7 @@ export const kanbanEn = {
   kanbanPointId: 'Point ID',
   kanbanPointRevision: 'Point revision',
   kanbanRequestId: 'Request ID',
-  kanbanContainer: 'Container size (whole EA)',
+  kanbanContainer: 'Container size',
   kanbanSourceWarehouse: 'Source warehouse',
   kanbanDestinationWarehouse: 'Destination warehouse',
   kanbanSource: 'Source bin',
