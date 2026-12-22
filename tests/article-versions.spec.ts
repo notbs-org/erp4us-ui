@@ -217,11 +217,15 @@ test('A draft version is released with one question and lists the open orders on
   const columns = page.getByRole('button', { name: 'Columns', exact: true });
   await columns.click();
   const drawing = page.getByRole('checkbox', { name: 'Drawing' });
+  // The choice is locked until the saved columns are read; a key press does
+  // not wait for that by itself.
+  await expect(drawing).toBeEnabled();
   await drawing.press('Space');
+  await expect(drawing).not.toBeChecked();
+  await drawing.press('Escape');
   await expect(
     versions.getByRole('columnheader', { name: 'Drawing' }),
   ).toHaveCount(0);
-  await drawing.press('Escape');
   await versions.getByRole('button', { name: 'Version', exact: true }).click();
   await versions
     .getByRole('row', { name: /Draft/ })

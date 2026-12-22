@@ -192,14 +192,13 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   await expect(page.getByText('input sockets', { exact: true })).toBeVisible();
 });
 
-test('fixture: a saved draft link restores scope after sign-in and history, without purchasing writes', async ({
-  page,
-}) => {
+/** Opens the link of a saved draft signed out, on a phone. `owner` is what
+ * the session and Procurement answer from now on. */
+async function openSavedDraftLink(page: Page) {
   const id = 'a0405c65-051a-41f0-8049-d63d3d9addbf';
   const target = `/purchase-drafts/${id}?tenant=${tenant}&organization=${organization}`;
   const otherTenant = '7ce39b13-bd32-46be-8cf5-e2f2341dd853';
-  let permitted = true;
-  let ownerStatus = 200;
+  const owner = { permitted: true, status: 200 };
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -212,7 +211,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
           {
             tenant_id: tenant,
             organization_id: organization,
-            permissions: permitted ? [read, write, articleRead] : [write],
+            permissions: owner.permitted ? [read, write, articleRead] : [write],
           },
         ],
       },
@@ -230,7 +229,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
       );
       expect(request.headers()['x-nabs-tenant']).toBe(tenant);
       expect(request.headers()['x-nabs-organization']).toBe(organization);
-      if (ownerStatus !== 200) return route.fulfill({ status: ownerStatus });
+      if (owner.status !== 200) return route.fulfill({ status: owner.status });
       return route.fulfill({
         json: {
           draft_id: id,
@@ -266,6 +265,14 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   };
   await expect(main).toContainText('Sign in to open this purchase draft.');
   await signInFromDraft();
+  return { target, owner, operations, main, description, signInFromDraft };
+}
+
+test('fixture: a saved draft link restores scope after sign-in and history, without purchasing writes', async ({
+  page,
+}) => {
+  const { target, operations, main, description, signInFromDraft } =
+    await openSavedDraftLink(page);
   await expect(main).toContainText(
     'Select the company and organization from the link',
   );
@@ -300,26 +307,31 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   await chooseScope(page, '1');
   await expect(description).toBeVisible();
   expect(operations).toEqual(['GET', 'GET', 'GET', 'GET']);
+});
 
-  await chooseScope(page, '0');
-  ownerStatus = 503;
+test('fixture: a saved draft link names an unavailable, missing or denied draft', async ({
+  page,
+}) => {
+  const { owner, operations, main, description, signInFromDraft } =
+    await openSavedDraftLink(page);
+  owner.status = 503;
   await chooseScope(page, '1');
   await expect(main).toContainText('The service is unavailable');
   await expect(description).toHaveCount(0);
-  ownerStatus = 404;
+  owner.status = 404;
   await main
     .getByRole('button', { name: 'Retry opening draft' })
     .press('Enter');
   await expect(main).toContainText('No draft was found for this ID');
   await chooseScope(page, '0');
-  ownerStatus = 403;
+  owner.status = 403;
   await chooseScope(page, '1');
   await expect(main).toContainText(
     'requires permission in the selected organization',
   );
-  expect(operations).toEqual(Array<string>(7).fill('GET'));
+  expect(operations).toEqual(Array<string>(3).fill('GET'));
 
-  permitted = false;
+  owner.permitted = false;
   await forgetWorkspaceSignIn(page);
   await page.reload();
   await signInFromDraft();
@@ -328,7 +340,7 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
     'where you have permission to open this record',
   );
   await expect(description).toHaveCount(0);
-  expect(operations).toHaveLength(7);
+  expect(operations).toHaveLength(3);
   await setWorkspaceLanguage(page, 'de');
   await expect(main).toContainText(
     'in denen du diesen Datensatz öffnen darfst',
