@@ -87,6 +87,11 @@ export function materialNeedsReader(question: Signal<BuildQuestion | null>) {
             <nabs-action-icon action="retry" />{{ t()('needsRetry') }}
           </button>
         } @else if (summary(); as said) {
+          @if (said.finished) {
+            <nabs-status-label tone="success">{{
+              said.finished
+            }}</nabs-status-label>
+          }
           <nabs-status-label [tone]="said.ready ? 'success' : 'warning'">{{
             said.title
           }}</nabs-status-label>
@@ -152,6 +157,10 @@ export class BuildReadiness {
         : '',
     ];
     return {
+      // The needs are those of further pieces: finished ones come first.
+      finished: needs.inStock
+        ? say('needsFinished', needs.inStock, last.quantity)
+        : '',
       ready: last.ready,
       title: t(
         !last.ready

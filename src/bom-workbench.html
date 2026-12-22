@@ -283,7 +283,9 @@
         }
         @case ('failed') {
           @let failed = structure();
-          @if (failed.state === 'failed') {
+          @if (!item.lines.length) {
+            <p class="m-0">{{ t()('bwNoPartsYet') }}</p>
+          } @else if (failed.state === 'failed') {
             <nabs-feedback [message]="t()(failed.message)" tone="error" />
           }
         }

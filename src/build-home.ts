@@ -311,7 +311,9 @@ type Pin = Pick<BuildQuestion, 'sku' | 'revision'>;
         >
           @let recent = runs.value();
           @if (recent?.kind === 'ok' && !recentRows()?.length) {
-            <p class="m-0">{{ t()('buildRecentNone') }}</p>
+            <p class="m-0">
+              {{ t()(asked() ? 'buildRecentNoneOf' : 'buildRecentNone') }}
+            </p>
           } @else if (recent && recent.kind !== 'ok') {
             <nabs-feedback tone="error" [message]="t()('stockRunReadFailed')" />
             <div>

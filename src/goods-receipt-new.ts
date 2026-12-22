@@ -163,6 +163,11 @@ const rowForm = (pieces: string) =>
                 </div>
                 @if (shelves().length) {
                   <small>{{ t()('receiptNewShelfHint') }}</small>
+                } @else if (place(); as only) {
+                  <small
+                    >{{ t()('stockRunBin') }}: {{ only.name }} ·
+                    {{ only.code }}</small
+                  >
                 }
               </div>
             </section>
@@ -239,6 +244,8 @@ export class GoodsReceiptNew {
   protected readonly order = signal<OrderPurchaseOrder | null>(null);
   protected readonly rows = signal<Row[]>([]);
   protected readonly shelves = signal<Shelf[]>([]);
+  /** The only shelf: everything goes there. */
+  protected readonly place = signal<Shelf | null>(null);
   protected readonly loadMessage = signal<Message | null>(null);
   readonly busy = signal(false);
   private readonly message = signal<Message | null>(null);
@@ -267,6 +274,7 @@ export class GoodsReceiptNew {
         this.order.set(null);
         this.rows.set([]);
         this.shelves.set([]);
+        this.place.set(null);
         this.lines.clear();
         this.busy.set(false);
         this.message.set(null);
@@ -336,7 +344,8 @@ export class GoodsReceiptNew {
     const shelves = read.value.flatMap((warehouse) => warehouse.shelves);
     // One shelf is no choice: everything goes there.
     if (shelves.length > 1) this.shelves.set(shelves);
-    const only = shelves.length === 1 ? shelves[0].id : '';
+    else this.place.set(shelves[0] ?? null);
+    const only = this.place()?.id ?? '';
     this.rows().forEach((row, index) => {
       const shelf = fullestShelf(read.value, row.sku, row.revision) ?? only;
       this.lines.at(index).controls.shelf.setValue(shelf);

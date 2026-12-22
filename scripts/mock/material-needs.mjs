@@ -80,6 +80,7 @@ export function materialNeeds(
     sku: root.sku,
     product_revision: root.revision,
     quantity: each(quantity),
+    in_stock: each(available(root.sku)),
     builds,
     purchases,
     purchase_orders: [],

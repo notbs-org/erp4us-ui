@@ -150,6 +150,7 @@ export const bomExplorerEn = {
   bwParts: 'Bought parts',
   bwAssemblies: 'Assemblies',
   bwNoSupplier: 'Without supplier',
+  bwNoPartsYet: 'No parts yet. Add the first one below.',
   bwShort: 'Not in stock',
   bomSubassemblyDraft: 'Subassembly {sku} is still a draft; release it first',
   bomSubassemblyMissing: 'Subassembly {sku} has no released revision',
@@ -407,6 +408,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bwParts: 'Kaufteile',
   bwAssemblies: 'Baugruppen',
   bwNoSupplier: 'Ohne Lieferant',
+  bwNoPartsYet: 'Noch keine Teile. Füge unten das erste hinzu.',
   bwShort: 'Nicht auf Lager',
   bomSubassemblyDraft:
     'Unterbaugruppe {sku} ist noch ein Entwurf; gib sie zuerst frei',

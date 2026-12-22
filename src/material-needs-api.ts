@@ -103,6 +103,7 @@ function decodeNeeds(value: unknown, question: BuildQuestion) {
     pieces(body['quantity']) !== Number(question.quantity)
   )
     return null;
+  const inStock = pieces(body['in_stock']);
   const builds = bomItems(body['builds'], 1000, decodeBuild);
   const purchases = bomItems(body['purchases'], 5000, decodeNeed);
   const purchaseOrders = bomItems(
@@ -111,8 +112,12 @@ function decodeNeeds(value: unknown, question: BuildQuestion) {
     decodeProposedOrder,
   );
   const unresolved = bomItems(body['unresolved'], 5000, decodeUnresolved);
-  return builds?.length && purchases && purchaseOrders && unresolved
-    ? { builds, purchases, purchaseOrders, unresolved }
+  return inStock !== null &&
+    builds?.length &&
+    purchases &&
+    purchaseOrders &&
+    unresolved
+    ? { inStock, builds, purchases, purchaseOrders, unresolved }
     : null;
 }
 

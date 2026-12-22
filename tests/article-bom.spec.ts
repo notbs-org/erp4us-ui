@@ -332,11 +332,14 @@ test('fixture: finished subassemblies let the final assembly start', async ({
   baseURL,
 }) => {
   await openArticle(page, baseURL, 'REF-STATION', {
-    stock: { 'REF-DRIVE': 2, 'REF-SENSOR': 4 },
+    stock: { 'REF-STATION': 1, 'REF-DRIVE': 2, 'REF-SENSOR': 4 },
   });
   const bom = page.getByRole('tree', {
     name: 'Bill of materials · REF-STATION',
   });
+  await expect(
+    page.getByText('1 finished in stock. For 1 more:'),
+  ).toBeVisible();
   await expect(page.getByText('Final assembly can start')).toBeVisible();
   await expect(page.getByText('2 of 2 assemblies ready.')).toBeVisible();
   // The parts of a finished drive are not asked for again.
