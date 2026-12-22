@@ -204,7 +204,7 @@ export class RecordHeading {
                   [class.numeric]="column.numeric"
                   [attr.aria-sort]="ariaSort(column)"
                 >
-                  @if (canSort(column)) {
+                  @if (sortable().includes(column)) {
                     @let heading = headings().get(column.key);
                     @if (heading) {
                       <ng-container [ngTemplateOutlet]="heading" />
@@ -528,6 +528,8 @@ export class RecordHeading {
       td[data-label]::before {
         content: attr(data-label);
         color: var(--muted);
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       .numeric {
         text-align: start;
@@ -636,8 +638,11 @@ export class RecordList<T> {
   protected canSort(column: RecordColumn<T>) {
     return !column.hiddenLabel && !!(column.sort ?? column.value);
   }
+  // One row has no order.
   protected readonly sortable = computed(() =>
-    this.columns().filter((c) => this.canSort(c)),
+    this.rows()?.length === 1
+      ? []
+      : this.columns().filter((c) => this.canSort(c)),
   );
   protected readonly activeSort = computed(() => {
     const sort = this.order.selection();

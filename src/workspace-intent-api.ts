@@ -120,6 +120,7 @@ const clarifications = {
   model_unavailable: 'pilotModelUnavailable',
   model_timed_out: 'pilotModelTimeout',
   model_budget: 'pilotModelBudget',
+  model_busy: 'assistantBusy',
   model_invalid: 'pilotModelInvalid',
   quote_terms: 'supplierQuoteAssistAmbiguous',
   quote_unavailable: 'supplierQuoteAssistUnavailable',

@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import { validSku } from './bom-pin';
 import type { Message } from './messages';
 import {
   downloadExport,
@@ -24,6 +25,7 @@ import {
 } from './open-items-api';
 import { Preferences } from './preferences';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
+import { articleBySkuRoute } from './record-link';
 import { RecordList, RecordCell } from './record-list';
 import { salesOrdersRoute } from './sales-api';
 import { saveBlob, salesInvoicesRoute } from './sales-invoice-api';
@@ -127,6 +129,12 @@ export function moreRows(
   const count = hidden > 0 ? hidden : named ? Number(named[1]) : 0;
   return count > 0 ? { count, route } : null;
 }
+
+const numberRoutes = {
+  SO: salesOrdersRoute,
+  SQ: salesQuotationsRoute,
+  PO: purchaseDirectoryRoute,
+};
 
 const types = new Set<string>([
   'text',
@@ -335,7 +343,17 @@ export function decodeAnswerTable(
                 }
               </span>
             } @else {
-              <bdi>{{ text(row[column.index], column.index) }}</bdi>
+              @let shown = text(row[column.index], column.index);
+              @if (route(row[column.index], column.index); as target) {
+                <a
+                  [routerLink]="target"
+                  [queryParams]="linkQuery()"
+                  (click)="linkClick.emit($event)"
+                  ><bdi>{{ shown }}</bdi></a
+                >
+              } @else {
+                <bdi>{{ shown }}</bdi>
+              }
             }
           </ng-template>
         }
@@ -473,6 +491,17 @@ export class AssistantTable {
     this.saving.set(true);
     await this.exports.save(source, format);
     this.saving.set(false);
+  }
+
+  /** The page of the record a number names; every list names it by number. */
+  protected route(cell: Cell | undefined, index: number): string[] | null {
+    if (cell?.kind !== 'text') return null;
+    const list = /^(SO|SQ|PO)-[0-9]{8,19}$/u.exec(cell.text)?.[1];
+    if (list)
+      return [numberRoutes[list as keyof typeof numberRoutes], cell.text];
+    return this.table().columns[index].key === 'sku' && validSku(cell.text)
+      ? [articleBySkuRoute, cell.text]
+      : null;
   }
 
   protected rowActions(row: Cell[]) {

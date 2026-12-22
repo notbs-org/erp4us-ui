@@ -1,5 +1,5 @@
 import { HlmTooltip } from '@spartan-ng/helm/tooltip';
-import { HlmTextarea } from '@spartan-ng/helm/textarea';
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import {
   Component,
   computed,
@@ -55,7 +55,7 @@ const isTable = (file: File) => /\.(csv|xlsx)$/iu.test(file.name.trim());
   selector: 'nabs-assistant-sheet',
   imports: [
     HlmTooltip,
-    HlmTextarea,
+    HlmInputGroupImports,
     HlmButton,
     HlmSheetImports,
     LucideMessageCircleQuestion,
@@ -201,9 +201,9 @@ const isTable = (file: File) => /\.(csv|xlsx)$/iu.test(file.name.trim());
               </button>
             </span>
           }
-          <div class="field">
+          <hlm-input-group>
             <textarea
-              hlmTextarea
+              hlmInputGroupTextarea
               #promptInput
               id="assistant-prompt"
               [formControl]="prompt"
@@ -218,40 +218,42 @@ const isTable = (file: File) => /\.(csv|xlsx)$/iu.test(file.name.trim());
               (input)="notice.set(null)"
               (keydown)="key($event)"
             ></textarea>
-            @if (panel.canImport() || panel.canFile()) {
-              <input
-                #fileInput
-                class="sr-only"
-                type="file"
-                tabindex="-1"
-                aria-hidden="true"
-                [accept]="panel.attachAccept()"
-                (change)="picked(fileInput)"
-              />
+            <hlm-input-group-addon align="inline-end">
+              @if (panel.canImport() || panel.canFile()) {
+                <input
+                  #fileInput
+                  class="sr-only"
+                  type="file"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  [accept]="panel.attachAccept()"
+                  (change)="picked(fileInput)"
+                />
+                <button
+                  type="button"
+                  hlmBtn
+                  variant="ghost"
+                  size="icon"
+                  [hlmTooltip]="t()(panel.attachLabel())"
+                  [disabled]="busy()"
+                  (click)="fileInput.click()"
+                >
+                  <svg lucidePaperclip aria-hidden="true"></svg>
+                  <span class="sr-only">{{ t()(panel.attachLabel()) }}</span>
+                </button>
+              }
               <button
-                type="button"
+                type="submit"
                 hlmBtn
-                variant="ghost"
                 size="icon"
-                [hlmTooltip]="t()(panel.attachLabel())"
-                [disabled]="busy()"
-                (click)="fileInput.click()"
+                [attr.aria-label]="t()('assistantSend')"
+                [hlmTooltip]="t()('assistantSend')"
+                [disabled]="(!question().trim() && !attached()) || busy()"
               >
-                <svg lucidePaperclip aria-hidden="true"></svg>
-                <span class="sr-only">{{ t()(panel.attachLabel()) }}</span>
+                <svg lucideSend aria-hidden="true"></svg>
               </button>
-            }
-            <button
-              type="submit"
-              hlmBtn
-              size="icon"
-              [attr.aria-label]="t()('assistantSend')"
-              [hlmTooltip]="t()('assistantSend')"
-              [disabled]="(!question().trim() && !attached()) || busy()"
-            >
-              <svg lucideSend aria-hidden="true"></svg>
-            </button>
-          </div>
+            </hlm-input-group-addon>
+          </hlm-input-group>
         </form>
       </hlm-sheet-content>
     </hlm-sheet>
@@ -381,38 +383,13 @@ const isTable = (file: File) => /\.(csv|xlsx)$/iu.test(file.name.trim());
       inline-size: 0.875rem;
       block-size: 0.875rem;
     }
-    .field {
-      display: flex;
-      align-items: end;
-      gap: var(--space-1);
-      padding: var(--space-2);
-      border: var(--border-width) solid var(--edge-strong);
-      border-radius: var(--radius-lg);
-      background: var(--nav);
-    }
-    .field:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
     textarea {
-      flex: 1;
-      field-sizing: content;
-      min-inline-size: 0;
       min-block-size: 2.75rem;
       max-block-size: 30dvh;
-      padding: var(--space-1);
-      border: 0;
-      resize: none;
-      color: var(--ink);
-      background: transparent;
-      font: inherit;
       font-size: max(1rem, 16px);
     }
-    textarea:focus-visible {
-      outline: none;
-    }
     @media (any-pointer: coarse) {
-      .field button,
+      hlm-input-group button,
       .context button {
         min-inline-size: 44px;
         min-block-size: 44px;

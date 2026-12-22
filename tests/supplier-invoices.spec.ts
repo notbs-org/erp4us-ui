@@ -332,7 +332,7 @@ test('fixture: a refused approval lists the deviations, and inbound mail shows s
     history.pushState(null, '', target);
     dispatchEvent(new PopStateEvent('popstate'));
   }, `/documents/mail?${query}`);
-  const list = main.getByRole('table', { name: 'Inbound mail' });
+  const list = main.getByRole('table', { name: 'Emails' });
   await expect(list).toContainText(
     'Attachment drawings.zip skipped: archives are not processed',
   );

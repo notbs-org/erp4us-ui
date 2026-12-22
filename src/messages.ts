@@ -879,12 +879,18 @@ const en = {
   assistantTableSingle: 'Result with one row',
   assistantTableShown: 'Showing {shown} of {total}.',
   assistantTableMore: 'Show {count} more',
+  assistantCopyCustomerText: 'Copy customer text',
+  assistantCopied: 'Copied.',
+  assistantCopyFailed: 'Copying did not work. Select the text instead.',
   assistantExamples: 'You can ask or say instead:',
   assistantInputInvalid: 'Enter a question of at most 600 UTF-8 bytes.',
   assistantUnsupported:
-    'This question could not be answered here. Try a question about an article or business partner.',
+    'I cannot help with this yet. Ask it differently or use the search.',
   assistantLimit: 'The answer exceeded the assistant’s processing limits.',
-  assistantBudget: 'The assistant reached a budget or usage limit.',
+  assistantBudget:
+    'The AI budget for this month is used up. Questions about one record still work.',
+  assistantBusy:
+    'Many questions at once right now. Please ask again in a minute.',
   assistantInvalid: 'The assistant did not return a usable answer.',
   streamInterrupted: 'The answer was interrupted. Please ask again.',
   assistantWithheld:
@@ -1946,13 +1952,20 @@ const de: typeof en = {
   assistantTableSingle: 'Ergebnis mit einer Zeile',
   assistantTableShown: '{shown} von {total} angezeigt.',
   assistantTableMore: '{count} weitere anzeigen',
+  assistantCopyCustomerText: 'Kundentext kopieren',
+  assistantCopied: 'Kopiert.',
+  assistantCopyFailed:
+    'Das Kopieren hat nicht geklappt. Markiere den Text stattdessen.',
   assistantExamples: 'Das kannst du stattdessen fragen oder sagen:',
   assistantInputInvalid: 'Gib eine Frage mit höchstens 600 UTF-8-Bytes ein.',
   assistantUnsupported:
-    'Diese Frage konnte hier nicht beantwortet werden. Frage nach einem Artikel oder Geschäftspartner.',
+    'Damit kann ich noch nicht helfen. Frag es anders oder nutze die Suche.',
   assistantLimit:
     'Die Antwort hat die Verarbeitungsgrenzen der Assistenz überschritten.',
-  assistantBudget: 'Die Assistenz hat ein Budget- oder Nutzungslimit erreicht.',
+  assistantBudget:
+    'Das KI-Budget für diesen Monat ist aufgebraucht. Fragen zu einem einzelnen Beleg gehen weiterhin.',
+  assistantBusy:
+    'Gerade kommen viele Fragen auf einmal. Bitte frag in einer Minute noch einmal.',
   assistantInvalid: 'Die Assistenz hat keine verwendbare Antwort geliefert.',
   streamInterrupted: 'Die Antwort wurde unterbrochen. Bitte frag noch einmal.',
   assistantWithheld:

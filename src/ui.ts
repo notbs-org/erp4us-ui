@@ -53,12 +53,15 @@ export interface ListPage<Row> {
     <div
       class="flex flex-wrap items-center justify-between gap-(--section-gap) has-[a,button]:mb-(--section-gap)"
       [class]="
-        visibleTitle() || subtitle()
+        visibleTitle() || visibleSubtitle()
           ? 'mb-(--section-gap) min-h-(--control)'
           : ''
       "
     >
-      <div class="min-w-0" [class.sr-only]="!visibleTitle() && !subtitle()">
+      <div
+        class="min-w-0"
+        [class.sr-only]="!visibleTitle() && !visibleSubtitle()"
+      >
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1
             [class.sr-only]="!visibleTitle()"
@@ -70,9 +73,9 @@ export interface ListPage<Row> {
           <!-- A record's state next to its name, e.g. a status badge. -->
           <ng-content select="[headingStatus]" />
         </div>
-        @if (subtitle()) {
+        @if (visibleSubtitle()) {
           <p class="mt-1 max-w-[65ch] text-sm text-muted-foreground">
-            {{ subtitle() }}
+            {{ visibleSubtitle() }}
           </p>
         }
       </div>
@@ -104,12 +107,18 @@ export class PageHeading implements OnInit {
 
   private readonly documentTitle = inject(DocumentTitle);
   private readonly pageCrumbs = inject(PageCrumbs);
-  // Keep the semantic heading, but only print information the path lacks.
+  // Keep the semantic heading, but only print information the path lacks: "LAGER" says "Lager".
+  private readonly inPath = (text: string) =>
+    text.toLowerCase() === this.pageCrumbs.currentLabel()?.toLowerCase();
   protected readonly visibleTitle = computed(
-    () =>
-      this.showTitle() &&
-      (this.forceTitle() || this.title() !== this.pageCrumbs.currentLabel()),
+    () => this.showTitle() && (this.forceTitle() || !this.inPath(this.title())),
   );
+  protected readonly visibleSubtitle = computed(() => {
+    const subtitle = this.subtitle();
+    return subtitle && (this.forceTitle() || !this.inPath(subtitle))
+      ? subtitle
+      : undefined;
+  });
   private readonly destroyRef = inject(DestroyRef);
 
   // The browser tab and the breadcrumb bar follow this header: its title,

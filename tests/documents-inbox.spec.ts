@@ -135,10 +135,10 @@ test('fixture: an inbox file is assigned to a supplier and another is deleted', 
   const { unexpected, writes } = await openInbox(page, baseURL);
   await visit(page, `/documents/inbox?${query}`);
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { name: 'Inbox' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Unassigned' })).toBeVisible();
   // A sub-area of Documents in the sidebar.
   await expect(
-    page.getByRole('link', { name: 'Inbox', exact: true }),
+    page.getByRole('link', { name: 'Unassigned', exact: true }),
   ).toBeVisible();
   const quotation = main.getByRole('row', { name: /Angebot 4711/ });
   await expect(quotation).toContainText('Sam Example');

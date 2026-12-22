@@ -94,11 +94,14 @@ export function decodeAssistantStep(value: unknown): AssistantStep | null {
 
 export type AssistantResult =
   // Examples are questions the assistant can answer, to try instead.
-  | { kind: 'notice'; message: Message; examples?: string[] }
+  // `text` is what the assistant says itself, such as what it needs to know.
+  | { kind: 'notice'; message: Message; text?: string; examples?: string[] }
   | { kind: 'deterministic'; evidence: Evidence[] }
   | {
       kind: 'answer';
       answer: string | null;
+      /** A text for the customer, apart from what is said to the person. */
+      customerText?: string;
       evidence: Evidence[];
       sources: AssistantSource[];
       documents: DocumentCitation[];
@@ -145,6 +148,7 @@ const clarifications: Readonly<Record<string, Message | undefined>> = {
   model_unavailable: 'pilotModelUnavailable',
   model_timed_out: 'pilotModelTimeout',
   model_budget: 'assistantBudget',
+  model_busy: 'assistantBusy',
   model_invalid: 'assistantInvalid',
   assistant_limit: 'assistantLimit',
 };
@@ -268,7 +272,9 @@ function decodeEvidence(
 
 // A refused secondary read or a process tool step is valid but shows no
 // evidence of its own (`'hidden'`); a malformed step makes the answer invalid.
-function decodeStep(value: unknown, grant: Grant): Evidence | 'hidden' | null {
+/** A read shown under the answer; null for one this page cannot show, which
+ * leaves the answer readable. */
+function decodeStep(value: unknown, grant: Grant): Evidence | null {
   if (!record(value)) return null;
   const { tool, evidence, data, data_truncated: truncated, outcome } = value;
   if (
@@ -287,7 +293,7 @@ function decodeStep(value: unknown, grant: Grant): Evidence | 'hidden' | null {
         outcome as string,
       ))
   )
-    return 'hidden';
+    return null;
   if (
     outcome !== 'found' &&
     outcome !== 'no_match' &&
@@ -560,7 +566,14 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
           .slice(0, 8)
       : [];
     return message
-      ? { kind: 'notice', message, ...(examples.length ? { examples } : {}) }
+      ? {
+          kind: 'notice',
+          message,
+          ...(typeof value['message'] === 'string' && value['message'].trim()
+            ? { text: value['message'] }
+            : {}),
+          ...(examples.length ? { examples } : {}),
+        }
       : invalid;
   }
   if (
@@ -606,12 +619,14 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
   const results: Evidence[] = [];
   for (const step of steps) {
     const decoded = decodeStep(step, grant);
-    if (!decoded) return invalid;
-    if (decoded !== 'hidden') results.push(decoded);
+    if (decoded) results.push(decoded);
   }
   return {
     kind: 'answer',
     answer: typeof answer === 'string' ? answer : null,
+    ...(typeof value['customer_text'] === 'string'
+      ? { customerText: value['customer_text'] }
+      : {}),
     evidence: results,
     sources: cited.sources,
     ...citeDocuments(cited.documents, steps, grounding === 'withheld'),

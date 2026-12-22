@@ -17,12 +17,14 @@ import { HlmBubbleImports } from '@spartan-ng/helm/bubble';
 import { HlmMessageImports } from '@spartan-ng/helm/message';
 import { HlmTraceImports } from '@spartan-ng/helm/trace';
 import { HlmSpinner } from '@spartan-ng/helm/spinner';
+import { toast } from '@spartan-ng/brain/sonner';
 import {
   LucideArrowUpRight,
   LucideCheck,
   LucideSparkles,
   LucideSquare,
 } from '@lucide/angular';
+import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import { goodsReceiptGrants } from './goods-receipt-route';
 import {
@@ -318,6 +320,7 @@ class AssistantSteps {
 @Component({
   selector: 'nabs-workspace-assistant',
   imports: [
+    ActionIcon,
     AssistantSteps,
     HlmButton,
     HlmMessageImports,
@@ -395,7 +398,9 @@ class AssistantSteps {
                     @if (result.kind === 'handbook') {
                       <nabs-handbook-answer [answer]="result" />
                     } @else if (result.kind === 'notice') {
-                      <p>{{ t()(result.message) }}</p>
+                      <p dir="auto">
+                        {{ result.text ?? t()(result.message) }}
+                      </p>
                       @if (result.examples; as examples) {
                         <p class="examples-label">
                           {{ t()('assistantExamples') }}
@@ -425,6 +430,21 @@ class AssistantSteps {
                         <p class="answer" dir="auto">
                           {{ result.answer ?? t()('assistantWithheld') }}
                         </p>
+                        @if (result.customerText; as text) {
+                          <blockquote class="customer-text" dir="auto">
+                            {{ text }}
+                          </blockquote>
+                          <button
+                            type="button"
+                            hlmBtn
+                            size="sm"
+                            variant="outline"
+                            (click)="copy(text)"
+                          >
+                            <nabs-action-icon action="copy" />
+                            {{ t()('assistantCopyCustomerText') }}
+                          </button>
+                        }
                         @if (result.table; as table) {
                           <nabs-assistant-table
                             [table]="table"
@@ -662,6 +682,15 @@ class AssistantSteps {
       white-space: pre-line;
     }
 
+    .customer-text {
+      margin: 0 0 var(--space-2);
+      padding: var(--space-3);
+      border: var(--border-width) solid var(--edge);
+      border-radius: var(--radius);
+      background: var(--surface);
+      user-select: all;
+    }
+
     .answer:has(+ nabs-workspace-proposal) {
       max-inline-size: none;
     }
@@ -852,6 +881,15 @@ export class WorkspaceAssistant {
       (Object.hasOwn(sourceNames, resource) && sourceNames[resource]) ||
       'assistantSourceOther'
     );
+  }
+
+  protected async copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(this.t()('assistantCopied'));
+    } catch {
+      toast.error(this.t()('assistantCopyFailed'));
+    }
   }
 
   protected checkLink(event: MouseEvent) {

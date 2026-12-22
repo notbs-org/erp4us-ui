@@ -1,9 +1,9 @@
 export const documentsInboxEn = {
-  docInbox: 'Inbox',
+  docInbox: 'Unassigned',
   docInboxIntro: 'Files that do not belong to a record yet.',
   docInboxEmpty: 'Nothing to sort. New files land here until you assign them.',
   docInboxDenied: 'Your role cannot see documents.',
-  docInboxUnavailable: 'The inbox could not be read. Try again in a moment.',
+  docInboxUnavailable: 'The files could not be read. Try again in a moment.',
   docInboxRetry: 'Try again',
   docInboxFile: 'File',
   docInboxFrom: 'From',
@@ -12,14 +12,15 @@ export const documentsInboxEn = {
   docInboxUpload: 'Upload files',
   docInboxDropHint: 'Drop files here or choose them.',
   docInboxUploading: 'Uploading {name}…',
-  docInboxUploaded: '{name} is in the inbox.',
-  docInboxUploadedSome: '{done} of {total} files are in the inbox.',
+  docInboxUploaded: '{name} is uploaded and not assigned yet.',
+  docInboxUploadedSome:
+    '{done} of {total} files are uploaded and not assigned yet.',
   docInboxUploadFailed: '{name} could not be uploaded.',
   docInboxUnknownSender: 'Unknown',
   docInboxAssign: 'Assign',
   docInboxAssignTitle: 'Assign {name}',
   docInboxAssignIntro:
-    'Choose the record the file belongs to. It then leaves the inbox and shows with the record.',
+    'Choose the record the file belongs to. It then shows with the record.',
   docInboxAssignNumber: 'Quotation, order or purchase order',
   docInboxAssignNumberHint: 'e.g. SO-12 or PO-7',
   docInboxAssignPartner: 'Customer or supplier',
@@ -34,22 +35,22 @@ export const documentsInboxEn = {
   docInboxDeleteConfirm: 'Delete {name}?',
   docInboxDeleted: '{name} is deleted.',
   docInboxDeleteFailed:
-    'The file could not be deleted. Reload the inbox and try again.',
+    'The file could not be deleted. Reload the page and try again.',
   docInboxChanged:
-    'Someone changed this file meanwhile. The inbox is read again.',
+    'Someone changed this file meanwhile. The files are read again.',
   assistantAttachFile: 'Attach a file',
   assistantInboxUploadFailed:
-    'The file could not be stored in your inbox. Check its type (PDF, picture or text) and size.',
+    'The file could not be stored. Check its type (PDF, picture or text) and size.',
 };
 
 export const documentsInboxDe: typeof documentsInboxEn = {
-  docInbox: 'Eingang',
+  docInbox: 'Nicht zugeordnet',
   docInboxIntro: 'Dateien, die noch zu keinem Vorgang gehören.',
   docInboxEmpty:
     'Nichts einzusortieren. Neue Dateien landen hier, bis du sie zuordnest.',
   docInboxDenied: 'Deine Rolle darf keine Dokumente sehen.',
   docInboxUnavailable:
-    'Der Eingang konnte nicht gelesen werden. Versuch es gleich noch einmal.',
+    'Die Dateien konnten nicht gelesen werden. Versuch es gleich noch einmal.',
   docInboxRetry: 'Erneut versuchen',
   docInboxFile: 'Datei',
   docInboxFrom: 'Von',
@@ -58,14 +59,15 @@ export const documentsInboxDe: typeof documentsInboxEn = {
   docInboxUpload: 'Dateien hochladen',
   docInboxDropHint: 'Dateien hierher ziehen oder auswählen.',
   docInboxUploading: '{name} wird hochgeladen…',
-  docInboxUploaded: '{name} liegt im Eingang.',
-  docInboxUploadedSome: '{done} von {total} Dateien liegen im Eingang.',
+  docInboxUploaded: '{name} ist hochgeladen und noch nicht zugeordnet.',
+  docInboxUploadedSome:
+    '{done} von {total} Dateien sind hochgeladen und noch nicht zugeordnet.',
   docInboxUploadFailed: '{name} konnte nicht hochgeladen werden.',
   docInboxUnknownSender: 'Unbekannt',
   docInboxAssign: 'Zuordnen',
   docInboxAssignTitle: '{name} zuordnen',
   docInboxAssignIntro:
-    'Wähle den Vorgang, zu dem die Datei gehört. Sie verlässt dann den Eingang und erscheint beim Vorgang.',
+    'Wähle den Vorgang, zu dem die Datei gehört. Sie erscheint dann beim Vorgang.',
   docInboxAssignNumber: 'Angebot, Auftrag oder Bestellung',
   docInboxAssignNumberHint: 'z. B. SO-12 oder PO-7',
   docInboxAssignPartner: 'Kunde oder Lieferant',
@@ -80,10 +82,10 @@ export const documentsInboxDe: typeof documentsInboxEn = {
   docInboxDeleteConfirm: '{name} löschen?',
   docInboxDeleted: '{name} ist gelöscht.',
   docInboxDeleteFailed:
-    'Die Datei konnte nicht gelöscht werden. Lade den Eingang neu und versuch es erneut.',
+    'Die Datei konnte nicht gelöscht werden. Lade die Seite neu und versuch es erneut.',
   docInboxChanged:
-    'Jemand hat die Datei inzwischen geändert. Der Eingang wird neu gelesen.',
+    'Jemand hat die Datei inzwischen geändert. Die Dateien werden neu gelesen.',
   assistantAttachFile: 'Datei anhängen',
   assistantInboxUploadFailed:
-    'Die Datei konnte nicht in deinem Eingang abgelegt werden. Prüfe Typ (PDF, Bild oder Text) und Größe.',
+    'Die Datei konnte nicht abgelegt werden. Prüfe Typ (PDF, Bild oder Text) und Größe.',
 };

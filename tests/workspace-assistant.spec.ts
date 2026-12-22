@@ -282,9 +282,7 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     /denied/i,
     'Model assistance is disabled in this scope.',
     'Model assistance is unavailable.',
-    'The assistant reached a budget or usage limit.',
-    'The assistant did not return a usable answer.',
-    'The assistant did not return a usable answer.',
+    'The AI budget for this month is used up. Questions about one record still work.',
   ];
   for (const [index, text] of notices.entries()) {
     // Consecutive identical notices must not let the next request start early.
@@ -294,16 +292,22 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     );
     await ask(prompt, question);
     await answered;
-    // Both invalid replies have the same announcement. Wait for this turn,
-    // rather than allowing the previous turn's message to satisfy the check.
     await expect(turns).toHaveCount(index + 2);
     await expect(status).toHaveText(text);
+    await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
+  }
+  // A read this page cannot show leaves the answer readable, without a link.
+  for (const shown of [1, 2]) {
+    await ask(prompt, question);
+    await expect(panel.getByText(answer.answer, { exact: true })).toHaveCount(
+      shown,
+    );
     await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
   }
   await ask(prompt, question);
   await expect(panel.getByText(/No answer could be confirmed/)).toBeVisible();
   await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toBeVisible();
-  await expect(panel.getByText(answer.answer, { exact: true })).toHaveCount(0);
+  await expect(panel.getByText(answer.answer, { exact: true })).toHaveCount(2);
   expect(posts).toBe(7);
 });
 
