@@ -112,7 +112,7 @@ async function openFixture(page: Page) {
   await page.goto(
     `/manufacturing/stock-runs?tenant=${tenant}&organization=${organization}`,
   );
-  await openWorkspaceAccess(page);
+  await openWorkspaceAccess(page, { returning: true });
   await page.getByLabel('Demo token').fill('synthetic-stock-run-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await chooseScope(page, { label: 'NovaMotion / Operations' });

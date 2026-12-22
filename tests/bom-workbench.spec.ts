@@ -91,7 +91,7 @@ async function openWorkbench(
         }),
   );
   await page.goto(`/manufacturing/boms/NM-PACKER/${revision}?${scope}`);
-  await openWorkspaceAccess(page);
+  await openWorkspaceAccess(page, { returning: true });
   await page.getByLabel('Demo token').fill('synthetic-bom-workbench');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await page
