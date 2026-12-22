@@ -385,16 +385,20 @@ export class AdministrationSystem {
   readonly t = inject(Preferences).t;
   readonly crumbs = crumbs;
   // A link to a technical section (e.g. #messaging) opens the disclosure.
-  readonly technicalOpen = linkedSignal(() =>
-    [
-      'services',
-      'logs',
-      'data',
-      'database',
-      'messaging',
-      'relay-heartbeat',
-    ].includes(this.fragment() ?? ''),
-  );
+  // Searching drops the fragment: what is open stays open, or the hits would hide.
+  readonly technicalOpen = linkedSignal<string | null, boolean>({
+    source: this.fragment,
+    computation: (fragment, previous) =>
+      !!previous?.value ||
+      [
+        'services',
+        'logs',
+        'data',
+        'database',
+        'messaging',
+        'relay-heartbeat',
+      ].includes(fragment ?? ''),
+  });
   readonly hasAccess = computed(
     () => this.api.diagnosticsPermissions().length > 0,
   );

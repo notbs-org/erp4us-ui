@@ -138,6 +138,7 @@ const en: Record<string, string> = {
   'sales-order.next.await-payment': "Wait for the customer's payment.",
   // Open steps of the task list (work-item-v1, Registry workspace tasks)
   'task.mail-new': 'New mail: {subject}',
+  'task.mailbox-failing': 'Mail from {mailbox} is not arriving',
   'task.article-duplicate': 'Possible duplicate articles: {left} and {right}',
   'task.partner-duplicate': 'Possible duplicate partners: {left} and {right}',
   'task.assistant-request': 'Your mail to the assistant: {subject}',
@@ -366,6 +367,7 @@ const de: Record<string, string> = {
     'Rechnung für Geliefertes und Erledigtes stellen.',
   'sales-order.next.await-payment': 'Auf die Zahlung des Kunden warten.',
   'task.mail-new': 'Neue Mail: {subject}',
+  'task.mailbox-failing': 'Es kommen keine Mails an: {mailbox}',
   'task.article-duplicate': 'Mögliche Artikel-Dublette: {left} und {right}',
   'task.partner-duplicate': 'Mögliche Partner-Dublette: {left} und {right}',
   'task.assistant-request': 'Deine Mail an den Assistenten: {subject}',

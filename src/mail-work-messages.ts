@@ -156,6 +156,15 @@ export const mailWorkEn = {
   mbOff: 'Off',
   mbLastPoll: 'Last check',
   mbLastError: 'Last problem',
+  mbErrorUnreachable:
+    'The server could not be reached. Check the host name and port.',
+  mbErrorTimeout: 'The server did not answer in time.',
+  mbErrorSecure:
+    'The secure connection failed. Check the encryption and the port; the certificate may not be trusted.',
+  mbErrorLogin: 'The server rejected the user name or password.',
+  mbErrorFolder: 'The folder does not exist on the server.',
+  mbErrorRefused: 'The server refused the mail or a recipient.',
+  mbErrorProtocol: 'The server answered in an unexpected way.',
   mbTrashFailures: 'Trash failures',
   mbTrashFailuresHelp: 'Deleted mails whose move to the trash folder failed',
   mbNone: 'No mailbox is set up for this company yet.',
@@ -381,6 +390,15 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mbOff: 'Aus',
   mbLastPoll: 'Letzte Abfrage',
   mbLastError: 'Letztes Problem',
+  mbErrorUnreachable:
+    'Der Server ist nicht erreichbar. Prüfe Servername und Port.',
+  mbErrorTimeout: 'Der Server hat nicht rechtzeitig geantwortet.',
+  mbErrorSecure:
+    'Die verschlüsselte Verbindung ist fehlgeschlagen. Prüfe Verschlüsselung und Port; vielleicht wird dem Zertifikat nicht vertraut.',
+  mbErrorLogin: 'Der Server lehnt Benutzername oder Passwort ab.',
+  mbErrorFolder: 'Den Ordner gibt es auf dem Server nicht.',
+  mbErrorRefused: 'Der Server hat die Mail oder einen Empfänger abgelehnt.',
+  mbErrorProtocol: 'Der Server hat unerwartet geantwortet.',
   mbTrashFailures: 'Papierkorb-Fehler',
   mbTrashFailuresHelp:
     'Gelöschte Mails, deren Verschieben in den Papierkorb fehlschlug',

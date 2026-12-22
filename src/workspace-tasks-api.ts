@@ -4,7 +4,7 @@ import {
 } from './assistant-package-api';
 import type { ActionName } from './action-icon';
 import { assemblyOrdersRoute } from './assembly-order-api';
-import { inboundMailRoute } from './mail-api';
+import { inboundMailRoute, mailRoute } from './mail-api';
 import { reorderRoute } from './order-purchasing-api';
 import { mailRecordLink } from './mail-work-links';
 import {
@@ -312,6 +312,7 @@ export function readAbsences(
 
 const icons: Record<string, ActionName> = {
   'mail-new': 'mail',
+  'mailbox-failing': 'warning',
   'quotation-issue': 'file',
   'quotation-customer': 'file',
   'quotation-convert': 'file',
@@ -354,6 +355,8 @@ export function taskLink(
     };
   if (record.kind === 'mail')
     return { route: [inboundMailRoute, record.id], queryParams: scope };
+  if (record.kind === 'mailbox')
+    return { route: [mailRoute], queryParams: scope };
   if (
     record.kind === 'article-duplicate' ||
     record.kind === 'partner-duplicate'

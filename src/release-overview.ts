@@ -12,6 +12,15 @@ export interface Change {
   text: string;
 }
 
+/** Bytes and a time; a value the server could not read is null. */
+export interface HostFigures {
+  diskFree: number | null;
+  diskTotal: number | null;
+  memoryAvailable: number | null;
+  memoryTotal: number | null;
+  lastBackupAt: number | null;
+}
+
 /** What Diagnostics reports in GET /v1/admin/service-releases. */
 export interface ReleaseOverview {
   release: string | null;
@@ -19,6 +28,8 @@ export interface ReleaseOverview {
   builds: Build[];
   differs: string[];
   components: { id: string; version: string }[];
+  /** What the host agent measures on the server; null when it does not tell. */
+  host: HostFigures | null;
   whatsNew: { release: string; changes: Change[] }[];
 }
 
@@ -36,6 +47,22 @@ function record(value: unknown): Record<string, unknown> | null {
 
 function text(value: unknown, pattern: RegExp): string | null {
   return typeof value === 'string' && pattern.test(value) ? value : null;
+}
+
+function hostFigures(value: unknown): HostFigures | null {
+  const host = record(value);
+  if (!host) return null;
+  const number = (name: string) =>
+    Number.isSafeInteger(host[name]) && (host[name] as number) >= 0
+      ? (host[name] as number)
+      : null;
+  return {
+    diskFree: number('disk_free_bytes'),
+    diskTotal: number('disk_total_bytes'),
+    memoryAvailable: number('memory_available_bytes'),
+    memoryTotal: number('memory_total_bytes'),
+    lastBackupAt: number('last_backup_at_unix_ms'),
+  };
 }
 
 function list<T>(value: unknown, read: (item: unknown) => T | null): T[] {
@@ -88,6 +115,7 @@ export function releaseOverview(value: unknown): ReleaseOverview | null {
       const version = text(component?.['version'], /^[0-9A-Za-z.+-]{1,64}$/);
       return id && version ? { id, version } : null;
     }),
+    host: hostFigures(body['host']),
     whatsNew: list(body['whats_new'], (item) => {
       const notes = record(item);
       const release = text(notes?.['release'], RELEASE);
