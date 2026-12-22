@@ -1573,8 +1573,9 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   await tasks.getByRole('link', { name: 'Draft', exact: true }).click();
   await expect(page.locator('#quotation-offer')).toBeFocused();
   const target = await page.locator('#quotation-offer').boundingBox();
-  if (!target) throw new Error('offer not laid out');
-  expect(target.y).toBeGreaterThanOrEqual(stripBox.y + stripBox.height);
+  const bar = await strip.boundingBox();
+  if (!target || !bar) throw new Error('offer not laid out');
+  expect(target.y).toBeGreaterThanOrEqual(bar.y + bar.height);
 });
 
 test('On a phone the task list starts collapsed and keeps an accessible toggle', async ({
