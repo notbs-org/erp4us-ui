@@ -502,6 +502,10 @@ export class RecordHeading {
         text-align: start;
         white-space: normal;
       }
+      /* A link keeps its tap height; its label sits beside it. */
+      td:has(> .value a) {
+        align-items: center;
+      }
       /* A card leaves out a line with nothing in it (e.g. no follow-up). */
       td:has(> .value:empty) {
         display: none;
