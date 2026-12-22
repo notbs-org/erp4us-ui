@@ -7,6 +7,7 @@ import {
   status,
 } from '../src/values';
 import { recordAmount, recordTitle, recordVariant } from '../src/record-texts';
+import { salesArticle } from '../src/sales-api';
 
 test('exact decimal text keeps every digit in both languages', () => {
   expect(formatMoney('en', '123456789012345678.10')).toBe(
@@ -57,4 +58,10 @@ test('owner texts read amounts and the end of a period in the language of the re
   expect(recordAmount('de', '2832.20 EUR')).toBe('2.832,20 EUR');
   expect(recordAmount('en', '2832.20 EUR')).toBe('2,832.20 EUR');
   expect(recordAmount('de', 'Prüfzelle')).toBe('Prüfzelle');
+});
+
+test('a free line is listed by its title instead of an empty article number', () => {
+  const line = { sku: '', product_revision: null, name: 'Gripper' };
+  expect(salesArticle(line, 'directory')).toBe('Gripper');
+  expect(salesArticle(line)).toBe('');
 });

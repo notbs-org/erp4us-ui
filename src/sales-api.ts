@@ -187,9 +187,12 @@ export function salesArticle(
     sku: string;
     product_revision: string | null;
     offeredVersion?: string | null;
+    name?: string | null;
   },
   view: 'detail' | 'directory' | 'review' = 'detail',
 ) {
+  // A free line has no article; lists name it by its title.
+  if (!line.sku) return view === 'detail' ? '' : (line.name ?? '');
   if (line.offeredVersion) return `${line.sku} ${line.offeredVersion}`;
   if (!line.product_revision || view === 'review') return line.sku;
   return view === 'directory'
