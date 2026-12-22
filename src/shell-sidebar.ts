@@ -27,6 +27,7 @@ import { BrowserIdentity } from './browser-identity';
 import { simulatedWorkspace } from './loopback-profile';
 import type { Message } from './messages';
 import { SHELL_REGISTRATION, type ModuleManifest } from './navigation';
+import { aiProgramsRoute } from './mcp-api';
 import { Preferences } from './preferences';
 import { recordReturnTarget } from './record-links';
 import { SearchRanking } from './search-ranking';
@@ -325,10 +326,20 @@ import { AbsenceEntry } from './workspace-tasks';
             <button
               hlmDropdownMenuItem
               type="button"
+              class="justify-start"
               (triggered)="absence.open()"
             >
               <nabs-action-icon action="absent" />{{ absence.label() }}
             </button>
+          }
+          @if (api.grant()) {
+            <a
+              hlmDropdownMenuItem
+              class="justify-start"
+              [routerLink]="aiProgramsRoute"
+            >
+              <nabs-action-icon action="connect" />{{ t()('mcpPrograms') }}
+            </a>
           }
           @for (setting of settings(); track setting.label) {
             <button
@@ -646,6 +657,7 @@ export class ShellSidebar {
     { value: 'daily', label: 'rankingDaily' },
     { value: 'weekly', label: 'rankingWeekly' },
   ];
+  protected readonly aiProgramsRoute = aiProgramsRoute;
   /** The preferences in the account menu, each a sub-menu of choices. */
   protected readonly settings = computed<readonly Setting[]>(() => {
     const prefs = this.prefs;

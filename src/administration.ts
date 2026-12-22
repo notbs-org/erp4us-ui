@@ -16,6 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { AssemblySettingCard } from './assembly-setting';
+import { McpSettingCard } from './mcp-setting';
 import { AdminDatabases, AdminNats } from './admin-data';
 import { AdminServices } from './admin-services';
 import { ADMINISTRATION_DETAILS_STYLE } from './administration-format';
@@ -143,7 +144,12 @@ export class AdministrationApiAccessPage {
 
 // Companies: the selected company's settings first, then the directory.
 @Component({
-  imports: [AdministrationOrganizations, AssemblySettingCard, PageHeading],
+  imports: [
+    AdministrationOrganizations,
+    AssemblySettingCard,
+    McpSettingCard,
+    PageHeading,
+  ],
   template: `
     <nabs-page-heading
       [title]="t()('adminOrganizations')"
@@ -151,6 +157,7 @@ export class AdministrationApiAccessPage {
       [crumbs]="crumbs"
     />
     <nabs-assembly-setting class="block empty:hidden" />
+    <nabs-mcp-setting class="block empty:hidden" />
     <nabs-administration-organizations />
   `,
   styles: `

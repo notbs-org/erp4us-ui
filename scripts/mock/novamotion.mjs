@@ -73,6 +73,7 @@ const permissions = [
   'master-data.company-profile.write',
   'master-data.identity-directory.read',
   'registry.users.manage',
+  'registry.mcp.manage',
   'master-data.import.check',
   'master-data.import.apply',
   'documents.mail.read',

@@ -8,6 +8,7 @@ import {
   usersRoute,
 } from './administration-routes';
 import { usersManageGrant } from './access-api';
+import { aiProgramsRoute, mcpManageGrant } from './mcp-api';
 import { companyProfileRead, companyProfileRoute } from './company-profile-api';
 import {
   importGrants,
@@ -535,7 +536,11 @@ const registration: ShellRegistration = {
               label: 'adminOrganizations',
               route: companiesRoute,
               // The company's own settings are here, too.
-              anyPermission: [identityDirectoryGrant, assemblyGrants.settings],
+              anyPermission: [
+                identityDirectoryGrant,
+                assemblyGrants.settings,
+                mcpManageGrant,
+              ],
             },
             {
               id: 'company-profile',
@@ -587,6 +592,7 @@ const registration: ShellRegistration = {
         usersManageGrant,
         companyProfileRead,
         assemblyGrants.settings,
+        mcpManageGrant,
         mailGrants.read,
         mailGrants.manage,
         assistantMailGrant,
@@ -992,6 +998,12 @@ const routes: Routes = [
         data: { panel: 'classified-product-guide', sectionTabs: true },
       },
     ],
+  },
+  {
+    path: aiProgramsRoute.slice(1),
+    loadComponent: () =>
+      import('./ai-programs').then((page) => page.AiPrograms),
+    data: { module: 'workspace' },
   },
   {
     path: 'local-access',

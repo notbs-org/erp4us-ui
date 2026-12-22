@@ -112,6 +112,18 @@ module.exports = {
         },
       }
     : {}),
+  '^/v1/(?:workspace/mcp|admin/mcp-access)(?:[/?]|$)': {
+    target: registryTarget || 'http://127.0.0.1:8080',
+    bypass(request) {
+      if (
+        !registryTarget ||
+        !/^(?:GET \/v1\/workspace\/mcp|DELETE \/v1\/workspace\/mcp\/programs\/[A-Za-z0-9._~%-]{1,255}|(?:GET|PUT) \/v1\/admin\/mcp-access)$/.test(
+          `${request.method} ${request.url}`,
+        )
+      )
+        return false;
+    },
+  },
   '^/v1/workspace/attention-today(?:[/?]|$)': {
     target: registryTarget || 'http://127.0.0.1:8080',
     bypass(request) {

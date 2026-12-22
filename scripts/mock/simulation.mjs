@@ -38,6 +38,7 @@ import {
 import { simulateBom } from './bom.mjs';
 import { releaseStock } from './release-stock.mjs';
 import { listPermissions, listPreference } from './list-preferences.mjs';
+import { mcpAccess } from './mcp.mjs';
 import { searchRanking } from './search-ranking.mjs';
 import {
   companyProfilePermission,
@@ -567,6 +568,7 @@ function initialScenario(mode) {
       catalog,
     ),
     ranking: searchRanking(),
+    mcp: mcpAccess(),
     modelPolicy: initialModelPolicy(mode),
     documents,
     articleVersions,
@@ -904,6 +906,13 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           },
           query,
         );
+        if (!result) return unsupported();
+        return send(response, result.status, result.json);
+      });
+    if (path === '/v1/admin/mcp-access' || path.startsWith('/v1/workspace/mcp'))
+      return scoped([], async () => {
+        const body = method === 'PUT' ? await json(request) : undefined;
+        const result = activeScenario.mcp.handle(method, path, body, grant);
         if (!result) return unsupported();
         return send(response, result.status, result.json);
       });
