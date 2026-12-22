@@ -830,6 +830,7 @@ export class MailAssignDialog {
       {
         quotation: this.has(quotationGrants.read),
         'sales-order': this.has(salesOrderRead),
+        'delivery-note': false,
         'purchase-order': false,
       },
       {},

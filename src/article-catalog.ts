@@ -20,11 +20,13 @@ import {
 import { RouterLink } from '@angular/router';
 import { ArticlePicture } from './article-picture';
 import {
+  LucideBoxes,
   LucideShoppingCart,
   LucideStar,
   LucideTag,
   LucideWarehouse,
 } from '@lucide/angular';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ArticleApi } from './article-api';
@@ -57,6 +59,8 @@ import {
   type StockFigure,
   stockDirectoryRead,
 } from './article-insights-api';
+import { BomArticles, bomView, type ArticleRevision } from './bom-articles';
+import { bomExplorerAccess } from './bom-explorer-access';
 import { ColumnChooser } from './column-chooser';
 import { type ActiveFilter, type ListFacet, FilterBar } from './filter-bar';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
@@ -90,7 +94,9 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 @Component({
   selector: 'nabs-article-catalog',
   imports: [
+    HlmButtonImports,
     HlmCheckbox,
+    LucideBoxes,
     RequiredFields,
     ActionIcon,
     Term,
@@ -464,6 +470,20 @@ export class ArticleCatalog implements OnInit {
   protected readonly orders = signal<ReadonlyMap<string, Part<OrderFigure>>>(
     new Map(),
   );
+  protected readonly bomView = bomView;
+  private readonly bomArticles = inject(BomArticles);
+  private readonly bomAccess = bomExplorerAccess(signal(null));
+  private readonly assemblies = signal<
+    ReadonlyMap<string, readonly ArticleRevision[]>
+  >(new Map());
+  /** What the mark of an assembly says; null for any other article. */
+  protected assembly(sku: string): Message | null {
+    const revisions = this.assemblies().get(sku);
+    if (!revisions?.length) return null;
+    return revisions.some(({ status }) => status === 'released')
+      ? 'articleBomOpen'
+      : 'articleBomOpenDraft';
+  }
   readonly incomplete = computed(() => {
     const result = this.currentResult();
     return (
@@ -519,6 +539,18 @@ export class ArticleCatalog implements OnInit {
           this.api.credentialStillCurrent()
         )
           this.response.set({ request, result });
+      });
+    });
+    // Which rows are assemblies: one read for the page.
+    effect((onCleanup) => {
+      const skus = this.page()?.items.map((article) => article.sku) ?? [];
+      this.assemblies.set(new Map());
+      if (!skus.length || !this.bomArticles.shown()) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const owner = untracked(() => this.bomAccess.owner(controller.signal));
+      void this.bomArticles.read(owner, skus).then((found) => {
+        if (found && owner.current()) this.assemblies.set(found);
       });
     });
     effect((onCleanup) => {

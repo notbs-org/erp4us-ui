@@ -707,6 +707,11 @@ export class OrderShipping {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
 
+  /** Opens the shipment, from the order's next step. */
+  start() {
+    if (this.canShip() && !this.panelOpen()) this.toggle();
+  }
+
   protected toggle() {
     if (this.panelOpen()) {
       this.panelOpen.set(false);

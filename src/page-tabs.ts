@@ -95,7 +95,8 @@ export class PageTabs {
 
   constructor() {
     // Other pages use these links as anchors and focus the destination itself.
-    if (inject(ActivatedRoute).snapshot.data['sectionTabs'] !== true) return;
+    const route = inject(ActivatedRoute);
+    if (route.snapshot.data['sectionTabs'] !== true) return;
     let initial = true;
     afterRenderEffect(() => {
       const current = this.current();
@@ -103,11 +104,11 @@ export class PageTabs {
       const link = this.links()[index]?.nativeElement;
       const strip = link?.parentElement;
       if (!link || !strip) return;
-      // Leave the default overview at the record heading. A deep link needs
-      // room for the facts above the strip to finish loading on short phones.
+      // Leave the view a page opens by itself at the record heading. A deep
+      // link needs room for the facts above the strip to finish loading on short phones.
       if (strip.scrollWidth > strip.clientWidth && (!initial || index > 0)) {
         link.scrollIntoView({
-          block: initial ? 'start' : 'nearest',
+          block: initial && route.snapshot.fragment ? 'start' : 'nearest',
           inline: initial ? 'center' : 'nearest',
         });
       }

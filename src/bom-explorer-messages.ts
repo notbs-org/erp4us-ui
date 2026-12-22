@@ -341,7 +341,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomUsageEmpty: 'Keine freigegebene Verwendung entspricht dieser Auswahl.',
   bomPath: 'Konstruktionspfad',
   bomPathCount: 'Pfade',
-  bomPerParent: 'pro übergeordneter Baugruppe',
+  bomPerParent: 'je Baugruppe',
   bomPerRoot: 'pro Stück der obersten Baugruppe',
   bomExtended: 'Gesamtmenge',
   bomFindArticle: 'Exakte Artikelnummer eingeben',

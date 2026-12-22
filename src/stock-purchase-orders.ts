@@ -104,7 +104,7 @@ import { statuses, Values } from './values';
               @for (line of order.lines; track $index) {
                 <tr hlmTr>
                   <td hlmTd class="tabular-nums">
-                    {{ format().quantity(line.quantity, 'EA') }}
+                    {{ format().ordered(line.quantity, line.packed) }}
                   </td>
                   <td hlmTd class="whitespace-normal">
                     @if (line.sku) {

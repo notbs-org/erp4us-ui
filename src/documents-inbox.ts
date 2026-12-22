@@ -491,7 +491,7 @@ export class DocumentsInbox {
   }
 
   protected prepare(row: DocumentRecord) {
-    const ask = this.t()('assistantFromDocumentArticleAsk');
+    const ask = this.t()('assistantFromDocumentAsk');
     this.searchCenter.ask(ask, `${ask}: ${row.title}`, {
       document_id: row.document_id,
     });
@@ -660,6 +660,7 @@ export class DocumentsInbox {
       {
         quotation: this.has(quotationGrants.read),
         'sales-order': this.has(salesOrderRead),
+        'delivery-note': false,
         'purchase-order': this.api.canReadPurchaseOrders(),
       },
       {},

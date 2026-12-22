@@ -157,6 +157,21 @@
                 <span class="sr-only">{{ t()('pimPreferred') }}</span>
               </span>
             }
+            @if (assembly(article.sku); as label) {
+              <a
+                hlmBtn
+                variant="ghost"
+                size="icon-sm"
+                class="text-primary"
+                [routerLink]="['/products', article.id]"
+                [queryParams]="scope()"
+                [fragment]="bomView"
+                [title]="t()(label)"
+                [attr.aria-label]="t()(label) + ' · ' + article.sku"
+              >
+                <svg lucideBoxes aria-hidden="true"></svg>
+              </a>
+            }
           </span>
         </ng-template>
         <ng-template [nabsCellOf]="result.items" nabsCell="name" let-article>

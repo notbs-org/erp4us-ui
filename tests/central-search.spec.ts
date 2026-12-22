@@ -216,6 +216,48 @@ test('fixture: searching purchase orders from the header keeps the scoped link; 
   expect(unexpected).toEqual([]);
 });
 
+test('fixture: a delivery note number opens the order it was shipped for', async ({
+  page,
+  baseURL,
+}) => {
+  const asked: string[] = [];
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read'],
+    (route, url) => {
+      const note = url.searchParams.get('delivery_note_number');
+      if (url.pathname !== '/v1/sales/order-directory' || !note)
+        return undefined;
+      asked.push(note);
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              order_number: 'SO-00000012',
+              order: {
+                id: '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e50',
+                customer: { name: 'Synthetic Bakery' },
+              },
+            },
+          ],
+          next_after: null,
+        },
+      });
+    },
+  );
+  const goal = await openWorkspaceSearch(page);
+  await goal.fill('dn-7');
+  const hit = workspaceSearchDialog(page)
+    .getByRole('group', { name: 'Delivery notes' })
+    .getByRole('option');
+  await expect(hit).toContainText('DN-00000007');
+  await expect(hit).toContainText('SO-00000012 · Synthetic Bakery');
+  expect(asked).toEqual(['DN-00000007']);
+  await hit.click();
+  await expect(page).toHaveURL(/\/sales\/orders\/SO-00000012/);
+});
+
 test('fixture: searching warehouses by name from the header keeps the scoped link', async ({
   page,
   baseURL,

@@ -52,6 +52,7 @@ import {
   type PartnerRecord,
   type PartnerRole,
 } from './partner-api';
+import { PartnerMerged } from './partner-merged';
 import { Preferences } from './preferences';
 import {
   partnerCatalogQuery,
@@ -122,6 +123,7 @@ function sameProfile(
     PageHeading,
     PartnerRelated,
     RecordLayout,
+    PartnerMerged,
     StatusLabel,
     TaskNavigator,
     ReactiveFormsModule,
@@ -161,6 +163,9 @@ function sameProfile(
     @let writeStatus = writeMessage();
     @if (partner() || writeStatus) {
       <nabs-feedback [message]="writeStatus ? t()(writeStatus) : ''" />
+    }
+    @if (partner()?.mergedInto; as into) {
+      <nabs-partner-merged [into]="into" />
     }
     @if (partner(); as row) {
       <nabs-record-layout>

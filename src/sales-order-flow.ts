@@ -12,7 +12,7 @@ import {
 } from '@lucide/angular';
 import { mailRecordLink } from './mail-work-links';
 import type { Message } from './messages';
-import type { RecordStage } from './record-file-api';
+import type { RecordStage, Timeline } from './record-file-api';
 import type { RecordRoute } from './record-timeline';
 import {
   recordAmount,
@@ -22,6 +22,8 @@ import {
 } from './record-texts';
 import type { BoardCardView } from './record-board';
 import { salesOrdersRoute } from './sales-api';
+import { assemblyOrdersRoute } from './assembly-order-api';
+import { goodsReceiptRoute } from './goods-receipt-route';
 
 // The customer order adapter of the generic board and file (core#821,
 // ui#520): where Sales serves them, how a stage looks and where a
@@ -47,11 +49,35 @@ const stageIcons: Record<string, Type<unknown>> = {
 /** A stage Sales reports later without its own icon here still shows. */
 export const salesStageIcon = (id: string) => stageIcons[id] ?? LucideWorkflow;
 
-/** Linked records open on their own pages, in the verified scope. */
+/** Linked records open on their own pages, in the verified scope. A goods
+ * receipt opens at its purchase order, which `file` names. */
 export const salesRecordRoute =
-  (scope: Record<string, string> | undefined): RecordRoute =>
-  (record) =>
-    mailRecordLink({ ...record, number: record.number ?? null }, scope);
+  (
+    scope: Record<string, string> | undefined,
+    file?: Pick<Timeline, 'entries'>,
+  ): RecordRoute =>
+  (record) => {
+    if (scope && record.kind === 'assembly-order')
+      return { route: [assemblyOrdersRoute, record.id], queryParams: scope };
+    if (scope && record.kind === 'goods-receipt') {
+      const order = receiptOrder(file, record.id);
+      return order
+        ? { route: [goodsReceiptRoute, order, record.id], queryParams: scope }
+        : null;
+    }
+    return mailRecordLink({ ...record, number: record.number ?? null }, scope);
+  };
+
+/** The number of the purchase order a goods receipt in the file belongs to. */
+export const receiptOrder = (
+  file: Pick<Timeline, 'entries'> | undefined,
+  receipt: string,
+) =>
+  file?.entries
+    .find(
+      ({ record }) => record.kind === 'goods-receipt' && record.id === receipt,
+    )
+    ?.refs.find(({ kind }) => kind === 'order-purchase-order')?.number;
 
 const progressLabels: Record<string, Message> = {
   procurement: 'salesOrderProgressParts',

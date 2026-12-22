@@ -190,6 +190,7 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
     proposalReads: 0,
     saved: null as Record<string, unknown> | null,
     changes: [] as Record<string, unknown>[],
+    packed: false,
   };
   const unexpected = await openFixtureWorkspace(
     page,
@@ -280,7 +281,19 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
                 currency: 'EUR',
                 expected_date: '2027-01-05',
                 total: eur('4800.00'),
-                lines: [purchaseLine],
+                lines: [
+                  state.packed
+                    ? {
+                        ...purchaseLine,
+                        quantity: ea('100'),
+                        packed: {
+                          quantity: { value: '1', unit: 'CASE' },
+                          pieces_per_unit: ea('100'),
+                          needed: ea('2'),
+                        },
+                      }
+                    : purchaseLine,
+                ],
               },
             ],
             unresolved: [
@@ -621,6 +634,20 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
   expect(unexpected).toEqual([]);
 });
 
+test('fixture: a proposal in whole purchase units shows both quantities and what is needed', async ({
+  page,
+  baseURL,
+}) => {
+  const { state } = await serve(page, baseURL);
+  state.packed = true;
+  await visit(page, detail);
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Order the missing parts' }).click();
+  const proposal = main.getByRole('article', { name: 'Synthetic Drive Works' });
+  await expect(proposal).toContainText('1 CASE (100 EA) × NM-1000');
+  await expect(proposal).toContainText('2 EA needed');
+});
+
 test('fixture: without draft, issue and lookup grants the section stays read-only', async ({
   page,
   baseURL,
@@ -639,7 +666,7 @@ test('fixture: without draft, issue and lookup grants the section stays read-onl
     main.getByRole('button', { name: 'Order the missing parts' }),
   ).toHaveCount(0);
   await expect(main).toContainText(
-    'Proposing purchase orders also needs article and partner read access.',
+    'Someone in purchasing can order the missing parts.',
   );
   expect(state.proposalReads).toBe(0);
   expect(unexpected).toEqual([]);

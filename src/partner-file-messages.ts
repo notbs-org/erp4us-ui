@@ -2,6 +2,10 @@
 export const partnerFileEn = {
   partnerFileOpen: 'File',
   partnerFileMasterData: 'Master data',
+  partnerMergedInto: 'Merged into {name} ({code})',
+  partnerMergedHint:
+    'Merged on {date}. Earlier records stay here; use the other record for new ones.',
+  partnerMergedOpen: 'Go to {name}',
   partnerFileCustomerTitle: 'Customer file {code}',
   partnerFileSupplierTitle: 'Supplier file {code}',
   partnerFileTitle: 'File {code}',
@@ -43,6 +47,10 @@ export const partnerFileEn = {
 export const partnerFileDe: Record<keyof typeof partnerFileEn, string> = {
   partnerFileOpen: 'Akte',
   partnerFileMasterData: 'Stammdaten',
+  partnerMergedInto: 'Zusammengeführt mit {name} ({code})',
+  partnerMergedHint:
+    'Zusammengeführt am {date}. Frühere Vorgänge bleiben hier stehen; neue legst du beim anderen Eintrag an.',
+  partnerMergedOpen: 'Zu {name}',
   partnerFileCustomerTitle: 'Kundenakte {code}',
   partnerFileSupplierTitle: 'Lieferantenakte {code}',
   partnerFileTitle: 'Akte {code}',

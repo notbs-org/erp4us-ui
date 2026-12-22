@@ -147,7 +147,11 @@ const older = {
   next_before: null,
 };
 
-async function serve(page: Page, baseURL: string | undefined) {
+async function serve(
+  page: Page,
+  baseURL: string | undefined,
+  mergedInto?: object,
+) {
   const reads: string[] = [];
   const unexpected = await openFixtureWorkspace(
     page,
@@ -155,6 +159,16 @@ async function serve(page: Page, baseURL: string | undefined) {
     ['master-data.partner.read', 'sales.order.read'],
     (route, url) => {
       if (route.request().method() !== 'GET') return undefined;
+      if (url.pathname === `/v1/partners/${customerId}`)
+        return route.fulfill({
+          json: {
+            ...file.partner,
+            ...scope,
+            schema_version: 1,
+            revision: 2,
+            ...(mergedInto ? { merged_into: mergedInto } : {}),
+          },
+        });
       if (url.pathname !== `/v1/workspace/partners/${customerId}/file`)
         return undefined;
       reads.push(url.search);
@@ -235,4 +249,28 @@ test('fixture: the customer file shows figures, what to do first and the timelin
   const audit = await new AxeBuilder({ page }).include('main').analyze();
   expect(audit.violations).toEqual([]);
   expect(unexpected).toEqual([]);
+});
+
+test('fixture: a merged partner says where its work goes on', async ({
+  page,
+  baseURL,
+}) => {
+  const successor = '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e99';
+  await serve(page, baseURL, {
+    id: successor,
+    code: 'K-10001',
+    name: 'Kept Bakery',
+    at: '2026-12-20T09:00:00Z',
+    by: successor,
+  });
+  await page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/partners/${customerId}/file?tenant=${scope.tenant_id}&organization=${scope.organization_id}`);
+  await expect(
+    page.getByRole('heading', { name: 'Merged into Kept Bakery (K-10001)' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Go to Kept Bakery' }),
+  ).toHaveAttribute('href', new RegExp(`/partners/${successor}/file`));
 });

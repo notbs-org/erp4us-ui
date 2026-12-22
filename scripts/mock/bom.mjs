@@ -411,6 +411,18 @@ export function simulateBom(path, query, method, mode) {
       next_after: null,
     };
   }
+  if (path === '/v1/manufacturing/bom-articles') {
+    const revisions = (sku) =>
+      records
+        .filter((row) => row.sku === sku)
+        .sort((a, b) => b.status.localeCompare(a.status))
+        .map(({ revision, status }) => ({ revision, status, effective: true }));
+    return {
+      items: (empty ? [] : (query.get('skus') ?? '').split(','))
+        .map((sku) => ({ sku, revisions: revisions(sku) }))
+        .filter((item) => item.revisions.length),
+    };
+  }
   if (path === '/v1/manufacturing/explosions') {
     const sku = query.get('sku');
     const revision = query.get('revision');

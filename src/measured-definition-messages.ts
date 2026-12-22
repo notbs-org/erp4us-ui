@@ -131,7 +131,7 @@ export const measuredEn = {
 };
 
 export const measuredDe: Record<keyof typeof measuredEn, string> = {
-  measured: 'Gemessene Materialdefinitionen',
+  measured: 'Materialbedarf nach Gewicht',
   measuredIntro:
     'Lies eine freigegebene KG-Definition über Gutteil und Revision und berechne den Bruttoeinsatz für eine Zielmenge. Es wird nichts geplant, reserviert oder gebucht.',
   measuredSearchHint:

@@ -2116,6 +2116,7 @@ export class WorkspaceGoalInput {
             this.api.grant()?.permissions.includes(quotationGrants.read) ??
             false,
           'sales-order': this.api.canReadSales(),
+          'delivery-note': this.api.canReadSales(),
           'purchase-order': this.api.canReadPurchaseOrders(),
         },
         recordScopeQuery(this.api.grant()) ?? {},

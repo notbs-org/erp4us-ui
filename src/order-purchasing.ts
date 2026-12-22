@@ -21,6 +21,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
+import { pooled } from './article-insights-api';
 import type { Message } from './messages';
 import { refusalText, type Refusal } from './refusal';
 import {
@@ -56,6 +57,7 @@ import { ProcessStrip } from './process-strip';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { Feedback, StatusLabel } from './ui';
 import { RecordMail } from './record-mail';
+import { findArticleBySku } from './supplier-catalog-api';
 import { UnresolvedParts } from './unresolved-parts';
 
 const writeFailures = {
@@ -132,6 +134,21 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             [rows]="current.parts"
             [key]="partKey"
           >
+            <ng-template [nabsCellOf]="current.parts" nabsCell="part" let-part>
+              @let article = names()[part.sku];
+              @if (article) {
+                <a
+                  class="block"
+                  [routerLink]="['/products', article.id]"
+                  [queryParams]="scopeQuery()"
+                  >{{ article.name }}</a
+                >
+              }
+              <span class="font-mono text-xs text-muted-foreground"
+                >{{ part.sku
+                }}{{ part.revision ? ' / ' + part.revision : '' }}</span
+              >
+            </ng-template>
             <ng-template
               [nabsCellOf]="current.parts"
               nabsCell="missing"
@@ -141,9 +158,35 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             </ng-template>
           </nabs-record-list>
         }
+        @if (toAssemble().length) {
+          <!-- Built, not bought: the assembly order names the parts to buy. -->
+          @for (part of toAssemble(); track partKey(part)) {
+            <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span
+                >{{ names()[part.sku]?.name ?? part.sku }} ·
+                {{ format().quantity(part.missing, 'EA') }}:
+                {{ t()('orderPurchasingAssembledHere') }}</span
+              >
+              @if (assemblable().includes(part.sku)) {
+                <button
+                  hlmBtn
+                  size="sm"
+                  type="button"
+                  aria-haspopup="dialog"
+                  (click)="assemble.emit(part.sku)"
+                >
+                  <nabs-action-icon action="assemble" />
+                  {{ t()('assemblyCreate') }}
+                </button>
+              }
+            </p>
+          }
+        }
         @if (!anyMissing()) {
-          <p>{{ t()('orderPurchasingNothingMissing') }}</p>
-        } @else if (canPropose()) {
+          @if (!toAssemble().length) {
+            <p>{{ t()('orderPurchasingNothingMissing') }}</p>
+          }
+        } @else if (canDraft()) {
           <div class="mt-3 flex flex-wrap items-center gap-2">
             <button
               hlmBtn
@@ -158,7 +201,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             </button>
           </div>
         } @else {
-          <p>{{ t()('orderPurchasingProposalDenied') }}</p>
+          <p>{{ t()('orderPurchasingBuyerNeeded') }}</p>
         }
       }
       @if (readMessage(); as notice) {
@@ -204,7 +247,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 <ul>
                   @for (line of order.lines; track $index) {
                     <li>
-                      {{ format().quantity(line.quantity, 'EA') }} ×
+                      {{ format().ordered(line.quantity, line.packed) }} ×
                       {{ line.sku
                       }}{{ line.version ? ' · ' + line.version.label : '' }} ·
                       {{ line.name }}
@@ -226,6 +269,17 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       {{ format().money(line.net, order.currency) }} ·
                       {{ t()('orderPurchasingLeadTime') }}
                       {{ line.leadTimeDays }} {{ t()('orderPurchasingDays') }}
+                      @if (line.packed; as packed) {
+                        @if (packed.needed !== line.quantity) {
+                          ·
+                          {{
+                            t()('orderPurchasingPackedNeeded').replace(
+                              '{quantity}',
+                              format().quantity(packed.needed, 'EA')
+                            )
+                          }}
+                        }
+                      }
                       <nabs-price-break-note
                         [from]="line.priceBreakFrom"
                         [cheaper]="line.cheaperBreak"
@@ -238,10 +292,10 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 </ul>
               </article>
             }
-            @if (current.unresolved.length) {
+            @if (unresolved().length) {
               <h4>{{ t()('orderPurchasingUnresolved') }}</h4>
               <nabs-unresolved-parts
-                [parts]="current.unresolved"
+                [parts]="unresolved()"
                 [assemblable]="assemblable()"
                 (assemble)="assemble.emit($event)"
               />
@@ -655,6 +709,8 @@ export class OrderPurchasing {
   readonly orderId = input.required<string>();
   /** SKUs of order lines the person can create an assembly order for. */
   readonly assemblable = input<readonly string[]>([]);
+  /** SKUs of order lines the company builds itself. */
+  readonly assembled = input<readonly string[]>([]);
   /** "Create assembly" for the order line of this SKU. */
   readonly assemble = output<string>();
   protected readonly format = inject(Values).format;
@@ -811,10 +867,29 @@ export class OrderPurchasing {
     mode: 'issue' | 'cancel' | 'confirm' | 'receive';
   } | null>(null);
   protected readonly reason = new FormControl('', { nonNullable: true });
-  protected readonly anyMissing = computed(
+  private readonly missing = computed(
     () =>
-      this.availability()?.parts.some((part) => part.missing !== '0') ?? false,
+      this.availability()?.parts.filter((part) => part.missing !== '0') ?? [],
   );
+  protected readonly toAssemble = computed(() =>
+    this.missing().filter((part) => this.assembled().includes(part.sku)),
+  );
+  /** Something a supplier can deliver is missing. */
+  protected readonly anyMissing = computed(
+    () => this.missing().length > this.toAssemble().length,
+  );
+  /** What cannot be proposed, without what is to be assembled: that has its
+   * own line above. */
+  protected readonly unresolved = computed(() => {
+    const built = this.toAssemble().map((part) => part.sku);
+    return (this.proposal()?.unresolved ?? []).filter(
+      (part) => !built.includes(part.sku),
+    );
+  });
+  /** The parts by article number: Inventory and Procurement count by it. */
+  protected readonly names = signal<
+    Readonly<Record<string, { id: string; name: string }>>
+  >({});
   private lifetime = new AbortController();
   // Reused only to repeat the same command after an unconfirmed answer.
   private retry: { key: string; id: string } | null = null;
@@ -852,12 +927,29 @@ export class OrderPurchasing {
     if (signal.aborted) return;
     if (availability.kind === 'ok') {
       this.availability.set(availability.value);
+      void this.loadNames(availability.value, signal);
       this.readMessage.set(null);
     } else this.readMessage.set(readFailures[availability.kind]);
     if (orders.kind === 'ok') {
       this.orders.set(orders.value.items);
       this.ordersMessage.set(null);
     } else this.ordersMessage.set(readFailures[orders.kind]);
+  }
+
+  private async loadNames(value: Availability, signal: AbortSignal) {
+    if (!this.has(grants.article)) return;
+    const wanted = new Set(value.parts.map((part) => part.sku));
+    const headers = this.api.requestHeaders();
+    await pooled(
+      [...wanted].filter((sku) => !this.names()[sku]),
+      4,
+      (sku) => findArticleBySku(sku, headers, signal),
+      (sku, found) => {
+        if (signal.aborted || found.kind !== 'found') return;
+        const { id, name } = found.article;
+        this.names.update((names) => ({ ...names, [sku]: { id, name } }));
+      },
+    );
   }
 
   private commandId(key: string) {
@@ -1032,8 +1124,10 @@ export class OrderPurchasing {
     this.retry = null;
     this.pending.set(null);
     await this.refresh(this.orderId());
-    if (result.kind === 'ok') this.receipt.set(result.value);
-    else {
+    if (result.kind === 'ok') {
+      this.receipt.set(result.value);
+      this.rereadOrders(signal);
+    } else {
       this.writeMessage.set(
         result.kind === 'conflict'
           ? 'orderPurchasingStale'
@@ -1045,6 +1139,21 @@ export class OrderPurchasing {
       );
       this.refusal.set(result.refusal ?? null);
     }
+  }
+
+  /** Purchasing learns a receipt from Inventory's event a moment later. */
+  private rereadOrders(signal: AbortSignal) {
+    setTimeout(() => {
+      if (signal.aborted) return;
+      void listOrderPurchaseOrders(
+        { salesOrderId: this.orderId() },
+        this.api.requestHeaders(),
+        signal,
+      ).then((orders) => {
+        if (!signal.aborted && orders.kind === 'ok' && !this.pending())
+          this.orders.set(orders.value.items);
+      });
+    }, 2500);
   }
 
   protected issue(order: OrderPurchaseOrder) {

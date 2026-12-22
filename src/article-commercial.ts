@@ -615,6 +615,8 @@ export class ArticleCommercialFacts {
   readonly refreshedArticle = output<Article>();
   /** The kind of article once read, so the page can leave out what does not apply. */
   readonly kind = output<ArticleKind | null>();
+  /** The sales price as shown, for the key figures of the article. */
+  readonly priced = output<string | null>();
   protected readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
@@ -776,7 +778,9 @@ export class ArticleCommercialFacts {
     inject(DestroyRef).onDestroy(() => this.controller?.abort());
     effect(() => {
       const facts = this.facts();
-      if (this.state() !== 'loading') this.kind.emit(facts?.kind ?? null);
+      if (this.state() === 'loading') return;
+      this.kind.emit(facts?.kind ?? null);
+      this.priced.emit(facts?.salesPrice ? this.price(facts.salesPrice) : null);
     });
     effect(() => {
       const { id, revision } = this.article();

@@ -55,6 +55,15 @@ export const orderPurchasingEn = {
   orderPurchasingSetSupplier: 'Set supplier',
   orderPurchasingSetPrice: 'Set purchase price',
   orderPurchasingReason_unknown_article: 'No article in master data',
+  orderPurchasingReason_discontinued: 'The article is discontinued',
+  orderPurchasingReason_assembled: 'You build it yourself',
+  orderPurchasingReason_incompatible_version:
+    'The current article version does not fit the ordered one',
+  orderPurchasingAssembledHere:
+    'You build it yourself. The assembly order shows which parts to buy.',
+  orderPurchasingBuyerNeeded:
+    'Someone in purchasing can order the missing parts.',
+  orderPurchasingPackedNeeded: '{quantity} needed',
   orderPurchasingReason_no_preferred_supplier:
     'No preferred supplier on the article',
   orderPurchasingReason_supplier_unavailable:
@@ -63,8 +72,6 @@ export const orderPurchasingEn = {
   orderPurchasingReason_price_unit_mismatch:
     'The purchase price is not per piece',
   orderPurchasingNoProposal: 'No purchase order can be proposed.',
-  orderPurchasingProposalDenied:
-    'Proposing purchase orders also needs article and partner read access.',
   orderPurchasingCreate: 'Create draft purchase orders',
   orderPurchasingCreating: 'Creating the drafts…',
   orderPurchasingConflict:
@@ -236,6 +243,15 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingSetSupplier: 'Lieferant festlegen',
     orderPurchasingSetPrice: 'Einkaufspreis festlegen',
     orderPurchasingReason_unknown_article: 'Kein Artikel in den Stammdaten',
+    orderPurchasingReason_discontinued: 'Der Artikel ist abgekündigt',
+    orderPurchasingReason_assembled: 'Baut ihr selbst',
+    orderPurchasingReason_incompatible_version:
+      'Die aktuelle Artikelversion passt nicht zur bestellten',
+    orderPurchasingAssembledHere:
+      'Baut ihr selbst. Der Montageauftrag zeigt, welche Teile zu kaufen sind.',
+    orderPurchasingBuyerNeeded:
+      'Die fehlenden Teile kann jemand aus dem Einkauf bestellen.',
+    orderPurchasingPackedNeeded: '{quantity} gebraucht',
     orderPurchasingReason_no_preferred_supplier:
       'Kein bevorzugter Lieferant am Artikel',
     orderPurchasingReason_supplier_unavailable:
@@ -244,8 +260,6 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingReason_price_unit_mismatch:
       'Der Einkaufspreis gilt nicht pro Stück',
     orderPurchasingNoProposal: 'Es lässt sich keine Bestellung vorschlagen.',
-    orderPurchasingProposalDenied:
-      'Für Bestellvorschläge brauchst du zusätzlich Lesezugriff auf Artikel und Partner.',
     orderPurchasingCreate: 'Bestellentwürfe anlegen',
     orderPurchasingCreating: 'Entwürfe werden angelegt…',
     orderPurchasingConflict:

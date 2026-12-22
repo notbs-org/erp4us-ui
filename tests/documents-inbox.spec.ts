@@ -301,7 +301,7 @@ test('fixture: a file given to the assistant goes to the inbox and becomes an ar
   expect(declared['document']).not.toHaveProperty('references');
   expect(asked).toEqual([
     expect.objectContaining({
-      text: 'Create an article from this file',
+      text: 'Prepare the next step from this file',
       document_id: documentId,
     }),
   ]);

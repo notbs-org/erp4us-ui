@@ -203,7 +203,17 @@ type ReadResult =
             [revision]="saved.revision"
             (found)="stageItem.set($event)"
           >
-            @if (canPropose() && saved.status === 'confirmed' && hasGoods()) {
+            @if (assemble()) {
+              <button
+                hlmBtn
+                type="button"
+                aria-haspopup="dialog"
+                (click)="assembly()?.create()"
+              >
+                <nabs-action-icon action="assemble" />
+                {{ t()('assemblyCreate') }}
+              </button>
+            } @else if (dateOpen()) {
               <button
                 hlmBtn
                 type="button"
@@ -306,8 +316,7 @@ type ReadResult =
           }
           @let editor = orderEditor();
           @let mailer = orderMail();
-          @let propose =
-            canPropose() && saved.status === 'confirmed' && hasGoods();
+          @let propose = dateOpen();
           @let reserve =
             nextTask() === 'reservation' &&
             (reservationTarget() || lineLinks()?.reservation);
@@ -315,12 +324,15 @@ type ReadResult =
           @let commands =
             [
               assemble() ? assembleCommand : null,
+              openAssembly() ? assemblyCommand : null,
               invoiceable() ? invoice : null,
+              shippable() ? ship : null,
               reserve ? reservation : null,
-              propose ? date : null,
+              propose && dateHelps() ? date : null,
               editor?.canChange() ? change : null,
               saved.status !== 'draft' ? pdf : null,
               mailer?.canSend() ? mail : null,
+              propose && !dateHelps() ? date : null,
             ].filter((command) => command !== null);
           @let primary = commands.at(0) ?? null;
           <!-- One contextual primary, at most two outlined secondaries, the
@@ -339,6 +351,36 @@ type ReadResult =
             >
               <nabs-action-icon action="assemble" />
               {{ t()('assemblyCreate') }}
+            </button>
+          </ng-template>
+          <!-- Built already in part: the work goes on in the assembly order. -->
+          <ng-template #assemblyCommand>
+            @if (openAssembly(); as open) {
+              <a
+                hlmBtn
+                [variant]="
+                  primary === assemblyCommand && !editing
+                    ? 'default'
+                    : 'outline'
+                "
+                [routerLink]="[assemblyRoute, open.id]"
+                [queryParams]="scopeQuery()"
+              >
+                <nabs-action-icon action="assemble" />
+                {{ t()('assemblyOrderOpen') }}
+              </a>
+            }
+          </ng-template>
+          <ng-template #ship>
+            <button
+              hlmBtn
+              [variant]="primary === ship && !editing ? 'default' : 'outline'"
+              type="button"
+              aria-controls="sales-order-shipping"
+              (click)="startShipping()"
+            >
+              <nabs-action-icon action="dispatch" />
+              {{ t()('orderShippingStart') }}
             </button>
           </ng-template>
           <ng-template #invoice>
@@ -767,6 +809,7 @@ type ReadResult =
           <nabs-order-purchasing
             [orderId]="saved.id"
             [assemblable]="assemblableSkus()"
+            [assembled]="assembledSkus()"
             (assemble)="assembleSku($event)"
           />
         }
@@ -1057,6 +1100,26 @@ export class SalesOrderDetail {
   protected retryHistory() {
     this.historyAttempt.update((attempt) => attempt + 1);
   }
+  /** What Inventory still reserves for the order's lines: `ready` when some
+   * of it can ship, `reserved` when nothing open is missing. */
+  private readonly supply = linkedSignal({
+    source: this.access,
+    computation: (): { ready: boolean; reserved: boolean } | null => null,
+  });
+  protected readonly shipping = viewChild(OrderShipping);
+  /** Goods are reserved and the person may ship them. */
+  protected readonly shippable = computed(
+    () =>
+      this.nextTask() === 'shipment' &&
+      !!this.supply()?.ready &&
+      this.canReadShipping(),
+  );
+  protected startShipping() {
+    this.shipping()?.start();
+    document
+      .getElementById('sales-order-shipping')
+      ?.scrollIntoView({ block: 'start' });
+  }
   private readonly lastShipped = computed(() => {
     const order = this.order();
     const shipments = order?.fulfillment?.shipments ?? [];
@@ -1076,15 +1139,20 @@ export class SalesOrderDetail {
     const held = this.api.grant()?.permissions ?? [];
     this.shipmentHistory.set(new Map());
     this.historyMessage.set(null);
+    // Until everything is shipped the same read says what is reserved.
+    const open =
+      order?.status === 'confirmed' &&
+      this.hasGoods() &&
+      order.fulfillment?.status !== 'shipped';
     if (
       !order ||
-      !deliveries?.length ||
+      !(deliveries?.length || open) ||
       !held.includes(orderShippingGrants.read)
     )
       return;
     const controller = new AbortController();
     onCleanup(() => controller.abort());
-    this.historyMessage.set('busy');
+    if (deliveries?.length) this.historyMessage.set('busy');
     void readOrderShipments(
       order.id.toLowerCase(),
       this.api.requestHeaders(),
@@ -1092,6 +1160,15 @@ export class SalesOrderDetail {
     ).then((result) => {
       if (controller.signal.aborted || !this.api.credentialStillCurrent())
         return;
+      if (result.kind === 'ok') {
+        const { lines } = result.value;
+        this.supply.set({
+          ready: lines.some((line) => line.ready !== '0'),
+          reserved:
+            lines.length > 0 && lines.every((line) => line.outstanding === '0'),
+        });
+      }
+      if (!deliveries?.length) return;
       if (result.kind !== 'ok') {
         this.historyMessage.set(
           result.kind === 'denied'
@@ -1171,6 +1248,10 @@ export class SalesOrderDetail {
       .filter((line) => line.canCreate && line.toBuild > 0)
       .map((line) => line.sku),
   );
+  /** What the company builds itself: never bought for the order. */
+  protected readonly assembledSkus = computed(() =>
+    this.assemblyLines().map((line) => line.sku),
+  );
   protected assembleSku(sku: string) {
     const line = this.assemblyLines().find((entry) => entry.sku === sku);
     if (line) this.assembly()?.create(line.lineId);
@@ -1180,6 +1261,14 @@ export class SalesOrderDetail {
     () =>
       this.order()?.status === 'confirmed' &&
       this.assemblyLines().some((line) => line.canCreate && line.toBuild > 0),
+  );
+  /** The assembly order to go on with once nothing is left to create. */
+  protected readonly openAssembly = computed(() =>
+    this.order()?.status === 'confirmed' && !this.assemble()
+      ? (this.assemblyLines()
+          .flatMap((line) => line.assemblies)
+          .find((order) => order.state === 'open') ?? null)
+      : null,
   );
   /** Every assembled line is built and nothing is left to assemble. */
   private readonly assembled = computed(() => {
@@ -1380,7 +1469,12 @@ export class SalesOrderDetail {
           !this.reservationTarget() && this.lineLinks()?.reservation
             ? 'sales-order-line-items'
             : undefined,
-        state: status === 'cancelled' ? 'unavailable' : undefined,
+        state:
+          status === 'cancelled'
+            ? 'unavailable'
+            : shipped === 'shipped' || this.supply()?.reserved
+              ? 'done'
+              : undefined,
       },
       ...this.assemblyTask(status),
       {
@@ -1482,6 +1576,18 @@ export class SalesOrderDetail {
     const permissions = this.api.grant()?.permissions ?? [];
     return deliveryDateGrants.every((grant) => permissions.includes(grant));
   });
+  /** A date is only open to propose until something shipped. */
+  protected readonly dateOpen = computed(() => {
+    const order = this.order();
+    return (
+      this.canPropose() &&
+      order?.status === 'confirmed' &&
+      this.hasGoods() &&
+      (!order.fulfillment || order.fulfillment.status === 'not_shipped')
+    );
+  });
+  /** With everything reserved another date is no next step. */
+  protected readonly dateHelps = computed(() => this.nextTask() !== 'shipment');
   // Sales takes a date change only while nothing shipped.
   protected readonly canSetDate = computed(() => {
     const order = this.order();
@@ -1610,7 +1716,9 @@ export class SalesOrderDetail {
       // A date to promise comes before the reservation.
       return !order.deliveryDate && this.canPropose()
         ? 'delivery-date'
-        : 'reservation';
+        : this.supply()?.reserved
+          ? 'shipment'
+          : 'reservation';
     return this.tasks().find((task) => task.state === 'open')?.id;
   });
   // Where "Check reservation" leads: the allocation review, the single

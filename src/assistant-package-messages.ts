@@ -36,6 +36,7 @@ export const assistantPackageEn = {
   assistantFromDocument: 'Prepare from this file',
   assistantFromDocumentArticle: 'Article from this file',
   assistantFromDocumentSupplier: 'Supplier from this file',
+  assistantFromDocumentAsk: 'Prepare the next step from this file',
   assistantFromDocumentArticleAsk: 'Create an article from this file',
   assistantFromDocumentSupplierAsk: 'Create a supplier from this file',
   assistantRequestTitle: 'Request by mail',
@@ -167,6 +168,7 @@ export const assistantPackageDe: Record<
   assistantFromDocument: 'Aus dieser Datei vorbereiten',
   assistantFromDocumentArticle: 'Artikel aus dieser Datei',
   assistantFromDocumentSupplier: 'Lieferant aus dieser Datei',
+  assistantFromDocumentAsk: 'Bereite aus dieser Datei den nächsten Schritt vor',
   assistantFromDocumentArticleAsk: 'Lege aus dieser Datei einen Artikel an',
   assistantFromDocumentSupplierAsk:
     'Lege aus dieser Datei einen Lieferanten an',

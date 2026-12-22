@@ -11,7 +11,13 @@ import { ArticleApi, isArticleId } from './article-api';
 import { inboundMailRoute } from './mail-api';
 import { mailRecordLink } from './mail-work-links';
 import type { Message } from './messages';
-import { partnerRead, partnersRoute } from './partner-api';
+import {
+  partnerRead,
+  partnersRoute,
+  readPartner,
+  type MergedInto,
+} from './partner-api';
+import { PartnerMerged } from './partner-merged';
 import {
   readPartnerFile,
   type FileSection,
@@ -84,6 +90,7 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
     HlmButton,
     LucideOctagonExclamationPoint,
     LucideTriangleExclamationPoint,
+    PartnerMerged,
     RecordFile,
     RecordIcon,
     RouterLink,
@@ -126,6 +133,9 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
           <nabs-action-icon action="back" />
           {{ t()('partnerFileMasterData') }}
         </a>
+        @if (mergedInto(); as into) {
+          <nabs-partner-merged notice [into]="into" />
+        }
         <section
           notice
           class="todo mb-(--section-gap) rounded-lg border bg-card p-4 text-card-foreground"
@@ -260,6 +270,8 @@ export class PartnerFile {
   private readonly attempt = signal(0);
   protected readonly read = signal<Read>('busy');
   protected readonly more = signal<'idle' | 'busy' | 'failed'>('idle');
+  /** Set on the page of a duplicate that was merged into another partner. */
+  protected readonly mergedInto = signal<MergedInto | null>(null);
   private controller = new AbortController();
 
   constructor() {
@@ -272,6 +284,12 @@ export class PartnerFile {
       onCleanup(() => controller.abort());
       this.read.set('busy');
       this.more.set('idle');
+      this.mergedInto.set(null);
+      const { headers, signal } = this.call(controller);
+      void readPartner(headers, signal, access.id).then((result) => {
+        if (!signal.aborted && result.kind === 'ready')
+          this.mergedInto.set(result.partner.mergedInto ?? null);
+      });
       void readPartnerFile(access.id, null, this.call(controller)).then(
         (result) => {
           if (controller.signal.aborted || !this.api.credentialStillCurrent())

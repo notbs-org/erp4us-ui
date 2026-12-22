@@ -56,6 +56,13 @@ import { SalesCustomerSearch } from './sales-customer-search';
 import type { PartnerReference } from './partner-api';
 import { ArticleCatalog } from './article-catalog';
 import { ArticleBom } from './article-bom';
+import {
+  BomArticles,
+  bomView,
+  fragmentRevision,
+  type ArticleRevision,
+} from './bom-articles';
+import { bomExplorerAccess } from './bom-explorer-access';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { validSku } from './bom-pin';
 import { ArticleManagement } from './article-management';
@@ -292,6 +299,7 @@ export class Products {
             [articleId]="record.id"
             [sku]="record.sku"
             [revision]="record.revision"
+            [salesPrice]="salesPrice()"
           />
         </div>
       }
@@ -389,6 +397,9 @@ export class Products {
                 [article]="record"
                 (refreshedArticle)="acceptManagementReadback($event)"
                 (kind)="articleKind.set({ article: record.id, kind: $event })"
+                (priced)="
+                  articlePrice.set({ article: record.id, price: $event })
+                "
               />
               <nabs-article-sales-text
                 [article]="record"
@@ -432,10 +443,16 @@ export class Products {
             }
           </div>
         </div>
-        @if (section() === 'bom' && same) {
-          <div [id]="'article-' + 'bom'">
+        @if (section() === 'bom' && same && !deciding()) {
+          <div [id]="'article-' + 'bom'" class="grid gap-(--content-gap)">
             @if (bomScope(record.sku)) {
-              <nabs-article-bom [sku]="record.sku" />
+              <nabs-article-bom
+                [articleId]="record.id"
+                [sku]="record.sku"
+                [name]="record.name"
+                [revisions]="revisions()?.found ?? null"
+                [revision]="bomRevision()"
+              />
             }
             @if (showUnits()) {
               <div [id]="'article-' + 'delivered'">
@@ -675,8 +692,49 @@ export class ProductDetail {
       (known?.kind === 'goods' || known?.kind === 'service');
     return this.canFindUnits() && !trade;
   });
+  protected readonly articlePrice = signal<{
+    article: string;
+    price: string | null;
+  } | null>(null);
+  protected readonly salesPrice = computed(() => {
+    const known = this.articlePrice();
+    return known?.article === this.resultArticle()?.id
+      ? (known?.price ?? null)
+      : null;
+  });
   private readonly fragment = toSignal(this.route.fragment, {
     requireSync: true,
+  });
+  // The article's bills of materials: an assembly opens on its tree, below
+  // the picture, stock and prices that head every view.
+  private readonly bomArticles = inject(BomArticles);
+  private readonly bomAccess = bomExplorerAccess(signal(null));
+  protected readonly revisions = signal<{
+    sku: string;
+    found: readonly ArticleRevision[] | null;
+  } | null>(null);
+  /** Whether the article is an assembly is still being read. */
+  protected readonly deciding = computed(() => {
+    const sku = this.resultArticle()?.sku;
+    return !!sku && !!this.bomScope(sku) && this.revisions()?.sku !== sku;
+  });
+  protected readonly bomRevision = computed(() =>
+    fragmentRevision(this.fragment()),
+  );
+  private readonly readRevisions = effect((onCleanup) => {
+    const sku = this.resultArticle()?.sku;
+    if (!sku || !this.bomScope(sku)) return;
+    const active = new AbortController();
+    onCleanup(() => active.abort());
+    const owner = untracked(() =>
+      this.bomAccess.owner(
+        AbortSignal.any([active.signal, AbortSignal.timeout(5000)]),
+      ),
+    );
+    void this.bomArticles.read(owner, [sku]).then((found) => {
+      if (!active.signal.aborted)
+        this.revisions.set({ sku, found: found && (found.get(sku) ?? []) });
+    });
   });
   // Four views at most (one record's tabs): the overview with every fact
   // and edit, the structure, the files and the past.
@@ -725,11 +783,19 @@ export class ProductDetail {
     const raw = documentFragment(this.fragment())
       ? 'documents'
       : this.fragment();
+    const shown = (fragment: string | null) =>
+      this.sections().some((section) => section.fragment === fragment);
     const fragment =
-      raw === 'delivered' ? 'bom' : raw === 'versions' ? 'history' : raw;
-    return this.sections().some((section) => section.fragment === fragment)
-      ? (fragment as string)
-      : 'overview';
+      raw === 'delivered' || raw?.startsWith(`${bomView}/`)
+        ? bomView
+        : raw === 'versions'
+          ? 'history'
+          : raw;
+    if (shown(fragment)) return fragment as string;
+    // Without a named view an assembly opens on its tree.
+    if (this.anchor() || !shown(bomView)) return 'overview';
+    if (this.deciding()) return '';
+    return this.revisions()?.found?.length ? bomView : 'overview';
   });
   private active?: AbortController;
 

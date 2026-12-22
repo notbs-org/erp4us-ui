@@ -14,6 +14,7 @@ import { LucideArrowRight } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { ActionIcon } from './action-icon';
+import { assemblyGrants } from './assembly-order-api';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import {
   documentGrants,
@@ -50,6 +51,7 @@ import { recordState, recordTitle, recordVariant } from './record-texts';
 import { timelineItems } from './record-timeline';
 import { readSalesOrderDetail, salesOrdersRoute } from './sales-api';
 import {
+  receiptOrder,
   salesOrderBoardRoute,
   salesOrderFilePath,
   salesOrderStagePath,
@@ -107,7 +109,7 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
         [stages]="stages()"
         [current]="current()"
         [items]="items()"
-        [incomplete]="file.incomplete"
+        [incomplete]="incomplete()"
         [links]="links()"
         [facts]="facts()"
         [factsTitle]="t()('salesOrderFileFacts')"
@@ -433,15 +435,28 @@ export class SalesOrderFile {
   protected readonly items = computed(() => {
     const file = this.timeline();
     return typeof file === 'object'
-      ? timelineItems(file, this.locale(), salesRecordRoute(this.scopeQuery()))
+      ? timelineItems(
+          file,
+          this.locale(),
+          salesRecordRoute(this.scopeQuery(), file),
+        )
       : [];
+  });
+  /** Assembly orders someone may not read are not missing for them. */
+  protected readonly incomplete = computed(() => {
+    const file = this.timeline();
+    if (typeof file !== 'object') return [];
+    const held = this.api.grant()?.permissions ?? [];
+    return file.incomplete.filter(
+      (part) => part !== 'manufacturing' || held.includes(assemblyGrants.read),
+    );
   });
   protected readonly links = computed((): FileLink[] => {
     const file = this.timeline();
     if (typeof file !== 'object') return [];
     const t = this.t();
     const locale = this.locale();
-    const route = salesRecordRoute(this.scopeQuery());
+    const route = salesRecordRoute(this.scopeQuery(), file);
     return file.links.map((link) => ({
       key: `${link.record.kind}:${link.record.id}`,
       label:
@@ -450,6 +465,9 @@ export class SalesOrderFile {
       detail: [
         link.record.number
           ? mailRecordLabel(t, { kind: link.record.kind, number: null })
+          : null,
+        link.record.kind === 'goods-receipt'
+          ? receiptOrder(file, link.record.id)
           : null,
         link.state ? recordState(locale, link.state) : null,
       ]

@@ -92,6 +92,42 @@ function decodeRow(
   return { kind, order, total };
 }
 
+export const isDeliveryNoteNumber = (value: string) =>
+  /^DN-(?!0{8}$)\d{8,19}$/.test(value);
+
+/** The order a delivery note was shipped for (sales 4.25). */
+export async function findDeliveryNoteOrder(
+  note: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<{ id: string; number: string | null; customer: string } | null> {
+  try {
+    const query = new URLSearchParams({ delivery_note_number: note });
+    const response = await requestSales(
+      `/v1/sales/order-directory?${query}`,
+      headers,
+      signal,
+    );
+    if (!response.ok) return null;
+    const body = await readBoundedJson(response, 64 * 1024);
+    const entry =
+      object(body) && Array.isArray(body.items) ? body.items[0] : null;
+    if (!object(entry) || !object(entry.order)) return null;
+    const { id, customer } = entry.order;
+    return isDirectoryId(id) &&
+      object(customer) &&
+      typeof customer.name === 'string'
+      ? {
+          id: id.toLowerCase(),
+          number: isOrderNumber(entry.order_number) ? entry.order_number : null,
+          customer: customer.name,
+        }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 async function readCombinedDirectory(
   headers: Record<string, string>,
   signal: AbortSignal,

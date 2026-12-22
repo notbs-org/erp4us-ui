@@ -83,7 +83,7 @@ export const stockRunEn = {
 };
 
 export const stockRunDe: typeof stockRunEn = {
-  stockRuns: 'Lagerfähige Fertigungsläufe',
+  stockRuns: 'Fertigung auf Lager',
   stockRunIntro:
     'Erfasse die gemessenen Stückzahlen eines eigenständigen Laufs und buche den Bestand anschließend separat.',
   stockRunBrowse: 'Freigegebene Stückliste auswählen',
@@ -92,7 +92,7 @@ export const stockRunDe: typeof stockRunEn = {
   stockRunLookup: 'Erfassten oder begonnenen Lauf wieder öffnen',
   stockRunId: 'Lauf-ID',
   stockRunOpen: 'Lauf öffnen',
-  stockRunSignIn: 'Melde dich an, um lagerfähige Fertigungsläufe zu öffnen.',
+  stockRunSignIn: 'Melde dich an, um die Fertigung auf Lager zu öffnen.',
   stockRunReadDenied:
     'In diesem Bereich fehlt das Leserecht für eigenständige Fertigungsläufe.',
   stockRunDenied: 'Der Vorgang wurde im ausgewählten Bereich verweigert.',

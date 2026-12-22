@@ -8,7 +8,11 @@ import {
   listOrderPurchaseOrders,
   readOrderPurchaseOrder,
 } from './order-purchasing-api';
-import { readSalesDirectory } from './sales-directory-api';
+import {
+  findDeliveryNoteOrder,
+  isDeliveryNoteNumber,
+  readSalesDirectory,
+} from './sales-directory-api';
 import {
   isQuotationNumber,
   listQuotations,
@@ -16,7 +20,8 @@ import {
   quotationParty,
 } from './sales-quotation-api';
 
-type NumberKind = 'quotation' | 'sales-order' | 'purchase-order';
+type NumberKind =
+  'quotation' | 'sales-order' | 'purchase-order' | 'delivery-note';
 /** Hits by business number, and delivered units by exact serial number. */
 export type RecordNumberKind = NumberKind | 'delivered-unit';
 
@@ -42,20 +47,23 @@ const kinds = {
   SQ: { kind: 'quotation', valid: isQuotationNumber },
   SO: { kind: 'sales-order', valid: isOrderNumber },
   PO: { kind: 'purchase-order', valid: isPurchaseOrderNumber },
+  // A delivery note opens the order it was shipped for.
+  DN: { kind: 'delivery-note', valid: isDeliveryNoteNumber },
 } as const;
 
 export const recordNumberTitles: Record<RecordNumberKind, Message> = {
   quotation: 'salesQuotations',
   'sales-order': 'salesOrders',
   'purchase-order': 'purchaseDirectory',
+  'delivery-note': 'searchDeliveryNotes',
   'delivered-unit': 'deliveredUnits',
 };
 
-// Business numbers typed into the Workspace search: SQ-, SO- or PO- with
+// Business numbers typed into the Workspace search: SQ-, SO-, PO- or DN- with
 // none or some digits (a bare "so" stays a word). Digits with a non-zero one are padded to the owners'
 // eight places, so `so-7` names SO-00000007.
 export function recordNumberQuery(text: string): RecordNumberQuery | null {
-  const match = /^(SQ|SO|PO)(?=[-0-9])-?([0-9]{0,19})$/iu.exec(text.trim());
+  const match = /^(SQ|SO|PO|DN)(?=[-0-9])-?([0-9]{0,19})$/iu.exec(text.trim());
   if (!match) return null;
   const code = match[1].toUpperCase() as keyof typeof kinds;
   const { kind, valid } = kinds[code];
@@ -114,6 +122,19 @@ export async function readRecordHits(
               query: scope,
             });
         }
+  } else if (query.kind === 'delivery-note') {
+    const order = query.exact
+      ? await findDeliveryNoteOrder(query.exact, headers, signal)
+      : null;
+    if (order && query.exact)
+      add({
+        kind: query.kind,
+        number: query.exact,
+        id: order.id,
+        detail: [order.number, order.customer].filter(Boolean).join(' · '),
+        route: [salesOrdersRoute, order.number ?? order.id],
+        query: scope,
+      });
   } else if (query.kind === 'sales-order') {
     const reads = await Promise.all([
       query.exact

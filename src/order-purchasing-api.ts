@@ -165,6 +165,9 @@ export function decodeAvailability(value: unknown, orderId: string) {
 
 const unresolvedReasons = [
   'unknown_article',
+  'discontinued',
+  'assembled',
+  'incompatible_version',
   'no_preferred_supplier',
   'supplier_unavailable',
   'no_purchase_price',
@@ -242,6 +245,7 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
         // The purchase quantity break that priced the line (core#803).
         priceBreakFrom: priceBreakFrom(value['price_break_from'], 'EA'),
         cheaperBreak: decodeCheaperBreak(value['cheaper_break'], code),
+        packed: decodePacked(value['packed']),
       }
     : null;
 }
@@ -256,6 +260,29 @@ function decodeCheaperBreak(value: unknown, code: string): CheaperBreak | null {
   const net = money(value['net'], code);
   return from && from !== '0' && price && net !== null
     ? { from, unitPrice: price.amount, pricePer: price.per, net }
+    : null;
+}
+
+/** A quantity in the article's purchase unit: 1 carton of 100 pieces, for the
+ * 40 that were needed (procurement 1.34). */
+export interface PackedQuantity {
+  quantity: string;
+  unit: string;
+  piecesPerUnit: string;
+  needed: string;
+}
+function decodePacked(value: unknown): PackedQuantity | null {
+  if (!object(value) || !object(value['quantity'])) return null;
+  const { value: quantity, unit } = value['quantity'];
+  const piecesPerUnit = count(value['pieces_per_unit']);
+  const needed = count(value['needed']);
+  return typeof quantity === 'string' &&
+    /^[1-9]\d{0,9}$/.test(quantity) &&
+    typeof unit === 'string' &&
+    /^[A-Z][A-Z0-9_-]{0,15}$/.test(unit) &&
+    piecesPerUnit !== null &&
+    needed !== null
+    ? { quantity, unit, piecesPerUnit, needed }
     : null;
 }
 

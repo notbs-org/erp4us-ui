@@ -233,7 +233,30 @@ export interface Addresses {
   delivery: Address;
 }
 
+/** The partner a merged duplicate goes on as. */
+export interface MergedInto {
+  id: string;
+  code: string;
+  name: string;
+  at: string;
+}
+
+function decodeMerged(value: unknown): MergedInto | null {
+  if (!record(value)) return null;
+  const { id, code, name, at } = value;
+  return typeof id === 'string' &&
+    isArticleId(id) &&
+    typeof code === 'string' &&
+    partnerCode.test(code) &&
+    label(name) &&
+    typeof at === 'string' &&
+    !Number.isNaN(Date.parse(at))
+    ? { id: id.toLowerCase(), code, name, at }
+    : null;
+}
+
 export interface PartnerRecord extends PartnerReference {
+  mergedInto?: MergedInto;
   revision: number;
   profile: PartnerProfile | null;
   addresses: Addresses | null;
@@ -340,8 +363,10 @@ function decodePartner(
     ? decodeAddresses(rawAddresses['billing'], rawAddresses['delivery'])
     : null;
   if (rawAddresses !== undefined && !addresses) return null;
+  const mergedInto = decodeMerged(value['merged_into']);
   return {
     ...reference,
+    ...(mergedInto ? { mergedInto } : {}),
     revision: value['revision'],
     profile,
     addresses: addresses ?? profile?.addresses ?? null,

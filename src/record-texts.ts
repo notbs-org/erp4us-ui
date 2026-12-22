@@ -53,6 +53,11 @@ const en: Record<string, string> = {
   'goods-receipt.received':
     'Goods received{purchase_order? for #}{complete!, partial delivery}',
   'goods-receipt.received#detail': '{lines}{reserved?, # of them reserved}',
+  // Assembly orders (Manufacturing)
+  'assembly-order.created': 'Assembly order {number} created',
+  'assembly-order.created#detail': '{lines}',
+  'assembly-order.completed': 'Assembled for {number}',
+  'assembly-order.completed#detail': '{lines}',
   // Documents linked to the record (Documents)
   'document.linked': 'Document added: {title}',
   'document.revised': 'Document revised: {title}',
@@ -227,6 +232,7 @@ const en: Record<string, string> = {
   'state.declined': 'Declined',
   'state.cancelled': 'Cancelled',
   'state.received': 'Received',
+  'state.completed': 'Assembled',
   'state.open': 'Open',
   'state.paid': 'Paid',
   'state.partly_paid': 'Partly paid',
@@ -276,6 +282,10 @@ const de: Record<string, string> = {
   'goods-receipt.received':
     'Wareneingang{purchase_order? zu #}{complete! (Teillieferung)}',
   'goods-receipt.received#detail': '{lines}{reserved?, davon # reserviert}',
+  'assembly-order.created': 'Montageauftrag {number} angelegt',
+  'assembly-order.created#detail': '{lines}',
+  'assembly-order.completed': 'Fertig montiert für {number}',
+  'assembly-order.completed#detail': '{lines}',
   'document.linked': 'Dokument hinzugefügt: {title}',
   'document.revised': 'Dokument überarbeitet: {title}',
   'document.revised#detail': 'Version {version}',
@@ -450,6 +460,7 @@ const de: Record<string, string> = {
   'state.declined': 'Abgelehnt',
   'state.cancelled': 'Storniert',
   'state.received': 'Eingegangen',
+  'state.completed': 'Fertig montiert',
   'state.open': 'Offen',
   'state.paid': 'Bezahlt',
   'state.partly_paid': 'Teilweise bezahlt',

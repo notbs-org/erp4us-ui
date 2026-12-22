@@ -24,6 +24,7 @@ export const orderShippingEn = {
   orderShippingHistoryUnavailable:
     'The delivered versions could not be verified. Try again.',
   orderShippingNoShipments: 'Nothing delivered yet.',
+  searchDeliveryNotes: 'Delivery notes',
   orderShippingNote: 'Delivery note {note}',
   orderShippingShippedAt: 'delivered {date}',
   orderShippingOpenNote: 'Open delivery note {note}',
@@ -95,6 +96,7 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingHistoryUnavailable:
     'Die ausgelieferten Versionen konnten nicht geprüft werden. Versuche es erneut.',
   orderShippingNoShipments: 'Noch nichts ausgeliefert.',
+  searchDeliveryNotes: 'Lieferscheine',
   orderShippingNote: 'Lieferschein {note}',
   orderShippingShippedAt: 'ausgeliefert {date}',
   orderShippingOpenNote: 'Lieferschein {note} öffnen',

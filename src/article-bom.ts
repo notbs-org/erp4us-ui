@@ -10,21 +10,28 @@ import {
   untracked,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import {
-  readPositionFacts,
-  readUsedIn,
-  type PositionFacts,
-  type UsedIn,
-} from './article-bom-api';
+import { Router, RouterLink } from '@angular/router';
+import { HlmBreadcrumbImports } from '@spartan-ng/helm/breadcrumb';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { readPositionFacts, type PositionFacts } from './article-bom-api';
 import { ArticleApi } from './article-api';
-import { readExplosion, validBomPieces } from './bom-analysis-api';
+import {
+  readExplosion,
+  readWhereUsed,
+  validBomPieces,
+  type GrossNode,
+} from './bom-analysis-api';
+import { bomFragment, type ArticleRevision } from './bom-articles';
 import { bomExplorerAccess } from './bom-explorer-access';
 import { bomExplorerRoute } from './bom-explorer-api';
+import { bomTrail, bomTrailState, type BomStep } from './bom-trail';
 import { BomTree, type BomTreeLink } from './bom-tree';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { Feedback, Section } from './ui';
+import { Feedback, Section, StatusLabel } from './ui';
 
 type Structure =
   | { kind: 'loading' }
@@ -38,8 +45,24 @@ type Structure =
       >['value'];
     };
 
-// The bill of materials of an assembly and where an article is used, on the
-// article page. Changes stay in the BOM editor; this view only reads.
+/** One way from a finished product down to this article. */
+interface Way {
+  id: string;
+  steps: BomStep[];
+  /** Pieces of this article in the last step. */
+  pieces?: number;
+  draft?: boolean;
+}
+
+/** The assemblies of a way, whatever their revisions. */
+const route = (steps: readonly BomStep[]) =>
+  steps.map(({ sku }) => sku).join('>');
+/** Ways shown before "All uses" leads to the rest. */
+const maxWays = 4;
+
+// The bill of materials of an assembly and the way up from it, on the article
+// page. A subassembly opens its own tree here, a bought part its article.
+// Changes stay in the BOM editor; this view only reads.
 @Component({
   selector: 'nabs-article-bom',
   imports: [
@@ -47,49 +70,131 @@ type Structure =
     ActionIcon,
     BomTree,
     Feedback,
+    HlmBreadcrumbImports,
+    HlmButtonImports,
+    HlmInputImports,
+    HlmLabelImports,
+    HlmNativeSelectImports,
     ReactiveFormsModule,
     RouterLink,
     Section,
+    StatusLabel,
   ],
   template: `
     @let shown = structure();
-    @if (shown.kind !== 'none') {
-      <nabs-section [title]="t()('articleBom')">
-        @switch (shown.kind) {
-          @case ('loading') {
-            <nabs-feedback [message]="t()('articleBomLoading')" />
+    <nabs-section [title]="t()('articleBom')">
+      @if (ways().length) {
+        <div class="ways">
+          <span class="text-sm text-muted-foreground">{{
+            t()(trail().length ? 'articleBomWayUp' : 'articleBomWaysUp')
+          }}</span>
+          @for (way of ways(); track way.id) {
+            <nav hlmBreadcrumb [aria-label]="t()('articleBomWayUp')">
+              <ol hlmBreadcrumbList>
+                @for (step of way.steps; track $index) {
+                  @let target = stepLink(way, $index);
+                  <li hlmBreadcrumbItem>
+                    <a
+                      class="font-medium text-foreground"
+                      [title]="step.name"
+                      [routerLink]="target.route"
+                      [queryParams]="target.queryParams"
+                      [fragment]="target.fragment"
+                      [state]="target.state"
+                      >{{ step.name || step.sku }}</a
+                    >
+                  </li>
+                  <li hlmBreadcrumbSeparator></li>
+                }
+                <li hlmBreadcrumbItem>
+                  @if (way.draft) {
+                    <nabs-status-label tone="warning">{{
+                      t()('bomDraftStatus')
+                    }}</nabs-status-label>
+                  }
+                  <span hlmBreadcrumbPage>{{ sku() }}</span>
+                  @if (way.pieces) {
+                    <span>{{
+                      t()('articleUsedInPieces').replace(
+                        '{pieces}',
+                        '' + way.pieces
+                      )
+                    }}</span>
+                  }
+                </li>
+              </ol>
+            </nav>
           }
-          @case ('error') {
-            <nabs-feedback tone="error" [message]="t()(shown.message)" />
+          @if (moreWays()) {
+            <a
+              class="text-sm"
+              [routerLink]="[base, 'where-used', sku()]"
+              [queryParams]="access.scopeQuery()"
+              >{{ t()('articleBomAllUses') }}</a
+            >
           }
-          @case ('tree') {
-            <div class="summary">
+        </div>
+      }
+      @switch (shown.kind) {
+        @case ('loading') {
+          <nabs-feedback [message]="t()('articleBomLoading')" />
+        }
+        @case ('error') {
+          <nabs-feedback tone="error" [message]="t()(shown.message)" />
+        }
+        @case ('none') {
+          <p class="m-0">
+            {{
+              t()(
+                access.canDraft() ? 'articleBomNone' : 'articleBomNoneReleased'
+              )
+            }}
+          </p>
+        }
+        @case ('tree') {
+          <div class="summary">
+            @if (choices().length > 1) {
+              <span class="flex items-center gap-2">
+                <label hlmLabel for="article-bom-revision">{{
+                  t()('articleBomRevisionPick')
+                }}</label>
+                <hlm-native-select
+                  selectId="article-bom-revision"
+                  [value]="shown.value.root.revision"
+                  (valueChange)="pick($event)"
+                >
+                  @for (choice of choices(); track choice.revision) {
+                    <option hlmNativeSelectOption [value]="choice.revision">
+                      {{ choiceLabel(choice) }}
+                    </option>
+                  }
+                </hlm-native-select>
+              </span>
+            } @else {
               <span>{{
-                t()('articleBomRevision').replace(
-                  '{revision}',
-                  shown.value.root.revision
-                )
+                t()(
+                  draft() ? 'articleBomDraftOf' : 'articleBomRevision'
+                ).replace('{revision}', shown.value.root.revision)
               }}</span>
-              <!-- The revision page lists all revisions and starts a draft. -->
-              <a
-                [routerLink]="[base, sku(), shown.value.root.revision]"
-                [queryParams]="access.scopeQuery()"
-                >{{
-                  t()(
-                    access.canDraft() ? 'articleBomEdit' : 'articleBomHistory'
-                  )
-                }}</a
-              >
-            </div>
+            }
+            @if (draft()) {
+              <span class="flex flex-wrap items-center gap-2">
+                <nabs-status-label tone="warning">{{
+                  t()('bomDraftStatus')
+                }}</nabs-status-label>
+                <span class="text-sm">{{ t()('articleBomDraftNote') }}</span>
+              </span>
+            }
             <form
               class="pieces"
               novalidate
               (submit)="$event.preventDefault(); calculate()"
             >
-              <label for="article-bom-pieces">{{
+              <label hlmLabel for="article-bom-pieces">{{
                 t()('articleBomPieces')
               }}</label>
               <input
+                hlmInput
                 id="article-bom-pieces"
                 inputmode="numeric"
                 [formControl]="piecesInput"
@@ -98,61 +203,48 @@ type Structure =
                   invalid() ? 'article-bom-pieces-error' : null
                 "
               />
-              <button type="submit">
+              <button hlmBtn variant="outline" type="submit">
                 <nabs-action-icon action="calculate" />{{
                   t()('articleBomCalculate')
                 }}
               </button>
             </form>
-            @if (invalid()) {
-              <nabs-feedback
-                id="article-bom-pieces-error"
-                tone="error"
-                [message]="t()('articleBomPiecesInvalid')"
-              />
-            }
-            <nabs-bom-tree
-              [nodes]="shown.value.tree"
-              [label]="t()('articleBom') + ' · ' + sku()"
-              [pieces]="pieces()"
-              [facts]="facts()"
-              [link]="link"
+            <!-- The revision page changes a draft, releases it and starts the
+                 next one. -->
+            <a
+              hlmBtn
+              variant="outline"
+              class="no-underline"
+              [routerLink]="[base, sku(), shown.value.root.revision]"
+              [queryParams]="access.scopeQuery()"
+              ><nabs-action-icon
+                [action]="access.canDraft() ? 'edit' : 'open'"
+              />{{
+                t()(access.canDraft() ? 'articleBomEdit' : 'articleBomHistory')
+              }}</a
+            >
+          </div>
+          @if (invalid()) {
+            <nabs-feedback
+              id="article-bom-pieces-error"
+              tone="error"
+              [message]="t()('articleBomPiecesInvalid')"
             />
-            @if (hasStatus()) {
-              <p class="note">{{ t()('bomTreeStockNote') }}</p>
-            }
+          }
+          <nabs-bom-tree
+            [nodes]="shown.value.tree"
+            [label]="t()('articleBom') + ' · ' + sku()"
+            [pieces]="pieces()"
+            [facts]="facts()"
+            [link]="link()"
+            [memory]="memory(shown.value.root.identifier)"
+          />
+          @if (hasStatus()) {
+            <p class="note">{{ t()('bomTreeStockNote') }}</p>
           }
         }
-      </nabs-section>
-    }
-    @if (usedIn(); as usage) {
-      <nabs-section [title]="usageText(usage)">
-        @if (usage.parents.length) {
-          <ul class="used-in">
-            @for (parent of usage.parents; track parent.identifier) {
-              <li>
-                <a
-                  [routerLink]="[base, 'article', parent.sku]"
-                  [queryParams]="access.scopeQuery()"
-                  >{{ parent.sku }}</a
-                >
-                {{ parent.name }} ·
-                {{
-                  t()('articleUsedInPieces').replace(
-                    '{pieces}',
-                    '' + (usage.pieces.get(parent.sku) ?? '')
-                  )
-                }}
-              </li>
-            }
-          </ul>
-        }
-      </nabs-section>
-    } @else if (shown.kind === 'none') {
-      <nabs-section [title]="t()('articleBom')">
-        <p>{{ t()('articleBomNone') }}</p>
-      </nabs-section>
-    }
+      }
+    </nabs-section>
   `,
   styles: `
     :host {
@@ -160,36 +252,49 @@ type Structure =
       gap: var(--section-gap);
       min-inline-size: 0;
     }
+    .ways {
+      display: grid;
+      gap: var(--space-1);
+      margin-block-end: var(--space-3);
+      overflow-wrap: anywhere;
+    }
     .summary {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-2) var(--space-4);
-      align-items: baseline;
+      align-items: center;
       margin-block-end: var(--space-3);
+    }
+    .summary > a {
+      margin-inline-start: auto;
     }
     .pieces {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: var(--space-2);
-      margin-block-end: var(--space-3);
     }
     .pieces input {
-      inline-size: 8rem;
+      inline-size: 6rem;
     }
     .note {
       color: var(--muted);
       font-size: 0.8125rem;
     }
-    .used-in {
-      padding-inline-start: var(--space-4);
-    }
   `,
 })
 export class ArticleBom {
+  readonly articleId = input.required<string>();
   readonly sku = input.required<string>();
+  readonly name = input.required<string>();
+  /** The revisions this person may read, the one to show first; null when
+   * they could not be listed. */
+  readonly revisions = input<readonly ArticleRevision[] | null>(null);
+  /** The revision named by the link, such as the one an assembly pins. */
+  readonly revision = input<string | null>(null);
   protected readonly t = inject(Preferences).t;
   private readonly api = inject(ArticleApi);
+  private readonly router = inject(Router);
   protected readonly base = bomExplorerRoute;
   protected readonly access = bomExplorerAccess(signal(null));
   protected readonly piecesInput = new FormControl('1', { nonNullable: true });
@@ -199,42 +304,180 @@ export class ArticleBom {
   protected readonly facts = signal<ReadonlyMap<string, PositionFacts>>(
     new Map(),
   );
-  protected readonly usedIn = signal<UsedIn | null>(null);
+  private readonly readTrail = bomTrail();
+  /** The assemblies the person came down through, the topmost first. */
+  protected readonly trail = signal<readonly BomStep[]>([]);
+  private readonly uses = signal<readonly Way[]>([]);
+  protected readonly moreWays = signal(false);
+  /** The way the person came first, then the other places it is used in. */
+  protected readonly ways = computed((): Way[] => {
+    const trail = this.trail();
+    const uses = this.uses();
+    if (!trail.length) return [...uses];
+    const id = route(trail);
+    return [
+      {
+        id: 'trail',
+        steps: [...trail],
+        pieces: uses.find((way) => way.id === id)?.pieces,
+      },
+      ...uses.filter((way) => way.id !== id),
+    ];
+  });
+  protected readonly choices = computed(() => this.revisions() ?? []);
+  private readonly chosen = computed(
+    () => this.revision() ?? this.choices()[0]?.revision,
+  );
+  protected readonly draft = computed(() => {
+    const shown = this.structure();
+    return (
+      shown.kind === 'tree' &&
+      this.choices().some(
+        ({ revision, status }) =>
+          revision === shown.value.root.revision && status === 'draft',
+      )
+    );
+  });
   protected readonly hasStatus = computed(() =>
     [...this.facts().values()].some((fact) => fact.status),
   );
-  protected readonly link = (
-    sku: string,
-    facts?: PositionFacts,
-    section?: string,
-  ): BomTreeLink =>
-    facts?.articleId
-      ? {
-          route: ['/products', facts.articleId],
-          queryParams: this.access.scopeQuery(),
-          fragment: section,
-        }
-      : {
-          route: [this.base, 'article', sku],
-          queryParams: this.access.scopeQuery(),
-        };
+
+  /** A subassembly opens its tree in the revision this one pins, and takes
+   * the way down with it; a bought part opens its article. */
+  protected readonly link = computed(() => {
+    const shown = this.structure();
+    const query = this.access.scopeQuery();
+    const above: BomStep[] =
+      shown.kind === 'tree'
+        ? [
+            ...this.trail(),
+            {
+              sku: this.sku(),
+              revision: shown.value.root.revision,
+              name: this.name(),
+              articleId: this.articleId(),
+            },
+          ]
+        : [];
+    const steps =
+      shown.kind === 'tree'
+        ? stepsAbove(shown.value.tree, this.facts())
+        : new Map<string, BomStep[]>();
+    return (
+      node: GrossNode,
+      facts?: PositionFacts,
+      section?: string,
+    ): BomTreeLink => ({
+      route: facts?.articleId
+        ? ['/products', facts.articleId]
+        : [this.base, 'article', node.sku],
+      queryParams: query,
+      ...(section
+        ? { fragment: section }
+        : node.kind === 'assembly'
+          ? {
+              fragment: bomFragment(node.revision),
+              state: bomTrailState([...above, ...(steps.get(node.path) ?? [])]),
+            }
+          : {}),
+    });
+  });
+
+  protected stepLink(way: Way, index: number): BomTreeLink {
+    const step = way.steps[index];
+    return {
+      route: step.articleId
+        ? ['/products', step.articleId]
+        : [this.base, 'article', step.sku],
+      queryParams: this.access.scopeQuery(),
+      fragment: bomFragment(step.revision),
+      state: bomTrailState(way.steps.slice(0, index)),
+    };
+  }
+
+  protected memory(identifier: string) {
+    const scope = this.access.scopeQuery();
+    return [scope?.tenant, scope?.organization, identifier].join(' ');
+  }
+
+  protected choiceLabel({ revision, status, effective }: ArticleRevision) {
+    const t = this.t();
+    return [
+      revision,
+      t(status === 'draft' ? 'bomDraftStatus' : 'bomReleasedStatus'),
+      ...(effective ? [] : [t('articleBomNotEffective')]),
+    ].join(' · ');
+  }
+
+  /** The revision is part of the address: it can be kept and gone back to. */
+  protected pick(revision: string | null | undefined) {
+    const shown = this.structure();
+    if (
+      !revision ||
+      (shown.kind === 'tree' && shown.value.root.revision === revision)
+    )
+      return;
+    void this.router.navigate(['/products', this.articleId()], {
+      queryParams: this.access.scopeQuery(),
+      fragment: bomFragment(revision),
+      state: bomTrailState(this.trail()),
+    });
+  }
 
   constructor() {
-    // Where-used does not depend on the number of pieces.
+    // Where it is used does not depend on the revision or number of pieces.
     effect((onCleanup) => {
       const sku = this.sku();
-      this.usedIn.set(null);
+      this.uses.set([]);
+      this.moreWays.set(false);
+      this.trail.set(this.readTrail());
       if (!this.access.context()) return;
+      const drafts = this.access.canDraft();
       const active = new AbortController();
       onCleanup(() => active.abort());
       const owner = untracked(() => this.access.owner(active.signal));
-      void readUsedIn(owner, sku).then((usage) => {
-        if (owner.current() && usage?.parents.length) this.usedIn.set(usage);
-      });
+      void readWhereUsed(owner, { sku }, 'paths', '', null, drafts, 50).then(
+        (result) => {
+          if (!owner.current() || !('value' in result)) return;
+          // One way per product, not one per revision of it: the latest
+          // released one, else a draft.
+          const ways = new Map<string, Way>();
+          for (const row of result.value.items) {
+            if (row.kind !== 'paths') continue;
+            const id = route(row.steps);
+            const draft = row.steps.some((step) => step.draft);
+            const known = ways.get(id);
+            if (known && draft && !known.draft) continue;
+            ways.set(id, {
+              id,
+              steps: row.steps.map(({ sku, revision, name }) => ({
+                sku,
+                revision,
+                name,
+              })),
+              pieces: row.steps.at(-1)?.pieces,
+              draft,
+            });
+          }
+          // A draft of a subassembly that no product pins yet is no way of its
+          // own next to the product's.
+          for (const id of ways.keys())
+            if ([...ways.keys()].some((other) => other.endsWith(`>${id}`)))
+              ways.delete(id);
+          this.moreWays.set(
+            !!result.value.next ||
+              !result.value.complete ||
+              ways.size > maxWays,
+          );
+          this.uses.set([...ways.values()].slice(0, maxWays));
+        },
+      );
     });
     effect((onCleanup) => {
       const sku = this.sku();
       const pieces = this.pieces();
+      const revisions = this.revisions();
+      const revision = this.chosen();
       this.structure.set({ kind: 'loading' });
       this.facts.set(new Map());
       if (this.access.error()) {
@@ -242,10 +485,15 @@ export class ArticleBom {
         return;
       }
       if (!this.access.context()) return;
+      if (revisions && !revision) {
+        this.structure.set({ kind: 'none' });
+        return;
+      }
       const active = new AbortController();
       onCleanup(() => active.abort());
       const owner = untracked(() => this.access.owner(active.signal));
-      void readExplosion(owner, { sku }, pieces, '').then((result) => {
+      const subject = { sku, ...(revision ? { revision } : {}) };
+      void readExplosion(owner, subject, pieces, '').then((result) => {
         if (!owner.current()) return;
         if (!('value' in result)) {
           this.structure.set(
@@ -281,14 +529,26 @@ export class ArticleBom {
     this.invalid.set(!valid);
     if (valid) this.pieces.set(value);
   }
+}
 
-  protected usageText(usage: UsedIn) {
-    const t = this.t();
-    const count = usage.parents.length;
-    if (!usage.complete)
-      return t('articleUsedInMore').replace('{count}', String(count));
-    return count === 1
-      ? t('articleUsedInOne')
-      : t('articleUsedInMany').replace('{count}', String(count));
-  }
+/** Per subassembly of the tree, the assemblies between it and the root. */
+function stepsAbove(
+  tree: readonly GrossNode[],
+  facts: ReadonlyMap<string, PositionFacts>,
+) {
+  const above = new Map<string, BomStep[]>();
+  const walk = (nodes: readonly GrossNode[], steps: BomStep[]) => {
+    for (const node of nodes) {
+      above.set(node.path, steps);
+      if (!node.revision) continue;
+      const { sku, name, revision } = node;
+      const articleId = facts.get(sku)?.articleId;
+      walk(node.children, [
+        ...steps,
+        { sku, name, revision, ...(articleId ? { articleId } : {}) },
+      ]);
+    }
+  };
+  walk(tree, []);
+  return above;
 }

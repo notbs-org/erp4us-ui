@@ -230,8 +230,12 @@ export class ArticleApi {
   readonly signedIn = computed(
     () => this.freshCredential() && Boolean(this.verifiedSession()),
   );
+  // The name an operator configured, else the one the person signed in with.
   readonly displayName = computed(() =>
-    this.freshCredential() ? this.verifiedSession()?.displayName : undefined,
+    this.freshCredential() && this.verifiedSession()
+      ? (this.verifiedSession()?.displayName ??
+        sessionDisplayName(tokenClaims(this.credential())['name']))
+      : undefined,
   );
   /** The first name for a greeting: the token's given name, otherwise the
    * first word of the verified display name. */

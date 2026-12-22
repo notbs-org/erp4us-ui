@@ -57,6 +57,12 @@ type ManagementFacts = {
           </span>
         </li>
       }
+      @if (salesPrice(); as price) {
+        <li>
+          <span class="label">{{ t()('articleSalesPrice') }}</span>
+          <span class="value">{{ price }}</span>
+        </li>
+      }
       @if (showStock()) {
         <li>
           <span class="label">{{ t()('insightAvailable') }}</span>
@@ -134,6 +140,17 @@ type ManagementFacts = {
       border-radius: var(--radius);
       background: var(--surface);
     }
+    /* Two in a row on a phone, so that what follows stays in sight. */
+    @media (max-width: 640px) {
+      .facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2);
+      }
+      li {
+        padding: var(--space-2) var(--space-3);
+        overflow-wrap: anywhere;
+      }
+    }
     .label {
       color: var(--muted);
       font-size: 0.8rem;
@@ -164,6 +181,7 @@ export class ArticleFacts {
   readonly sku = input.required<string>();
   // A new Article revision (rename, lifecycle or policy change) reloads the facts.
   readonly revision = input<number>(0);
+  readonly salesPrice = input<string | null>(null);
   protected readonly t = inject(Preferences).t;
   private readonly locale = inject(Preferences).locale;
   private readonly api = inject(ArticleApi);

@@ -52,6 +52,18 @@ const receivable = ['issued', 'partly_received', 'received'] as const;
 
 type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
 
+/** What has come in, as Inventory booked it: Purchasing learns the last
+ * receipt a moment later and would still show the order as open. */
+function received(
+  order: OrderPurchaseOrder,
+  receipts: ReceiptStatus,
+): OrderPurchaseOrder['state'] {
+  if (order.state !== 'issued' && order.state !== 'partly_received')
+    return order.state;
+  if (receipts.state === 'received') return 'received';
+  return receipts.receipts.length ? 'partly_received' : order.state;
+}
+
 /**
  * A purchase order's goods receipt: what was expected, each receipt as
  * Inventory booked it and by whom, and ordered against received per line.
@@ -638,7 +650,10 @@ export class GoodsReceipt {
       return;
     }
     this.message.set(null);
-    this.loaded.set({ order: order.value, receipts: receipts.value });
+    this.loaded.set({
+      order: { ...order.value, state: received(order.value, receipts.value) },
+      receipts: receipts.value,
+    });
   }
 
   private async readList(signal: AbortSignal) {

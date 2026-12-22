@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { readBomArticle } from './bom-authoring-api';
 import { bomExplorerAccess } from './bom-explorer-access';
 import { validSku } from './bom-pin';
+import { bomTrail, bomTrailState } from './bom-trail';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordLinkScope } from './record-links';
@@ -41,6 +42,7 @@ export class BomArticleRoute {
   });
   protected readonly access = bomExplorerAccess(this.scope);
   protected readonly message = signal<Message>('busy');
+  private readonly trail = bomTrail();
 
   constructor() {
     effect((onCleanup) => {
@@ -60,6 +62,8 @@ export class BomArticleRoute {
         if ('value' in result) {
           void this.router.navigate(['/products', result.value.id], {
             queryParams: this.access.scopeQuery(),
+            fragment: this.route.snapshot.fragment ?? undefined,
+            state: bomTrailState(this.trail()),
             replaceUrl: true,
           });
         } else {

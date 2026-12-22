@@ -238,6 +238,8 @@ export function readExplosion(
 export type UsageMode = 'paths' | 'direct' | 'top-level';
 interface UsageStep extends BomReference {
   pieces: number;
+  /** Not released yet; only when drafts were asked for. */
+  draft: boolean;
 }
 
 type UsageRow = { cursor: string } & (
@@ -255,7 +257,9 @@ type UsageRow = { cursor: string } & (
 function usageStep(value: unknown): UsageStep | null {
   const ref = bomReference(value);
   const pieces = object(value)?.['pieces'];
-  return ref && integer(pieces, 1, 1_000_000) ? { ...ref, pieces } : null;
+  return ref && integer(pieces, 1, 1_000_000)
+    ? { ...ref, pieces, draft: object(value)?.['draft'] === true }
+    : null;
 }
 
 function usageRow(value: unknown, mode: UsageMode): UsageRow | null {
@@ -300,8 +304,12 @@ export function readWhereUsed(
   mode: UsageMode,
   asOf: string,
   after: string | null,
+  drafts = false,
+  limit = 4,
 ) {
-  const query = new URLSearchParams({ mode, limit: '4' });
+  const query = new URLSearchParams({ mode, limit: String(limit) });
+  // Assemblies that are still drafts, for people who may read them.
+  if (drafts) query.set('include', 'drafts');
   if (subject.revision) query.set('revision', subject.revision);
   if (asOf) query.set('as_of', asOf);
   if (after) query.set('after', after);
@@ -318,7 +326,9 @@ export function readWhereUsed(
       )
         return null;
       const { next_after: next, complete, incomplete_reason: reason } = row;
-      const items = bomItems(row['items'], 4, (item) => usageRow(item, mode));
+      const items = bomItems(row['items'], limit, (item) =>
+        usageRow(item, mode),
+      );
       return items &&
         (next === null || (typeof next === 'string' && next !== after)) &&
         typeof complete === 'boolean' &&

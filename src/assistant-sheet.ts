@@ -565,7 +565,7 @@ export class AssistantSheet {
     const question =
       words && validAssistantQuestion(words)
         ? words
-        : this.t()('assistantFromDocumentArticleAsk');
+        : this.t()('assistantFromDocumentAsk');
     const signal = AbortSignal.timeout(120_000);
     this.filing.set(file.name);
     const stored = await uploadToInbox(file, {

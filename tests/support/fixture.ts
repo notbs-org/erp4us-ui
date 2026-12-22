@@ -98,6 +98,20 @@ export async function openFixtureWorkspace(
             return route.fulfill({ status: 404 });
           const response = respond(route, url);
           if (response) return response;
+          // Articles without a bill of materials, unless the fixture says so.
+          if (
+            method === 'GET' &&
+            url.pathname === '/v1/manufacturing/bom-articles'
+          )
+            return route.fulfill({ json: { items: [] } });
+          // Nothing known about shipments, unless the fixture says so.
+          if (
+            method === 'GET' &&
+            /^\/v1\/inventory\/sales-orders\/[^/]+\/shipments$/.test(
+              url.pathname,
+            )
+          )
+            return route.fulfill({ status: 404 });
           // Existing Sales fixtures represent the older UUID-only owner.
           if (
             method === 'GET' &&

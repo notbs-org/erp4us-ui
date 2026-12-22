@@ -440,13 +440,13 @@ test('a file dropped into the chat lands in the inbox and the assistant proposes
   ).toBeVisible();
   await expect(
     conversation(page).getByRole('heading', {
-      name: 'Create an article from this file: Angebot-4711.pdf',
+      name: 'Prepare the next step from this file: Angebot-4711.pdf',
     }),
   ).toBeVisible();
   expect(declared).toMatchObject({ file_name: 'Angebot-4711.pdf' });
   expect(asked).toEqual([
     expect.objectContaining({
-      text: 'Create an article from this file',
+      text: 'Prepare the next step from this file',
       document_id: documentId,
     }),
   ]);

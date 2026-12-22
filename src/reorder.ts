@@ -129,7 +129,7 @@ import { Values } from './values';
               <ul class="my-1 ps-4">
                 @for (line of order.lines; track $index) {
                   <li>
-                    {{ format().quantity(line.quantity, 'EA') }} ×
+                    {{ format().ordered(line.quantity, line.packed) }} ×
                     @if (articleIds()[line.sku]; as id) {
                       <a
                         [routerLink]="['/products', id]"
@@ -158,6 +158,17 @@ import { Values } from './values';
                     }}
                     · {{ t()('orderPurchasingNet') }}
                     {{ format().money(line.net, order.currency) }}
+                    @if (line.packed; as packed) {
+                      @if (packed.needed !== line.quantity) {
+                        ·
+                        {{
+                          t()('orderPurchasingPackedNeeded').replace(
+                            '{quantity}',
+                            format().quantity(packed.needed, 'EA')
+                          )
+                        }}
+                      }
+                    }
                     <nabs-price-break-note
                       [from]="line.priceBreakFrom"
                       [cheaper]="line.cheaperBreak"

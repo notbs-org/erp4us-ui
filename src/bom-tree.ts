@@ -1,9 +1,13 @@
 import { ActionIcon } from './action-icon';
 import {
+  afterNextRender,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
+  Injectable,
+  Injector,
   input,
   linkedSignal,
   output,
@@ -32,6 +36,20 @@ export interface BomTreeLink {
   route: readonly string[];
   queryParams?: Params;
   fragment?: string;
+  state?: Record<string, unknown>;
+}
+
+interface Saved {
+  open: ReadonlySet<string>;
+  focus: string;
+  /** The position whose link was followed: scrolled to on the way back. */
+  left?: string;
+}
+
+/** What was open in each tree, so that going back shows it unchanged. */
+@Injectable({ providedIn: 'root' })
+class BomTreeMemory {
+  readonly trees = new Map<string, Saved>();
 }
 
 interface Row {
@@ -178,12 +196,15 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
                   >{{ node.sku }}</a
                 >
               } @else {
-                @let target = link()(node.sku, fact);
+                @let target = link()(node, fact);
                 <a
                   tabindex="-1"
                   class="sku"
                   [routerLink]="target.route"
                   [queryParams]="target.queryParams"
+                  [fragment]="target.fragment"
+                  [state]="target.state"
+                  (click)="leave(node.path)"
                   >{{ node.sku }}</a
                 >
               }
@@ -208,7 +229,7 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
           </span>
           <span class="cell drawing">
             @if (fact?.drawing && fact?.articleId) {
-              @let files = link()(node.sku, fact, 'documents');
+              @let files = link()(node, fact, 'documents');
               <a
                 tabindex="-1"
                 [routerLink]="files.route"
@@ -417,8 +438,10 @@ export class BomTree {
   readonly facts = input<ReadonlyMap<string, PositionFacts>>(new Map());
   // Where the article of a position opens; `section` selects a tab there.
   readonly link = input<
-    (sku: string, facts?: PositionFacts, section?: string) => BomTreeLink
+    (node: GrossNode, facts?: PositionFacts, section?: string) => BomTreeLink
   >(() => ({ route: [] }));
+  /** Keeps what is open under this name while the software is open. */
+  readonly memory = input<string>();
   // In BOM Explorer a position opens its details beside the tree instead.
   readonly inspectable = input(false);
   readonly selected = output<BomNodeSelection>();
@@ -427,14 +450,24 @@ export class BomTree {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly tone = statusTone;
   protected readonly labels = statusLabel;
+  private readonly saved = inject(BomTreeMemory).trees;
+  private readonly injector = inject(Injector);
+  private readonly remembered = () => {
+    const memory = this.memory();
+    return memory ? this.saved.get(memory) : undefined;
+  };
   // Assemblies of the first level start open.
-  protected readonly open = linkedSignal({
+  protected readonly open = linkedSignal<
+    readonly GrossNode[],
+    ReadonlySet<string>
+  >({
     source: this.nodes,
-    computation: (nodes) => new Set(assemblies(nodes, 1)),
+    computation: (nodes) =>
+      this.remembered()?.open ?? new Set(assemblies(nodes, 1)),
   });
   protected readonly focus = linkedSignal({
     source: this.nodes,
-    computation: (nodes) => nodes[0]?.path ?? '',
+    computation: (nodes) => this.remembered()?.focus || (nodes[0]?.path ?? ''),
   });
   protected readonly rows = computed(() => {
     const open = this.open();
@@ -476,6 +509,27 @@ export class BomTree {
     () => new Intl.NumberFormat(this.locale()),
   );
   private readonly pending = signal<string | null>(null);
+
+  constructor() {
+    effect(() => {
+      const memory = this.memory();
+      const left = memory ? this.saved.get(memory)?.left : undefined;
+      if (!memory || !this.nodes().length) return;
+      this.saved.set(memory, { open: this.open(), focus: this.focus() });
+      if (left)
+        afterNextRender(
+          () => this.element(left)?.scrollIntoView({ block: 'center' }),
+          { injector: this.injector },
+        );
+    });
+  }
+
+  protected leave(path: string) {
+    this.focus.set(path);
+    const memory = this.memory();
+    if (memory)
+      this.saved.set(memory, { open: this.open(), focus: path, left: path });
+  }
 
   protected number(value: number | string) {
     // Exact integers from the owner; only grouping is localized.

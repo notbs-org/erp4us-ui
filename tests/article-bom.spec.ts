@@ -90,8 +90,44 @@ const drawing = {
   updated_at: date,
 };
 
-async function openArticle(page: Page, baseURL: string | undefined, sku: Sku) {
-  await openFixtureWorkspace(page, baseURL, permissions, async (route, url) => {
+type Revision = {
+  revision: string;
+  status: 'released' | 'draft';
+  effective: boolean;
+};
+const releasedA: Revision = {
+  revision: 'A',
+  status: 'released',
+  effective: true,
+};
+const revisions: Partial<Record<Sku, Revision[]>> = {
+  'REF-STATION': [releasedA],
+  'REF-DRIVE': [releasedA],
+  'REF-GEAR': [releasedA],
+};
+const trees: Partial<Record<Sku, object[]>> = {
+  'REF-STATION': tree,
+  'REF-DRIVE': [
+    node('REF-MOTOR', 'REF-DRIVE/A', 1, 1, 1),
+    node('REF-GEAR', 'REF-DRIVE/A', 1, 1, 1, [
+      node('REF-BEARING', 'REF-DRIVE/A>REF-GEAR/A', 2, 2, 2),
+    ]),
+  ],
+};
+const usage: Partial<Record<Sku, Sku[][]>> = {
+  'REF-MOTOR': [['REF-STATION', 'REF-DRIVE'], ['REF-GEAR']],
+  'REF-DRIVE': [['REF-STATION']],
+};
+
+async function openArticle(
+  page: Page,
+  baseURL: string | undefined,
+  sku: Sku,
+  options: { held?: string[]; known?: typeof revisions; list?: boolean } = {},
+) {
+  const { held = permissions, known = revisions, list = false } = options;
+  const asked: string[] = [];
+  await openFixtureWorkspace(page, baseURL, held, async (route, url) => {
     const path = url.pathname;
     const query = url.searchParams;
     const json = (value: unknown) => route.fulfill({ json: value });
@@ -105,12 +141,33 @@ async function openArticle(page: Page, baseURL: string | undefined, sku: Sku) {
         ? json({ ...article(wanted), ...scope })
         : route.fulfill({ status: 404 });
     }
-    if (path === '/v1/manufacturing/explosions')
-      return query.get('sku') === 'REF-STATION'
+    if (path === '/v1/manufacturing/bom-articles') {
+      asked.push(query.get('skus') ?? '');
+      return json({
+        items: (query.get('skus') ?? '').split(',').flatMap((entry) => {
+          const found = known[entry as Sku];
+          return found ? [{ sku: entry, revisions: found }] : [];
+        }),
+      });
+    }
+    if (path === '/v1/manufacturing/explosions') {
+      const wanted = query.get('sku') as Sku;
+      const revision = query.get('revision') ?? 'A';
+      const found = trees[wanted];
+      return found
         ? json({
-            root: reference('REF-STATION'),
+            root: {
+              ...reference(wanted),
+              revision,
+              identifier: `${wanted}/${revision}`,
+            },
             basis: 'gross',
-            tree,
+            tree: JSON.parse(
+              JSON.stringify(found).replaceAll(
+                `"path":"${wanted}/A`,
+                `"path":"${wanted}/${revision}`,
+              ),
+            ),
             materials: [],
             assemblies: [],
             unit: 'EA',
@@ -119,23 +176,21 @@ async function openArticle(page: Page, baseURL: string | undefined, sku: Sku) {
             edges: 5,
           })
         : route.fulfill({ status: 404 });
+    }
     if (path.startsWith('/v1/manufacturing/where-used/')) {
-      const component = path.split('/').at(-1);
-      const items =
-        component === 'REF-MOTOR'
-          ? (['REF-DRIVE', 'REF-GEAR'] as const).map((parent, index) => ({
-              cursor: parent,
-              relation: 'direct',
-              parent: reference(parent),
-              pieces: index + 1,
-            }))
-          : [];
+      const component = path.split('/').at(-1) as Sku;
       return json({
         component,
-        mode: 'direct',
+        mode: 'paths',
         complete: true,
         next_after: null,
-        items,
+        items: (usage[component] ?? []).map((steps) => ({
+          cursor: steps.join('>'),
+          relation: steps.length > 1 ? 'indirect' : 'direct',
+          top_level: reference(steps[0]),
+          steps: steps.map((step) => ({ ...reference(step), pieces: 1 })),
+          quantity_per_top_level_piece: '1',
+        })),
       });
     }
     if (path === '/v1/documents')
@@ -196,18 +251,16 @@ async function openArticle(page: Page, baseURL: string | undefined, sku: Sku) {
       return json({ items: [], next_cursor: null });
     return undefined;
   });
-  await openCatalogArticle(page, article(sku));
+  if (!list) await openCatalogArticle(page, article(sku));
+  return asked;
 }
 
 test('fixture: an assembly shows its bill of materials as a tree a keyboard can walk', async ({
   page,
   baseURL,
 }) => {
+  // An assembly opens on its tree; nobody has to find the tab first.
   await openArticle(page, baseURL, 'REF-STATION');
-  await page
-    .getByRole('navigation', { name: 'Article sections' })
-    .getByRole('link', { name: 'Bill of materials', exact: true })
-    .click();
   const bom = page.getByRole('tree', {
     name: 'Bill of materials · REF-STATION',
   });
@@ -264,18 +317,95 @@ test('fixture: an assembly shows its bill of materials as a tree a keyboard can 
     .toBe(390);
 });
 
-test('fixture: a part shows the assemblies it is used in', async ({
+test('fixture: a part opens on its overview and names what it is used in', async ({
   page,
   baseURL,
 }) => {
   await openArticle(page, baseURL, 'REF-MOTOR');
+  await expect(page.locator('#article-overview')).toBeVisible();
   await page
     .getByRole('navigation', { name: 'Article sections' })
     .getByRole('link', { name: 'Bill of materials', exact: true })
     .click();
-  await expect(page.getByText('Used in 2 assemblies')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'REF-GEAR' })).toBeVisible();
+  // Two ways up: through the drive of the station, and in the gearbox.
+  await expect(page.getByRole('navigation', { name: 'Way up' })).toHaveCount(2);
+  await expect(
+    page.getByRole('link', { name: 'Reference gearbox' }),
+  ).toBeVisible();
   await expect(page.getByRole('tree')).toHaveCount(0);
+});
+
+test('fixture: a subassembly opens its own tree, Back shows the first as it was left', async ({
+  page,
+  baseURL,
+}) => {
+  await openArticle(page, baseURL, 'REF-STATION');
+  const station = page.getByRole('tree', {
+    name: 'Bill of materials · REF-STATION',
+  });
+  await station.getByRole('treeitem', { name: 'REF-GEAR' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(station.getByText('REF-BEARING')).toBeVisible();
+
+  await station.getByRole('link', { name: 'REF-DRIVE', exact: true }).click();
+  await expect(
+    page.getByRole('tree', { name: 'Bill of materials · REF-DRIVE' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/#bom\/A$/);
+  const up = page.getByRole('navigation', { name: 'Way up' }).first();
+  await expect(up).toContainText('Reference station');
+  await expect(up).toContainText('REF-DRIVE');
+
+  await page.goBack();
+  await expect(station.getByText('REF-BEARING')).toBeVisible();
+  await page.goForward();
+  await up.getByRole('link', { name: 'Reference station' }).click();
+  await expect(station.getByText('REF-BEARING')).toBeVisible();
+
+  // A bought part opens its article.
+  await station.getByRole('link', { name: 'REF-SENSOR', exact: true }).click();
+  await expect(page.locator('#article-overview')).toBeVisible();
+});
+
+test('fixture: drafts are marked and chosen by those who may read them', async ({
+  page,
+  baseURL,
+}) => {
+  await openArticle(page, baseURL, 'REF-STATION', {
+    held: [...permissions, 'manufacturing.bom-revision.draft'],
+    known: {
+      'REF-STATION': [
+        { revision: 'C', status: 'draft', effective: true },
+        { revision: 'B', status: 'draft', effective: true },
+      ],
+    },
+  });
+  await expect(page.getByRole('tree')).toBeVisible();
+  await expect(page.getByText('It can still change.')).toBeVisible();
+  const revision = page.getByLabel('Revision', { exact: true });
+  await expect(revision).toHaveValue('C');
+  await revision.selectOption('B');
+  await expect(page).toHaveURL(/#bom\/B$/);
+  await expect(
+    page.getByRole('link', { name: 'Change in the BOM editor' }),
+  ).toHaveAttribute('href', /REF-STATION\/B/);
+  await page.goBack();
+  await expect(revision).toHaveValue('C');
+});
+
+test('fixture: without the right to read drafts the page says so', async ({
+  page,
+  baseURL,
+}) => {
+  await openArticle(page, baseURL, 'REF-STATION', { known: {} });
+  await expect(page.locator('#article-overview')).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Article sections' })
+    .getByRole('link', { name: 'Bill of materials', exact: true })
+    .click();
+  await expect(
+    page.getByText('Drafts are shown only to people who edit'),
+  ).toBeVisible();
 });
 
 test('fixture: article files show kind, version and who uploaded them', async ({

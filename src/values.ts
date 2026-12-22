@@ -322,6 +322,16 @@ export class Values {
         formatDecimal(locale, value, { max }),
       quantity: (value: string, unit?: string) =>
         formatQuantity(locale, value, unit),
+      /** `100 EA`, or `1 CT (100 EA)` for a line in purchase units. */
+      ordered: (
+        pieces: string,
+        packed?: { quantity: string; unit: string } | null,
+      ) => {
+        const count = formatQuantity(locale, pieces, 'EA');
+        return packed
+          ? `${formatQuantity(locale, packed.quantity, packed.unit)} (${count})`
+          : count;
+      },
       unit: (unit: string) => unitName(locale, unit),
       money: (amount: string, currency?: string) =>
         formatMoney(locale, amount, currency),
