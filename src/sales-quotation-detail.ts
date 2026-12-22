@@ -864,7 +864,10 @@ export class SalesQuotationDetail {
   });
   // The current position is the first task the owner reports as open.
   protected readonly nextTask = computed(
-    () => this.tasks().find((task) => task.state === 'open')?.id,
+    () =>
+      this.tasks().find((task) => task.state === 'open')?.id ??
+      // After a refusal or the deadline, the next version is the way on.
+      (this.actions().includes('version') ? 'decision' : undefined),
   );
   protected readonly tasks = computed(() => {
     const t = this.t();
@@ -894,7 +897,8 @@ export class SalesQuotationDetail {
         label: t('taskIssue'),
         icon: LucideSend,
         state: issued && !saved.draft ? 'done' : 'open',
-        actions: offer('issue', 'edit'),
+        // The customer can still take the issued version meanwhile.
+        actions: offer('issue', 'edit', 'convert', 'accept', 'decline'),
         done: saved.issuance && {
           at: saved.issuance.issuedAt,
           by: this.actor(saved.issuance.issuedBy, saved.issuance.issuedByName),
@@ -972,25 +976,32 @@ export class SalesQuotationDetail {
     const make = (
       id: 'edit' | 'version' | NonNullable<Pending>,
       label: Message | (() => Message),
-      primary = true,
+      primary: boolean | (() => boolean) = true,
     ): StepAction => ({
       id,
       symbol: symbols[id],
       get label() {
         return t()(typeof label === 'function' ? label() : label);
       },
-      primary,
+      get primary() {
+        return typeof primary === 'function' ? primary() : primary;
+      },
     });
+    // While the next version is written, issuing it is the main step.
+    const first = () => !this.quotation()?.draft;
     return {
       edit: make('edit', 'quotationEdit', false),
       issue: make('issue', 'quotationIssue'),
-      accept: make('accept', 'quotationAccept'),
+      accept: make('accept', 'quotationAccept', first),
       decline: make('decline', 'quotationDecline', false),
       version: make('version', 'versionStart', false),
-      convert: make('convert', () =>
-        this.quotation()?.status === 'issued'
-          ? 'quotationAcceptConvert'
-          : 'quotationConvert',
+      convert: make(
+        'convert',
+        () =>
+          this.quotation()?.status === 'issued'
+            ? 'quotationAcceptConvert'
+            : 'quotationConvert',
+        first,
       ),
     };
   })();

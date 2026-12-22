@@ -507,7 +507,11 @@ type State =
                     {{ eur(saved.figures.price) }}
                   </dd>
                 </dl>
-                @if (saved.figures.margin; as margin) {
+                @if (!saved.packages.length) {
+                  <p class="m-0 text-sm text-muted-foreground">
+                    {{ t()('calcPackageHelp') }}
+                  </p>
+                } @else if (saved.figures.margin; as margin) {
                   <div
                     class="flex h-2 overflow-hidden rounded-full bg-muted"
                     aria-hidden="true"
@@ -1322,7 +1326,8 @@ export class QuotationCalculation {
   protected status(saved: Calculation) {
     if (this.saving()) return this.t()('calcSaving');
     if (!this.editable()) return '';
-    if (saved.offer?.matches) return this.t()('calcOfferMatches');
+    if (saved.offer?.matches && saved.packages.length)
+      return this.t()('calcOfferMatches');
     if (saved.offer && Number(saved.offer.total) && saved.packages.length)
       return this.t()('calcOfferDiffers').replace(
         '{total}',

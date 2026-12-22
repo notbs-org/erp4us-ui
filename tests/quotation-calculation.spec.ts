@@ -199,6 +199,10 @@ test('Version 2 is issued under the same number and version 1 stays readable', a
   );
   const main = page.getByRole('main');
   await expect(main.getByText(/You are writing version 2/)).toBeVisible();
+  // The customer could still take version 1.
+  await expect(
+    main.getByRole('button', { name: 'Record acceptance' }),
+  ).toBeVisible();
   await main.getByRole('button', { name: 'Issue quotation' }).click();
   await expect(main).toContainText('Version 2 replaces version 1');
   await main.locator('#quotation-valid-through').fill('2099-01-31');
@@ -245,6 +249,13 @@ test('Without the calculation grant nothing internal is shown or asked for', asy
   for (const word of ['Internal reasons', 'Margin', 'Projektleitung'])
     await expect(main).not.toContainText(word);
   expect(calls.filter((path) => path.includes('calculation'))).toEqual([]);
+  // A declined quotation goes on with its next version.
+  await visit(
+    page,
+    `/sales/quotations/50000000-0000-4000-8000-000000000005?${scope}`,
+  );
+  await main.getByRole('button', { name: 'Start new version' }).click();
+  await expect(main.getByText(/You are writing version 2/)).toBeVisible();
   // A quotation with one version is only the offer, without tabs.
   await visit(
     page,

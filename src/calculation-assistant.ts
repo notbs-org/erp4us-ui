@@ -134,9 +134,11 @@ export function assistantReason(reason: string | null): Message {
             </div>
           </article>
         } @empty {
-          <p class="m-0 text-sm text-muted-foreground">
-            {{ t()('calcAssistantNone') }}
-          </p>
+          @if (calculation().packages.length) {
+            <p class="m-0 text-sm text-muted-foreground">
+              {{ t()('calcAssistantNone') }}
+            </p>
+          }
         }
 
         @if (!asking()) {
