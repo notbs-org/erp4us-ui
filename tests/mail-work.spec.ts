@@ -392,7 +392,7 @@ test('fixture: a customer request opens a quotation with its customer, articles 
   await expect(main).toContainText('Anfrage: 20 Antriebsmotoren NM-MOTOR-48');
   // Customer, article and the requested 20 pieces are filled in to check.
   await expect(main.getByRole('combobox', { name: /Customer/ })).toHaveValue(
-    'ATLAS · Atlas Handling Technologies GmbH',
+    'Atlas Handling Technologies GmbH',
   );
   await expect(main.getByRole('textbox', { name: 'Pieces' })).toHaveValue('20');
   await expect(
