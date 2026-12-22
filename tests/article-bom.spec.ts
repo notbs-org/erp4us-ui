@@ -338,7 +338,7 @@ test('fixture: finished subassemblies let the final assembly start', async ({
     name: 'Bill of materials · REF-STATION',
   });
   await expect(
-    page.getByText('1 finished in stock. For 1 more:'),
+    page.getByText('1 finished in stock', { exact: true }),
   ).toBeVisible();
   await expect(page.getByText('Final assembly can start')).toBeVisible();
   await expect(page.getByText('2 of 2 assemblies ready.')).toBeVisible();

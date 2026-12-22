@@ -356,7 +356,7 @@ const maxSerials = 200;
                       [formControl]="shelves.at(index)"
                     >
                       <option hlmNativeSelectOption value="">
-                        {{ t()('shelfUnnamed') }}
+                        {{ t()('shelfAny') }}
                       </option>
                       @for (shelf of shelfChoices()[index]; track shelf.id) {
                         <option hlmNativeSelectOption [value]="shelf.id">

@@ -179,7 +179,7 @@ type Pin = Pick<BuildQuestion, 'sku' | 'revision'>;
                   <a
                     hlmBtn
                     size="sm"
-                    class="no-underline"
+                    class="whitespace-nowrap no-underline"
                     [variant]="build.ready ? 'default' : 'outline'"
                     [routerLink]="[route, 'new', build.sku, build.revision]"
                     [queryParams]="finishQuery(build)"

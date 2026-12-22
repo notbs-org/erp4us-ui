@@ -22,6 +22,7 @@ export const shelfEn = {
   shelfInto: 'Onto shelf',
   shelfFrom: 'From shelf',
   shelfUnnamed: 'No shelf',
+  shelfAny: 'Any shelf',
   shelfLineInto: 'Onto shelf for {line}',
   shelfLineFrom: 'From shelf for {line}',
   shelfOverview: 'Shelves',
@@ -75,6 +76,7 @@ export const shelfDe: Record<keyof typeof shelfEn, string> = {
   shelfInto: 'Ins Regal',
   shelfFrom: 'Aus Regal',
   shelfUnnamed: 'Kein Regal',
+  shelfAny: 'Egal welches',
   shelfLineInto: 'Ins Regal für {line}',
   shelfLineFrom: 'Aus Regal für {line}',
   refusalInventoryUnknownShelf:

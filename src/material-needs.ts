@@ -91,6 +91,7 @@ export function materialNeedsReader(question: Signal<BuildQuestion | null>) {
             <nabs-status-label tone="success">{{
               said.finished
             }}</nabs-status-label>
+            <span>{{ said.further }}</span>
           }
           <nabs-status-label [tone]="said.ready ? 'success' : 'warning'">{{
             said.title
@@ -158,9 +159,8 @@ export class BuildReadiness {
     ];
     return {
       // The needs are those of further pieces: finished ones come first.
-      finished: needs.inStock
-        ? say('needsFinished', needs.inStock, last.quantity)
-        : '',
+      finished: needs.inStock ? say('needsFinished', needs.inStock) : '',
+      further: say('needsFurther', last.quantity),
       ready: last.ready,
       title: t(
         !last.ready

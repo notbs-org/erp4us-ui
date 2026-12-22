@@ -157,6 +157,9 @@ const pieces = (value = '') =>
                       >
                     </div>
                     <div class="tabular-nums">
+                      <span class="planned"
+                        >{{ t()('stockRunExpected') }}:
+                      </span>
                       {{
                         expected === null
                           ? '–'
@@ -239,6 +242,12 @@ const pieces = (value = '') =>
   styles: `
     .lines {
       --line-columns: minmax(0, 1.4fr) 6rem minmax(0, 1fr);
+    }
+    /* The column has a heading on a wide page. */
+    @container (min-width: 36rem) {
+      .planned {
+        display: none;
+      }
     }
   `,
 })
