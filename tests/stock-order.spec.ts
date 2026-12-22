@@ -138,7 +138,7 @@ test('fixture: a purchase order for stock is drafted with an article and a text 
       {
         text: 'Freight',
         quantity: ea('1'),
-        unit_price: { ...eur('50.00'), per: ea('1') },
+        unit_price: { ...eur('50'), per: ea('1') },
       },
     ],
   });

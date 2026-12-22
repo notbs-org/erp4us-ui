@@ -6,6 +6,7 @@ import {
   isLineUnit,
   type LineUnit,
 } from './sales-api';
+import { typedDecimal } from './typed-number';
 
 // Customer invoices and incoming payments (sales-v1.yaml, core#768). Sales
 // owns numbering, terms, VAT, totals, balances and the overdue status; the
@@ -70,13 +71,13 @@ function money(value: unknown): string | null {
 }
 const cents = (amount: string) => BigInt(amount.replace('.', ''));
 
-/** "1234,5" or "1234.50" as Sales' two-decimal text; null if not a positive
- * amount of at most two decimals. */
-export function paymentAmount(value: string): string | null {
-  const match = /^(\d{1,15})(?:[.,](\d{1,2}))?$/.exec(value.trim());
-  if (!match) return null;
-  const whole = match[1].replace(/^0+(?=\d)/, '');
-  const amount = `${whole}.${(match[2] ?? '').padEnd(2, '0')}`;
+/** A typed amount as Sales' two-decimal text; null if not a positive amount
+ * of at most two decimals. */
+export function paymentAmount(value: string, german: boolean): string | null {
+  const typed = typedDecimal(value, german, 2);
+  if (!typed) return null;
+  const [whole, fraction = ''] = typed.split('.');
+  const amount = `${whole}.${fraction.padEnd(2, '0')}`;
   return cents(amount) > 0n ? amount : null;
 }
 export const exceeds = (amount: string, balance: string) =>

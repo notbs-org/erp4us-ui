@@ -28,6 +28,11 @@ export const articleCommercialEn = {
   articleSupplierArticleNumberInput: 'Supplier article number (optional)',
   articleSupplierArticleNumberHelp:
     'The preferred supplier’s own number for this article, up to 64 characters. It is copied onto purchase order lines.',
+  articleVat: 'VAT rate',
+  articleVatStandard: 'Standard rate, 19%',
+  articleVatReduced: 'Reduced rate, 7%',
+  articleVatNone: 'No VAT, 0%',
+  articleVatBook: 'A book: the reduced rate is proposed.',
   articleMinimumStock: 'Minimum stock',
   articleMinimumStockInput: 'Minimum stock in pieces (optional)',
   articleMinimumStockHelp:
@@ -136,6 +141,11 @@ export const articleCommercialDe: Record<
   articleSupplierArticleNumberInput: 'Lieferantenartikelnummer (optional)',
   articleSupplierArticleNumberHelp:
     'Die eigene Nummer des bevorzugten Lieferanten für diesen Artikel, bis 64 Zeichen. Sie wird in Bestellpositionen übernommen.',
+  articleVat: 'USt.-Satz',
+  articleVatStandard: 'Regelsatz, 19 %',
+  articleVatReduced: 'Ermäßigt, 7 %',
+  articleVatNone: 'Ohne USt., 0 %',
+  articleVatBook: 'Ein Buch: Der ermäßigte Satz ist vorgeschlagen.',
   articleMinimumStock: 'Mindestbestand',
   articleMinimumStockInput: 'Mindestbestand in Stück (optional)',
   articleMinimumStockHelp:

@@ -25,6 +25,7 @@ import { pooled } from './article-insights-api';
 import type { ActiveFilter, ListFacet } from './filter-bar';
 import { Preferences } from './preferences';
 import { listColumns } from './list-columns';
+import { shownAmount } from './typed-number';
 
 type Category = ClassificationReference & { name: string };
 type Choice = {
@@ -42,6 +43,7 @@ type Choice = {
 export class CatalogTraits {
   private readonly api = inject(ArticleApi);
   private readonly t = inject(Preferences).t;
+  private readonly german = inject(Preferences).german;
   private readonly locale = inject(Preferences).locale;
   private readonly context = computed(() =>
     this.api.canReadClassification() &&
@@ -267,8 +269,8 @@ export class CatalogTraits {
             : attribute.name,
           options: [],
           range: {
-            min: String(bounds.min ?? ''),
-            max: String(bounds.max ?? ''),
+            min: shownAmount(String(bounds.min ?? ''), this.german()),
+            max: shownAmount(String(bounds.max ?? ''), this.german()),
             valid: (min, max) => !!this.interval(attribute, min, max),
           },
         });
@@ -325,6 +327,7 @@ export class CatalogTraits {
         { type: 'integer' },
         min,
         max,
+        this.german(),
       );
     if (facet.type === 'decimal' && facet.unit)
       return classificationInterval(
@@ -332,6 +335,7 @@ export class CatalogTraits {
         { type: 'decimal', unit: facet.unit },
         min,
         max,
+        this.german(),
       );
     return null;
   }

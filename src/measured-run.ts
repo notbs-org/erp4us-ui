@@ -30,6 +30,7 @@ import { Preferences } from './preferences';
 import { RecordList, RecordCell } from './record-list';
 import { Feedback } from './ui';
 import type { Warehouse } from './warehouse-api';
+import { typedDecimal } from './typed-number';
 
 const roles = {
   input: 'measuredInput',
@@ -228,6 +229,7 @@ const readMessages = {
 export class MeasuredRun {
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  private readonly german = inject(Preferences).german;
   protected readonly roles = roles;
   readonly definition = input.required<MeasuredDefinition>();
   protected readonly headers = computed(() => {
@@ -254,7 +256,7 @@ export class MeasuredRun {
   protected readonly offIncrement = computed(() => {
     const values = this.values();
     return this.definition().materials.flatMap((pin) => {
-      const value = kgUnits(values[pin.sku]?.trim() ?? '');
+      const value = this.units(values[pin.sku]);
       const step = kgUnits(pin.increment);
       return value !== null && value > 0n && step && value % step !== 0n
         ? [pin.sku]
@@ -266,7 +268,7 @@ export class MeasuredRun {
     const values = this.values();
     let total = 0n;
     for (const pin of this.definition().materials) {
-      const value = kgUnits(values[pin.sku]?.trim() ?? '');
+      const value = this.units(values[pin.sku]);
       if (value === null || value <= 0n) return null;
       total += pin.role === 'input' ? value : -value;
     }
@@ -304,6 +306,10 @@ export class MeasuredRun {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
 
+  private units(typed = '') {
+    return kgUnits(typedDecimal(typed, this.german(), 6) ?? '');
+  }
+
   protected control(sku: string) {
     return (
       this.form.controls[sku] ?? new FormControl('', { nonNullable: true })
@@ -332,7 +338,7 @@ export class MeasuredRun {
     const values = this.form.getRawValue();
     const quantities = new Map<string, string>();
     for (const pin of definition.materials) {
-      const units = kgUnits(values[pin.sku]?.trim() ?? '');
+      const units = this.units(values[pin.sku]);
       if (units === null || units <= 0n) {
         this.message.set('measuredRunMissingValue');
         return;

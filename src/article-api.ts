@@ -148,6 +148,35 @@ function accessTokenDeadline(token: string): number | undefined {
     : undefined;
 }
 
+// The company a person works in, per browser tab: a reload must not move them
+// to another one.
+const companyKey = (actorId: string) => `nabs.company.${actorId}`;
+type Company = Pick<Grant, 'tenant_id' | 'organization_id'>;
+const companyId = (company: Company) =>
+  `${company.tenant_id}/${company.organization_id}`.toLowerCase();
+
+function rememberCompany(actorId: string, company: Company) {
+  try {
+    sessionStorage.setItem(companyKey(actorId), companyId(company));
+  } catch {
+    // Without storage a reload starts in the first company again.
+  }
+}
+
+/** The position of the remembered company, or of the first one. */
+function rememberedCompany(actorId: string, grants: readonly Grant[]): number {
+  let known: string | null = null;
+  try {
+    known = sessionStorage.getItem(companyKey(actorId));
+  } catch {
+    // No storage: the first company.
+  }
+  return Math.max(
+    0,
+    grants.findIndex((grant) => companyId(grant) === known),
+  );
+}
+
 @Injectable({ providedIn: 'root' })
 export class ArticleApi {
   private readonly preferences = inject(Preferences);
@@ -440,6 +469,8 @@ export class ArticleApi {
     if (this.grants()[index] && index !== this.selected()) {
       this.invalidateDiagnostics();
       this.selected.set(index);
+      const actorId = this.verifiedSession()?.actorId;
+      if (actorId) rememberCompany(actorId, this.grants()[index]);
     }
   }
   scopeLabel(grant: Pick<Grant, 'tenant_id' | 'organization_id'>) {
@@ -490,6 +521,8 @@ export class ArticleApi {
     if (!session || pending.signal.aborted) return false;
     this.verifiedGrants.set(session.grants);
     this.verifiedPlatform.set(session.platform);
+    if (session.actorId)
+      this.selected.set(rememberedCompany(session.actorId, session.grants));
     if (session.actorId && this.credentialStillCurrent())
       this.verifiedSession.set({
         actorId: session.actorId,

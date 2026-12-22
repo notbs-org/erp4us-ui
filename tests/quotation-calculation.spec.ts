@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { costFromForm, typedDecimal, typedEur } from '../src/calculation-form';
+import { costFromForm, typedEur } from '../src/calculation-form';
+import { typedDecimal } from '../src/typed-number';
 import {
   createQuotationScenario,
   quotationPermission,

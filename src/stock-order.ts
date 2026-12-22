@@ -41,6 +41,7 @@ import { Preferences } from './preferences';
 import { SalesCustomerSearch } from './sales-customer-search';
 import { StockPurchaseOrders } from './stock-purchase-orders';
 import { Feedback, ListPanel, PageHeading } from './ui';
+import { typedDecimal } from './typed-number';
 
 type Supplier = Pick<PartnerReference, 'id' | 'code' | 'name'>;
 const newLine = () =>
@@ -290,6 +291,7 @@ export class StockOrder {
   private readonly api = inject(ArticleApi);
   private readonly router = inject(Router);
   readonly t = inject(Preferences).t;
+  private readonly german = inject(Preferences).german;
   protected readonly newLine = newLine;
   protected readonly form = new FormGroup({
     lines: new FormArray([newLine()]),
@@ -383,12 +385,11 @@ export class StockOrder {
     const lines = this.lines.getRawValue().map((line) => {
       const item = line.item.trim();
       const quantity = line.quantity.trim();
-      const price = line.price.trim().replace(',', '.');
-      if (
-        !/^[1-9]\d{0,8}$/.test(quantity) ||
-        (price && !/^(?:0|[1-9]\d{0,17})(?:\.\d{1,3})?$/.test(price))
-      )
-        return null;
+      const typedPrice = line.price.trim();
+      const price = typedPrice
+        ? typedDecimal(typedPrice, this.german(), 3)
+        : '';
+      if (!/^[1-9]\d{0,8}$/.test(quantity) || price === null) return null;
       if (line.kind === 'text')
         return item.length <= 200 && textPattern.test(item) && price
           ? { text: item, quantity, unitPrice: price }

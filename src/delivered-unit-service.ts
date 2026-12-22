@@ -30,12 +30,12 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { findArticleBySku } from './supplier-catalog-api';
 import { Feedback } from './ui';
+import { shownDecimal, typedDecimal } from './typed-number';
 
 /** How a part reads in the form: `NM-DRIVE · Drive module v1.0 · S/N D-17`. */
 export type PartText = (part: UnitPart) => string;
 
 const scale = 1_000_000n;
-const quantityText = /^\d{1,12}(?:\.\d{1,6})?$/;
 const scaled = (value: string) => {
   const [whole, fraction = ''] = value.split('.');
   return BigInt(whole) * scale + BigInt((fraction + '000000').slice(0, 6));
@@ -47,9 +47,9 @@ const unscaled = (value: bigint) => {
     .replace(/0+$/, '');
   return `${value / scale}${fraction ? `.${fraction}` : ''}`;
 };
-const typedQuantity = (text: string) => {
-  const value = text.trim().replace(',', '.');
-  return quantityText.test(value) && scaled(value) > 0n ? value : null;
+const typedQuantity = (text: string, german: boolean) => {
+  const value = typedDecimal(text, german, 6);
+  return value && value.length <= 19 && scaled(value) > 0n ? value : null;
 };
 const isoDay = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -371,6 +371,7 @@ interface Choice {
 export class DeliveredUnitService {
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  private readonly german = inject(Preferences).german;
   readonly unitId = input.required<string>();
   readonly serialNumber = input.required<string>();
   readonly revision = input.required<number>();
@@ -500,7 +501,9 @@ export class DeliveredUnitService {
     const part = this.removedPart();
     this.clearInstalled();
     if (!part) return;
-    this.removeQuantity.setValue(part.quantity.value);
+    this.removeQuantity.setValue(
+      shownDecimal(part.quantity.value, this.german()),
+    );
     this.installQuantity.setValue(
       this.numbered(part) ? '1' : part.quantity.value,
     );
@@ -569,14 +572,16 @@ export class DeliveredUnitService {
       if (!part) return this.fail('unitServiceNeedPart');
       const take = this.numbered(part)
         ? part.quantity.value
-        : typedQuantity(this.removeQuantity.value);
+        : typedQuantity(this.removeQuantity.value, this.german());
       if (!take || scaled(take) > scaled(part.quantity.value))
         return this.fail('unitServiceNeedRemoveQuantity');
       const article = this.article();
       if (!article || !this.version.value)
         return this.fail('unitServiceNeedInstalled');
       const serial = this.serial.value.trim();
-      const quantity = serial ? '1' : typedQuantity(this.installQuantity.value);
+      const quantity = serial
+        ? '1'
+        : typedQuantity(this.installQuantity.value, this.german());
       if (!quantity) return this.fail('unitServiceNeedQuantity');
       const change = replacement(this.parts(), this.remove.value, take, {
         articleId: article.id,

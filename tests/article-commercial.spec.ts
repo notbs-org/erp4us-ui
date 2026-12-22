@@ -165,6 +165,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   await facts
     .getByLabel('Sales price in EUR per EA (optional)')
     .fill('1,2345678');
+  await facts.getByLabel('VAT rate').selectOption('7');
   await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
   await expect(
     facts.getByText('These details were not accepted.'),
@@ -200,6 +201,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
       },
       minimum_stock: { value: '25', unit: 'EA' },
       serial_numbered: true,
+      vat_percent: '7',
     },
   ]);
   await expect(facts).toContainText('Spare part');
@@ -244,6 +246,7 @@ test('Removing the supplier clears it and a stale revision asks for a fresh read
       kind: 'machine',
       minimum_stock: null,
       serial_numbered: false,
+      vat_percent: '19',
     },
   ]);
   await expect(facts).toContainText('Not set');
@@ -305,6 +308,7 @@ test('Prices by quantity show from 1 EA on, are edited as rows and refused break
       kind: 'spare_part',
       minimum_stock: null,
       serial_numbered: false,
+      vat_percent: '19',
       sales_price: eur('21.9'),
       purchase_price: eur('12.4'),
       sales_price_breaks: [step('10', '18.5')],

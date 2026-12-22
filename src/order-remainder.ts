@@ -29,6 +29,7 @@ import {
 } from './sales-order-command-api';
 import { Feedback } from './ui';
 import { Values } from './values';
+import { shownDecimal, typedDecimal } from './typed-number';
 
 const failures: Record<
   Exclude<OrderCommandResult['kind'], 'saved'>,
@@ -169,7 +170,7 @@ interface RemainderRow {
                       [attr.inputmode]="
                         row.unit === 'H' ? 'decimal' : 'numeric'
                       "
-                      [value]="quantities()[row.id] ?? row.delivered"
+                      [value]="quantities()[row.id] ?? shown(row.delivered)"
                       (input)="setQuantity(row.id, $event)"
                       [attr.aria-label]="
                         t()('remainderNewQuantity') + ': ' + row.name
@@ -254,6 +255,9 @@ interface RemainderRow {
 export class OrderRemainder {
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  private readonly german = inject(Preferences).german;
+  protected readonly shown = (value: string) =>
+    shownDecimal(value, this.german());
   protected readonly format = inject(Values).format;
   readonly order = input.required<{
     id: string;
@@ -283,8 +287,10 @@ export class OrderRemainder {
   protected readonly quantities = signal<Record<string, string>>({});
   protected editedQuantity(row: RemainderRow) {
     if (row.open === '0') return Number(row.ordered);
-    const value = untracked(() => this.quantities()[row.id]) ?? row.delivered;
-    return value ? Number(value.replace(',', '.')) : null;
+    const value =
+      untracked(() => this.quantities()[row.id]) ?? this.shown(row.delivered);
+    const typed = value ? typedDecimal(value, this.german(), 2) : null;
+    return typed === null ? null : Number(typed);
   }
   private lifetime = new AbortController();
   private retry: { key: string; id: string } | null = null;
@@ -396,7 +402,10 @@ export class OrderRemainder {
     const rows = this.rows().filter((row) => row.open !== '0');
     const wanted = rows.map((row) => ({
       row,
-      quantity: (entered[row.id] ?? row.delivered).replace(',', '.'),
+      quantity:
+        row.id in entered
+          ? (typedDecimal(entered[row.id], this.german(), 2) ?? '')
+          : row.delivered,
     }));
     const valid = wanted.every(({ row, quantity }) => {
       const shape =

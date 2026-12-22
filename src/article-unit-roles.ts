@@ -29,6 +29,7 @@ import { BusinessReferenceSelect } from './business-reference-select';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, Section } from './ui';
+import { shownAmount, typedDecimal } from './typed-number';
 
 type RolesState =
   | { kind: 'ready'; value: ArticleUnitRoles }
@@ -330,7 +331,7 @@ export class ArticleUnitRolesSection implements OnInit {
   }
 
   decimal(value: string) {
-    return this.prefs.locale() === 'de' ? value.replace('.', ',') : value;
+    return shownAmount(value, this.prefs.german());
   }
 
   private command(): ReviseArticleUnitRoles | null {
@@ -381,11 +382,8 @@ export class ArticleUnitRolesSection implements OnInit {
   }
 
   private parseDecimal(raw: string): string | null {
-    const decimal = raw.trim().replace(',', '.');
-    const canonical = decimal
-      .replace(/(\.[0-9]{0,5}[1-9])0+$/, '$1')
-      .replace(/\.0+$/, '');
-    return isPositiveUnitDecimal(canonical) ? canonical : null;
+    const value = typedDecimal(raw, this.prefs.german(), 6);
+    return value !== null && isPositiveUnitDecimal(value) ? value : null;
   }
 
   private hasUnit(code: string) {

@@ -14,6 +14,7 @@ import {
   offeredVersion,
   type LineUnit,
 } from './sales-api';
+import { typedDecimal } from './typed-number';
 
 // Sales quotations (sales-v1.yaml, core#541). Sales owns numbering,
 // validity, expiry and every lifecycle transition; the browser only sends
@@ -187,25 +188,23 @@ export const isQuotationSku = (value: string) =>
 
 /** The actor's EUR price per 1 EA as Sales' canonical decimal text (no
  * insignificant zeros, at most six decimals, not negative), or null. */
-export function canonicalUnitPrice(value: string): string | null {
-  return canonicalDecimal(value, 6, 18);
+export function canonicalUnitPrice(
+  value: string,
+  german: boolean,
+): string | null {
+  return typedDecimal(value, german, 6);
 }
 
 /** A discount percentage from 0 to 100 with at most two decimals, as
  * canonical text, or null. */
-export function canonicalPercent(value: string): string | null {
-  const text = canonicalDecimal(value, 2, 3);
+export function canonicalPercent(
+  value: string,
+  german: boolean,
+): string | null {
+  const text = typedDecimal(value, german, 2);
   return text !== null && Number(text) <= 100 ? text : null;
 }
 
-function canonicalDecimal(value: string, decimals: number, digits: number) {
-  const match = /^0*(\d+)(?:[.,](\d+))?$/.exec(value.trim());
-  if (!match) return null;
-  const whole = match[1].replace(/^0+(?=\d)/, '');
-  const fraction = (match[2] ?? '').replace(/0+$/, '');
-  if (fraction.length > decimals || whole.length > digits) return null;
-  return fraction ? `${whole}.${fraction}` : whole;
-}
 export const isQuotationRevision = (value: string) =>
   /^[A-Za-z0-9._-]{1,32}(?![\s\S])/.test(value);
 

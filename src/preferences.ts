@@ -43,6 +43,8 @@ export class Preferences {
   readonly rail = preference('rail', ['open', 'closed'], 'open');
   readonly tools = preference('tools', ['open', 'closed'], 'open');
   readonly panel = preference('panel', ['open', 'closed'], 'closed');
+  /** German number signs; every other language here uses the English ones. */
+  readonly german = computed(() => this.locale() === 'de');
   readonly t = computed(
     () => (key: Message) => messages[this.locale()][key] ?? messages.en[key],
   );

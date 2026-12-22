@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 import {
+  chooseScope,
+  chosenScope,
   holdWorkspaceAccessOnLoad,
   openPersonalSettings,
   personalSettings,
@@ -153,4 +155,40 @@ test('an unreachable provider shows one plain message with a retry', async ({
     'Personal settings · Robin Example',
   );
   expect(prompts).toEqual([null]);
+});
+
+test('a reload stays in the company the person chose in this tab', async ({
+  page,
+}) => {
+  await stubProvider(page, []);
+  const other = {
+    tenant_id: scope.tenant_id,
+    organization_id: '50c1473d-dfcc-4285-9f93-5d4637b06ca5',
+  };
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        actor_id: '5a7e1f9c-2b1d-4e8a-9c3f-0d4b6a8e2f11',
+        display_name: 'Robin Example',
+        grants: [scope, other].map((grant) => ({
+          ...grant,
+          permissions: ['master-data.article.read'],
+        })),
+      },
+    }),
+  );
+  await holdWorkspaceAccessOnLoad(page);
+  await page.goto('/local-access');
+  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
+  await chooseScope(page, 1);
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    const organization = request.headers()['x-nabs-organization'];
+    if (organization) asked.push(organization);
+  });
+  await page.goto('/products');
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  // Never a read for the first company on the way.
+  expect(new Set(asked)).toEqual(new Set([other.organization_id]));
+  expect(await chosenScope(page)).toBe(1);
 });

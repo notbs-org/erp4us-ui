@@ -57,6 +57,7 @@ import {
   type SellableArticle,
 } from './sales-quotation-api';
 import { Feedback } from './ui';
+import { shownDecimal, typedDecimal } from './typed-number';
 
 interface Product {
   sku: string;
@@ -96,24 +97,25 @@ type LineForm = FormGroup<{
   title: FormControl<string>;
 }>;
 
-const lineForm = (line?: QuotationLine): LineForm =>
+const lineForm = (line?: QuotationLine, german = false): LineForm =>
   new FormGroup({
     product: new FormControl(
       line ? `${line.sku}@${line.product_revision ?? ''}` : '',
       { nonNullable: true, validators: Validators.required },
     ),
     // One piece is the usual start; the person changes it when needed.
-    pieces: new FormControl(line?.pieces ?? '1', {
+    pieces: new FormControl(shownDecimal(line?.pieces ?? '1', german), {
       nonNullable: true,
       validators: Validators.required,
     }),
     // Empty: Sales prices the line from the catalog when it saves. A saved
     // catalog price is shown beside the field, never copied into an override;
     // a price the person entered stays theirs.
-    price: new FormControl(line?.manual_price ? line.unit_price : '', {
-      nonNullable: true,
-    }),
-    discount: new FormControl(line?.discount_percent ?? '', {
+    price: new FormControl(
+      line?.manual_price ? shownDecimal(line.unit_price, german) : '',
+      { nonNullable: true },
+    ),
+    discount: new FormControl(shownDecimal(line?.discount_percent, german), {
       nonNullable: true,
     }),
     unit: new FormControl<LineUnit>(line?.unit ?? 'EA', { nonNullable: true }),
@@ -658,6 +660,7 @@ export class QuotationOfferForm {
 
   protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  private readonly german = inject(Preferences).german;
   private readonly format = inject(Values).format;
   protected readonly maxLines = maxQuotationLines;
   protected readonly customer = signal<Customer | null>(null);
@@ -824,7 +827,7 @@ export class QuotationOfferForm {
         this.lines.clear();
         // An empty offer still starts with a line to fill in.
         for (const line of offer?.lines.length ? offer.lines : [undefined]) {
-          const form = this.watched(lineForm(line));
+          const form = this.watched(lineForm(line, this.german()));
           this.lines.push(form);
           if (line) void this.learn(form, true);
         }
@@ -835,7 +838,9 @@ export class QuotationOfferForm {
             unit: line.unit,
           })) ?? [],
         );
-        this.form.controls.discount.reset(offer?.discount?.percent ?? '');
+        this.form.controls.discount.reset(
+          shownDecimal(offer?.discount?.percent, this.german()),
+        );
         this.form.controls.deliveryDate.reset(offer?.deliveryDate ?? '');
         this.form.controls.subject.reset(offer?.subject ?? '');
       });
@@ -1114,7 +1119,7 @@ export class QuotationOfferForm {
       lines.push(line);
     }
     const discount = this.form.controls.discount.value.trim();
-    const percent = discount ? canonicalPercent(discount) : null;
+    const percent = discount ? canonicalPercent(discount, this.german()) : null;
     if (!lines.length || (discount && percent === null)) {
       this.local.set('quotationInvalid');
       return;
@@ -1143,17 +1148,19 @@ export class QuotationOfferForm {
     unit: LineUnit,
   ): QuotationLineInput | null {
     const [sku = '', revision = ''] = value.product.split('@');
-    // "2,50" hours is Sales' "2.5".
+    // "2,50" hours is Sales' "2.5"; pieces and flat rates are whole.
     const pieces =
-      unit === 'H'
-        ? (canonicalUnitPrice(value.pieces) ?? '')
-        : value.pieces.trim();
+      typedDecimal(value.pieces, this.german(), unit === 'H' ? 2 : 0) ?? '';
     const text = canonicalText(value.text);
     const title = value.title.trim();
     const priceText = value.price.trim();
     const discountText = value.discount.trim();
-    const price = priceText ? canonicalUnitPrice(priceText) : null;
-    const discount = discountText ? canonicalPercent(discountText) : null;
+    const price = priceText
+      ? canonicalUnitPrice(priceText, this.german())
+      : null;
+    const discount = discountText
+      ? canonicalPercent(discountText, this.german())
+      : null;
     if (
       (value.product !== free && !isQuotationSku(sku)) ||
       (revision !== '' && !isQuotationRevision(revision)) ||

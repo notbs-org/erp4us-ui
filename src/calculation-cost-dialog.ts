@@ -20,12 +20,13 @@ import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import { bomReadGrant, readBomDirectory } from './bom-explorer-api';
 import type { Cost, CostInput, CostKind } from './calculation-api';
-import { costFromForm, shownDecimal, type TypedCost } from './calculation-form';
+import { costFromForm, type TypedCost } from './calculation-form';
 import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { findSellableArticle, suggestArticles } from './sales-quotation-api';
 import { Feedback } from './ui';
+import { shownDecimal } from './typed-number';
 
 interface Found {
   sku: string;

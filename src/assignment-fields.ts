@@ -19,6 +19,8 @@ export type Field = { slot: Slot; name: string } & (
       kind: 'scalar';
       constraint: Exclude<Constraint, MultiSelectConstraint>;
       control: FormControl<string>;
+      /** Whose number signs the person types. */
+      german: boolean;
     }
   | {
       kind: 'multi_select';
@@ -48,6 +50,7 @@ export function assignmentFields(
   locale: string,
 ): Field[] | null {
   const fields: Field[] = [];
+  const german = locale.startsWith('de');
   for (const slot of schema.slots) {
     if (slot.definition.kind !== 'ready') {
       return null;
@@ -93,14 +96,14 @@ export function assignmentFields(
           ({ value }) => {
             if (typeof value !== 'string') return { nominal: true };
             if (value === '') return null;
-            const nominal = nominalFromInput(constraint, value);
+            const nominal = nominalFromInput(constraint, value, german);
             if (!nominal) return { nominal: true };
             return outside(constraint, nominal) ? { range: true } : null;
           },
         ],
       },
     );
-    fields.push({ kind: 'scalar', slot, name, constraint, control });
+    fields.push({ kind: 'scalar', slot, name, constraint, control, german });
   }
   return fields;
 }
@@ -111,7 +114,7 @@ export function assignmentValues(fields: readonly Field[]) {
   for (const field of fields) {
     const nominal: Nominal | null =
       field.kind === 'scalar'
-        ? nominalFromInput(field.constraint, field.control.value)
+        ? nominalFromInput(field.constraint, field.control.value, field.german)
         : field.control.value === null
           ? null
           : { type: 'multi_select', values: field.control.value };

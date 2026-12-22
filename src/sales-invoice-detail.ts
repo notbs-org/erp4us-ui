@@ -62,6 +62,7 @@ import { TaskNavigator, type WorkTask } from './task-navigator';
 import { Feedback, PageHeading, parentCrumbs, StatusLabel } from './ui';
 import { status, Values } from './values';
 import { WorkspaceRecords } from './workspace-records';
+import { shownAmount } from './typed-number';
 
 type Read<T> =
   { kind: 'ok'; value: T } | { kind: 'failed'; message: Message } | null;
@@ -872,7 +873,9 @@ export class SalesInvoiceDetail {
     }
     const item = this.balance()?.item;
     if (!item) return;
-    this.amount.setValue(item.remaining);
+    this.amount.setValue(
+      shownAmount(item.remaining, this.preferences.german()),
+    );
     this.paymentDate.setValue(today());
     this.reference.setValue('');
     this.paymentNotice.set(null);
@@ -884,7 +887,7 @@ export class SalesInvoiceDetail {
 
   protected async record(invoice: Invoice, remaining: string) {
     if (this.paymentBusy()) return;
-    const amount = paymentAmount(this.amount.value);
+    const amount = paymentAmount(this.amount.value, this.preferences.german());
     const paymentDate = this.paymentDate.value;
     const reference = this.reference.value.trim();
     if (

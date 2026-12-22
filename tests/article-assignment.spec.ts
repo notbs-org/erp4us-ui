@@ -92,12 +92,12 @@ const zeros: Assignment = {
 
 test('fixture: assignment transport preserves nominal precision and requires an exact owner acknowledgement', async () => {
   const decimal = { type: 'decimal', unit: 'KG' } as const;
-  expect(nominalFromInput(decimal, '999999999999999999,123456')).toEqual({
+  expect(nominalFromInput(decimal, '999999999999999999,123456', true)).toEqual({
     type: 'decimal',
     value: '999999999999999999.123456',
     unit: 'KG',
   });
-  expect(nominalFromInput(decimal, '0,00')).toEqual({
+  expect(nominalFromInput(decimal, '0,00', true)).toEqual({
     type: 'decimal',
     value: '0',
     unit: 'KG',
@@ -110,12 +110,12 @@ test('fixture: assignment transport preserves nominal precision and requires an 
     '1,1234567',
     '1000000000000000000',
   ])
-    expect(nominalFromInput(decimal, invalid), invalid).toBeNull();
-  expect(nominalFromInput({ type: 'integer' }, '-2147483648')).toEqual({
+    expect(nominalFromInput(decimal, invalid, true), invalid).toBeNull();
+  expect(nominalFromInput({ type: 'integer' }, '-2147483648', true)).toEqual({
     type: 'integer',
     value: -2147483648,
   });
-  expect(nominalFromInput({ type: 'integer' }, '2147483648')).toBeNull();
+  expect(nominalFromInput({ type: 'integer' }, '2147483648', true)).toBeNull();
 
   const originalFetch = globalThis.fetch;
   const requests: {

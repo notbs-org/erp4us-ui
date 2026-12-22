@@ -39,6 +39,7 @@ import { RecordList, RecordCell } from './record-list';
 import { MeasuredRelease } from './measured-release';
 import { MeasuredRun } from './measured-run';
 import { Feedback } from './ui';
+import { typedDecimal } from './typed-number';
 
 const failures = {
   missing: 'measuredMissing',
@@ -366,8 +367,12 @@ export class MeasuredDefinitionPanel {
   protected async preview() {
     const definition = this.definition();
     if (this.busy() || !definition || !this.allowed()) return;
-    const target = this.target.value.trim();
-    if (!kgValue.test(target) || /^0(\.0*)?$/.test(target)) {
+    const target = typedDecimal(
+      this.target.value,
+      this.preferences.german(),
+      6,
+    );
+    if (!target || target === '0') {
       this.previewMessage.set('measuredTargetInvalid');
       return;
     }
@@ -393,8 +398,12 @@ export class MeasuredDefinitionPanel {
   protected async saveYield() {
     const definition = this.definition();
     if (this.busy() || !definition || !this.canSetYield()) return;
-    const value = this.yieldInput.value.trim();
-    if (!plannedYield.test(value)) {
+    const value = typedDecimal(
+      this.yieldInput.value,
+      this.preferences.german(),
+      6,
+    );
+    if (!value || !plannedYield.test(value)) {
       this.yieldMessage.set('measuredYieldInvalid');
       return;
     }

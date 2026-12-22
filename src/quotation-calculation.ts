@@ -45,7 +45,7 @@ import {
 } from './calculation-api';
 import { CalculationAssistant } from './calculation-assistant';
 import { CalculationCostDialog } from './calculation-cost-dialog';
-import { shownDecimal, typedDecimal, typedEur } from './calculation-form';
+import { typedEur } from './calculation-form';
 import {
   CalculationPackageDialog,
   type PackageFacts,
@@ -65,6 +65,7 @@ import {
 } from './sales-quotation-api';
 import { Feedback } from './ui';
 import { Values } from './values';
+import { shownDecimal, typedDecimal } from './typed-number';
 
 type State =
   | { kind: 'busy' | 'none' | 'denied' | 'unavailable' }

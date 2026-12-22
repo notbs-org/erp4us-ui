@@ -165,6 +165,7 @@ export class ClassifiedArticleCatalog {
   readonly scopeLabel = input.required<string>();
   protected readonly t = inject(Preferences).t;
   private readonly locale = inject(Preferences).locale;
+  private readonly german = inject(Preferences).german;
   protected readonly lifecycleLabels = lifecycleLabels;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
@@ -575,6 +576,7 @@ export class ClassifiedArticleCatalog {
           constraint,
           value,
           maximum,
+          this.german(),
         );
         if (!criterion) {
           this.reject(form, index, 'value', 'classifiedInvalidInterval');
@@ -588,7 +590,7 @@ export class ClassifiedArticleCatalog {
           ? constraint.allowed_ids.includes(value)
             ? { type: constraint.type, value }
             : null
-          : nominalFromInput(constraint, value);
+          : nominalFromInput(constraint, value, this.german());
       if (!nominal) {
         this.reject(form, index, 'value', 'classifiedInvalidValue');
         return;

@@ -109,6 +109,7 @@ export class CreateArticleAttribute {
   protected readonly t = inject(Preferences).t;
   protected readonly attributesRoute = classificationAttributesRoute;
   protected readonly locales = attributeLocales;
+  private readonly german = inject(Preferences).german;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
@@ -257,8 +258,8 @@ export class CreateArticleAttribute {
       (min !== '' || max !== '')
     ) {
       // Check input syntax here; Master Data checks ordering on Apply.
-      const lower = nominalFromInput(constraint, min);
-      const upper = nominalFromInput(constraint, max);
+      const lower = nominalFromInput(constraint, min, this.german());
+      const upper = nominalFromInput(constraint, max, this.german());
       const hint =
         constraint.type === 'integer'
           ? 'attributeIntegerBoundsHint'

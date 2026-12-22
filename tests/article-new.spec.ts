@@ -56,9 +56,25 @@ test('a new article is created with its stock unit and a purchase unit with conv
       },
     });
   });
+  const commercial: unknown[] = [];
+  await page.route('**/v1/articles/*/set-commercial', (route) => {
+    commercial.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: {
+        id,
+        tenant_id,
+        organization_id,
+        revision: 1,
+        sku: 'CABLE-TIE',
+        name: 'Cable tie',
+        commercial: { kind: 'goods', vat_percent: '7' },
+      },
+    });
+  });
   const texts: unknown[] = [];
   await page.route('**/v1/articles/*/sales-text', (route) => {
-    texts.push(route.request().postDataJSON());
+    if (route.request().method() !== 'GET')
+      texts.push(route.request().postDataJSON());
     return route.fulfill({ json: { article_id: id, revision: 2 } });
   });
   await page.goto('/local-access');
@@ -108,7 +124,17 @@ test('a new article is created with its stock unit and a purchase unit with conv
   await page
     .getByLabel('Sales text', { exact: true })
     .fill('**Black**, 200 mm');
-  await page.getByRole('button', { name: 'Create and next' }).click();
+  // An ISBN as the number proposes the reduced VAT rate; the person decides.
+  const vat = page.getByLabel('VAT rate');
+  await expect(vat).toHaveValue('19');
+  await page.getByLabel('Article no.').fill('978-3-000001-23-4');
+  await expect(vat).toHaveValue('7');
+  await expect(page.getByText('A book: the reduced rate')).toBeVisible();
+  await vat.selectOption('0');
+  await page.getByLabel('Article no.').fill('CABLE-TIE');
+  await expect(vat).toHaveValue('0');
+  await vat.selectOption('7');
+  await page.getByRole('button', { name: 'Create article' }).click();
   await expect.poll(() => sent).toHaveLength(1);
   expect(sent[0]).toEqual({
     sku: 'CABLE-TIE',
@@ -121,6 +147,9 @@ test('a new article is created with its stock unit and a purchase unit with conv
   await expect
     .poll(() => texts)
     .toEqual([{ expected_revision: 1, text: '**Black**, 200 mm' }]);
-  // The next article starts without it.
-  await expect(page.getByRole('button', { name: /^Add text/ })).toBeVisible();
+  expect(commercial).toEqual([
+    { expected_revision: 1, kind: 'goods', vat_percent: '7' },
+  ]);
+  // The saved article opens at once: nothing counts as unsaved.
+  await expect(page).toHaveURL(new RegExp(`/products/${id}`));
 });

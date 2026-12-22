@@ -31,6 +31,9 @@ import {
   articleCommercialWrite,
   articleKinds,
   eurPerEach,
+  vatLabels,
+  vatPercents,
+  type VatPercent,
   isEurPerEach,
   isSupplierArticleNumber,
   maxPriceBreaks,
@@ -54,6 +57,7 @@ import { RecordList, type RecordColumn } from './record-list';
 import { SalesCustomerSearch } from './sales-customer-search';
 import { Feedback, Section } from './ui';
 import { Values } from './values';
+import { shownDecimal } from './typed-number';
 
 type Supplier = Pick<PartnerReference, 'id' | 'code' | 'name'>;
 type PriceField = 'salesPrice' | 'purchasePrice';
@@ -158,6 +162,8 @@ const kindLabels: Record<ArticleKind, Message> = {
               }
             </dd>
           }
+          <dt>{{ t()('articleVat') }}</dt>
+          <dd>{{ t()(vatLabels[known.vatPercent]) }}</dd>
           @if (known.kind !== 'service') {
             <dt>{{ t()('articleMinimumStock') }}</dt>
             <dd>
@@ -480,6 +486,21 @@ const kindLabels: Record<ArticleKind, Message> = {
               >
             }
           </div>
+          <div class="field">
+            <label hlmLabel for="article-commercial-vat">{{
+              t()('articleVat')
+            }}</label>
+            <hlm-native-select
+              selectId="article-commercial-vat"
+              formControlName="vatPercent"
+            >
+              @for (rate of vatPercents; track rate) {
+                <option hlmNativeSelectOption [value]="rate">
+                  {{ t()(vatLabels[rate]) }}
+                </option>
+              }
+            </hlm-native-select>
+          </div>
           @if (!service()) {
             <div class="field">
               <label hlmLabel for="article-commercial-minimum">{{
@@ -702,6 +723,8 @@ export class ArticleCommercialFacts {
   });
   protected readonly chosen = signal<Supplier | null>(null);
   // The recorded supplier stays unless the actor removes or replaces it.
+  protected readonly vatPercents = vatPercents;
+  protected readonly vatLabels = vatLabels;
   protected readonly keepRecorded = signal(false);
   // Prices outside EUR per 1 EA cannot be edited here and are sent unchanged.
   protected readonly kept = signal<{
@@ -716,6 +739,7 @@ export class ArticleCommercialFacts {
     purchasePrice: new FormControl('', { nonNullable: true }),
     leadTime: new FormControl('', { nonNullable: true }),
     supplierNumber: new FormControl('', { nonNullable: true }),
+    vatPercent: new FormControl<VatPercent>('19', { nonNullable: true }),
     minimumStock: new FormControl('', { nonNullable: true }),
     serialNumbered: new FormControl(false, { nonNullable: true }),
   });
@@ -831,7 +855,9 @@ export class ArticleCommercialFacts {
     const serviceUnit = flat ? 'LS' : 'H';
     const unit = facts?.kind === 'service' ? serviceUnit : 'EA';
     const editable = (price: CommercialPrice | null | undefined) =>
-      price && isEurPerEach(price, unit) ? price.amount : '';
+      price && isEurPerEach(price, unit)
+        ? shownDecimal(price.amount, this.preferences.german())
+        : '';
     const foreign = (price: CommercialPrice | null | undefined) =>
       price && !isEurPerEach(price, unit) ? price : null;
     this.kept.set({
@@ -848,6 +874,7 @@ export class ArticleCommercialFacts {
           ? String(facts.preferredSupplier.leadTimeDays)
           : '',
       supplierNumber: facts?.preferredSupplier?.supplierArticleNumber ?? '',
+      vatPercent: facts?.vatPercent ?? '19',
       minimumStock: facts?.minimumStock ?? '',
       serialNumbered: facts?.serialNumbered ?? false,
     });
@@ -858,7 +885,10 @@ export class ArticleCommercialFacts {
       if (this.kept()[field]) return;
       for (const step of steps ?? []) {
         const row = breakRow();
-        row.setValue({ from: step.from.value, price: step.price.amount });
+        row.setValue({
+          from: step.from.value,
+          price: shownDecimal(step.price.amount, this.preferences.german()),
+        });
         rows.push(row, { emitEvent: false });
       }
     };
@@ -921,7 +951,7 @@ export class ArticleCommercialFacts {
     for (const row of rows) {
       if (!/^[1-9]\d{0,8}$/.test(row.from)) return 'articleBreakFromInvalid';
       if (Number(row.from) <= previous) return 'articleBreaksAscend';
-      const stepPrice = eurPerEach(row.price, unit);
+      const stepPrice = eurPerEach(row.price, this.preferences.german(), unit);
       if (!stepPrice) return 'articleBreakPriceInvalid';
       previous = Number(row.from);
       steps.push({ from: { value: row.from, unit }, price: stepPrice });
@@ -944,6 +974,7 @@ export class ArticleCommercialFacts {
       return text
         ? (eurPerEach(
             text,
+            this.preferences.german(),
             value.kind === 'service' ? value.serviceUnit : 'EA',
           ) ?? 'invalid')
         : null;
@@ -987,6 +1018,7 @@ export class ArticleCommercialFacts {
       return 'articleCommercialInvalid';
     return {
       kind: value.kind,
+      vat_percent: value.vatPercent,
       minimum_stock: minimum ? { value: minimum, unit: 'EA' } : null,
       // A service never ships, so it has no serial numbers.
       serial_numbered: value.kind !== 'service' && value.serialNumbered,

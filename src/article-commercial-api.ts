@@ -1,6 +1,8 @@
+import type { Message } from './messages';
 import { decodeArticle, isArticleId, type Article } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import { isDirectoryId } from './sales-api';
+import { typedDecimal } from './typed-number';
 
 // Article commercial facts (master-data-v1.yaml, core#647): the Article
 // kind, its sales and purchase unit prices and the preferred supplier with
@@ -20,6 +22,15 @@ export const articleKinds = [
   'service',
 ] as const;
 export type ArticleKind = (typeof articleKinds)[number];
+
+/** German VAT: the standard, the reduced and the zero rate. */
+export const vatPercents = ['19', '7', '0'] as const;
+export type VatPercent = (typeof vatPercents)[number];
+export const vatLabels = {
+  '19': 'articleVatStandard',
+  '7': 'articleVatReduced',
+  '0': 'articleVatNone',
+} as const satisfies Record<VatPercent, Message>;
 
 export type CommercialPrice = {
   amount: string;
@@ -51,6 +62,8 @@ export type ArticleCommercial = {
   minimumStock: string | null;
   /** Each unit ships with its own serial number. */
   serialNumbered: boolean;
+  /** What invoices charge for the article; Master Data's default is 19. */
+  vatPercent: VatPercent;
   updatedAt: string | null;
   updatedBy: string | null;
 };
@@ -72,6 +85,8 @@ export type CommercialInput = {
   /** null clears the minimum; an omitted one is kept by Master Data. */
   minimum_stock?: { value: string; unit: 'EA' } | null;
   serial_numbered?: boolean;
+  /** An omitted rate is kept by Master Data. */
+  vat_percent?: VatPercent;
 };
 export type CommercialResult =
   | { kind: 'saved'; article: Article; commercial: CommercialRead }
@@ -176,6 +191,8 @@ export function decodeCommercial(value: unknown): CommercialRead {
     return 'invalid';
   const serial = facts.serial_numbered;
   if (serial !== undefined && typeof serial !== 'boolean') return 'invalid';
+  const vat = facts.vat_percent ?? '19';
+  if (!vatPercents.includes(vat as VatPercent)) return 'invalid';
   const updatedAt =
     typeof facts.updated_at === 'string' &&
     !Number.isNaN(Date.parse(facts.updated_at))
@@ -197,6 +214,7 @@ export function decodeCommercial(value: unknown): CommercialRead {
       : null,
     minimumStock: object(minimum) ? (minimum.value as string) : null,
     serialNumbered: serial === true,
+    vatPercent: vat as VatPercent,
     updatedAt,
     updatedBy: isDirectoryId(facts.updated_by)
       ? facts.updated_by.toLowerCase()
@@ -207,15 +225,13 @@ export function decodeCommercial(value: unknown): CommercialRead {
 /** Canonical EUR price per 1 EA (or per hour) from the actor's text. */
 export function eurPerEach(
   text: string,
+  german: boolean,
   unit: 'EA' | 'H' | 'LS' = 'EA',
 ): CommercialPrice | null {
-  const match = /^0*(\d+)(?:[.,](\d+))?$/.exec(text.trim());
-  if (!match) return null;
-  const whole = match[1].replace(/^0+(?=\d)/, '');
-  const fraction = (match[2] ?? '').replace(/0+$/, '');
-  if (whole.length > 18 || fraction.length > 6) return null;
+  const amount = typedDecimal(text, german, 6);
+  if (amount === null) return null;
   return {
-    amount: fraction ? `${whole}.${fraction}` : whole,
+    amount,
     currency: 'EUR',
     per: { value: '1', unit },
   };

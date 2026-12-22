@@ -5,6 +5,7 @@ import {
   type ArticleSort,
 } from './article-catalog-api';
 import { readBoundedJson } from './bounded-json';
+import { typedDecimal } from './typed-number';
 
 export const classificationRoute = '/products/classifications';
 export const createClassRoute = `${classificationRoute}/new`;
@@ -287,6 +288,7 @@ function decimalAtMaxScale(value: string): bigint {
 export function nominalFromInput(
   constraint: Exclude<Constraint, { type: 'multi_select' }>,
   input: string,
+  german: boolean,
 ): ScalarNominal | null {
   switch (constraint.type) {
     case 'text':
@@ -307,11 +309,8 @@ export function nominalFromInput(
         ? { type: 'boolean', value: input === 'true' }
         : null;
     case 'decimal': {
-      const value = input
-        .replace(',', '.')
-        .replace(/(\.\d*?)0+(?![\s\S])/u, '$1')
-        .replace(/\.$/u, '');
-      return /^\d+(?:[.,]\d{1,6})?(?![\s\S])/.test(input) && isDecimal(value)
+      const value = typedDecimal(input, german, 6);
+      return value !== null && isDecimal(value)
         ? { type: 'decimal', value, unit: constraint.unit }
         : null;
     }
@@ -323,10 +322,13 @@ export function classificationInterval(
   constraint: Extract<Constraint, { type: 'integer' | 'decimal' }>,
   minimum: string,
   maximum: string,
+  german: boolean,
 ): ClassificationFilter | null {
   // One bound is enough: an empty one leaves that side open.
   const bound = (input: string) =>
-    input.trim() ? nominalFromInput(constraint, input.trim()) : undefined;
+    input.trim()
+      ? nominalFromInput(constraint, input.trim(), german)
+      : undefined;
   const min = bound(minimum);
   const max = bound(maximum);
   if (min === null || max === null || (!min && !max)) return null;

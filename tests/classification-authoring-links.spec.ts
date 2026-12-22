@@ -199,9 +199,8 @@ for (const editor of editors) {
     await forgetWorkspaceSignIn(page);
     await page.reload();
     await signInFromEditor(page, target);
-    await expect(main).toContainText('denen du diesen Datensatz öffnen darfst');
+    // The tab stays in the company chosen before, also after signing in again.
     await expect(name).toHaveCount(0);
-    await chooseScope(page, '1');
     await expect(main).toContainText(
       'fehlt die Berechtigung, Klassifikationsattribute zu definieren',
     );

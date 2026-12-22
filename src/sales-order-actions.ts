@@ -52,6 +52,7 @@ import {
   type QuotationLineInput,
 } from './sales-quotation-api';
 import { Feedback } from './ui';
+import { shownDecimal, typedDecimal } from './typed-number';
 
 export type ActionOrder = {
   id: string;
@@ -359,6 +360,7 @@ export class SalesOrderActions {
   protected readonly quantityLabels = quantityLabels;
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  private readonly german = inject(Preferences).german;
   readonly order = input.required<ActionOrder>();
   /** A command was saved, or the order is stale: read it again. */
   readonly saved = output();
@@ -430,7 +432,9 @@ export class SalesOrderActions {
     for (const line of order.lines) {
       this.quantities.addControl(
         line.id,
-        new FormControl(line.pieces, { nonNullable: true }),
+        new FormControl(shownDecimal(line.pieces, this.german()), {
+          nonNullable: true,
+        }),
       );
       this.removed.addControl(
         line.id,
@@ -476,11 +480,15 @@ export class SalesOrderActions {
     const lines: QuotationLineInput[] = [];
     for (const value of this.added.getRawValue()) {
       const [sku = '', revision = ''] = value.product.split('@');
-      const pieces = value.pieces.trim();
+      const pieces = typedDecimal(value.pieces, this.german(), 0) ?? '';
       const priceText = value.price.trim();
       const discountText = value.discount.trim();
-      const price = priceText ? canonicalUnitPrice(priceText) : null;
-      const discount = discountText ? canonicalPercent(discountText) : null;
+      const price = priceText
+        ? canonicalUnitPrice(priceText, this.german())
+        : null;
+      const discount = discountText
+        ? canonicalPercent(discountText, this.german())
+        : null;
       if (
         !isQuotationSku(sku) ||
         !isQuotationRevision(revision) ||
@@ -528,7 +536,12 @@ export class SalesOrderActions {
       .filter((line) => !removed[line.id])
       .map((line) => ({
         id: line.id,
-        pieces: (quantities[line.id] ?? '').trim(),
+        pieces:
+          typedDecimal(
+            quantities[line.id] ?? '',
+            this.german(),
+            line.unit === 'H' ? 2 : 0,
+          ) ?? '',
         unit: line.unit,
       }));
     const added = this.newLines();

@@ -18,6 +18,7 @@ import { ArticleApi } from './article-api';
 import { isPositiveUnitDecimal } from './article-unit-roles-api';
 import { Preferences } from './preferences';
 import { UnitCatalog } from './units-api';
+import { typedDecimal } from './typed-number';
 
 /** The units sent with a new article (Master Data `units`). */
 export interface RegisterUnits {
@@ -30,13 +31,9 @@ const unitRolesWrite = 'master-data.article-unit-roles.write';
 const packRuleWrite = 'master-data.article-pack-rule.write';
 
 /** "12" or "0,125" as Master Data's canonical decimal, else null. */
-function positive(raw: string): string | null {
-  const canonical = raw
-    .trim()
-    .replace(',', '.')
-    .replace(/(\.[0-9]{0,5}[1-9])0+$/, '$1')
-    .replace(/\.0+$/, '');
-  return isPositiveUnitDecimal(canonical) ? canonical : null;
+function positive(raw: string, german: boolean): string | null {
+  const value = typedDecimal(raw, german, 6);
+  return value !== null && isPositiveUnitDecimal(value) ? value : null;
 }
 
 const serviceUnits = ['H', 'LS'];
@@ -216,6 +213,7 @@ export class ArticleNewUnits {
   readonly service = input(false);
   protected readonly catalog = inject(UnitCatalog);
   protected readonly t = inject(Preferences).t;
+  private readonly german = inject(Preferences).german;
   private readonly api = inject(ArticleApi);
   private readonly has = (grant: string) =>
     this.api.grant()?.permissions.includes(grant) ?? false;
@@ -273,7 +271,7 @@ export class ArticleNewUnits {
   protected invalid(role: 'purchase' | 'sales') {
     const raw = this.values();
     const factor = raw[`${role}Factor`];
-    return this.checked() && (!raw[role] || !positive(factor));
+    return this.checked() && (!raw[role] || !positive(factor, this.german()));
   }
 
   dirty() {
@@ -289,7 +287,7 @@ export class ArticleNewUnits {
     const units: RegisterUnits = { stock: { unit: raw.stock } };
     for (const role of this.roles()) {
       const unit = raw[role];
-      const factor = positive(raw[`${role}Factor`]);
+      const factor = positive(raw[`${role}Factor`], this.german());
       if (!unit || unit === raw.stock || !factor) return 'invalid';
       units[role] = { unit, stock_per_unit: factor };
     }

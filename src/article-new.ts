@@ -43,6 +43,9 @@ import {
   articleCommercialWrite,
   articleKinds,
   eurPerEach,
+  vatLabels,
+  vatPercents,
+  type VatPercent,
   isSupplierArticleNumber,
   setArticleCommercial,
   type ArticleKind,
@@ -78,8 +81,14 @@ import { SalesCustomerSearch } from './sales-customer-search';
 import { SearchCenter } from './search-center';
 import { changeTags, sameTag, TagVocabulary } from './tags-api';
 import { Feedback, PageHeading, type Crumb } from './ui';
+import { shownAmount } from './typed-number';
 
 /** Why an article number cannot be used, said at the field. */
+/** A book's number: 978 or 979 and ten more digits, however it is written. */
+function isIsbn(value: string) {
+  return /^97[89]\d{10}$/.test(value.replace(/[\s-]/g, ''));
+}
+
 function skuProblem(value: string): Message | null {
   if (!value || /^[A-Z0-9-]{1,32}$/.test(value)) return null;
   if (/\s/.test(value)) return 'skuNoSpaces';
@@ -412,6 +421,30 @@ type ClassChoice = { id: string; revision: number; name: string };
                     @if (margin(); as value) {
                       <small id="new-article-margin">{{
                         t()('articleNewMargin').replace('{value}', value)
+                      }}</small>
+                    }
+                  </div>
+                  <div class="field">
+                    <label hlmLabel for="new-article-vat">{{
+                      t()('articleVat')
+                    }}</label>
+                    <hlm-native-select
+                      selectId="new-article-vat"
+                      formControlName="vatPercent"
+                      [aria-describedby]="
+                        vatProposed() ? 'new-article-vat-book' : null
+                      "
+                      (change)="vatChosen.set(true)"
+                    >
+                      @for (rate of vatPercents; track rate) {
+                        <option hlmNativeSelectOption [value]="rate">
+                          {{ t()(vatLabels[rate]) }}
+                        </option>
+                      }
+                    </hlm-native-select>
+                    @if (vatProposed()) {
+                      <small id="new-article-vat-book">{{
+                        t()('articleVatBook')
                       }}</small>
                     }
                   </div>
@@ -971,6 +1004,7 @@ export class ProductRegistration {
     purchasePrice: new FormControl('', { nonNullable: true }),
     supplierNumber: new FormControl('', { nonNullable: true }),
     leadTime: new FormControl('', { nonNullable: true }),
+    vatPercent: new FormControl<VatPercent>('19', { nonNullable: true }),
   });
   protected readonly kind = signal<ArticleKind>('goods');
   protected readonly service = computed(() => this.kind() === 'service');
@@ -1014,8 +1048,8 @@ export class ProductRegistration {
   private readonly preferences = inject(Preferences);
   protected readonly margin = computed(() => {
     const { salesPrice, purchasePrice } = this.prices();
-    const sales = eurPerEach(salesPrice ?? '');
-    const purchase = eurPerEach(purchasePrice ?? '');
+    const sales = eurPerEach(salesPrice ?? '', this.preferences.german());
+    const purchase = eurPerEach(purchasePrice ?? '', this.preferences.german());
     if (!sales || !purchase || !Number(sales.amount)) return null;
     const value =
       ((Number(sales.amount) - Number(purchase.amount)) /
@@ -1025,6 +1059,20 @@ export class ProductRegistration {
       maximumFractionDigits: 1,
     }).format(value);
   });
+
+  protected readonly vatPercents = vatPercents;
+  protected readonly vatLabels = vatLabels;
+  protected readonly vatChosen = signal(false);
+  /** Books carry the reduced rate: an ISBN as the number, or a class that
+   * asks for one, proposes it until the person chooses a rate. */
+  private readonly book = computed(
+    () =>
+      isIsbn(this.values().sku ?? '') ||
+      !!this.attributes()?.some(({ name }) => /\bISBN\b/i.test(name)),
+  );
+  protected readonly vatProposed = computed(
+    () => this.book() && !this.vatChosen(),
+  );
 
   /** Articles with a similar name, read while typing. */
   protected readonly similar = signal<CatalogArticle[]>([]);
@@ -1102,6 +1150,13 @@ export class ProductRegistration {
     // After the first render, so the context check does not clear it.
     if (draft?.kind === 'article') afterNextRender(() => this.fill(draft));
     effect(() => {
+      const book = this.book();
+      untracked(() => {
+        if (!this.vatChosen())
+          this.commercial.controls.vatPercent.setValue(book ? '7' : '19');
+      });
+    });
+    effect(() => {
       this.api.scopedContext();
       if (untracked(() => this.dirty())) {
         untracked(() => this.reset());
@@ -1115,9 +1170,7 @@ export class ProductRegistration {
     this.skuTyped = true;
     this.form.setValue({ name: draft.name, sku: draft.sku });
     const decimal = (value: string) =>
-      this.preferences.locale().startsWith('de')
-        ? value.replace('.', ',')
-        : value;
+      shownAmount(value, this.preferences.german());
     this.commercial.patchValue({
       purchasePrice: draft.purchasePrice ? decimal(draft.purchasePrice) : '',
       supplierNumber: draft.supplierNumber ?? '',
@@ -1291,7 +1344,11 @@ export class ProductRegistration {
     const service = kind === 'service';
     const price = (text: string) =>
       text.trim()
-        ? (eurPerEach(text, service ? this.serviceUnit() : 'EA') ?? 'bad')
+        ? (eurPerEach(
+            text,
+            this.preferences.german(),
+            service ? this.serviceUnit() : 'EA',
+          ) ?? 'bad')
         : null;
     const sales = price(value.salesPrice);
     const purchase = service ? null : price(value.purchasePrice);
@@ -1306,9 +1363,12 @@ export class ProductRegistration {
         (number && !isSupplierArticleNumber(number)))
     )
       return 'articleCommercialInvalid';
-    if (!sales && !purchase && !supplier && kind === 'goods') return null;
+    const vat = value.vatPercent;
+    if (!sales && !purchase && !supplier && kind === 'goods' && vat === '19')
+      return null;
     return {
       kind,
+      ...(vat !== '19' ? { vat_percent: vat } : {}),
       ...(sales ? { sales_price: sales } : {}),
       ...(purchase ? { purchase_price: purchase } : {}),
       ...(supplier
@@ -1554,6 +1614,10 @@ export class ProductRegistration {
     this.salesText.reset();
     this.skuTyped = false;
     this.kind.set('goods');
+    this.vatChosen.set(false);
+    // The card starts afresh with the next round; until then it must not
+    // count as unsaved.
+    this.unitsPart()?.form.reset();
     this.supplier.set(null);
     this.round.update((round) => round + 1);
     this.tags.set([]);
