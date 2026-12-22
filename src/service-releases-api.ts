@@ -110,6 +110,7 @@ export type OperationOutcome =
   | 'state_changed'
   | 'preview_gone'
   | 'no_change'
+  | 'not_alone'
   | 'insufficient_space'
   | 'denied'
   | 'failed';
@@ -537,6 +538,7 @@ function outcomeOf(status: number, value: unknown): OperationOutcome {
     reason === 'state_changed' ||
     reason === 'preview_gone' ||
     reason === 'no_change' ||
+    reason === 'not_alone' ||
     reason === 'insufficient_space'
   )
     return reason;

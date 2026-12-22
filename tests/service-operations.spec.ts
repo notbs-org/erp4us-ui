@@ -134,6 +134,85 @@ test('a service update shows the change, asks for confirmation and reports the o
   await expect(lifecycle.getByRole('button')).toHaveCount(0);
 });
 
+test('inventory says what stock it could not take over and why it cannot go back alone', async ({
+  page,
+}) => {
+  const now = new Date('2026-01-01T12:00:00Z');
+  const exp = now.getTime() / 1000 + 600;
+  const operatorToken = `fixture.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.fixture`;
+  const image = (tag: string) => `registry.example.test/nabs/inventory:${tag}`;
+  await page.clock.install({ time: now });
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [],
+        platform_permissions: [
+          'platform.service.update',
+          'platform.services.read',
+        ],
+      },
+    }),
+  );
+  await page.route('**/v1/admin/**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === '/v1/admin/services')
+      return route.fulfill({
+        json: {
+          observed_at_unix_ms: now.getTime(),
+          expires_at_unix_ms: now.getTime() + 30_000,
+          services: [
+            {
+              id: 'inventory',
+              display_name: 'Inventory',
+              readiness: 'ready',
+              version: '0.1.0',
+              unjoined_articles: 2,
+            },
+          ],
+        },
+      });
+    if (pathname === '/v1/admin/service-releases')
+      return route.fulfill({
+        json: {
+          deployment_id: '0b6f3c1e-5a2d-4e8f-9c71-3d2a6b8e4f10',
+          services: [
+            {
+              service_id: 'inventory',
+              installed: image('8e41f07'),
+              available: null,
+              previous: image('7c3d5e2'),
+              update_available: false,
+            },
+          ],
+          history: [],
+        },
+      });
+    if (pathname === '/v1/admin/service-updates:preview')
+      return route.fulfill({
+        status: 409,
+        json: { state: 'not_started', reason: 'not_alone' },
+      });
+    return route.fulfill({ status: 403 });
+  });
+
+  await page.goto('/administration/services/inventory');
+  await useCredential(page, operatorToken);
+  await page.goBack();
+  await expect(page.getByText('Old stock missing')).toBeVisible();
+  await expect(
+    page.getByText('Old stock of 2 article(s) could not be taken over.'),
+  ).toBeVisible();
+  const lifecycle = page.getByRole('region', { name: 'Update and restart' });
+  await lifecycle.getByRole('button', { name: 'Roll back' }).click();
+  await expect(lifecycle).toContainText(
+    'Inventory cannot go back on its own: older versions cannot read today’s stock.',
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test('a release update shows what changes, runs after confirmation and reports a rollback', async ({
   page,
 }) => {

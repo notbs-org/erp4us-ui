@@ -218,6 +218,11 @@ export const administrationEn = {
     'Check the installation: the service did not come back. Run nabsctl status on the server.',
   svcOutcomeStateChanged: 'The service changed in the meantime. Check again.',
   svcOutcomePreviewGone: 'The confirmation expired. Check again.',
+  svcOutcomeNotAlone:
+    'Inventory cannot go back on its own: older versions cannot read today’s stock. If you need the older state, restore the backup from before the update.',
+  svcStockIncomplete: 'Old stock missing',
+  svcUnjoined:
+    'Old stock of {n} article(s) could not be taken over. These articles cannot be posted until the cause is fixed. The service’s log names company, warehouse, article and cause.',
   svcOutcomeNoChange: 'Nothing to change: this version already runs.',
   svcOutcomeDenied: 'Your access does not include this action.',
   svcOutcomeFailed: 'The server did not answer. Check again in a moment.',
@@ -477,6 +482,11 @@ export const administrationDe: typeof administrationEn = {
   svcOutcomeStateChanged:
     'Der Dienst hat sich inzwischen geändert. Bitte erneut prüfen.',
   svcOutcomePreviewGone: 'Die Bestätigung ist abgelaufen. Bitte erneut prüfen.',
+  svcOutcomeNotAlone:
+    'Das Lager lässt sich nicht einzeln zurücksetzen: Ältere Versionen können den heutigen Bestand nicht lesen. Wenn du den früheren Stand brauchst, spiele die Sicherung von vor der Aktualisierung ein.',
+  svcStockIncomplete: 'Altbestand fehlt',
+  svcUnjoined:
+    'Der frühere Bestand von {n} Artikel(n) ließ sich nicht übernehmen. Diese Artikel kannst du erst wieder buchen, wenn die Ursache behoben ist. Firma, Lager, Artikel und Ursache stehen im Protokoll des Dienstes.',
   svcOutcomeNoChange: 'Nichts zu ändern: Diese Version läuft bereits.',
   svcOutcomeDenied: 'Dein Zugriff umfasst diese Aktion nicht.',
   svcOutcomeFailed:
