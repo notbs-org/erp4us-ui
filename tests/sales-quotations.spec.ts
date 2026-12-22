@@ -1469,6 +1469,8 @@ test('Without the quotation read grant the directory explains the missing permis
 test('The quotation shows its sales flow and owner-backed tasks without implying progress', async ({
   page,
 }) => {
+  // Measures bars that move while scrolling, so it needs their real motion.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await serveQuotations(page);
   await signIn(page, allGrants);
   const main = page.getByRole('main');
@@ -1554,28 +1556,22 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   const strip = page.locator('nabs-process-strip');
   const scroller = page.locator('.shell-scroll');
   await page.setViewportSize({ width: 1280, height: 480 });
-  // The page may still be laying out for the new size, so scroll and measure again.
-  await expect(async () => {
-    await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
-    await expect(crumbs).toBeInViewport();
-    await expect(strip).toBeInViewport();
-    const crumbBox = await crumbs.boundingBox();
-    const headerBox = await header.boundingBox();
-    const stripBox = await strip.boundingBox();
-    if (!crumbBox || !headerBox || !stripBox) {
-      throw new Error('bars not laid out');
-    }
-    expect(crumbBox.height).toBeLessThanOrEqual(32);
-    expect(Math.abs(stripBox.y - headerBox.y - headerBox.height)).toBeLessThan(
-      2,
-    );
-  }).toPass({ timeout: 5000 });
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(crumbs).toBeInViewport();
+  await expect(strip).toBeInViewport();
+  const crumbBox = await crumbs.boundingBox();
+  const headerBox = await header.boundingBox();
+  const stripBox = await strip.boundingBox();
+  if (!crumbBox || !headerBox || !stripBox) {
+    throw new Error('bars not laid out');
+  }
+  expect(crumbBox.height).toBeLessThanOrEqual(32);
+  expect(Math.abs(stripBox.y - headerBox.y - headerBox.height)).toBeLessThan(2);
   await tasks.getByRole('link', { name: 'Draft', exact: true }).click();
   await expect(page.locator('#quotation-offer')).toBeFocused();
   const target = await page.locator('#quotation-offer').boundingBox();
-  const bar = await strip.boundingBox();
-  if (!target || !bar) throw new Error('offer not laid out');
-  expect(target.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  if (!target) throw new Error('offer not laid out');
+  expect(target.y).toBeGreaterThanOrEqual(stripBox.y + stripBox.height);
 });
 
 test('On a phone the task list starts collapsed and keeps an accessible toggle', async ({
