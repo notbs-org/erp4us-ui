@@ -146,7 +146,9 @@ type State =
             <dl
               class="m-0 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 [&_dt]:text-muted-foreground"
             >
-              <dt>{{ t()('customer') }}</dt>
+              <dt class="self-end leading-(--control)">
+                {{ t()('customer') }}
+              </dt>
               <dd class="m-0">
                 <nabs-quotation-customer
                   fieldId="calculation-customer"

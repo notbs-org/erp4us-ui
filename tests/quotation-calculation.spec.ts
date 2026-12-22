@@ -511,6 +511,30 @@ test('A new customer is created from the field, and nothing typed is lost', asyn
   await main.getByRole('button', { name: 'Create quotation' }).click();
   await expect(main.getByText('Training')).toBeVisible();
   await expect(main.getByRole('link', { name: 'New Works' })).toBeVisible();
+
+  // The address is asked for when the quotation is issued.
+  await page.route('**/v1/sales/quotations/*/issue', (route) =>
+    route.fulfill({
+      status: 422,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({
+        type: 'https://notbs.org/problems/sales-customer-address-missing',
+        title: 'Customer without an address',
+        status: 422,
+        detail: 'NEW-WORKS has no address yet.',
+        customer: 'NEW-WORKS',
+      }),
+    }),
+  );
+  await main.getByRole('button', { name: 'Issue quotation' }).click();
+  await main.locator('#quotation-valid-through').fill('2099-01-31');
+  await main.getByRole('button', { name: 'Issue with this validity' }).click();
+  await expect(
+    main.getByText('NEW-WORKS has no address and terms yet.'),
+  ).toBeVisible();
+  await expect(
+    main.getByRole('link', { name: 'Enter address and terms' }),
+  ).toHaveAttribute('href', /^\/partners\//);
 });
 
 test('Who may not create partners is not offered it', async ({ page }) => {

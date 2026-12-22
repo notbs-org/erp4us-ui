@@ -443,7 +443,7 @@ export class SalesQuotations {
             lines.length > 1
               ? ` + ${lines.length - 1} ${t(lines.length === 2 ? 'moreLinesOne' : 'quotationMoreLines')}`
               : '';
-          return `${salesArticle(first, 'directory')} · ${format.quantity(first.pieces, first.unit)}${more}`;
+          return `${first.sku ? salesArticle(first, 'directory') : first.name} · ${format.quantity(first.pieces, first.unit)}${more}`;
         },
       },
       {

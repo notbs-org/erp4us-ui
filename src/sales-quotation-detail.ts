@@ -1381,7 +1381,8 @@ export class SalesQuotationDetail {
         ),
       'action',
     ).then(() => {
-      if (this.actionMessage() === 'quotationInvalid')
+      // Sales says what else is missing, such as the customer's address.
+      if (this.actionMessage() === 'quotationInvalid' && !this.actionRefusal())
         this.actionMessage.set('quotationValidityInvalid');
     });
   }

@@ -154,6 +154,7 @@ const openCustomer = 'open';
               [columns]="columns()"
               [rows]="items"
               [pageOnly]="total() > items.length"
+              [phoneSort]="false"
               [key]="rowKey"
             >
               <ng-template [nabsCellOf]="items" nabsCell="status" let-item>
@@ -400,7 +401,7 @@ export class Calculations {
       return [
         {
           key: 'subject',
-          summary: 'title',
+          summary: 'reference',
           label: t('quotationSubjectShort'),
           header: true,
           value: (item) => this.name(item),
@@ -411,7 +412,7 @@ export class Calculations {
         },
         {
           key: 'customer',
-          summary: 'reference',
+          summary: 'title',
           label: t('customer'),
           value: ({ customer }) =>
             customer
