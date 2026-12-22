@@ -243,15 +243,19 @@ main {
   grid-area: 1 / 1;
   min-width: 0;
   width: 100%;
-  max-width: 80rem;
+  max-width: 140rem;
   margin-inline: auto;
   padding-block: var(--content-gap);
-  padding-inline: clamp(1.1rem, 3vw, 3rem);
+  padding-inline: 1.5rem;
   overflow-wrap: anywhere;
 }
-/* Boards use the full width so every stage stays readable. */
+/* Boards show every stage they can. */
 .page-area:has(nabs-board) {
   max-width: none;
+}
+/* Forms stay narrow enough to read; the calculation is a table, not a form. */
+.page-area:has(.new-record):not(:has(nabs-quotation-calculation)) {
+  max-width: 80rem;
 }
 main th,
 main nabs-status-label {
