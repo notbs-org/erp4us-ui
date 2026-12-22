@@ -400,7 +400,7 @@ type ClassChoice = { id: string; revision: number; name: string };
                     </hlm-input-group-addon>
                   </hlm-input-group>
                 </div>
-                @if (!service()) {
+                @if (!service() && api.canSeePurchasePrices()) {
                   <div class="field">
                     <label hlmLabel for="new-article-purchase-price">{{
                       t()('articleNewPurchasePrice')
@@ -426,6 +426,8 @@ type ClassChoice = { id: string; revision: number; name: string };
                       }}</small>
                     }
                   </div>
+                }
+                @if (!service()) {
                   <div class="field">
                     <label hlmLabel for="new-article-vat">{{
                       t()('articleVat')
@@ -941,7 +943,7 @@ export class ProductRegistration {
   private readonly skuField = viewChild<ElementRef<HTMLInputElement>>('sku');
   private readonly nameField =
     viewChild.required<ElementRef<HTMLInputElement>>('name');
-  private readonly api = inject(ArticleApi);
+  protected readonly api = inject(ArticleApi);
   private readonly unitsPart = viewChild(ArticleNewUnits);
   private readonly router = inject(Router);
   private readonly identity = inject(BrowserIdentity);
@@ -1353,7 +1355,10 @@ export class ProductRegistration {
           ) ?? 'bad')
         : null;
     const sales = price(value.salesPrice);
-    const purchase = service ? null : price(value.purchasePrice);
+    const purchase =
+      service || !this.api.canSeePurchasePrices()
+        ? null
+        : price(value.purchasePrice);
     if (sales === 'bad' || purchase === 'bad')
       return 'articleCommercialInvalid';
     const supplier = service ? null : this.supplier();

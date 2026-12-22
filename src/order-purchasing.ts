@@ -240,9 +240,11 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 </h4>
                 <p>
                   {{ t()('orderPurchasingExpected') }}:
-                  {{ format().date(order.expectedDate) }} ·
-                  {{ t()('orderPurchasingTotal') }}:
-                  {{ format().money(order.total, order.currency) }}
+                  {{ format().date(order.expectedDate) }}
+                  @if (order.total !== null) {
+                    · {{ t()('orderPurchasingTotal') }}:
+                    {{ format().money(order.total, order.currency) }}
+                  }
                 </p>
                 <ul>
                   @for (line of order.lines; track $index) {
@@ -255,19 +257,21 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                         ({{ t()('orderPurchasingSupplierNumber') }}
                         <bdi>{{ number }}</bdi>)
                       }
-                      ·
-                      {{ t()('orderPurchasingUnitPrice') }}
-                      {{
-                        format().unitPrice(
-                          line.unitPrice,
-                          line.pricePer,
-                          'EA',
-                          order.currency
-                        )
-                      }}
-                      · {{ t()('orderPurchasingNet') }}
-                      {{ format().money(line.net, order.currency) }} ·
-                      {{ t()('orderPurchasingLeadTime') }}
+                      @if (line.unitPrice !== null && line.net !== null) {
+                        ·
+                        {{ t()('orderPurchasingUnitPrice') }}
+                        {{
+                          format().unitPrice(
+                            line.unitPrice,
+                            line.pricePer,
+                            'EA',
+                            order.currency
+                          )
+                        }}
+                        · {{ t()('orderPurchasingNet') }}
+                        {{ format().money(line.net, order.currency) }}
+                      }
+                      · {{ t()('orderPurchasingLeadTime') }}
                       {{ line.leadTimeDays }} {{ t()('orderPurchasingDays') }}
                       @if (line.packed; as packed) {
                         @if (packed.needed !== line.quantity) {
@@ -280,13 +284,15 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                           }}
                         }
                       }
-                      <nabs-price-break-note
-                        [from]="line.priceBreakFrom"
-                        [cheaper]="line.cheaperBreak"
-                        [quantity]="line.quantity"
-                        [net]="line.net"
-                        [currency]="order.currency"
-                      />
+                      @if (line.net !== null) {
+                        <nabs-price-break-note
+                          [from]="line.priceBreakFrom"
+                          [cheaper]="line.cheaperBreak"
+                          [quantity]="line.quantity"
+                          [net]="line.net"
+                          [currency]="order.currency"
+                        />
+                      }
                     </li>
                   }
                 </ul>
@@ -349,8 +355,10 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 }}</nabs-status-label>
               }
               · {{ t()('orderPurchasingExpected') }}
-              <nabs-purchase-due [order]="order" /> ·
-              {{ format().money(order.total, order.currency) }}
+              <nabs-purchase-due [order]="order" />
+              @if (order.total !== null) {
+                · {{ format().money(order.total, order.currency) }}
+              }
               @if (order.cancellation; as cancellation) {
                 <br />{{ t()('orderPurchasingCancelReason') }}:
                 {{ cancellation.reason }}
@@ -402,7 +410,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   [record]="{ kind: 'order-purchase-order', id: order.id }"
                   [number]="order.number"
                   [partnerId]="order.supplier.id"
-                  [pdfPath]="pdfPath(order)"
+                  [pdfPath]="order.total === null ? null : pdfPath(order)"
                   [sendable]="order.state !== 'cancelled'"
                   [articleVersions]="orderedVersions(order.lines)"
                   audience="supplier"

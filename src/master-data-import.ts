@@ -31,7 +31,7 @@ import {
   checkImport,
   importAccept,
   importGrants,
-  importTemplates,
+  templateColumns,
   readImport,
   stockCorrectionGrants,
   templateHref,
@@ -264,13 +264,13 @@ const shownRows = 200;
                       hlmBtn
                       variant="outline"
                       class="justify-self-start no-underline"
-                      [href]="templates[kind]"
+                      [href]="template(kind)"
                       [attr.download]="kind + '.csv'"
                       ><nabs-action-icon action="download" />
                       {{ t()(templateText[kind]) }}
                     </a>
                     <code class="text-xs text-muted-foreground">{{
-                      columns[kind]
+                      columns(kind)
                     }}</code>
                   </li>
                 }
@@ -539,13 +539,12 @@ export class MasterDataImportPage {
   protected readonly config = sources[this.source];
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly accept = importAccept;
-  protected readonly kinds = Object.keys(importTemplates) as ImportKind[];
-  protected readonly templates = Object.fromEntries(
-    this.kinds.map((kind) => [kind, templateHref(kind)]),
-  ) as Record<ImportKind, string>;
-  protected readonly columns = Object.fromEntries(
-    this.kinds.map((kind) => [kind, importTemplates[kind].join(', ')]),
-  ) as Record<ImportKind, string>;
+  protected template(kind: ImportKind) {
+    return templateHref(kind, this.api.canSeePurchasePrices());
+  }
+  protected columns(kind: ImportKind) {
+    return templateColumns(kind, this.api.canSeePurchasePrices()).join(', ');
+  }
   protected readonly templateText = templateText;
   protected readonly kindText = kindText;
   protected readonly badge = badge;

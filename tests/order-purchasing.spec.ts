@@ -760,6 +760,40 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
   expect(unexpected).toEqual([]);
 });
 
+test('fixture: a purchase order whose prices are withheld lists without a total', async ({
+  page,
+  baseURL,
+}) => {
+  const { total: _total, ...order } = issued;
+  const { unit_price: _price, net: _net, ...line } = purchaseLine;
+  void [_total, _price, _net];
+  const unpriced = {
+    ...order,
+    prices_withheld: true,
+    lines: [{ ...line, line_id: issued.lines[0].line_id, received: ea('0') }],
+  };
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['procurement.purchase-order.read', 'sales.order.read'],
+    (route, url) =>
+      url.pathname === '/v1/procurement/order-purchase-orders'
+        ? route.fulfill({ json: { items: [unpriced], next_cursor: null } })
+        : undefined,
+  );
+  await visit(page, '/purchase-orders');
+  const table = page.getByRole('main').getByRole('table', {
+    name: 'Purchase orders for Sales orders and stock',
+  });
+  await expect(table).toContainText('PO-00000042');
+  await expect(table).toContainText('Synthetic Drive Works');
+  await expect(table.getByRole('columnheader', { name: 'Total' })).toHaveCount(
+    0,
+  );
+  await expect(table).not.toContainText('EUR');
+  expect(unexpected).toEqual([]);
+});
+
 test('fixture: a proposed delivery date with its reasons is set only by Use this date', async ({
   page,
   baseURL,

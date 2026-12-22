@@ -93,6 +93,10 @@ const AREAS = [
       ['master-data.article.read', 'View articles'],
       ['master-data.article.rename', 'Rename articles'],
       ['master-data.article-commercial.write', 'Edit article prices'],
+      [
+        'master-data.purchase-price.read',
+        'See and set purchase prices and costs',
+      ],
       ['master-data.partner.read', 'View business partners'],
       ['master-data.partner.addresses.write', 'Edit partner addresses'],
       ['master-data.partner.roles.assign', 'Assign partner roles'],

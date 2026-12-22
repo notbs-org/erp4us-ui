@@ -318,14 +318,22 @@ export class OrderPurchaseList {
           label: t('orderPurchasingExpected'),
           value: (order) => format.date(order.dueDate),
         },
-        {
-          key: 'total',
-          sort: (order) => Number(order.total),
-          summary: 'figure',
-          label: t('orderPurchasingTotal'),
-          numeric: true,
-          value: (order) => format.money(order.total, order.currency),
-        },
+        // Left out for someone who may not see purchase prices.
+        ...(this.items()?.some((order) => order.total !== null)
+          ? [
+              {
+                key: 'total',
+                sort: (order: OrderPurchaseOrder) => Number(order.total),
+                summary: 'figure' as const,
+                label: t('orderPurchasingTotal'),
+                numeric: true,
+                value: (order: OrderPurchaseOrder) =>
+                  order.total === null
+                    ? ''
+                    : format.money(order.total, order.currency),
+              },
+            ]
+          : []),
         {
           key: 'state',
           label: t('salesOrderStatus'),

@@ -195,7 +195,7 @@ export class BomWorkbench {
 
   protected readonly t = inject(Preferences).t;
   protected readonly format = inject(Values).format;
-  private readonly api = inject(ArticleApi);
+  protected readonly api = inject(ArticleApi);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly base = bomExplorerRoute;
 
@@ -341,6 +341,9 @@ export class BomWorkbench {
     const checked = [...skus].filter((sku) => facts.get(sku)?.status).length;
     return {
       cost: load.value.cost,
+      withoutSupplier: load.value.materials.filter(
+        (part) => part.supplier === 'missing',
+      ).length,
       parts: load.value.materials.length,
       assemblies: load.value.assemblies.length,
       short: short.size,

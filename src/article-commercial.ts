@@ -132,8 +132,10 @@ const kindLabels: Record<ArticleKind, Message> = {
           <dd>{{ t()(kindLabels[known.kind]) }}</dd>
           <dt>{{ t()('articleSalesPrice') }}</dt>
           <dd>{{ price(known.salesPrice) }}</dd>
-          <dt>{{ t()('articlePurchasePrice') }}</dt>
-          <dd>{{ price(known.purchasePrice) }}</dd>
+          @if (api.canSeePurchasePrices()) {
+            <dt>{{ t()('articlePurchasePrice') }}</dt>
+            <dd>{{ price(known.purchasePrice) }}</dd>
+          }
           <dt>{{ t()('articlePreferredSupplier') }}</dt>
           <dd>
             @if (known.preferredSupplier; as preferred) {
@@ -275,7 +277,7 @@ const kindLabels: Record<ArticleKind, Message> = {
               </hlm-native-select>
             </div>
           }
-          @for (field of priceFields; track field.control) {
+          @for (field of priceFields(); track field.control) {
             <div class="field">
               <label hlmLabel [for]="'article-commercial-' + field.control"
                 >{{ t()(field.label) }}
@@ -629,18 +631,26 @@ export class ArticleCommercialFacts {
   protected readonly partnersRoute = partnersRoute;
   private readonly format = inject(Values).format;
   protected readonly maxBreaks = maxPriceBreaks;
-  protected readonly priceFields = [
-    {
-      control: 'salesPrice',
-      label: 'articleSalesPriceInput',
-      breaks: 'articleSalesBreaks',
-    },
-    {
-      control: 'purchasePrice',
-      label: 'articlePurchasePriceInput',
-      breaks: 'articlePurchaseBreaks',
-    },
-  ] as const;
+  // Who may not see purchase prices does not send one: Master Data keeps it.
+  protected readonly priceFields = computed(() =>
+    (
+      [
+        {
+          control: 'salesPrice',
+          label: 'articleSalesPriceInput',
+          breaks: 'articleSalesBreaks',
+        },
+        {
+          control: 'purchasePrice',
+          label: 'articlePurchasePriceInput',
+          breaks: 'articlePurchaseBreaks',
+        },
+      ] as const
+    ).filter(
+      (field) =>
+        field.control === 'salesPrice' || this.api.canSeePurchasePrices(),
+    ),
+  );
   // Quantity breaks being edited, one list per price.
   protected readonly breaks: Record<PriceField, FormArray<BreakRowForm>> = {
     salesPrice: new FormArray<BreakRowForm>([]),

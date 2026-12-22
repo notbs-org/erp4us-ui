@@ -122,9 +122,11 @@ import { Values } from './values';
               </h3>
               <p class="m-0">
                 {{ t()('orderPurchasingExpected') }}:
-                {{ format().date(order.expectedDate) }} ·
-                {{ t()('orderPurchasingTotal') }}:
-                {{ format().money(order.total, order.currency) }}
+                {{ format().date(order.expectedDate) }}
+                @if (order.total !== null) {
+                  · {{ t()('orderPurchasingTotal') }}:
+                  {{ format().money(order.total, order.currency) }}
+                }
               </p>
               <ul class="my-1 ps-4">
                 @for (line of order.lines; track $index) {
@@ -147,17 +149,19 @@ import { Values } from './values';
                       ({{ t()('orderPurchasingSupplierNumber') }}
                       <bdi>{{ number }}</bdi>)
                     }
-                    ·
-                    {{
-                      format().unitPrice(
-                        line.unitPrice,
-                        line.pricePer,
-                        'EA',
-                        order.currency
-                      )
-                    }}
-                    · {{ t()('orderPurchasingNet') }}
-                    {{ format().money(line.net, order.currency) }}
+                    @if (line.unitPrice !== null && line.net !== null) {
+                      ·
+                      {{
+                        format().unitPrice(
+                          line.unitPrice,
+                          line.pricePer,
+                          'EA',
+                          order.currency
+                        )
+                      }}
+                      · {{ t()('orderPurchasingNet') }}
+                      {{ format().money(line.net, order.currency) }}
+                    }
                     @if (line.packed; as packed) {
                       @if (packed.needed !== line.quantity) {
                         ·
@@ -169,13 +173,15 @@ import { Values } from './values';
                         }}
                       }
                     }
-                    <nabs-price-break-note
-                      [from]="line.priceBreakFrom"
-                      [cheaper]="line.cheaperBreak"
-                      [quantity]="line.quantity"
-                      [net]="line.net"
-                      [currency]="order.currency"
-                    />
+                    @if (line.net !== null) {
+                      <nabs-price-break-note
+                        [from]="line.priceBreakFrom"
+                        [cheaper]="line.cheaperBreak"
+                        [quantity]="line.quantity"
+                        [net]="line.net"
+                        [currency]="order.currency"
+                      />
+                    }
                   </li>
                 }
               </ul>

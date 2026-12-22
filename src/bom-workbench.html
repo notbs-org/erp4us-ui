@@ -157,19 +157,21 @@
   <!-- Figures: what costs the most attention first. -->
   @if (figures(); as figure) {
     <dl class="figures">
-      <div class="figure cost">
-        <dt>{{ t()('bwMaterialCost') }}</dt>
-        <dd>
-          @if (figure.cost?.total; as total) {
-            <strong>{{ money(total) }}</strong>
-          } @else if (figure.cost) {
-            <span class="warn">
-              <svg lucideTagX aria-hidden="true"></svg>
-              {{ costIncomplete(figure.cost.unpriced) }}
-            </span>
-          }
-        </dd>
-      </div>
+      @if (api.canSeePurchasePrices()) {
+        <div class="figure cost">
+          <dt>{{ t()('bwMaterialCost') }}</dt>
+          <dd>
+            @if (figure.cost?.total; as total) {
+              <strong>{{ money(total) }}</strong>
+            } @else if (figure.cost) {
+              <span class="warn">
+                <svg lucideTagX aria-hidden="true"></svg>
+                {{ costIncomplete(figure.cost.unpriced) }}
+              </span>
+            }
+          </dd>
+        </div>
+      }
       <div class="figure">
         <dt>
           <svg lucidePackage aria-hidden="true"></svg>{{ t()('bwParts') }}
@@ -182,11 +184,11 @@
         </dt>
         <dd>{{ figure.assemblies }}</dd>
       </div>
-      <div class="figure" [class.alert]="!!figure.cost?.withoutSupplier">
+      <div class="figure" [class.alert]="!!figure.withoutSupplier">
         <dt>
           <svg lucideTruck aria-hidden="true"></svg>{{ t()('bwNoSupplier') }}
         </dt>
-        <dd>{{ figure.cost?.withoutSupplier ?? 0 }}</dd>
+        <dd>{{ figure.withoutSupplier }}</dd>
       </div>
       <div class="figure" [class.alert]="!!figure.short">
         <dt>
@@ -342,20 +344,26 @@
                     {{ t()('bwPerParent') }}
                   </th>
                   <th hlmTh scope="col" class="num">{{ t()('bwPerUnit') }}</th>
-                  <th hlmTh scope="col" class="num wide">
-                    {{ t()('bwUnitPrice') }}
-                  </th>
-                  <th
-                    hlmTh
-                    scope="col"
-                    class="num"
-                    [attr.aria-sort]="ariaSort('cost')"
-                  >
-                    <button type="button" class="sort" (click)="sortBy('cost')">
-                      {{ t()('bwCost') }}
-                      <svg lucideArrowUpDown aria-hidden="true"></svg>
-                    </button>
-                  </th>
+                  @if (api.canSeePurchasePrices()) {
+                    <th hlmTh scope="col" class="num wide">
+                      {{ t()('bwUnitPrice') }}
+                    </th>
+                    <th
+                      hlmTh
+                      scope="col"
+                      class="num"
+                      [attr.aria-sort]="ariaSort('cost')"
+                    >
+                      <button
+                        type="button"
+                        class="sort"
+                        (click)="sortBy('cost')"
+                      >
+                        {{ t()('bwCost') }}
+                        <svg lucideArrowUpDown aria-hidden="true"></svg>
+                      </button>
+                    </th>
+                  }
                   <th hlmTh scope="col" class="icon">
                     <span class="sr-only">{{ t()('bwStock') }}</span>
                     <svg lucideWarehouse aria-hidden="true"></svg>
@@ -471,12 +479,14 @@
                       {{ number(node.quantity) }}
                       <span class="unit">{{ node.unit | nabsUnit }}</span>
                     </td>
-                    <td hlmTd class="num wide muted">{{ price(node) }}</td>
-                    <td hlmTd class="num">
-                      @if (node.cost) {
-                        {{ money(node.cost) }}
-                      }
-                    </td>
+                    @if (api.canSeePurchasePrices()) {
+                      <td hlmTd class="num wide muted">{{ price(node) }}</td>
+                      <td hlmTd class="num">
+                        @if (node.cost) {
+                          {{ money(node.cost) }}
+                        }
+                      </td>
+                    }
                     <td hlmTd class="icon">
                       @if (
                         node.kind === 'component' && fact?.status;
@@ -562,13 +572,17 @@
                   </tr>
                 } @empty {
                   <tr hlmTr>
-                    <td hlmTd colspan="9" class="muted">
+                    <td
+                      hlmTd
+                      [attr.colspan]="api.canSeePurchasePrices() ? 9 : 7"
+                      class="muted"
+                    >
                       {{ t()('bwNothingMatches') }}
                     </td>
                   </tr>
                 }
               </tbody>
-              @if (figures(); as figure) {
+              @if (api.canSeePurchasePrices() && figures(); as figure) {
                 <tfoot>
                   <tr hlmTr class="total">
                     <th hlmTh scope="row" colspan="5">
@@ -710,29 +724,31 @@
           }
         }
         @if (differences(); as diff) {
-          <dl class="figures compact">
-            <div class="figure">
-              <dt>{{ t()('bwBefore') }} · {{ item.sku }}/{{ against() }}</dt>
-              <dd>{{ money(diff.before) || '–' }}</dd>
-            </div>
-            <div class="figure">
-              <dt>{{ t()('bwAfter') }} · {{ item.identifier }}</dt>
-              <dd>{{ money(diff.after) || '–' }}</dd>
-            </div>
-            <div
-              class="figure"
-              [class.alert]="
-                !!diff.delta &&
-                !diff.delta.amount.startsWith('-') &&
-                diff.delta.amount !== '0.00'
-              "
-            >
-              <dt>{{ t()('bwDelta') }}</dt>
-              <dd>
-                <strong>{{ signedMoney(diff.delta) || '–' }}</strong>
-              </dd>
-            </div>
-          </dl>
+          @if (api.canSeePurchasePrices()) {
+            <dl class="figures compact">
+              <div class="figure">
+                <dt>{{ t()('bwBefore') }} · {{ item.sku }}/{{ against() }}</dt>
+                <dd>{{ money(diff.before) || '–' }}</dd>
+              </div>
+              <div class="figure">
+                <dt>{{ t()('bwAfter') }} · {{ item.identifier }}</dt>
+                <dd>{{ money(diff.after) || '–' }}</dd>
+              </div>
+              <div
+                class="figure"
+                [class.alert]="
+                  !!diff.delta &&
+                  !diff.delta.amount.startsWith('-') &&
+                  diff.delta.amount !== '0.00'
+                "
+              >
+                <dt>{{ t()('bwDelta') }}</dt>
+                <dd>
+                  <strong>{{ signedMoney(diff.delta) || '–' }}</strong>
+                </dd>
+              </div>
+            </dl>
+          }
           @if (diff.rows.length) {
             <div class="grid-wrap">
               <table hlmTable class="diff">
@@ -747,13 +763,17 @@
                       <span class="sr-only">→</span>
                     </th>
                     <th hlmTh scope="col" class="num">{{ t()('bwAfter') }}</th>
-                    <th hlmTh scope="col" class="num">
-                      {{ t()('bwCost') }} {{ t()('bwBefore') }}
-                    </th>
-                    <th hlmTh scope="col" class="num">
-                      {{ t()('bwCost') }} {{ t()('bwAfter') }}
-                    </th>
-                    <th hlmTh scope="col" class="num">{{ t()('bwDelta') }}</th>
+                    @if (api.canSeePurchasePrices()) {
+                      <th hlmTh scope="col" class="num">
+                        {{ t()('bwCost') }} {{ t()('bwBefore') }}
+                      </th>
+                      <th hlmTh scope="col" class="num">
+                        {{ t()('bwCost') }} {{ t()('bwAfter') }}
+                      </th>
+                      <th hlmTh scope="col" class="num">
+                        {{ t()('bwDelta') }}
+                      </th>
+                    }
                   </tr>
                 </thead>
                 <tbody hlmTBody>
@@ -806,15 +826,17 @@
                       <td hlmTd class="num strong">
                         {{ row.after ? number(row.after.quantity) : '–' }}
                       </td>
-                      <td hlmTd class="num muted">
-                        {{ money(row.before?.cost) }}
-                      </td>
-                      <td hlmTd class="num">{{ money(row.after?.cost) }}</td>
-                      <td hlmTd class="num strong">
-                        @if (row.change !== 'same') {
-                          {{ signedMoney(delta(row)) }}
-                        }
-                      </td>
+                      @if (api.canSeePurchasePrices()) {
+                        <td hlmTd class="num muted">
+                          {{ money(row.before?.cost) }}
+                        </td>
+                        <td hlmTd class="num">{{ money(row.after?.cost) }}</td>
+                        <td hlmTd class="num strong">
+                          @if (row.change !== 'same') {
+                            {{ signedMoney(delta(row)) }}
+                          }
+                        </td>
+                      }
                     </tr>
                   }
                 </tbody>

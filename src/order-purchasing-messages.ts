@@ -69,6 +69,8 @@ export const orderPurchasingEn = {
   orderPurchasingReason_supplier_unavailable:
     'The preferred supplier is not available',
   orderPurchasingReason_no_purchase_price: 'No purchase price on the article',
+  orderPurchasingReason_purchase_price_withheld:
+    'You may not see its purchase price; someone from purchasing orders it',
   orderPurchasingReason_price_unit_mismatch:
     'The purchase price is not per piece',
   orderPurchasingNoProposal: 'No purchase order can be proposed.',
@@ -257,6 +259,8 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingReason_supplier_unavailable:
       'Der bevorzugte Lieferant ist nicht verfügbar',
     orderPurchasingReason_no_purchase_price: 'Kein Einkaufspreis am Artikel',
+    orderPurchasingReason_purchase_price_withheld:
+      'Den Einkaufspreis siehst du nicht; bestellen kann es der Einkauf',
     orderPurchasingReason_price_unit_mismatch:
       'Der Einkaufspreis gilt nicht pro Stück',
     orderPurchasingNoProposal: 'Es lässt sich keine Bestellung vorschlagen.',

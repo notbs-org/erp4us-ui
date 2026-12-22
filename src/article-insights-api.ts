@@ -163,7 +163,11 @@ export async function readOrders(
     for (const line of order.lines) {
       if (line.sku !== sku) continue;
       pieces += Number(line.quantity);
-      if (order.issuedAt && order.issuedAt > latest) {
+      if (
+        line.unitPrice !== null &&
+        order.issuedAt &&
+        order.issuedAt > latest
+      ) {
         latest = order.issuedAt;
         lastPrice = {
           amount: line.unitPrice,

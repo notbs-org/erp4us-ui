@@ -207,6 +207,13 @@ export class ArticleApi {
     () =>
       this.grant()?.permissions.includes('manufacturing.plan.read') ?? false,
   );
+  /** Purchase prices, cost rates and the costs rolled up from them. The owners leave them
+   * out without this permission; the pages do not ask for them then. */
+  readonly canSeePurchasePrices = computed(
+    () =>
+      this.grant()?.permissions.includes('master-data.purchase-price.read') ??
+      false,
+  );
   readonly canReadPartners = computed(
     () =>
       this.grant()?.permissions.includes('master-data.partner.read') ?? false,

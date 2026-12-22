@@ -95,6 +95,8 @@ export const masterDataImportEn = {
     'Kind must be goods, machine, spare_part, bought_in_part or service',
   importErrorPricePer:
     'Price per and unit: a positive number per unit such as EA',
+  importErrorPurchasePriceDenied:
+    'You may not see or change purchase prices; leave out the column purchase_price',
   importErrorPrice:
     '{column}: a number with currency (EUR), up to 6 decimals, or - to clear it. Write 1250 or 1250.00: 1.250 and 1,250 can be read two ways.',
   importErrorSupplier: '{code} is not a supplier of this company',
@@ -216,6 +218,8 @@ export const masterDataImportDe: typeof masterDataImportEn = {
     'Art muss goods, machine, spare_part, bought_in_part oder service sein',
   importErrorPricePer:
     'Preis pro und Einheit: eine positive Zahl je Einheit, etwa EA (Stück)',
+  importErrorPurchasePriceDenied:
+    'Einkaufspreise darfst du nicht sehen oder ändern; lass die Spalte purchase_price weg',
   importErrorPrice:
     '{column}: eine Zahl mit Währung (EUR), bis zu 6 Nachkommastellen, oder - zum Leeren. Schreib 1250 oder 1250,00: „1.250“ und „1,250“ sind nicht eindeutig.',
   importErrorSupplier: '{code} ist kein Lieferant dieser Firma',

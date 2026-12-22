@@ -348,8 +348,16 @@ export function applyImport(
 }
 
 /** A download link to the template: a CSV with its header row. */
-export function templateHref(kind: ImportKind) {
+/** The columns of a template; without purchase prices for someone who may not
+ * set them, as Master Data refuses a row that names one. */
+export function templateColumns(kind: ImportKind, purchasePrices: boolean) {
+  return importTemplates[kind].filter(
+    (column) => purchasePrices || column !== 'purchase_price',
+  );
+}
+
+export function templateHref(kind: ImportKind, purchasePrices: boolean) {
   return `data:text/csv;charset=utf-8,${encodeURIComponent(
-    `${importTemplates[kind].join(',')}\r\n`,
+    `${templateColumns(kind, purchasePrices).join(',')}\r\n`,
   )}`;
 }

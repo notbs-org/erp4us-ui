@@ -306,7 +306,9 @@ export class ArticleCatalog implements OnInit {
     if (this.showOrders())
       choices.push(
         { id: 'ordered', label: 'insightOrdered' },
-        { id: 'price', label: 'insightLastPrice' },
+        ...(this.api.canSeePurchasePrices()
+          ? [{ id: 'price', label: 'insightLastPrice' } as const]
+          : []),
       );
     choices.push(
       { id: 'standard', label: 'pimStandardKind' },

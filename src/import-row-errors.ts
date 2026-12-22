@@ -54,6 +54,7 @@ const rules: Rule[] = [
   [/^roles: /, say('importErrorRoles')],
   [/^kind: /, say('importErrorKind')],
   [/^price_per and unit: /, say('importErrorPricePer')],
+  [/^purchase_price: you may not see/, say('importErrorPurchasePriceDenied')],
   [
     /^(sales_price|purchase_price): /,
     (match, t) =>
@@ -93,10 +94,7 @@ const rules: Rule[] = [
     /^The preferred supplier is no longer a supplier$/,
     say('importErrorNoSupplier'),
   ],
-  [
-    /^Set the kind to import prices or a supplier$/,
-    say('importErrorNeedsKind'),
-  ],
+  [/^Set the kind to import prices/, say('importErrorNeedsKind')],
   [/^Master Data (could not save|refused)/, say('importErrorNotSaved')],
   // Inventory stock rows.
   [/^The SKU is missing$/, say('stockErrorSkuMissing')],

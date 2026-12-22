@@ -228,11 +228,14 @@ export class PartnerRelated {
             rows: result.value.items.map((item) => ({
               id: item.id,
               label: item.number ?? t('orderPurchasingDraft'),
-              detail: formatMoney(
-                this.preferences.locale(),
-                item.total,
-                item.currency,
-              ),
+              detail:
+                item.total === null
+                  ? ''
+                  : formatMoney(
+                      this.preferences.locale(),
+                      item.total,
+                      item.currency,
+                    ),
               route: [purchaseDirectoryRoute, item.number ?? item.id],
               status: t(statuses.purchaseOrder[item.state].label),
             })),

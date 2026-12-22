@@ -33,7 +33,11 @@ const eur = (amount: string) => ({
   per: { value: '1', unit: 'EA' },
 });
 const write = 'master-data.article-commercial.write';
-const base = ['master-data.article.read', 'master-data.partner.read'];
+const withoutPurchasePrices = [
+  'master-data.article.read',
+  'master-data.partner.read',
+];
+const base = [...withoutPurchasePrices, 'master-data.purchase-price.read'];
 const scope = `tenant=${tenant}&organization=${organization}`;
 
 type Article = Record<string, unknown> & { revision: number };
@@ -224,6 +228,35 @@ test('Without the write grant or facts the section only reports what Master Data
   await expect(
     facts.getByRole('button', { name: 'Edit prices and supplier' }),
   ).toHaveCount(0);
+});
+
+test('Without the right to purchase prices the facts, the form and the write leave them out', async ({
+  page,
+}) => {
+  const writes = await serve(page, [...withoutPurchasePrices, write], {
+    kind: 'bought_in_part',
+    sales_price: eur('18.9'),
+    purchase_price_withheld: true,
+  });
+  const facts = page.locator('#article-commercial');
+  await expect(facts).toContainText('EUR 18.90 per EA');
+  await expect(facts).not.toContainText('Purchase price');
+  await facts.getByRole('button', { name: 'Edit prices and supplier' }).click();
+  await facts.getByLabel('Sales price in EUR per EA (optional)').fill('21,50');
+  await expect(facts.getByLabel(/Purchase price/)).toHaveCount(0);
+  await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
+  await expect(facts.getByText('Prices and supplier saved.')).toBeVisible();
+  // Nothing about it is sent, so Master Data keeps what is stored.
+  expect(writes).toEqual([
+    {
+      expected_revision: 4,
+      kind: 'bought_in_part',
+      sales_price: eur('21.5'),
+      minimum_stock: null,
+      serial_numbered: false,
+      vat_percent: '19',
+    },
+  ]);
 });
 
 test('Removing the supplier clears it and a stale revision asks for a fresh read', async ({

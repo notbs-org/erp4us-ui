@@ -77,8 +77,10 @@ import { statuses, Values } from './values';
               <bdi>{{ reference }}</bdi>
             </dd>
           }
-          <dt>{{ t()('orderPurchasingTotal') }}</dt>
-          <dd>{{ format().money(order.total, order.currency) }}</dd>
+          @if (order.total !== null) {
+            <dt>{{ t()('orderPurchasingTotal') }}</dt>
+            <dd>{{ format().money(order.total, order.currency) }}</dd>
+          }
         </dl>
         <!-- Focusable, so a narrow screen scrolls the lines by keyboard. -->
         <div
@@ -95,8 +97,12 @@ import { statuses, Values } from './values';
                 <th hlmTh scope="col">
                   {{ t()('purchaseOrderSupplierNumber') }}
                 </th>
-                <th hlmTh scope="col">{{ t()('orderPurchasingUnitPrice') }}</th>
-                <th hlmTh scope="col">{{ t()('purchaseOrderNet') }}</th>
+                @if (order.total !== null) {
+                  <th hlmTh scope="col">
+                    {{ t()('orderPurchasingUnitPrice') }}
+                  </th>
+                  <th hlmTh scope="col">{{ t()('purchaseOrderNet') }}</th>
+                }
                 <th hlmTh scope="col">{{ t()('orderPurchasingExpected') }}</th>
               </tr>
             </thead>
@@ -119,26 +125,28 @@ import { statuses, Values } from './values';
                   <td hlmTd>
                     <bdi>{{ line.supplierArticleNumber ?? '' }}</bdi>
                   </td>
-                  <td hlmTd class="whitespace-normal tabular-nums">
-                    {{
-                      format().unitPrice(
-                        line.unitPrice,
-                        line.pricePer,
-                        'EA',
-                        order.currency
-                      )
-                    }}
-                    <nabs-price-break-note
-                      [from]="line.priceBreakFrom"
-                      [cheaper]="line.cheaperBreak"
-                      [quantity]="line.quantity"
-                      [net]="line.net"
-                      [currency]="order.currency"
-                    />
-                  </td>
-                  <td hlmTd class="tabular-nums">
-                    {{ format().money(line.net, order.currency) }}
-                  </td>
+                  @if (line.unitPrice !== null && line.net !== null) {
+                    <td hlmTd class="whitespace-normal tabular-nums">
+                      {{
+                        format().unitPrice(
+                          line.unitPrice,
+                          line.pricePer,
+                          'EA',
+                          order.currency
+                        )
+                      }}
+                      <nabs-price-break-note
+                        [from]="line.priceBreakFrom"
+                        [cheaper]="line.cheaperBreak"
+                        [quantity]="line.quantity"
+                        [net]="line.net"
+                        [currency]="order.currency"
+                      />
+                    </td>
+                    <td hlmTd class="tabular-nums">
+                      {{ format().money(line.net, order.currency) }}
+                    </td>
+                  }
                   <td hlmTd>{{ format().date(line.dueDate) }}</td>
                 </tr>
               }
@@ -164,7 +172,7 @@ import { statuses, Values } from './values';
             [record]="{ kind: 'order-purchase-order', id: order.id }"
             [number]="order.number"
             [partnerId]="order.supplier.id"
-            [pdfPath]="pdfPath(order)"
+            [pdfPath]="order.total === null ? null : pdfPath(order)"
             [sendable]="order.state !== 'cancelled'"
             [articleVersions]="orderedVersions(order.lines)"
             audience="supplier"

@@ -171,6 +171,7 @@ const unresolvedReasons = [
   'no_preferred_supplier',
   'supplier_unavailable',
   'no_purchase_price',
+  'purchase_price_withheld',
   'price_unit_mismatch',
 ] as const;
 export type UnresolvedReason = (typeof unresolvedReasons)[number];
@@ -205,7 +206,17 @@ function decodeSupplier(value: unknown) {
     : null;
 }
 
-function decodeLine(value: unknown, code: string, textAllowed = false) {
+// Procurement leaves every price out for a reader who may not see purchase
+// prices, and the order says so (procurement 2.0); then they are null.
+const pricesWithheld = (order: Record<string, unknown>) =>
+  order['prices_withheld'] === true;
+
+function decodeLine(
+  value: unknown,
+  code: string,
+  textAllowed = false,
+  withheld = false,
+) {
   if (!object(value)) return null;
   // A text line (bought, never stocked) names no article.
   const textLine =
@@ -227,8 +238,7 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
     text(value['name']) &&
     quantity !== null &&
     quantity !== '0' &&
-    price !== null &&
-    net !== null &&
+    (withheld || (price !== null && net !== null)) &&
     Number.isInteger(lead) &&
     (lead as number) >= 0 &&
     (lead as number) <= 365
@@ -236,8 +246,9 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
         ...key,
         name: value['name'] as string,
         quantity,
-        unitPrice: price.amount,
-        pricePer: price.per,
+        /** null, like `net`, for someone who may not see purchase prices. */
+        unitPrice: price?.amount ?? null,
+        pricePer: price?.per ?? '1',
         net,
         leadTimeDays: lead as number,
         supplierArticleNumber: (supplierNumber as string | undefined) ?? null,
@@ -321,9 +332,16 @@ export type PurchaseLine = NonNullable<ReturnType<typeof decodeLine>>;
 /** A proposed line always names an article. */
 export type ProposedLine = PurchaseLine & { sku: string };
 
-function decodeLines(value: unknown, code: string, textAllowed = false) {
+function decodeLines(
+  value: unknown,
+  code: string,
+  textAllowed = false,
+  withheld = false,
+) {
   if (!Array.isArray(value) || !value.length || value.length > 200) return null;
-  const lines = value.map((line) => decodeLine(line, code, textAllowed));
+  const lines = value.map((line) =>
+    decodeLine(line, code, textAllowed, withheld),
+  );
   return lines.some((line) => !line) ? null : (lines as PurchaseLine[]);
 }
 
@@ -332,8 +350,12 @@ function decodeProposedOrder(order: unknown) {
   const code = order['currency'];
   const supplier = decodeSupplier(order['supplier']);
   const total = money(order['total'], code);
-  const lines = decodeLines(order['lines'], code);
-  return supplier && total !== null && lines && isDate(order['expected_date'])
+  const withheld = pricesWithheld(order);
+  const lines = decodeLines(order['lines'], code, false, withheld);
+  return supplier &&
+    (withheld || total !== null) &&
+    lines &&
+    isDate(order['expected_date'])
     ? {
         supplier,
         currency: code,
@@ -446,7 +468,12 @@ export function decodeOrderPurchaseOrder(value: unknown) {
   const revision = value['revision'];
   const supplier = decodeSupplier(value['supplier']);
   const total = money(value['total'], code);
-  const purchaseLines = decodeLines(value['lines'], code, true);
+  const purchaseLines = decodeLines(
+    value['lines'],
+    code,
+    true,
+    pricesWithheld(value),
+  );
   const lines = purchaseLines
     ? decodeReceivedLines(value['lines'], purchaseLines)
     : null;
@@ -468,7 +495,7 @@ export function decodeOrderPurchaseOrder(value: unknown) {
     !Number.isSafeInteger(revision) ||
     (revision as number) < 1 ||
     !supplier ||
-    total === null ||
+    (total === null && !pricesWithheld(value)) ||
     !lines ||
     !isDate(value['expected_date']) ||
     !isDate(value['due_date']) ||
@@ -496,6 +523,7 @@ export function decodeOrderPurchaseOrder(value: unknown) {
     state: state as OrderPurchaseState,
     supplier,
     currency: code,
+    /** null for someone who may not see purchase prices. */
     total,
     expectedDate: value['expected_date'],
     /** The one date every reader shows: the supplier's confirmed date when

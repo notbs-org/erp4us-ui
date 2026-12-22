@@ -7,11 +7,20 @@ const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
 const scope = `tenant=${tenant}&organization=${organization}`;
 
+/** The answer Manufacturing gives without the right to purchase prices. */
+const withheld = (json: object) =>
+  JSON.parse(
+    JSON.stringify({ ...json, costs_withheld: true }, (key, value) =>
+      key === 'unit_price' || key === 'cost' ? undefined : value,
+    ),
+  );
+
 async function openWorkbench(
   page: Page,
   revision: string,
   permissions: string[] = [],
   bodies: unknown[] = [],
+  prices = true,
 ) {
   const writes: string[] = [];
   await page.route('**/demo-oidc.json', (route) =>
@@ -31,6 +40,7 @@ async function openWorkbench(
               'manufacturing.bom-revision.release',
               'master-data.article.read',
               ...permissions,
+              ...(prices ? ['master-data.purchase-price.read'] : []),
             ],
           },
         ],
@@ -51,7 +61,7 @@ async function openWorkbench(
     const status = typeof json.status === 'number' ? json.status : 200;
     return status === 204
       ? route.fulfill({ status })
-      : route.fulfill({ status, json });
+      : route.fulfill({ status, json: prices ? json : withheld(json) });
   });
   await page.route('**/v1/workspace/goals', (route) =>
     route.request().method() === 'HEAD'
@@ -138,6 +148,20 @@ test('the workbench shows the costed structure, keyboard first, and marks the re
     'DELETE /v1/manufacturing/boms/NM-PACKER/A/reference',
     'PUT /v1/manufacturing/boms/NM-PACKER/A/reference',
   ]);
+});
+
+test('without the right to purchase prices the tree shows no price and no cost', async ({
+  page,
+}) => {
+  await openWorkbench(page, 'A', [], [], false);
+  const main = page.getByRole('main');
+  const tree = main.getByRole('treegrid', { name: 'NM-PACKER/A' });
+  await expect(tree.getByRole('row', { name: /NM-DRIVE/ })).toBeVisible();
+  await expect(main).not.toContainText('EUR');
+  await expect(main).not.toContainText('Material cost');
+  await expect(tree.getByRole('columnheader')).toHaveCount(7);
+  await expect(tree.getByRole('columnheader', { name: 'Cost' })).toHaveCount(0);
+  await expectAccessible(page);
 });
 
 test('a draft is checked against its reference, compared and explained', async ({

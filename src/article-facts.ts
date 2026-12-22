@@ -107,6 +107,9 @@ type ManagementFacts = {
             }
           </span>
         </li>
+      }
+      @if (showOrders() && api.canSeePurchasePrices()) {
+        @let figure = orderFigure();
         <li>
           <span class="label">{{ t()('insightLastPrice') }}</span>
           <span class="value">
@@ -177,7 +180,7 @@ export class ArticleFacts {
   readonly salesPrice = input<string | null>(null);
   protected readonly t = inject(Preferences).t;
   private readonly locale = inject(Preferences).locale;
-  private readonly api = inject(ArticleApi);
+  protected readonly api = inject(ArticleApi);
   protected readonly lifecycleLabels = lifecycleLabels;
   protected readonly standardLabels = standardLabels;
   protected readonly purchaseRoute = purchaseDirectoryRoute;
