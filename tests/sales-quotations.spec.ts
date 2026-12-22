@@ -1554,17 +1554,22 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   const strip = page.locator('nabs-process-strip');
   const scroller = page.locator('.shell-scroll');
   await page.setViewportSize({ width: 1280, height: 480 });
-  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
-  await expect(crumbs).toBeInViewport();
-  await expect(strip).toBeInViewport();
-  const crumbBox = await crumbs.boundingBox();
-  const headerBox = await header.boundingBox();
-  const stripBox = await strip.boundingBox();
-  if (!crumbBox || !headerBox || !stripBox) {
-    throw new Error('bars not laid out');
-  }
-  expect(crumbBox.height).toBeLessThanOrEqual(32);
-  expect(Math.abs(stripBox.y - headerBox.y - headerBox.height)).toBeLessThan(2);
+  // The page may still be laying out for the new size, so scroll and measure again.
+  await expect(async () => {
+    await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(crumbs).toBeInViewport();
+    await expect(strip).toBeInViewport();
+    const crumbBox = await crumbs.boundingBox();
+    const headerBox = await header.boundingBox();
+    const stripBox = await strip.boundingBox();
+    if (!crumbBox || !headerBox || !stripBox) {
+      throw new Error('bars not laid out');
+    }
+    expect(crumbBox.height).toBeLessThanOrEqual(32);
+    expect(Math.abs(stripBox.y - headerBox.y - headerBox.height)).toBeLessThan(
+      2,
+    );
+  }).toPass({ timeout: 5000 });
   await tasks.getByRole('link', { name: 'Draft', exact: true }).click();
   await expect(page.locator('#quotation-offer')).toBeFocused();
   const target = await page.locator('#quotation-offer').boundingBox();
