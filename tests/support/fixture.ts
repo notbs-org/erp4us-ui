@@ -90,6 +90,12 @@ export async function openFixtureWorkspace(
           // Walkthrough owners predate the trait catalog; browsing falls back.
           if (method === 'POST' && url.pathname === '/v1/articles:catalog')
             return route.fulfill({ status: 404 });
+          // They keep no sales texts either; the article page goes without.
+          if (
+            method === 'GET' &&
+            /^\/v1\/articles\/[^/]+\/sales-text$/.test(url.pathname)
+          )
+            return route.fulfill({ status: 404 });
           const response = respond(route, url);
           if (response) return response;
           // Existing Sales fixtures represent the older UUID-only owner.
