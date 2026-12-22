@@ -56,6 +56,11 @@ test('a new article is created with its stock unit and a purchase unit with conv
       },
     });
   });
+  const texts: unknown[] = [];
+  await page.route('**/v1/articles/*/sales-text', (route) => {
+    texts.push(route.request().postDataJSON());
+    return route.fulfill({ json: { article_id: id, revision: 2 } });
+  });
   await page.goto('/local-access');
   await page.getByLabel('Demo token').fill('article-new-browser-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
@@ -99,6 +104,10 @@ test('a new article is created with its stock unit and a purchase unit with conv
 
   await page.getByLabel('Conversion').fill('12');
   await expect(page.getByText('1 Case =', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Add text/ }).click();
+  await page
+    .getByLabel('Sales text', { exact: true })
+    .fill('**Black**, 200 mm');
   await page.getByRole('button', { name: 'Create and next' }).click();
   await expect.poll(() => sent).toHaveLength(1);
   expect(sent[0]).toEqual({
@@ -109,4 +118,9 @@ test('a new article is created with its stock unit and a purchase unit with conv
       purchase: { unit: 'CASE', stock_per_unit: '12' },
     },
   });
+  await expect
+    .poll(() => texts)
+    .toEqual([{ expected_revision: 1, text: '**Black**, 200 mm' }]);
+  // The next article starts without it.
+  await expect(page.getByRole('button', { name: /^Add text/ })).toBeVisible();
 });
