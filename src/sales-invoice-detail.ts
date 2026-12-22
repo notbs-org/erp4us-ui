@@ -406,22 +406,37 @@ const today = () => new Date().toISOString().slice(0, 10);
           <dl
             class="ms-auto mt-3 grid max-w-sm grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:text-end [&_dd]:tabular-nums [&_dt]:text-muted-foreground"
           >
-            <dt>{{ t()('invoiceNet') }}</dt>
-            <dd>{{ format().money(saved.net) }}</dd>
+            <!-- The lines above add up to the first sum: net, or incl. VAT. -->
+            @if (saved.pricesIncludeVat) {
+              <dt class="font-semibold text-foreground!">
+                {{ format().priceLabel('invoiceTotal', true) }}
+              </dt>
+              <dd class="font-semibold">{{ format().money(saved.total) }}</dd>
+            } @else {
+              <dt>{{ t()('invoiceNet') }}</dt>
+              <dd>{{ format().money(saved.net) }}</dd>
+            }
             @for (tax of saved.taxes; track tax.percent) {
               <dt>
                 {{
-                  t()('invoiceVatAt')
+                  t()(
+                    saved.pricesIncludeVat ? 'invoiceVatWithin' : 'invoiceVatAt'
+                  )
                     .replace('{percent}', format().percent(tax.percent))
                     .replace('{amount}', format().money(tax.taxable))
                 }}
               </dt>
               <dd>{{ format().money(tax.amount) }}</dd>
             }
-            <dt class="font-semibold text-foreground!">
-              {{ t()('invoiceTotal') }}
-            </dt>
-            <dd class="font-semibold">{{ format().money(saved.total) }}</dd>
+            @if (saved.pricesIncludeVat) {
+              <dt>{{ t()('invoiceNet') }}</dt>
+              <dd>{{ format().money(saved.net) }}</dd>
+            } @else {
+              <dt class="font-semibold text-foreground!">
+                {{ t()('invoiceTotal') }}
+              </dt>
+              <dd class="font-semibold">{{ format().money(saved.total) }}</dd>
+            }
             @if (item && paid(); as amount) {
               <dt>{{ t()('invoicePaid') }}</dt>
               <dd>− {{ format().money(amount) }}</dd>
@@ -653,6 +668,7 @@ export class SalesInvoiceDetail {
     const t = this.t();
     const format = this.format();
     const lines = this.invoice()?.lines ?? [];
+    const gross = this.invoice()?.pricesIncludeVat ?? false;
     return [
       {
         key: 'article',
@@ -674,7 +690,7 @@ export class SalesInvoiceDetail {
       },
       {
         key: 'price',
-        label: t('salesUnitPrice'),
+        label: format.priceLabel('salesUnitPrice', gross),
         numeric: true,
         value: (line) => format.unitPrice(line.unitPrice, line.per, line.unit),
         sort: (line) => Number(line.unitPrice),
@@ -714,10 +730,10 @@ export class SalesInvoiceDetail {
       {
         key: 'net',
         summary: 'figure',
-        label: t('quotationLineNet'),
+        label: t(gross ? 'quotationLineGross' : 'quotationLineNet'),
         numeric: true,
-        value: (line) => format.money(line.net),
-        sort: (line) => Number(line.net),
+        value: (line) => format.money(line.gross ?? line.net),
+        sort: (line) => Number(line.gross ?? line.net),
       },
     ];
   });

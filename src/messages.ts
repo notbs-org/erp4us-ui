@@ -431,6 +431,8 @@ const en = {
   salesWriteDenied: 'Sales denied this action in the selected organization.',
   salesWorkspaceGoal: 'Find sales orders',
   salesUnitPrice: 'Price per unit',
+  /** After a price or a price label, in a company whose prices include VAT. */
+  inclVat: 'incl. VAT',
   salesOrderSignIn: 'Sign in through Workspace access to open this order.',
   salesOrderMissing:
     'No matching order was found in the selected organization.',
@@ -1479,6 +1481,7 @@ const de: typeof en = {
     'Der Vertriebsdienst hat diese Aktion in der ausgewählten Organisation abgelehnt.',
   salesWorkspaceGoal: 'Kundenaufträge finden',
   salesUnitPrice: 'Preis pro Einheit',
+  inclVat: 'inkl. USt.',
   salesOrderSignIn:
     'Melde dich über den Arbeitsbereichszugang an, um diesen Auftrag zu öffnen.',
   salesOrderMissing:

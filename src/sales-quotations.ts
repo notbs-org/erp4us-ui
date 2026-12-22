@@ -406,6 +406,10 @@ export class SalesQuotations {
     const t = this.t();
     const format = this.format();
     const scope = this.scopeQuery();
+    // A mixed list says it on the row.
+    const rows = this.rows() ?? [];
+    const gross =
+      !!rows.length && rows.every(({ offer }) => offer.pricesIncludeVat);
     return [
       {
         key: 'number',
@@ -442,10 +446,12 @@ export class SalesQuotations {
       {
         key: 'total',
         summary: 'figure',
-        label: t('quotationTotal'),
+        label: format.priceLabel('quotationTotal', gross),
         numeric: true,
         sort: ({ offer }) => Number(offer.total),
-        value: ({ offer }) => format.money(offer.total, offer.currency),
+        value: ({ offer }) =>
+          format.money(offer.total, offer.currency) +
+          (offer.pricesIncludeVat && !gross ? ` ${t('inclVat')}` : ''),
       },
       {
         key: 'valid',

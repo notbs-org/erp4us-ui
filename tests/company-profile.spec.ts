@@ -356,3 +356,39 @@ test('Without the write grant the letterhead is read only', async ({
   ).toHaveCount(0);
   await expect(main.locator('#company-logo-file')).toHaveCount(0);
 });
+
+test('The company switches its sales prices to incl. VAT and back', async ({
+  page,
+}) => {
+  const sent: unknown[] = [];
+  let profile: object = saved;
+  await page.route('**/v1/company-profile', (route) => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON();
+      sent.push(body.prices_include_vat);
+      const { expected_revision: revision, ...details } = body;
+      profile = { ...saved, ...details, revision: revision + 1 };
+      if (!body.prices_include_vat)
+        profile = { ...profile, prices_include_vat: undefined };
+    }
+    return route.fulfill({ json: profile });
+  });
+  await signIn(page, [read, write]);
+  await openCompany(page);
+  const gross = page.getByRole('checkbox', {
+    name: 'Our sales prices include VAT',
+  });
+  await expect(gross).not.toBeChecked();
+  await expect(gross).toHaveAccessibleDescription(
+    /^Existing sales prices are then read as prices incl\. VAT/,
+  );
+  const save = page.getByRole('button', { name: 'Save letterhead' });
+  for (const on of [true, false]) {
+    await gross.click();
+    await save.click();
+    await expect.poll(() => sent.length).toBe(on ? 1 : 2);
+    await expect(gross).toBeChecked({ checked: on });
+    await expect(gross).toBeEnabled();
+  }
+  expect(sent).toEqual([true, undefined]);
+});

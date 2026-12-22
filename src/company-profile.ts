@@ -13,6 +13,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -43,6 +44,7 @@ import {
   storeUpload,
   type UploadDeclaration,
 } from './documents-api';
+import { CompanyPrices } from './company-prices';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, PageHeading } from './ui';
@@ -147,6 +149,7 @@ const countryCodes: readonly string[] = [
     Feedback,
     HlmButtonImports,
     HlmCardImports,
+    HlmCheckbox,
     HlmInputImports,
     HlmLabelImports,
     HlmNativeSelectImports,
@@ -527,6 +530,36 @@ const countryCodes: readonly string[] = [
 
           <section
             hlmCard
+            role="group"
+            id="company-prices"
+            aria-labelledby="company-group-prices"
+          >
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="company-group-prices">
+                {{ t()('companyProfilePrices') }}
+              </h2>
+            </div>
+            <fieldset
+              hlmCardContent
+              class="grid min-w-0 gap-1.5"
+              [disabled]="!canWrite() || busy()"
+            >
+              <label hlmLabel for="company-gross">
+                <hlm-checkbox
+                  inputId="company-gross"
+                  formControlName="prices_include_vat"
+                  aria-describedby="company-gross-hint"
+                />
+                {{ t()('companyProfileGross') }}
+              </label>
+              <small id="company-gross-hint" class="text-muted-foreground">{{
+                t()('companyProfileGrossHint')
+              }}</small>
+            </fieldset>
+          </section>
+
+          <section
+            hlmCard
             class="@container"
             role="group"
             aria-labelledby="company-group-5"
@@ -746,6 +779,7 @@ const countryCodes: readonly string[] = [
 export class CompanyProfilePage {
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
+  private readonly companyPrices = inject(CompanyPrices);
   protected readonly t = this.preferences.t;
   // Country names in the Workspace language instead of a two-letter code;
   // a saved country outside the list stays choosable.
@@ -777,6 +811,7 @@ export class CompanyProfilePage {
     bic: text(),
     footer_text: text(),
     accent_color: new FormControl(defaultAccent, { nonNullable: true }),
+    prices_include_vat: new FormControl(false, { nonNullable: true }),
   });
   private readonly values = toSignal(
     this.form.valueChanges.pipe(startWith(this.form.getRawValue())),
@@ -1036,6 +1071,7 @@ export class CompanyProfilePage {
     this.storedLogo.set(null);
     this.show(saved.value);
     this.loaded.set(saved);
+    this.companyPrices.reload();
     this.message.set('companyProfileSaved');
   }
 
@@ -1082,6 +1118,7 @@ export class CompanyProfilePage {
     return {
       legal_name,
       address,
+      ...(value.prices_include_vat ? { prices_include_vat: true } : {}),
       ...(contact.length ? { contact_lines: contact } : {}),
       ...(vat ? { vat_id: vat } : {}),
       ...(register_entry ? { register_entry } : {}),
@@ -1115,6 +1152,7 @@ export class CompanyProfilePage {
       bic: profile?.bank?.bic ?? '',
       footer_text: profile?.footer_text ?? '',
       accent_color: profile?.accent_color ?? defaultAccent,
+      prices_include_vat: profile?.prices_include_vat ?? false,
     });
     const controller = this.controller;
     if (!profile?.logo || !controller) return;

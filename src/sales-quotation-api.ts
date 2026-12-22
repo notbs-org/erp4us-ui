@@ -83,6 +83,8 @@ export type QuotationOffer = {
   subtotal: string;
   discount: { percent: string; amount: string } | null;
   total: string;
+  /** Prices, line amounts and totals include VAT. */
+  pricesIncludeVat: boolean;
   /** The delivery date the customer asked for, YYYY-MM-DD. */
   deliveryDate: string | null;
   /** What the quotation is about, printed below its number. */
@@ -354,6 +356,7 @@ function decodeLines(value: Record<string, unknown>): QuotationOffer | null {
     subtotal,
     discount: documentDiscount,
     total,
+    pricesIncludeVat: value.prices_include_vat === true,
     deliveryDate: delivery_date ?? null,
     subject: subject ?? null,
   };
@@ -406,6 +409,7 @@ function decodeOffer(value: unknown): QuotationOffer | null {
     subtotal: total,
     discount: null,
     total,
+    pricesIncludeVat: false,
     deliveryDate: null,
     subject: null,
   };
@@ -962,7 +966,12 @@ export type SellableArticle = {
   name: string;
   /** A service is sold in hours or flat rates, goods in pieces. */
   service: boolean;
-  price: { amount: string; per: string; unit: LineUnit } | null;
+  price: {
+    amount: string;
+    per: string;
+    unit: LineUnit;
+    includesVat: boolean;
+  } | null;
 };
 export type SellableArticleLookup =
   | { kind: 'found'; article: SellableArticle }
@@ -1002,7 +1011,12 @@ export async function findSellableArticle(
           isLineUnit(unit) &&
           service === (unit !== 'EA') &&
           isPriceBasis(price.per.value)
-            ? { amount: price.amount, per: price.per.value, unit }
+            ? {
+                amount: price.amount,
+                per: price.per.value,
+                unit,
+                includesVat: commercial.salesPriceIncludesVat,
+              }
             : null,
       };
     },

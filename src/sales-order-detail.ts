@@ -264,7 +264,14 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
               }}
             </dd>
             @if (saved.discount || saved.lines.length > 1) {
-              <dt>{{ t()('quotationSubtotal') }}</dt>
+              <dt>
+                {{
+                  format().priceLabel(
+                    'quotationSubtotal',
+                    saved.pricesIncludeVat
+                  )
+                }}
+              </dt>
               <dd>
                 {{ format().money(saved.subtotal, saved.currency) }}
               </dd>
@@ -276,7 +283,11 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
               </dt>
               <dd>− {{ format().money(discount.amount, saved.currency) }}</dd>
             }
-            <dt>{{ t()('salesOrderTotal') }}</dt>
+            <dt>
+              {{
+                format().priceLabel('salesOrderTotal', saved.pricesIncludeVat)
+              }}
+            </dt>
             <dd class="font-semibold">
               {{ format().money(saved.total, saved.currency) }}
             </dd>
@@ -612,7 +623,11 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
               </dd>
               <dt>{{ t()('planningPieces') }}</dt>
               <dd>{{ format().quantity(line.pieces, line.unit) }}</dd>
-              <dt>{{ t()('salesUnitPrice') }}</dt>
+              <dt>
+                {{
+                  format().priceLabel('salesUnitPrice', saved.pricesIncludeVat)
+                }}
+              </dt>
               <dd>
                 {{
                   format().unitPrice(
@@ -840,6 +855,7 @@ export class SalesOrderDetail {
     const format = this.format();
     const order = this.order();
     const currency = order?.currency;
+    const gross = order?.pricesIncludeVat ?? false;
     return [
       {
         key: 'product',
@@ -858,7 +874,7 @@ export class SalesOrderDetail {
       {
         key: 'price',
         sort: (line) => Number(line.unit_price),
-        label: t('salesUnitPrice'),
+        label: format.priceLabel('salesUnitPrice', gross),
         numeric: true,
         value: (line) =>
           format.unitPrice(
@@ -888,7 +904,7 @@ export class SalesOrderDetail {
       {
         key: 'net',
         sort: (line) => (line.net == null ? null : Number(line.net)),
-        label: t('quotationLineNet'),
+        label: t(gross ? 'quotationLineGross' : 'quotationLineNet'),
         numeric: true,
         value: (line) => (line.net ? format.money(line.net, currency) : '–'),
       },
@@ -1322,6 +1338,7 @@ export class SalesOrderDetail {
           revision: order.revision,
           status: order.status,
           deliveryDate: order.deliveryDate,
+          pricesIncludeVat: order.pricesIncludeVat,
           lines,
         }
       : null;

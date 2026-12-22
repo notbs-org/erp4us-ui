@@ -35,7 +35,7 @@ const exportsRoot = '/v1/sales/invoice-exports';
 export const invoicePermissions = Object.values(invoiceGrants);
 
 export function invoicePermission(method, path) {
-  if (/^\/v1\/sales\/orders\/[^/]+\/invoices$/.test(path))
+  if (/^\/v1\/sales\/orders\/[^/]+\/invoices(?::preview)?$/.test(path))
     return method === 'POST'
       ? [
           invoiceGrants.issue,
@@ -412,7 +412,9 @@ export function createInvoiceScenario(customer, actor, actorName) {
   const commands = new Map();
 
   const issueFor = (path, body) => {
-    const orderPath = /^\/v1\/sales\/orders\/([^/]+)\/invoices$/.exec(path);
+    const orderPath =
+      /^\/v1\/sales\/orders\/([^/]+)\/invoices(:preview)?$/.exec(path);
+    const preview = !!orderPath[2];
     if (orderPath[1] !== orderId) return fail(404, 'not_found');
     if (
       typeof body?.command_id !== 'string' ||
@@ -421,7 +423,7 @@ export function createInvoiceScenario(customer, actor, actorName) {
     )
       return fail(400, 'invalid_command');
     const replay = commands.get(body.command_id);
-    if (replay)
+    if (replay && !preview)
       return JSON.stringify(replay.body) === JSON.stringify(body)
         ? ok(replay.invoice)
         : fail(409, 'command_reused');
@@ -501,6 +503,18 @@ export function createInvoiceScenario(customer, actor, actorName) {
       id: body.command_id,
       issued_at: new Date().toISOString(),
     };
+    if (preview)
+      return ok({
+        prices_include_vat: false,
+        payment_days: invoice.payment_days,
+        due_date: invoice.due_date,
+        final_invoice: invoice.final_invoice,
+        lines: invoice.lines,
+        taxes: invoice.taxes,
+        net: invoice.net,
+        vat: invoice.vat,
+        total: invoice.total,
+      });
     invoices.push(invoice);
     invoices.sort((a, b) => a.id.localeCompare(b.id));
     payments.set(invoice.id, []);
@@ -545,7 +559,7 @@ export function createInvoiceScenario(customer, actor, actorName) {
   };
 
   const handle = (method, path, query, body, { empty }) => {
-    if (method === 'POST' && path.endsWith('/invoices'))
+    if (method === 'POST' && /\/invoices(?::preview)?$/.test(path))
       return empty ? fail(404, 'not_found') : issueFor(path, body);
     const visible = empty ? [] : invoices;
     if (path === exportsRoot || path.startsWith(`${exportsRoot}/`))

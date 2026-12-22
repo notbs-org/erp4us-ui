@@ -170,7 +170,12 @@ export const versionStartable = (quotation: Quotation) =>
                 }
               </ul>
               <p class="mt-3 mb-0 text-end font-semibold tabular-nums">
-                {{ t()('versionTotal') }}
+                {{
+                  format().priceLabel(
+                    'versionTotal',
+                    version.offer.pricesIncludeVat
+                  )
+                }}
                 {{ format().money(version.offer.total) }}
               </p>
             </div>
@@ -216,7 +221,12 @@ export const versionStartable = (quotation: Quotation) =>
                 <div
                   class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 border-t pt-2 font-semibold"
                 >
-                  <span>{{ t()('versionTotal') }}</span>
+                  <span>{{
+                    format().priceLabel(
+                      'versionTotal',
+                      version.offer.pricesIncludeVat
+                    )
+                  }}</span>
                   <span class="text-end tabular-nums">
                     {{ format().money(changes.totalBefore) }} →
                     {{ format().money(changes.totalAfter) }}

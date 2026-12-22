@@ -108,6 +108,8 @@ export type Proposal = {
   groups: ProposalGroup[];
   comparisons: SupplierComparison[];
   total: string | null;
+  /** The total and the prices of the lines include VAT. */
+  pricesIncludeVat: boolean;
   details: { fact: ProposalDetail; value: string }[];
   // Existing records that look alike: the person checks them first.
   similar: string[];
@@ -657,6 +659,7 @@ export function decodeProposal(value: unknown): Proposal | null {
       newPartner(details['partner']),
     groups: groups.filter((group) => group.lines.length || group.party),
     total: amount(details['total']),
+    pricesIncludeVat: details['prices_include_vat'] === true,
     details:
       command === 'article_registration' || command === 'partner_registration'
         ? registration(command, details)

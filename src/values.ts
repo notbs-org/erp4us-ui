@@ -379,6 +379,9 @@ export class Values {
         unit?: string,
         currency?: string,
       ) => formatUnitPrice(locale, amount, per, unit, currency),
+      /** A price label, saying when the prices include VAT. */
+      priceLabel: (label: Message, gross: boolean) =>
+        gross ? `${this.t()(label)} ${this.t()('inclVat')}` : this.t()(label),
       percent: (value: string) => formatPercent(locale, value),
       date: (date: string) => formatDate(locale, date),
       instant: (instant: string) => formatInstant(locale, instant),

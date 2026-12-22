@@ -74,7 +74,9 @@ import { inboxTitle, uploadToInbox } from './documents-inbox-upload';
 import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
 import type { ProposalDraft } from './workspace-proposal-api';
+import { CompanyPrices } from './company-prices';
 import { Preferences } from './preferences';
+import { Values } from './values';
 import { recordScopeQuery } from './record-links';
 import { RecordTags } from './record-tags';
 import { blank, onlyMissing, RequiredFields } from './required-fields';
@@ -385,7 +387,10 @@ type ClassChoice = { id: string; revision: number; name: string };
               <div hlmCardContent class="fields">
                 <div class="field">
                   <label hlmLabel for="new-article-sales-price">{{
-                    t()('articleNewSalesPrice')
+                    format().priceLabel(
+                      'articleNewSalesPrice',
+                      companyPrices.includeVat()
+                    )
                   }}</label>
                   <hlm-input-group>
                     <input
@@ -1050,15 +1055,18 @@ export class ProductRegistration {
     { initialValue: null },
   );
   private readonly preferences = inject(Preferences);
+  protected readonly format = inject(Values).format;
+  protected readonly companyPrices = inject(CompanyPrices);
   protected readonly margin = computed(() => {
-    const { salesPrice, purchasePrice } = this.prices();
+    const { salesPrice, purchasePrice, vatPercent } = this.prices();
     const sales = eurPerEach(salesPrice ?? '', this.preferences.german());
     const purchase = eurPerEach(purchasePrice ?? '', this.preferences.german());
     if (!sales || !purchase || !Number(sales.amount)) return null;
-    const value =
-      ((Number(sales.amount) - Number(purchase.amount)) /
-        Number(sales.amount)) *
-      100;
+    // Purchase prices are net, so the VAT comes out of the sales price first.
+    const net =
+      Number(sales.amount) /
+      (this.companyPrices.includeVat() ? 1 + Number(vatPercent) / 100 : 1);
+    const value = ((net - Number(purchase.amount)) / net) * 100;
     return new Intl.NumberFormat(this.preferences.locale(), {
       maximumFractionDigits: 1,
     }).format(value);

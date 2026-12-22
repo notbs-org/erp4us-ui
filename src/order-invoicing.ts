@@ -16,6 +16,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RequiredFields } from './required-fields';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -33,8 +34,11 @@ import { recordScopeQuery } from './record-links';
 import {
   invoiceIssueGrants,
   issueInvoice,
+  previewInvoice,
   salesInvoicesRoute,
   type Invoice,
+  type InvoiceTotals,
+  type IssueInput,
 } from './sales-invoice-api';
 import type { Fulfillment } from './order-shipping-api';
 import { Feedback } from './ui';
@@ -225,11 +229,51 @@ export function canIssueInvoices(permissions: readonly string[]) {
               </hlm-collapsible-content>
             </div>
           }
+          <!-- Sales computes it as it will issue the invoice. -->
+          <div id="order-invoicing-total" aria-live="polite">
+            @let known = preview();
+            @switch (known.kind) {
+              @case ('ok') {
+                <dl
+                  class="m-0 grid max-w-sm grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 rounded-md border p-3 [&_dd]:text-end [&_dd]:tabular-nums"
+                >
+                  <dt class="font-semibold">
+                    {{ t()('invoiceCustomerPays') }}
+                  </dt>
+                  <dd class="font-semibold">
+                    {{ format().money(known.value.total) }}
+                  </dd>
+                  @for (tax of known.value.taxes; track tax.percent) {
+                    <dt class="text-sm text-muted-foreground">
+                      {{
+                        t()('invoiceVatWithin')
+                          .replace('{percent}', format().percent(tax.percent))
+                          .replace('{amount}', format().money(tax.taxable))
+                      }}
+                    </dt>
+                    <dd class="text-sm text-muted-foreground">
+                      {{ format().money(tax.amount) }}
+                    </dd>
+                  }
+                </dl>
+              }
+              @case ('loading') {
+                <p class="m-0 text-muted-foreground">
+                  {{ t()('invoicePreviewing') }}
+                </p>
+              }
+              @case ('failed') {
+                <p class="m-0">
+                  {{ failure(known.refusal) }}
+                </p>
+              }
+            }
+          </div>
           <div class="flex flex-wrap gap-2">
             <button
               hlmBtn
               type="submit"
-              aria-describedby="order-invoicing-help"
+              aria-describedby="order-invoicing-help order-invoicing-total"
               [disabled]="busy()"
             >
               <nabs-action-icon action="confirm" />
@@ -326,16 +370,55 @@ export class OrderInvoicing {
         : [],
     );
   });
+  private readonly destroyed = inject(DestroyRef);
+  private readonly rateChanges = signal(0);
   private readonly rateControls = new Map<string, FormControl<string>>();
   protected vat(lineId: string) {
     let control = this.rateControls.get(lineId);
     if (!control) {
       control = new FormControl<string>(vatRates[0], { nonNullable: true });
+      control.valueChanges
+        .pipe(takeUntilDestroyed(this.destroyed))
+        .subscribe(() => this.rateChanges.update((count) => count + 1));
       this.rateControls.set(lineId, control);
     }
     return control;
   }
   protected readonly days = new FormControl('', { nonNullable: true });
+  private readonly daysText = toSignal(this.days.valueChanges, {
+    initialValue: '',
+  });
+  /** What the person chose, or null while it cannot be sent. */
+  private readonly choice = computed((): IssueInput | null => {
+    const { revision } = this.order();
+    const days = this.daysText().trim();
+    this.rateChanges();
+    if (
+      revision === undefined ||
+      (days && (!/^\d{1,3}$/.test(days) || Number(days) > 365))
+    )
+      return null;
+    const chosen = this.chosen();
+    return {
+      revision,
+      shipmentIds: this.shipments()
+        .map((shipment) => shipment.id)
+        .filter((id) => chosen.includes(id)),
+      serviceLineIds: this.services()
+        .map((service) => service.id)
+        .filter((id) => chosen.includes(id)),
+      vatRates: this.billedLines().map((line) => ({
+        lineId: line.id,
+        percent: this.vat(line.id).value,
+      })),
+      ...(days ? { paymentDays: Number(days) } : {}),
+    };
+  });
+  protected readonly preview = signal<
+    | { kind: 'none' | 'loading' }
+    | { kind: 'ok'; value: InvoiceTotals }
+    | { kind: 'failed'; refusal: Refusal | null }
+  >({ kind: 'none' });
   private command: { key: string; id: string } | null = null;
   private lifetime = new AbortController();
 
@@ -353,7 +436,36 @@ export class OrderInvoicing {
         this.chosen.set([]);
       });
     });
-    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    effect((onCleanup) => {
+      const input = this.open() ? this.choice() : null;
+      const { id } = this.order();
+      this.api.scopedContext();
+      if (!input) {
+        this.preview.set({ kind: 'none' });
+        return;
+      }
+      this.preview.set({ kind: 'loading' });
+      const controller = new AbortController();
+      const timer = setTimeout(async () => {
+        const read = await previewInvoice(
+          id,
+          input,
+          this.api.requestHeaders(),
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        this.preview.set(
+          read.kind === 'ok'
+            ? read
+            : { kind: 'failed', refusal: read.refusal ?? null },
+        );
+      }, 200);
+      onCleanup(() => {
+        clearTimeout(timer);
+        controller.abort();
+      });
+    });
+    this.destroyed.onDestroy(() => this.lifetime.abort());
   }
 
   /** Opens the form and moves focus to it, e.g. from the order's action. */
@@ -366,6 +478,12 @@ export class OrderInvoicing {
         heading?.focus({ preventScroll: true });
       },
       { injector: this.injector },
+    );
+  }
+
+  protected failure(refusal: Refusal | null) {
+    return (
+      refusalText(this.t(), refusal) ?? this.t()('invoicePreviewUnavailable')
     );
   }
 
@@ -385,26 +503,11 @@ export class OrderInvoicing {
   protected async issue() {
     const order = this.order();
     if (this.busy() || order.revision === undefined) return;
-    const days = this.days.value.trim();
-    const shipmentIds = this.shipments()
-      .map((shipment) => shipment.id)
-      .filter((id) => this.chosen().includes(id));
-    if (days && (!/^\d{1,3}$/.test(days) || Number(days) > 365)) {
+    const input = this.choice();
+    if (!input) {
       this.message.set('invoiceIssueInvalid');
       return;
     }
-    const input = {
-      revision: order.revision,
-      shipmentIds,
-      serviceLineIds: this.services()
-        .map((service) => service.id)
-        .filter((id) => this.chosen().includes(id)),
-      vatRates: this.billedLines().map((line) => ({
-        lineId: line.id,
-        percent: this.vat(line.id).value,
-      })),
-      ...(days ? { paymentDays: Number(days) } : {}),
-    };
     // The same reviewed choice reuses its command, so a lost answer replays.
     const key = JSON.stringify([order.id, input]);
     if (this.command?.key !== key)

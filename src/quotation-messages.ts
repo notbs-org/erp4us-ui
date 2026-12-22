@@ -37,12 +37,13 @@ export const quotationEn = {
   quotationNoProductMatch: 'No article matches this number or name.',
   quotationPiecesHelp: 'Whole pieces from 1 to 1,000.',
   quotationPriceByOwner:
-    'When you save the draft, Sales checks customer details and catalog prices and calculates net amounts and the total.',
+    'When you save the draft, Sales checks customer details and catalog prices and calculates the amounts and the total.',
   quotationLine: 'Line',
   quotationAddLine: 'Add line',
   quotationRemoveLine: 'Remove line',
   quotationLineLimit: 'A quotation holds at most 50 lines.',
   quotationUnitPriceInput: 'Unit price in EUR (optional)',
+  quotationUnitPriceInputGross: 'Unit price in EUR incl. VAT (optional)',
   quotationUnitPriceHelp:
     'Leave the price blank for the catalog price, or enter a price per piece, hour or flat rate with up to six decimals.',
   quotationSavedPrice: 'Saved price',
@@ -81,6 +82,7 @@ export const quotationEn = {
   quotationLineProduct: 'Article',
   quotationLineDiscount: 'Discount',
   quotationLineNet: 'Net',
+  quotationLineGross: 'Amount incl. VAT',
   quotationSubtotal: 'Subtotal',
   quotationDocumentDiscount: 'Document discount',
   quotationConvertRefused:
@@ -160,6 +162,10 @@ export const quotationEn = {
   quotationSellFlat: 'Flat rate',
   quotationCatalogPrice: 'Catalog price',
   quotationNoCatalogPrice: 'No catalog price. Enter a price.',
+  quotationPriceNowGross:
+    'The catalog price now includes VAT, this document is net. Enter a net price.',
+  quotationPriceNowNet:
+    'The catalog price is now net, this document includes VAT. Enter a price incl. VAT.',
   quotationPriceMissing:
     'Enter a price for every article without a catalog price.',
   quotationUnitPriceRequired: 'Unit price in EUR',
@@ -208,12 +214,14 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
     'Kein Artikel passt zu dieser Nummer oder diesem Namen.',
   quotationPiecesHelp: 'Ganze Stück von 1 bis 1.000.',
   quotationPriceByOwner:
-    'Beim Speichern des Entwurfs prüft der Vertrieb die Kundendaten und Katalogpreise und berechnet die Nettobeträge und die Gesamtsumme.',
+    'Beim Speichern des Entwurfs prüft der Vertrieb die Kundendaten und Katalogpreise und berechnet die Beträge und die Gesamtsumme.',
   quotationLine: 'Position',
   quotationAddLine: 'Position hinzufügen',
   quotationRemoveLine: 'Position entfernen',
   quotationLineLimit: 'Ein Angebot hat höchstens 50 Positionen.',
   quotationUnitPriceInput: 'Preis pro Einheit in EUR (optional)',
+  quotationUnitPriceInputGross:
+    'Preis pro Einheit in EUR inkl. USt. (optional)',
   quotationUnitPriceHelp:
     'Für den Katalogpreis das Preisfeld leer lassen. Eigene Preise pro Stück, Stunde oder Pauschale mit bis zu sechs Nachkommastellen eingeben.',
   quotationSavedPrice: 'Gespeicherter Preis',
@@ -253,6 +261,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationLineProduct: 'Artikel',
   quotationLineDiscount: 'Rabatt',
   quotationLineNet: 'Netto',
+  quotationLineGross: 'Betrag inkl. USt.',
   quotationSubtotal: 'Zwischensumme',
   quotationDocumentDiscount: 'Belegrabatt',
   quotationConvertRefused:
@@ -334,6 +343,10 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationSellFlat: 'Pauschal',
   quotationCatalogPrice: 'Katalogpreis',
   quotationNoCatalogPrice: 'Kein Katalogpreis. Gib einen Preis ein.',
+  quotationPriceNowGross:
+    'Der Katalogpreis enthält jetzt USt., dieser Beleg ist netto. Gib einen Nettopreis ein.',
+  quotationPriceNowNet:
+    'Der Katalogpreis ist jetzt netto, dieser Beleg enthält USt. Gib einen Preis inkl. USt. ein.',
   quotationPriceMissing:
     'Gib für jeden Artikel ohne Katalogpreis einen Preis ein.',
   quotationUnitPriceRequired: 'Preis pro Einheit in EUR',

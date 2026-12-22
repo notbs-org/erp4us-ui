@@ -110,6 +110,26 @@ const invoice = (id: string, number: string, line: number, vat: string) => {
     total: money((net + tax).toFixed(2)),
   };
 };
+/** Both notes at 19 %, or the chosen one at its chosen rate. */
+const preview = (body: Record<string, unknown>) => {
+  const rates = body['vat_rates'] as { percent: string }[] | undefined;
+  const percent = rates?.[0].percent ?? '19';
+  const net = rates ? 500 : 700;
+  const vat = (net * Number(percent)) / 100;
+  return {
+    prices_include_vat: false,
+    taxes: [
+      {
+        percent,
+        taxable: money(net.toFixed(2)),
+        amount: money(vat.toFixed(2)),
+      },
+    ],
+    net: money(net.toFixed(2)),
+    vat: money(vat.toFixed(2)),
+    total: money((net + vat).toFixed(2)),
+  };
+};
 const overdue = invoice(
   '00000000-0000-4000-8000-000000000501',
   'INV-00000041',
@@ -157,6 +177,8 @@ async function serve(
       const path = url.pathname;
       if (method === 'POST') {
         const body = route.request().postDataJSON() as Record<string, unknown>;
+        if (path === `/v1/sales/orders/${orderId}/invoices:preview`)
+          return route.fulfill({ json: preview(body) });
         posted.push({ path, body });
         if (path === `/v1/sales/orders/${orderId}/invoices`) {
           const issued = invoice(
@@ -295,11 +317,22 @@ test('fixture: a shipped order issues an invoice for a chosen delivery note', as
   ).toContainText('Invoice');
   await main.getByRole('button', { name: 'Create invoice' }).first().click();
   const form = main.locator('#order-invoicing-form');
+  // The prices are net; the person still sees what the customer pays.
+  const total = form.locator('#order-invoicing-total');
+  await expect(total).toContainText(
+    /The customer pays, incl\. VAT\s*EUR\s833\.00/,
+  );
   // Without a choice Sales bills every note not billed yet; a partial
   // invoice chooses its notes.
   await form.getByRole('button', { name: 'Bill only some of them' }).click();
   await form.getByRole('checkbox', { name: /DN-00000042/ }).click();
+  await expect(total).toContainText(/EUR\s595\.00/);
   await form.getByLabel(/Sensor kit/).selectOption('7');
+  await expect(total).toContainText(/EUR\s535\.00/);
+  await form.getByLabel('Payment terms in days').fill('400');
+  await expect(total).toBeEmpty();
+  await form.getByLabel('Payment terms in days').fill('');
+  await expect(total).toContainText(/EUR\s535\.00/);
   await form.getByRole('button', { name: 'Issue invoice' }).click();
   await expect(page).toHaveURL(/\/sales\/invoices\/[0-9a-f-]{36}\?/);
   await expect(main).toContainText('Final invoice');
@@ -597,4 +630,133 @@ test('fixture: the export icon saves what the list shows, or says why not', asyn
   await visit(page, `/sales/invoices/${overdue.id}?${query}`);
   await expect(main).toContainText('INV-00000041');
   await expect(icon).toHaveCount(0);
+});
+
+test('fixture: prices incl. VAT show on the order, before issuing and on the invoice', async ({
+  page,
+  baseURL,
+}) => {
+  await serve(page, baseURL, [
+    'sales.order.read',
+    'sales.invoice.read',
+    'sales.invoice.issue',
+    'master-data.company-profile.read',
+  ]);
+  const [line] = order.lines;
+  const book = {
+    sku: 'BOOK-1',
+    name: 'Synthetic novel',
+    quantity: ea('1'),
+    unit_price: { ...money('14.9'), per: ea('1') },
+  };
+  const totals = {
+    prices_include_vat: true,
+    taxes: [{ percent: '7', taxable: money('13.93'), amount: money('0.97') }],
+    net: money('13.93'),
+    vat: money('0.97'),
+    total: money('14.90'),
+  };
+  const [shipment] = order.fulfillment.shipments;
+  await page.route('**/v1/sales/order-directory**', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            order_number: 'SO-00000111',
+            order: {
+              ...order,
+              prices_include_vat: true,
+              lines: [
+                { ...book, id: line.id, net: money('14.90'), vat_percent: '7' },
+              ],
+              subtotal: money('14.90'),
+              total: money('14.90'),
+              net_total: money('13.93'),
+              fulfillment: {
+                status: 'shipped',
+                lines: [
+                  {
+                    line_id: line.id,
+                    ordered: ea('1'),
+                    shipped: ea('1'),
+                    open: ea('0'),
+                  },
+                ],
+                shipments: [
+                  {
+                    ...shipment,
+                    lines: [
+                      {
+                        line_id: line.id,
+                        sku: book.sku,
+                        product_revision: 'A',
+                        quantity: ea('1'),
+                        shipped_total: ea('1'),
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+        ],
+        next_after: null,
+      },
+    }),
+  );
+  let refused = true;
+  await page.route(`**/v1/sales/orders/${orderId}/invoices:preview`, (route) =>
+    refused
+      ? route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          json: {
+            type: 'https://notbs.org/problems/sales-invoice-not-issuable',
+            title: 'Invoice not issuable',
+            status: 409,
+          },
+        })
+      : route.fulfill({ json: totals }),
+  );
+  await page.route('**/v1/sales/invoices/*', (route) =>
+    route.fulfill({
+      json: {
+        ...overdue,
+        ...totals,
+        lines: [
+          {
+            ...book,
+            line_id: line.id,
+            discount_percent: null,
+            order_discount: money('0.00'),
+            net: money('13.93'),
+            gross: money('14.90'),
+            vat_percent: '7',
+          },
+        ],
+      },
+    }),
+  );
+  const main = page.getByRole('main');
+  await visit(page, `/sales/orders/${orderId}?${query}`);
+  await expect(main).toContainText(/Price per unit incl\. VAT\s*EUR\s14\.90/);
+  await expect(main).toContainText(/Order total incl\. VAT\s*EUR\s14\.90/);
+  await main.getByRole('button', { name: 'Create invoice' }).first().click();
+  const total = main.locator('#order-invoicing-total');
+  await expect(total).toContainText('The order is not confirmed');
+  refused = false;
+  await main.getByLabel('Payment terms in days').fill('14');
+  await expect(total).toHaveText(
+    /^\s*The customer pays, incl\. VAT\s*EUR\s14\.90\s*Included VAT 7% on net EUR\s13\.93\s*EUR\s0\.97\s*$/,
+  );
+
+  await visit(page, `/sales/invoices/${overdue.id}?${query}`);
+  const row = main.getByRole('row', { name: /Synthetic novel/ });
+  await expect(row).toContainText(/EUR\s14\.90.*7%.*EUR\s14\.90/);
+  await expect(
+    main.getByRole('columnheader', { name: 'Amount incl. VAT' }),
+  ).toBeVisible();
+  await expect(main).toContainText(
+    /Total incl\. VAT\s*EUR\s14\.90\s*Included VAT 7% on net EUR\s13\.93\s*EUR\s0\.97\s*Net amount\s*EUR\s13\.93/,
+  );
 });

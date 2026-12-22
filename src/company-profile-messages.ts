@@ -28,6 +28,10 @@ export const companyProfileEn = {
   companyProfileBankName: 'Bank',
   companyProfileIban: 'IBAN',
   companyProfileBic: 'BIC',
+  companyProfilePrices: 'Sales prices',
+  companyProfileGross: 'Our sales prices include VAT',
+  companyProfileGrossHint:
+    'Existing sales prices are then read as prices incl. VAT; purchase prices stay net and saved quotations and orders stay as they are.',
   companyProfileLook: 'Look',
   companyProfileFooter: 'Footer note',
   companyProfileFooterHint:
@@ -95,6 +99,10 @@ export const companyProfileDe: typeof companyProfileEn = {
   companyProfileBankName: 'Bank',
   companyProfileIban: 'IBAN',
   companyProfileBic: 'BIC',
+  companyProfilePrices: 'Verkaufspreise',
+  companyProfileGross: 'Unsere Verkaufspreise enthalten die USt.',
+  companyProfileGrossHint:
+    'Vorhandene Verkaufspreise gelten dann als Preise inkl. USt.; Einkaufspreise bleiben netto, gespeicherte Angebote und Aufträge bleiben, wie sie sind.',
   companyProfileLook: 'Gestaltung',
   companyProfileFooter: 'Fußnote',
   companyProfileFooterHint:

@@ -205,6 +205,7 @@ async function serveQuotations(
     staleDecision?: boolean;
     multiLine?: boolean;
     foreignCurrency?: boolean;
+    gross?: boolean;
   } = {},
 ) {
   const records = seed();
@@ -233,6 +234,15 @@ async function serveQuotations(
       },
     });
   }
+  if (options.gross)
+    records.set(multiLine.draft, {
+      id: multiLine.draft,
+      revision: 1,
+      status: 'draft',
+      created_at: '2026-12-01T08:00:00Z',
+      updated_at: '2026-12-01T08:00:00Z',
+      offer: { ...multiLineOffer, prices_include_vat: true },
+    });
   const calls: Call[] = [];
   let failures = options.failConversion ?? 0;
   await page.route('**/v1/sales/quotations**', async (route: Route) => {
@@ -793,7 +803,7 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
   // The totals follow the owner's figures, not a browser recalculation.
   const totals = main.getByRole('region', { name: 'Lines' }).locator('dl');
   await expect(totals).toHaveText(
-    /^Subtotal\s*EUR\s12,922\.85\s*Document discount \(2\.5%\)\s*− EUR\s323\.07\s*Offer total\s*EUR\s12,599\.78\s*$/,
+    /^\s*Subtotal\s*EUR\s12,922\.85\s*Document discount \(2\.5%\)\s*− EUR\s323\.07\s*Offer total\s*EUR\s12,599\.78\s*$/,
   );
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
@@ -870,6 +880,40 @@ test('A multi-line draft is edited line by line without copying saved prices', a
       ],
     },
   });
+});
+
+test('A quotation with prices incl. VAT says so and asks for a price when the article is net again', async ({
+  page,
+}) => {
+  await serveQuotations(page, { gross: true });
+  await serveArticles(page, [
+    article(2000, 'NM-2000', 'Synthetic gear', {
+      kind: 'goods',
+      sales_price: salesPrice('890', '1', 'EA'),
+    }),
+  ]);
+  await signIn(page, allGrants);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${scope}`);
+  // The other rows are net, so the row says it, not the column.
+  const directory = main.getByRole('table', { name: 'Sales quotations' });
+  await expect(
+    directory.getByRole('cell', { name: /EUR\s12,599\.78 incl\. VAT/ }),
+  ).toBeVisible();
+  await visit(page, `/sales/quotations/${multiLine.draft}?${scope}`);
+  const region = main.getByRole('region', { name: 'Lines' });
+  for (const name of ['Price per unit incl. VAT', 'Amount incl. VAT'])
+    await expect(region.getByRole('columnheader', { name })).toBeVisible();
+  await expect(region.locator('dl')).toContainText(
+    /Offer total incl\. VAT\s*EUR\s12,599\.78/,
+  );
+  await main.getByRole('button', { name: 'Edit draft' }).click();
+  const second = main
+    .locator('form')
+    .getByRole('group', { name: 'Line 2', exact: true });
+  await expect(second).toContainText(
+    'The catalog price is now net, this document includes VAT. Enter a price incl. VAT.',
+  );
 });
 
 test('An issued quotation opens the owner PDF from memory', async ({

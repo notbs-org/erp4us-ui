@@ -5,6 +5,10 @@ export const refusalEn = {
     'This quotation ID is already taken. Create the quotation again.',
   refusalSalesLinePriceMissing:
     '{sku} has no catalog price. Enter a price for it.',
+  refusalSalesLinePriceBasis:
+    'The company switched between net prices and prices incl. VAT after this document was created. Enter a price for {sku} or create a new document.',
+  refusalSalesCalculationGross:
+    'The calculation works with net prices, but the prices of this quotation include VAT. Enter the prices on the quotation yourself.',
   refusalSalesLineUnit:
     '{sku} is sold in another unit: goods in pieces, services in hours or as a flat rate.',
   refusalSalesLineArticleUnknown: '{sku} is unknown or discontinued.',
@@ -78,6 +82,10 @@ export const refusalDe: typeof refusalEn = {
     'Diese Angebots-ID ist schon vergeben. Lege das Angebot neu an.',
   refusalSalesLinePriceMissing:
     '{sku} hat keinen Katalogpreis. Gib dafür einen Preis ein.',
+  refusalSalesLinePriceBasis:
+    'Die Firma hat nach dem Anlegen dieses Belegs zwischen Nettopreisen und Preisen inkl. USt. gewechselt. Gib für {sku} einen Preis ein oder lege einen neuen Beleg an.',
+  refusalSalesCalculationGross:
+    'Die Kalkulation rechnet mit Nettopreisen, die Preise dieses Angebots enthalten aber die USt. Gib die Preise selbst im Angebot ein.',
   refusalSalesLineUnit:
     '{sku} wird in einer anderen Einheit verkauft: Waren in Stück, Dienstleistungen in Stunden oder pauschal.',
   refusalSalesLineArticleUnknown: '{sku} ist unbekannt oder abgekündigt.',

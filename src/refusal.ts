@@ -25,6 +25,8 @@ const known: Readonly<Record<string, Message>> = {
   'sales-calculation-not-discardable': 'refusalSalesCalculationKept',
   'sales-quotation-customer-kept': 'refusalSalesQuotationCustomerKept',
   'sales-line-price-missing': 'refusalSalesLinePriceMissing',
+  'sales-line-price-basis': 'refusalSalesLinePriceBasis',
+  'sales-calculation-gross-prices': 'refusalSalesCalculationGross',
   'sales-line-unit': 'refusalSalesLineUnit',
   'sales-line-article-unknown': 'refusalSalesLineArticleUnknown',
   'sales-customer-currency-unsupported': 'refusalSalesCustomerCurrency',

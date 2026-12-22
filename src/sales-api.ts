@@ -404,6 +404,8 @@ function decodeOrder(value: unknown, listed?: string | null) {
     currency,
     total,
     subtotal,
+    // Prices, line amounts and totals of the order include VAT.
+    pricesIncludeVat: value['prices_include_vat'] === true,
     discount:
       isObject(discount) && discountAmount !== null
         ? { percent: discount['percent'] as string, amount: discountAmount }

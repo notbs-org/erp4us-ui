@@ -47,6 +47,8 @@ export const maxPriceBreaks = 10;
 export type ArticleCommercial = {
   kind: ArticleKind;
   salesPrice: CommercialPrice | null;
+  /** The company's sales prices, breaks included, contain VAT. */
+  salesPriceIncludesVat: boolean;
   purchasePrice: CommercialPrice | null;
   /** Ascending quantity breaks of the sales price; empty when none. */
   salesPriceBreaks: PriceBreak[];
@@ -201,6 +203,7 @@ export function decodeCommercial(value: unknown): CommercialRead {
   return {
     kind: facts.kind as ArticleKind,
     salesPrice,
+    salesPriceIncludesVat: facts.sales_price_includes_vat === true,
     purchasePrice,
     salesPriceBreaks,
     purchasePriceBreaks,

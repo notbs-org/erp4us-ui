@@ -55,6 +55,7 @@ export type ActionOrder = {
   id: string;
   revision: number;
   status: 'draft' | 'confirmed';
+  pricesIncludeVat: boolean;
   deliveryDate: string | null;
   lines: {
     id: string;
@@ -200,7 +201,13 @@ const maxReason = 500;
                 hlmLabel
                 class="mt-3 mb-1 first:mt-0"
                 [for]="id + '-price'"
-                >{{ t()('quotationUnitPriceInput') }}</label
+                >{{
+                  t()(
+                    order().pricesIncludeVat
+                      ? 'quotationUnitPriceInputGross'
+                      : 'quotationUnitPriceInput'
+                  )
+                }}</label
               >
               <input
                 hlmInput

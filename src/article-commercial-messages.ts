@@ -56,6 +56,7 @@ export const articleCommercialEn = {
   articleCommercialEdit: 'Edit prices and supplier',
   articleCommercialSave: 'Save prices and supplier',
   articleSalesPriceInput: 'Sales price in EUR per EA (optional)',
+  articleSalesPriceInputGross: 'Sales price in EUR incl. VAT per EA (optional)',
   articlePurchasePriceInput: 'Purchase price in EUR per EA (optional)',
   articlePriceHelp: 'Up to six decimals. Empty removes the price.',
   articlePriceKept:
@@ -173,6 +174,8 @@ export const articleCommercialDe: Record<
   articleCommercialEdit: 'Preise und Lieferant bearbeiten',
   articleCommercialSave: 'Preise und Lieferant speichern',
   articleSalesPriceInput: 'Verkaufspreis in EUR pro Stück (optional)',
+  articleSalesPriceInputGross:
+    'Verkaufspreis in EUR inkl. USt. pro Stück (optional)',
   articlePurchasePriceInput: 'Einkaufspreis in EUR pro Stück (optional)',
   articlePriceHelp: 'Bis zu sechs Nachkommastellen. Leer entfernt den Preis.',
   articlePriceKept:

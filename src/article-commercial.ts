@@ -52,6 +52,7 @@ import {
   readPartner,
   type PartnerReference,
 } from './partner-api';
+import { CompanyPrices } from './company-prices';
 import { Preferences } from './preferences';
 import { RecordList, type RecordColumn } from './record-list';
 import { SalesCustomerSearch } from './sales-customer-search';
@@ -138,7 +139,14 @@ const kindLabels: Record<ArticleKind, Message> = {
         <dl class="entity-details">
           <dt>{{ t()('articleKind') }}</dt>
           <dd>{{ t()(kindLabels[known.kind]) }}</dd>
-          <dt>{{ t()('articleSalesPrice') }}</dt>
+          <dt>
+            {{
+              format().priceLabel(
+                'articleSalesPrice',
+                known.salesPriceIncludesVat
+              )
+            }}
+          </dt>
           <dd>{{ price(known.salesPrice) }}</dd>
           @if (api.canSeePurchasePrices()) {
             <dt>{{ t()('articlePurchasePrice') }}</dt>
@@ -214,10 +222,10 @@ const kindLabels: Record<ArticleKind, Message> = {
                   [id]="'article-breaks-' + list.key"
                   class="mt-4 mb-2 text-sm font-semibold"
                 >
-                  {{ t()(list.title) }}
+                  {{ list.title }}
                 </h3>
                 <nabs-record-list
-                  [caption]="t()(list.title)"
+                  [caption]="list.title"
                   [hideCaption]="true"
                   [phoneSort]="false"
                   [columns]="breakColumns()"
@@ -637,7 +645,8 @@ export class ArticleCommercialFacts {
   protected readonly kinds = articleKinds;
   protected readonly kindLabels = kindLabels;
   protected readonly partnersRoute = partnersRoute;
-  private readonly format = inject(Values).format;
+  protected readonly format = inject(Values).format;
+  private readonly prices = inject(CompanyPrices);
   protected readonly maxBreaks = maxPriceBreaks;
   // Who may not see purchase prices does not send one: Master Data keeps it.
   protected readonly priceFields = computed(() =>
@@ -645,7 +654,9 @@ export class ArticleCommercialFacts {
       [
         {
           control: 'salesPrice',
-          label: 'articleSalesPriceInput',
+          label: this.prices.includeVat()
+            ? 'articleSalesPriceInputGross'
+            : 'articleSalesPriceInput',
           breaks: 'articleSalesBreaks',
         },
         {
@@ -696,13 +707,16 @@ export class ArticleCommercialFacts {
     const lists = [
       {
         key: 'sales',
-        title: 'articleSalesBreaksTitle' as Message,
+        title: this.format().priceLabel(
+          'articleSalesBreaksTitle',
+          facts.salesPriceIncludesVat,
+        ),
         price: facts.salesPrice,
         breaks: facts.salesPriceBreaks,
       },
       {
         key: 'purchase',
-        title: 'articlePurchaseBreaksTitle' as Message,
+        title: this.t()('articlePurchaseBreaksTitle'),
         price: facts.purchasePrice,
         breaks: facts.purchasePriceBreaks,
       },
@@ -802,7 +816,12 @@ export class ArticleCommercialFacts {
       const facts = this.facts();
       if (this.state() === 'loading') return;
       this.kind.emit(facts?.kind ?? null);
-      this.priced.emit(facts?.salesPrice ? this.price(facts.salesPrice) : null);
+      this.priced.emit(
+        facts?.salesPrice
+          ? this.price(facts.salesPrice) +
+              (facts.salesPriceIncludesVat ? ` ${this.t()('inclVat')}` : '')
+          : null,
+      );
     });
     effect(() => {
       const { id, revision } = this.article();

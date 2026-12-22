@@ -32,6 +32,7 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
+import { CompanyPrices } from './company-prices';
 import { Preferences } from './preferences';
 import { Values } from './values';
 import { SalesCustomerSearch } from './sales-customer-search';
@@ -197,7 +198,7 @@ const freeLine = () => {
             <span>{{
               t()(anyService() ? 'salesQuantity' : 'planningPieces')
             }}</span>
-            <span>{{ t()('salesUnitPrice') }}</span>
+            <span>{{ format().priceLabel('salesUnitPrice', gross()) }}</span>
             <span>{{ t()('quotationLineDiscount') }}</span>
           </div>
           @for (line of lines.controls; track line; let i = $index) {
@@ -303,7 +304,9 @@ const freeLine = () => {
                   t()(
                     priceNeeded(i)
                       ? 'quotationUnitPriceRequired'
-                      : 'quotationUnitPriceInput'
+                      : gross()
+                        ? 'quotationUnitPriceInputGross'
+                        : 'quotationUnitPriceInput'
                   )
                 }}</label>
                 <input
@@ -654,7 +657,12 @@ export class QuotationOfferForm {
   protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   private readonly german = inject(Preferences).german;
-  private readonly format = inject(Values).format;
+  protected readonly format = inject(Values).format;
+  private readonly prices = inject(CompanyPrices);
+  /** A saved offer keeps what applied when it was created. */
+  protected readonly gross = computed(
+    () => this.initial()?.pricesIncludeVat ?? this.prices.includeVat(),
+  );
   protected readonly maxLines = maxQuotationLines;
   protected readonly customer = signal<Customer | null>(null);
   /** A quotation can be saved before its customer is known; an order not. */
@@ -771,14 +779,28 @@ export class QuotationOfferForm {
   protected priceNeeded(index: number) {
     if (this.freeAt(index)) return true;
     const article = this.articleAt(index);
-    return !!article && article.price?.unit !== this.unitOf(index);
+    return (
+      !!article &&
+      (article.price?.unit !== this.unitOf(index) || this.otherBasis(index))
+    );
+  }
+  /** The company switched between net and incl. VAT since this offer. */
+  private otherBasis(index: number) {
+    const price = this.articleAt(index)?.price;
+    return !!price && !!this.initial() && price.includesVat !== this.gross();
   }
   protected priceNote(index: number) {
     // Nobody else has a price for a free line.
     if (this.freeAt(index)) return null;
     if (this.priceNeeded(index))
       return blank(this.lines.at(index).controls.price.value)
-        ? this.t()('quotationNoCatalogPrice')
+        ? this.t()(
+            !this.otherBasis(index)
+              ? 'quotationNoCatalogPrice'
+              : this.gross()
+                ? 'quotationPriceNowNet'
+                : 'quotationPriceNowGross',
+          )
         : null;
     const price = this.articleAt(index)?.price;
     if (price)

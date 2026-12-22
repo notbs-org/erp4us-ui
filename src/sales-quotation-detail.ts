@@ -410,7 +410,11 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 <dt>{{ t()('quotationSubjectShort') }}</dt>
                 <dd>{{ subject }}</dd>
               }
-              <dt>{{ t()('quotationTotal') }}</dt>
+              <dt>
+                {{
+                  format().priceLabel('quotationTotal', offer.pricesIncludeVat)
+                }}
+              </dt>
               <dd>
                 {{ format().money(offer.total, offer.currency) }}
                 @if (saved.draft; as next) {
@@ -571,7 +575,14 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 class="mt-3 mb-0 ml-auto grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-end"
               >
                 @if (offer.discount || offer.lines.length > 1) {
-                  <dt>{{ t()('quotationSubtotal') }}</dt>
+                  <dt>
+                    {{
+                      format().priceLabel(
+                        'quotationSubtotal',
+                        offer.pricesIncludeVat
+                      )
+                    }}
+                  </dt>
                   <dd>
                     {{ format().money(offer.subtotal, offer.currency) }}
                   </dd>
@@ -585,7 +596,14 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                     − {{ format().money(discount.amount, offer.currency) }}
                   </dd>
                 }
-                <dt>{{ t()('quotationTotal') }}</dt>
+                <dt>
+                  {{
+                    format().priceLabel(
+                      'quotationTotal',
+                      offer.pricesIncludeVat
+                    )
+                  }}
+                </dt>
                 <dd class="font-semibold">
                   {{ format().money(offer.total, offer.currency) }}
                 </dd>
@@ -1130,6 +1148,7 @@ export class SalesQuotationDetail {
       const format = this.format();
       const saved = this.working();
       const currency = saved?.currency;
+      const gross = saved?.pricesIncludeVat ?? false;
       return [
         {
           key: 'product',
@@ -1152,7 +1171,7 @@ export class SalesQuotationDetail {
         {
           key: 'price',
           sort: (line) => Number(line.unit_price),
-          label: t('salesUnitPrice'),
+          label: format.priceLabel('salesUnitPrice', gross),
           numeric: true,
           value: (line) =>
             format.unitPrice(
@@ -1182,7 +1201,7 @@ export class SalesQuotationDetail {
         {
           key: 'net',
           sort: (line) => Number(line.net),
-          label: t('quotationLineNet'),
+          label: t(gross ? 'quotationLineGross' : 'quotationLineNet'),
           numeric: true,
           value: (line) => format.money(line.net, currency),
         },

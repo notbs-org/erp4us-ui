@@ -284,8 +284,11 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
                     ·
                   }
                   <span
-                    >{{ t()(facts[fact.fact]) }}:
-                    <bdi>{{ shown(fact.value) }}</bdi></span
+                    >{{
+                      fact.fact === 'net' && item.pricesIncludeVat
+                        ? t()('quotationLineGross')
+                        : t()(facts[fact.fact])
+                    }}: <bdi>{{ shown(fact.value) }}</bdi></span
                   >
                 }
               </li>
@@ -294,7 +297,12 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
         }
       }
       @if (item.total; as total) {
-        <p class="total">{{ t()('assistantFactTotal') }}: {{ shown(total) }}</p>
+        <p class="total">
+          {{
+            format().priceLabel('assistantFactTotal', item.pricesIncludeVat)
+          }}:
+          {{ shown(total) }}
+        </p>
       }
       @switch (current.kind) {
         @case ('confirmed') {
@@ -502,7 +510,7 @@ export class WorkspaceProposal {
   readonly answer = input<string | null>(null);
   protected readonly headingId = `workspace-proposal-${WorkspaceProposal.next++}`;
   protected readonly facts = facts;
-  private readonly format = inject(Values).format;
+  protected readonly format = inject(Values).format;
   // An owner's plain amount (`EUR 2400.00`) in the reader's number format;
   // other values stay exactly as reported.
   protected shown(value: string) {

@@ -170,7 +170,13 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
                   {{ t()('salesOrderFileQuantity') }}
                 </th>
                 <th hlmTh scope="col" class="text-end">
-                  {{ t()('quotationLineNet') }}
+                  {{
+                    t()(
+                      saved.pricesIncludeVat
+                        ? 'quotationLineGross'
+                        : 'quotationLineNet'
+                    )
+                  }}
                 </th>
               </tr>
             </thead>
@@ -513,7 +519,10 @@ export class SalesOrderFile {
       ...(order
         ? [
             {
-              label: t('salesOrderFileValue'),
+              label: format.priceLabel(
+                'salesOrderFileValue',
+                order.pricesIncludeVat,
+              ),
               value: format.money(order.total, order.currency),
             },
           ]

@@ -364,12 +364,17 @@ function localToday() {
               {{ format().quantity(line.pieces, line.unit) }} ×
               {{ salesArticle(line, 'review') }} ·
               {{ format().money(order.total, order.currency) }}
+              @if (order.pricesIncludeVat) {
+                {{ t()('inclVat') }}
+              }
             </p>
             <p>
               @if (line.name; as name) {
                 {{ name }} ·
               }
-              {{ t()('salesUnitPrice') }}:
+              {{
+                format().priceLabel('salesUnitPrice', order.pricesIncludeVat)
+              }}:
               {{
                 format().unitPrice(
                   line.unit_price,
@@ -383,6 +388,9 @@ function localToday() {
             <p>
               {{ order.customer.name }} ·
               {{ format().money(order.total, order.currency) }}
+              @if (order.pricesIncludeVat) {
+                {{ t()('inclVat') }}
+              }
             </p>
             <ul>
               @for (line of order.lines; track line.id) {
@@ -392,7 +400,13 @@ function localToday() {
                   @if (line.name; as name) {
                     · {{ name }}
                   }
-                  · {{ t()('salesUnitPrice') }}:
+                  ·
+                  {{
+                    format().priceLabel(
+                      'salesUnitPrice',
+                      order.pricesIncludeVat
+                    )
+                  }}:
                   {{
                     format().unitPrice(
                       line.unit_price,
@@ -475,6 +489,10 @@ export class SalesOrders {
     (): RecordColumn<SalesDirectoryRow>[] => {
       const t = this.t();
       const format = this.format();
+      // A mixed list says it on the row.
+      const { items } = this.orders();
+      const gross =
+        !!items.length && items.every(({ order }) => order.pricesIncludeVat);
       return [
         {
           key: 'order',
@@ -509,10 +527,12 @@ export class SalesOrders {
         {
           key: 'total',
           summary: 'figure',
-          label: t('salesOrderTotal'),
+          label: format.priceLabel('salesOrderTotal', gross),
           sort: (row) => Number(row.order.total),
           numeric: true,
-          value: (row) => format.money(row.order.total, row.order.currency),
+          value: ({ order }) =>
+            format.money(order.total, order.currency) +
+            (order.pricesIncludeVat && !gross ? ` ${t('inclVat')}` : ''),
         },
         {
           key: 'status',

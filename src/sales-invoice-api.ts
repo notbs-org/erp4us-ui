@@ -130,6 +130,8 @@ export type InvoiceLine = {
   discountPercent: string | null;
   orderDiscount: string;
   net: string;
+  /** The amount incl. VAT, on an invoice whose prices include it. */
+  gross: string | null;
   vatPercent: string;
   /** When a service was done; goods name their delivery notes. */
   performedAt: string | null;
@@ -148,6 +150,11 @@ export type Invoice = {
   finalInvoice: boolean;
   deliveryNotes: { shipmentId: string; number: string; shippedAt: string }[];
   lines: InvoiceLine[];
+  /** Unit prices, discounts and line amounts include VAT. */
+  pricesIncludeVat: boolean;
+} & InvoiceTotals;
+/** `net`, `vat` and the taxes are true amounts whatever the prices include. */
+export type InvoiceTotals = {
   taxes: { percent: string; taxable: string; amount: string }[];
   net: string;
   vat: string;
@@ -168,6 +175,7 @@ function decodeLine(value: unknown): InvoiceLine | null {
       : null;
   const orderDiscount = money(value['order_discount']);
   const net = money(value['net']);
+  const gross = value['gross'] === undefined ? null : money(value['gross']);
   const discount = value['discount_percent'];
   const unit = object(quantity) ? quantity['unit'] : null;
   const performedAt = value['performed_at'];
@@ -193,6 +201,7 @@ function decodeLine(value: unknown): InvoiceLine | null {
     (discount !== null && discount !== undefined && !percent(discount)) ||
     orderDiscount === null ||
     net === null ||
+    (value['gross'] !== undefined && gross === null) ||
     !percent(value['vat_percent'])
   )
     return null;
@@ -207,21 +216,46 @@ function decodeLine(value: unknown): InvoiceLine | null {
     discountPercent: typeof discount === 'string' ? discount : null,
     orderDiscount,
     net,
+    gross,
     vatPercent: value['vat_percent'],
     performedAt: performedAt ?? null,
     text: lineText,
   };
 }
 
-export function decodeInvoice(value: unknown): Invoice | null {
-  if (!object(value)) return null;
-  const customer = value['customer'];
-  const notes = value['delivery_notes'];
-  const lines = value['lines'];
-  const taxes = value['taxes'];
+function decodeTotals(value: Record<string, unknown>): InvoiceTotals | null {
+  const { taxes } = value;
   const net = money(value['net']);
   const vat = money(value['vat']);
   const total = money(value['total']);
+  if (
+    !Array.isArray(taxes) ||
+    !taxes.length ||
+    taxes.length > 50 ||
+    net === null ||
+    vat === null ||
+    total === null
+  )
+    return null;
+  const decoded = taxes.map((tax: unknown) => {
+    if (!object(tax) || !percent(tax['percent'])) return null;
+    const taxable = money(tax['taxable']);
+    const amount = money(tax['amount']);
+    return taxable !== null && amount !== null
+      ? { percent: tax['percent'], taxable, amount }
+      : null;
+  });
+  return decoded.every((tax) => tax !== null)
+    ? { taxes: decoded, net, vat, total }
+    : null;
+}
+
+export function decodeInvoice(value: unknown): Invoice | null {
+  if (!object(value)) return null;
+  const totals = decodeTotals(value);
+  const customer = value['customer'];
+  const notes = value['delivery_notes'];
+  const lines = value['lines'];
   const days = value['payment_days'];
   if (
     !isDirectoryId(value['id']) ||
@@ -247,12 +281,7 @@ export function decodeInvoice(value: unknown): Invoice | null {
     !Array.isArray(lines) ||
     !lines.length ||
     lines.length > 50 ||
-    !Array.isArray(taxes) ||
-    !taxes.length ||
-    taxes.length > 50 ||
-    net === null ||
-    vat === null ||
-    total === null
+    totals === null
   )
     return null;
   const deliveryNotes = notes.map((note: unknown) =>
@@ -268,19 +297,7 @@ export function decodeInvoice(value: unknown): Invoice | null {
       : null,
   );
   const decodedLines = lines.map(decodeLine);
-  const decodedTaxes = taxes.map((tax: unknown) => {
-    if (!object(tax) || !percent(tax['percent'])) return null;
-    const taxable = money(tax['taxable']);
-    const amount = money(tax['amount']);
-    return taxable !== null && amount !== null
-      ? { percent: tax['percent'], taxable, amount }
-      : null;
-  });
-  if (
-    deliveryNotes.some((note) => !note) ||
-    decodedLines.some((line) => !line) ||
-    decodedTaxes.some((tax) => !tax)
-  )
+  if (deliveryNotes.some((note) => !note) || decodedLines.some((line) => !line))
     return null;
   return {
     id: value['id'].toLowerCase(),
@@ -299,10 +316,8 @@ export function decodeInvoice(value: unknown): Invoice | null {
     finalInvoice: value['final_invoice'],
     deliveryNotes: deliveryNotes as Invoice['deliveryNotes'],
     lines: decodedLines as InvoiceLine[],
-    taxes: decodedTaxes as Invoice['taxes'],
-    net,
-    vat,
-    total,
+    pricesIncludeVat: value['prices_include_vat'] === true,
+    ...totals,
   };
 }
 
@@ -490,6 +505,45 @@ export type IssueInput = {
   paymentDays?: number;
 };
 
+const issueBody = (commandId: string, input: IssueInput) => ({
+  command_id: commandId,
+  expected_revision: input.revision,
+  // Without a choice Sales bills everything delivered or done that is
+  // not billed yet (core#855).
+  ...(input.shipmentIds.length || input.serviceLineIds.length
+    ? {
+        ...(input.shipmentIds.length
+          ? { shipment_ids: input.shipmentIds }
+          : {}),
+        ...(input.serviceLineIds.length
+          ? { service_line_ids: input.serviceLineIds }
+          : {}),
+        vat_rates: input.vatRates.map(({ lineId, percent }) => ({
+          line_id: lineId,
+          percent,
+        })),
+      }
+    : {}),
+  ...(input.paymentDays === undefined
+    ? {}
+    : { payment_days: input.paymentDays }),
+});
+
+/** What issuing the same choice now would charge; Sales writes nothing. */
+export function previewInvoice(
+  orderId: string,
+  input: IssueInput,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    `/v1/sales/orders/${encodeURIComponent(orderId)}/invoices:preview`,
+    issueBody(crypto.randomUUID(), input),
+    { ...call(headers, signal), limit: 256 * 1024 },
+    (body) => (object(body) ? decodeTotals(body) : null),
+  );
+}
+
 /** Issues one invoice for whole delivery notes of an order. A new invoice
  * takes its ID from the command; an identical retry returns it. */
 export function issueInvoice(
@@ -501,29 +555,7 @@ export function issueInvoice(
 ) {
   return ownerWrite(
     `/v1/sales/orders/${encodeURIComponent(orderId)}/invoices`,
-    {
-      command_id: commandId,
-      expected_revision: input.revision,
-      // Without a choice Sales bills everything delivered or done that is
-      // not billed yet (core#855).
-      ...(input.shipmentIds.length || input.serviceLineIds.length
-        ? {
-            ...(input.shipmentIds.length
-              ? { shipment_ids: input.shipmentIds }
-              : {}),
-            ...(input.serviceLineIds.length
-              ? { service_line_ids: input.serviceLineIds }
-              : {}),
-            vat_rates: input.vatRates.map(({ lineId, percent }) => ({
-              line_id: lineId,
-              percent,
-            })),
-          }
-        : {}),
-      ...(input.paymentDays === undefined
-        ? {}
-        : { payment_days: input.paymentDays }),
-    },
+    issueBody(commandId, input),
     { ...call(headers, signal), limit: 256 * 1024 },
     decodeInvoice,
   );

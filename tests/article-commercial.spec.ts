@@ -230,6 +230,46 @@ test('Without the write grant or facts the section only reports what Master Data
   ).toHaveCount(0);
 });
 
+test('In a company whose prices include VAT the sales price says so, the purchase price does not', async ({
+  page,
+}) => {
+  await page.route('**/v1/company-profile', (route) =>
+    route.fulfill({
+      json: {
+        id: articleId,
+        revision: 1,
+        legal_name: 'Synthetic Books',
+        address: {
+          street: 'Example Road 1',
+          postal_code: '12345',
+          city: 'Example City',
+          country: 'DE',
+        },
+        prices_include_vat: true,
+        logo: null,
+        updated_at: '2026-12-14T09:30:00Z',
+        updated_by: actor,
+      },
+    }),
+  );
+  await serve(page, [...base, write, 'master-data.company-profile.read'], {
+    kind: 'goods',
+    sales_price: eur('14.9'),
+    sales_price_includes_vat: true,
+    purchase_price: eur('9'),
+  });
+  const facts = page.locator('#article-commercial');
+  await expect(facts).toContainText(/Sales price incl\. VAT\s*EUR\s14\.90/);
+  await expect(facts).toContainText(/Purchase price\s*EUR\s9\.00/);
+  await expect(page.getByRole('main')).toContainText(
+    /EUR\s14\.90 per EA incl\. VAT/,
+  );
+  await facts.getByRole('button', { name: 'Edit prices and supplier' }).click();
+  await expect(
+    facts.getByLabel('Sales price in EUR incl. VAT per EA (optional)'),
+  ).toHaveValue('14.9');
+});
+
 test('Without the right to purchase prices the facts, the form and the write leave them out', async ({
   page,
 }) => {

@@ -88,7 +88,9 @@ const crumbs = [
             }
           </ul>
           <p class="m-0 font-semibold">
-            {{ t()('salesOrderTotal') }}:
+            {{
+              format().priceLabel('salesOrderTotal', order.pricesIncludeVat)
+            }}:
             {{ format().money(order.total, order.currency) }}
           </p>
           @if (order.status !== 'confirmed') {
