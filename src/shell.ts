@@ -67,6 +67,7 @@ import { WorkspaceGoalInput } from './workspace-goal-input';
 import { AssistantSheet } from './assistant-sheet';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceStatus } from './workspace-status';
+import { MaintenanceView } from './maintenance-view';
 import { SystemBanner } from './system-banner';
 import { extendedSearchRoute } from './workspace-search-state';
 import { simulatedWorkspace } from './loopback-profile';
@@ -93,6 +94,7 @@ const narrowScreen = '(max-width: 760px)';
     HlmSidebarImports,
     HlmSheetImports,
     HlmToaster,
+    MaintenanceView,
     SystemBanner,
     RouterLink,
     RouterOutlet,

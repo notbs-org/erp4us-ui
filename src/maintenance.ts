@@ -67,7 +67,9 @@ export class Maintenance {
   async refresh() {
     const request = ++this.request;
     const next = notice(await readMetadata('/maintenance.json', 4096));
-    if (request === this.request) this.current.set(next);
+    // Unreachable is not the end of a hold: the entry point restarts in an update.
+    if (request === this.request && (next || !this.current()?.on))
+      this.current.set(next);
   }
 }
 

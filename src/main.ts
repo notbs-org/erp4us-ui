@@ -25,6 +25,7 @@ import {
   Router,
   TitleStrategy,
   type Routes,
+  withNavigationErrorHandler,
 } from '@angular/router';
 import { calculationGrants } from './calculation-api';
 import { calculationsRoute } from './calculation-list-api';
@@ -1390,9 +1391,21 @@ const routes: Routes = [
   { path: '**', redirectTo: '' },
 ];
 
+// How Chromium, Firefox and Safari name a script file that is gone.
+const missingPageFile =
+  /dynamically imported module|importing a module script failed/i;
+
 bootstrapApplication(Shell, {
   providers: [
-    provideRouter(routes),
+    provideRouter(
+      routes,
+      // After an update an open tab asks for page files of the earlier release:
+      // open the page from the new one.
+      withNavigationErrorHandler(({ error, url }) => {
+        if (inject(Router).navigated && missingPageFile.test(String(error)))
+          location.assign(url);
+      }),
+    ),
     provideBrnButtonConfig({ size: 'sm' }),
     // The phone breakpoint of the shell (760px) opens the sidebar as a sheet.
     provideHlmSidebarConfig({ mobileBreakpoint: '760px' }),
