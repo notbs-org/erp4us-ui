@@ -14,6 +14,7 @@ import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { salesOrdersRoute } from './sales-api';
 import { Feedback, StatusLabel } from './ui';
+import { UnitPipe } from './unit-pipe';
 
 type Reservation =
   | { kind: 'found'; reservation: LineReservation }
@@ -25,7 +26,7 @@ type Reservation =
  */
 @Component({
   selector: 'nabs-order-supply',
-  imports: [Feedback, RouterLink, StatusLabel],
+  imports: [UnitPipe, Feedback, RouterLink, StatusLabel],
   template: `
     <section
       class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -63,7 +64,7 @@ type Reservation =
                 }}</nabs-status-label>
               } @else {
                 <nabs-status-label tone="warning"
-                  >{{ number(row.outstanding) }} {{ row.unit }}
+                  >{{ number(row.outstanding) }} {{ row.unit | nabsUnit }}
                   {{ t()('supplyMissing') }}</nabs-status-label
                 >
               }
@@ -72,12 +73,14 @@ type Reservation =
               @if (sold) {
                 <div>
                   <dt>{{ t()('supplyOrdered') }}</dt>
-                  <dd>{{ number(sold.ordered) }} {{ row.unit }}</dd>
+                  <dd>{{ number(sold.ordered) }} {{ row.unit | nabsUnit }}</dd>
                 </div>
                 @if (sold.shipped !== null) {
                   <div>
                     <dt>{{ t()('supplyShipped') }}</dt>
-                    <dd>{{ number(sold.shipped) }} {{ row.unit }}</dd>
+                    <dd>
+                      {{ number(sold.shipped) }} {{ row.unit | nabsUnit }}
+                    </dd>
                   </div>
                 }
               }
@@ -85,16 +88,18 @@ type Reservation =
                    shipment: it is the need still open, not the order. -->
               <div>
                 <dt>{{ t()('supplyRequested') }}</dt>
-                <dd>{{ number(row.requested) }} {{ row.unit }}</dd>
+                <dd>{{ number(row.requested) }} {{ row.unit | nabsUnit }}</dd>
               </div>
               @if (!fulfilled(row)) {
                 <div>
                   <dt>{{ t()('supplyReservedPieces') }}</dt>
-                  <dd>{{ number(row.reserved) }} {{ row.unit }}</dd>
+                  <dd>{{ number(row.reserved) }} {{ row.unit | nabsUnit }}</dd>
                 </div>
                 <div>
                   <dt>{{ t()('supplyOutstanding') }}</dt>
-                  <dd>{{ number(row.outstanding) }} {{ row.unit }}</dd>
+                  <dd>
+                    {{ number(row.outstanding) }} {{ row.unit | nabsUnit }}
+                  </dd>
                 </div>
               }
             </dl>

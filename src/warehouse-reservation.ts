@@ -44,6 +44,7 @@ import {
   type Warehouse,
   type WarehouseResult,
 } from './warehouse-api';
+import { UnitPipe } from './unit-pipe';
 
 const field = () => new FormControl('', { nonNullable: true });
 
@@ -103,6 +104,7 @@ function sameAllocation(left: StockAllocation, right: StockAllocation) {
 @Component({
   selector: 'nabs-warehouse-reservation',
   imports: [
+    UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
     RequiredFields,

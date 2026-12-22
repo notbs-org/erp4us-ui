@@ -21,6 +21,7 @@ import type { GrossNode } from './bom-analysis-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { StatusLabel } from './ui';
+import { UnitPipe } from './unit-pipe';
 
 export interface BomNodeSelection {
   node: GrossNode;
@@ -71,6 +72,7 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
 @Component({
   selector: 'nabs-bom-tree',
   imports: [
+    UnitPipe,
     ActionIcon,
     RouterLink,
     StatusLabel,
@@ -196,7 +198,7 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
             {{ number(node.quantity) }}
             <span class="cell-label">{{ t()('bomTreeInTotal') }}</span>
           </span>
-          <span class="cell unit">{{ node.unit }}</span>
+          <span class="cell unit">{{ node.unit | nabsUnit }}</span>
           <span class="cell">
             @if (node.kind === 'component' && fact?.status; as status) {
               <nabs-status-label [tone]="tone[status]">{{

@@ -30,6 +30,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, Section } from './ui';
 import { shownAmount, typedDecimal } from './typed-number';
+import { UnitPipe } from './unit-pipe';
 
 type RolesState =
   | { kind: 'ready'; value: ArticleUnitRoles }
@@ -43,6 +44,7 @@ const field = () => new FormControl('', { nonNullable: true });
 @Component({
   selector: 'nabs-article-unit-roles',
   imports: [
+    UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
     HlmNativeSelectImports,

@@ -33,12 +33,14 @@ import { validRevision } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, Section } from './ui';
+import { UnitPipe } from './unit-pipe';
 
 type DraftChange = Parameters<typeof changeDraft>[2];
 
 @Component({
   selector: 'nabs-bom-draft-editor',
   imports: [
+    UnitPipe,
     DateField,
     RequiredFields,
     ActionIcon,

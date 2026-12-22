@@ -50,6 +50,7 @@ import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { Feedback, PageHeading } from './ui';
+import { UnitPipe } from './unit-pipe';
 
 type Slot = {
   id: string;
@@ -78,6 +79,7 @@ const translationFields = () =>
 
 @Component({
   imports: [
+    UnitPipe,
     HlmButton,
     HlmCardImports,
     HlmCheckbox,

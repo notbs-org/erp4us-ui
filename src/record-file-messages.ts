@@ -125,7 +125,7 @@ export const recordFileDe: Record<keyof typeof recordFileEn, string> = {
   recordAttachment: '{name} öffnen',
   recordAttachmentFailed: 'Die Datei konnte nicht gelesen werden.',
   recordIncomplete:
-    'Einige Teile konnten nicht gelesen werden ({parts}). Deine Einträge fehlen und werden nicht geschätzt.',
+    'Nicht alles konnte gelesen werden: {parts}. Einträge daraus fehlen hier.',
   recordBoardView: 'Ansicht',
   recordBoardBoard: 'Board',
   recordBoardList: 'Liste',

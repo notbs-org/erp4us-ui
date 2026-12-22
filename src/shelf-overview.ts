@@ -19,11 +19,13 @@ import {
   type WarehouseShelves,
 } from './shelf-api';
 import { Feedback, PageHeading } from './ui';
+import { UnitPipe } from './unit-pipe';
 
 // Every shelf (layout location) of the company's warehouses with what lies
 // on it: the one stock-per-location view, as Inventory counts it.
 @Component({
   imports: [
+    UnitPipe,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -77,7 +79,7 @@ import { Feedback, PageHeading } from './ui';
                     @for (article of shelf.articles; track article.sku) {
                       <span class="mr-3 inline-block"
                         ><span class="font-mono">{{ article.sku }}</span>
-                        {{ number(article.pieces) }} EA</span
+                        {{ number(article.pieces) }} {{ 'EA' | nabsUnit }}</span
                       >
                     } @empty {
                       <span class="text-muted-foreground">{{

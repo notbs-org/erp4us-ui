@@ -19,7 +19,7 @@
   <dt>{{ t()('quoteOriginalQuantity') }}</dt>
   <dd>
     {{ localize(calculation.terms.quantity.value) }}
-    {{ calculation.terms.quantity.unit }}
+    {{ calculation.terms.quantity.unit | nabsUnit }}
   </dd>
   <dt>{{ t()('quoteOriginalPrice') }}</dt>
   <dd>
@@ -27,21 +27,26 @@
     {{ localize(calculation.terms.unit_price.amount) }}
     {{ t()('quotePer') }}
     {{ localize(calculation.terms.unit_price.per.value) }}
-    {{ calculation.terms.unit_price.per.unit }}
+    {{ calculation.terms.unit_price.per.unit | nabsUnit }}
   </dd>
   @if ('unit_roles' in calculation) {
     @let roles = calculation.unit_roles;
     <dt>{{ t()('supplierQuoteRoleRevision') }}</dt>
     <dd>{{ roles.revision }}</dd>
     <dt>{{ t()('supplierQuoteStockIncrement') }}</dt>
-    <dd>{{ localize(roles.stock.increment) }} {{ roles.stock.unit }}</dd>
+    <dd>
+      {{ localize(roles.stock.increment) }} {{ roles.stock.unit | nabsUnit }}
+    </dd>
     <dt>{{ t()('supplierQuotePurchaseIncrement') }}</dt>
-    <dd>{{ localize(roles.purchase.increment) }} {{ roles.purchase.unit }}</dd>
+    <dd>
+      {{ localize(roles.purchase.increment) }}
+      {{ roles.purchase.unit | nabsUnit }}
+    </dd>
     <dt>{{ t()('supplierQuoteConfiguredRatio') }}</dt>
     <dd>
-      1 {{ roles.purchase.unit }} =
+      1 {{ roles.purchase.unit | nabsUnit }} =
       {{ localize(roles.purchase.stock_per_unit) }}
-      {{ roles.stock.unit }}
+      {{ roles.stock.unit | nabsUnit }}
     </dd>
     @if (roles.purchase_pack_rule; as rule) {
       <dt>{{ t()('supplierQuotePinnedPack') }}</dt>
@@ -58,9 +63,9 @@
   } @else {
     <dt>{{ t()('supplierQuoteRule') }}</dt>
     <dd>
-      1 {{ calculation.pack_rule.purchase_unit }} =
+      1 {{ calculation.pack_rule.purchase_unit | nabsUnit }} =
       {{ localize(calculation.pack_rule.stock_per_purchase.value) }}
-      {{ calculation.pack_rule.stock_per_purchase.unit }} ·
+      {{ calculation.pack_rule.stock_per_purchase.unit | nabsUnit }} ·
       {{ calculation.pack_rule.rule_id }} ·
       {{ t()('supplierQuoteRevision') }}
       {{ calculation.pack_rule.revision }}
@@ -74,7 +79,7 @@
   <dt>{{ t()('supplierQuoteStockQuantity') }}</dt>
   <dd>
     {{ localize(calculation.stock_quantity.value) }}
-    {{ calculation.stock_quantity.unit }}
+    {{ calculation.stock_quantity.unit | nabsUnit }}
   </dd>
   @let net = formatOwnerNet(calculation);
   <dt>{{ t()('quoteLineAmount') }}</dt>

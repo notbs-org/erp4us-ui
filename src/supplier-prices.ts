@@ -31,6 +31,7 @@ import { SupplierCatalogBinding } from './supplier-catalog-binding';
 import { RecordList, RecordCell } from './record-list';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
+import { UnitPipe } from './unit-pipe';
 
 type PreviewResult = Awaited<ReturnType<typeof previewSupplierPrices>>;
 type PreviewState = { kind: 'loading' } | PreviewResult;
@@ -54,6 +55,7 @@ const notices = {
 
 @Component({
   imports: [
+    UnitPipe,
     RequiredFields,
     ActionIcon,
     PageHeading,

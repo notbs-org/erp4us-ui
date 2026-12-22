@@ -254,7 +254,7 @@ test('fixture: the order board shows the owner columns and opens the order file'
   await expect(timeline).toContainText('Imported fact');
   await expect(timeline).toContainText('Source: Source not recorded');
   await expect(timeline).toContainText(
-    'Some parts could not be read (documents)',
+    'Some parts could not be read (Documents)',
   );
   await expect(main).toContainText(
     'Purchase order PO-00000007 arrives on 01/10/2027, after the delivery date 01/05/2027.',

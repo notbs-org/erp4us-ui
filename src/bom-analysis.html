@@ -112,7 +112,7 @@
         <dl class="entity-details">
           @for (material of structure.materials; track material.sku) {
             <dt>{{ material.sku }} · {{ material.name }}</dt>
-            <dd>{{ material.quantity }} {{ material.unit }}</dd>
+            <dd>{{ material.quantity }} {{ material.unit | nabsUnit }}</dd>
           }
         </dl>
       </nabs-section>
@@ -126,7 +126,7 @@
               <dt>
                 {{ assembly.sku }}/{{ assembly.revision }} · {{ assembly.name }}
               </dt>
-              <dd>{{ assembly.quantity }} {{ assembly.unit }}</dd>
+              <dd>{{ assembly.quantity }} {{ assembly.unit | nabsUnit }}</dd>
             }
           </dl>
         </nabs-section>
@@ -159,9 +159,9 @@
                 <dt>{{ t()('bomPath') }}</dt>
                 <dd>{{ node.path }}</dd>
                 <dt>{{ t()('bomPerParent') }}</dt>
-                <dd>{{ node.pieces_per_parent }} {{ node.unit }}</dd>
+                <dd>{{ node.pieces_per_parent }} {{ node.unit | nabsUnit }}</dd>
                 <dt>{{ t()('bomExtended') }}</dt>
-                <dd>{{ node.quantity }} {{ node.unit }}</dd>
+                <dd>{{ node.quantity }} {{ node.unit | nabsUnit }}</dd>
                 @if (node.effective !== undefined) {
                   <dt>{{ t()('bomEffectiveOn') }}</dt>
                   <dd>
@@ -233,7 +233,8 @@
                       [queryParams]="access.scopeQuery()"
                       >{{ row.parent.identifier }} · {{ row.parent.name }}</a
                     >
-                    · {{ row.pieces }} EA {{ t()('bomPerParent') }}
+                    · {{ row.pieces }} {{ 'EA' | nabsUnit }}
+                    {{ t()('bomPerParent') }}
                   </li>
                 }
                 @case ('paths') {
@@ -249,7 +250,8 @@
                           : 'bomUsageIndirect'
                       )
                     }}
-                    · {{ row.quantity }} EA {{ t()('bomPerRoot') }}
+                    · {{ row.quantity }} {{ 'EA' | nabsUnit }}
+                    {{ t()('bomPerRoot') }}
                     <ol>
                       @for (step of row.steps; track $index) {
                         <li>
@@ -258,7 +260,8 @@
                             [queryParams]="access.scopeQuery()"
                             >{{ step.identifier }} · {{ step.name }}</a
                           >
-                          · {{ step.pieces }} EA {{ t()('bomPerParent') }}
+                          · {{ step.pieces }} {{ 'EA' | nabsUnit }}
+                          {{ t()('bomPerParent') }}
                         </li>
                       }
                     </ol>
@@ -271,8 +274,9 @@
                       [queryParams]="access.scopeQuery()"
                       >{{ row.top.identifier }} · {{ row.top.name }}</a
                     >
-                    · {{ row.quantity }} EA {{ t()('bomPerRoot') }} ·
-                    {{ t()('bomPathCount') }}: {{ row.count }}
+                    · {{ row.quantity }} {{ 'EA' | nabsUnit }}
+                    {{ t()('bomPerRoot') }} · {{ t()('bomPathCount') }}:
+                    {{ row.count }}
                   </li>
                 }
               }

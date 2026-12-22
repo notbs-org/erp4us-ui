@@ -158,7 +158,10 @@ export class Shell {
       ),
       ...this.api.diagnosticsPermissions(),
     ]),
-    features: new Set(this.assembly.active() ? ['assembly'] : []),
+    features: new Set([
+      ...(this.assembly.active() ? ['assembly'] : []),
+      ...(this.assembly.tradesOnly() ? [] : ['manufacturing']),
+    ]),
   }));
   readonly visible = computed(() =>
     visibleModules(this.registration.modules, this.access()),

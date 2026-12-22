@@ -31,6 +31,12 @@ export class AssemblySetting {
     const settings = this.settings();
     return !!settings?.assembly && settings.releasedBoms;
   });
+  /** The company neither assembles nor has a bill of materials: nothing of
+   * manufacturing concerns it. Unknown settings hide nothing. */
+  readonly tradesOnly = computed(() => {
+    const settings = this.settings();
+    return !!settings && !settings.assembly && !settings.releasedBoms;
+  });
   private readonly permissions = computed(
     () => this.api.grant()?.permissions ?? [],
   );

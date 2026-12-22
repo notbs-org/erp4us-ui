@@ -28,6 +28,9 @@ const en: Record<string, string> = {
   'sales-quotation.created': 'Quotation drafted for {customer}',
   'sales-quotation.issued': 'Quotation {number} issued',
   'sales-quotation.issued#detail': 'Valid until {valid_until}',
+  'sales-quotation.version-issued':
+    'Version {version} of quotation {number} issued',
+  'sales-quotation.version-issued#detail': 'Valid until {valid_until}',
   'sales-quotation.accepted': 'Customer accepted the quotation',
   'sales-quotation.declined': 'Customer declined the quotation',
   'sales-quotation.converted': 'Quotation turned into an order',
@@ -37,7 +40,7 @@ const en: Record<string, string> = {
   'sales-invoice.payment-recorded#detail': 'Remaining {remaining}',
   // Purchase orders (Procurement)
   'order-purchase-order.drafted': 'Purchase order drafted for {supplier}',
-  'order-purchase-order.issued': 'Purchase order {number} sent',
+  'order-purchase-order.issued': 'Purchase order {number} issued',
   'order-purchase-order.issued#detail': '{supplier} · expected {expected_date}',
   'order-purchase-order.confirmed': 'Delivery date confirmed',
   'order-purchase-order.confirmed#detail':
@@ -240,10 +243,13 @@ const de: Record<string, string> = {
   'sales-order.cancelled#detail': '{reason}',
   'sales-order.shipped': 'Ausgeliefert mit Lieferschein {delivery_note}',
   'sales-order.shipped#detail': 'Seriennummern {serials}',
-  'sales-order.service-done': 'Service erledigt: {line}',
+  'sales-order.service-done': 'Dienstleistung erledigt: {line}',
   'sales-quotation.created': 'Angebot für {customer} angelegt',
-  'sales-quotation.issued': 'Angebot {number} versendet',
+  'sales-quotation.issued': 'Angebot {number} ausgegeben',
   'sales-quotation.issued#detail': 'Gültig bis {valid_until}',
+  'sales-quotation.version-issued':
+    'Version {version} von Angebot {number} ausgegeben',
+  'sales-quotation.version-issued#detail': 'Gültig bis {valid_until}',
   'sales-quotation.accepted': 'Kunde hat das Angebot angenommen',
   'sales-quotation.declined': 'Kunde hat das Angebot abgelehnt',
   'sales-quotation.converted': 'Angebot in Auftrag übernommen',
@@ -252,7 +258,7 @@ const de: Record<string, string> = {
   'sales-invoice.payment-recorded': 'Zahlung über {amount} erfasst',
   'sales-invoice.payment-recorded#detail': 'Offen {remaining}',
   'order-purchase-order.drafted': 'Bestellung für {supplier} angelegt',
-  'order-purchase-order.issued': 'Bestellung {number} gesendet',
+  'order-purchase-order.issued': 'Bestellung {number} ausgelöst',
   'order-purchase-order.issued#detail': '{supplier} · erwartet {expected_date}',
   'order-purchase-order.confirmed': 'Liefertermin bestätigt',
   'order-purchase-order.confirmed#detail':
@@ -446,8 +452,20 @@ export const recordTexts = { en, de } as const;
 export type RecordLocale = keyof typeof recordTexts;
 
 const day = /^\d{4}-\d{2}-\d{2}$/;
-const amount = /^-?\d{1,15}(?:\.\d{1,6})?$/;
+const instant = /^\d{4}-\d{2}-\d{2}T/;
+const amount = /^(-?\d{1,15}(?:\.\d{1,6})?)( [A-Z]{3})?$/;
 const amountParams = new Set(['total', 'amount', 'remaining']);
+
+/** An owner's `2832.20 EUR` in the reader's number signs; other text stays. */
+export function recordAmount(locale: RecordLocale, value: string): string {
+  const [, figure, currency = ''] = amount.exec(value) ?? [];
+  return figure === undefined
+    ? value
+    : new Intl.NumberFormat(locale, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(Number(figure)) + currency;
+}
 
 function param(locale: RecordLocale, name: string, value: string) {
   if (day.test(value))
@@ -457,12 +475,14 @@ function param(locale: RecordLocale, name: string, value: string) {
       ...(locale === 'en' ? { year: 'numeric' } : {}),
       timeZone: 'UTC',
     }).format(new Date(`${value}T00:00:00Z`));
-  if (amountParams.has(name) && amount.test(value))
-    return new Intl.NumberFormat(locale, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(Number(value));
-  return value;
+  // The end of a period: the last day before it, where the reader is.
+  if (instant.test(value) && !Number.isNaN(Date.parse(value)))
+    return new Intl.DateTimeFormat(locale, {
+      day: '2-digit',
+      month: '2-digit',
+      ...(locale === 'en' ? { year: 'numeric' } : {}),
+    }).format(new Date(Date.parse(value) - 1));
+  return amountParams.has(name) ? recordAmount(locale, value) : value;
 }
 
 const count = /^\d{1,9}$/;

@@ -459,7 +459,7 @@
                     </td>
                     <td hlmTd class="num strong">
                       {{ number(node.quantity) }}
-                      <span class="unit">{{ node.unit }}</span>
+                      <span class="unit">{{ node.unit | nabsUnit }}</span>
                     </td>
                     <td hlmTd class="num wide muted">{{ price(node) }}</td>
                     <td hlmTd class="num">

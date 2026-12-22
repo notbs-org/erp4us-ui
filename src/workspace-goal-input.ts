@@ -1484,7 +1484,7 @@ export class WorkspaceGoalInput {
       !parseWorkspaceGoal(text);
     if (text && askable)
       add('ask', t('searchAsk'), [
-        { kind: 'ask', title: `${t('searchAskAssistant')} “${text}”` },
+        { kind: 'ask', title: t('searchAskAssistant').replace('{text}', text) },
       ]);
     return groups;
   });

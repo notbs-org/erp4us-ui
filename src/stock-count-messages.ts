@@ -103,8 +103,8 @@ export const stockCountDe: Record<keyof typeof stockCountEn, string> = {
   stockCountUnknownPhysical:
     'Das Lager führt für diesen Artikel auf diesem Lagerplatz keinen physischen Bestand.',
   stockCountExpectedNote:
-    'Das Lager erwartet {physical} EA physisch auf diesem Lagerplatz, davon {reserved} EA reserviert. Zähle möglichst, ohne auf diese Zahl zu schauen.',
-  stockCountObservedInput: 'Gezählte Menge (ganze EA)',
+    'Das Lager erwartet {physical} Stück physisch auf diesem Lagerplatz, davon {reserved} Stück reserviert. Zähle möglichst, ohne auf diese Zahl zu schauen.',
+  stockCountObservedInput: 'Gezählte Menge (ganze Stück)',
   stockCountObservedHelp: 'Eine ganze Zahl von 0 bis 2147483647.',
   stockCountReason: 'Grund',
   stockCountReasonHelp:
@@ -136,7 +136,7 @@ export const stockCountDe: Record<keyof typeof stockCountEn, string> = {
   stockCountAdjust: 'Bestand ausgleichen',
   stockCountAdjustHeading: 'Bestand für diese Zählung ausgleichen',
   stockCountAdjustNote:
-    'Das Lager bucht eine Korrektur von {variance} EA zu den Revisionen, die die Zählung erfasst hat. Reservierungen bleiben bestehen; Bewertung und erwartete Zugänge ändern sich nicht.',
+    'Das Lager bucht eine Korrektur von {variance} Stück zu den Revisionen, die die Zählung erfasst hat. Reservierungen bleiben bestehen; Bewertung und erwartete Zugänge ändern sich nicht.',
   stockCountPostAdjustment: 'Korrektur buchen',
   stockCountRetryAdjustment: 'Dieselbe Korrektur erneut senden',
   stockCountAdjusted: 'Das Lager hat die Korrektur gebucht.',

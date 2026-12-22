@@ -17,7 +17,8 @@
         <dd>{{ units.label(recorded.stock.unit) }}</dd>
         <dt>{{ t()('stockIncrement') }}</dt>
         <dd>
-          {{ decimal(recorded.stock.increment) }} {{ recorded.stock.unit }}
+          {{ decimal(recorded.stock.increment) }}
+          {{ recorded.stock.unit | nabsUnit }}
         </dd>
         <dt>{{ t()('purchaseUnit') }}</dt>
         <dd>
@@ -162,9 +163,9 @@
                   <p>
                     {{ t()('useCurrentPack') }} ({{
                       candidate.value.revision
-                    }}): 1 {{ candidate.value.purchase_unit }} =
+                    }}): 1 {{ candidate.value.purchase_unit | nabsUnit }} =
                     {{ decimal(candidate.value.stock_per_purchase.value) }}
-                    {{ candidate.value.stock_per_purchase.unit }}
+                    {{ candidate.value.stock_per_purchase.unit | nabsUnit }}
                   </p>
                 }
                 @case ('loading') {

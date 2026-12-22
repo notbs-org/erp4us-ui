@@ -688,7 +688,11 @@ export class QuotationOfferForm {
   >(new Map());
   protected readonly articleStatus = signal<ArticleStatus | null>(null);
   private customerSearch: { timer?: number; request?: AbortController } = {};
-  private articleSearch: { timer?: number; request?: AbortController } = {};
+  // One per line: closing the list of one line must not end another's search.
+  private readonly articleSearches = new Map<
+    LineForm,
+    { timer?: number; request?: AbortController }
+  >();
   // Saved lines stay selectable even when the catalog no longer lists them.
   private readonly catalogue = computed(() => {
     const catalog = new Map<string, Product>();
@@ -907,7 +911,7 @@ export class QuotationOfferForm {
     this.destroyed.onDestroy(() => {
       this.lifetime.abort();
       stop(this.customerSearch);
-      stop(this.articleSearch);
+      this.articleSearches.forEach(stop);
     });
   }
 
@@ -949,7 +953,7 @@ export class QuotationOfferForm {
 
   /** Finds articles by number or name in Master Data while typing. */
   protected findArticle(line: LineForm, search: string) {
-    stop(this.articleSearch);
+    stop(this.articleSearches.get(line) ?? {});
     this.articleStatus.set(null);
     const text = search.trim();
     const show = (found: string[]) =>
@@ -964,7 +968,7 @@ export class QuotationOfferForm {
       return;
     const request = new AbortController();
     if (!this.matches(line).length) this.articleStatus.set('busy');
-    this.articleSearch = {
+    this.articleSearches.set(line, {
       request,
       timer: window.setTimeout(async () => {
         const found = await suggestArticles(
@@ -988,7 +992,7 @@ export class QuotationOfferForm {
         this.list(articles);
         show(articles.map(({ sku }) => `${sku}@`));
       }, searchDelay),
-    };
+    });
   }
 
   private list(articles: { sku: string; name: string }[]) {

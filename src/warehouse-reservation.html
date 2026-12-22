@@ -35,7 +35,7 @@
             }}
           </dd>
           <dt>{{ t()('warehouseFree') }}</dt>
-          <dd>{{ total.available }} EA</dd>
+          <dd>{{ total.available }} {{ 'EA' | nabsUnit }}</dd>
         </dl>
       } @else {
         <p>{{ t()('locatedNoBalance') }}</p>
@@ -108,7 +108,8 @@
         </p>
         <p>{{ review.evidence.article.name }} · {{ review.body.sku }}</p>
         <p>
-          {{ t()('locatedQuantity') }}: {{ review.body.quantity }} EA ·
+          {{ t()('locatedQuantity') }}: {{ review.body.quantity }}
+          {{ 'EA' | nabsUnit }} ·
           {{ review.body.business_reference }}
         </p>
         <p>
@@ -124,7 +125,8 @@
           {{ review.allocation.sku }}
         </p>
         <p>
-          {{ t()('locatedAllocated') }}: {{ review.allocation.allocated }} EA ·
+          {{ t()('locatedAllocated') }}: {{ review.allocation.allocated }}
+          {{ 'EA' | nabsUnit }} ·
           {{ review.body.reason }}
         </p>
         <p>
@@ -210,11 +212,11 @@
       </p>
       <dl>
         <dt>{{ t()('locatedQuantity') }}</dt>
-        <dd>{{ saved.requested }} EA</dd>
+        <dd>{{ saved.requested }} {{ 'EA' | nabsUnit }}</dd>
         <dt>{{ t()('locatedAllocated') }}</dt>
-        <dd>{{ saved.allocated }} EA</dd>
+        <dd>{{ saved.allocated }} {{ 'EA' | nabsUnit }}</dd>
         <dt>{{ t()('locatedShortage') }}</dt>
-        <dd>{{ saved.shortage }} EA</dd>
+        <dd>{{ saved.shortage }} {{ 'EA' | nabsUnit }}</dd>
         <dt>{{ t()('warehouseReference') }}</dt>
         <dd>{{ saved.business_reference }}</dd>
       </dl>
@@ -228,15 +230,18 @@
                   : 'locatedConsumed'
               )
             }}
-            · {{ terminal.quantity }} EA</strong
+            · {{ terminal.quantity }} {{ 'EA' | nabsUnit }}</strong
           >
         </p>
         <p>
-          {{ t()('locatedPhysicalChange') }}: {{ terminal.physical_delta }} EA ·
+          {{ t()('locatedPhysicalChange') }}: {{ terminal.physical_delta }}
+          {{ 'EA' | nabsUnit }} ·
           {{ terminal.reason }}
         </p>
       } @else if (record() && !holdUnknown()) {
-        <p>{{ t()('locatedHeld') }}: {{ saved.allocated }} EA</p>
+        <p>
+          {{ t()('locatedHeld') }}: {{ saved.allocated }} {{ 'EA' | nabsUnit }}
+        </p>
       }
       <div hlmCollapsible>
         <button hlmCollapsibleTrigger type="button" class="fold-trigger">

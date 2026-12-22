@@ -84,6 +84,7 @@ import { Preferences } from './preferences';
 import { Feedback, StatusLabel } from './ui';
 import { Values } from './values';
 import { askWorkspaceAssistant } from './workspace-assistant-api';
+import { UnitPipe } from './unit-pipe';
 
 type View = 'structure' | 'compare' | 'analysis';
 type Problem = 'supplier' | 'price' | 'stock' | 'validity' | 'finding';
@@ -140,6 +141,7 @@ function amount(value: Money | undefined) {
 @Component({
   selector: 'nabs-bom-workbench',
   imports: [
+    UnitPipe,
     HlmNativeSelectImports,
     ActionIcon,
     BomDraftCreate,

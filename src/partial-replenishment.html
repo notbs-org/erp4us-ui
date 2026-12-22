@@ -11,7 +11,8 @@
   }
   @if (receipt(); as saved) {
     <h4 #postedReceipt tabindex="-1">
-      {{ t()('partialReceiptPosted') }} · {{ saved.quantity }} {{ line().unit }}
+      {{ t()('partialReceiptPosted') }} · {{ saved.quantity }}
+      {{ line().unit | nabsUnit }}
     </h4>
     <p>{{ t()('partialReceiptNext') }}</p>
     <p>
@@ -39,7 +40,7 @@
         {{ pending.command.revision }}
       </dd>
       <dt>{{ t()('partialTransferQuantity') }}</dt>
-      <dd>{{ pending.command.quantity }} {{ line().unit }}</dd>
+      <dd>{{ pending.command.quantity }} {{ line().unit | nabsUnit }}</dd>
       <dt>{{ t()('partialSourceBin') }}</dt>
       <dd>
         {{ pending.sourceLabel }} · {{ t()('partialLayoutRevision') }}

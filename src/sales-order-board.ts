@@ -16,6 +16,8 @@ import {
   salesStageIcon,
 } from './sales-order-flow';
 import { Feedback, PageHeading } from './ui';
+import { incompleteNotice } from './record-incomplete';
+import { invoiceGrants } from './sales-invoice-api';
 
 type Due = 'all' | 'today' | 'week' | 'month';
 type Area = 'all' | 'sales' | 'purchasing' | 'warehouse' | 'finance';
@@ -261,9 +263,11 @@ export class SalesOrderBoard {
   protected notice(board: Board) {
     const t = this.t();
     return [
-      board.incomplete.length
-        ? t('recordIncomplete').replace('{parts}', board.incomplete.join(', '))
-        : '',
+      incompleteNotice(
+        t,
+        board.incomplete,
+        this.api.grant()?.permissions.includes(invoiceGrants.read) ?? false,
+      ),
       board.truncated ? t('recordBoardTruncated') : '',
     ]
       .filter(Boolean)

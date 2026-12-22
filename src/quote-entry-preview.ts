@@ -58,6 +58,7 @@ import {
 import { SupplierQuoteReference } from './supplier-quote-reference';
 import { SupplierQuoteEvidenceDetails } from './supplier-quote-evidence';
 import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
+import { UnitPipe } from './unit-pipe';
 
 const emptyQuote: QuoteEntry = {
   quantity: '',
@@ -72,6 +73,7 @@ const emptyQuote: QuoteEntry = {
 @Component({
   selector: 'nabs-quote-entry-preview',
   imports: [
+    UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
     HlmNativeSelectImports,

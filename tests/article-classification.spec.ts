@@ -534,7 +534,7 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   );
   await searchPage(page, 'Nominal mass');
   await expect(page.getByRole('row', { name: /Nominal mass/ })).toContainText(
-    /Exakte Dezimalzahl.*Einheit: KG/,
+    /Exakte Dezimalzahl.*Einheit: kg/,
   );
   await expect(page.getByRole('row', { name: /Pole pairs/ })).toHaveCount(0);
   expect(
@@ -985,7 +985,7 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
   ).toBeVisible();
   await attribute.selectOption({ label: 'Nominal mass' });
   const value = catalogRegion.getByLabel('Exakter Wert');
-  await expect(value).toHaveAccessibleDescription(/Exakte Dezimalzahl \(KG\)/);
+  await expect(value).toHaveAccessibleDescription(/Exakte Dezimalzahl \(kg\)/);
   await value.fill('1e3');
   await find.press('Enter');
   await expect(value).toBeFocused();

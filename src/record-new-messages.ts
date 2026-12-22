@@ -3,17 +3,6 @@ export const recordNewEn = {
   orderNew: 'New order',
   orderNewIntro:
     'Choose the customer and the articles. The order is saved as a draft and gets its number when you confirm it.',
-  orderNewLines: 'Lines',
-  orderNewQuantity: 'Pieces',
-  orderNewQuantityHelp: 'Whole pieces from 1 to 1,000 per line.',
-  orderNewDelivery: 'Delivery',
-  orderNewOneLine:
-    'With one line this is a normal order. From two lines on it allows partial delivery: the warehouse reserves and ships each line on its own.',
-  orderNewSeveralLines:
-    'This order allows partial delivery: the warehouse reserves and ships each line on its own.',
-  orderNewLineLimit: 'An order holds up to 8 lines.',
-  orderNewFromQuotation:
-    'For your own prices, discounts or a delivery date, start with a quotation and turn it into an order.',
   orderNewSaved: 'Order saved as a draft',
   orderNewAnother: 'Another order',
   orderNewDone: 'Order confirmed:',
@@ -52,17 +41,6 @@ export const recordNewDe: typeof recordNewEn = {
   orderNew: 'Neuer Auftrag',
   orderNewIntro:
     'Wähle den Kunden und die Artikel. Der Auftrag wird als Entwurf gespeichert und bekommt seine Nummer, wenn du ihn bestätigst.',
-  orderNewLines: 'Positionen',
-  orderNewQuantity: 'Stück',
-  orderNewQuantityHelp: 'Ganze Stück von 1 bis 1.000 je Position.',
-  orderNewDelivery: 'Lieferung',
-  orderNewOneLine:
-    'Mit einer Position ist es ein normaler Auftrag. Ab zwei Positionen erlaubt er Teillieferungen: Das Lager reserviert und versendet jede Position einzeln.',
-  orderNewSeveralLines:
-    'Dieser Auftrag erlaubt Teillieferungen: Das Lager reserviert und versendet jede Position einzeln.',
-  orderNewLineLimit: 'Ein Auftrag hat höchstens 8 Positionen.',
-  orderNewFromQuotation:
-    'Für eigene Preise, Rabatte oder einen Liefertermin beginnst du mit einem Angebot und wandelst es in einen Auftrag um.',
   orderNewSaved: 'Auftrag als Entwurf gespeichert',
   orderNewAnother: 'Weiterer Auftrag',
   orderNewDone: 'Auftrag bestätigt:',

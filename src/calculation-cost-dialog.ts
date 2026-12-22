@@ -26,6 +26,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { findSellableArticle, suggestArticles } from './sales-quotation-api';
 import { Feedback } from './ui';
+import { unitName } from './values';
 import { shownDecimal } from './typed-number';
 
 interface Found {
@@ -404,7 +405,7 @@ export class CalculationCostDialog {
   protected unitLabel(unit: string) {
     if (unit === 'H') return this.t()('calcUnitHours');
     if (unit === 'LS') return this.t()('calcUnitFlat');
-    return unit;
+    return unitName(this.preferences.locale(), unit);
   }
 
   protected choose(kind: CostKind | null) {

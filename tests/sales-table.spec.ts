@@ -143,7 +143,7 @@ for (const scenario of [
     await page.keyboard.press('Enter');
     const review = page.getByRole('region', { name: scenario.review });
     await expect(review).toContainText(
-      `Northstar Precision Motion Systems GmbH · 10 EA × NM-1000 · ${scenario.amount}`,
+      `Northstar Precision Motion Systems GmbH · 10 ${scenario.locale === 'de' ? 'Stück' : 'EA'} × NM-1000 · ${scenario.amount}`,
     );
     await expect(
       review.getByRole('button', { name: scenario.confirm }),
@@ -441,6 +441,7 @@ test('fixture: a saved result opens the exact live status through history and si
       'sales.order.read',
       'sales.order.draft.create',
       'master-data.partner.read',
+      'master-data.article.read',
       'manufacturing.plan.read',
     ],
     (route, url) => {
@@ -472,6 +473,8 @@ test('fixture: a saved result opens the exact live status through history and si
         };
         return route.fulfill({ status: 201, json: saved });
       }
+      if (url.pathname === '/v1/articles:search')
+        return route.fulfill({ json: { matches: [] } });
       if (route.request().method() !== 'GET') return undefined;
       if (url.pathname === salesApiPath)
         return route.fulfill({
@@ -505,10 +508,16 @@ test('fixture: a saved result opens the exact live status through history and si
   expect(bodies).toEqual([
     {
       id: writes[0],
-      customer_id: orders[0].customer.id,
-      sku: product.sku,
-      product_revision: product.revision,
-      quantity: { value: '1', unit: 'EA' },
+      offer: {
+        customer_id: orders[0].customer.id,
+        lines: [
+          {
+            sku: product.sku,
+            product_revision: product.revision,
+            quantity: { value: '1', unit: 'EA' },
+          },
+        ],
+      },
     },
   ]);
   const target = bookmark(writes[0]);

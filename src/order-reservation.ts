@@ -18,6 +18,7 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
+import { UnitPipe } from './unit-pipe';
 
 interface Reservation {
   order_id: string;
@@ -50,6 +51,7 @@ interface Access {
 
 @Component({
   imports: [
+    UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
     ActionIcon,
@@ -99,7 +101,7 @@ interface Access {
                 }}</nabs-status-label>
               } @else {
                 <nabs-status-label tone="warning"
-                  >{{ number(row.outstanding) }} {{ row.unit }}
+                  >{{ number(row.outstanding) }} {{ row.unit | nabsUnit }}
                   {{ t()('supplyMissing') }}</nabs-status-label
                 >
               }
@@ -109,16 +111,16 @@ interface Access {
             >
               @if (row.ordered && row.shipped) {
                 <dt>{{ t()('supplyOrdered') }}</dt>
-                <dd>{{ number(row.ordered) }} {{ row.unit }}</dd>
+                <dd>{{ number(row.ordered) }} {{ row.unit | nabsUnit }}</dd>
                 <dt>{{ t()('supplyShipped') }}</dt>
-                <dd>{{ number(row.shipped) }} {{ row.unit }}</dd>
+                <dd>{{ number(row.shipped) }} {{ row.unit | nabsUnit }}</dd>
               }
               <dt>{{ t()('reservationRequested') }}</dt>
-              <dd>{{ number(row.requested) }} {{ row.unit }}</dd>
+              <dd>{{ number(row.requested) }} {{ row.unit | nabsUnit }}</dd>
               <dt>{{ t()('reservationReserved') }}</dt>
-              <dd>{{ number(row.reserved) }} {{ row.unit }}</dd>
+              <dd>{{ number(row.reserved) }} {{ row.unit | nabsUnit }}</dd>
               <dt>{{ t()('reservationOutstanding') }}</dt>
-              <dd>{{ number(row.outstanding) }} {{ row.unit }}</dd>
+              <dd>{{ number(row.outstanding) }} {{ row.unit | nabsUnit }}</dd>
             </dl>
             <div hlmCollapsible>
               <button hlmCollapsibleTrigger type="button" class="fold-trigger">

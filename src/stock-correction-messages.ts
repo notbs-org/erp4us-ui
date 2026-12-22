@@ -133,7 +133,7 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockCorrectionDenied:
     'Du kannst in dieser Firma und Organisation keinen Bestand lesen.',
   stockCountHeading: 'Was hast du gezählt?',
-  stockCountedPieces: 'Gezählte Stück (EA)',
+  stockCountedPieces: 'Gezählte Stück',
   stockReason: 'Grund',
   stockReasonHint: 'Zum Beispiel: Inventur, beim Transport beschädigt.',
   stockCheck: 'Prüfen',

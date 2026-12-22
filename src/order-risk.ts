@@ -38,6 +38,8 @@ export function evidenceLink(
   if (!scope) return null;
   if (ref.kind === 'assembly-order')
     return { route: [assemblyOrdersRoute, ref.id], queryParams: scope };
+  if (ref.kind === 'article')
+    return { route: ['/products', ref.id], queryParams: scope };
   return mailRecordLink({ ...ref, number: ref.number ?? null }, scope);
 }
 

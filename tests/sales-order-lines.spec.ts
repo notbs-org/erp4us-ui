@@ -480,11 +480,10 @@ test('fixture: a change adds a new line from the catalog with an optional price 
   baseURL,
 }) => {
   const bodies: Record<string, unknown>[] = [];
-  let productReads = 0;
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
-    ['sales.order.read', 'sales.order.change', 'manufacturing.plan.read'],
+    ['sales.order.read', 'sales.order.change', 'master-data.article.read'],
     (route, url) => {
       const method = route.request().method();
       if (method === 'GET' && url.pathname === '/v1/sales/order-directory')
@@ -494,19 +493,28 @@ test('fixture: a change adds a new line from the catalog with an optional price 
             next_after: null,
           },
         });
-      if (method === 'GET' && url.pathname === '/v1/manufacturing/products') {
-        productReads += 1;
+      if (url.pathname === '/v1/articles:search')
         return route.fulfill({
-          json: [
-            {
-              sku: 'NM-3000',
-              revision: 'B',
-              name: 'Linear axis',
-              price_eur: '980.00',
-            },
-          ],
+          json: { matches: [{ sku: 'NM-3000', name: 'Linear axis' }] },
         });
-      }
+      if (url.pathname === '/v1/articles:find-by-sku')
+        return route.fulfill({
+          json: {
+            ...scope,
+            id: '00000000-0000-4000-8000-000000000930',
+            revision: 1,
+            sku: 'NM-3000',
+            name: 'Linear axis',
+            commercial: {
+              kind: 'goods',
+              sales_price: {
+                amount: '980',
+                currency: 'EUR',
+                per: { value: '1', unit: 'EA' },
+              },
+            },
+          },
+        });
       if (
         method === 'POST' &&
         url.pathname === `/v1/sales/orders/${multi.id}/change`
@@ -523,13 +531,11 @@ test('fixture: a change adds a new line from the catalog with an optional price 
   const change = main.getByRole('form', { name: 'Change order' });
   await change.getByRole('button', { name: 'Add line' }).click();
   const added = change.getByRole('group', { name: 'New line 1' });
-  await expect(added.getByLabel('Article')).toContainText(
-    'NM-3000 · Linear axis (B) · EUR 980.00',
-  );
   const save = change.getByRole('button', { name: 'Save change' });
   await save.click();
   await expect(main).toContainText('Choose an article for every new line');
-  await added.getByLabel('Article').selectOption('NM-3000@B');
+  await added.getByLabel('Article').fill('NM-3');
+  await page.getByRole('option', { name: /NM-3000/ }).click();
   await added.getByLabel('Pieces').fill('3');
   await added.getByLabel('Unit price in EUR (optional)').fill('950,5');
   await added.getByLabel('Line discount in % (optional)').fill('5');
@@ -539,7 +545,6 @@ test('fixture: a change adds a new line from the catalog with an optional price 
   await change.getByLabel('Pieces · Gripper module').fill('1000');
   await save.click();
   await expect(main).toContainText('Sales refused the command');
-  expect(productReads).toBe(1);
   expect(bodies).toEqual([
     {
       command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -549,7 +554,6 @@ test('fixture: a change adds a new line from the catalog with an optional price 
         { id: multi.lines[1].id, quantity: { value: '1000', unit: 'EA' } },
         {
           sku: 'NM-3000',
-          product_revision: 'B',
           quantity: { value: '3', unit: 'EA' },
           unit_price: {
             amount: '950.5',

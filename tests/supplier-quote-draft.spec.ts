@@ -519,10 +519,10 @@ for (const language of ['en', 'de'] as const) {
       ? [
           'EUR 1,005',
           'EUR 1,01',
-          '0,125 KG',
-          '1 KG = 1 KG',
+          '0,125 kg',
+          '1 kg = 1 kg',
           'Von der Lagereinheit übernommen (keine Verpackungsregel)',
-          'EUR 8,04 je 1 KG',
+          'EUR 8,04 je 1 kg',
         ]
       : [
           'EUR 0.108',
@@ -902,12 +902,14 @@ for (const language of ['en', 'de'] as const) {
     const reviewed = page.getByRole('region', {
       name: de ? 'Vorschau des Einkaufs zur Prüfung' : reviewRegion,
     });
-    await expect(reviewed.getByText('2 CASE', { exact: true })).toBeVisible();
-    await expect(reviewed.getByText(/1 CASE = 12 EA/)).toContainText(
-      `${calculation.pack_rule.rule_id} · Revision 1`,
-    );
     await expect(
-      reviewed.getByText(de ? 'EUR 0,45 je 100 EA' : 'EUR 0.45 per 100 EA', {
+      reviewed.getByText(de ? '2 Karton' : '2 CASE', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      reviewed.getByText(de ? /1 Karton = 12 Stück/ : /1 CASE = 12 EA/),
+    ).toContainText(`${calculation.pack_rule.rule_id} · Revision 1`);
+    await expect(
+      reviewed.getByText(de ? 'EUR 0,45 je 100 Stück' : 'EUR 0.45 per 100 EA', {
         exact: true,
       }),
     ).toBeVisible();

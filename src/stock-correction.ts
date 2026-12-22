@@ -48,6 +48,7 @@ import {
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import { Feedback, PageHeading } from './ui';
 import { formatDate, formatInstant } from './values';
+import { UnitPipe } from './unit-pipe';
 
 type Field = 'sku' | 'revision' | 'counted' | 'reason';
 type Preview =
@@ -76,6 +77,7 @@ const text = () => new FormControl('', { nonNullable: true });
   selector: 'nabs-stock-correction',
   host: { class: 'block' },
   imports: [
+    UnitPipe,
     RequiredFields,
     ActionIcon,
     Feedback,
@@ -280,7 +282,7 @@ const text = () => new FormControl('', { nonNullable: true });
                     {{ t()('stockExpected') }}
                   </dt>
                   <dd class="m-0 text-lg font-semibold tabular-nums">
-                    {{ outcome.expected }} EA
+                    {{ outcome.expected }} {{ 'EA' | nabsUnit }}
                   </dd>
                 </div>
                 <div class="grid gap-0.5">
@@ -288,7 +290,7 @@ const text = () => new FormControl('', { nonNullable: true });
                     {{ t()('stockCounted') }}
                   </dt>
                   <dd class="m-0 text-lg font-semibold tabular-nums">
-                    {{ outcome.counted }} EA
+                    {{ outcome.counted }} {{ 'EA' | nabsUnit }}
                   </dd>
                 </div>
                 <div class="grid gap-0.5">
@@ -301,7 +303,7 @@ const text = () => new FormControl('', { nonNullable: true });
                       outcome.difference.startsWith('-')
                     "
                   >
-                    {{ signed(outcome.difference) }} EA
+                    {{ signed(outcome.difference) }} {{ 'EA' | nabsUnit }}
                   </dd>
                 </div>
                 <div class="grid gap-0.5">
@@ -309,7 +311,7 @@ const text = () => new FormControl('', { nonNullable: true });
                     {{ t()('stockAvailableAfter') }}
                   </dt>
                   <dd class="m-0 text-lg font-semibold tabular-nums">
-                    {{ outcome.available }} EA
+                    {{ outcome.available }} {{ 'EA' | nabsUnit }}
                   </dd>
                 </div>
               </dl>
@@ -411,7 +413,7 @@ const text = () => new FormControl('', { nonNullable: true });
                   let-item
                   numeric
                 >
-                  {{ item.expected }} → {{ item.counted }} EA
+                  {{ item.expected }} → {{ item.counted }} {{ 'EA' | nabsUnit }}
                   <span
                     class="text-muted-foreground"
                     [class.text-destructive]="item.difference.startsWith('-')"
@@ -466,7 +468,7 @@ const text = () => new FormControl('', { nonNullable: true });
               } @else {
                 {{ t()('stockOrderHidden') }}
               }
-              · {{ line.quantity }} EA
+              · {{ line.quantity }} {{ 'EA' | nabsUnit }}
               @if (line.deliveryDate) {
                 · {{ delivery(line.deliveryDate) }}
               }

@@ -192,8 +192,8 @@
         @if (posting(); as entry) {
           @if (entry.kind === 'ok') {
             <p>
-              <strong>{{ entry.value.quantity }} EA</strong> ·
-              {{ t()('kanbanPostedAt') }}:
+              <strong>{{ entry.value.quantity }} {{ 'EA' | nabsUnit }}</strong>
+              · {{ t()('kanbanPostedAt') }}:
               <time [attr.datetime]="entry.value.recorded_at">{{
                 date(entry.value.recorded_at)
               }}</time>
@@ -264,7 +264,7 @@
                       {{
                         balance.physical === null
                           ? t()('stockNotEvidenced')
-                          : balance.physical + ' EA'
+                          : balance.physical + ' ' + ('EA' | nabsUnit)
                       }}
                     </dd>
                     <dt>{{ t()('stockHeld') }}</dt>
@@ -272,7 +272,7 @@
                       {{
                         balance.reserved === null
                           ? t()('stockNotEvidenced')
-                          : balance.reserved + ' EA'
+                          : balance.reserved + ' ' + ('EA' | nabsUnit)
                       }}
                     </dd>
                     <dt>{{ t()('warehouseFree') }}</dt>
@@ -280,7 +280,7 @@
                       {{
                         balance.physical === null
                           ? t()('stockNotEvidenced')
-                          : balance.available + ' EA'
+                          : balance.available + ' ' + ('EA' | nabsUnit)
                       }}
                     </dd>
                   </dl>
@@ -401,7 +401,8 @@
           <p>
             <strong
               >{{ command.request.terms.sku }} ·
-              {{ command.request.terms.container_quantity }} EA</strong
+              {{ command.request.terms.container_quantity }}
+              {{ 'EA' | nabsUnit }}</strong
             >
           </p>
           <p>{{ t()('kanbanIntro') }}</p>
@@ -483,7 +484,7 @@
     <dt>{{ t()('kanbanDestination') }}</dt>
     <dd>{{ destination ?? binChoice('destination', terms).label }}</dd>
     <dt>{{ t()('kanbanContainer') }}</dt>
-    <dd>{{ terms.container_quantity }} EA</dd>
+    <dd>{{ terms.container_quantity }} {{ 'EA' | nabsUnit }}</dd>
   </dl>
   @if (binLayouts(); as layouts) {
     @for (side of sides; track side) {
@@ -577,7 +578,8 @@
               [label]="t()('kanbanContainer')"
               let-row
               numeric
-              >{{ row.terms.container_quantity }} EA</ng-template
+              >{{ row.terms.container_quantity }}
+              {{ 'EA' | nabsUnit }}</ng-template
             >
             <ng-template
               [nabsCellOf]="result.value.rows"

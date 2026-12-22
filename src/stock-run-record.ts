@@ -38,6 +38,7 @@ import {
   WarehouseBinPicker,
   type WarehouseBinChoice,
 } from './warehouse-bin-picker';
+import { UnitPipe } from './unit-pipe';
 
 interface Review {
   id: string;
@@ -48,6 +49,7 @@ interface Review {
 @Component({
   selector: 'nabs-stock-run-record',
   imports: [
+    UnitPipe,
     RequiredFields,
     ActionIcon,
     PageHeading,

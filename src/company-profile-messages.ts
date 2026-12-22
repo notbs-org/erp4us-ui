@@ -126,6 +126,6 @@ export const companyProfileDe: typeof companyProfileEn = {
   companyProfilePreviewCustomer: 'Beispielkunde GmbH',
   companyProfilePreviewCustomerStreet: 'Beispielstraße 1',
   companyProfilePreviewCustomerCity: '12345 Beispielstadt',
-  companyProfilePreviewLine: 'Beispielartikel · 10 EA',
+  companyProfilePreviewLine: 'Beispielartikel · 10 Stück',
   companyProfileUpdated: 'Zuletzt geändert {date}',
 };

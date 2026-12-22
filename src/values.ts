@@ -29,7 +29,35 @@ export function formatDecimal(
   return numberFormat(locale, min, max).format(value as unknown as number);
 }
 
-/** `1,234 EA` */
+// How a German reader writes the standard units of Master Data beside a
+// figure. Registered units and English keep their code.
+const germanUnits: Record<string, string> = {
+  EA: 'Stück',
+  SET: 'Satz',
+  PAIR: 'Paar',
+  PACK: 'Packung',
+  BOX: 'Schachtel',
+  CASE: 'Karton',
+  BAG: 'Beutel',
+  ROLL: 'Rolle',
+  PAL: 'Palette',
+  G: 'g',
+  KG: 'kg',
+  T: 't',
+  MM: 'mm',
+  CM: 'cm',
+  M: 'm',
+  M2: 'm²',
+  M3: 'm³',
+  ML: 'ml',
+  L: 'l',
+  MIN: 'min',
+  DAY: 'Tage',
+  PCT: '%',
+  KW: 'kW',
+};
+
+/** `1,234 EA`, `1.234 Stück` in German. */
 export function formatQuantity(locale: string, value: string, unit?: string) {
   const amount = formatDecimal(locale, value);
   // A no-break space keeps the figure and its unit on one line; hours of a
@@ -37,10 +65,11 @@ export function formatQuantity(locale: string, value: string, unit?: string) {
   return unit ? `${amount}\u00a0${unitName(locale, unit)}` : amount;
 }
 
-function unitName(locale: string, unit: string) {
+export function unitName(locale: string, unit: string) {
+  const german = locale.startsWith('de');
   if (unit === 'H') return 'h';
-  if (unit === 'LS') return locale.startsWith('de') ? 'pauschal' : 'flat rate';
-  return unit;
+  if (unit === 'LS') return german ? 'pauschal' : 'flat rate';
+  return (german && germanUnits[unit]) || unit;
 }
 
 /** `EUR 1,234.50`: at least two decimals, and every digit the owner sent. */

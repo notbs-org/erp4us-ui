@@ -2,8 +2,10 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Preferences } from './preferences';
 import type { SupplierQuoteEvidence } from './supplier-quote-api';
 import { formatSupplierQuoteNet } from './supplier-quote-format';
+import { UnitPipe } from './unit-pipe';
 
 @Component({
+  imports: [UnitPipe],
   selector: 'nabs-supplier-quote-evidence',
   templateUrl: './supplier-quote-evidence.html',
   styles: `

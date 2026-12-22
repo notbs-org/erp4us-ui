@@ -2,8 +2,10 @@ import { Component, inject, input } from '@angular/core';
 import type { BomDetailRecord } from './bom-explorer-api';
 import { Preferences } from './preferences';
 import type { StockRunActuals } from './stock-run-api';
+import { UnitPipe } from './unit-pipe';
 
 @Component({
+  imports: [UnitPipe],
   selector: 'nabs-stock-run-actuals',
   styles: `
     @media (max-width: 40rem) {
@@ -32,7 +34,8 @@ import type { StockRunActuals } from './stock-run-api';
     <ul>
       @for (input of batch.inputs; track input.sku) {
         <li>
-          {{ input.quantity }} EA · {{ inputName(input.sku) }}
+          {{ input.quantity }} {{ 'EA' | nabsUnit }} ·
+          {{ inputName(input.sku) }}
           <bdi
             >{{ input.sku }}
             @if (input.revision) {

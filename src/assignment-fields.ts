@@ -11,6 +11,7 @@ import {
 } from './article-classification-api';
 import { localDecimal } from './article-classification-messages';
 import { Preferences } from './preferences';
+import { UnitPipe } from './unit-pipe';
 
 type Slot = ResolvedClass['slots'][number];
 type MultiSelectConstraint = Extract<Constraint, { type: 'multi_select' }>;
@@ -127,7 +128,7 @@ export function assignmentValues(fields: readonly Field[]) {
  * article's overview and the new article page. */
 @Component({
   selector: 'nabs-assignment-fields',
-  imports: [HlmCheckbox, HlmNativeSelectImports, ReactiveFormsModule],
+  imports: [UnitPipe, HlmCheckbox, HlmNativeSelectImports, ReactiveFormsModule],
   template: `
     <div class="fields">
       @for (field of fields(); track field.slot.id) {
@@ -243,7 +244,7 @@ export function assignmentValues(fields: readonly Field[]) {
                 }
                 @if (constraint.type === 'decimal') {
                   <span class="unit" [id]="id + '-unit'">{{
-                    constraint.unit
+                    constraint.unit | nabsUnit
                   }}</span>
                 }
               </div>

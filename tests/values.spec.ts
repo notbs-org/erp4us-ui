@@ -6,6 +6,7 @@ import {
   formatUnitPrice,
   status,
 } from '../src/values';
+import { recordAmount, recordTitle, recordVariant } from '../src/record-texts';
 
 test('exact decimal text keeps every digit in both languages', () => {
   expect(formatMoney('en', '123456789012345678.10')).toBe(
@@ -13,6 +14,10 @@ test('exact decimal text keeps every digit in both languages', () => {
   );
   expect(formatMoney('de', '12599.78')).toBe('EUR\u00a012.599,78');
   expect(formatQuantity('en', '1234', 'EA')).toBe('1,234\u00a0EA');
+  expect(formatQuantity('de', '1234', 'EA')).toBe('1.234\u00a0Stück');
+  expect(formatQuantity('de', '2.5', 'KG')).toBe('2,5\u00a0kg');
+  // A unit the company registered keeps its code.
+  expect(formatQuantity('de', '3', 'SYN-DRUM')).toBe('3\u00a0SYN-DRUM');
 });
 
 test('a unit price names its basis only when it is not one piece', () => {
@@ -21,7 +26,7 @@ test('a unit price names its basis only when it is not one piece', () => {
   );
   expect(formatUnitPrice('en', '0.123456')).toBe('EUR\u00a00.123456');
   expect(formatUnitPrice('de', '23.78', '1000')).toBe(
-    'EUR\u00a023,78 / 1.000\u00a0EA',
+    'EUR\u00a023,78 / 1.000\u00a0Stück',
   );
 });
 
@@ -33,4 +38,23 @@ test('a calendar date stays that day and unknown states stay neutral', () => {
     icon: 'partial',
   });
   expect(status('salesOrder', 'archived').tone).toBe('neutral');
+});
+
+test('owner texts read amounts and the end of a period in the language of the reader', () => {
+  const issued = {
+    key: 'sales-quotation.version-issued',
+    params: {
+      version: '2',
+      number: 'SQ-00000025',
+      valid_until: '2027-02-15T12:00:00Z',
+    },
+    text: 'Version 2 of quotation SQ-00000025 issued',
+  };
+  expect(recordTitle('de', issued)).toBe(
+    'Version 2 von Angebot SQ-00000025 ausgegeben',
+  );
+  expect(recordVariant('de', issued, 'detail')).toBe('Gültig bis 15.02.');
+  expect(recordAmount('de', '2832.20 EUR')).toBe('2.832,20 EUR');
+  expect(recordAmount('en', '2832.20 EUR')).toBe('2,832.20 EUR');
+  expect(recordAmount('de', 'Prüfzelle')).toBe('Prüfzelle');
 });

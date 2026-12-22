@@ -65,6 +65,7 @@ import {
   type Page,
   type WarehouseResult,
 } from './warehouse-api';
+import { UnitPipe } from './unit-pipe';
 
 export type KanbanView =
   { kind: 'list' | 'create' } | { kind: 'point' | 'request'; id: string };
@@ -82,6 +83,7 @@ const field = () => new FormControl('', { nonNullable: true });
 @Component({
   selector: 'nabs-kanban-board',
   imports: [
+    UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
     HlmNativeSelectImports,

@@ -14,7 +14,12 @@ import { mailRecordLink } from './mail-work-links';
 import type { Message } from './messages';
 import type { RecordStage } from './record-file-api';
 import type { RecordRoute } from './record-timeline';
-import { recordTitle, recordVariant, type RecordLocale } from './record-texts';
+import {
+  recordAmount,
+  recordTitle,
+  recordVariant,
+  type RecordLocale,
+} from './record-texts';
 import type { BoardCardView } from './record-board';
 import { salesOrdersRoute } from './sales-api';
 
@@ -62,12 +67,14 @@ export function salesOrderCard(
 ): BoardCardView {
   const reasons = item.reasons.map((reason) => recordTitle(locale, reason));
   const first = item.reasons[0];
-  const label = progressLabels[item.stage];
+  // Nothing shipped yet: the count is of parts that are ready.
+  const parts = item.progress && item.progress.done === item.progress.total;
+  const label = parts ? 'salesOrderProgressParts' : progressLabels[item.stage];
   return {
     id: item.record.id,
     number: item.record.number ?? t('salesOrderFileDraft'),
     title: item.title,
-    ...(item.subtitle ? { subtitle: item.subtitle } : {}),
+    ...(item.subtitle ? { subtitle: recordAmount(locale, item.subtitle) } : {}),
     stage: item.stage,
     severity: item.severity,
     ...(first

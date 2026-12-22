@@ -168,7 +168,7 @@
             <bdi>{{ proposal.supplierItemId }}</bdi><br />
             <span
               >{{ proposal.price }} {{ proposal.currency }} /
-              {{ proposal.unit }}</span
+              {{ proposal.unit | nabsUnit }}</span
             ><br />
             <time [attr.datetime]="proposal.effectiveDate">{{
               proposal.effectiveDate

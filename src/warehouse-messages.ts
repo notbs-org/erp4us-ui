@@ -337,7 +337,7 @@ export const warehouseDe: typeof warehouseEn = {
   locatedNoBins: 'Dieses Lager hat keinen aktiven Lagerplatz zum Reservieren.',
   locatedNoBalance:
     'Für diesen Artikel ist am Lagerplatz kein Bestand erfasst. Das Lager kann den Bedarf dennoch mit seiner Fehlmenge erfassen.',
-  locatedQuantity: 'Angeforderte Menge (ganze Stück, EA)',
+  locatedQuantity: 'Angeforderte Menge (ganze Stück)',
   locatedReviewReserve: 'Reservierung prüfen',
   locatedSubmit: 'Geprüfte Reservierung senden',
   locatedPartialHint:
@@ -499,7 +499,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehousePutAway: 'Aus dem Pool einlagern',
   warehouseReturn: 'In den Pool zurücklagern',
   warehouseAction: 'Bewegungsart',
-  warehouseQuantity: 'Menge (ganze Stück, EA)',
+  warehouseQuantity: 'Menge (ganze Stück)',
   warehouseChooseLocation: 'Lagerplatz auswählen',
   warehouseMoveHint:
     'Prüfe die freie Menge am Ausgangsort, bevor du eine Umlagerung prüfst. Der Bestand wird beim Buchen erneut geprüft.',

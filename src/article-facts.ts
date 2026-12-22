@@ -24,6 +24,8 @@ import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordScopeQuery } from './record-links';
 import { StatusLabel } from './ui';
 import { formatMoney } from './values';
+import { UnitPipe } from './unit-pipe';
+import { formatQuantity } from './values';
 
 type ManagementFacts = {
   lifecycle: keyof typeof lifecycleLabels;
@@ -34,7 +36,7 @@ type ManagementFacts = {
 // Key facts of one Article from their owners; each tile needs its own grant.
 @Component({
   selector: 'nabs-article-facts',
-  imports: [RouterLink, StatusLabel],
+  imports: [UnitPipe, RouterLink, StatusLabel],
   template: `
     <ul class="facts" role="list" [attr.aria-label]="t()('articleFacts')">
       @if (management(); as facts) {
@@ -81,7 +83,8 @@ type ManagementFacts = {
             @if (figure) {
               @if (figure.orders) {
                 <a [routerLink]="purchaseRoute" [queryParams]="scope()"
-                  >{{ count(figure.pieces) }}{{ figure.more ? '+' : '' }} EA ·
+                  >{{ count(figure.pieces) }}{{ figure.more ? '+' : '' }}
+                  {{ 'EA' | nabsUnit }} ·
                   {{ figure.orders }}
                   {{
                     t()(figure.orders === 1 ? 'insightOrder' : 'insightOrders')
@@ -185,7 +188,7 @@ export class ArticleFacts {
     const part = this.stock();
     if (part.state !== 'known') return '';
     const { available, warehouses } = part.value;
-    return `${this.count(available)} EA${warehouses > 1 ? ` · ${warehouses} ${this.t()('insightWarehousesShort')}` : ''}`;
+    return `${formatQuantity(this.locale(), String(available), 'EA')}${warehouses > 1 ? ` · ${warehouses} ${this.t()('insightWarehousesShort')}` : ''}`;
   });
 
   constructor() {

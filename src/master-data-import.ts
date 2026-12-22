@@ -51,6 +51,7 @@ import { readOrderLabels } from './sales-order-labels';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import { Feedback, PageHeading } from './ui';
 import { formatInstant } from './values';
+import { UnitPipe } from './unit-pipe';
 
 type Loaded =
   | { kind: 'upload' }
@@ -168,6 +169,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
   selector: 'nabs-master-data-import',
   host: { class: 'block' },
   imports: [
+    UnitPipe,
     ActionIcon,
     DocumentDropZone,
     Feedback,
@@ -348,7 +350,8 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     numeric
                   >
                     @if (row.counted !== undefined) {
-                      {{ row.expected ?? 0 }} → {{ row.counted }} EA
+                      {{ row.expected ?? 0 }} → {{ row.counted }}
+                      {{ 'EA' | nabsUnit }}
                     }
                   </ng-template>
                 }
@@ -411,7 +414,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
                     } @else {
                       {{ t()('stockOrderHidden') }}
                     }
-                    · {{ entry.quantity }} EA
+                    · {{ entry.quantity }} {{ 'EA' | nabsUnit }}
                   </li>
                 }
               </ul>

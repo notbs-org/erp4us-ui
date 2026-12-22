@@ -276,9 +276,9 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
       'Die Bestellung wurde inzwischen geändert. Die Liste wurde neu gelesen.',
     orderPurchasingPartlyReceived: 'Teilweise eingegangen',
     orderPurchasingReceived: 'Eingegangen',
-    orderPurchasingReceivedOf: '{received} von {ordered} EA eingegangen',
+    orderPurchasingReceivedOf: '{received} von {ordered} Stück eingegangen',
     orderPurchasingOpenOf:
-      '{open} von {ordered} EA offen; jetzt eingegangen (EA)',
+      '{open} von {ordered} Stück offen; jetzt eingegangen',
     orderPurchasingConfirm: 'Lieferantenbestätigung',
     orderPurchasingConfirmHelp:
       'Erfasse den Liefertermin, den der Lieferant für die ganze Bestellung bestätigt hat. Eine spätere Bestätigung ersetzt diese; nach dem Termin ist die Bestellung überfällig.',

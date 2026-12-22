@@ -17,6 +17,7 @@ import { Preferences } from './preferences';
 import { RecordCell, RecordList } from './record-list';
 import { Feedback } from './ui';
 import type { Stock } from './warehouse-api';
+import { UnitPipe } from './unit-pipe';
 
 @Component({
   selector: 'nabs-warehouse-versions',
@@ -30,7 +31,7 @@ import type { Stock } from './warehouse-api';
       justify-self: start;
     }
   `,
-  imports: [ActionIcon, Feedback, HlmButton, RecordCell, RecordList],
+  imports: [UnitPipe, ActionIcon, Feedback, HlmButton, RecordCell, RecordList],
   template: `
     @if (allowed()) {
       <button
@@ -48,7 +49,9 @@ import type { Stock } from './warehouse-api';
         @if (response(); as result) {
           @if (result.kind === 'ok') {
             <nabs-record-list
-              [caption]="t()('warehouseVersionPool') + ' · EA'"
+              [caption]="
+                t()('warehouseVersionPool') + ' · ' + ('EA' | nabsUnit)
+              "
               [rows]="result.rows"
               [phoneSort]="false"
               key="id"

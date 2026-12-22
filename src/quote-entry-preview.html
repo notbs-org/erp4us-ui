@@ -155,7 +155,7 @@
                   <option hlmNativeSelectOption value="">{{ unknown }}</option>
                   @for (unit of units; track unit) {
                     <option hlmNativeSelectOption [value]="unit">
-                      {{ unit }}
+                      {{ unit | nabsUnit }}
                     </option>
                   }
                 </hlm-native-select>
@@ -244,7 +244,7 @@
                   <option hlmNativeSelectOption value="">{{ unknown }}</option>
                   @for (unit of units; track unit) {
                     <option hlmNativeSelectOption [value]="unit">
-                      {{ unit }}
+                      {{ unit | nabsUnit }}
                     </option>
                   }
                 </hlm-native-select>

@@ -44,7 +44,7 @@
         }
         <div>
           <dt>{{ t()('manualPurchaseQuantity') }}</dt>
-          <dd>{{ result.quantity }} EA</dd>
+          <dd>{{ result.quantity }} {{ 'EA' | nabsUnit }}</dd>
         </div>
       </dl>
       @if (result.status === 'ambiguous') {
@@ -126,7 +126,7 @@
         } @else if (draft.unit !== null) {
           <div>
             <dt>{{ t()('manualPurchaseUnit') }}</dt>
-            <dd>{{ draft.unit }}</dd>
+            <dd>{{ draft.unit | nabsUnit }}</dd>
           </div>
         }
         @if (draft.supplier !== null) {

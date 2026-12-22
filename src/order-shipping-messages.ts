@@ -112,7 +112,7 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingNothingReady: 'Kein reservierter Bestand ist lieferbereit.',
   orderShippingInvalidQuantity:
     'Gib ganze Stück von 0 bis zur lieferbereiten Menge ein, insgesamt mindestens ein Stück.',
-  orderShippingConfirm: 'Jetzt ausliefern ({count} EA)',
+  orderShippingConfirm: 'Jetzt ausliefern ({count} Stück)',
   orderShippingCancel: 'Schließen',
   orderShippingSending: 'Lieferung wird erfasst …',
   orderShippingRecorded:

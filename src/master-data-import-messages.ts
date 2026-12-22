@@ -215,7 +215,7 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importErrorKind:
     'Art muss goods, machine, spare_part, bought_in_part oder service sein',
   importErrorPricePer:
-    'Preis pro und Einheit: eine positive Zahl je Einheit, etwa EA',
+    'Preis pro und Einheit: eine positive Zahl je Einheit, etwa EA (Stück)',
   importErrorPrice:
     '{column}: eine Zahl mit Währung (EUR), bis zu 6 Nachkommastellen, oder - zum Leeren',
   importErrorSupplier: '{code} ist kein Lieferant dieser Firma',

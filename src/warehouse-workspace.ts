@@ -81,6 +81,7 @@ import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { DocumentTitle } from './document-title';
+import { UnitPipe } from './unit-pipe';
 
 type Permission = keyof typeof warehouseGrants;
 const warehouseSections = [
@@ -164,6 +165,7 @@ interface MoveCommand {
 
 @Component({
   imports: [
+    UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
     HlmNativeSelectImports,

@@ -36,6 +36,7 @@ import {
   PageHeading,
   Section,
 } from './ui';
+import { UnitPipe } from './unit-pipe';
 
 type AnalysisResult =
   | { kind: 'gross'; result: Awaited<ReturnType<typeof readExplosion>> }
@@ -43,6 +44,7 @@ type AnalysisResult =
 
 @Component({
   imports: [
+    UnitPipe,
     DateField,
     HlmNativeSelectImports,
     RequiredFields,

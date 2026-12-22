@@ -45,6 +45,7 @@ import {
 } from './record-links';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
+import { UnitPipe } from './unit-pipe';
 
 type Review = Extract<Preview, { proposal: unknown }>;
 
@@ -54,6 +55,7 @@ const articleNumber = /^[A-Z0-9-]{1,32}(?![\s\S])/;
 
 @Component({
   imports: [
+    UnitPipe,
     RequiredFields,
     ActionIcon,
     HlmInputImports,

@@ -55,6 +55,7 @@ import {
   type Warehouse,
   type WarehouseResult,
 } from './warehouse-api';
+import { UnitPipe } from './unit-pipe';
 
 type Review =
   | { kind: 'admit'; warehouse: Warehouse; command: AdmissionCommand }
@@ -101,6 +102,7 @@ function entryMatches(
 @Component({
   selector: 'nabs-partial-fulfillment',
   imports: [
+    UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
     ActionIcon,

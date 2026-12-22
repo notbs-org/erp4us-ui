@@ -37,7 +37,7 @@
           {{ order.line.sku }} / {{ order.line.product_revision }}
         </dd>
         <dt>{{ t()('planningPieces') }}</dt>
-        <dd>{{ order.line.pieces }} {{ order.line.unit }}</dd>
+        <dd>{{ order.line.pieces }} {{ order.line.unit | nabsUnit }}</dd>
         <dt>{{ t()('admissionOrderRevision') }}</dt>
         <dd>{{ order.allocationSource?.revision }}</dd>
       </dl>
@@ -76,9 +76,9 @@
           <dt>{{ t()('admissionWarehouseRevision') }}</dt>
           <dd>{{ result.warehouse_revision }}</dd>
           <dt>{{ t()('locatedAllocated') }}</dt>
-          <dd>{{ result.allocated }} {{ result.unit }}</dd>
+          <dd>{{ result.allocated }} {{ result.unit | nabsUnit }}</dd>
           <dt>{{ t()('locatedShortage') }}</dt>
-          <dd>{{ result.shortage }} {{ result.unit }}</dd>
+          <dd>{{ result.shortage }} {{ result.unit | nabsUnit }}</dd>
         </dl>
         <h3>{{ t()('admissionBins') }}</h3>
         @if (result.locations.size) {
@@ -86,7 +86,7 @@
             @for (bin of result.locations; track bin[0]) {
               <li>
                 {{ binNames().get(bin[0]) ?? bin[0] }}: {{ bin[1] }}
-                {{ result.unit }}
+                {{ result.unit | nabsUnit }}
               </li>
             }
           </ul>
@@ -198,7 +198,7 @@
             <dt>{{ t()('admissionEvent') }}</dt>
             <dd>{{ intent.confirmation_event_id }}</dd>
             <dt>{{ t()('locatedShortage') }}</dt>
-            <dd>{{ result.shortage }} {{ result.unit }}</dd>
+            <dd>{{ result.shortage }} {{ result.unit | nabsUnit }}</dd>
           </dl>
           @if (stockEffects(); as effects) {
             <h4>
@@ -213,15 +213,22 @@
             <dl class="stock-effects">
               <div>
                 <dt>{{ t()('locatedPhysicalChange') }}</dt>
-                <dd>{{ effects.total.physical_delta }} {{ result.unit }}</dd>
+                <dd>
+                  {{ effects.total.physical_delta }}
+                  {{ result.unit | nabsUnit }}
+                </dd>
               </div>
               <div>
                 <dt>{{ t()('orderSettlementHeldChange') }}</dt>
-                <dd>{{ effects.total.held_delta }} {{ result.unit }}</dd>
+                <dd>
+                  {{ effects.total.held_delta }} {{ result.unit | nabsUnit }}
+                </dd>
               </div>
               <div>
                 <dt>{{ t()('orderSettlementFreeChange') }}</dt>
-                <dd>{{ effects.total.free_delta }} {{ result.unit }}</dd>
+                <dd>
+                  {{ effects.total.free_delta }} {{ result.unit | nabsUnit }}
+                </dd>
               </div>
             </dl>
             @if (effects.bins.length) {
@@ -233,19 +240,26 @@
                 ) {
                   <li>
                     {{ binNames().get(bin.location_id) ?? bin.location_id }}:
-                    {{ intent.commitments[index]?.quantity }} {{ result.unit }}
+                    {{ intent.commitments[index]?.quantity }}
+                    {{ result.unit | nabsUnit }}
                     <dl class="stock-effects">
                       <div>
                         <dt>{{ t()('locatedPhysicalChange') }}</dt>
-                        <dd>{{ bin.physical_delta }} {{ result.unit }}</dd>
+                        <dd>
+                          {{ bin.physical_delta }} {{ result.unit | nabsUnit }}
+                        </dd>
                       </div>
                       <div>
                         <dt>{{ t()('orderSettlementHeldChange') }}</dt>
-                        <dd>{{ bin.held_delta }} {{ result.unit }}</dd>
+                        <dd>
+                          {{ bin.held_delta }} {{ result.unit | nabsUnit }}
+                        </dd>
                       </div>
                       <div>
                         <dt>{{ t()('orderSettlementFreeChange') }}</dt>
-                        <dd>{{ bin.free_delta }} {{ result.unit }}</dd>
+                        <dd>
+                          {{ bin.free_delta }} {{ result.unit | nabsUnit }}
+                        </dd>
                       </div>
                     </dl>
                   </li>
@@ -326,7 +340,9 @@
           <dt>{{ t()('admissionLineId') }}</dt>
           <dd>
             {{ order.line.sku }} / {{ order.line.product_revision }} ·
-            {{ order.line.pieces }} {{ order.line.unit }} ({{ key()?.line }})
+            {{ order.line.pieces }} {{ order.line.unit | nabsUnit }} ({{
+              key()?.line
+            }})
           </dd>
         </dl>
         @if (state().uncertain) {

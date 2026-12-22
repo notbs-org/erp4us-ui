@@ -58,6 +58,8 @@ import { SalesCustomerSearch } from './sales-customer-search';
 import { Feedback, Section } from './ui';
 import { Values } from './values';
 import { shownDecimal } from './typed-number';
+import { UnitPipe } from './unit-pipe';
+import { unitName } from './values';
 
 type Supplier = Pick<PartnerReference, 'id' | 'code' | 'name'>;
 type PriceField = 'salesPrice' | 'purchasePrice';
@@ -91,6 +93,7 @@ const kindLabels: Record<ArticleKind, Message> = {
 @Component({
   selector: 'nabs-article-commercial',
   imports: [
+    UnitPipe,
     HlmCheckbox,
     RequiredFields,
     ActionIcon,
@@ -168,7 +171,7 @@ const kindLabels: Record<ArticleKind, Message> = {
             <dt>{{ t()('articleMinimumStock') }}</dt>
             <dd>
               @if (known.minimumStock !== null) {
-                {{ count(+known.minimumStock) }} EA
+                {{ count(+known.minimumStock) }} {{ 'EA' | nabsUnit }}
               } @else {
                 {{ t()('articleCommercialNotSet') }}
               }
@@ -833,7 +836,9 @@ export class ArticleCommercialFacts {
       return `${value.currency} ${amount} ${this.t()('articlePerHour')}`;
     if (value.per.unit === 'LS' && value.per.value === '1')
       return `${value.currency} ${amount} ${this.t()('articleFlatRate')}`;
-    return `${value.currency} ${amount} ${this.t()('articlePricePer')} ${value.per.value} ${value.per.unit}`;
+    const { value: per, unit } = value.per;
+    const basis = unitName(this.preferences.locale(), unit);
+    return `${value.currency} ${amount} ${this.t()('articlePricePer')} ${per === '1' ? basis : `${per} ${basis}`}`;
   }
 
   protected count(value: number) {

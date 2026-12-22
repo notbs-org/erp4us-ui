@@ -52,7 +52,7 @@ export const shelfDe: Record<keyof typeof shelfEn, string> = {
   shelfEmpty: 'Leer',
   shelfStock: 'Bestand in den Regalen',
   shelfStockFigures:
-    '{physical} EA am Lager · {reserved} reserviert · {available} verfügbar',
+    '{physical} Stück am Lager · {reserved} reserviert · {available} verfügbar',
   shelfColumn: 'Regal',
   shelfPieces: 'Stück',
   shelfNone: 'In keinem Regal',
@@ -61,12 +61,12 @@ export const shelfDe: Record<keyof typeof shelfEn, string> = {
     'Die Lagerverwaltung antwortet gerade nicht. Versuch es gleich noch einmal.',
   shelfRetry: 'Erneut versuchen',
   shelfMove: 'Umlagern',
-  shelfMoveFrom: '{pieces} EA aus {shelf} umlagern',
+  shelfMoveFrom: '{pieces} Stück aus {shelf} umlagern',
   shelfMoveTo: 'Ins Regal',
-  shelfMoveQuantity: 'Menge (EA)',
+  shelfMoveQuantity: 'Menge in Stück',
   shelfMoveSave: 'Umlagern',
   shelfMoveInvalid: 'Gib ganze Stück ein, höchstens so viele wie dort liegen.',
-  shelfMoved: '{pieces} EA nach {shelf} umgelagert.',
+  shelfMoved: '{pieces} Stück nach {shelf} umgelagert.',
   shelfMoveUnknown:
     'Die Antwort kam nicht an. Lager einfach noch einmal um: Dieselbe Umlagerung wird nicht doppelt gebucht.',
   shelfMoveRefused:

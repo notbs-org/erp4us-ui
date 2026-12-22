@@ -40,6 +40,7 @@ import {
   warehousesPath,
   type Warehouse,
 } from './warehouse-api';
+import { UnitPipe } from './unit-pipe';
 
 type Review = {
   source: Warehouse;
@@ -53,6 +54,7 @@ type Receipt = NonNullable<ReturnType<typeof decodeReplenishment>>;
 @Component({
   selector: 'nabs-partial-replenishment',
   imports: [
+    UnitPipe,
     HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,

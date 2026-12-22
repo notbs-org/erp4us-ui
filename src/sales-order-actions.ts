@@ -1,5 +1,4 @@
 import { DateField } from './date-field';
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
@@ -28,6 +27,7 @@ import {
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { refusalText, type Refusal } from './refusal';
+import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import { Preferences } from './preferences';
 import {
   cancelSalesOrder,
@@ -38,17 +38,13 @@ import {
   type OrderCommandResult,
   type OrderLineChange,
 } from './sales-order-command-api';
-import {
-  readPlanningProducts,
-  isLineQuantity,
-  maxSalesOrderLines,
-  type LineUnit,
-} from './sales-api';
+import { isLineQuantity, maxSalesOrderLines, type LineUnit } from './sales-api';
 import {
   canonicalPercent,
   canonicalUnitPrice,
-  isQuotationRevision,
+  findSellableArticle,
   isQuotationSku,
+  suggestArticles,
   type QuotationLineInput,
 } from './sales-quotation-api';
 import { Feedback } from './ui';
@@ -88,15 +84,11 @@ const failures = {
   Message
 >;
 const piecesPattern = /^(?:[1-9]\d{0,2}|1000)$/;
-type Product = {
-  sku: string;
-  revision: string;
-  name: string;
-  price_eur: string | null;
-};
 const newLine = () =>
   new FormGroup({
     product: new FormControl('', { nonNullable: true }),
+    // A service is sold by the hour or as a flat rate.
+    unit: new FormControl<LineUnit>('EA', { nonNullable: true }),
     pieces: new FormControl('', { nonNullable: true }),
     price: new FormControl('', { nonNullable: true }),
     discount: new FormControl('', { nonNullable: true }),
@@ -110,7 +102,6 @@ const maxReason = 500;
   selector: 'nabs-sales-order-actions',
   imports: [
     DateField,
-    HlmNativeSelectImports,
     HlmCheckbox,
     RequiredFields,
     ActionIcon,
@@ -118,6 +109,7 @@ const maxReason = 500;
     HlmInputImports,
     HlmButtonImports,
     Feedback,
+    Lookup,
     ReactiveFormsModule,
   ],
   template: `
@@ -173,34 +165,22 @@ const maxReason = 500;
               <label [for]="id + '-product'">{{
                 t()('planningProduct')
               }}</label>
-              <hlm-native-select
-                [selectId]="id + '-product'"
-                formControlName="product"
-              >
-                <option hlmNativeSelectOption value="">
-                  {{ t()('quotationChooseProduct') }}
-                </option>
-                @for (
-                  item of products();
-                  track item.sku + '@' + item.revision
-                ) {
-                  <option
-                    hlmNativeSelectOption
-                    [value]="item.sku + '@' + item.revision"
-                  >
-                    {{ item.sku }} · {{ item.name }} ({{ item.revision }})
-                    @if (item.price_eur) {
-                      · EUR {{ item.price_eur }}
-                    }
-                  </option>
-                }
-              </hlm-native-select>
-              <label [for]="id + '-pieces'">{{ t()('planningPieces') }}</label>
+              <nabs-lookup
+                [inputId]="id + '-product'"
+                [placeholder]="t()('calcArticleSearch')"
+                [search]="articles"
+                [empty]="t()('calcArticleNone')"
+                [disabled]="busy()"
+                (valueChange)="choose(added, $event)"
+              />
+              <label [for]="id + '-pieces'">{{
+                t()(quantityLabels[added.controls.unit.value])
+              }}</label>
               <input
                 hlmInput
                 [id]="id + '-pieces'"
                 formControlName="pieces"
-                inputmode="numeric"
+                inputmode="decimal"
                 autocomplete="off"
               />
               <label [for]="id + '-price'">{{
@@ -366,11 +346,8 @@ export class SalesOrderActions {
   readonly saved = output();
   protected readonly maxReason = maxReason;
   protected readonly maxLines = maxSalesOrderLines;
-  // New lines need the product catalog the quotation editor uses.
-  protected readonly canAddLines = this.api.canPlan;
-  protected readonly products = signal<Product[]>([]);
+  protected readonly canAddLines = this.api.canSearchArticles;
   protected readonly added = new FormArray<ReturnType<typeof newLine>>([]);
-  private catalog: AbortController | null = null;
   private readonly permissions = computed(
     () => this.api.grant()?.permissions ?? [],
   );
@@ -414,7 +391,6 @@ export class SalesOrderActions {
         this.lifetime.abort();
         this.lifetime = new AbortController();
         this.retry = null;
-        this.catalog = null;
         this.mode.set(null);
         this.message.set(null);
         this.reset(order);
@@ -449,26 +425,46 @@ export class SalesOrderActions {
     if (this.order().lines.length + this.added.length >= maxSalesOrderLines)
       return;
     this.added.push(newLine());
-    if (this.catalog) return;
-    // Read the catalog once per order view, when the first line is added.
-    const controller = new AbortController();
-    this.catalog = controller;
-    const lifetime = this.lifetime.signal;
-    lifetime.addEventListener('abort', () => controller.abort());
-    readPlanningProducts<Product>(
+  }
+
+  protected readonly articles: LookupSearch<string> = async (text, signal) => {
+    const found = await suggestArticles(
+      text,
       this.api.requestHeaders(),
-      controller.signal,
-    ).then(
-      (products) => {
-        if (!controller.signal.aborted)
-          this.products.set(products.slice(0, 500));
-      },
-      () => {
-        if (!controller.signal.aborted) {
-          this.catalog = null;
-          this.message.set('unavailable');
-        }
-      },
+      signal,
+    );
+    return found.kind === 'found'
+      ? found.articles.map(({ sku, name }) => ({
+          key: sku,
+          label: sku,
+          detail: name,
+          value: sku,
+        }))
+      : {
+          note: this.t()(
+            found.kind === 'denied'
+              ? 'quotationArticleDenied'
+              : 'quotationArticleUnavailable',
+          ),
+        };
+  };
+
+  protected async choose(
+    line: ReturnType<typeof newLine>,
+    hit: LookupHit<string> | null,
+  ) {
+    line.controls.product.setValue(hit?.value ?? '');
+    line.controls.unit.setValue('EA');
+    if (!hit) return;
+    const read = await findSellableArticle(
+      hit.value,
+      this.api.requestHeaders(),
+      this.lifetime.signal,
+    );
+    if (read.kind !== 'found' || line.controls.product.value !== hit.value)
+      return;
+    line.controls.unit.setValue(
+      read.article.price?.unit ?? (read.article.service ? 'H' : 'EA'),
     );
   }
 
@@ -479,8 +475,9 @@ export class SalesOrderActions {
   private newLines(): QuotationLineInput[] | null {
     const lines: QuotationLineInput[] = [];
     for (const value of this.added.getRawValue()) {
-      const [sku = '', revision = ''] = value.product.split('@');
-      const pieces = typedDecimal(value.pieces, this.german(), 0) ?? '';
+      const { product: sku, unit } = value;
+      const pieces =
+        typedDecimal(value.pieces, this.german(), unit === 'H' ? 2 : 0) ?? '';
       const priceText = value.price.trim();
       const discountText = value.discount.trim();
       const price = priceText
@@ -491,22 +488,20 @@ export class SalesOrderActions {
         : null;
       if (
         !isQuotationSku(sku) ||
-        !isQuotationRevision(revision) ||
-        !isLineQuantity(pieces, 'EA') ||
+        !isLineQuantity(pieces, unit) ||
         (priceText && price === null) ||
         (discountText && discount === null)
       )
         return null;
       lines.push({
         sku,
-        product_revision: revision,
-        quantity: { value: pieces, unit: 'EA' },
+        quantity: { value: pieces, unit },
         ...(price !== null
           ? {
               unit_price: {
                 amount: price,
                 currency: 'EUR' as const,
-                per: { value: '1' as const, unit: 'EA' as const },
+                per: { value: '1' as const, unit },
               },
             }
           : {}),

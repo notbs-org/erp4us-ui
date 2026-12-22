@@ -90,7 +90,7 @@
                   : 'stockRunCredit'
               )
             }}
-            · {{ movement.quantity }} EA
+            · {{ movement.quantity }} {{ 'EA' | nabsUnit }}
           </li>
         }
       </ul>
@@ -199,7 +199,7 @@
                 item.read.kind === 'ok' ? item.read.value.total?.physical : null
             "
             nabsCell="stockPhysical"
-            [label]="t()('stockPhysical') + ' (EA)'"
+            [label]="t()('stockPhysical') + ' (' + ('EA' | nabsUnit) + ')'"
             let-item
             numeric
           >
@@ -224,7 +224,7 @@
                   : null
             "
             nabsCell="warehouseFree"
-            [label]="t()('warehouseFree') + ' (EA)'"
+            [label]="t()('warehouseFree') + ' (' + ('EA' | nabsUnit) + ')'"
             let-item
             numeric
           >
@@ -247,7 +247,7 @@
                 item.read.kind === 'ok' ? item.read.value.total?.reserved : null
             "
             nabsCell="stockHeld"
-            [label]="t()('stockHeld') + ' (EA)'"
+            [label]="t()('stockHeld') + ' (' + ('EA' | nabsUnit) + ')'"
             let-item
             numeric
           >

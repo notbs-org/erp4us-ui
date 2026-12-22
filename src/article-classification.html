@@ -233,7 +233,7 @@
             @if (constraint.type === 'decimal') {
               <small>
                 · {{ t()('classificationUnit') }}:
-                <code>{{ constraint.unit }}</code></small
+                <code>{{ constraint.unit | nabsUnit }}</code></small
               >
             } @else if (
               constraint.type === 'enum' || constraint.type === 'multi_select'

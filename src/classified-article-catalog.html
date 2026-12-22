@@ -150,7 +150,9 @@
               <small [id]="'classified-hint-' + index">
                 @switch (selected.type) {
                   @case ('decimal') {
-                    {{ t()('classificationDecimal') }} ({{ selected.unit }}) ·
+                    {{ t()('classificationDecimal') }} ({{
+                      selected.unit | nabsUnit
+                    }}) ·
                     {{ t()('assignmentDecimalHint') }}
                   }
                   @case ('integer') {

@@ -41,6 +41,7 @@ import {
   isLoopback,
   type Result,
 } from './article-api';
+import { AssemblySetting } from './assembly-setting';
 import { ArticleCommercialFacts } from './article-commercial';
 import { ArticleSalesText } from './article-sales-text';
 import {
@@ -568,6 +569,7 @@ export class ProductDetail {
   readonly loopback = isLoopback();
   readonly identity = inject(BrowserIdentity);
   private readonly prefs = inject(Preferences);
+  private readonly assembly = inject(AssemblySetting);
   readonly t = this.prefs.t;
   readonly crumbs = productsCrumb;
   readonly status = signal<Message>('busy');
@@ -579,6 +581,7 @@ export class ProductDetail {
   protected bomScope(sku: string) {
     return validSku(sku) &&
       this.api.canPlan() &&
+      !this.assembly.tradesOnly() &&
       this.api.freshCredential() &&
       !this.accessError()
       ? recordScopeQuery(this.api.grant())

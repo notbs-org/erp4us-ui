@@ -41,7 +41,7 @@
       let-line
       numeric
     >
-      {{ line.pieces }} {{ line.unit }}
+      {{ line.pieces }} {{ line.unit | nabsUnit }}
     </ng-template>
     <ng-template
       [nabsCellOf]="order().lines"
@@ -53,7 +53,7 @@
     >
       @if (state().rows.get(line.id); as row) {
         @if (row.kind === 'ok') {
-          {{ row.value.position.held }} {{ line.unit }}
+          {{ row.value.position.held }} {{ line.unit | nabsUnit }}
         }
       }
     </ng-template>
@@ -67,7 +67,7 @@
     >
       @if (state().rows.get(line.id); as row) {
         @if (row.kind === 'ok') {
-          {{ row.value.position.shipped }} {{ line.unit }}
+          {{ row.value.position.shipped }} {{ line.unit | nabsUnit }}
         }
       }
     </ng-template>
@@ -82,7 +82,7 @@
       @if (state().rows.get(line.id); as row) {
         @if (row.kind === 'ok') {
           {{ +row.value.position.held + +row.value.position.backordered }}
-          {{ line.unit }}
+          {{ line.unit | nabsUnit }}
         }
       }
     </ng-template>
@@ -101,7 +101,7 @@
               row.value.position.backordered === '0' ? 'neutral' : 'warning'
             "
           >
-            {{ row.value.position.backordered }} {{ line.unit }}
+            {{ row.value.position.backordered }} {{ line.unit | nabsUnit }}
           </nabs-status-label>
         }
       }
@@ -153,12 +153,12 @@
         </dd>
         @if (review.kind === 'admit') {
           <dt>{{ t()('partialRequested') }}</dt>
-          <dd>{{ line.pieces }} {{ line.unit }}</dd>
+          <dd>{{ line.pieces }} {{ line.unit | nabsUnit }}</dd>
           <dt>{{ t()('partialWarehouse') }}</dt>
           <dd>{{ review.warehouse.code }} · {{ review.warehouse.name }}</dd>
         } @else if (review.command.action === 'dispatch') {
           <dt>{{ t()('partialDispatchQuantity') }}</dt>
-          <dd>{{ review.command.pieces }} {{ line.unit }}</dd>
+          <dd>{{ review.command.pieces }} {{ line.unit | nabsUnit }}</dd>
         }
         <dt>{{ t()('partialLayoutRevision') }}</dt>
         <dd>{{ review.command.expected_warehouse_revision }}</dd>
@@ -312,10 +312,11 @@
           <dd>
             @for (bin of current.position.locations; track bin[0]) {
               <div>
-                <code>{{ bin[0] }}</code> · {{ bin[1] }} {{ line.unit }}
+                <code>{{ bin[0] }}</code> · {{ bin[1] }}
+                {{ line.unit | nabsUnit }}
               </div>
             } @empty {
-              {{ current.position.held }} {{ line.unit }}
+              {{ current.position.held }} {{ line.unit | nabsUnit }}
             }
           </dd>
         </dl>
@@ -391,7 +392,8 @@
           @let entry = evidence.value;
           <p>
             {{ t()('partialReceiptPosted') }} · {{ entry.quantity }}
-            {{ ref.line.unit }} · {{ entry.recorded_at | date: 'medium' }}
+            {{ ref.line.unit | nabsUnit }} ·
+            {{ entry.recorded_at | date: 'medium' }}
           </p>
           <dl class="entity-details">
             <dt>{{ t()('partialSourceBin') }}</dt>
@@ -445,17 +447,19 @@
                   : 'partialAllocationEntry'
               )
             }}
-            · {{ entry.moved }} {{ ref.line.unit }} ·
+            · {{ entry.moved }} {{ ref.line.unit | nabsUnit }} ·
             {{ entry.recorded_at | date: 'medium' }}
           </p>
           <p>{{ t()('partialHistorical') }}</p>
           <dl class="entity-details">
             <dt>{{ t()('partialDispatched') }}</dt>
-            <dd>{{ entry.position.shipped }} {{ ref.line.unit }}</dd>
+            <dd>{{ entry.position.shipped }} {{ ref.line.unit | nabsUnit }}</dd>
             <dt>{{ t()('partialHeld') }}</dt>
-            <dd>{{ entry.position.held }} {{ ref.line.unit }}</dd>
+            <dd>{{ entry.position.held }} {{ ref.line.unit | nabsUnit }}</dd>
             <dt>{{ t()('partialBackordered') }}</dt>
-            <dd>{{ entry.position.backordered }} {{ ref.line.unit }}</dd>
+            <dd>
+              {{ entry.position.backordered }} {{ ref.line.unit | nabsUnit }}
+            </dd>
           </dl>
           <div hlmCollapsible class="record-provenance">
             <button hlmCollapsibleTrigger type="button" class="fold-trigger">
@@ -470,7 +474,8 @@
               <ul>
                 @for (bin of entry.bins; track bin[0]) {
                   <li>
-                    <code>{{ bin[0] }}</code> · {{ bin[1] }} {{ ref.line.unit }}
+                    <code>{{ bin[0] }}</code> · {{ bin[1] }}
+                    {{ ref.line.unit | nabsUnit }}
                   </li>
                 }
               </ul>

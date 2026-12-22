@@ -22,6 +22,9 @@ import { ProcessStrip, type ProcessStage } from './process-strip';
 import type { StageSeverity, TimelineAttachment } from './record-file-api';
 import { RecordTimeline, type TimelineItem } from './record-timeline';
 import { PageHeading, type Crumb } from './ui';
+import { ArticleApi } from './article-api';
+import { incompleteNotice } from './record-incomplete';
+import { invoiceGrants } from './sales-invoice-api';
 
 export interface FileLink {
   readonly key: string;
@@ -205,12 +208,12 @@ const initials = (name: string) =>
             </button>
           </div>
           <div hlmTabsContent="timeline">
-            @if (incomplete().length) {
+            @if (incompleteText(); as text) {
               <p
                 role="status"
                 class="mt-0 mb-3 rounded-md border-s-3 border-warning bg-warning/10 px-3 py-2 text-sm"
               >
-                {{ incompleteText() }}
+                {{ text }}
               </p>
             }
             <nabs-timeline
@@ -424,6 +427,10 @@ const initials = (name: string) =>
   `,
 })
 export class RecordFile {
+  private readonly api = inject(ArticleApi);
+  private readonly canReadInvoices = computed(
+    () => this.api.grant()?.permissions.includes(invoiceGrants.read) ?? false,
+  );
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
   readonly crumbs = input<readonly Crumb[]>([]);
@@ -470,10 +477,7 @@ export class RecordFile {
         ];
   });
   protected readonly incompleteText = computed(() =>
-    this.t()('recordIncomplete').replace(
-      '{parts}',
-      this.incomplete().join(', '),
-    ),
+    incompleteNotice(this.t(), this.incomplete(), this.canReadInvoices()),
   );
   protected statusClass(severity: StageSeverity | 'neutral') {
     return severity === 'blocked'

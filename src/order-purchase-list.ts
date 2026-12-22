@@ -314,9 +314,9 @@ export class OrderPurchaseList {
         },
         {
           key: 'expected',
-          sort: (order) => order.expectedDate,
+          sort: (order) => order.dueDate,
           label: t('orderPurchasingExpected'),
-          value: (order) => format.date(order.expectedDate),
+          value: (order) => format.date(order.dueDate),
         },
         {
           key: 'total',

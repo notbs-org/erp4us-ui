@@ -141,7 +141,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   });
   const facts = page.locator('#article-commercial');
   await expect(facts).toContainText('Bought-in part');
-  await expect(facts).toContainText('EUR 18.90 per 1 EA');
+  await expect(facts).toContainText('EUR 18.90 per EA');
   await expect(facts).toContainText('EUR 72.50 per 10 EA');
   await expect(facts.getByRole('link', { name: /FIX-SUP/ })).toHaveAttribute(
     'href',
@@ -210,7 +210,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
 
   await setWorkspaceLanguage(page, 'de');
   await expect(facts).toContainText('Ersatzteil');
-  await expect(facts).toContainText('EUR 21,50 pro 1 EA');
+  await expect(facts).toContainText('EUR 21,50 pro Stück');
 });
 
 test('Without the write grant or facts the section only reports what Master Data holds', async ({

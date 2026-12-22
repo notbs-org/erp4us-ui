@@ -11,7 +11,9 @@ import {
 import { documentText } from './document-text-api';
 
 export { isLineQuantity, isLineUnit, type LineUnit };
+import { ownerWrite } from './owner-client';
 import { readOwnerPdf } from './owner-pdf';
+import type { QuotationOfferInput } from './sales-quotation-api';
 import { receiptId } from './purchase-receipt-api';
 import { actorName } from './actor-name';
 
@@ -675,33 +677,29 @@ export async function listLegacySalesOrders(
   return { items, next_after: next };
 }
 
-export async function saveSalesDraft(
+/** Saves an unnumbered draft with what a quotation would offer. The
+ * client-generated ID makes an exact retry return the saved draft. */
+export function createSalesOrder(
+  id: string,
+  offer: QuotationOfferInput,
   headers: Record<string, string>,
   signal: AbortSignal,
-  command: {
-    id: string;
-    customer_id: string;
-    sku: string;
-    product_revision: string;
-    pieces: string;
-  },
-): Promise<SalesOrder> {
-  // Exact quantity on the wire (core#648): whole EA as a Quantity value.
-  const { pieces, ...rest } = command;
-  const response = await salesResponse(ordersPath, headers, signal, {
-    ...rest,
-    quantity: { value: pieces, unit: 'EA' },
-  });
-  const row = decodeSalesRow(await readBoundedJson(response, 16 * 1024), null);
-  if (row?.id !== command.id || row.status !== 'draft')
-    throw new Error('Unverified Sales draft');
-  return row;
+) {
+  return ownerWrite(
+    ordersPath,
+    { id, offer },
+    { headers, signal, timeout: 15_000, credentials: 'omit' },
+    (body) => {
+      const order = decodeSalesRow(body, null);
+      return order?.id === id && order.status === 'draft' ? order : null;
+    },
+  );
 }
 
 export async function confirmSalesOrder(
   headers: Record<string, string>,
   signal: AbortSignal,
-  order: SalesOrder,
+  order: Pick<SalesOrder, 'id' | 'revision'>,
   commandId: string,
 ): Promise<SalesOrder> {
   const response = await salesResponse(

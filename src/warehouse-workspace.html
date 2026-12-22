@@ -232,10 +232,10 @@
                             : undefined;
                         @if (used !== undefined) {
                           {{ t()('warehouseUsed') }}: {{ used }} /
-                          {{ capacity.value }} {{ capacity.unit }}
+                          {{ capacity.value }} {{ capacity.unit | nabsUnit }}
                         } @else {
                           {{ t()('warehouseCapacity') }}: {{ capacity.value }}
-                          {{ capacity.unit }}
+                          {{ capacity.unit | nabsUnit }}
                         }
                       } @else {
                         {{ t()('warehouseCapacityUnset') }}
@@ -374,7 +374,7 @@
             @if (result.value.total; as total) {
               <nabs-record-list
                 listId="warehouse-balances"
-                [caption]="t()('warehouseStock') + ' · EA'"
+                [caption]="t()('warehouseStock') + ' · ' + ('EA' | nabsUnit)"
                 [rows]="balances()"
               >
                 <ng-template
@@ -462,18 +462,21 @@
               {{ t()('warehouseLayoutRevision') }}
               {{ review.body.expected_revision }}
             </p>
-            <p>{{ review.query.sku }} · {{ review.quantity }} EA</p>
+            <p>
+              {{ review.query.sku }} · {{ review.quantity }}
+              {{ 'EA' | nabsUnit }}
+            </p>
             <dl>
               <dt>{{ t()('warehouseSource') }}</dt>
               <dd>
                 {{ locationName(review.from) }} · {{ t()('warehouseFree') }}:
-                {{ review.sourceBefore.available }} EA
+                {{ review.sourceBefore.available }} {{ 'EA' | nabsUnit }}
               </dd>
               <dt>{{ t()('warehouseDestination') }}</dt>
               <dd>
                 {{ locationName(review.to) }} · {{ t()('warehouseFree') }}:
                 @if (review.destinationBefore; as observed) {
-                  {{ observed.available }} EA
+                  {{ observed.available }} {{ 'EA' | nabsUnit }}
                 } @else {
                   {{ t()('stockNotEvidenced') }}
                 }
@@ -580,7 +583,7 @@
             <div class="warehouse-fields warehouse-move-fields">
               @if (reversal(); as reverse) {
                 <p>
-                  {{ reverse.quantity }} EA ·
+                  {{ reverse.quantity }} {{ 'EA' | nabsUnit }} ·
                   {{ locationName(reverse.destination?.location_id ?? null) }} →
                   {{ locationName(reverse.source?.location_id ?? null) }}
                 </p>
@@ -691,7 +694,8 @@
               @for (row of result.value.rows; track $index) {
                 <li>
                   <h3>
-                    {{ t()(movementLabel[row.kind]) }} · {{ row.quantity }} EA
+                    {{ t()(movementLabel[row.kind]) }} · {{ row.quantity }}
+                    {{ 'EA' | nabsUnit }}
                   </h3>
                   <p>
                     <time [attr.datetime]="row.recorded_at">{{
@@ -711,7 +715,7 @@
                       }
                     </dd>
                     <dt>{{ t()('warehouseDelta') }}</dt>
-                    <dd>{{ row.warehouse_delta }} EA</dd>
+                    <dd>{{ row.warehouse_delta }} {{ 'EA' | nabsUnit }}</dd>
                     <dt>{{ t()('warehouseSource') }}</dt>
                     <dd>
                       {{

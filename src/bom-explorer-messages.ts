@@ -333,7 +333,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomUsageIndirect: 'Indirekt',
   bomReadUsage: 'Verwendung suchen',
   bomCalculateGross: 'Bruttobedarf berechnen',
-  bomPiecesRange: 'Gib eine ganze Menge zwischen 1 und 1.000.000 EA ein.',
+  bomPiecesRange: 'Gib eine ganze Menge zwischen 1 und 1.000.000 Stück ein.',
   bomAmbiguous:
     'Mehrere freigegebene Revisionen sind gültig. Wähle eine genaue Revision.',
   bomUsageIncomplete:
@@ -368,7 +368,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomErrorIssue: 'Blockierendes Problem',
   bomWarningIssue: 'Warnung',
   bomNewDraftRevision: 'Neuer Stücklistenrevisionscode',
-  bomPieces: 'Ganze Stück pro Ausgabe (EA)',
+  bomPieces: 'Ganze Stück pro Ausgabe',
   bomComponentRevision: 'Stücklistenrevisionscode der Komponente (optional)',
   bomMissingRevision:
     'Die Fertigung hat keine Stücklistenrevision für diese Auswahl gefunden.',

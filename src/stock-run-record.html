@@ -66,7 +66,10 @@
                 }
               </span>
               @if (expected(line.pieces); as batch) {
-                <span>{{ t()('stockRunExpected') }}: {{ batch }} EA</span>
+                <span
+                  >{{ t()('stockRunExpected') }}: {{ batch }}
+                  {{ 'EA' | nabsUnit }}</span
+                >
               }
               <span>{{ t()('stockRunMeasured') }}</span>
               <input

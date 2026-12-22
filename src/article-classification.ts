@@ -46,6 +46,7 @@ import { PageStepper, type PageSize } from './page-stepper';
 import { Feedback, PageHeading } from './ui';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
+import { UnitPipe } from './unit-pipe';
 
 interface PageSelection {
   name: string;
@@ -69,6 +70,7 @@ type ViewRead = ClassificationRead<
 
 @Component({
   imports: [
+    UnitPipe,
     ActionIcon,
     HlmButton,
     RouterLink,

@@ -58,6 +58,7 @@ import {
   type Warehouse,
   type WarehouseResult,
 } from './warehouse-api';
+import { UnitPipe } from './unit-pipe';
 
 type SalesRead = Awaited<ReturnType<typeof readSalesOrder>>;
 type Review = { warehouse: Warehouse; command: AdmissionCommand };
@@ -90,6 +91,7 @@ type Snapshot = {
 
 @Component({
   imports: [
+    UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
     HlmNativeSelectImports,

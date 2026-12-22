@@ -607,7 +607,7 @@ type State =
                   saving() ||
                   !saved.packages.length ||
                   !!openLines(saved) ||
-                  !!saved.offer?.matches
+                  (!!saved.offer?.matches && !settings.dirty)
                 "
                 (click)="askOffer(saved)"
               >
@@ -951,11 +951,13 @@ export class QuotationCalculation {
     const german = this.german();
     const { settings } = calculation;
     this.result.set({ kind: 'ready', calculation });
-    this.settings.reset({
-      markup: shownDecimal(settings.material_markup_percent, german),
-      reserve: shownDecimal(settings.reserve_percent, german),
-      step: shownDecimal(settings.rounding_step.amount, german),
-    });
+    // What somebody typed and did not save yet stays until it is saved.
+    if (!this.settings.dirty)
+      this.settings.reset({
+        markup: shownDecimal(settings.material_markup_percent, german),
+        reserve: shownDecimal(settings.reserve_percent, german),
+        step: shownDecimal(settings.rounding_step.amount, german),
+      });
     this.allocation.setValue(settings.allocation, { emitEvent: false });
   }
 
@@ -1046,7 +1048,8 @@ export class QuotationCalculation {
     );
   }
 
-  protected saveSettings(saved: Calculation) {
+  /** Null once saved, else why not. */
+  protected async saveSettings(saved: Calculation): Promise<string | null> {
     const german = this.german();
     const typed = this.settings.getRawValue();
     const markup = typedDecimal(typed.markup, german, 2);
@@ -1058,14 +1061,17 @@ export class QuotationCalculation {
       Number(markup) > 1000 ||
       Number(reserve) > 100
     ) {
-      this.notice.set(this.t()('calcPercentInvalid'));
-      return;
+      const reason = this.t()('calcPercentInvalid');
+      this.notice.set(reason);
+      return reason;
     }
     if (!step) {
-      this.notice.set(this.t()('calcStepInvalid'));
-      return;
+      const reason = this.t()('calcStepInvalid');
+      this.notice.set(reason);
+      return reason;
     }
-    void this.change((next) => {
+    this.settings.markAsPristine();
+    const failure = await this.change((next) => {
       next.settings = {
         material_markup_percent: markup,
         reserve_percent: reserve,
@@ -1073,6 +1079,8 @@ export class QuotationCalculation {
         allocation: saved.settings.allocation,
       };
     });
+    if (failure) this.settings.markAsDirty();
+    return failure;
   }
 
   // --- packages and costs ---------------------------------------------------
@@ -1166,7 +1174,10 @@ export class QuotationCalculation {
 
   // --- the offer, the paper and a copy --------------------------------------
 
-  protected askOffer(saved: Calculation) {
+  protected async askOffer(shown: Calculation) {
+    // The offer is written from what the page shows, typed settings included.
+    if (this.settings.dirty && (await this.saveSettings(shown))) return;
+    const saved = this.current ?? shown;
     const quotation = this.quotation();
     const lines = (quotation.draft?.offer ?? quotation.offer).lines;
     const packages = new Set(saved.packages.map(({ id }) => id));

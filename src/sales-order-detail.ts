@@ -75,6 +75,7 @@ import {
   type SalesOrderKind,
 } from './sales-api';
 import { openPdfBlob } from './owner-pdf';
+import { SalesOrderConfirm } from './sales-order-confirm';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
 import { RecordMail } from './record-mail';
 import { OrderPurchasing } from './order-purchasing';
@@ -144,6 +145,7 @@ type ReadResult =
     OrderPurchasing,
     OrderShipping,
     SalesOrderActions,
+    SalesOrderConfirm,
     RecordCell,
     RecordMail,
     RecordList,
@@ -402,7 +404,9 @@ type ReadResult =
               <button
                 hlmBtn
                 [variant]="
-                  primary === change && !editing ? 'default' : 'outline'
+                  primary === change && !editing && saved.status !== 'draft'
+                    ? 'default'
+                    : 'outline'
                 "
                 type="button"
                 [attr.aria-expanded]="editor.mode() === 'change'"
@@ -440,6 +444,14 @@ type ReadResult =
               {{ t()('mailSendCustomer') }}
             </button>
           </ng-template>
+          @if (saved.status === 'draft') {
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <nabs-sales-order-confirm
+                [order]="saved"
+                (confirmed)="retryRead()"
+              />
+            </div>
+          }
           <nabs-action-group class="mt-3 empty:hidden">
             <ng-container [ngTemplateOutlet]="primary" />
             @if (secondaries.length) {

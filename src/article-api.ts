@@ -282,7 +282,7 @@ export class ArticleApi {
   readonly canCreateSalesDraft = computed(
     () =>
       this.canReadPartners() &&
-      this.canPlan() &&
+      this.canSearchArticles() &&
       (this.grant()?.permissions.includes('sales.order.draft.create') ?? false),
   );
   readonly platformPermissions = computed(() =>

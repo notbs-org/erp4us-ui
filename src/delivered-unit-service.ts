@@ -31,6 +31,7 @@ import { Preferences } from './preferences';
 import { findArticleBySku } from './supplier-catalog-api';
 import { Feedback } from './ui';
 import { shownDecimal, typedDecimal } from './typed-number';
+import { UnitPipe } from './unit-pipe';
 
 /** How a part reads in the form: `NM-DRIVE · Drive module v1.0 · S/N D-17`. */
 export type PartText = (part: UnitPart) => string;
@@ -134,6 +135,7 @@ interface Choice {
 @Component({
   selector: 'nabs-delivered-unit-service',
   imports: [
+    UnitPipe,
     DateField,
     RequiredFields,
     ActionIcon,
@@ -238,7 +240,7 @@ interface Choice {
                   <div class="grid gap-1.5 sm:max-w-48">
                     <label hlmLabel for="unit-service-remove-quantity"
                       >{{ t()('unitServiceRemoveQuantity') }} ({{
-                        part.quantity.unit
+                        part.quantity.unit | nabsUnit
                       }})</label
                     >
                     <input

@@ -35,9 +35,9 @@ export function mailRecordLabel(
   t: (key: Message) => string,
   ref: Pick<MailRef, 'kind' | 'number'>,
 ) {
-  const key = `mwKind_${ref.kind}` as Message;
-  const kind = t(key) === key ? ref.kind : t(key);
-  return ref.number ? `${kind} ${ref.number}` : kind;
+  // A kind this Workspace has no word for reads as its number alone.
+  const kind = t(`mwKind_${ref.kind}` as Message) ?? '';
+  return [kind, ref.number].filter(Boolean).join(' ');
 }
 
 /** The plain address in "Name <address>" or a bare address. */

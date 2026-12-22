@@ -351,7 +351,7 @@
   <span class="text-sm text-muted-foreground">
     {{ t()(typeText(slot)) }}
     @if (constraint.type === 'decimal') {
-      · <bdi>{{ constraint.unit }}</bdi>
+      · <bdi>{{ constraint.unit | nabsUnit }}</bdi>
     }
     @if (
       (constraint.type === 'integer' || constraint.type === 'decimal') &&

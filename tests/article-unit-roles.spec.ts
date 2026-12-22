@@ -286,7 +286,7 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
       .getByRole('region', { name: 'Artikeleinheiten' })
       .getByText(/2 CASE genau 24 EA/),
   ).toBeVisible();
-  await expect(page.getByText(/1 CASE = 10 EA/)).toBeVisible();
+  await expect(page.getByText(/1 Karton = 10 Stück/)).toBeVisible();
   await expect(page.getByLabel('Standardeinheit für den Einkauf')).toHaveValue(
     'pinned',
   );

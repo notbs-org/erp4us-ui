@@ -47,10 +47,12 @@ import {
   warehouseGrants,
   warehouseRoute,
 } from './warehouse-api';
+import { UnitPipe } from './unit-pipe';
 
 @Component({
   selector: 'nabs-stock-run-detail',
   imports: [
+    UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
     ActionIcon,

@@ -46,6 +46,7 @@ import {
   type Warehouse,
   type WarehouseResult,
 } from './warehouse-api';
+import { UnitPipe } from './unit-pipe';
 
 const field = () => new FormControl('', { nonNullable: true });
 const countSku = /^[A-Z0-9-]{1,32}(?![\s\S])/;
@@ -76,6 +77,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
 @Component({
   selector: 'nabs-stock-count',
   imports: [
+    UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
     HlmNativeSelectImports,
@@ -239,11 +241,11 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
           <h4>{{ t()('stockCountAdjustment') }}</h4>
           <dl class="entity-details">
             <dt>{{ t()('stockCountBefore') }}</dt>
-            <dd>{{ posted.before.physical }} EA</dd>
+            <dd>{{ posted.before.physical }} {{ 'EA' | nabsUnit }}</dd>
             <dt>{{ t()('stockCountDelta') }}</dt>
-            <dd>{{ signed(posted.warehouse_delta) }} EA</dd>
+            <dd>{{ signed(posted.warehouse_delta) }} {{ 'EA' | nabsUnit }}</dd>
             <dt>{{ t()('stockCountAfter') }}</dt>
-            <dd>{{ posted.after.physical }} EA</dd>
+            <dd>{{ posted.after.physical }} {{ 'EA' | nabsUnit }}</dd>
             <dt>{{ t()('stockCountMovement') }}</dt>
             <dd>
               <code>{{ posted.movement_id }}</code>
@@ -322,11 +324,11 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 {{ recorded.revision ?? t()('stockNoRevision') }}
               </dd>
               <dt>{{ t()('stockCountExpected') }}</dt>
-              <dd>{{ recorded.expected_physical }} EA</dd>
+              <dd>{{ recorded.expected_physical }} {{ 'EA' | nabsUnit }}</dd>
               <dt>{{ t()('stockCountObserved') }}</dt>
-              <dd>{{ recorded.observed_physical }} EA</dd>
+              <dd>{{ recorded.observed_physical }} {{ 'EA' | nabsUnit }}</dd>
               <dt>{{ t()('stockCountVariance') }}</dt>
-              <dd>{{ signed(recorded.variance) }} EA</dd>
+              <dd>{{ signed(recorded.variance) }} {{ 'EA' | nabsUnit }}</dd>
               <dt>{{ t()('stockCountStatus') }}</dt>
               <dd>{{ t()(statusLabel[recorded.status]) }}</dd>
             </dl>
@@ -364,7 +366,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                   {{ body.revision ?? t()('stockNoRevision') }}
                 </dd>
                 <dt>{{ t()('stockCountObserved') }}</dt>
-                <dd>{{ body.observed_physical }} EA</dd>
+                <dd>{{ body.observed_physical }} {{ 'EA' | nabsUnit }}</dd>
                 <dt>{{ t()('stockCountReason') }}</dt>
                 <dd>{{ body.reason }}</dd>
               </dl>

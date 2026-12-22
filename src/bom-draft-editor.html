@@ -141,7 +141,8 @@
     <ul>
       @for (line of draft().lines; track line.position) {
         <li>
-          {{ line.sku }} · {{ line.name }} · {{ line.pieces }} {{ line.unit }}
+          {{ line.sku }} · {{ line.name }} · {{ line.pieces }}
+          {{ line.unit | nabsUnit }}
           <div class="actions">
             @if (canPick()) {
               <button

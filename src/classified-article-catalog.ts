@@ -58,6 +58,7 @@ import { recordScopeQuery } from './record-links';
 import { PageStepper, type PageSize } from './page-stepper';
 import { Feedback } from './ui';
 import { PageSearch, type PageSearchContext } from './page-search';
+import { UnitPipe } from './unit-pipe';
 
 type Cursor = string | ArticlePosition;
 interface PageSelection {
@@ -81,6 +82,7 @@ function filterRow() {
 @Component({
   selector: 'nabs-classified-article-catalog',
   imports: [
+    UnitPipe,
     HlmNativeSelectImports,
     HlmCheckbox,
     RequiredFields,
