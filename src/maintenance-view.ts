@@ -126,7 +126,7 @@ function progress(value: unknown): Progress | null {
             <ul class="m-0 grid list-none border-b p-0 pb-2">
               @for (row of list; track row.name) {
                 <li hlmItem size="sm" class="flex-nowrap px-0 py-1 text-base">
-                  <div hlmItemMedia>
+                  <div class="grid size-5 shrink-0 place-items-center">
                     @switch (row.state) {
                       @case ('ready') {
                         <svg
@@ -136,10 +136,7 @@ function progress(value: unknown): Progress | null {
                         ></svg>
                       }
                       @case ('starting') {
-                        <hlm-spinner
-                          role="presentation"
-                          class="size-5 [&_svg]:size-5"
-                        />
+                        <hlm-spinner role="presentation" class="size-5" />
                       }
                       @default {
                         <svg
