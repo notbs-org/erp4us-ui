@@ -48,8 +48,6 @@ export interface Build {
 
 export type MaterialNeeds = NonNullable<ReturnType<typeof decodeNeeds>>;
 
-export const buildPieces = /^(?:[1-9]\d{0,5}|1000000)$/;
-
 function pieces(value: unknown): number | null {
   const quantity = object(value);
   return quantity?.['unit'] === 'EA' &&

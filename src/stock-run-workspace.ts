@@ -4,8 +4,13 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { bomReadGrant } from './bom-explorer-api';
 import { BuildHome } from './build-home';
-import { validRevision, validSku, type RevisionPin } from './bom-pin';
-import { buildPieces, type BuildQuestion } from './material-needs-api';
+import {
+  buildPieces,
+  validRevision,
+  validSku,
+  type RevisionPin,
+} from './bom-pin';
+import type { BuildQuestion } from './material-needs-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';

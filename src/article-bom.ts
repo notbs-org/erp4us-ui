@@ -35,7 +35,7 @@ import { bomExplorerRoute } from './bom-explorer-api';
 import { bomTrail, bomTrailState, type BomStep } from './bom-trail';
 import { BomTree, type BomTreeLink } from './bom-tree';
 import { BuildReadiness, materialNeedsReader } from './material-needs';
-import { buildPieces } from './material-needs-api';
+import { buildPieces } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, Section, StatusLabel } from './ui';

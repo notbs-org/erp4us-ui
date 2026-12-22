@@ -12,3 +12,6 @@ export const validRevision = (value: unknown): value is string =>
   value !== '.' &&
   value !== '..' &&
   /^[A-Za-z0-9._-]{1,32}(?![\s\S])/.test(value);
+
+/** A number of pieces to build. */
+export const buildPieces = /^(?:[1-9]\d{0,5}|1000000)$/;

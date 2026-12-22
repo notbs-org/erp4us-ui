@@ -127,6 +127,9 @@ const build = async (page: Page, text: string, name: string, pieces = '1') => {
   await main.getByLabel('Article').fill(text);
   await page.getByRole('option', { name }).click();
   await main.getByLabel('Quantity').fill(pieces);
+  // Typed right after the choice: the address of the choice does not win.
+  await expect(page).toHaveURL(new RegExp(`quantity=${pieces}$`));
+  await expect(main.getByLabel('Quantity')).toHaveValue(pieces);
 };
 const builds = (page: Page) =>
   page.getByRole('main').getByRole('region', { name: 'To build' });

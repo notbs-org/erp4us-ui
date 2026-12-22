@@ -23,8 +23,8 @@ import { ArticleApi } from './article-api';
 import { readBomDirectory, bomReadGrant } from './bom-explorer-api';
 import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import { BuildReadiness, materialNeedsReader } from './material-needs';
+import { buildPieces } from './bom-pin';
 import {
-  buildPieces,
   createNeededDrafts,
   type Build,
   type BuildQuestion,
@@ -370,6 +370,8 @@ export class BuildHome {
   );
   protected readonly quantity = new FormControl('1', { nonNullable: true });
   protected readonly invalid = signal(false);
+  /** A quantity is typed that the address does not have yet. */
+  private typing = false;
   protected readonly reader = materialNeedsReader(this.asked);
   protected readonly needs = this.reader.needs;
   /** Every bought part, or only those that are not all in stock. */
@@ -539,22 +541,28 @@ export class BuildHome {
     effect(() => {
       const asked = this.asked();
       untracked(() => {
-        if (asked && this.quantity.value.trim() !== asked.quantity)
+        const picked = this.picked()?.value;
+        if (picked?.sku !== asked?.sku || picked?.revision !== asked?.revision)
+          this.picked.set(null);
+        // The address of an earlier choice never replaces what is being typed.
+        if (asked && !this.typing) {
           this.quantity.reset(asked.quantity, { emitEvent: false });
-        this.invalid.set(false);
+          this.invalid.set(false);
+        }
         this.created.set([]);
         this.notice.set(null);
         this.commandId = null;
       });
     });
-    this.quantity.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((value) => this.invalid.set(!buildPieces.test(value.trim())));
+    this.quantity.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
+      this.typing = true;
+      this.invalid.set(!buildPieces.test(value.trim()));
+    });
     this.quantity.valueChanges
       .pipe(debounceTime(300), takeUntilDestroyed())
       .subscribe(() => {
-        const asked = this.asked();
-        if (asked) this.ask(asked);
+        const pin = this.picked()?.value ?? this.asked();
+        if (pin) this.ask(pin);
       });
   }
 
@@ -566,6 +574,7 @@ export class BuildHome {
   private ask({ sku, revision }: Pin) {
     const quantity = this.quantity.value.trim();
     if (!buildPieces.test(quantity)) return;
+    this.typing = false;
     void this.router.navigate([stockRunsRoute], {
       queryParams: { ...this.scope(), sku, revision, quantity },
       replaceUrl: true,

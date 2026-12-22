@@ -1,6 +1,6 @@
 import { isArticleId } from './article-api';
 import { bomExplorerRoute } from './bom-explorer-api';
-import { validRevision, validSku } from './bom-pin';
+import { buildPieces, validRevision, validSku } from './bom-pin';
 import { documentCriteria, documentsRoute } from './documents-api';
 import { workspaceModelsRoute } from './workspace-models-api';
 import {
@@ -13,7 +13,6 @@ import {
   createClassRoute,
 } from './article-classification-api';
 import { isManualDraftId, manualDraftRoute } from './manual-purchase-api';
-import { buildPieces } from './material-needs-api';
 import type { Message } from './messages';
 import { partnersRoute, type PartnerRole } from './partner-api';
 import {

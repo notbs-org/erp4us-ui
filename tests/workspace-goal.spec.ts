@@ -577,7 +577,7 @@ test('fixture: Extended Search opens by Enter, restores a safe bookmark and keep
   await page.reload();
   await expect(main.getByRole('link', { name: motor.sku })).toHaveCount(0);
   expect(reads).toHaveLength(before);
-  await openWorkspaceAccess(page);
+  await openWorkspaceAccess(page, { returning: true });
   await page.getByRole('button', { name: /Keycloak/ }).click();
   await expect(page).toHaveURL(bookmark);
   await expect(main.getByLabel('Lifecycle', { exact: true })).toHaveValue(
