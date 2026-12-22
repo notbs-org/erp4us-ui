@@ -36,6 +36,14 @@ export const documentFormats: readonly DocumentFormat[] = [
     upload: true,
     preview: 'image',
   },
+  // An SVG is a document, not inert pixels, so it is only downloaded.
+  {
+    mediaType: 'image/svg+xml',
+    label: 'documentTypeSvg',
+    extensions: ['.svg'],
+    upload: true,
+    preview: null,
+  },
   {
     mediaType: 'text/plain',
     label: 'documentTypeText',

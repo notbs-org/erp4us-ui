@@ -28,11 +28,17 @@ export type ProposalCommand =
   | 'stock_import'
   | 'order_remainder_cancellation'
   | 'order_delivery_date'
+  | 'reorder_purchase_orders'
+  | 'stock_purchase_order'
+  | 'quotation_mail'
+  | 'invoice_mail'
+  | 'purchase_order_mail'
   | 'assembly_order'
   | 'assembly_completion'
   | 'article_registration'
   | 'partner_registration'
-  | 'record_tagging';
+  | 'record_tagging'
+  | 'company_profile';
 export type ProposalStatus =
   'pending' | 'expired' | 'confirming' | 'confirmed' | 'rejected' | 'cancelled';
 export type ProposalFact =
@@ -60,7 +66,10 @@ export type ProposalDetail =
   | 'contact'
   | 'tags'
   | 'tag'
-  | 'newTag';
+  | 'newTag'
+  | 'to'
+  | 'subject'
+  | 'message';
 export type ProposalSource = {
   kind: 'document' | 'sales-quotation' | 'assistant-request';
   id: string;
@@ -137,6 +146,8 @@ export type ProposalOutcome = {
   incomplete?: ('commercial' | 'tags' | 'document')[];
   text: string | null;
   link: readonly [string, string] | null;
+  // Why a confirmed mail was not sent; empty when the owner names no reason.
+  mailError?: string;
 };
 export type ConfirmResult =
   | {
@@ -167,11 +178,17 @@ const commands: readonly ProposalCommand[] = [
   'stock_import',
   'order_remainder_cancellation',
   'order_delivery_date',
+  'reorder_purchase_orders',
+  'stock_purchase_order',
+  'quotation_mail',
+  'invoice_mail',
+  'purchase_order_mail',
   'assembly_order',
   'assembly_completion',
   'article_registration',
   'partner_registration',
   'record_tagging',
+  'company_profile',
 ];
 const statuses: readonly ProposalStatus[] = [
   'pending',
@@ -318,6 +335,7 @@ function reference(details: Record<string, unknown>): string | null {
     ['quotation', 'quotation_number'],
     ['sales_order', 'order_number'],
     ['purchase_order', 'purchase_order_number'],
+    ['invoice', 'invoice_number'],
     ['assembly_order', 'assembly_order_number'],
   ] as const) {
     const holder = details[key];
@@ -398,6 +416,32 @@ function tagging(details: Record<string, unknown>) {
     },
     records,
   };
+}
+
+// The records a prepared mail is about, by their Workspace page.
+const mailRoutes: Partial<Record<ProposalCommand, string>> = {
+  quotation_mail: '/sales/quotations',
+  invoice_mail: '/sales/invoices',
+  purchase_order_mail: '/purchase-orders',
+};
+
+// The mail exactly as it will be sent; a mail that cannot be shown is not
+// offered for confirmation.
+function mail(details: Record<string, unknown>): Proposal['details'] | null {
+  const to = text(details['to'], 320);
+  const subject = text(details['subject'], 1000);
+  const message = details['text'];
+  return to &&
+    subject &&
+    typeof message === 'string' &&
+    message.trim() &&
+    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(message)
+    ? [
+        { fact: 'to', value: to },
+        { fact: 'subject', value: subject },
+        { fact: 'message', value: message },
+      ]
+    : null;
 }
 
 // The facts a new article or partner takes over, as the owner will store them.
@@ -539,6 +583,8 @@ export function decodeProposal(value: unknown): Proposal | null {
     command === 'supplier_confirmation' ? comparisons(details['lines']) : [];
   const tagged = command === 'record_tagging' ? tagging(details) : null;
   if (command === 'record_tagging' && !tagged) return null;
+  const mailed = mailRoutes[command as ProposalCommand] ? mail(details) : [];
+  if (!mailed) return null;
   const number = reference(details);
   if (
     (command === 'add_user' || command === 'set_user_roles') &&
@@ -616,7 +662,7 @@ export function decodeProposal(value: unknown): Proposal | null {
         ? registration(command, details)
         : tagged
           ? [tagged.detail]
-          : [],
+          : mailed,
     similar: Array.isArray(details['similar'])
       ? details['similar']
           .slice(0, 5)
@@ -673,6 +719,25 @@ function outcome(command: ProposalCommand, body: unknown): ProposalOutcome {
     case 'order_remainder_cancellation':
     case 'order_delivery_date':
       return { text: null, link: page('/sales/orders', value['id']) };
+    case 'stock_purchase_order':
+      return {
+        text: null,
+        link: page('/purchase-orders', value['purchase_order_id']),
+      };
+    case 'quotation_mail':
+    case 'invoice_mail':
+    case 'purchase_order_mail': {
+      const about = record(value['about']) ? value['about'] : {};
+      const route = mailRoutes[command];
+      return {
+        text: null,
+        link: route ? page(route, about['id']) : null,
+        // The owner keeps a mail its server refused, with the reason.
+        ...(value['state'] === 'failed'
+          ? { mailError: text(value['error'], 1000) ?? '' }
+          : {}),
+      };
+    }
     case 'purchase_order_drafts':
     case 'shipment':
       return {

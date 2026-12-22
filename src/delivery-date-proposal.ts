@@ -85,6 +85,12 @@ export type DeliveryQuestion =
                 · {{ t()('deliveryUnknownHelp') }}
               }
             </p>
+            @if (overdue()) {
+              <nabs-feedback
+                tone="neutral"
+                [message]="t()('deliveryOverdue')"
+              />
+            }
             @if (result.blocked) {
               <nabs-feedback
                 tone="neutral"
@@ -235,6 +241,11 @@ export class DeliveryDateProposal {
       )
     );
   });
+  protected readonly overdue = computed(() =>
+    this.proposal()?.lines.some((line) =>
+      line.sources.some((source) => 'wasDue' in source && source.wasDue),
+    ),
+  );
   protected readonly failure = computed<Message>(() => {
     const state = this.state();
     return state.kind === 'failed' && state.reason === 'denied'
@@ -319,13 +330,15 @@ export class DeliveryDateProposal {
         return t('deliveryFromStock').replace('{quantity}', pieces);
       case 'purchase_order':
         return t(
-          source.basis === 'confirmed'
-            ? 'deliveryFromPoConfirmed'
-            : 'deliveryFromPoExpected',
+          source.wasDue
+            ? 'deliveryFromPoOverdue'
+            : source.basis === 'confirmed'
+              ? 'deliveryFromPoConfirmed'
+              : 'deliveryFromPoExpected',
         )
           .replace('{quantity}', pieces)
           .replace('{order}', source.number ?? t('deliveryPoDraft'))
-          .replace('{date}', format.date(source.date));
+          .replace('{date}', format.date(source.wasDue ?? source.date));
       case 'new_purchase':
         return t('deliveryFromNewPurchase')
           .replace('{quantity}', pieces)
@@ -342,16 +355,18 @@ export class DeliveryDateProposal {
       case 'assembly':
         return t(
           source.number
-            ? source.basis === 'confirmed'
-              ? 'deliveryFromAssemblyConfirmed'
-              : 'deliveryFromAssemblyExpected'
+            ? source.wasDue
+              ? 'deliveryFromAssemblyOverdue'
+              : source.basis === 'confirmed'
+                ? 'deliveryFromAssemblyConfirmed'
+                : 'deliveryFromAssemblyExpected'
             : 'deliveryFromAssembly',
         )
           .replace('{quantity}', pieces)
           .replace('{date}', format.date(source.date))
           .replace('{part}', source.part)
           .replace('{order}', source.number ?? '')
-          .replace('{parts}', format.date(source.partsDate))
+          .replace('{parts}', format.date(source.wasDue ?? source.partsDate))
           .replace('{days}', String(source.leadTimeDays));
     }
   }

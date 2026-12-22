@@ -574,6 +574,8 @@ test('fixture: Extended Search opens by Enter, restores a safe bookmark and keep
   const bookmark = page.url();
   expect(new URL(bookmark).searchParams.get('lifecycle')).toBe('active');
   const before = reads.length;
+  // A reload in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(main.getByRole('link', { name: motor.sku })).toHaveCount(0);
   expect(reads).toHaveLength(before);

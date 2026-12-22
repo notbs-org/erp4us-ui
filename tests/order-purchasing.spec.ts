@@ -842,6 +842,68 @@ test('fixture: a proposed delivery date with its reasons is set only by Use this
   expect(unexpected).toEqual([]);
 });
 
+test('fixture: a date that counts on overdue goods says when they were due', async ({
+  page,
+  baseURL,
+}) => {
+  await serve(page, baseURL, [...all, 'sales.order.change']);
+  const late = {
+    purchase_order_id: '00000000-0000-4000-8000-000000000541',
+    purchase_order_number: 'PO-00000007',
+    date_basis: 'confirmed',
+    was_due: '2026-12-01',
+  };
+  await page.route('**/delivery-date-proposal', (route) =>
+    route.fulfill({
+      json: {
+        ...deliveryProposal,
+        lines: [
+          {
+            ...deliveryProposal.lines[0],
+            sources: [
+              {
+                source: 'purchase_order',
+                quantity: ea('2'),
+                date: deliveryProposal.today,
+                ...late,
+              },
+              {
+                source: 'assembly',
+                quantity: ea('1'),
+                date: '2027-01-12',
+                assembly_order_id: '00000000-0000-4000-8000-000000000543',
+                lead_time_days: 2,
+                parts_date: deliveryProposal.today,
+                latest_part: {
+                  sku: 'SPR-2005',
+                  product_revision: null,
+                  ...late,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await visit(page, detail);
+  await page
+    .locator('#sales-order-facts')
+    .getByRole('button', { name: 'Propose delivery date' })
+    .click();
+  const panel = page.locator('#sales-order-delivery-date');
+  await expect(panel).toContainText(
+    'Overdue goods are counted as if they came today.',
+  );
+  await expect(panel).toContainText(
+    /2\sEA on PO-00000007, was due Dec 1, 2026, not here yet/,
+  );
+  await expect(panel).toContainText(
+    'SPR-2005 on PO-00000007 was due Dec 1, 2026, not here yet, plus 2 days',
+  );
+  await expect(panel).not.toContainText('confirmed for');
+});
+
 test('fixture: a line without a lead time leaves the order date unknown', async ({
   page,
   baseURL,

@@ -8,6 +8,7 @@ export const assistantPackageEn = {
   assistantProposalOpenPartner: 'Open partner',
   assistantProposalArticleEffect:
     'Creates the article as a draft. A purchase price and supplier shown above are set on it; the file is attached.',
+  assistantProposalCompany: 'Prepared: change the company profile',
   assistantProposalTagging: 'Prepared: tag records',
   assistantProposalTaggingEffect:
     'Adds the tag to these records. Nothing else changes.',
@@ -140,6 +141,7 @@ export const assistantPackageDe: Record<
   assistantProposalOpenPartner: 'Partner öffnen',
   assistantProposalArticleEffect:
     'Legt den Artikel als Entwurf an. Einkaufspreis und Lieferant von oben kommen mit an den Artikel, die Datei wird angehängt.',
+  assistantProposalCompany: 'Vorbereitet: Firmenprofil ändern',
   assistantProposalTagging: 'Vorbereitet: Datensätze taggen',
   assistantProposalTaggingEffect:
     'Fügt diesen Datensätzen den Tag hinzu. Sonst ändert sich nichts.',

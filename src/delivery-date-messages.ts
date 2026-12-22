@@ -29,6 +29,9 @@ export const deliveryDateEn = {
   deliveryFromStock: '{quantity} from stock',
   deliveryFromPoConfirmed: '{quantity} on {order}, confirmed for {date}',
   deliveryFromPoExpected: '{quantity} on {order}, expected {date}',
+  deliveryFromPoOverdue: '{quantity} on {order}, was due {date}, not here yet',
+  deliveryOverdue:
+    'Overdue goods are counted as if they came today. Ask the supplier for a new date.',
   deliveryFromNewPurchase:
     '{quantity} to buy from {supplier}, not ordered yet: there on {date} if ordered today ({days} days lead time)',
   deliveryFromAssembly:
@@ -37,6 +40,8 @@ export const deliveryDateEn = {
     '{quantity} assembled by {date}: {part} confirmed on {order} for {parts}, plus {days} days of assembly',
   deliveryFromAssemblyExpected:
     '{quantity} assembled by {date}: {part} expected on {order} for {parts}, plus {days} days of assembly',
+  deliveryFromAssemblyOverdue:
+    '{quantity} assembled by {date}: {part} on {order} was due {parts}, not here yet, plus {days} days of assembly',
   deliveryPoDraft: 'a purchase order draft',
   deliveryDenied:
     'You cannot see stock and purchasing in this company, so no date can be proposed.',
@@ -81,6 +86,10 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliveryFromStock: '{quantity} aus dem Bestand',
   deliveryFromPoConfirmed: '{quantity} auf {order}, bestätigt für {date}',
   deliveryFromPoExpected: '{quantity} auf {order}, erwartet {date}',
+  deliveryFromPoOverdue:
+    '{quantity} auf {order}, war am {date} fällig, noch nicht da',
+  deliveryOverdue:
+    'Überfällige Ware ist so gerechnet, als käme sie heute. Frage beim Lieferanten nach einem neuen Termin.',
   deliveryFromNewPurchase:
     '{quantity} zukaufen bei {supplier}, noch nicht bestellt: bei Bestellung heute da am {date} ({days} Tage Lieferzeit)',
   deliveryFromAssembly:
@@ -89,6 +98,8 @@ export const deliveryDateDe: typeof deliveryDateEn = {
     '{quantity} montiert bis {date}: {part} auf {order} bestätigt für {parts}, plus {days} Tage Montage',
   deliveryFromAssemblyExpected:
     '{quantity} montiert bis {date}: {part} auf {order} erwartet für {parts}, plus {days} Tage Montage',
+  deliveryFromAssemblyOverdue:
+    '{quantity} montiert bis {date}: {part} auf {order} war am {parts} fällig, noch nicht da, plus {days} Tage Montage',
   deliveryPoDraft: 'einem Bestellentwurf',
   deliveryDenied:
     'Du siehst in dieser Firma Bestand und Einkauf nicht, daher kann kein Termin vorgeschlagen werden.',

@@ -116,7 +116,7 @@ export const documentsEn = {
   documentsNew: 'Add documents',
   documentsNewVersion: 'Add new version',
   documentsDropHint:
-    'Drop files here, or choose them. PDF, PNG, JPEG, text, CSV, JSON and e-mail (.eml, .msg).',
+    'Drop files here, or choose them. PDF, PNG, JPEG, SVG, text, CSV, JSON and e-mail (.eml, .msg).',
   documentsDropVersionHint:
     'Drop the new file here, or choose it. The earlier versions stay unchanged.',
   documentsChooseFiles: 'Choose files',
@@ -127,7 +127,7 @@ export const documentsEn = {
   documentsNoFiles: 'Choose at least one supported file.',
   documentsTitleInvalid: 'Enter a title of 1–200 printable characters.',
   documentsTypeUnsupported:
-    'This file type is not supported. Use PDF, PNG, JPEG, text, CSV, JSON or e-mail (.eml, .msg).',
+    'This file type is not supported. Use PDF, PNG, JPEG, SVG, text, CSV, JSON or e-mail (.eml, .msg).',
   documentsMailSizeInvalid:
     'Outlook e-mail files (.msg) can be at most 4 MiB. Save the message as .eml or PDF instead.',
   documentsFileNameInvalid:
@@ -206,6 +206,7 @@ export const documentsEn = {
   documentTypePdf: 'PDF',
   documentTypePng: 'PNG image',
   documentTypeJpeg: 'JPEG image',
+  documentTypeSvg: 'SVG drawing',
   documentTypeText: 'Text',
   documentTypeCsv: 'CSV table',
   documentTypeJson: 'JSON',
@@ -348,7 +349,7 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsNew: 'Dokumente hinzufügen',
   documentsNewVersion: 'Neue Version hinzufügen',
   documentsDropHint:
-    'Dateien hier ablegen oder auswählen. PDF, PNG, JPEG, Text, CSV, JSON und E-Mail (.eml, .msg).',
+    'Dateien hier ablegen oder auswählen. PDF, PNG, JPEG, SVG, Text, CSV, JSON und E-Mail (.eml, .msg).',
   documentsDropVersionHint:
     'Neue Datei hier ablegen oder auswählen. Frühere Versionen bleiben unverändert.',
   documentsChooseFiles: 'Dateien auswählen',
@@ -359,7 +360,7 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsNoFiles: 'Wähle mindestens eine unterstützte Datei.',
   documentsTitleInvalid: 'Gib einen Titel mit 1–200 druckbaren Zeichen ein.',
   documentsTypeUnsupported:
-    'Dieser Dateityp wird nicht unterstützt. Verwende PDF, PNG, JPEG, Text, CSV, JSON oder E-Mail (.eml, .msg).',
+    'Dieser Dateityp wird nicht unterstützt. Verwende PDF, PNG, JPEG, SVG, Text, CSV, JSON oder E-Mail (.eml, .msg).',
   documentsMailSizeInvalid:
     'Outlook-E-Mail-Dateien (.msg) dürfen höchstens 4 MiB groß sein. Speichere die Nachricht stattdessen als .eml oder PDF.',
   documentsFileNameInvalid:
@@ -441,6 +442,7 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentTypePdf: 'PDF',
   documentTypePng: 'PNG-Bild',
   documentTypeJpeg: 'JPEG-Bild',
+  documentTypeSvg: 'SVG-Zeichnung',
   documentTypeText: 'Text',
   documentTypeCsv: 'CSV-Tabelle',
   documentTypeJson: 'JSON',

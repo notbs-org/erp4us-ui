@@ -74,7 +74,7 @@ type Logo =
       url: string;
     };
 
-const logoTypes = ['image/png', 'image/jpeg'];
+const logoTypes = ['image/png', 'image/jpeg', 'image/svg+xml'];
 const logoLimit = 5 * 1024 * 1024;
 const defaultAccent = '#1f6f6b';
 
@@ -585,7 +585,7 @@ const countryCodes: readonly string[] = [
                         id="company-logo-file"
                         hidden
                         type="file"
-                        accept="image/png,image/jpeg"
+                        accept="image/png,image/jpeg,image/svg+xml"
                         (change)="chooseLogo($event)"
                       />
                     }
@@ -1022,7 +1022,9 @@ export class CompanyProfilePage {
         saved.kind === 'conflict'
           ? 'companyProfileConflict'
           : saved.kind === 'invalid'
-            ? 'companyProfileInvalid'
+            ? logo.kind === 'new'
+              ? 'companyProfileLogoRefused'
+              : 'companyProfileInvalid'
             : saved.kind === 'denied'
               ? 'companyProfileDenied'
               : 'companyProfileSaveFailed',

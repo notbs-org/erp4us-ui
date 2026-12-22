@@ -210,7 +210,7 @@ async function serve(
       return route.fulfill({ json: mail });
     return undefined;
   });
-  return { posted };
+  return { posted, invoices };
 }
 
 test('fixture: Today opens supplier invoices to check and a deviation is approved with a reason', async ({
@@ -275,6 +275,28 @@ test('fixture: Today opens supplier invoices to check and a deviation is approve
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
+});
+
+test('fixture: the list shows a credit note as a negative amount', async ({
+  page,
+  baseURL,
+}) => {
+  const { invoices } = await serve(page, baseURL, [
+    'procurement.supplier-invoice.read',
+  ]);
+  invoices[1].invoice.kind = 'credit_note';
+  const main = page.getByRole('main');
+  await main
+    .getByRole('region', { name: 'At a glance' })
+    .getByRole('link', { name: /2\s*Supplier invoices to check/ })
+    .click();
+  const table = main.getByRole('table', { name: 'Supplier invoices' });
+  await expect(table.getByRole('row', { name: /SUP-2/ })).toContainText(
+    /2027\s+EUR\s226\.10/,
+  );
+  await expect(table.getByRole('row', { name: /SUP-1/ })).toContainText(
+    /2027\s+EUR\s-226\.10/,
+  );
 });
 
 test('fixture: a refused approval lists the deviations, and inbound mail shows skipped attachments', async ({

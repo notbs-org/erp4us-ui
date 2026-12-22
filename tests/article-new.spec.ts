@@ -143,7 +143,11 @@ test('a new article is created with its stock unit and a purchase unit with conv
   await expect(vat).toHaveValue('0');
   await vat.selectOption('7');
   await page.getByRole('button', { name: 'Add tag' }).click();
+  await expect(page.locator('#tag-input-new')).toBeFocused();
   await page.keyboard.type('Ersatzteil');
+  await expect(
+    page.getByRole('option', { name: 'Ersatzteil' }),
+  ).toHaveAttribute('data-highlighted');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Create article' }).click();

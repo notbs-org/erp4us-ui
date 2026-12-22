@@ -34,14 +34,16 @@ export const companyProfileEn = {
     'For example: Managing directors: Erika Beispiel, Max Muster',
   companyProfileAccent: 'Accent color',
   companyProfileLogo: 'Logo',
-  companyProfileLogoHint: 'PNG or JPEG, up to 5 MB.',
+  companyProfileLogoHint: 'SVG, PNG or JPEG, up to 5 MB.',
   companyProfileLogoChoose: 'Choose logo',
   companyProfileLogoRemove: 'Remove logo',
   companyProfileLogoFirst: 'Save the letterhead once to add a logo.',
   companyProfileLogoNew: 'New logo: {name}. It is used when you save.',
   companyProfileLogoUploading: 'Uploading the logo…',
   companyProfileLogoFailed:
-    'The logo could not be uploaded. Use a PNG or JPEG up to 5 MB.',
+    'The logo could not be uploaded. Use an SVG without scripts or linked files, a PNG or a JPEG, up to 5 MB.',
+  companyProfileLogoRefused:
+    'The letterhead was not accepted with this logo. In an SVG, convert text to outlines and leave out embedded pictures, or use a PNG.',
   companyProfileLogoRemoved: 'The logo is removed when you save.',
   companyProfileSave: 'Save letterhead',
   companyProfileSaving: 'Saving…',
@@ -99,7 +101,7 @@ export const companyProfileDe: typeof companyProfileEn = {
     'Zum Beispiel: Geschäftsführer: Erika Beispiel, Max Muster',
   companyProfileAccent: 'Akzentfarbe',
   companyProfileLogo: 'Logo',
-  companyProfileLogoHint: 'PNG oder JPEG, bis 5 MB.',
+  companyProfileLogoHint: 'SVG, PNG oder JPEG, bis 5 MB.',
   companyProfileLogoChoose: 'Logo auswählen',
   companyProfileLogoRemove: 'Logo entfernen',
   companyProfileLogoFirst:
@@ -108,7 +110,9 @@ export const companyProfileDe: typeof companyProfileEn = {
     'Neues Logo: {name}. Es wird beim Speichern übernommen.',
   companyProfileLogoUploading: 'Logo wird hochgeladen…',
   companyProfileLogoFailed:
-    'Das Logo konnte nicht hochgeladen werden. Verwende PNG oder JPEG bis 5 MB.',
+    'Das Logo konnte nicht hochgeladen werden. Verwende ein SVG ohne Skripte und verknüpfte Dateien, ein PNG oder ein JPEG, bis 5 MB.',
+  companyProfileLogoRefused:
+    'Mit diesem Logo wurde der Briefkopf nicht angenommen. Wandle Text im SVG in Pfade um und lass eingebettete Bilder weg, oder verwende ein PNG.',
   companyProfileLogoRemoved: 'Das Logo wird beim Speichern entfernt.',
   companyProfileSave: 'Briefkopf speichern',
   companyProfileSaving: 'Wird gespeichert…',

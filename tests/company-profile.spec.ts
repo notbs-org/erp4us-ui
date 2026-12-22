@@ -189,6 +189,8 @@ test('A new logo is uploaded to Documents for the profile and kept by reference 
     puts.push(body);
     if (body.expected_revision !== current['revision'])
       return route.fulfill({ status: 409 });
+    if (declaration['media_type'] === 'image/svg+xml')
+      return route.fulfill({ status: 422 });
     current = {
       ...current,
       revision: body.expected_revision + 1,
@@ -303,6 +305,34 @@ test('A new logo is uploaded to Documents for the profile and kept by reference 
   });
   await main.getByRole('button', { name: 'Try again' }).click();
   await expect(main.getByText('Saved.', { exact: false })).toHaveCount(0);
+
+  // An SVG is offered too; the owner refuses one with live text on saving.
+  const svg = Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><text y="15">SD</text></svg>',
+  );
+  await main.locator('#company-logo-file').setInputFiles({
+    name: 'logo.svg',
+    mimeType: 'image/svg+xml',
+    buffer: svg,
+  });
+  await expect(
+    main.getByText('New logo: logo.svg. It is used when you save.'),
+  ).toBeVisible();
+  expect(declaration).toMatchObject({
+    media_type: 'image/svg+xml',
+    sha256: sha(svg),
+  });
+  await expect
+    .poll(() =>
+      main
+        .getByRole('img', { name: 'Logo' })
+        .evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await main.getByRole('button', { name: 'Save letterhead' }).click();
+  await expect(
+    main.getByText('convert text to outlines', { exact: false }),
+  ).toBeVisible();
 });
 
 test('Without the write grant the letterhead is read only', async ({

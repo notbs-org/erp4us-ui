@@ -52,6 +52,13 @@ export const supplierInvoiceViewLabels = {
   overdue: 'siViewOverdue',
 } as const satisfies Record<SupplierInvoiceView, Message>;
 
+// A credit note states what it gives back as a positive amount; in the list it
+// is negative, as in the open items.
+const owed = ({ invoice }: SupplierInvoice) =>
+  invoice.kind === 'credit_note'
+    ? `-${invoice.totals.gross.replace('-', '')}`
+    : invoice.totals.gross;
+
 // Received supplier invoices (core#813) with their check status. A status
 // filter, the overdue flag and the central search narrow the list; Upload
 // receives an e-invoice file.
@@ -355,9 +362,8 @@ export class SupplierInvoices {
         summary: 'figure',
         label: t('siGross'),
         numeric: true,
-        value: (item) =>
-          format.money(item.invoice.totals.gross, item.invoice.currency),
-        sort: (item) => Number(item.invoice.totals.gross),
+        value: (item) => format.money(owed(item), item.invoice.currency),
+        sort: (item) => Number(owed(item)),
       },
       {
         key: 'status',

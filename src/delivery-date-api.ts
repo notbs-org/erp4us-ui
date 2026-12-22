@@ -19,6 +19,8 @@ export type DeliveryUnknown =
   | 'component_undated'
   | 'parts_undated';
 
+// `wasDue` is the day the goods of a purchase order were due, once it has
+// passed: they are late, and the date counts them as if they came today.
 export type DeliverySource =
   | { source: 'reserved' | 'stock'; quantity: string; date: string }
   | {
@@ -27,6 +29,7 @@ export type DeliverySource =
       date: string;
       basis: 'confirmed' | 'expected';
       number: string | null;
+      wasDue: string | null;
     }
   | {
       source: 'new_purchase';
@@ -46,6 +49,7 @@ export type DeliverySource =
       part: string;
       basis: 'confirmed' | 'expected' | null;
       number: string | null;
+      wasDue: string | null;
     }
   // Not built yet: from its own bill of materials after the last part.
   | {
@@ -55,6 +59,7 @@ export type DeliverySource =
       leadTimeDays: number;
       partsDate: string;
       part: string;
+      wasDue: string | null;
     };
 
 /** A part an own assembly waits for; `unknown` says why it has no date. */
@@ -96,6 +101,8 @@ const isDate = (value: unknown): value is string =>
   typeof value === 'string' &&
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+const wasDue = (value: Record<string, unknown>): string | null =>
+  isDate(value['was_due']) ? value['was_due'] : null;
 const count = (value: unknown): string | null =>
   object(value) &&
   value['unit'] === 'EA' &&
@@ -130,6 +137,7 @@ function decodeSource(value: unknown): DeliverySource | null {
             date,
             basis,
             number: typeof number === 'string' ? number : null,
+            wasDue: wasDue(value),
           }
         : null;
     }
@@ -172,6 +180,7 @@ function decodeSource(value: unknown): DeliverySource | null {
         part: part['sku'],
         basis: basis === 'confirmed' || basis === 'expected' ? basis : null,
         number: typeof number === 'string' ? number : null,
+        wasDue: wasDue(part),
       };
     }
     case 'build': {
@@ -190,6 +199,7 @@ function decodeSource(value: unknown): DeliverySource | null {
             leadTimeDays: days as number,
             partsDate: parts,
             part: part['sku'],
+            wasDue: wasDue(part),
           }
         : null;
     }

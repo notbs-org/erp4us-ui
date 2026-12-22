@@ -81,7 +81,8 @@ export type ScopeChoice =
 /** Chooses a company and organization in the switcher: by position (a
  * number, a numeric string, `index` or `value`) or by its label. */
 export async function chooseScope(page: Page, choice: ScopeChoice) {
-  await (await scopeSwitcher(page)).click();
+  const switcher = await scopeSwitcher(page);
+  await switcher.click();
   const items = page.getByRole('menuitemradio');
   const index =
     typeof choice === 'number'
@@ -101,12 +102,18 @@ export async function chooseScope(page: Page, choice: ScopeChoice) {
       : typeof choice === 'object' && 'label' in choice
         ? choice.label
         : '';
-  await (
+  const item =
     index === undefined
       ? items.filter({ hasText: label }).first()
-      : items.nth(index)
-  ).click();
+      : items.nth(index);
+  await expect(item).toBeVisible();
+  // Only several companies have a code.
+  const code = item.locator('span[aria-hidden]');
+  const chosen = (await code.count()) ? await code.innerText() : '';
+  await item.click();
   await expect(items).toHaveCount(0);
+  // The page clears its forms in the same update that shows the new choice.
+  await expect(switcher).toContainText(chosen);
   await closeDrawer(page);
 }
 

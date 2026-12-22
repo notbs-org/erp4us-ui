@@ -2148,6 +2148,66 @@ test('fixture: an article from a file shows price, supplier, lead time and tags,
   );
 });
 
+test('fixture: a new company address is prepared, then saved on Apply', async ({
+  page,
+}) => {
+  const summary =
+    'Change the company address from Example Road 12, 70173 Stuttgart to Example Road 5, 01067 Dresden.';
+  const change = (status = 'pending') => ({
+    id: proposalId,
+    command: 'company_profile',
+    status,
+    summary,
+    details: {
+      address: {
+        street: 'Example Road 5',
+        postal_code: '01067',
+        city: 'Dresden',
+        country: 'DE',
+      },
+      previous_address: {
+        street: 'Example Road 12',
+        postal_code: '70173',
+        city: 'Stuttgart',
+        country: 'DE',
+      },
+    },
+    permission: 'master-data.company-profile.write',
+    expires_at: new Date(Date.now() + 24 * 3_600_000).toISOString(),
+    confirm: confirmation,
+  });
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({ answer: summary, proposal: change() }),
+    }),
+  );
+  const calls = await routeProposal(page, (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        proposal: change('confirmed'),
+        replayed: false,
+        result: { service: 'master-data', status: 200, body: { revision: 4 } },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page, [
+    'master-data.company-profile.write',
+  ]);
+  await prompt.fill('Our address changed to Example Road 5, 01067 Dresden');
+  await prompt.press('Control+Enter');
+  await expect(panel).toContainText(summary);
+  const proposal = panel.getByRole('region', {
+    name: 'Prepared: change the company profile',
+  });
+  expect(calls).toEqual([]);
+  await proposal.getByRole('button', { name: 'Apply' }).click();
+  await expect(proposal.getByRole('status')).toContainText(
+    'Applied and saved.',
+  );
+  expect(calls).toEqual([`POST ${confirmation}`]);
+});
+
 test('fixture: tagging records by words is prepared, then tagged on Tag', async ({
   page,
 }) => {
@@ -2261,3 +2321,147 @@ test('fixture: an export the assistant prepared is one button, never a path', as
   expect((await download).suggestedFilename()).toBe('Orders-2026-12-22.xlsx');
   expect(asked).toEqual(['?open=true&format=xlsx&language=en']);
 });
+
+const supplier = { id: customerId, code: 'SUP-SYN', name: 'Synthetic Supply' };
+const customer = { ...supplier, code: 'CUS-SYN', name: 'Synthetic Handling' };
+const mailText = {
+  to: 'office@synthetic.example',
+  subject: 'Your document',
+  text: 'Good day,\n\nplease find our document attached.',
+};
+const restock = [
+  {
+    sku: 'FIX-DRIVE',
+    name: 'Synthetic drive',
+    quantity: { value: '3', unit: 'EA' },
+  },
+];
+for (const { command, details, title, shows, confirm, body, opens } of [
+  {
+    command: 'stock_purchase_order',
+    details: { supplier, lines: restock },
+    title: 'Prepared: draft purchase orders',
+    shows: ['Synthetic Supply (SUP-SYN)', 'Article no.: FIX-DRIVE'],
+    confirm: 'Apply',
+    body: { purchase_order_id: quotationId },
+    opens: ['Open purchase order', '/purchase-orders/'],
+  },
+  {
+    command: 'reorder_purchase_orders',
+    details: {
+      purchase_orders: [
+        {
+          supplier,
+          lines: restock,
+          total: { amount: '75.00', currency: 'EUR' },
+          expected_date: '2027-01-12',
+        },
+      ],
+      unresolved: [],
+    },
+    title: 'Prepared: draft purchase orders',
+    shows: ['Synthetic Supply (SUP-SYN)', 'Total EUR 75.00'],
+    confirm: 'Apply',
+    body: { purchase_orders: [] },
+    opens: null,
+  },
+  {
+    command: 'quotation_mail',
+    details: {
+      quotation: { id: quotationId, quotation_number: 'SQ-00000012' },
+      customer,
+      ...mailText,
+    },
+    title: 'Prepared: mail',
+    shows: ['SQ-00000012', mailText.to, 'please find our document attached.'],
+    confirm: 'Send mail',
+    body: {
+      state: 'sent',
+      about: { kind: 'sales-quotation', id: quotationId },
+    },
+    opens: ['Open the quotation', '/sales/quotations/'],
+  },
+  {
+    command: 'invoice_mail',
+    details: {
+      invoice: { id: quotationId, invoice_number: 'INV-00000012' },
+      customer,
+      ...mailText,
+    },
+    title: 'Prepared: mail',
+    shows: ['INV-00000012', mailText.to, 'please find our document attached.'],
+    confirm: 'Send mail',
+    body: { state: 'sent', about: { kind: 'sales-invoice', id: quotationId } },
+    opens: ['Open the invoice', '/sales/invoices/'],
+  },
+  {
+    command: 'purchase_order_mail',
+    details: {
+      purchase_order: {
+        id: quotationId,
+        purchase_order_number: 'PO-00000007',
+      },
+      supplier,
+      ...mailText,
+    },
+    title: 'Prepared: mail',
+    shows: ['PO-00000007', mailText.to, 'please find our document attached.'],
+    confirm: 'Send mail',
+    // The owner answers 201 for a mail the server refused, too.
+    body: {
+      state: 'failed',
+      error: 'mailbox unavailable',
+      about: { kind: 'order-purchase-order', id: quotationId },
+    },
+    opens: ['Open purchase order', '/purchase-orders/'],
+  },
+] as const)
+  test(`fixture: a prepared ${command} is shown and carried out only on ${confirm}`, async ({
+    page,
+  }) => {
+    const proposal = (status = 'pending') => ({
+      ...quotationProposal(status),
+      command,
+      summary: 'Synthetic summary.',
+      details,
+      permission: title.endsWith('mail')
+        ? 'documents.mail.send'
+        : 'procurement.purchase-order.draft.write',
+    });
+    await intercept(page, (route) =>
+      route.fulfill({
+        json: proposalAnswer({
+          answer: 'Synthetic summary.',
+          proposal: proposal(),
+        }),
+      }),
+    );
+    const calls = await routeProposal(page, (route) =>
+      route.fulfill({
+        status: 201,
+        json: {
+          proposal: proposal('confirmed'),
+          replayed: false,
+          result: { service: 'documents', status: 201, body },
+        },
+      }),
+    );
+    const { prompt, panel } = await open(page);
+    await ask(prompt, 'Prepare the synthetic step?');
+    const card = panel.getByRole('region', { name: title });
+    for (const text of shows) await expect(card).toContainText(text);
+    expect(calls).toEqual([]);
+    await card.getByRole('button', { name: confirm, exact: true }).click();
+    if (command === 'purchase_order_mail')
+      await expect(card.getByRole('alert')).toHaveText(
+        'The mail could not be sent: mailbox unavailable',
+      );
+    else
+      await expect(card.getByRole('status')).toHaveText('Applied and saved.');
+    if (opens)
+      await expect(card.getByRole('link', { name: opens[0] })).toHaveAttribute(
+        'href',
+        new RegExp(`^${opens[1]}${quotationId}\\?`),
+      );
+    expect(calls).toEqual([`POST ${confirmation}`]);
+  });
