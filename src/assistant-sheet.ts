@@ -258,6 +258,7 @@ const isTable = (file: File) => /\.(csv|xlsx)$/iu.test(file.name.trim());
   `,
   styles: `
     .sheet-head {
+      min-block-size: 4.125rem;
       flex-direction: row;
       align-items: center;
       gap: var(--space-2);
