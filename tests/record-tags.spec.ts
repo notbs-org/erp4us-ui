@@ -96,7 +96,9 @@ test('fixture: tag a partner and find partners by #tag', async ({ page }) => {
 
   await main.getByRole('button', { name: 'Add tag' }).click();
   const input = chips.getByRole('combobox');
-  await input.pressSequentially('Großkunde');
+  // Ready to type without another click.
+  await expect(input).toBeFocused();
+  await page.keyboard.type('Großkunde');
   await expect(page.getByRole('option', { name: /Großkunde/ })).toBeVisible();
   await input.press('Enter');
   await expect(chips).toContainText('Großkunde');

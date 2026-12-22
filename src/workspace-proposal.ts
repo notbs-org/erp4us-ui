@@ -472,7 +472,18 @@ export class WorkspaceProposal {
   // other values stay exactly as reported.
   protected shown(value: string) {
     const money = /^([A-Z]{3}) (\d{1,18}(?:\.\d{1,18})?)$/.exec(value);
-    return money ? this.format().money(money[2], money[1]) : value;
+    if (money) return this.format().money(money[2], money[1]);
+    const count = /^(\d{1,18}(?:\.\d{1,18})?) ([A-Z][A-Z0-9]{0,7})$/.exec(
+      value,
+    );
+    if (count) return this.format().quantity(count[1], count[2]);
+    const price =
+      /^([A-Z]{3}) (\d{1,18}(?:\.\d{1,18})?) \/ (\d{1,18}(?:\.\d{1,18})?) ([A-Z][A-Z0-9]{0,7})$/.exec(
+        value,
+      );
+    return price
+      ? this.format().unitPrice(price[2], price[3], price[4], price[1])
+      : value;
   }
   protected missingText(missing: NonNullable<ProposalOutcome['incomplete']>) {
     const t = this.t();

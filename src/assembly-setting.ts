@@ -4,10 +4,11 @@ import {
   effect,
   inject,
   Injectable,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
-import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { HlmRadioGroupImports } from '@spartan-ng/helm/radio-group';
 import { ArticleApi } from './article-api';
 import {
   assemblyGrants,
@@ -104,10 +105,10 @@ export class AssemblySetting {
   }
 }
 
-// Company profile → Own assembly: one checkbox, saved when clicked.
+// Company profile → Own assembly: a choice of two, saved when clicked.
 @Component({
   selector: 'nabs-assembly-setting',
-  imports: [Feedback, HlmCheckbox],
+  imports: [Feedback, HlmRadioGroupImports],
   template: `
     @if (setting.canRead() && setting.settings(); as current) {
       <section
@@ -120,20 +121,30 @@ export class AssemblySetting {
         >
           {{ t()('assemblySettingTitle') }}
         </h2>
-        <label class="flex items-start gap-3">
-          <hlm-checkbox
-            class="mt-0.5"
-            [checked]="current.assembly"
-            [disabled]="busy() || !setting.canWrite()"
-            (checkedChange)="switch($event)"
-          />
-          <span class="grid gap-1">
-            <span>{{ t()('assemblySettingLabel') }}</span>
-            <small class="font-normal text-muted-foreground">{{
-              hint()
-            }}</small>
-          </span>
-        </label>
+        <hlm-radio-group
+          class="grid gap-3"
+          aria-labelledby="assembly-setting-title"
+          [value]="picked()"
+          (valueChange)="choose($event)"
+          [disabled]="busy() || !setting.canWrite()"
+        >
+          @for (option of options; track option.value) {
+            <label class="flex items-start gap-3">
+              <hlm-radio class="mt-0.5" [value]="option.value">
+                <hlm-radio-indicator indicator />
+              </hlm-radio>
+              <span class="grid gap-1">
+                <span>{{ t()(option.label) }}</span>
+                <small class="font-normal text-muted-foreground">{{
+                  t()(option.hint)
+                }}</small>
+              </span>
+            </label>
+          }
+        </hlm-radio-group>
+        @if (hint(); as text) {
+          <p class="mt-3 mb-0 text-sm text-muted-foreground">{{ t()(text) }}</p>
+        }
         <nabs-feedback
           [tone]="tone()"
           [message]="message() ? t()(message()!) : ''"
@@ -153,13 +164,46 @@ export class AssemblySettingCard {
       ? 'success'
       : 'error',
   );
-  protected readonly hint = computed(() => {
+  protected readonly options = [
+    {
+      value: 'own',
+      label: 'assemblySettingOwn',
+      hint: 'assemblySettingOwnHint',
+    },
+    {
+      value: 'trade',
+      label: 'assemblySettingTrade',
+      hint: 'assemblySettingTradeHint',
+    },
+  ] as const satisfies { value: string; label: Message; hint: Message }[];
+  /** Nothing is chosen while nobody has decided (revision 0). */
+  protected readonly choice = computed(() => {
     const settings = this.setting.settings();
-    const t = this.t();
-    if (settings?.assembly && !settings.releasedBoms)
-      return t('assemblySettingNoBom');
-    return t('assemblySettingHint');
+    if (!settings?.revision) return undefined;
+    return settings.assembly ? 'own' : 'trade';
   });
+  protected readonly hint = computed((): Message | null => {
+    const settings = this.setting.settings();
+    if (!settings) return null;
+    if (!settings.revision) return 'assemblySettingUndecided';
+    if (settings.assembly && !settings.releasedBoms)
+      return 'assemblySettingNoBom';
+    // Manufacturing stays in the menu while a released BOM is left.
+    return !settings.assembly && settings.releasedBoms
+      ? 'assemblySettingBomsLeft'
+      : null;
+  });
+
+  /** What the person clicked, back to the saved choice if saving fails. */
+  protected readonly picked = linkedSignal(() => this.choice());
+
+  protected async choose(value: unknown) {
+    if (value !== 'own' && value !== 'trade') return;
+    if (value === this.choice()) return;
+    this.picked.set(value);
+    await this.switch(value === 'own');
+    this.picked.set(this.choice());
+  }
 
   protected async switch(on: boolean) {
     this.busy.set(true);

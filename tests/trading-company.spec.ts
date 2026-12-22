@@ -24,6 +24,7 @@ for (const { name, settings, shown } of [
 ])
   test(`fixture: ${name}`, async ({ page, baseURL }) => {
     let current = settings;
+    let refuse = false;
     await openFixtureWorkspace(
       page,
       baseURL,
@@ -35,6 +36,7 @@ for (const { name, settings, shown } of [
       (route, url) => {
         if (url.pathname !== '/v1/manufacturing/settings') return undefined;
         if (route.request().method() === 'PUT') {
+          if (refuse) return route.fulfill({ status: 503 });
           const put = route.request().postDataJSON() as {
             expected_revision: number;
             assembly: boolean;
@@ -56,12 +58,29 @@ for (const { name, settings, shown } of [
       .getByRole('link', { name: 'Administration', exact: true })
       .click();
     await menu.getByRole('link', { name: 'Companies', exact: true }).click();
-    const own = page.getByRole('checkbox', { name: /We assemble articles/ });
+    const own = page.getByRole('radio', { name: /^We make or assemble/ });
+    const trade = page.getByRole('radio', { name: /^We only trade/ });
     await expect(own).toBeVisible();
     await expect(entry).toHaveCount(shown ? 1 : 0);
-    if (shown) return;
-    await own.click();
+    if (settings.revision) await expect(trade).toBeChecked();
+    else {
+      // Nobody decided: nothing is preselected.
+      await expect(own).not.toBeChecked();
+      await expect(trade).not.toBeChecked();
+      // One click says it; an answer that fails puts the choice back.
+      refuse = true;
+      await page.getByText('We only trade').click();
+      await expect(page.getByRole('main')).toContainText('could not be saved');
+      await expect(trade).not.toBeChecked();
+      refuse = false;
+      await page.getByText('We only trade').click();
+      await expect(trade).toBeChecked();
+      await expect(entry).toHaveCount(0);
+    }
+    if (settings.released_boms) return;
+    await page.getByText('We make or assemble ourselves').click();
+    await expect(own).toBeChecked();
     await expect(entry).toHaveCount(1);
-    await own.click();
+    await page.getByText('We only trade').click();
     await expect(entry).toHaveCount(0);
   });

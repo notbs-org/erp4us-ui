@@ -182,7 +182,7 @@ const reasonNames: Readonly<Record<string, Message>> = {
                     </dd>
                     @for (fact of record.facts; track fact.key) {
                       <dd class="fact">
-                        <bdi>{{ fact.value }}</bdi>
+                        <bdi>{{ factText(fact) }}</bdi>
                       </dd>
                     }
                   </dl>
@@ -355,6 +355,17 @@ export class DuplicatesPage extends ScopedPage {
   protected reasonText(reason: string) {
     const name = reasonNames[reason];
     return name ? this.t()(name) : reason;
+  }
+
+  /** Roles come as codes, e.g. `customer, supplier`. */
+  protected factText({ key, value }: { key: string; value: string }) {
+    if (key !== 'roles') return value;
+    return value
+      .split(', ')
+      .map((role) =>
+        role === 'customer' || role === 'supplier' ? this.t()(role) : role,
+      )
+      .join(', ');
   }
 
   protected canDismiss(kind: DuplicateKind) {

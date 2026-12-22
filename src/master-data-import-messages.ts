@@ -96,7 +96,7 @@ export const masterDataImportEn = {
   importErrorPricePer:
     'Price per and unit: a positive number per unit such as EA',
   importErrorPrice:
-    '{column}: a number with currency (EUR), up to 6 decimals, or - to clear it',
+    '{column}: a number with currency (EUR), up to 6 decimals, or - to clear it. Write 1250 or 1250.00: 1.250 and 1,250 can be read two ways.',
   importErrorSupplier: '{code} is not a supplier of this company',
   importErrorDays: '{column}: whole days from 0 to 365',
   importErrorSupplierPair:
@@ -217,7 +217,7 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importErrorPricePer:
     'Preis pro und Einheit: eine positive Zahl je Einheit, etwa EA (Stück)',
   importErrorPrice:
-    '{column}: eine Zahl mit Währung (EUR), bis zu 6 Nachkommastellen, oder - zum Leeren',
+    '{column}: eine Zahl mit Währung (EUR), bis zu 6 Nachkommastellen, oder - zum Leeren. Schreib 1250 oder 1250,00: „1.250“ und „1,250“ sind nicht eindeutig.',
   importErrorSupplier: '{code} ist kein Lieferant dieser Firma',
   importErrorDays: '{column}: ganze Tage von 0 bis 365',
   importErrorSupplierPair:

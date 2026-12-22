@@ -9,15 +9,21 @@ export const assemblyEn = {
   assemblyStateCancelled: 'Cancelled',
   assemblyCancelledNote:
     'Cancelled with the order: the reserved components were released; nothing more is assembled.',
-  assemblySettingTitle: 'Own assembly',
-  assemblySettingLabel:
-    'We assemble articles to order from their bills of materials',
-  assemblySettingHint:
-    'On: order lines with a released BOM get an assembly order, and Manufacturing lists assembly orders. Off: every article is bought.',
+  assemblySettingTitle: 'What does your company do?',
+  assemblySettingOwn: 'We make or assemble ourselves',
+  assemblySettingOwnHint:
+    'Order lines with a released bill of materials get an assembly order.',
+  assemblySettingTrade: 'We only trade',
+  assemblySettingTradeHint:
+    'Every article is bought. “Manufacturing” leaves the menu.',
+  assemblySettingUndecided:
+    'Nothing chosen yet. Until then “Manufacturing” stays in the menu, and you can assemble once a bill of materials is released.',
   assemblySettingNoBom:
-    'On, but no bill of materials is released yet. Release one so its articles can be assembled.',
-  assemblySettingOn: 'Own assembly is on.',
-  assemblySettingOff: 'Own assembly is off; articles are bought.',
+    'No bill of materials is released yet. Release one so its articles can be assembled.',
+  assemblySettingBomsLeft:
+    '“Manufacturing” stays in the menu because bills of materials are still released.',
+  assemblySettingOn: 'Saved: you make or assemble yourselves.',
+  assemblySettingOff: 'Saved: you only trade.',
   assemblySettingChanged:
     'Someone changed the setting meanwhile. It now shows the current state.',
   assemblySettingDenied: 'You may not change this setting.',
@@ -115,16 +121,21 @@ export const assemblyDe: Record<keyof typeof assemblyEn, string> = {
   assemblyStateCancelled: 'Storniert',
   assemblyCancelledNote:
     'Mit dem Auftrag storniert: die reservierten Komponenten sind freigegeben; es wird nichts mehr montiert.',
-  assemblySettingTitle: 'Eigene Montage',
-  assemblySettingLabel:
-    'Wir montieren Artikel nach Auftrag aus ihren Stücklisten',
-  assemblySettingHint:
-    'Ein: Auftragspositionen mit freigegebener Stückliste bekommen einen Montageauftrag, und die Fertigung führt Montageaufträge. Aus: Jeder Artikel wird gekauft.',
+  assemblySettingTitle: 'Was macht ihr?',
+  assemblySettingOwn: 'Wir fertigen oder montieren selbst',
+  assemblySettingOwnHint:
+    'Auftragspositionen mit freigegebener Stückliste bekommen einen Montageauftrag.',
+  assemblySettingTrade: 'Wir handeln nur',
+  assemblySettingTradeHint:
+    'Jeder Artikel wird gekauft. „Fertigung“ verschwindet aus dem Menü.',
+  assemblySettingUndecided:
+    'Noch nichts gewählt. Bis dahin bleibt „Fertigung“ im Menü, und mit der ersten freigegebenen Stückliste könnt ihr montieren.',
   assemblySettingNoBom:
-    'Ein, aber noch keine Stückliste ist freigegeben. Gib eine frei, damit ihre Artikel montiert werden können.',
-  assemblySettingOn: 'Eigene Montage ist eingeschaltet.',
-  assemblySettingOff:
-    'Eigene Montage ist ausgeschaltet; Artikel werden gekauft.',
+    'Noch keine Stückliste ist freigegeben. Gib eine frei, damit ihre Artikel montiert werden können.',
+  assemblySettingBomsLeft:
+    '„Fertigung“ bleibt im Menü, weil noch Stücklisten freigegeben sind.',
+  assemblySettingOn: 'Gespeichert: Ihr fertigt oder montiert selbst.',
+  assemblySettingOff: 'Gespeichert: Ihr handelt nur.',
   assemblySettingChanged:
     'Die Einstellung wurde inzwischen geändert. Sie zeigt jetzt den aktuellen Stand.',
   assemblySettingDenied: 'Du darfst diese Einstellung nicht ändern.',

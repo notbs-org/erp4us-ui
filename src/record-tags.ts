@@ -1,7 +1,9 @@
 import {
+  afterNextRender,
   Component,
   computed,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
@@ -159,7 +161,7 @@ export class TagChips {
             type="button"
             [attr.aria-label]="t()('tagAdd')"
             [title]="t()('tagAdd')"
-            (click)="adding.set(true)"
+            (click)="open()"
           >
             <nabs-action-icon action="tag" />
           </button>
@@ -185,6 +187,7 @@ export class RecordTags {
   protected readonly t = inject(Preferences).t;
   protected readonly search = inject(SearchCenter);
   private readonly api = inject(ArticleApi);
+  private readonly injector = inject(Injector);
   private readonly vocabulary = inject(TagVocabulary);
   protected readonly maxTags = maxTags;
   protected readonly current = linkedSignal(() => [...this.tags()]);
@@ -239,6 +242,14 @@ export class RecordTags {
       if (fresh && !this.local() && this.vocabulary.canDefine())
         await this.vocabulary.define(tag);
     }
+  }
+
+  /** Opens the field ready to type. */
+  protected open() {
+    this.adding.set(true);
+    afterNextRender(() => document.getElementById(this.inputId())?.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected remove(tag: string) {

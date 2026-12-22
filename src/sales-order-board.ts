@@ -101,39 +101,43 @@ const dueDays: Record<Exclude<Due, 'all'>, number> = {
         [summary]="state.summary"
         [(view)]="view"
       >
-        <div filters class="flex items-center gap-2">
-          <label hlmLabel for="order-board-due">{{
-            t()('salesOrderBoardDue')
-          }}</label>
-          <hlm-native-select
-            selectId="order-board-due"
-            size="sm"
-            class="min-w-40"
-            [value]="due()"
-            (valueChange)="due.set($any($event) ?? 'all')"
-          >
-            @for (option of dueOptions; track option.value) {
-              <option hlmNativeSelectOption [value]="option.value">
-                {{ t()(option.label) }}
-              </option>
-            }
-          </hlm-native-select>
-          <label hlmLabel for="order-board-area">{{
-            t()('orderFlowHeldUpBy')
-          }}</label>
-          <hlm-native-select
-            selectId="order-board-area"
-            size="sm"
-            class="min-w-40"
-            [value]="area()"
-            (valueChange)="area.set($any($event) ?? 'all')"
-          >
-            @for (option of areaOptions; track option.value) {
-              <option hlmNativeSelectOption [value]="option.value">
-                {{ t()(option.label) }}
-              </option>
-            }
-          </hlm-native-select>
+        <div filters class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div class="flex items-center gap-2">
+            <label hlmLabel class="whitespace-nowrap" for="order-board-due">{{
+              t()('salesOrderBoardDue')
+            }}</label>
+            <hlm-native-select
+              selectId="order-board-due"
+              size="sm"
+              class="min-w-40"
+              [value]="due()"
+              (valueChange)="due.set($any($event) ?? 'all')"
+            >
+              @for (option of dueOptions; track option.value) {
+                <option hlmNativeSelectOption [value]="option.value">
+                  {{ t()(option.label) }}
+                </option>
+              }
+            </hlm-native-select>
+          </div>
+          <div class="flex items-center gap-2">
+            <label hlmLabel class="whitespace-nowrap" for="order-board-area">{{
+              t()('orderFlowHeldUpBy')
+            }}</label>
+            <hlm-native-select
+              selectId="order-board-area"
+              size="sm"
+              class="min-w-40"
+              [value]="area()"
+              (valueChange)="area.set($any($event) ?? 'all')"
+            >
+              @for (option of areaOptions; track option.value) {
+                <option hlmNativeSelectOption [value]="option.value">
+                  {{ t()(option.label) }}
+                </option>
+              }
+            </hlm-native-select>
+          </div>
         </div>
       </nabs-board>
     }
