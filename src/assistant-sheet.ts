@@ -77,7 +77,7 @@ const isTable = (file: File) => /\.(csv|xlsx)$/iu.test(file.name.trim());
     >
       <hlm-sheet-content
         *hlmSheetPortal="let ctx"
-        class="assistant-sheet w-full gap-0 p-0 sm:max-w-[34rem]"
+        class="assistant-sheet gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[34rem]"
         aria-labelledby="assistant-sheet-title"
         [closeLabel]="t()('shellClose')"
         (dragenter)="dragOver($event)"
