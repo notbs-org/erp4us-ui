@@ -127,7 +127,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     @let isText = line.controls.kind.value === 'text';
                     <fieldset class="line" [formGroupName]="i">
                       <legend class="sr-only">
-                        {{ t()('partialOrderLine') }} {{ i + 1 }}
+                        {{ t()('orderPosition') }} {{ i + 1 }}
                       </legend>
                       <div class="field">
                         <label hlmLabel [for]="id + '-kind'">{{

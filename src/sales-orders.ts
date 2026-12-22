@@ -266,9 +266,6 @@ function localToday() {
               } @else {
                 {{ orderReference(order) }}
               }
-              @if (row.kind === 'partial-delivery') {
-                <small>{{ t()('partialDelivery') }}</small>
-              }
               <nabs-tag-chips class="ms-1" [tags]="order.tags" />
             </ng-template>
             <ng-template
@@ -513,19 +510,9 @@ export class SalesOrders {
           key: 'total',
           summary: 'figure',
           label: t('salesOrderTotal'),
-          sort: (row) =>
-            row.kind === 'legacy'
-              ? Number(row.order.total)
-              : row.total == null
-                ? null
-                : Number(row.total),
+          sort: (row) => Number(row.order.total),
           numeric: true,
-          value: (row) =>
-            row.kind === 'legacy'
-              ? format.money(row.order.total, row.order.currency)
-              : row.total
-                ? format.money(row.total)
-                : t('salesTotalUnavailable'),
+          value: (row) => format.money(row.order.total, row.order.currency),
         },
         {
           key: 'status',
@@ -758,8 +745,7 @@ export class SalesOrders {
 
   protected directoryOrderScope(row: SalesDirectoryRow) {
     const scope = this.orderScope();
-    return scope &&
-      (this.directorySource() === 'combined' || row.kind === 'partial-delivery')
+    return scope && this.directorySource() === 'combined'
       ? { ...scope, kind: row.kind }
       : scope;
   }

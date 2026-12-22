@@ -157,7 +157,7 @@ export async function readRecordHits(
               detail: row.order.customer.name,
               route: [salesOrdersRoute, number],
               query:
-                read.source === 'combined' || row.kind === 'partial-delivery'
+                read.source === 'combined'
                   ? { ...scope, kind: row.kind }
                   : scope,
             });

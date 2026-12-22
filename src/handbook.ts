@@ -1,5 +1,6 @@
 import { Component, inject, Injectable, input, resource } from '@angular/core';
-import { InstalledRelease, readMetadata } from './installed-release';
+import { InstalledRelease } from './installed-release';
+import { readMetadata } from './read-metadata';
 import { Preferences } from './preferences';
 
 const site = 'https://notbs.org';

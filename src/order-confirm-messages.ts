@@ -1,23 +1,21 @@
-export const partialOrderEn = {
-  partialOrderLine: 'Line',
-  partialOrderConfirmHint:
+export const orderConfirmEn = {
+  orderPosition: 'Line',
+  orderConfirmHint:
     'Confirmation assigns the order number and freezes the lines. It cannot be undone here.',
-  partialOrderConfirming: 'Confirming the order…',
-  partialOrderNoConfirmGrant:
+  orderConfirming: 'Confirming the order…',
+  orderNoConfirmGrant:
     'Confirming requires the Sales order confirmation permission.',
-  partialOrderConflict:
+  orderConflict:
     'The order changed meanwhile. Open it to see its current state.',
-  partialDelivery: 'Partial delivery',
 };
 
-export const partialOrderDe = {
-  partialOrderLine: 'Position',
-  partialOrderConfirmHint:
+export const orderConfirmDe = {
+  orderPosition: 'Position',
+  orderConfirmHint:
     'Die Bestätigung vergibt die Auftragsnummer und friert die Positionen ein. Sie kann hier nicht rückgängig gemacht werden.',
-  partialOrderConfirming: 'Auftrag wird bestätigt…',
-  partialOrderNoConfirmGrant:
+  orderConfirming: 'Auftrag wird bestätigt…',
+  orderNoConfirmGrant:
     'Zum Bestätigen brauchst du die Berechtigung zur Auftragsbestätigung.',
-  partialOrderConflict:
+  orderConflict:
     'Der Auftrag wurde inzwischen geändert. Öffne ihn, um den aktuellen Stand zu sehen.',
-  partialDelivery: 'Teillieferung',
-} satisfies Record<keyof typeof partialOrderEn, string>;
+} satisfies Record<keyof typeof orderConfirmEn, string>;

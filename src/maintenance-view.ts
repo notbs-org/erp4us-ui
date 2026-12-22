@@ -17,7 +17,7 @@ import { filter, map } from 'rxjs';
 import { ApplicationHealth } from './application-health';
 import { systemRoute } from './administration-routes';
 import { authCallbackPath } from './browser-identity';
-import { readMetadata } from './installed-release';
+import { readMetadata } from './read-metadata';
 import { Maintenance } from './maintenance';
 import type { Message } from './messages';
 import { Preferences } from './preferences';

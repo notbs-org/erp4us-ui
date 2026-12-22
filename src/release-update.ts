@@ -51,7 +51,11 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
         @if (current.kind === 'host') {
           <p>{{ t()('relHostAgent') }}</p>
         } @else {
-          @if (current.available; as newer) {
+          @if (runningRelease(); as target) {
+            <p role="status">
+              {{ t()('relRunning').replace('{release}', target) }}
+            </p>
+          } @else if (current.available; as newer) {
             <p>
               {{
                 t()('relAvailable')
@@ -94,6 +98,7 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
                         }}
                       </p>
                       <ul>
+                        <li>{{ t()('relPause') }}</li>
                         <li>
                           {{
                             plan.images.length
@@ -135,9 +140,6 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
                     </div>
                   }
                 }
-                @case ('running') {
-                  <p role="status">{{ t()('relRunning') }}</p>
-                }
                 @case ('checking') {
                   <p role="status">{{ t()('relChecking') }}</p>
                 }
@@ -156,6 +158,14 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
           }
           @if (outcome(); as result) {
             <p role="status" [class.error]="result.error">{{ result.text }}</p>
+            @if (result.reload) {
+              <div class="actions">
+                <button hlmBtn type="button" (click)="reload()">
+                  <nabs-action-icon action="retry" />
+                  {{ t()('relReload') }}
+                </button>
+              </div>
+            }
           }
           @if (current.history.length) {
             <h3>{{ t()('relHistory') }}</h3>
@@ -215,8 +225,21 @@ export class ReleaseUpdate {
     const flow = this.flow();
     return flow.step === 'confirm' ? flow.preview : null;
   });
+  protected readonly runningRelease = computed(() => {
+    const flow = this.flow();
+    return flow.step === 'running' ? flow.release : null;
+  });
   protected readonly view = computed(() => {
     const state = this.releases.state();
+    // The host does not answer while it restarts the services.
+    if (this.flow().step === 'running')
+      return {
+        kind: 'observed' as const,
+        release: null,
+        available: null,
+        notes: [],
+        history: [],
+      };
     // Without the update grant a host problem is not this reader's task.
     if (state.kind === 'host_unavailable')
       return this.canUpdate() ? ({ kind: 'host' } as const) : null;
@@ -260,6 +283,7 @@ export class ReleaseUpdate {
     const key = OUTCOMES[flow.outcome] ?? 'svcOutcomeFailed';
     return {
       text: this.t()(key).replace('{release}', flow.release ?? ''),
+      reload: flow.outcome === 'updated',
       error: flow.outcome !== 'updated' && flow.outcome !== 'no_change',
     };
   });
@@ -284,6 +308,10 @@ export class ReleaseUpdate {
     this.flow.set({ step: 'running', release: preview.release });
     const outcome = await this.releases.executeRelease(preview);
     this.flow.set({ step: 'idle', outcome, release: preview.release });
+  }
+
+  protected reload() {
+    location.reload();
   }
 
   protected cancel() {

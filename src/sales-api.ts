@@ -30,16 +30,14 @@ export const salesFilters = {
   tag: 'tags',
 } as const;
 export type SalesFilter = { field: keyof typeof salesFilters; value: string };
-export type SalesOrderKind = 'legacy' | 'partial-delivery';
+export type SalesOrderKind = 'legacy';
 
 export function salesOrderKindParam(params: {
   getAll(name: string): string[];
 }): SalesOrderKind | 'invalid' | null {
   const [kind, ...extra] = params.getAll('kind');
   if (kind === undefined) return null;
-  return !extra.length && (kind === 'legacy' || kind === 'partial-delivery')
-    ? kind
-    : 'invalid';
+  return !extra.length && kind === 'legacy' ? kind : 'invalid';
 }
 
 export function isOrderNumber(value: unknown): value is string {

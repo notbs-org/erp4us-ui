@@ -158,7 +158,6 @@ const reads = [
     (row) => row.order,
   ],
   [/^\/v1\/sales\/orders\/[^/:]+$/, 'order', null, (row) => row.id],
-  [/^\/v1\/sales\/partial-orders\/[^/:]+$/, 'order', null, (row) => row.id],
   [
     /^\/v1\/procurement\/order-purchase-orders$/,
     'purchase-order',

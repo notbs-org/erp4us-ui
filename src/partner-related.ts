@@ -186,13 +186,14 @@ export class PartnerRelated {
           const rows = result.page.items.slice(0, limit).map((row): Row => {
             const order = row.order;
             const number = order.orderNumber ?? t('salesUnnumberedDraft');
-            const total = row.kind === 'partial-delivery' ? row.total : null;
             return {
               id: `${row.kind}:${order.id}`,
               label: number,
-              detail: total
-                ? formatMoney(this.preferences.locale(), total)
-                : '',
+              detail: formatMoney(
+                this.preferences.locale(),
+                order.total,
+                order.currency,
+              ),
               route: [salesOrdersRoute, order.id],
               status: t(
                 order.status === 'confirmed'

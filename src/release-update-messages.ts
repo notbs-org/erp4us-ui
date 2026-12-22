@@ -48,7 +48,10 @@ export const releaseUpdateEn = {
   relConfirm: 'Confirm update',
   relCancel: 'Cancel',
   relRunning:
-    'The update is running. It can take up to an hour, and this page may lose its connection while the services restart. Its result appears in the history below.',
+    'The update to release {release} is running. It can take up to an hour. The services restart meanwhile; the result appears here.',
+  relPause:
+    'Work pauses for everyone while the update runs. A backup is made first.',
+  relReload: 'Load the new version',
   relOutcomeUpdated:
     'The installation runs release {release}. Every service reports ready.',
   relOutcomeRolledBack:
@@ -117,7 +120,10 @@ export const releaseUpdateDe: Record<keyof typeof releaseUpdateEn, string> = {
   relConfirm: 'Update bestätigen',
   relCancel: 'Abbrechen',
   relRunning:
-    'Das Update läuft. Es kann bis zu einer Stunde dauern, und diese Seite kann die Verbindung verlieren, während die Dienste neu starten. Das Ergebnis erscheint unten im Verlauf.',
+    'Das Update auf Release {release} läuft. Es kann bis zu einer Stunde dauern. Die Dienste starten dabei neu, das Ergebnis erscheint hier.',
+  relPause:
+    'Während des Updates pausiert die Arbeit für alle. Vorher wird eine Sicherung angelegt.',
+  relReload: 'Neue Version laden',
   relOutcomeUpdated:
     'Die Installation läuft mit Release {release}. Alle Dienste melden sich bereit.',
   relOutcomeRolledBack:

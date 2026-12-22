@@ -96,8 +96,8 @@ const crumbs = [
               {{
                 t()(
                   api.canConfirmSales()
-                    ? 'partialOrderConfirmHint'
-                    : 'partialOrderNoConfirmGrant'
+                    ? 'orderConfirmHint'
+                    : 'orderNoConfirmGrant'
                 )
               }}
             </p>
@@ -220,7 +220,7 @@ export class SalesOrderNew {
           : result.kind === 'denied'
             ? 'salesWriteDenied'
             : result.kind === 'conflict'
-              ? 'partialOrderConflict'
+              ? 'orderConflict'
               : 'quotationSaveUnconfirmed',
       );
       this.refusal.set(result.refusal ?? null);

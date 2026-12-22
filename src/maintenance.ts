@@ -19,7 +19,7 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { ArticleApi } from './article-api';
 import { POLL_MS } from './diagnostics-api';
-import { readMetadata } from './installed-release';
+import { readMetadata } from './read-metadata';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { ServiceReleases } from './service-releases-api';

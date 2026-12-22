@@ -57,7 +57,7 @@ test('a service update shows the change, asks for confirmation and reports the o
                   update_available: true,
                 },
               ],
-              history: [],
+              history,
             },
           })
         : route.fulfill({
@@ -234,6 +234,7 @@ test('a release update shows what changes, runs after confirmation and reports a
     }),
   );
   let releaseReads = 0;
+  const history: unknown[] = [];
   let hold: { on: boolean; reason?: string; revision?: string } = { on: false };
   await page.route('**/maintenance.json', (route) =>
     route.fulfill({ json: hold }),
@@ -295,10 +296,16 @@ test('a release update shows what changes, runs after confirmation and reports a
     if (pathname === '/v1/admin/release-updates:execute') {
       posts.push(route.request().postDataJSON());
       await finished;
-      return route.fulfill({
-        status: 503,
-        json: { state: 'rolled_back', reason: 'rolled_back' },
+      // The services restart with the update, so its answer gets lost.
+      history.push({
+        at_unix_ms: now.getTime() + 1000,
+        actor_id: preview,
+        service_id: 'stack',
+        operation: 'release_update',
+        change: { from: '2026.12.15.2', to: '2026.12.16.1' },
+        outcome: 'update_verified',
       });
+      return route.abort();
     }
     return route.fulfill({ status: 403 });
   });
@@ -338,10 +345,18 @@ test('a release update shows what changes, runs after confirmation and reports a
       'The installation is being updated to release 2026.12.16.1.',
     ),
   ).toBeVisible();
-  finish();
   await expect(card).toContainText(
-    'The update did not work, so the host agent returned the installation',
+    'The update to release 2026.12.16.1 is running.',
   );
+  finish();
+  await page.clock.runFor(6000);
+  await expect(card).toContainText(
+    'The installation runs release 2026.12.16.1.',
+  );
+  await expect(
+    card.getByRole('button', { name: 'Load the new version' }),
+  ).toBeVisible();
+  await expect(card).not.toContainText('did not answer');
   expect(posts).toEqual([
     { deployment_id: deployment, release: '2026.12.16.1' },
     {
@@ -352,7 +367,7 @@ test('a release update shows what changes, runs after confirmation and reports a
     },
   ]);
   // Only an independent manual action needs a reason. Ending it names
-  // the specific notice the administrator saw, even after a release rollback.
+  // the specific notice the administrator saw, even after a release update.
   const reason = page.getByLabel('Reason shown to everyone');
   await reason.fill('Restore');
   await reason.press('Enter');

@@ -1,29 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { readBoundedJson } from './bounded-json';
+import { readMetadata } from './read-metadata';
 import { releaseName } from './release-overview';
 import { ServiceReleases } from './service-releases-api';
-
-export async function readMetadata(
-  path: string,
-  limit: number,
-  signal?: AbortSignal,
-) {
-  const timeout = AbortSignal.timeout(5000);
-  return fetch(path, {
-    cache: 'no-store',
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-    redirect: 'error',
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  })
-    .then((response) =>
-      response.ok &&
-      response.headers.get('content-type')?.includes('application/json')
-        ? readBoundedJson(response, limit)
-        : null,
-    )
-    .catch(() => null);
-}
 
 /** The footer and help use the same release, even without administrative access. */
 @Injectable({ providedIn: 'root' })

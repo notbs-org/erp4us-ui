@@ -49,7 +49,7 @@ export class SalesOrderConfirm {
   protected readonly t = inject(Preferences).t;
   protected readonly message = signal<Message | null>(null);
   protected readonly busy = computed(
-    () => this.message() === 'partialOrderConfirming',
+    () => this.message() === 'orderConfirming',
   );
   private readonly lifetime = new AbortController();
   // Reused for an exact retry of the same confirmation.
@@ -70,7 +70,7 @@ export class SalesOrderConfirm {
       return;
     if (this.command?.order !== id)
       this.command = { order: id, id: crypto.randomUUID() };
-    this.message.set('partialOrderConfirming');
+    this.message.set('orderConfirming');
     try {
       const confirmed = await confirmSalesOrder(
         this.api.requestHeaders(),

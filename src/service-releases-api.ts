@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { ArticleApi } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { readMetadata } from './read-metadata';
 import { releaseOverview, type ReleaseOverview } from './release-overview';
 
 // Diagnostics: installed, available and previous image of each service the
@@ -121,6 +122,11 @@ const OPERATIONS: readonly HistoryOperation[] = [
   'restart',
   'release_update',
 ];
+// The history names a verified result differently from the answer itself.
+const RECORDED: Record<string, OperationOutcome> = {
+  update_verified: 'updated',
+  restart_verified: 'restarted',
+};
 const releaseName = /^\d{4}\.\d{1,2}\.\d{1,2}\.\d{1,4}$/;
 const releaseOf = (value: unknown): ReleaseName | null =>
   typeof value === 'string' && releaseName.test(value) ? value : null;
@@ -130,6 +136,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const serviceId = /^[a-z][a-z0-9-]{0,62}$/;
 const image = /^[A-Za-z0-9.:/@_-]{1,256}$/;
 const POLL_MS = 30_000;
+const RESULT_POLL_MS = 5_000;
 // An update pulls an image and waits for the service to report healthy.
 const EXECUTE_TIMEOUT_MS = 10 * 60_000;
 
@@ -196,7 +203,7 @@ export function decodeReleases(
       serviceId: id,
       operation,
       change: change(item?.['change']),
-      outcome: outcome.slice(0, 40),
+      outcome: RECORDED[outcome] ?? outcome.slice(0, 40),
     });
   }
   const whatsNew: WhatsNew[] = [];
@@ -436,7 +443,8 @@ export class ServiceReleases {
   }
 
   /** Confirms a release update and waits for the outcome, up to an hour.
-   * A lost answer repeats the identical confirmation. */
+   * The services restart meanwhile, so the answer often gets lost; the result
+   * then comes from the host's history. */
   async executeRelease(preview: ReleasePreview): Promise<OperationOutcome> {
     const body = {
       preview_id: preview.previewId,
@@ -444,27 +452,62 @@ export class ServiceReleases {
       release: preview.release,
       confirm_update: true,
     };
+    const known = this.lastReleaseUpdate(untracked(() => this.state()))?.at;
     this.running.set({
       serviceId: 'stack',
       operation: 'release_update',
       release: preview.release,
     });
     try {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const response = await this.post(
-          '/v1/admin/release-updates:execute',
-          body,
-          AbortSignal.timeout(RELEASE_TIMEOUT_MS),
-        );
-        if (response === 'failed') continue;
-        if (typeof response === 'string') return response;
-        return outcomeOf(response.status, response.body);
-      }
-      return 'failed';
+      const response = await this.post(
+        '/v1/admin/release-updates:execute',
+        body,
+        AbortSignal.timeout(RELEASE_TIMEOUT_MS),
+      );
+      if (response === 'denied') return response;
+      const outcome =
+        response === 'failed'
+          ? response
+          : outcomeOf(response.status, response.body);
+      return outcome === 'failed' ? await this.recordedOutcome(known) : outcome;
     } finally {
       this.running.set(null);
       this.refresh();
     }
+  }
+
+  private lastReleaseUpdate(state: ReleasesState) {
+    return state.kind === 'observed'
+      ? state.history
+          .filter((entry) => entry.operation === 'release_update')
+          .reduce<ReleaseHistoryEntry | undefined>(
+            (last, entry) => (last && last.at > entry.at ? last : entry),
+            undefined,
+          )
+      : undefined;
+  }
+
+  /** Waits for the host to record this update. Without a new entry it gives up
+   * once the host answers again and no update holds the installation. */
+  private async recordedOutcome(known = 0): Promise<OperationOutcome> {
+    const context = this.api.diagnosticsContext();
+    const until = Date.now() + RELEASE_TIMEOUT_MS;
+    for (let idle = 0; idle < 3 && Date.now() < until;) {
+      await new Promise((resolve) => setTimeout(resolve, RESULT_POLL_MS));
+      if (context.aborted) break;
+      const [state, notice] = await Promise.all([
+        this.read(this.api.bearerHeaders(), context),
+        readMetadata('/maintenance.json', 4096),
+      ]);
+      if (state.kind === 'denied') return 'denied';
+      const last = this.lastReleaseUpdate(state);
+      if (last && last.at > known) return last.outcome as OperationOutcome;
+      idle =
+        state.kind === 'observed' && record(notice)?.['on'] === false
+          ? idle + 1
+          : 0;
+    }
+    return 'failed';
   }
 
   private async post(

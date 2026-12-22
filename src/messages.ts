@@ -104,7 +104,7 @@ import {
   articleCommercialDe,
   articleCommercialEn,
 } from './article-commercial-messages';
-import { partialOrderDe, partialOrderEn } from './partial-order-messages';
+import { orderConfirmDe, orderConfirmEn } from './order-confirm-messages';
 
 const en = {
   ...controlsEn,
@@ -161,7 +161,7 @@ const en = {
   ...runtimeV2En,
   ...stockCountEn,
   ...articleCommercialEn,
-  ...partialOrderEn,
+  ...orderConfirmEn,
   ...classificationEn,
   ...classificationHelpEn,
   ...articleUnitRolesEn,
@@ -415,8 +415,7 @@ const en = {
   salesAmbiguousNumber:
     'More than one order has this number in the selected organization. Search by another exact reference to identify the right order.',
   salesCombinedUnavailable:
-    'Combined search is unavailable on this Sales owner. This directory covers ordinary orders; an exact order ID may still open a partial-delivery order.',
-  salesTotalUnavailable: 'Order total unavailable',
+    'Combined search is unavailable on this Sales owner.',
   salesLegacyBrowse:
     'This Sales owner supports browsing saved orders without order numbers.',
   salesSearchUnavailable:
@@ -1195,7 +1194,7 @@ const de: typeof en = {
   ...runtimeV2De,
   ...stockCountDe,
   ...articleCommercialDe,
-  ...partialOrderDe,
+  ...orderConfirmDe,
   ...classificationDe,
   ...classificationHelpDe,
   ...articleUnitRolesDe,
@@ -1462,8 +1461,7 @@ const de: typeof en = {
   salesAmbiguousNumber:
     'In dieser Organisation haben mehrere Aufträge diese Nummer. Suche nach einer anderen exakten Referenz, um den richtigen Auftrag zu finden.',
   salesCombinedUnavailable:
-    'Die gemeinsame Suche ist bei diesem Vertriebsdienst nicht verfügbar. Dieses Verzeichnis enthält reguläre Aufträge. Ein Teillieferungsauftrag lässt sich gegebenenfalls per exakter Auftrags-ID öffnen.',
-  salesTotalUnavailable: 'Auftragssumme nicht verfügbar',
+    'Die gemeinsame Suche ist bei diesem Vertriebsdienst nicht verfügbar.',
   salesLegacyBrowse:
     'Dieser Vertriebsdienst listet gespeicherte Aufträge ohne Auftragsnummern.',
   salesSearchUnavailable:
