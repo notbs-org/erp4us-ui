@@ -134,9 +134,7 @@ test('a service update shows the change, asks for confirmation and reports the o
   await expect(lifecycle.getByRole('button')).toHaveCount(0);
 });
 
-test('inventory says what stock it could not take over and why it cannot go back alone', async ({
-  page,
-}) => {
+test('inventory says why it cannot go back alone', async ({ page }) => {
   const now = new Date('2026-01-01T12:00:00Z');
   const exp = now.getTime() / 1000 + 600;
   const operatorToken = `fixture.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.fixture`;
@@ -169,7 +167,6 @@ test('inventory says what stock it could not take over and why it cannot go back
               display_name: 'Inventory',
               readiness: 'ready',
               version: '0.1.0',
-              unjoined_articles: 2,
             },
           ],
         },
@@ -201,10 +198,6 @@ test('inventory says what stock it could not take over and why it cannot go back
   await page.goto('/administration/services/inventory');
   await useCredential(page, operatorToken);
   await page.goBack();
-  await expect(page.getByText('Old stock missing')).toBeVisible();
-  await expect(
-    page.getByText('Old stock of 2 article(s) could not be taken over.'),
-  ).toBeVisible();
   const lifecycle = page.getByRole('region', { name: 'Update and restart' });
   await lifecycle.getByRole('button', { name: 'Roll back' }).click();
   await expect(lifecycle).toContainText(

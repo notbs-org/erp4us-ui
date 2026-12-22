@@ -86,7 +86,6 @@ export interface ServiceView {
   version: string | null;
   health: { label: Message; tone: Tone };
   attention: boolean;
-  unjoinedArticles: number;
   logs: string | null;
   release: ServiceRelease | null;
 }
@@ -138,11 +137,8 @@ export function serviceViews(
         health:
           state.kind === 'stale'
             ? { label: 'svcStale', tone: 'neutral' }
-            : service.unjoinedArticles && service.readiness === 'ready'
-              ? { label: 'svcStockIncomplete', tone: 'warning' }
-              : READINESS[service.readiness],
-        attention: service.readiness !== 'ready' || !!service.unjoinedArticles,
-        unjoinedArticles: service.unjoinedArticles,
+            : READINESS[service.readiness],
+        attention: service.readiness !== 'ready',
         logs: logsOf(service.id),
         release: releases.release(service.id),
       })),
@@ -168,7 +164,6 @@ export function serviceViews(
                 : 'error',
         },
         attention: check.readiness !== 'ready',
-        unjoinedArticles: 0,
         logs: logsOf(check.service),
         release: releases.release(check.service),
       };
@@ -704,12 +699,6 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
           <dt>{{ t()('svcObservation') }}</dt>
           <dd>{{ observed() }}</dd>
         </dl>
-        @if (service()?.unjoinedArticles; as articles) {
-          <nabs-feedback
-            tone="error"
-            [message]="t()('svcUnjoined').replace('{n}', '' + articles)"
-          />
-        }
       </section>
       @if (canOperate()) {
         <section class="card" aria-labelledby="svc-lifecycle">

@@ -229,6 +229,12 @@ export class AdministrationOverview {
           </p>
         }
         @if (current(); as latest) {
+          @if (latest.unjoined_articles; as articles) {
+            <nabs-feedback
+              tone="error"
+              [message]="t()('svcUnjoined').replace('{n}', '' + articles)"
+            />
+          }
           <nabs-record-list
             key="service"
             listId="admin.health"

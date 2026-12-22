@@ -27,8 +27,6 @@ export interface ServiceRow {
   displayName: string;
   readiness: Readiness;
   version: string | null;
-  /** Articles whose stock from an older release Inventory could not take over. */
-  unjoinedArticles: number;
 }
 
 export interface DatabaseCollection {
@@ -111,7 +109,6 @@ export function decodeServices(value: unknown): ServiceRow[] | null {
       displayName: text(item['display_name'], 80) ?? id,
       readiness: readiness(item['readiness']),
       version: text(item['version'], 32),
-      unjoinedArticles: count(item['unjoined_articles']) ?? 0,
     });
   }
   return services;

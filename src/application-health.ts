@@ -138,6 +138,8 @@ function readObservation(value: unknown) {
       },
     },
     article_relay_heartbeat: heartbeat(record?.['article_relay_heartbeat']),
+    /** Articles whose stock from an older release Inventory could not take over. */
+    unjoined_articles: count(record?.['unjoined_articles']) ?? 0,
   };
 }
 
@@ -177,7 +179,8 @@ export class ApplicationHealth {
       case 'observed': {
         const checks = state.report.application_checks;
         if (!checks.length) return 'shellHealthUnknown';
-        return checks.every((check) => check.readiness === 'ready')
+        return checks.every((check) => check.readiness === 'ready') &&
+          !state.report.unjoined_articles
           ? 'shellHealthReady'
           : 'shellHealthWarning';
       }

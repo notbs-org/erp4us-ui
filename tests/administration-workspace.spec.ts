@@ -92,6 +92,7 @@ test('administration lists its areas in the module navigation and shows the syst
             instance_id: 'relay-fixture',
             age_seconds: 3,
           },
+          unjoined_articles: 2,
         },
       });
     return route.fulfill({ status: 403 });
@@ -132,6 +133,9 @@ test('administration lists its areas in the module navigation and shows the syst
       'Application checks: warning',
     );
     await expect(tile('Application checks')).toContainText(/Unready\s*1/);
+    await expect(
+      page.getByRole('region', { name: 'Application health' }),
+    ).toContainText('Old stock of 2 article(s) could not be taken over.');
     // Without the runtime permission the tile is left out.
     await expect(tile('Container runtime')).toHaveCount(0);
     for (const name of ['Master data', 'Manufacturing', 'NATS JetStream'])
