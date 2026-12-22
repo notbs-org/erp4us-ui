@@ -445,6 +445,8 @@ export class StockRunRecord {
     }
     this.attempt.set(null);
     this.form.enable({ emitEvent: false });
+    // A version may have been released in between.
+    this.released.reload();
     this.notice.set(
       result.kind === 'denied'
         ? 'stockRunDenied'

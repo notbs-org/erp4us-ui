@@ -109,10 +109,10 @@ import { statuses, Values } from './values';
             <tbody hlmTBody>
               @for (line of order.lines; track $index) {
                 <tr hlmTr>
-                  <td hlmTd class="tabular-nums">
+                  <td hlmTd class="min-w-32 tabular-nums whitespace-normal">
                     {{ format().ordered(line.quantity, line.packed) }}
                   </td>
-                  <td hlmTd class="whitespace-normal">
+                  <td hlmTd class="min-w-36 whitespace-normal">
                     @if (line.sku) {
                       <span class="font-mono">{{ line.sku }}</span>
                       @if (line.version; as version) {
