@@ -77,7 +77,7 @@ export type DeliveryQuestion =
         @case ('ok') {
           @if (proposal(); as result) {
             <p class="m-0">
-              {{ t()('deliveryEarliest') }}:
+              {{ t()(unordered() ? 'deliveryIfOrdered' : 'deliveryEarliest') }}:
               @if (result.date; as date) {
                 <strong>{{ format().date(date) }}</strong>
               } @else {
@@ -217,6 +217,23 @@ export class DeliveryDateProposal {
   protected readonly proposal = computed(() => {
     const state = this.state();
     return state.kind === 'ok' ? state.proposal : null;
+  });
+  /** The date counts on goods nobody has ordered yet. */
+  protected readonly unordered = computed(() => {
+    const proposal = this.proposal();
+    return (
+      !!proposal?.date &&
+      proposal.lines.some(
+        (line) =>
+          line.missingParts.length > 0 ||
+          line.sources.some(
+            (source) =>
+              source.source === 'new_purchase' ||
+              // Only an issued purchase order has a number.
+              (source.source === 'purchase_order' && !source.number),
+          ),
+      )
+    );
   });
   protected readonly failure = computed<Message>(() => {
     const state = this.state();

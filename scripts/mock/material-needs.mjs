@@ -1,6 +1,6 @@
 // What building an own assembly still needs, net, as Procurement answers it:
-// `tree` is Manufacturing's structure below `root`, `available` and `coming`
-// give pieces per article number.
+// `tree` is Manufacturing's structure below `root`, `available` and `drafted`
+// give pieces per article number, `drafts` names the draft purchase orders.
 export const materialNeedsPath = '/v1/procurement/material-needs';
 export const materialNeedsPermissions = [
   'procurement.purchase-order.read',
@@ -17,7 +17,8 @@ export function materialNeeds(
   tree,
   quantity,
   available,
-  coming = () => 0,
+  drafted = () => 0,
+  drafts = [],
 ) {
   const rows = new Map();
   const collect = (node, depth) => {
@@ -31,29 +32,30 @@ export function materialNeeds(
   top.wanted.push({ needed: quantity });
   const builds = [];
   const purchases = [];
-  const need = ({ node }, needed, inStock, onOrder) => ({
+  const need = ({ node }, needed, inStock, planned) => ({
     sku: node.sku,
     product_revision: node.revision ?? null,
     name: node.name,
     built: !!node.revision,
     needed: each(needed),
     in_stock: each(inStock),
-    on_order: each(onOrder),
-    missing: each(needed - inStock - onOrder),
+    on_order: each(0),
+    drafted: each(planned),
+    missing: each(needed - inStock - planned),
   });
   for (const row of [...rows.values()].sort((a, b) => a.depth - b.depth)) {
     let free = row === top ? 0 : available(row.node.sku);
-    let open = row === top ? 0 : coming(row.node.sku);
+    let open = row === top ? 0 : drafted(row.node.sku);
     const total = [0, 0, 0];
     for (const { build, needed } of row.wanted) {
       const inStock = Math.min(free, needed);
-      const onOrder = Math.min(open, needed - inStock);
+      const planned = Math.min(open, needed - inStock);
       free -= inStock;
-      open -= onOrder;
-      [needed, inStock, onOrder].forEach((n, index) => (total[index] += n));
+      open -= planned;
+      [needed, inStock, planned].forEach((n, index) => (total[index] += n));
       if (!build) continue;
       build.ready &&= inStock === needed;
-      build.parts.push(need(row, needed, inStock, onOrder));
+      build.parts.push(need(row, needed, inStock, planned));
     }
     const missing = total[0] - total[1] - total[2];
     if (!row.node.revision) {
@@ -93,5 +95,6 @@ export function materialNeeds(
         missing,
         reason: 'no_preferred_supplier',
       })),
+    drafts,
   };
 }

@@ -542,19 +542,16 @@ export function createOrderPurchasingScenario(
         : {}),
     };
   };
-  const onOrder = () =>
+  const coming = (...states) =>
     purchaseOrders
-      .filter(
-        (entry) =>
-          entry.state === 'draft' ||
-          entry.state === 'issued' ||
-          entry.state === 'partly_received',
-      )
+      .filter((entry) => states.includes(entry.state))
       .flatMap((entry) => entry.lines)
       .filter((entryLine) => entryLine.sku === sensor.sku)
       .reduce((sum, entryLine) => sum + Number(entryLine.quantity.value), 0);
   const reorderProposal = () => {
-    const pieces = Math.max(0, 40 - 6 - onOrder() + 4);
+    const drafted = coming('draft');
+    const onOrder = coming('issued', 'partly_received');
+    const pieces = Math.max(0, 40 - 6 - onOrder - drafted + 4);
     const sensorLine = {
       sku: sensor.sku,
       product_revision: 'A',
@@ -576,7 +573,8 @@ export function createOrderPurchasingScenario(
                 name: sensor.name,
                 minimum_stock: ea(40),
                 available: ea(6),
-                on_order: ea(onOrder()),
+                on_order: ea(onOrder),
+                drafted: ea(drafted),
                 waiting: ea(4),
                 reorder: ea(pieces),
               },
@@ -590,6 +588,7 @@ export function createOrderPurchasingScenario(
           minimum_stock: ea(500),
           available: ea(120),
           on_order: ea(0),
+          drafted: ea(0),
           waiting: ea(0),
           reorder: ea(380),
         },

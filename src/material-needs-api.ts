@@ -9,9 +9,9 @@ import {
 import { ownerRead, type OwnerCall } from './owner-client';
 
 // What building an own assembly still needs, net (core#905): finished
-// subassemblies cover their share, free parts and open purchase orders are
-// deducted. Procurement answers with everything or with an error, never with
-// a part of it.
+// subassemblies cover their share, free parts, open purchase orders and drafts
+// are deducted. A draft is planned, not ordered. Procurement answers with
+// everything or with an error, never with a part of it.
 export const materialNeedsGrants = [
   orderPurchasingGrants.read,
   orderPurchasingGrants.reservation,
@@ -34,6 +34,8 @@ export interface MaterialNeed {
   needed: number;
   inStock: number;
   onOrder: number;
+  /** On draft purchase orders: nobody has ordered them yet. */
+  drafted: number;
   missing: number;
 }
 
@@ -64,6 +66,7 @@ function decodeNeed(value: unknown): MaterialNeed | null {
   const needed = pieces(row['needed']);
   const inStock = pieces(row['in_stock']);
   const onOrder = pieces(row['on_order']);
+  const drafted = pieces(row['drafted']);
   const missing = pieces(row['missing']);
   return validSku(sku) &&
     (revision === null || validRevision(revision)) &&
@@ -72,8 +75,19 @@ function decodeNeed(value: unknown): MaterialNeed | null {
     needed !== null &&
     inStock !== null &&
     onOrder !== null &&
+    drafted !== null &&
     missing !== null
-    ? { sku, revision, name, built, needed, inStock, onOrder, missing }
+    ? {
+        sku,
+        revision,
+        name,
+        built,
+        needed,
+        inStock,
+        onOrder,
+        drafted,
+        missing,
+      }
     : null;
 }
 
@@ -90,6 +104,21 @@ function decodeBuild(value: unknown): Build | null {
     quantity &&
     parts?.length
     ? { sku, revision, name, ready, quantity, parts }
+    : null;
+}
+
+/** A purchase order not sent yet, to open it. */
+export interface OpenDraft {
+  id: string;
+  supplier: string;
+}
+
+function decodeDraft(value: unknown): OpenDraft | null {
+  const row = object(value);
+  const id = row?.['purchase_order_id'];
+  const supplier = object(row?.['supplier'])?.['name'];
+  return typeof id === 'string' && typeof supplier === 'string'
+    ? { id, supplier }
     : null;
 }
 
@@ -110,12 +139,14 @@ function decodeNeeds(value: unknown, question: BuildQuestion) {
     decodeProposedOrder,
   );
   const unresolved = bomItems(body['unresolved'], 5000, decodeUnresolved);
+  const drafts = bomItems(body['drafts'], 1000, decodeDraft);
   return inStock !== null &&
     builds?.length &&
     purchases &&
     purchaseOrders &&
-    unresolved
-    ? { inStock, builds, purchases, purchaseOrders, unresolved }
+    unresolved &&
+    drafts
+    ? { inStock, builds, purchases, purchaseOrders, unresolved, drafts }
     : null;
 }
 
@@ -153,7 +184,8 @@ export const createNeededDrafts = (
 
 /** How the need of one article is covered. `covered`: only finished
  * subassemblies in stock need it, so nothing of it is needed now. */
-export type NetStatus = 'inStock' | 'onOrder' | 'short' | 'build' | 'covered';
+export type NetStatus =
+  'inStock' | 'onOrder' | 'drafted' | 'short' | 'build' | 'covered';
 
 /** The status of an article of the structure in the answer. */
 export function netStatus(needs: MaterialNeeds, sku: string): NetStatus {
@@ -164,5 +196,6 @@ export function netStatus(needs: MaterialNeeds, sku: string): NetStatus {
   if (!rows.length) return 'covered';
   if (rows.some((row) => row.missing > 0))
     return rows[0].built ? 'build' : 'short';
+  if (rows.some((row) => row.drafted > 0)) return 'drafted';
   return rows.some((row) => row.onOrder > 0) ? 'onOrder' : 'inStock';
 }

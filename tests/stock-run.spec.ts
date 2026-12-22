@@ -31,6 +31,16 @@ async function openFixture(page: Page) {
     needsDown: false,
     postingDown: false,
   };
+  // Parts on a purchase order nobody has sent yet.
+  const drafted: Record<string, number> = {};
+  const draft = {
+    purchase_order_id: '00000000-0000-4000-8000-000000041901',
+    supplier: {
+      id: '00000000-0000-4000-8000-000000041902',
+      code: 'SUP-STEEL',
+      name: 'Synthetic Steel',
+    },
+  };
   const writes: { path: string; body: unknown }[] = [];
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
@@ -77,6 +87,8 @@ async function openFixture(page: Page) {
         tree,
         Number(query.get('quantity')),
         simulator.available,
+        (part: string) => drafted[part] ?? 0,
+        Object.keys(drafted).length ? [draft] : [],
       ),
     });
   });
@@ -121,7 +133,7 @@ async function openFixture(page: Page) {
   await page
     .getByRole('link', { name: 'Return to the requested view' })
     .click();
-  return { writes, faults };
+  return { writes, faults, drafted, draft };
 }
 
 const build = async (page: Page, text: string, name: string, pieces = '1') => {
@@ -216,6 +228,35 @@ test('fixture: a subassembly is reported with one deviation, then the final asse
   await expect(
     main.getByText('7 von 7 Baugruppen bereit.', { exact: false }),
   ).toBeVisible();
+});
+
+test('fixture: parts on a draft are not called ordered, and the draft stays one click away', async ({
+  page,
+}) => {
+  const { drafted, draft } = await openFixture(page);
+  drafted['RAW-BAR'] = 5;
+  const main = page.getByRole('main');
+  // The answer of the address, as after a reload: nothing was drafted here.
+  await build(page, 'cut', 'CUT-BLANK/A Cut blank', '11');
+  await expect(
+    main.getByText('only on a purchase order draft, not ordered yet.'),
+  ).toBeVisible();
+  await expect(main.getByText('are on order.')).toHaveCount(0);
+  const parts = main.getByRole('region', { name: 'Bought parts not in stock' });
+  const row = parts.getByRole('row', { name: /RAW-BAR/ });
+  await expect(row.getByRole('cell')).toContainText([
+    '11 EA',
+    '10 EA',
+    '0 EA',
+    '1 EA',
+    '0 EA',
+  ]);
+  await expect(
+    main.getByRole('link', { name: 'Open the draft for Synthetic Steel' }),
+  ).toHaveAttribute(
+    'href',
+    new RegExp(`/purchase-orders/${draft.purchase_order_id}`),
+  );
 });
 
 test('fixture: with a second released version the report says which one was built', async ({

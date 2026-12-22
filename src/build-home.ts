@@ -38,6 +38,7 @@ import {
 import { Preferences } from './preferences';
 import { ProposedOrders } from './proposed-orders';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { RecordLink } from './record-link';
 import { recordScopeQuery } from './record-links';
 import { offerExport } from './table-export';
 import { StockPurchaseOrders } from './stock-purchase-orders';
@@ -73,6 +74,7 @@ type Pin = Pick<BuildQuestion, 'sku' | 'revision'>;
     ProposedOrders,
     ReactiveFormsModule,
     RecordCell,
+    RecordLink,
     RecordList,
     RouterLink,
     StatusLabel,
@@ -299,7 +301,28 @@ type Pin = Pick<BuildQuestion, 'sku' | 'revision'>;
             aria-labelledby="build-created"
             [title]="t()('stockOrdersCreated')"
           >
-            <nabs-stock-purchase-orders [(orders)]="created" />
+            <nabs-stock-purchase-orders
+              [orders]="created()"
+              (ordersChange)="changed($event)"
+            />
+          </section>
+        }
+        @if (drafts().length) {
+          <section
+            nabsListPanel
+            headingId="build-drafts"
+            aria-labelledby="build-drafts"
+            [title]="t()('buildDrafts')"
+          >
+            <ul class="m-0 grid list-none gap-2 p-0">
+              @for (draft of drafts(); track draft.id) {
+                <li>
+                  <nabs-record-link kind="purchase-order" [ref]="draft.id">{{
+                    t()('buildDraftOpen').replace('{supplier}', draft.supplier)
+                  }}</nabs-record-link>
+                </li>
+              }
+            </ul>
           </section>
         }
       }
@@ -396,6 +419,12 @@ export class BuildHome {
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);
   protected readonly created = signal<OrderPurchaseOrder[]>([]);
+  /** The drafts that bring parts of this build; those just made are shown in
+   * full above. */
+  protected readonly drafts = computed(() => {
+    const shown = this.created().map((order) => order.id);
+    return (this.needs()?.drafts ?? []).filter(({ id }) => !shown.includes(id));
+  });
   // Reused only to repeat the same command after an unconfirmed answer.
   private commandId: string | null = null;
   private readonly lifetime = new AbortController();
@@ -449,7 +478,7 @@ export class BuildHome {
     (): RecordColumn<MaterialNeed>[] => {
       const t = this.t();
       const figure = (
-        key: 'needed' | 'inStock' | 'onOrder' | 'missing',
+        key: 'needed' | 'inStock' | 'onOrder' | 'drafted' | 'missing',
         label: Message,
       ): RecordColumn<MaterialNeed> => ({
         key,
@@ -471,6 +500,7 @@ export class BuildHome {
         figure('needed', 'buildNeeded'),
         figure('inStock', 'bomTreeInStock'),
         figure('onOrder', 'bomTreeOnOrder'),
+        figure('drafted', 'bomTreeDrafted'),
         { ...figure('missing', 'buildMissing'), summary: 'figure' },
       ];
     },
@@ -617,6 +647,12 @@ export class BuildHome {
           ? 'orderPurchasingWriteDenied'
           : 'orderPurchasingInvalid',
     );
+  }
+
+  /** A draft was sent: its parts are ordered now. */
+  protected changed(orders: OrderPurchaseOrder[]) {
+    this.created.set(orders);
+    this.reader.reload();
   }
 
   protected finishQuery(build: Build) {

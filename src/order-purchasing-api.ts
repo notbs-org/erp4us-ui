@@ -963,6 +963,7 @@ function decodeReorderArticle(value: unknown) {
     minimum: count(value['minimum_stock']),
     available: count(value['available']),
     onOrder: count(value['on_order']),
+    drafted: count(value['drafted']),
     waiting: count(value['waiting']),
     reorder: count(value['reorder']),
   };

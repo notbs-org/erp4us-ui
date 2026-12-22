@@ -814,13 +814,15 @@ test('fixture: a proposed delivery date with its reasons is set only by Use this
   await expect(page.locator('#sales-order-delivery-date')).toHaveCount(0);
   await propose.press('Enter');
   const panel = page.locator('#sales-order-delivery-date');
-  await expect(panel).toContainText('Earliest delivery date: Jan 12, 2027');
+  await expect(panel).toContainText(
+    'Estimated delivery date if you order today: Jan 12, 2027',
+  );
   await expect(panel).toContainText(/2\sEA from stock/);
   await expect(panel).toContainText(
     /1\sEA on PO-00000042, confirmed for Jan 8, 2027/,
   );
   await expect(panel).toContainText(
-    /2\sEA by new purchase from SUP-DRIVES, 28 days lead time/,
+    /2\sEA to buy from SUP-DRIVES, not ordered yet: there on .* \(28 days lead time\)/,
   );
   expect(state.changes).toEqual([]);
   expect(
@@ -885,6 +887,7 @@ const reorderProposal = {
       minimum_stock: ea('5'),
       available: ea('1'),
       on_order: ea('0'),
+      drafted: ea('0'),
       waiting: ea('0'),
       reorder: ea('4'),
     },

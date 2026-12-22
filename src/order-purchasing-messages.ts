@@ -137,7 +137,7 @@ export const orderPurchasingEn = {
   orderPurchasingSupplierNumber: 'supplier no.',
   reorder: 'Reorder',
   reorderIntro:
-    'Articles whose free stock plus what is on order, less what waiting Sales orders need, is below their minimum stock. The proposal buys each back up to its minimum from its preferred supplier.',
+    'Articles whose free stock plus what is on order or drafted, less what waiting Sales orders need, is below their minimum stock. The proposal buys each back up to its minimum from its preferred supplier.',
   reorderArticles: 'Below minimum stock',
   reorderArticle: 'Article',
   reorderMinimum: 'Minimum',
@@ -328,7 +328,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingSupplierNumber: 'Lieferanten-Nr.',
     reorder: 'Nachbestellen',
     reorderIntro:
-      'Artikel, deren freier Bestand plus Bestelltes, abzüglich des Bedarfs wartender Kundenaufträge, unter dem Mindestbestand liegt. Der Vorschlag kauft jeden beim bevorzugten Lieferanten wieder bis zum Mindestbestand.',
+      'Artikel, deren freier Bestand plus Bestelltes und Entwürfe, abzüglich des Bedarfs wartender Kundenaufträge, unter dem Mindestbestand liegt. Der Vorschlag kauft jeden beim bevorzugten Lieferanten wieder bis zum Mindestbestand.',
     reorderArticles: 'Unter Mindestbestand',
     reorderArticle: 'Artikel',
     reorderMinimum: 'Mindestbestand',

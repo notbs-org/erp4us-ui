@@ -338,6 +338,7 @@ tr.chosen .where {
   color: var(--success);
 }
 .mark[data-tone='onOrder'],
+.mark[data-tone='drafted'],
 .mark[data-tone='changed'],
 .mark[data-tone='supplier'],
 .mark[data-tone='price'],

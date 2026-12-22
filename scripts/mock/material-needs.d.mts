@@ -5,10 +5,12 @@ export function materialNeeds(
   tree: readonly object[],
   quantity: number,
   available: (sku: string) => number,
-  coming?: (sku: string) => number,
+  drafted?: (sku: string) => number,
+  drafts?: readonly object[],
 ): {
   builds: { sku: string; ready: boolean }[];
   purchases: object[];
   purchase_orders: object[];
   unresolved: object[];
+  drafts: readonly object[];
 };

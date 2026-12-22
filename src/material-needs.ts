@@ -156,6 +156,7 @@ export class BuildReadiness {
     const sum = (key: 'needed' | 'inStock') =>
       own.reduce((total, part) => total + part[key], 0);
     const missing = needs.purchases.filter((part) => part.missing > 0).length;
+    const drafted = needs.purchases.filter((part) => part.drafted > 0).length;
     const coming = needs.purchases.some((part) => part.onOrder > 0);
     const builds = needs.builds.length - 1;
     const text = [
@@ -166,9 +167,14 @@ export class BuildReadiness {
         ? ''
         : missing
           ? say(missing === 1 ? 'needsMissingOne' : 'needsMissing', missing)
-          : coming
-            ? t('needsComing')
-            : t('needsAllParts'),
+          : drafted
+            ? ''
+            : coming
+              ? t('needsComing')
+              : t('needsAllParts'),
+      !last.ready && drafted
+        ? say(drafted === 1 ? 'needsDraftedOne' : 'needsDrafted', drafted)
+        : '',
       !last.ready && builds
         ? say(builds === 1 ? 'needsBuildsOne' : 'needsBuilds', builds)
         : '',

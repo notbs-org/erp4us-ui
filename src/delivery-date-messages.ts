@@ -8,6 +8,7 @@ export const deliveryDateEn = {
   deliveryLoading: 'Checking stock and purchasing…',
   deliveryRetry: 'Check again',
   deliveryEarliest: 'Earliest delivery date',
+  deliveryIfOrdered: 'Estimated delivery date if you order today',
   deliveryUnknown: 'Unknown',
   deliveryUnknownHelp: 'a line has no date, so the order gets none.',
   deliveryBlocked:
@@ -20,16 +21,16 @@ export const deliveryDateEn = {
   deliveryComponentUndated: 'A component of its assembly order has no date',
   deliveryPartsUndated:
     'Built by us, but these parts have no date yet. Complete their purchasing data:',
-  deliveryMissingPart: '{quantity} {part} missing',
+  deliveryMissingPart: '{quantity} {part} not ordered yet',
   deliveryPlanAssembly: 'The assembly still has to be planned',
   deliveryFromBuild:
-    '{quantity} built by us by {date}: the last part ({part}) is there on {parts}, plus {days} days of assembly',
+    '{quantity} to build ourselves, ready on {date}: the last part ({part}) is there on {parts}, plus {days} days of assembly',
   deliveryFromReserved: '{quantity} already reserved',
   deliveryFromStock: '{quantity} from stock',
   deliveryFromPoConfirmed: '{quantity} on {order}, confirmed for {date}',
   deliveryFromPoExpected: '{quantity} on {order}, expected {date}',
   deliveryFromNewPurchase:
-    '{quantity} by new purchase from {supplier}, {days} days lead time ({date})',
+    '{quantity} to buy from {supplier}, not ordered yet: there on {date} if ordered today ({days} days lead time)',
   deliveryFromAssembly:
     '{quantity} assembled by {date}: {part} is there on {parts}, plus {days} days of assembly',
   deliveryFromAssemblyConfirmed:
@@ -57,6 +58,7 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliveryLoading: 'Bestand und Einkauf werden geprüft …',
   deliveryRetry: 'Erneut prüfen',
   deliveryEarliest: 'Frühester Liefertermin',
+  deliveryIfOrdered: 'Voraussichtlicher Liefertermin, wenn du heute bestellst',
   deliveryUnknown: 'Unbekannt',
   deliveryUnknownHelp:
     'eine Position hat keinen Termin, daher bekommt der Auftrag keinen.',
@@ -71,16 +73,16 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliveryComponentUndated: 'Ein Teil des Montageauftrags hat keinen Termin',
   deliveryPartsUndated:
     'Bauen wir selbst, aber diese Teile haben noch keinen Termin. Ergänze ihre Einkaufsdaten:',
-  deliveryMissingPart: '{quantity} {part} fehlen',
+  deliveryMissingPart: '{quantity} {part} noch nicht bestellt',
   deliveryPlanAssembly: 'Montage noch zu planen',
   deliveryFromBuild:
-    '{quantity} selbst gebaut bis {date}: das letzte Teil ({part}) ist am {parts} da, plus {days} Tage Montage',
+    '{quantity} selbst bauen, fertig am {date}: das letzte Teil ({part}) ist am {parts} da, plus {days} Tage Montage',
   deliveryFromReserved: '{quantity} bereits reserviert',
   deliveryFromStock: '{quantity} aus dem Bestand',
   deliveryFromPoConfirmed: '{quantity} auf {order}, bestätigt für {date}',
   deliveryFromPoExpected: '{quantity} auf {order}, erwartet {date}',
   deliveryFromNewPurchase:
-    '{quantity} per Neubestellung bei {supplier}, {days} Tage Lieferzeit ({date})',
+    '{quantity} zukaufen bei {supplier}, noch nicht bestellt: bei Bestellung heute da am {date} ({days} Tage Lieferzeit)',
   deliveryFromAssembly:
     '{quantity} montiert bis {date}: {part} ist am {parts} da, plus {days} Tage Montage',
   deliveryFromAssemblyConfirmed:

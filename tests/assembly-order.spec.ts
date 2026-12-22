@@ -176,7 +176,7 @@ test('fixture: the delivery date of an own build leads to its assembly, never to
   await visit(page, `${orderPage}#sales-order-delivery-date`);
   const panel = page.locator('#sales-order-delivery-date');
   await expect(panel).toContainText('The assembly still has to be planned');
-  await expect(panel).not.toContainText('new purchase');
+  await expect(panel).not.toContainText('to buy from');
   await panel.getByRole('button', { name: 'Create assembly' }).click();
   await expect(
     page.getByRole('dialog').getByLabel('Pieces to assemble'),

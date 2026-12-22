@@ -222,6 +222,7 @@ export class Reorder {
       figure('minimum', 'reorderMinimum'),
       figure('available', 'orderPurchasingAvailable'),
       figure('onOrder', 'reorderOnOrder'),
+      figure('drafted', 'orderPurchasingDrafted'),
       figure('waiting', 'reorderWaiting'),
       figure('reorder', 'reorderQuantity'),
     ];

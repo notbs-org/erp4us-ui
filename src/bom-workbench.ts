@@ -23,6 +23,7 @@ import {
   LucideCircleMinus,
   LucideCirclePlus,
   LucideClock,
+  LucideFilePen,
   LucideEqual,
   LucideGitCompareArrows,
   LucideHammer,
@@ -122,6 +123,7 @@ const severityRank: Record<Severity, number> = {
 const stockMessage: Record<NetStatus, Message> = {
   inStock: 'bwInStock',
   onOrder: 'bwOnOrder',
+  drafted: 'bomTreeDrafted',
   short: 'bwShortStock',
   build: 'bomTreeBuild',
   covered: 'bomTreeCovered',
@@ -169,6 +171,7 @@ function amount(value: Money | undefined) {
     LucideCircleMinus,
     LucideCirclePlus,
     LucideClock,
+    LucideFilePen,
     LucideEqual,
     LucideGitCompareArrows,
     LucideHammer,

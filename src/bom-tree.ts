@@ -69,6 +69,7 @@ interface Row {
 const statusTone = {
   inStock: 'success',
   onOrder: 'warning',
+  drafted: 'warning',
   short: 'error',
   build: 'warning',
   covered: 'neutral',
@@ -76,6 +77,7 @@ const statusTone = {
 const statusLabel = {
   inStock: 'bomTreeInStock',
   onOrder: 'bomTreeOnOrder',
+  drafted: 'bomTreeDrafted',
   short: 'bomTreeShort',
   build: 'bomTreeBuild',
   covered: 'bomTreeCovered',

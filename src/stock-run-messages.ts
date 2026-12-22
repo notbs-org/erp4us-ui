@@ -23,6 +23,8 @@ export const stockRunEn = {
   buildNeeded: 'Needed',
   buildMissing: 'Missing',
   buildOrders: 'To order',
+  buildDrafts: 'Purchase order drafts, not sent yet',
+  buildDraftOpen: 'Open the draft for {supplier}',
   buildRecent: 'Built lately',
   buildRecentNone: 'Nothing has been reported as finished yet.',
   buildRecentNoneOf:
@@ -43,6 +45,10 @@ export const stockRunEn = {
   needsAssembliesReady: '{count} of {total} assemblies ready.',
   needsAllParts: 'All bought parts are in stock.',
   needsComing: 'The missing bought parts are on order.',
+  needsDrafted:
+    '{count} bought parts are only on purchase order drafts, not ordered yet.',
+  needsDraftedOne:
+    '1 bought part is only on a purchase order draft, not ordered yet.',
   needsMissing: '{count} bought parts are missing.',
   needsMissingOne: '1 bought part is missing.',
   needsBuilds: '{count} assemblies are to be built first.',
@@ -133,6 +139,8 @@ export const stockRunDe: typeof stockRunEn = {
   buildNeeded: 'Bedarf',
   buildMissing: 'Fehlt',
   buildOrders: 'Zu bestellen',
+  buildDrafts: 'Bestellentwürfe, noch nicht versendet',
+  buildDraftOpen: 'Entwurf an {supplier} öffnen',
   buildRecent: 'Zuletzt gebaut',
   buildRecentNone: 'Es wurde noch nichts fertig gemeldet.',
   buildRecentNoneOf: 'Von diesem Artikel wurde noch nichts fertig gemeldet.',
@@ -152,6 +160,10 @@ export const stockRunDe: typeof stockRunEn = {
   needsAssembliesReady: '{count} von {total} Baugruppen bereit.',
   needsAllParts: 'Alle Kaufteile sind am Lager.',
   needsComing: 'Die fehlenden Kaufteile sind bestellt.',
+  needsDrafted:
+    '{count} Kaufteile stehen erst im Bestellentwurf, sie sind noch nicht bestellt.',
+  needsDraftedOne:
+    '1 Kaufteil steht erst im Bestellentwurf, es ist noch nicht bestellt.',
   needsMissing: '{count} Kaufteile fehlen.',
   needsMissingOne: '1 Kaufteil fehlt.',
   needsBuilds: 'Zuerst sind {count} Baugruppen zu bauen.',
