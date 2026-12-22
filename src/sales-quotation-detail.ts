@@ -1,5 +1,6 @@
 import { DateField } from './date-field';
 import { AssistantPanel } from './assistant-panel';
+import { RecordLink } from './record-link';
 import { RecordTags } from './record-tags';
 import { MailConversation } from './mail-conversation';
 import { RequiredFields } from './required-fields';
@@ -89,6 +90,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
   imports: [
+    RecordLink,
     DateField,
     LinePicture,
     RecordTags,
@@ -531,7 +533,9 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                       {{ line.name }}
                       <span
                         class="block font-mono text-xs text-muted-foreground"
-                        >{{ salesArticle(line) }}</span
+                        ><nabs-record-link kind="article" [ref]="line.sku">{{
+                          salesArticle(line)
+                        }}</nabs-record-link></span
                       >
                       @if (line.text; as text) {
                         <nabs-formatted-text

@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
@@ -83,6 +84,7 @@ const initials = (name: string) =>
 @Component({
   selector: 'nabs-record-file',
   imports: [
+    HlmButton,
     HlmAvatarImports,
     HlmBadge,
     HlmTabsImports,
@@ -354,7 +356,10 @@ const initials = (name: string) =>
             <p class="m-0">{{ step.text }}</p>
             @if (step.route) {
               <a
-                class="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold"
+                hlmBtn
+                variant="outline"
+                size="sm"
+                class="mt-2 max-w-full"
                 [routerLink]="step.route"
                 [queryParams]="step.queryParams"
                 >{{ step.label }}

@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { AssistantPanel } from './assistant-panel';
+import { RecordLink } from './record-link';
 import { RequiredFields } from './required-fields';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -78,6 +79,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
 // finished". Manufacturing and Inventory decide on the confirmed command.
 @Component({
   imports: [
+    RecordLink,
     RequiredFields,
     ActionGroup,
     ActionIcon,
@@ -202,9 +204,11 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
             <dt>{{ t()('assemblyArticle') }}</dt>
             <dd>
               {{ articleName() }}
-              <bdi class="font-mono text-xs text-muted-foreground">{{
-                saved.sku
-              }}</bdi>
+              <bdi class="font-mono text-xs text-muted-foreground"
+                ><nabs-record-link kind="article" [ref]="saved.sku">{{
+                  saved.sku
+                }}</nabs-record-link></bdi
+              >
             </dd>
             <dt>{{ t()('assemblyBomRevision') }}</dt>
             <dd>{{ saved.bomRevision }}</dd>

@@ -106,7 +106,7 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanPointId: 'Punkt-ID',
   kanbanPointRevision: 'Punktrevision',
   kanbanRequestId: 'Anforderungs-ID',
-  kanbanContainer: 'Behältergröße (ganze Stück)',
+  kanbanContainer: 'Behältergröße',
   kanbanSourceWarehouse: 'Quelllager',
   kanbanDestinationWarehouse: 'Ziellager',
   kanbanSource: 'Quelllagerplatz',

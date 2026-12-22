@@ -19,6 +19,7 @@ import { FormArray, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { deliveredUnitRead, deliveredUnitsRoute } from './delivered-unit-api';
+import { RecordLink } from './record-link';
 import { recordScopeQuery } from './record-links';
 import type { Message } from './messages';
 import { refusalText, type Refusal } from './refusal';
@@ -90,6 +91,7 @@ const maxSerials = 200;
 @Component({
   selector: 'nabs-order-shipping',
   imports: [
+    RecordLink,
     HlmLabel,
     ActionIcon,
     HlmInputImports,
@@ -286,7 +288,10 @@ const maxSerials = 200;
           @for (line of shipment.lines; track line.lineId) {
             @if (line.versions.length) {
               <div class="text-sm">
-                {{ line.sku }} · {{ t()('orderShippingVersions') }}:
+                <nabs-record-link kind="article" [ref]="line.sku">{{
+                  line.sku
+                }}</nabs-record-link>
+                · {{ t()('orderShippingVersions') }}:
                 <span class="font-mono">{{ versionSplit(line) }}</span>
               </div>
             }

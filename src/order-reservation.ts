@@ -11,6 +11,7 @@ import { Preferences } from './preferences';
 import { ProcessStrip } from './process-strip';
 import { salesProcess } from './process-stages';
 import { FactGrid } from './record-layout';
+import { RecordLink } from './record-link';
 import { salesOrdersRoute } from './sales-api';
 import { Feedback, PageHeading, parentCrumbs, StatusLabel } from './ui';
 import {
@@ -51,6 +52,7 @@ interface Access {
 
 @Component({
   imports: [
+    RecordLink,
     UnitPipe,
     LucideChevronRight,
     HlmCollapsibleImports,
@@ -87,8 +89,11 @@ interface Access {
           <nabs-feedback [message]="message() ? t()(message()!) : ''" />
           @if (reservation(); as row) {
             <h2 id="reservation-heading">
-              {{ row.sku
-              }}{{ row.product_revision ? ' · ' + row.product_revision : '' }}
+              <nabs-record-link kind="article" [ref]="row.sku">{{
+                row.sku
+              }}</nabs-record-link>{{
+                row.product_revision ? ' · ' + row.product_revision : ''
+              }}
             </h2>
             <p>
               @if (fulfilled(row)) {

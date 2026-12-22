@@ -995,6 +995,11 @@ const routes: Routes = [
         data: { panel: 'classification-guide' },
       },
       {
+        path: 'sku/:sku',
+        loadComponent: () =>
+          import('./article-by-sku').then((page) => page.ArticleBySku),
+      },
+      {
         path: 'search-by-name',
         component: ArticleSearch,
         data: { exactName: true, panel: 'product-guide' },
@@ -1106,7 +1111,7 @@ const routes: Routes = [
   {
     path: `${bomExplorerRoute.slice(1)}/article/:sku`,
     loadComponent: () =>
-      import('./bom-article-route').then((page) => page.BomArticleRoute),
+      import('./article-by-sku').then((page) => page.ArticleBySku),
     data: { module: 'manufacturing' },
   },
   {

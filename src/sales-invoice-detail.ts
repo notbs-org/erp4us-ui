@@ -1,6 +1,7 @@
 import { DateField } from './date-field';
 import { AssistantPanel } from './assistant-panel';
 import { MailConversation } from './mail-conversation';
+import { RecordLink } from './record-link';
 import { RequiredFields } from './required-fields';
 import {
   afterNextRender,
@@ -81,6 +82,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 // payment is the person's confirmed command.
 @Component({
   imports: [
+    RecordLink,
     DateField,
     RequiredFields,
     MailConversation,
@@ -380,9 +382,11 @@ const today = () => new Date().toISOString().slice(0, 10);
           >
             <ng-template [nabsCellOf]="saved.lines" nabsCell="article" let-line>
               {{ line.name }}
-              <span class="block font-mono text-xs text-muted-foreground">{{
-                line.sku
-              }}</span>
+              <span class="block font-mono text-xs text-muted-foreground"
+                ><nabs-record-link kind="article" [ref]="line.sku">{{
+                  line.sku
+                }}</nabs-record-link></span
+              >
               @if (line.performedAt; as performed) {
                 <span class="block text-sm font-normal text-muted-foreground">{{
                   t()('invoicePerformedOn').replace(

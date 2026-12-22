@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { RecordLink } from './record-link';
 import { RecordList, RecordCell } from './record-list';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
@@ -35,6 +36,7 @@ const failures: Record<
 @Component({
   selector: 'nabs-order-services',
   imports: [
+    RecordLink,
     ActionIcon,
     Feedback,
     HlmBadge,
@@ -68,9 +70,11 @@ const failures: Record<
           let-row
         >
           {{ row.name }}
-          <span class="block font-mono text-xs text-muted-foreground">{{
-            row.sku
-          }}</span>
+          <span class="block font-mono text-xs text-muted-foreground"
+            ><nabs-record-link kind="article" [ref]="row.sku">{{
+              row.sku
+            }}</nabs-record-link></span
+          >
         </ng-template>
         <ng-template
           [nabsCellOf]="rows()"

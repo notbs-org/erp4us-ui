@@ -1,5 +1,6 @@
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
+import { RecordLink } from './record-link';
 import { RequiredFields } from './required-fields';
 import {
   Component,
@@ -65,6 +66,7 @@ interface RemainderRow {
 @Component({
   selector: 'nabs-order-remainder',
   imports: [
+    RecordLink,
     HlmLabel,
     RequiredFields,
     ActionIcon,
@@ -123,9 +125,11 @@ interface RemainderRow {
                 let-row
               >
                 {{ row.name }}
-                <span class="block font-mono text-xs text-muted-foreground">{{
-                  row.sku
-                }}</span>
+                <span class="block font-mono text-xs text-muted-foreground"
+                  ><nabs-record-link kind="article" [ref]="row.sku">{{
+                    row.sku
+                  }}</nabs-record-link></span
+                >
               </ng-template>
               <ng-template
                 [nabsCellOf]="rows()"

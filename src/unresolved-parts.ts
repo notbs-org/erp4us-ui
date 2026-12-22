@@ -16,6 +16,7 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import type { UnresolvedPart } from './order-purchasing-api';
 import { Preferences } from './preferences';
+import { RecordLink } from './record-link';
 import { recordScopeQuery } from './record-links';
 import { stockRunsRoute } from './stock-run-api';
 import { findArticleBySku } from './supplier-catalog-api';
@@ -35,13 +36,15 @@ const remedies: Partial<Record<UnresolvedPart['reason'], Message>> = {
 // bill of materials, else the article's purchasing data.
 @Component({
   selector: 'nabs-unresolved-parts',
-  imports: [ActionIcon, HlmButtonImports, RouterLink],
+  imports: [RecordLink, ActionIcon, HlmButtonImports, RouterLink],
   template: `
     <ul class="m-0 grid list-none gap-2 p-0">
       @for (part of parts(); track $index) {
         <li class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span
-            >{{ part.sku }}
+            ><nabs-record-link kind="article" [ref]="part.sku">{{
+              part.sku
+            }}</nabs-record-link>
             @if (part.name) {
               · {{ part.name }}
             }

@@ -23,6 +23,7 @@ import { BusinessDocuments } from './business-documents';
 import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { RecordLink } from './record-link';
 import { recordScopeQuery } from './record-links';
 import { RecordList, type RecordColumn } from './record-list';
 import {
@@ -55,6 +56,7 @@ interface Used {
 @Component({
   selector: 'nabs-stock-run-detail',
   imports: [
+    RecordLink,
     ActionIcon,
     BusinessDocuments,
     Feedback,
@@ -126,8 +128,10 @@ interface Used {
                   <li>
                     {{ name(part.sku) }}
                     <bdi class="font-mono text-xs"
-                      >{{ part.sku
-                      }}{{ part.revision ? ' / ' + part.revision : '' }}</bdi
+                      ><nabs-record-link kind="article" [ref]="part.sku">{{
+                        part.sku
+                      }}</nabs-record-link
+                      >{{ part.revision ? ' / ' + part.revision : '' }}</bdi
                     >: {{ lacks(part) }}
                   </li>
                 }
