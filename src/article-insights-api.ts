@@ -1,6 +1,9 @@
 import { purchaseOrderRead } from './article-api';
 import { readBoundedJson } from './bounded-json';
-import { listOrderPurchaseOrders } from './order-purchasing-api';
+import {
+  listOrderPurchaseOrders,
+  type OrderPurchaseOrder,
+} from './order-purchasing-api';
 
 // Per-article business context for the catalog: stock from Inventory and
 // issued purchase orders from Procurement. Each part is read only with its
@@ -20,9 +23,12 @@ export interface StockFigure {
 }
 
 export interface OrderFigure {
+  /** Pieces still on their way, and the open purchase orders they are on. */
   pieces: number;
   orders: number;
   more: boolean;
+  /** Whether it was ever ordered: then its purchase orders can be opened. */
+  ordered: boolean;
   lastPrice: { amount: string; currency: string; number: string | null } | null;
 }
 
@@ -143,45 +149,71 @@ export async function readStock(
   return result;
 }
 
+/** The pieces of `sku` an order still brings: nothing on a cancelled or fully
+ * received one, else what has not arrived yet. */
+export function stillToCome(order: OrderPurchaseOrder, sku: string) {
+  if (order.state !== 'issued' && order.state !== 'partly_received') return 0;
+  return order.lines
+    .filter((line) => line.sku === sku)
+    .reduce(
+      (sum, line) =>
+        sum + Math.max(0, Number(line.quantity) - Number(line.received ?? 0)),
+      0,
+    );
+}
+
 export async function readOrders(
   sku: string,
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<Part<OrderFigure>> {
-  const read = await listOrderPurchaseOrders(
-    { sku, limit: 25 },
-    headers,
-    signal,
-  );
-  if (read.kind === 'denied') return { state: 'denied' };
-  if (read.kind !== 'ok') return { state: 'unavailable' };
-  const issued = read.value.items.filter((order) => order.issuedAt);
-  let pieces = 0;
+  const list = (state?: 'issued' | 'partly_received') =>
+    listOrderPurchaseOrders(
+      { sku, limit: state ? 50 : 25, state },
+      headers,
+      signal,
+    );
+  const latest = await list();
+  if (latest.kind === 'denied') return { state: 'denied' };
+  if (latest.kind !== 'ok') return { state: 'unavailable' };
+  let { items, next } = latest.value;
+  if (next !== null) {
+    // An open order can be older than the latest page: read the open ones.
+    const open = await Promise.all([list('issued'), list('partly_received')]);
+    items = [];
+    next = null;
+    for (const read of open) {
+      if (read.kind !== 'ok') return { state: 'unavailable' };
+      items.push(...read.value.items);
+      next ??= read.value.next;
+    }
+  }
+  const open = items.filter((order) => stillToCome(order, sku) > 0);
+  const issued = latest.value.items.filter((order) => order.issuedAt);
   let lastPrice: OrderFigure['lastPrice'] = null;
-  let latest = '';
+  let last = '';
   for (const order of issued)
-    for (const line of order.lines) {
-      if (line.sku !== sku) continue;
-      pieces += Number(line.quantity);
+    for (const line of order.lines)
       if (
+        line.sku === sku &&
         line.unitPrice !== null &&
         order.issuedAt &&
-        order.issuedAt > latest
+        order.issuedAt > last
       ) {
-        latest = order.issuedAt;
+        last = order.issuedAt;
         lastPrice = {
           amount: line.unitPrice,
           currency: order.currency,
           number: order.number,
         };
       }
-    }
   return {
     state: 'known',
     value: {
-      pieces,
-      orders: issued.length,
-      more: read.value.next !== null,
+      pieces: open.reduce((sum, order) => sum + stillToCome(order, sku), 0),
+      orders: open.length,
+      more: next !== null,
+      ordered: issued.length > 0,
       lastPrice,
     },
   };

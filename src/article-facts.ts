@@ -88,15 +88,25 @@ type ManagementFacts = {
           <span class="label">{{ t()('insightOrdered') }}</span>
           <span class="value">
             @if (figure) {
-              @if (figure.orders) {
-                <a [routerLink]="purchaseRoute" [queryParams]="scope()"
+              @if (figure.ordered || figure.orders) {
+                <a
+                  [routerLink]="purchaseRoute"
+                  [queryParams]="{
+                    tenant: scope()?.tenant,
+                    organization: scope()?.organization,
+                    sku: sku(),
+                  }"
                   >{{ count(figure.pieces) }}{{ figure.more ? '+' : '' }}
-                  {{ 'EA' | nabsUnit }} ·
-                  {{ figure.orders }}
-                  {{
-                    t()(figure.orders === 1 ? 'insightOrder' : 'insightOrders')
-                  }}</a
-                >
+                  {{ 'EA' | nabsUnit }}
+                  @if (figure.orders) {
+                    · {{ figure.orders }}
+                    {{
+                      t()(
+                        figure.orders === 1 ? 'insightOrder' : 'insightOrders'
+                      )
+                    }}
+                  }
+                </a>
               } @else {
                 <span class="muted">0</span>
               }

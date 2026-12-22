@@ -216,10 +216,14 @@
         <ng-template [nabsCellOf]="result.items" nabsCell="ordered" let-article>
           @let part = orders().get(article.sku);
           @if (part?.state === 'known') {
-            @if (part.value.orders) {
+            @if (part.value.ordered || part.value.orders) {
               <a
                 [routerLink]="purchaseRoute"
-                [queryParams]="scope()"
+                [queryParams]="{
+                  tenant: scope()?.tenant,
+                  organization: scope()?.organization,
+                  sku: article.sku,
+                }"
                 [title]="t()('insightOrdered')"
               >
                 <span class="sr-only">{{ t()('insightOrdered') }} </span>{{

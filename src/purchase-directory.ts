@@ -110,12 +110,16 @@ export class PurchaseDirectory {
     const view = purchaseViewParam(this.query());
     return view === 'overdue' || view === 'unconfirmed' ? view : 'sales';
   });
+  /** The article a link names, such as "Still to come" on its page. */
+  private readonly linkedSku = computed(() => this.query().get('sku'));
   private readonly scope = computed(() => {
     const query = this.query();
     if (!this.reference() && !query.keys.length) return null;
     const view = !this.reference() && purchaseViewParam(query);
+    const sku = this.linkedSku();
     if (
-      query.keys.length !== (view ? 3 : 2) ||
+      query.keys.length !== 2 + (view ? 1 : 0) + (sku === null ? 0 : 1) ||
+      (sku !== null && (this.reference() || !validSku(sku))) ||
       (view === 'unconfirmed' && !this.identity.available()?.workspaceAttention)
     )
       return 'invalid';
@@ -170,7 +174,7 @@ export class PurchaseDirectory {
   /** "#tag" lists the purchase orders with it. */
   protected readonly tag = signal<string | null>(null);
   /** An article number lists the purchase orders that order it. */
-  protected readonly sku = signal<string | null>(null);
+  protected readonly sku = linkedSignal(() => this.linkedSku());
   /** A chosen supplier lists the purchase orders to it. */
   protected readonly supplier = signal<PartnerReference | null>(null);
   protected readonly activeFilters = computed(() => {
@@ -249,11 +253,12 @@ export class PurchaseDirectory {
     if (!mode || mode === this.mode()) return;
     void this.show(mode);
   }
-  private show(mode: PurchaseListMode) {
+  private show(mode: PurchaseListMode, sku = this.linkedSku()) {
     return this.router.navigate([purchaseDirectoryRoute], {
       queryParams: {
         ...this.scopeQuery(),
         view: mode === 'sales' ? null : mode,
+        sku,
       },
       replaceUrl: true,
     });
@@ -363,8 +368,10 @@ export class PurchaseDirectory {
 
   protected remove(key: string) {
     if (key === 'tag') this.tag.set(null);
-    else if (key === 'sku') this.sku.set(null);
-    else if (key === 'supplier') this.supplier.set(null);
+    else if (key === 'sku') {
+      this.sku.set(null);
+      if (this.linkedSku()) void this.show(this.mode(), null);
+    } else if (key === 'supplier') this.supplier.set(null);
     else void this.show('sales');
   }
 
@@ -372,7 +379,8 @@ export class PurchaseDirectory {
     this.tag.set(null);
     this.sku.set(null);
     this.supplier.set(null);
-    if (this.mode() !== 'sales') void this.show('sales');
+    if (this.mode() !== 'sales' || this.linkedSku())
+      void this.show('sales', null);
   }
 
   protected retry() {
