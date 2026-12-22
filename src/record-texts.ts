@@ -193,7 +193,8 @@ const en: Record<string, string> = {
   'partner-file.sales-invoice': 'Invoice {number}',
   'partner-file.sales-invoice#detail': '{total} {currency} · due {due_date}',
   'partner-file.purchase-order': 'Purchase order {number?#|draft}',
-  'partner-file.purchase-order#detail': '{total} {currency}{due_date? · due #}',
+  'partner-file.purchase-order#detail':
+    '{due_date?due #}{total? · #}{currency? #}',
   'partner-file.goods-receipt':
     'Goods received{purchase_order? for #}{complete!, partial delivery}',
   'partner-file.goods-receipt#detail': '{lines}',
@@ -422,7 +423,7 @@ const de: Record<string, string> = {
   'partner-file.sales-invoice#detail': '{total} {currency} · fällig {due_date}',
   'partner-file.purchase-order': 'Bestellung {number?#|(Entwurf)}',
   'partner-file.purchase-order#detail':
-    '{total} {currency}{due_date? · Termin #}',
+    '{due_date?Termin #}{total? · #}{currency? #}',
   'partner-file.goods-receipt':
     'Wareneingang{purchase_order? zu #}{complete! (Teillieferung)}',
   'partner-file.goods-receipt#detail': '{lines}',

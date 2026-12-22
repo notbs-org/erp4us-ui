@@ -111,7 +111,15 @@ const kindLabels: Record<ArticleKind, Message> = {
   ],
   template: `
     <nabs-section id="article-commercial" [title]="t()('articleCommercial')">
-      <p>{{ t()('articleCommercialIntro') }}</p>
+      <p>
+        {{
+          t()(
+            api.canSeePurchasePrices()
+              ? 'articleCommercialIntro'
+              : 'articleCommercialIntroSales'
+          )
+        }}
+      </p>
       @switch (state()) {
         @case ('loading') {
           <nabs-feedback tone="neutral" [message]="t()('busy')" />

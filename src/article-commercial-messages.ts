@@ -12,6 +12,8 @@ export const articleCommercialEn = {
   articleSalesTextInvalid: 'This text cannot be used. Check the note below it.',
   articleCommercialIntro:
     'What kind of article this is, its sales and purchase price and the preferred supplier.',
+  articleCommercialIntroSales:
+    'What kind of article this is, its sales price and the preferred supplier.',
   articleKind: 'Article kind',
   articleKindGoods: 'Trading goods',
   articleKindMachine: 'Machine',
@@ -125,6 +127,8 @@ export const articleCommercialDe: Record<
     'Dieser Text geht so nicht. Sieh dir den Hinweis darunter an.',
   articleCommercialIntro:
     'Art des Artikels, Verkaufs- und Einkaufspreis und bevorzugter Lieferant.',
+  articleCommercialIntroSales:
+    'Art des Artikels, Verkaufspreis und bevorzugter Lieferant.',
   articleKind: 'Artikelart',
   articleKindGoods: 'Handelsware',
   articleKindMachine: 'Maschine',
