@@ -371,7 +371,7 @@ export function decodeAnswerTable(
     :host {
       display: block;
       margin-block: var(--space-3);
-      --list-max-height: 24rem;
+      --list-max-height: 60dvh;
       --list-heading-position: sticky;
     }
 
