@@ -98,6 +98,10 @@ test('a person copies the address and disconnects a program', async ({
   await expect(
     page.getByText('goes to the model set up in that program'),
   ).toBeVisible();
+  // What the person agrees to: also money, and every company of theirs.
+  await expect(
+    page.getByText(/invoices, open items, revenue .* every company/),
+  ).toBeVisible();
   const results = await new AxeBuilder({ page }).include('main').analyze();
   expect(results.violations).toEqual([]);
 
