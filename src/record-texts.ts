@@ -112,6 +112,8 @@ const en: Record<string, string> = {
     'Order {missing} × {sku}: it is neither reserved nor ordered. Create the purchase order from the purchase proposal.{more_parts|| # more part is missing.| # more parts are missing.}',
   'sales-order.next.assemble-part':
     'Create the assembly order for {missing} × {sku}.{more_parts|| # more part is missing.| # more parts are missing.}',
+  'sales-order.next.ask-buyer':
+    'Someone from purchasing can order the missing parts.',
   'sales-order.next.set-supplier':
     'Set the preferred supplier of {sku}: the purchase proposal cannot order the {missing} missing yet.{more_parts|| # more part is missing.| # more parts are missing.}',
   'sales-order.next.issue-purchase-order':
@@ -337,6 +339,8 @@ const de: Record<string, string> = {
     '{missing} × {sku} bestellen: weder reserviert noch bestellt. Bestellung aus dem Bestellvorschlag anlegen.{more_parts|| # weiteres Teil fehlt.| # weitere Teile fehlen.}',
   'sales-order.next.assemble-part':
     'Montageauftrag für {missing} × {sku} anlegen.{more_parts|| # weiteres Teil fehlt.| # weitere Teile fehlen.}',
+  'sales-order.next.ask-buyer':
+    'Die fehlenden Teile kann jemand aus dem Einkauf bestellen.',
   'sales-order.next.set-supplier':
     'Lieferanten für {sku} festlegen: Der Bestellvorschlag kann die {missing} fehlenden noch nicht bestellen.{more_parts|| # weiteres Teil fehlt.| # weitere Teile fehlen.}',
   'sales-order.next.issue-purchase-order':

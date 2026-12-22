@@ -193,6 +193,10 @@ interface Used {
                   >
                 </dd>
               }
+              @if (run.version; as version) {
+                <dt>{{ t()('stockRunVersion') }}</dt>
+                <dd>{{ version }}</dd>
+              }
               @if (posting() && allowed(journalGrant)) {
                 <dt>{{ t()('warehouseJournal') }}</dt>
                 <dd>

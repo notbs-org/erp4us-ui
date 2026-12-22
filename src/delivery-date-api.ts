@@ -76,6 +76,8 @@ export interface DeliveryLine {
   unknown: DeliveryUnknown | null;
   sources: DeliverySource[];
   missingParts: DeliveryMissingPart[];
+  /** A component line of an assembly order. */
+  component: boolean;
 }
 
 export interface DeliveryProposal {
@@ -240,6 +242,7 @@ function decodeLine(value: unknown): DeliveryLine | null {
   const lineId = value['line_id'];
   return {
     lineId: typeof lineId === 'string' ? lineId : null,
+    component: typeof value['assembly_order_id'] === 'string',
     sku: value['sku'],
     revision: typeof revision === 'string' ? revision : null,
     name: typeof name === 'string' ? name : null,

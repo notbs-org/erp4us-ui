@@ -567,6 +567,8 @@ type ReadResult =
                 [canUse]="canSetDate()"
                 [saving]="dateMessage() === 'busy'"
                 (use)="useDate($event)"
+                [assemblable]="assemblableSkus()"
+                (assemble)="assembleSku($event)"
               />
             }
             @if (dateMessage(); as notice) {

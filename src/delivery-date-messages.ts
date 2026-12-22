@@ -21,6 +21,7 @@ export const deliveryDateEn = {
   deliveryPartsUndated:
     'Built by us, but these parts have no date yet. Complete their purchasing data:',
   deliveryMissingPart: '{quantity} {part} missing',
+  deliveryPlanAssembly: 'The assembly still has to be planned',
   deliveryFromBuild:
     '{quantity} built by us by {date}: the last part ({part}) is there on {parts}, plus {days} days of assembly',
   deliveryFromReserved: '{quantity} already reserved',
@@ -71,6 +72,7 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliveryPartsUndated:
     'Bauen wir selbst, aber diese Teile haben noch keinen Termin. Ergänze ihre Einkaufsdaten:',
   deliveryMissingPart: '{quantity} {part} fehlen',
+  deliveryPlanAssembly: 'Montage noch zu planen',
   deliveryFromBuild:
     '{quantity} selbst gebaut bis {date}: das letzte Teil ({part}) ist am {parts} da, plus {days} Tage Montage',
   deliveryFromReserved: '{quantity} bereits reserviert',

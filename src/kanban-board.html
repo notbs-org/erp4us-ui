@@ -579,8 +579,20 @@
               let-row
               ><nabs-status-label
                 [tone]="row.status === 'completed' ? 'success' : 'warning'"
-                [icon]="row.status === 'completed' ? 'done' : 'pending'"
-                >{{ t()(statusLabel(row.status)) }}</nabs-status-label
+                [icon]="
+                  row.status === 'completed'
+                    ? 'done'
+                    : row.paused
+                      ? 'stopped'
+                      : 'pending'
+                "
+                >{{
+                  t()(
+                    row.status === 'outstanding' && row.paused
+                      ? 'kanbanPaused'
+                      : statusLabel(row.status)
+                  )
+                }}</nabs-status-label
               ></ng-template
             >
             <ng-template

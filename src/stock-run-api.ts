@@ -55,6 +55,8 @@ export interface StockRunActuals extends StockRunPosition {
   good_output: string;
   unexplained_shortfall: string;
   inputs: StockRunItem[];
+  /** Named once the article has more than one released version. */
+  article_version_id?: string;
 }
 
 interface UnitRolePin {
@@ -69,6 +71,8 @@ export interface StockRunCompletion extends StockRunActuals {
   recorded_at: string | null;
   recorded_by: string;
   unit_role_pins: UnitRolePin[];
+  /** The article version that was built, e.g. `v2.0`; null when unknown. */
+  version: string | null;
 }
 
 export interface StockRunMovement extends StockRunItem {
@@ -157,6 +161,9 @@ function decodeCompletion(
   const inputs = bomItems(value['inputs'], 32, (item) =>
     decodeItem(item, warehousePieces),
   );
+  const built = value['article_version'];
+  const version =
+    object(built) && typeof built['label'] === 'string' ? built['label'] : null;
   const unit_role_pins = bomItems(value['unit_role_pins'], 33, decodeUnitPin);
   if (
     !receiptId(run_id) ||
@@ -200,6 +207,7 @@ function decodeCompletion(
     unexplained_shortfall,
     inputs,
     unit_role_pins,
+    version,
   };
 }
 

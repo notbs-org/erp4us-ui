@@ -33,6 +33,7 @@ async function open(page: Page, reader = false) {
   let denyExactRequest = false;
   let rejectFulfillment = false;
   let denyRequests = false;
+  let paused = false;
   const reads = [
     'inventory.kanban.read',
     'inventory.warehouse.read',
@@ -91,6 +92,18 @@ async function open(page: Page, reader = false) {
       return route.fulfill({ status: 409 });
     }
     const result = simulator(method, path, searchParams, body);
+    if (paused && method === 'GET' && path.endsWith('/kanban/requests')) {
+      const { rows, next_after } = (await result.json) as {
+        rows: object[];
+        next_after: null;
+      };
+      return route.fulfill({
+        json: {
+          rows: rows.map((row) => ({ ...row, point_active: false })),
+          next_after,
+        },
+      });
+    }
     if (loseSignal && method === 'POST' && path.endsWith('/requests')) {
       loseSignal = false;
       return route.abort();
@@ -112,6 +125,9 @@ async function open(page: Page, reader = false) {
     },
     staleNextRefill: () => {
       rejectFulfillment = true;
+    },
+    pausePoint: (value: boolean) => {
+      paused = value;
     },
     denyRequestList: () => {
       denyRequests = true;
@@ -175,7 +191,13 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
   expect(fixture.writes[2]).toEqual(fixture.writes[1]);
   const requestUrl = page.url();
 
+  // A paused point refuses the refill: its open request says so.
+  fixture.pausePoint(true);
   await main.getByRole('link', { name: 'Open replenishment point' }).click();
+  await expect(
+    main.getByRole('row', { name: /NM-FERRULE.*Paused/ }),
+  ).toBeVisible();
+  fixture.pausePoint(false);
   await action('Edit replenishment point').click();
   await main.getByLabel('Container size (whole EA)').fill('1200');
   await action('Review point settings').click();

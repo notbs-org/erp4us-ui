@@ -22,7 +22,7 @@ import {
 } from './delivery-date-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { Feedback } from './ui';
+import { Feedback, StatusLabel } from './ui';
 import { Values } from './values';
 
 const unknownText: Record<NonNullable<DeliveryLine['unknown']>, Message> = {
@@ -50,7 +50,7 @@ export type DeliveryQuestion =
  * person can take the date over with "Use this date"; the page saves it. */
 @Component({
   selector: 'nabs-delivery-date-proposal',
-  imports: [ActionIcon, Feedback, HlmButtonImports],
+  imports: [ActionIcon, Feedback, HlmButtonImports, StatusLabel],
   template: `
     <section
       class="mt-3 grid min-w-0 justify-items-start gap-3 rounded-md border p-3"
@@ -130,6 +130,28 @@ export type DeliveryQuestion =
                       <li class="ps-4">{{ missing(part) }}</li>
                     }
                   </ul>
+                  @if (unplanned(line)) {
+                    <div
+                      class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
+                    >
+                      <nabs-status-label tone="warning">{{
+                        t()('deliveryPlanAssembly')
+                      }}</nabs-status-label>
+                      @if (assemblable().includes(line.sku)) {
+                        <button
+                          hlmBtn
+                          variant="outline"
+                          size="sm"
+                          type="button"
+                          aria-haspopup="dialog"
+                          (click)="assemble.emit(line.sku)"
+                        >
+                          <nabs-action-icon action="assemble" />
+                          {{ t()('assemblyCreate') }}
+                        </button>
+                      }
+                    </div>
+                  }
                 </li>
               }
             </ul>
@@ -160,6 +182,9 @@ export class DeliveryDateProposal {
   readonly canUse = input(false);
   readonly saving = input(false);
   readonly use = output<string>();
+  /** Articles of the order the person can create an assembly order for. */
+  readonly assemblable = input<readonly string[]>([]);
+  readonly assemble = output<string>();
   protected readonly headingId = `delivery-date-${DeliveryDateProposal.next++}`;
   protected readonly unknownText = unknownText;
   // The article name as the line title, as in the order lines; the owner
@@ -240,6 +265,16 @@ export class DeliveryDateProposal {
       result.kind === 'ok'
         ? { kind: 'ok', proposal: result.value }
         : { kind: 'failed', reason: result.kind },
+    );
+  }
+
+  /** An order line the company builds itself, without an assembly order. */
+  protected unplanned(line: DeliveryLine) {
+    return (
+      this.question().kind === 'order' &&
+      !line.component &&
+      (line.unknown === 'parts_undated' ||
+        line.sources.some((source) => source.source === 'build'))
     );
   }
 

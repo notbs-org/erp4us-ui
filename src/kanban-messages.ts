@@ -38,6 +38,7 @@ export const kanbanEn = {
   kanbanSignalHint:
     'Record one occurrence of an empty container. Signaling does not hold or move stock.',
   kanbanOutstanding: 'Outstanding',
+  kanbanPaused: 'Paused',
   kanbanCompleted: 'Completed',
   kanbanAllStatuses: 'All statuses',
   kanbanStatus: 'Status',
@@ -124,6 +125,7 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanSignalHint:
     'Eine Leerung erfassen. Die Meldung reserviert und bewegt keinen Bestand.',
   kanbanOutstanding: 'Offen',
+  kanbanPaused: 'Pausiert',
   kanbanCompleted: 'Abgeschlossen',
   kanbanAllStatuses: 'Alle Status',
   kanbanStatus: 'Status',

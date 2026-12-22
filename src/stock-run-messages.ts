@@ -59,6 +59,7 @@ export const stockRunEn = {
   stockRunOutput: 'Finished',
   stockRunPlanned: 'Started (pieces)',
   stockRunGood: 'Good (pieces)',
+  stockRunVersion: 'Article version',
   stockRunScrap: '{count} fewer than started',
   stockRunUsed: 'Used parts',
   stockRunUsedHint:
@@ -167,6 +168,7 @@ export const stockRunDe: typeof stockRunEn = {
   stockRunOutput: 'Fertig',
   stockRunPlanned: 'Begonnen (Stück)',
   stockRunGood: 'Gut (Stück)',
+  stockRunVersion: 'Artikelversion',
   stockRunScrap: '{count} weniger als begonnen',
   stockRunUsed: 'Verbrauchte Teile',
   stockRunUsedHint:
