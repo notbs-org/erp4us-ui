@@ -96,6 +96,7 @@ const steps: Record<string, { label: Message; icon: ActionName }> = {
   'mail-new': { label: 'todayStep_mail', icon: 'mail' },
   'supplier-confirmation-mail': { label: 'todayStep_apply', icon: 'confirm' },
   'quotation-issue': { label: 'todayStep_issue', icon: 'send' },
+  'quotation-customer': { label: 'chooseCustomer', icon: 'choose' },
   'quotation-convert': { label: 'todayStep_convert', icon: 'create' },
   'quotation-follow-up': { label: 'todayStep_followUp', icon: 'reply' },
   'sales-order-confirm': { label: 'todayStep_confirm', icon: 'confirm' },

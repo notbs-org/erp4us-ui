@@ -26,6 +26,9 @@ import {
   TitleStrategy,
   type Routes,
 } from '@angular/router';
+import { calculationGrants } from './calculation-api';
+import { calculationsRoute } from './calculation-list-api';
+import { Calculations, CalculationsGuide } from './calculations';
 import { PageTitleStrategy } from './document-title';
 import { inject } from '@angular/core';
 import {
@@ -254,6 +257,12 @@ const registration: ShellRegistration = {
           label: 'salesArea',
           entries: [
             {
+              id: 'sales-calculations',
+              label: 'calculations',
+              route: calculationsRoute,
+              permissions: [calculationGrants.read],
+            },
+            {
               id: 'sales-quotations',
               label: 'salesQuotationList',
               route: salesQuotationsRoute,
@@ -274,7 +283,12 @@ const registration: ShellRegistration = {
           ],
         },
       ],
-      anyPermission: [salesOrderRead, quotationGrants.read, invoiceGrants.read],
+      anyPermission: [
+        salesOrderRead,
+        quotationGrants.read,
+        invoiceGrants.read,
+        calculationGrants.read,
+      ],
     },
     {
       schemaVersion: 1,
@@ -647,6 +661,11 @@ const registration: ShellRegistration = {
       id: 'supplier-prices-guide',
       title: 'supplierPricesGuide',
       component: SupplierPricesGuide,
+    },
+    {
+      id: 'calculations-guide',
+      title: 'calculations',
+      component: CalculationsGuide,
     },
     {
       id: 'sales-quotation-guide',
@@ -1119,6 +1138,16 @@ const routes: Routes = [
     path: salesOrdersRoute.slice(1),
     component: SalesOrders,
     data: { module: 'sales', panel: 'sales-list-guide' },
+  },
+  {
+    path: calculationsRoute.slice(1),
+    component: Calculations,
+    data: { module: 'sales', panel: 'calculations-guide' },
+  },
+  {
+    path: `${calculationsRoute.slice(1)}/:quotationId`,
+    component: SalesQuotationDetail,
+    data: { module: 'sales', panel: 'calculations-guide' },
   },
   {
     path: salesQuotationsRoute.slice(1),

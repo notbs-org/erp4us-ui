@@ -12,10 +12,10 @@ export const quotationEn = {
   quotation: 'Quotation',
   quotationNew: 'New quotation',
   quotationNewIntro:
-    'Choose the customer and the lines. Sales takes prices from the catalog unless you enter one.',
+    'Choose the customer now or later, and the lines. Sales takes prices from the catalog unless you enter one.',
   quotationNewTerms: 'Terms',
   quotationCreate: 'Create quotation',
-  quotationNewCreated: 'Quotation draft for {customer} saved.',
+  quotationNewCreated: 'Quotation draft “{name}” saved.',
   quotationFromMail: 'Filled in from the mail “{subject}”. Check it and save.',
   quotationFromMailPartly:
     'Filled in what the mail “{subject}” names. Add the rest, check it and save.',
@@ -24,6 +24,15 @@ export const quotationEn = {
   quotationSaveDraft: 'Save quotation draft',
   quotationEdit: 'Edit draft',
   quotationSaveChanges: 'Save changes',
+  quotationCustomerOpen: 'Customer still open',
+  quotationCustomerChange: 'Change customer',
+  quotationCustomerNew: 'New customer of the quotation',
+  quotationCustomerMissing:
+    'The quotation has no customer yet. Choose one, then you can issue it.',
+  quotationEnterAddress: 'Enter address and terms',
+  quotationDefaultSubject: 'Project of {date}',
+  quotationSubjectOpen:
+    'Without a customer the subject names the quotation. Left empty, it is called “{subject}”.',
   quotationChooseCustomer: 'Find and choose a customer first.',
   quotationChooseProduct: 'Choose an article',
   quotationNoProductMatch: 'No article matches this number or name.',
@@ -173,10 +182,10 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotation: 'Angebot',
   quotationNew: 'Neues Angebot',
   quotationNewIntro:
-    'Wähle den Kunden und die Positionen. Ohne eigenen Preis nimmt der Verkauf den Katalogpreis.',
+    'Wähle den Kunden jetzt oder später, dazu die Positionen. Ohne eigenen Preis nimmt der Verkauf den Katalogpreis.',
   quotationNewTerms: 'Konditionen',
   quotationCreate: 'Angebot anlegen',
-  quotationNewCreated: 'Angebotsentwurf für {customer} gespeichert.',
+  quotationNewCreated: 'Angebotsentwurf „{name}“ gespeichert.',
   quotationFromMail:
     'Aus der E-Mail „{subject}“ übernommen. Bitte prüfen und speichern.',
   quotationFromMailPartly:
@@ -186,6 +195,15 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationSaveDraft: 'Angebotsentwurf speichern',
   quotationEdit: 'Entwurf bearbeiten',
   quotationSaveChanges: 'Änderungen speichern',
+  quotationCustomerOpen: 'Kunde fehlt noch',
+  quotationCustomerChange: 'Kunde ändern',
+  quotationCustomerNew: 'Neuer Kunde des Angebots',
+  quotationCustomerMissing:
+    'Dem Angebot fehlt noch der Kunde. Wähle ihn aus, dann kannst du es ausgeben.',
+  quotationEnterAddress: 'Anschrift und Konditionen eintragen',
+  quotationDefaultSubject: 'Projekt vom {date}',
+  quotationSubjectOpen:
+    'Ohne Kunden erkennst du das Angebot am Betreff. Lässt du ihn leer, heißt es „{subject}“.',
   quotationChooseCustomer: 'Zuerst einen Kunden suchen und auswählen.',
   quotationChooseProduct: 'Artikel auswählen',
   quotationNoProductMatch:

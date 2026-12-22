@@ -14,6 +14,7 @@ import {
   LucideTruck,
 } from '@lucide/angular';
 import { assemblyOrdersRoute } from './assembly-order-api';
+import { calculationsRoute } from './calculation-list-api';
 import { documentsRoute } from './documents-api';
 import { inboundMailRoute } from './mail-api';
 import { partnersRoute } from './partner-api';
@@ -67,6 +68,7 @@ const aliases: Readonly<Record<string, RecordKind>> = {
 // Longer paths first: supplier invoices sit below purchasing.
 const routes: readonly (readonly [string, RecordKind])[] = [
   [salesOrdersRoute, 'sales-order'],
+  [calculationsRoute, 'quotation'],
   [salesQuotationsRoute, 'quotation'],
   [salesInvoicesRoute, 'invoice'],
   [supplierInvoicesRoute, 'invoice'],

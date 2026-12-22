@@ -155,7 +155,8 @@ export interface CalculationSuggestion {
   amount: Eur | null;
   quotationId: string;
   number: string | null;
-  customer: string;
+  /** The customer, else the subject of a quotation without one. */
+  party: string;
   package: string | null;
 }
 
@@ -374,6 +375,9 @@ const decodeChanges = decoded((value): CalculationChanges => ({
   after: figures(value['after']),
 }));
 
+const party = (row: Raw) =>
+  optional(row['customer'], text) ?? optional(row['subject'], text) ?? '';
+
 const decodeSuggestions = decoded((value): CalculationSuggestion[] =>
   list(value['items'], (row) => {
     if (!object(row)) throw new Undecodable();
@@ -393,7 +397,7 @@ const decodeSuggestions = decoded((value): CalculationSuggestion[] =>
       })),
       quotationId: id(row['quotation_id']),
       number: optional(row['quotation_number'], text),
-      customer: text(row['customer']),
+      party: party(row),
       package: optional(row['package'], text),
     };
   }),
@@ -426,7 +430,7 @@ export const emptyCalculation = (): CalculationInput => ({
 });
 
 type Headers = Record<string, string>;
-const path = (quotation: string, rest = '') =>
+export const calculationPath = (quotation: string, rest = '') =>
   `/v1/sales/quotations/${encodeURIComponent(quotation)}/calculation${rest}`;
 const call = (headers: Headers, signal: AbortSignal): OwnerCall => ({
   headers,
@@ -443,7 +447,7 @@ export const readCalculation = (
   version?: number,
 ) =>
   ownerRead(
-    path(quotation, version ? `?version=${version}` : ''),
+    calculationPath(quotation, version ? `?version=${version}` : ''),
     call(headers, signal),
     decodeCalculation,
   );
@@ -456,7 +460,7 @@ export const saveCalculation = (
   signal: AbortSignal,
 ) =>
   ownerWrite(
-    path(quotation),
+    calculationPath(quotation),
     { expected_revision: revision, calculation },
     { ...call(headers, signal), method: 'PUT' },
     decodeCalculation,
@@ -468,7 +472,7 @@ export const recalculate = (
   signal: AbortSignal,
 ) =>
   ownerWrite(
-    path(saved.quotationId, '/recalculate'),
+    calculationPath(saved.quotationId, '/recalculate'),
     { expected_revision: saved.revision },
     call(headers, signal),
     decodeCalculation,
@@ -481,7 +485,7 @@ export const readPriceChanges = (
   signal: AbortSignal,
 ) =>
   ownerRead(
-    path(quotation, '/price-changes'),
+    calculationPath(quotation, '/price-changes'),
     call(headers, signal),
     decodeChanges,
   );
@@ -494,7 +498,7 @@ export const readCalculationChanges = (
   signal: AbortSignal,
 ) =>
   ownerRead(
-    path(quotation, `/changes?version=${version}`),
+    calculationPath(quotation, `/changes?version=${version}`),
     call(headers, signal),
     decodeChanges,
   );
@@ -505,7 +509,7 @@ export const readSuggestions = (
   signal: AbortSignal,
 ) =>
   ownerRead(
-    path(quotation, '/suggestions'),
+    calculationPath(quotation, '/suggestions'),
     call(headers, signal),
     decodeSuggestions,
   );
@@ -518,28 +522,10 @@ export const writeOffer = (
   signal: AbortSignal,
 ) =>
   ownerWrite(
-    path(saved.quotationId, '/offer'),
+    calculationPath(saved.quotationId, '/offer'),
     {
       expected_revision: saved.revision,
       expected_quotation_revision: quotation.revision,
-    },
-    call(headers, signal),
-    decodeQuotation,
-  );
-
-/** Starts a quotation for a customer with a copy of a calculation. */
-export const copyCalculation = (
-  saved: Calculation,
-  target: { quotation: string; customer: string },
-  headers: Headers,
-  signal: AbortSignal,
-) =>
-  ownerWrite(
-    path(saved.quotationId, '/copy'),
-    {
-      quotation_id: target.quotation,
-      customer_id: target.customer,
-      version: saved.version,
     },
     call(headers, signal),
     decodeQuotation,
@@ -552,7 +538,7 @@ export const readCalculationPdf = (
   signal: AbortSignal,
 ) =>
   readOwnerPdf(
-    path(
+    calculationPath(
       saved.quotationId,
       `/pdf?version=${saved.version}&language=${language}`,
     ),
@@ -567,7 +553,7 @@ export interface SuggestedCost {
   sku: string | null;
   quantity: Quantity | null;
   amount: Eur | null;
-  source: { number: string | null; customer: string; item: string } | null;
+  source: { number: string | null; party: string; item: string } | null;
 }
 
 export interface AssistantSuggestion {
@@ -594,7 +580,7 @@ function suggestedCost(value: unknown): SuggestedCost {
       if (!object(from)) throw new Undecodable();
       return {
         number: optional(from['quotation_number'], text),
-        customer: text(from['customer']),
+        party: party(from),
         item: text(from['item']),
       };
     }),

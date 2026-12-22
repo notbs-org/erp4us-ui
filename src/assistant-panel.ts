@@ -60,6 +60,10 @@ const recordStarters: Partial<Record<RecordKind, readonly Message[]>> = {
 };
 const areaStarters: readonly [RegExp, readonly Message[]][] = [
   [
+    /^\/sales\/calculations/,
+    ['assistantStarterCalculationsSimilar', 'assistantStarterSalesQuotations'],
+  ],
+  [
     /^\/sales/,
     ['assistantStarterSalesRisk', 'assistantStarterSalesQuotations'],
   ],

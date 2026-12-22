@@ -101,8 +101,10 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   fieldId="stock-order-supplier"
                   [role]="'supplier'"
                   [label]="t()('supplierDiscovery')"
+                  [creatable]="true"
                   [disabled]="busy()"
                   (selected)="supplier.set($event)"
+                  (cleared)="supplier.set(null)"
                 />
               </div>
             </section>

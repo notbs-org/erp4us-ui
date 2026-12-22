@@ -40,7 +40,8 @@ const visit = (page: Page, target: string) =>
 async function open(page: Page, permissions: string[], target: string) {
   const sales = createQuotationScenario(actor, customer);
   const calls: string[] = [];
-  await page.route('**/v1/sales/quotations**', (route) => {
+  const partners = [customer];
+  await page.route(/\/v1\/sales\/(quotations|calculations)/, (route) => {
     const request = route.request();
     const url = new URL(request.url());
     calls.push(`${request.method()} ${url.pathname}`);
@@ -52,11 +53,17 @@ async function open(page: Page, permissions: string[], target: string) {
       url.pathname,
       url.searchParams,
       request.postData() ? request.postDataJSON() : undefined,
-      { customers: [customer.id] },
+      { customers: partners.map(({ id }) => id), partners },
     );
     return answer.pdf
       ? route.fulfill({ contentType: 'application/pdf', body: answer.pdf })
-      : route.fulfill({ status: answer.status, json: answer.json });
+      : route.fulfill({
+          status: answer.status,
+          contentType: JSON.stringify(answer.json)?.includes('problems/')
+            ? 'application/problem+json'
+            : 'application/json',
+          body: JSON.stringify(answer.json),
+        });
   });
   await page.route('**/v1/partners?*', (route) =>
     route.fulfill({
@@ -73,6 +80,32 @@ async function open(page: Page, permissions: string[], target: string) {
       },
     }),
   );
+  // Master Data creates a partner; creating one twice would show here.
+  await page.route('**/v1/partners:register', (route) => {
+    const created = {
+      ...route.request().postDataJSON(),
+      schema_version: 1,
+      revision: 1,
+      id: `00000010-0000-4000-8000-00000000000${partners.length + 1}`,
+      tenant_id: tenant,
+      organization_id: organization,
+      created_by: actor,
+      updated_by: actor,
+    };
+    calls.push(`POST partner ${created.code}`);
+    partners.push(created);
+    return route.fulfill({
+      status: 201,
+      headers: { Location: `/v1/partners/${created.id}` },
+      json: created,
+    });
+  });
+  await page.route('**/v1/partners:search', (route) => {
+    const { role } = route.request().postDataJSON();
+    const matches =
+      role === 'customer' ? [{ ...customer, roles: ['customer'] }] : [];
+    return route.fulfill({ json: { matches, truncated: false } });
+  });
   await page.route('**/v1/session', (route) =>
     route.fulfill({
       json: {
@@ -290,10 +323,203 @@ test('A quotation starts from a calculation, and a free line needs a price', asy
   await choose();
   await main.getByLabel('Subject (optional)').fill('Loading cell');
   await main.getByRole('button', { name: 'Start with a calculation' }).click();
-  await main.getByRole('button', { name: 'Start calculation' }).click();
   await expect(
     main.getByRole('heading', { name: 'From cost to price' }),
   ).toBeVisible();
+});
+
+/** Fills one package with a cost, so that there is an offer to write. */
+async function addPackage(page: Page) {
+  const main = page.getByRole('main');
+  const dialog = page.getByRole('dialog');
+  await main.getByRole('button', { name: 'Add package' }).click();
+  await dialog.getByLabel('Title on the offer').fill('Gripper');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await main.getByRole('button', { name: 'Add costs to Gripper' }).click();
+  await dialog.getByLabel('Name', { exact: true }).fill('Fingers');
+  await dialog.getByLabel('Quantity', { exact: true }).fill('10');
+  await dialog.getByLabel('Cost rate in EUR').fill('70');
+  await dialog.getByLabel('Charge rate in EUR').fill('100');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
+test('A project is calculated before its customer is known', async ({
+  page,
+}) => {
+  await open(page, calculator, `/sales/quotations/new?${scope}`);
+  const main = page.getByRole('main');
+  // Nothing has to be entered: the draft gets a name to find it by.
+  await expect(main).toContainText('it is called “Project of');
+  await main.getByRole('button', { name: 'Start with a calculation' }).click();
+  await expect(
+    main.getByRole('combobox', { name: 'Customer still open' }),
+  ).toBeVisible();
+  const subject = main.getByLabel('Subject', { exact: true });
+  await expect(subject).toHaveValue(/^Project of /);
+  await subject.fill('First estimate');
+  await subject.press('Enter');
+  await addPackage(page);
+
+  // It is a calculation only, until an offer is written.
+  await visit(page, `/sales/quotations?${scope}`);
+  await expect(main.getByText('SQ-00000001')).toBeVisible();
+  await expect(main.getByText('First estimate')).toHaveCount(0);
+  await visit(page, `/sales/calculations?${scope}`);
+  await main.getByRole('link', { name: 'First estimate' }).click();
+  await main.getByRole('button', { name: 'Write the offer' }).click();
+  await expect(
+    main.getByText('The offer shows these packages and prices.'),
+  ).toBeVisible();
+  const price = await main.locator('[data-price]').innerText();
+  await visit(page, `/sales/quotations?${scope}`);
+  await expect(
+    main.getByText('First estimate · Customer still open'),
+  ).toBeVisible();
+  await main
+    .getByRole('row', { name: /First estimate/ })
+    .getByRole('link')
+    .first()
+    .click();
+
+  // Issuing leads to the missing customer, and only that changes.
+  await main.getByRole('button', { name: 'Issue quotation' }).click();
+  await expect(main).toContainText('The quotation has no customer yet.');
+  await main.getByRole('button', { name: 'Choose customer' }).click();
+  await expect(
+    main.getByRole('combobox', { name: 'Customer still open' }),
+  ).toBeFocused();
+  await page.keyboard.type('Fixture');
+  await page.getByRole('option', { name: /Fixture Customer/ }).click();
+  await expect(main.getByRole('link', { name: customer.name })).toBeVisible();
+  await expect(main).toContainText(price);
+  await main.locator('#quotation-valid-through').fill('2099-01-31');
+  await main.getByRole('button', { name: 'Issue with this validity' }).click();
+  await expect(main.getByText('Issued', { exact: true })).toBeVisible();
+  // Its next version keeps the customer.
+  await main.getByRole('button', { name: 'Start new version' }).click();
+  await expect(main.getByText(/You are writing version 2/)).toBeVisible();
+  await expect(
+    main.getByRole('button', { name: 'Change customer' }),
+  ).toHaveCount(0);
+});
+
+test('Calculations are listed, filtered, copied and deleted', async ({
+  page,
+}) => {
+  await open(page, calculator, `/sales/calculations?${scope}`);
+  const main = page.getByRole('main');
+  const dialog = page.getByRole('dialog');
+  const nav = page.getByRole('navigation').first();
+  await expect(nav.getByRole('link', { name: 'Calculations' })).toBeVisible();
+  const project = main.getByRole('row', { name: /Maschinenbeladung/ });
+  await expect(project).toContainText('SQ-00000006 · Version 2');
+  await expect(project).toContainText('In work');
+  await expect(project.getByRole('button', { name: /^Delete/ })).toHaveCount(0);
+
+  await project.getByRole('button', { name: /^Copy/ }).click();
+  await dialog.getByLabel('Subject (optional)').fill('Second cell');
+  await dialog.getByRole('button', { name: 'Create quotation' }).click();
+  await expect(
+    main.getByRole('combobox', { name: 'Customer still open' }),
+  ).toBeVisible();
+  // The list and the offer are one click away.
+  await expect(
+    page.getByRole('tab', { name: 'Offer for the customer' }),
+  ).toBeVisible();
+  await visit(page, `/sales/calculations?${scope}`);
+  await main.getByRole('combobox', { name: 'Customer' }).selectOption('open');
+  await expect(main.getByText('Maschinenbeladung')).toHaveCount(0);
+  const copy = main.getByRole('row', { name: /Second cell/ });
+  await expect(copy).toContainText('No customer yet');
+  await copy.getByRole('button', { name: /^Delete/ }).click();
+  await expect(dialog).toContainText('“Second cell” and its quotation draft');
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  await expect(main.getByText('No calculation matches')).toBeVisible();
+
+  await main.getByRole('button', { name: 'New calculation' }).click();
+  await expect(
+    main.getByRole('combobox', { name: 'Customer still open' }),
+  ).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Add package' })).toBeVisible();
+});
+
+test('Without the grant there is no list and no way to a calculation', async ({
+  page,
+}) => {
+  const calls = await open(page, quoter, `/sales/calculations?${scope}`);
+  const main = page.getByRole('main');
+  const denied = main.getByText('requires a permission of its own');
+  await expect(denied).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Calculations' })).toHaveCount(0);
+  await visit(page, `/sales/calculations/${project}?${scope}`);
+  await expect(denied).toBeVisible();
+  expect(calls.filter((path) => path.includes('calculation'))).toEqual([]);
+});
+
+test('A new customer is created from the field, and nothing typed is lost', async ({
+  page,
+}) => {
+  const calls = await open(
+    page,
+    [...calculator, 'master-data.partner.register'],
+    `/sales/quotations/new?${scope}`,
+  );
+  const main = page.getByRole('main');
+  const dialog = page.getByRole('dialog');
+  const field = main.getByRole('combobox', { name: 'Customer name or code' });
+  await main.getByRole('button', { name: 'Add free line' }).click();
+  await main.getByLabel('Name', { exact: true }).fill('Training');
+  await main.getByLabel('Unit price in EUR').first().fill('450');
+  await main.getByLabel('Subject (optional)').fill('Loading cell');
+
+  // By keyboard: the last entry of the list takes the typed name over.
+  await field.fill('Fixture Works');
+  const entry = page.getByRole('option', { name: 'Create “Fixture Works”' });
+  await expect(entry).toBeVisible();
+  await field.press('ArrowUp');
+  await field.press('Enter');
+  await expect(dialog.getByLabel('Name', { exact: true })).toBeFocused();
+  await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue(
+    'Fixture Works',
+  );
+  await expect(dialog.getByLabel('Partner code')).toHaveValue('FIXTURE-WORKS');
+  await expect(
+    dialog.getByRole('button', { name: /FIX-CUS · Fixture Customer/ }),
+  ).toBeVisible();
+  // Cancel leaves the page as it was.
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Fixture Works');
+  await expect(main.getByLabel('Name', { exact: true })).toHaveValue(
+    'Training',
+  );
+
+  await field.fill('New Works');
+  await page.getByRole('option', { name: 'Create “New Works”' }).click();
+  await dialog.getByRole('button', { name: 'Create new customer' }).dblclick();
+  await expect(dialog).toHaveCount(0);
+  await expect(field).toHaveValue('New Works');
+  await expect(field).toBeFocused();
+  expect(calls.filter((call) => call.startsWith('POST partner'))).toEqual([
+    'POST partner NEW-WORKS',
+  ]);
+  await expect(main.getByLabel('Subject (optional)')).toHaveValue(
+    'Loading cell',
+  );
+  await main.getByRole('button', { name: 'Create quotation' }).click();
+  await expect(main.getByText('Training')).toBeVisible();
+  await expect(main.getByRole('link', { name: 'New Works' })).toBeVisible();
+});
+
+test('Who may not create partners is not offered it', async ({ page }) => {
+  await open(page, calculator, `/sales/quotations/new?${scope}`);
+  const field = page
+    .getByRole('main')
+    .getByRole('combobox', { name: 'Customer name or code' });
+  await field.fill('Fixture');
+  await expect(page.getByRole('option')).toHaveCount(1);
 });
 
 test('The calculation fits a phone', async ({ page }) => {

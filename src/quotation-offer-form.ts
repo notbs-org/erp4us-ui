@@ -31,10 +31,10 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
-import { partnerSearchQuery, type PartnerReference } from './partner-api';
+import type { PartnerReference } from './partner-api';
 import { Preferences } from './preferences';
 import { Values } from './values';
-import { findPartners } from './sales-customer-search';
+import { SalesCustomerSearch } from './sales-customer-search';
 import {
   isLineQuantity,
   readPlanningProducts,
@@ -150,6 +150,7 @@ const freeLine = () => {
     ReactiveFormsModule,
     HlmCardImports,
     NgTemplateOutlet,
+    SalesCustomerSearch,
   ],
   template: `
     <form
@@ -162,47 +163,25 @@ const freeLine = () => {
       (ngSubmit)="submit()"
     >
       <ng-template #customerPart>
-        @if (api.freshCredential() && api.canReadPartners()) {
-          <div class="grid gap-2">
-            <label hlmLabel [for]="headingId() + '-customer'">{{
-              t()('salesCustomerDiscovery')
-            }}</label>
-            <hlm-combobox
-              [value]="customer()"
-              (valueChange)="customer.set($event ?? null)"
-              (searchChange)="findCustomers($event)"
-              [filter]="serverFiltered"
-              [itemToString]="customerLabel"
-              [isItemEqualToValue]="sameCustomer"
-              [disabled]="busy()"
-            >
-              <hlm-combobox-input
-                class="min-h-(--control) max-[761px]:min-h-[44px]"
-                [inputId]="headingId() + '-customer'"
-                [placeholder]="t()('chooseCustomer')"
-                [triggerAriaLabel]="t()('chooseCustomer')"
-              />
-              <hlm-combobox-content *hlmComboboxPortal>
-                @if (customerStatus(); as status) {
-                  <hlm-combobox-status>{{ t()(status) }}</hlm-combobox-status>
-                }
-                <div hlmComboboxList>
-                  @for (item of customers(); track item.id) {
-                    <hlm-combobox-item [value]="item"
-                      ><bdi>{{ customerLabel(item) }}</bdi></hlm-combobox-item
-                    >
-                  }
-                </div>
-              </hlm-combobox-content>
-            </hlm-combobox>
-          </div>
+        @if (
+          api.freshCredential() && api.canReadPartners() && !keepCustomer()
+        ) {
+          <nabs-sales-customer-search
+            [fieldId]="headingId() + '-customer'"
+            [label]="t()('salesCustomerDiscovery')"
+            [initial]="customer()"
+            [creatable]="true"
+            [disabled]="busy()"
+            (selected)="customer.set($event)"
+            (cleared)="customer.set(null)"
+          />
         } @else {
           <p class="m-0">
             <strong>{{ t()('customer') }}:</strong>&ngsp;
             @if (customer(); as chosen) {
               <bdi>{{ chosen.code }}</bdi> · <bdi>{{ chosen.name }}</bdi>
             } @else {
-              {{ t()('quotationChooseCustomer') }}
+              {{ t()('quotationCustomerOpen') }}
             }
           </p>
         }
@@ -449,13 +428,19 @@ const freeLine = () => {
             formControlName="subject"
             maxlength="80"
             autocomplete="off"
+            [placeholder]="unnamed() ? defaultSubject() : ''"
             [aria-describedby]="headingId() + '-subject-help'"
           />
           <small
             class="text-sm text-muted-foreground"
             [id]="headingId() + '-subject-help'"
             >{{
-              t()(order() ? 'orderSubjectHelp' : 'quotationSubjectHelp')
+              unnamed()
+                ? t()('quotationSubjectOpen').replace(
+                    '{subject}',
+                    defaultSubject()
+                  )
+                : t()(order() ? 'orderSubjectHelp' : 'quotationSubjectHelp')
             }}</small
           >
         </div>
@@ -632,7 +617,9 @@ export class QuotationOfferForm {
   /** Why Sales refused the offer, in words naming the record; replaces status. */
   readonly detail = input<string | null>(null);
   readonly submitted = output<QuotationOfferInput>();
-  /** Offers to start from a calculation: only the customer is needed. */
+  /** The next version of an issued quotation keeps its customer. */
+  readonly keepCustomer = input(false);
+  /** Offers to start from a calculation: nothing has to be entered first. */
   readonly calculable = input(false);
   readonly calculate = output<QuotationOfferInput>();
   readonly cancelled = output<void>();
@@ -670,17 +657,18 @@ export class QuotationOfferForm {
   private readonly format = inject(Values).format;
   protected readonly maxLines = maxQuotationLines;
   protected readonly customer = signal<Customer | null>(null);
-  // Customers the partner directory found for the typed text.
-  protected readonly customers = signal<Customer[]>([]);
-  protected readonly customerStatus = signal<Message | null>(null);
-  // The directory filters customers; the combobox shows what it returned.
+  /** A quotation can be saved before its customer is known; an order not. */
+  protected readonly unnamed = computed(
+    () => !this.order() && !this.customer(),
+  );
+  protected readonly defaultSubject = computed(() =>
+    this.t()('quotationDefaultSubject').replace(
+      '{date}',
+      this.format().date(this.today),
+    ),
+  );
+  // Master Data filters; the combobox shows what it returned.
   protected readonly serverFiltered = () => true;
-  protected readonly customerLabel = (item: Customer) =>
-    `${item.code} · ${item.name}`;
-  protected readonly sameCustomer = (
-    item: Customer | null | undefined,
-    value: Customer | null | undefined,
-  ) => !!item && item.id === value?.id;
   protected readonly products = signal<Product[]>([]);
   // Master Data articles found by number or name in this form.
   private readonly articles = signal<{ sku: string; name: string }[]>([]);
@@ -693,7 +681,6 @@ export class QuotationOfferForm {
     ReadonlyMap<LineForm, { text: string; found: string[] }>
   >(new Map());
   protected readonly articleStatus = signal<ArticleStatus | null>(null);
-  private customerSearch: { timer?: number; request?: AbortController } = {};
   // One per line: closing the list of one line must not end another's search.
   private readonly articleSearches = new Map<
     LineForm,
@@ -916,45 +903,8 @@ export class QuotationOfferForm {
     this.form.valueChanges.subscribe(() => this.local.set(null));
     this.destroyed.onDestroy(() => {
       this.lifetime.abort();
-      stop(this.customerSearch);
       this.articleSearches.forEach(stop);
     });
-  }
-
-  protected findCustomers(search: string) {
-    stop(this.customerSearch);
-    this.customers.set([]);
-    this.customerStatus.set(null);
-    const text = partnerSearchQuery(search);
-    if (!text || !this.api.credentialStillCurrent()) return;
-    const request = new AbortController();
-    const scope = this.api.scopedContext();
-    this.customerStatus.set('busy');
-    this.customerSearch = {
-      request,
-      timer: window.setTimeout(async () => {
-        const found = await findPartners(
-          this.api.requestHeaders(),
-          request.signal,
-          'customer',
-          text,
-        );
-        if (request.signal.aborted || scope !== this.api.scopedContext())
-          return;
-        this.customers.set(found.items);
-        this.customerStatus.set(
-          found.status &&
-            (
-              {
-                refine: 'salesCustomerRefine',
-                none: 'salesNoCustomers',
-                denied: 'salesCustomerDenied',
-                unavailable: 'unavailable',
-              } as const
-            )[found.status],
-        );
-      }, searchDelay),
-    };
   }
 
   /** Finds articles by number or name in Master Data while typing. */
@@ -1079,26 +1029,28 @@ export class QuotationOfferForm {
     this.saved.update((prices) => prices.filter((_, at) => at !== index));
   }
 
-  protected startCalculation() {
+  /** The customer, date and subject. Without a customer the subject names
+   * the quotation, so an empty one gets a name of its own. */
+  private head() {
     const customer = this.customer();
-    if (!customer) {
-      this.local.set('quotationChooseCustomer');
-      return;
-    }
     const date = this.form.controls.deliveryDate.value;
-    const subject = this.form.controls.subject.value.trim();
-    this.next.set(false);
-    this.calculate.emit({
-      customer_id: customer.id,
-      lines: [],
+    const subject =
+      this.form.controls.subject.value.trim() ||
+      (this.unnamed() ? this.defaultSubject() : '');
+    return {
+      ...(customer ? { customer_id: customer.id } : {}),
       ...(date ? { delivery_date: date } : {}),
       ...(subject ? { subject } : {}),
-    });
+    };
+  }
+
+  protected startCalculation() {
+    this.next.set(false);
+    this.calculate.emit({ ...this.head(), lines: [] });
   }
 
   protected submit() {
-    const customer = this.customer();
-    if (!customer) {
+    if (this.order() && !this.customer()) {
       this.local.set('quotationChooseCustomer');
       return;
     }
@@ -1134,15 +1086,11 @@ export class QuotationOfferForm {
       this.local.set('quotationInvalid');
       return;
     }
-    const date = this.form.controls.deliveryDate.value;
-    const subject = this.form.controls.subject.value.trim();
     this.local.set(null);
     this.submitted.emit({
-      customer_id: customer.id,
+      ...this.head(),
       lines,
       ...(percent !== null ? { discount_percent: percent } : {}),
-      ...(date ? { delivery_date: date } : {}),
-      ...(subject ? { subject } : {}),
     });
   }
 

@@ -956,10 +956,6 @@ test('New quotations are created once from the actor’s explicit offer', async 
   const main = page.getByRole('main');
   await visit(page, `/sales/quotations?${scope}`);
   await main.getByRole('link', { name: 'New quotation' }).click();
-  await main.getByRole('button', { name: 'Create quotation' }).click();
-  await expect(
-    main.getByText('Find and choose a customer first.').first(),
-  ).toBeVisible();
   await chooseCustomer(page);
   const first = main.getByRole('group', { name: 'Line 1' });
   await chooseProduct(page, first, 'FIX-B', /^FIX-B · Fixture B \(A\)/);

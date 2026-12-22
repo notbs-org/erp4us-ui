@@ -191,6 +191,30 @@ export const statuses = {
       icon: 'expired',
     },
   },
+  calculation: {
+    in_work: { label: 'calculationInWork', tone: 'neutral', icon: 'draft' },
+    offered: { label: 'calculationOffered', tone: 'warning', icon: 'partial' },
+    issued: {
+      label: 'quotationStatusIssued',
+      tone: 'warning',
+      icon: 'pending',
+    },
+    accepted: {
+      label: 'quotationStatusAccepted',
+      tone: 'success',
+      icon: 'done',
+    },
+    declined: {
+      label: 'quotationStatusDeclined',
+      tone: 'error',
+      icon: 'stopped',
+    },
+    expired: {
+      label: 'quotationStatusExpired',
+      tone: 'neutral',
+      icon: 'expired',
+    },
+  },
   invoice: {
     open: { label: 'invoiceStatusOpen', tone: 'neutral', icon: 'pending' },
     partly_paid: {

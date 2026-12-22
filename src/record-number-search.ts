@@ -13,6 +13,7 @@ import {
   isQuotationNumber,
   listQuotations,
   salesQuotationsRoute,
+  quotationParty,
 } from './sales-quotation-api';
 
 type NumberKind = 'quotation' | 'sales-order' | 'purchase-order';
@@ -108,7 +109,7 @@ export async function readRecordHits(
               kind: query.kind,
               number,
               id: item.id,
-              detail: item.offer.customer.name,
+              detail: quotationParty(item.offer),
               route: [salesQuotationsRoute, number ?? item.id],
               query: scope,
             });

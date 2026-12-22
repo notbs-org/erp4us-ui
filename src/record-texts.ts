@@ -26,6 +26,8 @@ const en: Record<string, string> = {
   'sales-order.shipped#detail': 'Serial numbers {serials}',
   'sales-order.service-done': 'Service done: {line}',
   'sales-quotation.created': 'Quotation drafted for {customer}',
+  'sales-quotation.created-without-customer':
+    'Quotation drafted, customer still open',
   'sales-quotation.issued': 'Quotation {number} issued',
   'sales-quotation.issued#detail': 'Valid until {valid_until}',
   'sales-quotation.version-issued':
@@ -133,6 +135,7 @@ const en: Record<string, string> = {
   'task.partner-duplicate': 'Possible duplicate partners: {left} and {right}',
   'task.assistant-request': 'Your mail to the assistant: {subject}',
   'task.quotation-issue': 'Finish and send the quotation for {customer}',
+  'task.quotation-customer': 'Choose the customer for quotation “{subject}”',
   'task.quotation-convert':
     'Quotation {quotation} was accepted: create the order',
   'task.sales-order-confirm': 'Confirm the order of {customer}',
@@ -248,6 +251,8 @@ const de: Record<string, string> = {
   'sales-order.shipped#detail': 'Seriennummern {serials}',
   'sales-order.service-done': 'Dienstleistung erledigt: {line}',
   'sales-quotation.created': 'Angebot für {customer} angelegt',
+  'sales-quotation.created-without-customer':
+    'Angebot angelegt, Kunde noch offen',
   'sales-quotation.issued': 'Angebot {number} ausgegeben',
   'sales-quotation.issued#detail': 'Gültig bis {valid_until}',
   'sales-quotation.version-issued':
@@ -350,6 +355,7 @@ const de: Record<string, string> = {
   'task.partner-duplicate': 'Mögliche Partner-Dublette: {left} und {right}',
   'task.assistant-request': 'Deine Mail an den Assistenten: {subject}',
   'task.quotation-issue': 'Angebot für {customer} fertigstellen und senden',
+  'task.quotation-customer': 'Kunden für Angebot „{subject}“ wählen',
   'task.quotation-convert':
     'Angebot {quotation} wurde angenommen: Auftrag anlegen',
   'task.sales-order-confirm': 'Auftrag von {customer} bestätigen',

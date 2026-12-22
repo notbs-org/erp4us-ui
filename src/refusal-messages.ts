@@ -12,6 +12,14 @@ export const refusalEn = {
     '{customer} bills in {currency}. Quotations are currently only possible for EUR customers.',
   refusalSalesQuotationLines:
     'The customer, a quantity or the requested date cannot be quoted. The customer must be active, every quantity at most 1000 and the requested date today or later.',
+  refusalSalesCustomerAddress:
+    '{customer} has no address and terms yet. Enter them at the customer, then try again.',
+  refusalSalesCalculationKept:
+    'Only a calculation whose quotation was never issued can be deleted. It was read again.',
+  refusalSalesQuotationUnnamed:
+    'Choose a customer or enter a subject, so that the quotation can be found again.',
+  refusalSalesQuotationCustomerKept:
+    'A new version keeps its customer. Create a new quotation for another customer.',
   refusalSalesQuotationNotEditable:
     'Only a draft quotation at its current revision can be changed. Reload it; an issued quotation stays as it is.',
   refusalSalesQuotationNotIssuable:
@@ -77,6 +85,14 @@ export const refusalDe: typeof refusalEn = {
     '{customer} rechnet in {currency} ab. Angebote sind derzeit nur für EUR-Kunden möglich.',
   refusalSalesQuotationLines:
     'Kunde, Menge oder Wunschtermin lassen sich nicht anbieten. Der Kunde muss aktiv sein, jede Menge höchstens 1000 und der Wunschtermin heute oder später.',
+  refusalSalesCustomerAddress:
+    '{customer} hat noch keine Anschrift und Konditionen. Trage sie beim Kunden ein und versuche es dann noch einmal.',
+  refusalSalesCalculationKept:
+    'Nur eine Kalkulation, deren Angebot nie ausgegeben wurde, lässt sich löschen. Sie wurde neu gelesen.',
+  refusalSalesQuotationUnnamed:
+    'Wähle einen Kunden oder gib einen Betreff ein, damit du das Angebot wiederfindest.',
+  refusalSalesQuotationCustomerKept:
+    'Eine neue Version behält ihren Kunden. Lege für einen anderen Kunden ein neues Angebot an.',
   refusalSalesQuotationNotEditable:
     'Nur ein Angebotsentwurf in seiner aktuellen Fassung lässt sich ändern. Lade ihn neu; ein ausgegebenes Angebot bleibt, wie es ist.',
   refusalSalesQuotationNotIssuable:

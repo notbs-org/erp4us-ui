@@ -13,6 +13,7 @@ import { toast } from '@spartan-ng/brain/sonner';
 import { ArticleApi, isArticleId } from './article-api';
 import { assignMail, readWorkMail, type WorkMail } from './mail-work-api';
 import { calculationGrants } from './calculation-api';
+import { calculationsRoute, startCalculation } from './calculation-list-api';
 import type { Message } from './messages';
 import { readPartner } from './partner-api';
 import { Preferences } from './preferences';
@@ -25,7 +26,9 @@ import { refusalText, type Refusal } from './refusal';
 import {
   createQuotation,
   quotationGrants,
+  quotationParty,
   salesQuotationsRoute,
+  type QuotationCommand,
   type QuotationOfferInput,
 } from './sales-quotation-api';
 import { mailLines } from './sales-quotations';
@@ -180,6 +183,24 @@ export class QuotationNew {
     });
   }
 
+  private async startCalculation(
+    quotation_id: string,
+    { customer_id, subject, delivery_date }: QuotationOfferInput,
+    signal: AbortSignal,
+  ): Promise<QuotationCommand> {
+    const result = await startCalculation(
+      { quotation_id, customer_id, subject, delivery_date },
+      this.api.requestHeaders(),
+      signal,
+    );
+    return result.kind === 'ok'
+      ? { kind: 'saved', quotation: result.value }
+      : {
+          kind: result.kind === 'unknown' ? 'unavailable' : result.kind,
+          refusal: result.refusal,
+        };
+  }
+
   protected async create(offer: QuotationOfferInput, calculate = false) {
     const controller = this.draftScope;
     if (
@@ -198,12 +219,14 @@ export class QuotationNew {
     this.saving.set(true);
     this.formMessage.set('busy');
     this.formRefusal.set(null);
-    const result = await createQuotation(
-      id,
-      offer,
-      this.api.requestHeaders(),
-      controller.signal,
-    );
+    const result = calculate
+      ? await this.startCalculation(id, offer, controller.signal)
+      : await createQuotation(
+          id,
+          offer,
+          this.api.requestHeaders(),
+          controller.signal,
+        );
     if (controller.signal.aborted) return;
     this.saving.set(false);
     if (result.kind !== 'saved') {
@@ -233,10 +256,10 @@ export class QuotationNew {
         controller.signal,
       );
     const open = () =>
-      void this.router.navigate([salesQuotationsRoute, quotation.id], {
-        queryParams: this.scopeQuery(),
-        ...(calculate ? { fragment: 'calculation' } : {}),
-      });
+      void this.router.navigate(
+        [calculate ? calculationsRoute : salesQuotationsRoute, quotation.id],
+        { queryParams: this.scopeQuery() },
+      );
     const editor = this.editor();
     const next = editor?.next() ?? false;
     editor?.clear();
@@ -246,8 +269,8 @@ export class QuotationNew {
     }
     toast.success(
       this.t()('quotationNewCreated').replace(
-        '{customer}',
-        quotation.offer.customer.name,
+        '{name}',
+        quotationParty(quotation.offer),
       ),
       { action: { label: this.t()('articleNewOpen'), onClick: open } },
     );

@@ -19,6 +19,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
+import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -28,7 +29,6 @@ import { ArticleApi } from './article-api';
 import {
   calculationGrants,
   calculationInput,
-  copyCalculation,
   emptyCalculation,
   readCalculation,
   readCalculationPdf,
@@ -45,6 +45,8 @@ import {
 } from './calculation-api';
 import { CalculationAssistant } from './calculation-assistant';
 import { CalculationCostDialog } from './calculation-cost-dialog';
+import { CalculationCopyDialog } from './calculation-copy-dialog';
+import { calculationsRoute } from './calculation-list-api';
 import { typedEur } from './calculation-form';
 import {
   CalculationPackageDialog,
@@ -53,14 +55,13 @@ import {
 import type { Message } from './messages';
 import { openPdfBlob } from './owner-pdf';
 import type { OwnerWrite } from './owner-client';
-import type { PartnerReference } from './partner-api';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { refusalText } from './refusal';
-import { SalesCustomerSearch } from './sales-customer-search';
+import { QuotationCustomer } from './quotation-customer';
 import {
   quotationGrants,
-  salesQuotationsRoute,
+  setQuotationHeading,
   type Quotation,
 } from './sales-quotation-api';
 import { Feedback } from './ui';
@@ -79,6 +80,7 @@ type State =
   imports: [
     ActionIcon,
     CalculationAssistant,
+    CalculationCopyDialog,
     CalculationCostDialog,
     CalculationPackageDialog,
     Feedback,
@@ -89,12 +91,13 @@ type State =
     HlmDialogImports,
     HlmEmptyImports,
     HlmInputGroupImports,
+    HlmInputImports,
     HlmLabelImports,
     HlmNativeSelectImports,
     HlmTableImports,
     NgTemplateOutlet,
+    QuotationCustomer,
     ReactiveFormsModule,
-    SalesCustomerSearch,
   ],
   template: `
     @let state = result();
@@ -140,6 +143,45 @@ type State =
         @let saved = state.calculation;
         <div class="new-record">
           <div class="main-column">
+            <dl
+              class="m-0 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 [&_dt]:text-muted-foreground"
+            >
+              <dt>{{ t()('customer') }}</dt>
+              <dd class="m-0">
+                <nabs-quotation-customer
+                  fieldId="calculation-customer"
+                  [quotation]="quotation()"
+                  [locked]="saving()"
+                  (changed)="addressed.emit($event)"
+                />
+              </dd>
+              @if (editable() && mayOffer()) {
+                <dt>
+                  <label
+                    hlmLabel
+                    class="font-normal"
+                    for="calculation-subject"
+                    >{{ t()('quotationSubjectShort') }}</label
+                  >
+                </dt>
+                <dd class="m-0">
+                  <input
+                    hlmInput
+                    id="calculation-subject"
+                    class="max-w-md"
+                    [value]="subject() ?? ''"
+                    maxlength="80"
+                    autocomplete="off"
+                    #field
+                    (change)="rename(field)"
+                    (keydown.enter)="field.blur()"
+                  />
+                </dd>
+              } @else if (subject(); as subject) {
+                <dt>{{ t()('quotationSubjectShort') }}</dt>
+                <dd class="m-0 [overflow-wrap:anywhere]">{{ subject }}</dd>
+              }
+            </dl>
             @if (priceChanges(); as changes) {
               <hlm-alert role="status">
                 <h2 hlmAlertTitle>{{ t()('calcPricesChanged') }}</h2>
@@ -631,7 +673,7 @@ type State =
                 type="button"
                 variant="outline"
                 aria-haspopup="dialog"
-                (click)="openCopy()"
+                (click)="copyDialog()?.open(copySource(saved))"
               >
                 <nabs-action-icon action="copy" />
                 {{ t()('calcCopy') }}
@@ -746,40 +788,7 @@ type State =
         </hlm-dialog-footer>
       </hlm-dialog-content>
     </hlm-dialog>
-    <hlm-dialog #copyDialog>
-      <hlm-dialog-content
-        *hlmDialogPortal="let ctx"
-        class="sm:max-w-md"
-        [closeLabel]="t()('shellClose')"
-      >
-        <hlm-dialog-header>
-          <h2 hlmDialogTitle>{{ t()('calcCopy') }}</h2>
-          <p hlmDialogDescription>{{ t()('calcCopyHelp') }}</p>
-        </hlm-dialog-header>
-        <nabs-sales-customer-search
-          fieldId="calculation-copy-customer"
-          [label]="t()('calcCopyCustomer')"
-          [initial]="copyTo()"
-          (selected)="copyTo.set($event)"
-        />
-        <nabs-feedback tone="error" [message]="copyNotice() ?? ''" />
-        <hlm-dialog-footer>
-          <button hlmBtn type="button" variant="outline" (click)="ctx.close()">
-            <nabs-action-icon action="cancel" />
-            {{ t()('cancel') }}
-          </button>
-          <button
-            hlmBtn
-            type="button"
-            [disabled]="saving() || !copyTo()"
-            (click)="copy()"
-          >
-            <nabs-action-icon action="copy" />
-            {{ t()('calcCopyConfirm') }}
-          </button>
-        </hlm-dialog-footer>
-      </hlm-dialog-content>
-    </hlm-dialog>
+    <nabs-calculation-copy-dialog (copied)="openCopied($event)" />
   `,
   styleUrl: './record-new.css',
   styles: `
@@ -824,6 +833,12 @@ export class QuotationCalculation {
   readonly quotation = input.required<Quotation>();
   /** The offer was written: the page shows the quotation Sales returned. */
   readonly offered = output<Quotation>();
+  /** The customer or the subject was changed. */
+  readonly addressed = output<Quotation>();
+  protected readonly subject = computed(() => {
+    const { offer, draft } = this.quotation();
+    return (draft?.offer ?? offer).subject;
+  });
 
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
@@ -836,17 +851,19 @@ export class QuotationCalculation {
   private readonly costDialog = viewChild(CalculationCostDialog);
   protected readonly packageDialog = viewChild(CalculationPackageDialog);
   private readonly replaceDialog = viewChild<HlmDialog>('replaceDialog');
-  private readonly copyDialog = viewChild<HlmDialog>('copyDialog');
+  protected readonly copyDialog = viewChild(CalculationCopyDialog);
+  protected readonly copySource = ({ quotationId, version }: Calculation) => ({
+    quotationId,
+    version,
+    subject: this.subject(),
+  });
 
   protected readonly result = signal<State>({ kind: 'busy' });
   protected readonly saving = signal(false);
   protected readonly notice = signal<string | null>(null);
   protected readonly pdfBusy = signal(false);
   protected readonly priceChanges = signal<CalculationChanges | null>(null);
-  protected readonly copyTo = signal<PartnerReference | null>(null);
-  protected readonly copyNotice = signal<string | null>(null);
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
-  private copyTarget = '';
   /** The package an open dialog is about; null for the whole project. */
   private costPackage: string | null = null;
   private readonly retry = signal(0);
@@ -1027,6 +1044,33 @@ export class QuotationCalculation {
     const input = calculationInput(saved);
     edit(input);
     return this.save(input);
+  }
+
+  /** The subject names the project; an empty one stays as it was. */
+  protected async rename(field: HTMLInputElement) {
+    const subject = field.value.trim();
+    if (!subject || subject === this.subject()) {
+      field.value = this.subject() ?? '';
+      return;
+    }
+    const failure = await this.run<Quotation>(
+      async (signal) => {
+        const result = await setQuotationHeading(
+          this.quotation(),
+          { subject },
+          this.api.requestHeaders(),
+          signal,
+        );
+        return result.kind === 'saved'
+          ? { kind: 'ok', value: result.quotation }
+          : {
+              ...result,
+              kind: result.kind === 'unavailable' ? 'unknown' : result.kind,
+            };
+      },
+      (quotation) => this.addressed.emit(quotation),
+    );
+    if (failure) this.notice.set(failure);
   }
 
   protected start() {
@@ -1223,35 +1267,10 @@ export class QuotationCalculation {
     else this.notice.set(this.t()('calcPdfFailed'));
   }
 
-  protected openCopy() {
-    this.copyTarget = crypto.randomUUID();
-    this.copyNotice.set(null);
-    this.copyTo.set(null);
-    this.copyDialog()?.open();
-  }
-
-  protected async copy() {
-    const saved = this.current;
-    const customer = this.copyTo();
-    if (!saved || !customer) return;
-    const failure = await this.run(
-      (signal) =>
-        copyCalculation(
-          saved,
-          { quotation: this.copyTarget, customer: customer.id },
-          this.api.requestHeaders(),
-          signal,
-        ),
-      (quotation) => {
-        this.copyDialog()?.close();
-        void this.router.navigate([salesQuotationsRoute, quotation.id], {
-          queryParams: recordScopeQuery(this.api.grant()),
-          fragment: 'calculation',
-        });
-      },
-    );
-    this.copyNotice.set(failure);
-    this.notice.set(null);
+  protected openCopied(quotation: Quotation) {
+    void this.router.navigate([calculationsRoute, quotation.id], {
+      queryParams: recordScopeQuery(this.api.grant()),
+    });
   }
 
   // --- words for the template -----------------------------------------------

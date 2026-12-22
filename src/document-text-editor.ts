@@ -344,7 +344,7 @@ export class DocumentTextEditor {
           start: start(item.text),
           source: [
             item.number,
-            item.customer,
+            item.party,
             this.format().date(item.usedAt.slice(0, 10)),
           ]
             .filter(Boolean)

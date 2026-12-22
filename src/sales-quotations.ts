@@ -371,8 +371,9 @@ export class SalesQuotations {
         (!term ||
           [
             item.issuance?.number ?? '',
-            item.offer.customer.code,
-            item.offer.customer.name,
+            item.offer.customer?.code ?? '',
+            item.offer.customer?.name ?? '',
+            item.offer.subject ?? '',
             ...item.offer.lines.flatMap((line) => [line.sku, line.name]),
           ].some((value) => value.toLocaleLowerCase().includes(term))),
     );
@@ -425,13 +426,19 @@ export class SalesQuotations {
         key: 'customer',
         summary: 'title',
         label: t('customer'),
-        value: ({ offer }) => `${offer.customer.code} · ${offer.customer.name}`,
+        // Without a customer the subject tells the drafts apart.
+        value: ({ offer: { customer, subject } }) =>
+          customer
+            ? `${customer.code} · ${customer.name}`
+            : [subject, t('quotationCustomerOpen')].filter(Boolean).join(' · '),
       },
       {
         key: 'product',
         label: t('planningProduct'),
         value: ({ offer: { lines } }) => {
           const [first] = lines;
+          // A draft can wait for its calculation.
+          if (!first) return '–';
           const more =
             lines.length > 1
               ? ` + ${lines.length - 1} ${t(lines.length === 2 ? 'moreLinesOne' : 'quotationMoreLines')}`

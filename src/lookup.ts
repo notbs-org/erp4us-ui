@@ -4,11 +4,13 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   model,
   output,
   signal,
 } from '@angular/core';
 import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
+import { ActionIcon } from './action-icon';
 import { Preferences } from './preferences';
 
 /** One hit of a lookup: what it is, and a detail to tell it from others. */
@@ -41,11 +43,11 @@ export const lookupMinimum = 2;
 // plain inputs.
 @Component({
   selector: 'nabs-lookup',
-  imports: [HlmComboboxImports],
+  imports: [ActionIcon, HlmComboboxImports],
   host: { '[class.font-mono]': 'mono()' },
   template: `
     <hlm-combobox
-      [value]="value()"
+      [value]="shown()"
       (valueChange)="choose($event)"
       (searchChange)="type($event)"
       [filter]="everyHit"
@@ -75,6 +77,12 @@ export const lookupMinimum = 2;
               </span></hlm-combobox-item
             >
           }
+          @if (create(); as entry) {
+            <hlm-combobox-item [value]="entry" class="border-t">
+              <nabs-action-icon action="create" />
+              {{ entry.detail }}
+            </hlm-combobox-item>
+          }
         </div>
       </hlm-combobox-content>
     </hlm-combobox>
@@ -95,6 +103,11 @@ export class Lookup<T = unknown> {
   readonly search = input.required<LookupSearch<T>>();
   /** Shown when the owner found nothing; `{text}` is the typed text. */
   readonly empty = input('');
+  /** Offers to create what is missing as the last entry: the words without a
+   * typed text and with it (`{text}`). */
+  readonly creates = input<{ empty: string; typed: string } | null>(null);
+  /** The person wants to create it; the typed text stays in the field. */
+  readonly creating = output<string>();
   readonly value = model<LookupHit<T> | null>(null);
   /** New text typed: a choice made elsewhere from older text is stale too. */
   readonly edited = output<string>();
@@ -104,6 +117,22 @@ export class Lookup<T = unknown> {
   private readonly note = signal<string | null>(null);
   private timer?: number;
   private request?: AbortController;
+  /** What the field shows: the choice, or the text something is created from. */
+  protected readonly shown = linkedSignal(() => this.value());
+  /** Once the search has answered, so nobody creates what is still searched. */
+  protected readonly create = computed<LookupHit<T> | null>(() => {
+    const words = this.creates();
+    if (!words || this.searching()) return null;
+    // A new entry each time, so that it can be chosen again after a cancel.
+    this.shown();
+    const text = this.typed().trim();
+    return {
+      key: '',
+      label: text,
+      detail: text ? words.typed.replace('{text}', text) : words.empty,
+      value: null as T,
+    };
+  });
   protected readonly everyHit = () => true;
   protected readonly label = (hit: LookupHit<T>) => hit.label;
   protected readonly same = (
@@ -127,12 +156,17 @@ export class Lookup<T = unknown> {
   }
 
   protected choose(hit: LookupHit<T> | null | undefined) {
+    if (hit && hit === this.create()) {
+      this.shown.set(hit);
+      this.creating.emit(hit.label);
+      return;
+    }
     this.value.set(hit ?? null);
   }
 
   /** A changed text drops the earlier hits and the choice made from them. */
   protected type(text: string) {
-    if (this.value()?.label === text) return;
+    if (this.shown()?.label === text) return;
     // Choosing a hit empties the search; the choice stays until new text.
     if (this.value() && text) this.value.set(null);
     if (text) this.edited.emit(text);

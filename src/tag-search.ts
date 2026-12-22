@@ -5,7 +5,11 @@ import { listOrderPurchaseOrders } from './order-purchasing-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { salesOrdersRoute } from './sales-api';
 import { readSalesDirectory } from './sales-directory-api';
-import { listQuotations, salesQuotationsRoute } from './sales-quotation-api';
+import {
+  listQuotations,
+  quotationParty,
+  salesQuotationsRoute,
+} from './sales-quotation-api';
 
 export interface TaggedHit {
   kind: Message;
@@ -70,8 +74,11 @@ export async function readTaggedHits(
     for (const item of quotations.items.slice(0, shown))
       hits.push({
         kind: 'tagKindQuotation',
-        title: item.issuance?.number ?? item.offer.customer.code,
-        detail: item.offer.customer.name,
+        title:
+          item.issuance?.number ??
+          item.offer.customer?.code ??
+          quotationParty(item.offer),
+        detail: item.offer.customer?.name ?? '',
         route: [salesQuotationsRoute, item.id],
         query: scope,
       });

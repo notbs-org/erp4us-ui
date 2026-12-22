@@ -1,5 +1,35 @@
 // The internal calculation of a quotation and its versions.
 export const calculationEn = {
+  calculation: 'Calculation',
+  calculations: 'Calculations',
+  calculationsIntro:
+    'What your projects cost and what they bring in, also before there is an offer or a customer.',
+  calculationsGuideStart:
+    'Start a new calculation at any time. The subject names it; choose the customer when you know them.',
+  calculationsGuideOffer:
+    'With “Write the offer” the packages become a quotation, which then shows under Quotations as well. Until then only people who may read calculations see it.',
+  calculationsSignIn: 'Sign in to read calculations.',
+  calculationsUnavailable: 'The calculations could not be read.',
+  calculationsEmpty: 'There are no calculations in this company yet.',
+  calculationsNoMatch: 'No calculation matches the search or the filters.',
+  calculationNew: 'New calculation',
+  calculationNoCustomer: 'No customer yet',
+  calculationWithoutCustomer: 'Without a customer',
+  calculationChanged: 'Last changed',
+  calculationActions: 'Actions',
+  calculationInWork: 'In work',
+  calculationOffered: 'Offer written',
+  calculationCopyNamed: 'Copy {name}',
+  calculationDeleteNamed: 'Delete {name}',
+  calculationDelete: 'Delete the calculation?',
+  calculationDeleteHelp:
+    '“{name}” and its quotation draft are deleted for good. Nothing of it was issued to a customer.',
+  calculationDeleteConfirm: 'Delete',
+  calculationDeleted: '“{name}” deleted.',
+  calculationOnlyNote:
+    'This is still a calculation only. It shows under Quotations once you write the offer.',
+  searchPlaceholderCalculations: 'Search calculations',
+  calcSubjectNew: 'Subject',
   calcTabOffer: 'Offer for the customer',
   calcTabCalculation: 'Calculation',
   calcTabVersions: 'Versions',
@@ -94,7 +124,7 @@ export const calculationEn = {
   calcCopy: 'Copy to a new quotation',
   calcCopyHelp:
     'Starts a draft with these packages and costs, at the prices of this calculation.',
-  calcCopyCustomer: 'Customer of the new quotation',
+  calcCopyCustomer: 'Customer of the new quotation (optional)',
   calcCopyConfirm: 'Create quotation',
   calcStale: 'Somebody changed the calculation meanwhile. It was read again.',
   calcWriteDenied: 'You may not change this calculation.',
@@ -216,7 +246,7 @@ export const calculationEn = {
   quotationFreePriceMissing: 'Enter a price for the free line.',
   quotationStartCalculation: 'Start with a calculation',
   quotationStartCalculationHelp:
-    'Saves the customer and opens the calculation. The lines follow from it.',
+    'Saves the draft and opens the calculation. The lines follow from it; the customer can wait.',
   quotationEmptyOffer: 'The offer has no lines yet.',
   refusalSalesVersionNotStartable:
     'A new version needs an issued quotation the customer has not accepted. Reload it.',
@@ -235,6 +265,36 @@ export const calculationEn = {
 };
 
 export const calculationDe: typeof calculationEn = {
+  calculation: 'Kalkulation',
+  calculations: 'Kalkulationen',
+  calculationsIntro:
+    'Was deine Projekte kosten und einbringen, auch bevor es ein Angebot oder einen Kunden gibt.',
+  calculationsGuideStart:
+    'Beginne jederzeit eine neue Kalkulation. Der Betreff benennt sie; den Kunden wählst du, sobald er feststeht.',
+  calculationsGuideOffer:
+    'Mit „Angebot erzeugen“ werden die Pakete zum Angebot, das dann auch unter Angebote steht. Bis dahin sehen es nur Personen, die Kalkulationen lesen dürfen.',
+  calculationsSignIn: 'Anmelden, um Kalkulationen zu lesen.',
+  calculationsUnavailable: 'Die Kalkulationen konnten nicht gelesen werden.',
+  calculationsEmpty: 'In dieser Firma gibt es noch keine Kalkulationen.',
+  calculationsNoMatch: 'Keine Kalkulation passt zu Suche oder Filtern.',
+  calculationNew: 'Neue Kalkulation',
+  calculationNoCustomer: 'Noch kein Kunde',
+  calculationWithoutCustomer: 'Ohne Kunde',
+  calculationChanged: 'Zuletzt geändert',
+  calculationActions: 'Aktionen',
+  calculationInWork: 'In Arbeit',
+  calculationOffered: 'Angebot erzeugt',
+  calculationCopyNamed: '{name} kopieren',
+  calculationDeleteNamed: '{name} löschen',
+  calculationDelete: 'Kalkulation löschen?',
+  calculationDeleteHelp:
+    '„{name}“ und der Angebotsentwurf dazu werden endgültig gelöscht. Davon wurde nichts an einen Kunden ausgegeben.',
+  calculationDeleteConfirm: 'Löschen',
+  calculationDeleted: '„{name}“ gelöscht.',
+  calculationOnlyNote:
+    'Das ist bisher nur eine Kalkulation. Unter Angebote steht sie, sobald du das Angebot erzeugst.',
+  searchPlaceholderCalculations: 'Kalkulationen suchen',
+  calcSubjectNew: 'Betreff',
   calcTabOffer: 'Angebot für den Kunden',
   calcTabCalculation: 'Kalkulation',
   calcTabVersions: 'Versionen',
@@ -330,7 +390,7 @@ export const calculationDe: typeof calculationEn = {
   calcCopy: 'In neues Angebot kopieren',
   calcCopyHelp:
     'Beginnt einen Entwurf mit diesen Paketen und Kosten, zu den Preisen dieser Kalkulation.',
-  calcCopyCustomer: 'Kunde des neuen Angebots',
+  calcCopyCustomer: 'Kunde des neuen Angebots (optional)',
   calcCopyConfirm: 'Angebot anlegen',
   calcStale:
     'Jemand hat die Kalkulation inzwischen geändert. Sie wurde neu gelesen.',
@@ -454,7 +514,7 @@ export const calculationDe: typeof calculationEn = {
   quotationFreePriceMissing: 'Gib für die freie Position einen Preis ein.',
   quotationStartCalculation: 'Mit Kalkulation beginnen',
   quotationStartCalculationHelp:
-    'Speichert den Kunden und öffnet die Kalkulation. Die Positionen kommen von dort.',
+    'Speichert den Entwurf und öffnet die Kalkulation. Die Positionen kommen von dort, der Kunde kann später dazu.',
   quotationEmptyOffer: 'Das Angebot hat noch keine Positionen.',
   refusalSalesVersionNotStartable:
     'Eine neue Version braucht ein ausgegebenes Angebot, das der Kunde nicht angenommen hat. Lade es neu.',

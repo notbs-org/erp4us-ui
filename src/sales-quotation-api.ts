@@ -75,7 +75,8 @@ export type QuotationLine = {
 };
 
 export type QuotationOffer = {
-  customer: { id: string; code: string; name: string };
+  /** Open (null) while a draft is estimated before its customer is known. */
+  customer: { id: string; code: string; name: string } | null;
   lines: QuotationLine[];
   currency: 'EUR';
   subtotal: string;
@@ -87,6 +88,10 @@ export type QuotationOffer = {
   subject: string | null;
 };
 
+/** What names a quotation to a person: its customer, else its subject. */
+export const quotationParty = ({ customer, subject }: QuotationOffer) =>
+  customer?.name ?? subject ?? '';
+
 /** The version another one replaces. */
 export type ReplacedVersion = { version: number; issuedAt: string };
 
@@ -97,6 +102,9 @@ export type Quotation = {
   status: QuotationStatus;
   createdAt: string;
   updatedAt: string;
+  /** No offer was written from its calculation yet: only who may calculate
+   * sees it. */
+  calculationOnly: boolean;
   /** The offer of `version`: the first draft, then the version issued last. */
   offer: QuotationOffer;
   version: number;
@@ -145,7 +153,8 @@ export type QuotationLineInput = {
 };
 
 export type QuotationOfferInput = {
-  customer_id: string;
+  /** Left out while the customer is open; the subject is then required. */
+  customer_id?: string;
   lines: QuotationLineInput[];
   discount_percent?: string;
   delivery_date?: string;
@@ -305,12 +314,13 @@ function decodeLine(line: unknown): QuotationLine | null {
 }
 
 function decodeLines(value: Record<string, unknown>): QuotationOffer | null {
+  const open = value.customer === undefined;
   const customer = decodeCustomer(value.customer);
   const { lines, currency, discount } = value;
   const subtotal = eur(value.subtotal);
   const total = eur(value.total);
   if (
-    !customer ||
+    (!customer && !open) ||
     !Array.isArray(lines) ||
     lines.length > maxQuotationLines ||
     currency !== 'EUR' ||
@@ -437,8 +447,8 @@ export function decodeQuotation(value: unknown): Quotation | null {
   const version = value.version ?? 1;
   const replaces = decodeReplaced(value.replaces);
   if (!revision(version) || replaces === 'invalid') return null;
-  // Only an issued quotation has something to sell without a line.
-  if (issued && !offer.lines.length) return null;
+  // Only a draft can lack its lines or its customer.
+  if (issued && (!offer.lines.length || !offer.customer)) return null;
   let draft: Quotation['draft'] = null;
   if (value.draft !== undefined) {
     const next = object(value.draft) ? value.draft : {};
@@ -503,6 +513,7 @@ export function decodeQuotation(value: unknown): Quotation | null {
     status: status as QuotationStatus,
     createdAt: created_at,
     updatedAt: updated_at,
+    calculationOnly: value['calculation_only'] === true,
     offer,
     version,
     draft,
@@ -648,6 +659,25 @@ export function updateQuotation(
     `${quotationsPath}/${id}`,
     'PUT',
     { expected_revision, offer },
+    id,
+    headers,
+    signal,
+  );
+}
+
+/** Names or changes the customer or the subject of a draft; all else stays
+ * as it is. */
+export function setQuotationHeading(
+  quotation: Quotation,
+  heading: { customer_id: string } | { subject: string },
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  const { id, revision: expected_revision } = quotation;
+  return command(
+    `${quotationsPath}/${id}/heading`,
+    'PUT',
+    { expected_revision, ...heading },
     id,
     headers,
     signal,

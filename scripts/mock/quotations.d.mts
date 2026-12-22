@@ -7,7 +7,7 @@ export function createQuotationScenario(
   path: string,
   query: URLSearchParams,
   body: unknown,
-  options?: { empty?: boolean; customers?: string[] },
+  options?: { empty?: boolean; customers?: string[]; partners?: object[] },
 ) => { status: number; json?: unknown; pdf?: Buffer; name?: string };
 
 /** The permissions a request needs; null for an unknown one. */

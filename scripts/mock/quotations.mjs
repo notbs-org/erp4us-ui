@@ -18,6 +18,7 @@ const site = {
 // Synthetic Sales quotations (sales-v1.yaml, core#541). Sales owns
 // numbering, prices, validity and expiry; this scenario mirrors those rules.
 const root = '/v1/sales/quotations';
+const calculationsPath = '/v1/sales/calculations';
 const textsPath = '/v1/sales/quotation-line-texts';
 const productsPath = '/v1/manufacturing/products';
 const grants = {
@@ -53,19 +54,25 @@ const uuid =
 const result = (status, json) => ({ status, json });
 const ok = (json) => result(200, json);
 const fail = (status, error) => result(status, { error });
-const refused = ({ problem, sku }) =>
-  result(422, {
+const refused = ({ problem, sku }, status = 422) =>
+  result(status, {
     type: `https://notbs.org/problems/${problem}`,
-    title: 'Article without a sales price',
-    status: 422,
-    detail: `${sku} has no sales price in EUR. Enter a price on the line.`,
-    sku,
+    title: 'Refused',
+    status,
+    detail: sku
+      ? `${sku} has no sales price in EUR. Enter a price on the line.`
+      : problem,
+    ...(sku ? { sku } : {}),
   });
 
 export function quotationPermission(method, path, body) {
   if (path === productsPath)
     return method === 'GET' ? ['manufacturing.plan.read'] : null;
   if (path === textsPath) return method === 'GET' ? [grants.read] : null;
+  if (path === calculationsPath || path.startsWith(`${calculationsPath}/`))
+    return method === 'GET'
+      ? ['sales.calculation.read']
+      : ['sales.calculation.read', 'sales.calculation.write', grants.draft];
   if (path !== root && !path.startsWith(`${root}/`)) return null;
   const [first, action, step] = path.slice(root.length + 1).split('/');
   if (action === 'calculation') {
@@ -92,7 +99,7 @@ export function quotationPermission(method, path, body) {
   // a manufacturing product under the actor's own grants.
   if (method === 'POST' && path === root)
     return [grants.draft, 'master-data.partner.read'];
-  if (method === 'PUT' && !action)
+  if (method === 'PUT' && (!action || action === 'heading'))
     return [grants.draft, 'master-data.partner.read'];
   if (method !== 'POST') return null;
   if (action === 'issue') return [grants.issue];
@@ -171,11 +178,16 @@ export function priceOffer(customer, lines, documentDiscount) {
     ? halfEven(subtotal * scaled(documentDiscount, 2), 10000n)
     : 0n;
   return {
-    customer: {
-      ...customer,
-      revision: 1,
-      profile: { address: site, delivery_address: site, currency: 'EUR' },
-    },
+    // Absent while the customer of a draft is open.
+    ...(customer
+      ? {
+          customer: {
+            revision: 1,
+            profile: { address: site, delivery_address: site, currency: 'EUR' },
+            ...customer,
+          },
+        }
+      : {}),
     lines: priced.map((line) => ({ ...line, net: money(line.net) })),
     currency: 'EUR',
     subtotal: money(subtotal),
@@ -380,12 +392,17 @@ export function createQuotationScenario(
     Object.keys(value).every(
       (key) => required.includes(key) || optional.includes(key),
     );
-  const offerFrom = (input, customers) => {
+  // The sandbox's partner of that ID, else the scenario's customer.
+  const who = (id, partners) => {
+    const { code, name } = partners.find((row) => row.id === id) ?? customer;
+    return { id, code, name };
+  };
+  const offerFrom = (input, customers, partners) => {
     if (
       !keysWithin(
         input,
-        ['customer_id', 'lines'],
-        ['discount_percent', 'delivery_date', 'subject'],
+        ['lines'],
+        ['customer_id', 'discount_percent', 'delivery_date', 'subject'],
       ) ||
       (input.delivery_date !== undefined &&
         !/^\d{4}-\d{2}-\d{2}$/.test(input.delivery_date)) ||
@@ -487,9 +504,15 @@ export function createQuotationScenario(
         text: line.text,
       });
     }
-    if (!customers.includes(input.customer_id)) return undefined;
+    const open = input.customer_id === undefined;
+    if (open && !input.subject) return { problem: 'sales-quotation-unnamed' };
+    if (!open && !customers.includes(input.customer_id)) return undefined;
     return {
-      ...priceOffer(customer, lines, input.discount_percent),
+      ...priceOffer(
+        open ? null : who(input.customer_id, partners),
+        lines,
+        input.discount_percent,
+      ),
       ...(input.delivery_date ? { delivery_date: input.delivery_date } : {}),
       ...(input.subject ? { subject: input.subject } : {}),
     };
@@ -508,10 +531,13 @@ export function createQuotationScenario(
       : row.version === version
         ? row.offer
         : undefined;
-  const writeOffer = (row, offer) =>
-    row.draft ? { draft: { ...row.draft, offer } } : { offer };
+  // With its first lines a calculation has become a quotation.
+  const writeOffer = (row, offer) => {
+    if (offer.lines.length) delete row.calculation_only;
+    return row.draft ? { draft: { ...row.draft, offer } } : { offer };
+  };
 
-  const calculationStep = (row, method, step, query, body) => {
+  const calculationStep = (row, method, step, query, body, partners) => {
     const wanted = Number(query.get('version') ?? working(row) ?? row.version);
     const saved = calculations.get(row.id, wanted);
     if (method === 'PUT' && !step) {
@@ -565,17 +591,24 @@ export function createQuotationScenario(
     }
     if (step === 'copy') {
       if (!uuid.test(body?.quotation_id ?? '')) return fail(400, 'invalid_id');
+      const subject = body.subject ?? row.offer.subject;
+      if (!body.customer_id && !subject)
+        return refused({ problem: 'sales-quotation-unnamed' });
       const time = iso(Date.now());
       const target = {
         id: body.quotation_id,
         revision: 1,
         status: 'draft',
         version: 1,
+        calculation_only: true,
         created_at: time,
         updated_at: time,
         offer: {
-          ...priceOffer(customer, []),
-          ...(row.offer.subject ? { subject: row.offer.subject } : {}),
+          ...priceOffer(
+            body.customer_id ? who(body.customer_id, partners) : null,
+            [],
+          ),
+          ...(subject ? { subject } : {}),
         },
       };
       records.set(target.id, target);
@@ -593,7 +626,10 @@ export function createQuotationScenario(
         return fail(409, 'stale_revision');
       const { subject } = offerOf(row, wanted);
       const offer = {
-        ...priceOffer(customer, calculatedLines(saved.state)),
+        ...priceOffer(
+          offerOf(row, wanted).customer ?? null,
+          calculatedLines(saved.state),
+        ),
         ...(subject ? { subject } : {}),
       };
       Object.assign(row, {
@@ -687,12 +723,123 @@ export function createQuotationScenario(
     });
   };
 
+  const stage = (row) => {
+    if (row.draft || !row.offer.lines.length) return 'in_work';
+    const { status } = view(row);
+    return status === 'draft' ? 'offered' : status;
+  };
+  const calculationList = (
+    method,
+    path,
+    query,
+    body,
+    { empty, customers, partners },
+  ) => {
+    const [id, step] = path.slice(calculationsPath.length + 1).split('/');
+    if (method === 'POST' && step === 'discard') {
+      const row = records.get(id);
+      const saved = row && calculations.get(id, row.version);
+      if (!saved) return fail(404, 'calculation_missing');
+      if (
+        row.status !== 'draft' ||
+        row.revision !== body?.expected_quotation_revision ||
+        saved.revision !== body.expected_revision
+      )
+        return refused({ problem: 'sales-calculation-not-discardable' }, 409);
+      calculations.drop(id, row.version);
+      records.delete(id);
+      return result(204);
+    }
+    if (method === 'POST') {
+      const { quotation_id, calculation, ...head } = body ?? {};
+      if (!uuid.test(quotation_id ?? '')) return fail(400, 'invalid_id');
+      if (records.has(quotation_id)) return ok(records.get(quotation_id));
+      const offer = offerFrom({ ...head, lines: [] }, customers, partners);
+      if (!offer) return fail(422, 'invalid_offer');
+      if (offer.problem) return refused(offer);
+      const time = iso(Date.now());
+      const row = {
+        id: quotation_id,
+        revision: 1,
+        status: 'draft',
+        version: 1,
+        calculation_only: true,
+        created_at: time,
+        updated_at: time,
+        offer,
+      };
+      records.set(row.id, row);
+      calculations.save(row.id, 1, calculate(calculation));
+      return result(201, row);
+    }
+    const text = (query.get('text') ?? '').toLocaleLowerCase();
+    const rows = (empty ? [] : [...records.values()]).flatMap((row) => {
+      const version = working(row) ?? row.version;
+      const saved = calculations.get(row.id, version);
+      if (!saved) return [];
+      const { customer: who, subject } = offerOf(row, version);
+      const { price, margin, margin_percent } = saved.state.figures;
+      const names = [subject, who?.name, who?.code, row.quotation_number];
+      if (
+        !names.some((name) => (name ?? '').toLocaleLowerCase().includes(text))
+      )
+        return [];
+      return [
+        {
+          quotation_id: row.id,
+          quotation_revision: row.revision,
+          version,
+          revision: saved.revision,
+          status: stage(row),
+          ...(subject ? { subject } : {}),
+          ...(who
+            ? { customer: { id: who.id, code: who.code, name: who.name } }
+            : {}),
+          ...(row.quotation_number
+            ? { quotation_number: row.quotation_number }
+            : {}),
+          price,
+          ...(margin ? { margin } : {}),
+          ...(margin_percent ? { margin_percent } : {}),
+          discardable: row.status === 'draft',
+          updated_at: saved.updated_at,
+          updated_by: saved.updated_by,
+          ...named('updated_by_name'),
+        },
+      ];
+    });
+    const by = {
+      updated: (row) => Date.parse(row.updated_at),
+      price: (row) => Number(row.price.amount),
+      margin: (row) => Number(row.margin?.amount ?? -Infinity),
+      subject: (row) => row.subject ?? '',
+      customer: (row) => row.customer?.name ?? '',
+      status: (row) => row.status,
+    }[query.get('sort') ?? 'updated'];
+    const shown = rows
+      .filter(
+        (row) =>
+          (!query.get('status') || row.status === query.get('status')) &&
+          (query.get('without_customer') !== 'true' || !row.customer),
+      )
+      .sort((a, b) => {
+        const [one, two] = [by(a), by(b)];
+        return typeof one === 'number' ? two - one : one.localeCompare(two);
+      });
+    const offset = Number(query.get('offset') ?? 0);
+    const limit = Number(query.get('limit') ?? 25);
+    return ok({
+      items: shown.slice(offset, offset + limit),
+      total: shown.length,
+    });
+  };
+
   const handle = (
     method,
     path,
     query,
     body,
-    { empty = false, customers = [] } = {},
+    { empty = false, customers = [], partners = [] } = {},
   ) => {
     if (path === textsPath) {
       const sku = query.get('sku');
@@ -702,7 +849,10 @@ export function createQuotationScenario(
           if (line.sku === sku && line.text && !used.has(line.text))
             used.set(line.text, {
               text: line.text,
-              customer: row.offer.customer.name,
+              ...(row.offer.customer
+                ? { customer: row.offer.customer.name }
+                : {}),
+              ...(row.offer.subject ? { subject: row.offer.subject } : {}),
               used_at: row.updated_at,
               quotation_id: row.id,
               ...(row.quotation_number
@@ -711,6 +861,12 @@ export function createQuotationScenario(
             });
       return ok({ items: [...used.values()].slice(0, 10) });
     }
+    if (path === calculationsPath || path.startsWith(`${calculationsPath}/`))
+      return calculationList(method, path, query, body, {
+        empty,
+        customers,
+        partners,
+      });
     if (path === productsPath) return ok(empty ? [] : quotationProducts);
     const [id, action, step, part] = path.slice(root.length + 1).split('/');
     if (method === 'GET' && path === root) {
@@ -726,7 +882,9 @@ export function createQuotationScenario(
       const rows = empty
         ? []
         : [...records.values()]
-            .filter((row) => row.id > after && numbered(row))
+            .filter(
+              (row) => !row.calculation_only && row.id > after && numbered(row),
+            )
             .sort((a, b) => a.id.localeCompare(b.id));
       const page = rows.slice(0, limit);
       return ok({
@@ -756,7 +914,7 @@ export function createQuotationScenario(
     }
     if (method === 'POST' && path === root) {
       if (!body || !uuid.test(body.id ?? '')) return fail(400, 'invalid_id');
-      const offer = offerFrom(body.offer, customers);
+      const offer = offerFrom(body.offer, customers, partners);
       if (offer === null) return fail(400, 'invalid_offer');
       if (!offer) return fail(422, 'invalid_offer');
       if (offer.problem) return refused(offer);
@@ -797,7 +955,7 @@ export function createQuotationScenario(
         ? fail(409, 'quotation_draft')
         : { status: 200, pdf: pdf(view(row)), name: row.quotation_number };
     if (action === 'calculation')
-      return calculationStep(row, method, step, query, body);
+      return calculationStep(row, method, step, query, body, partners);
     if (method === 'GET' && action === 'versions')
       return versionRead(row, step, part);
     if (body?.expected_revision !== row.revision)
@@ -806,12 +964,34 @@ export function createQuotationScenario(
     const time = iso(Date.now());
     if (method === 'PUT' && !action) {
       if (!working(row)) return fail(409, 'not_draft');
-      const offer = offerFrom(body.offer, customers);
+      const offer = offerFrom(body.offer, customers, partners);
       if (offer === null) return fail(400, 'invalid_offer');
       if (!offer) return fail(422, 'invalid_offer');
       if (offer.problem) return refused(offer);
       Object.assign(row, {
         ...writeOffer(row, offer),
+        revision: row.revision + 1,
+        updated_at: time,
+      });
+      return ok(view(row));
+    }
+    if (action === 'heading') {
+      if (!working(row)) return fail(409, 'not_draft');
+      if (body.customer_id && row.draft)
+        return refused({ problem: 'sales-quotation-customer-kept' });
+      if (body.customer_id && !customers.includes(body.customer_id))
+        return fail(422, 'invalid_customer');
+      Object.assign(row, {
+        ...writeOffer(row, {
+          ...offerOf(row, working(row)),
+          ...(body.customer_id
+            ? {
+                customer: priceOffer(who(body.customer_id, partners), [])
+                  .customer,
+              }
+            : {}),
+          ...(body.subject ? { subject: body.subject } : {}),
+        }),
         revision: row.revision + 1,
         updated_at: time,
       });
@@ -842,6 +1022,8 @@ export function createQuotationScenario(
     }
     if (action === 'issue') {
       if (!working(row)) return fail(409, 'not_draft');
+      if (!offerOf(row, working(row)).customer)
+        return refused({ problem: 'sales-quotation-customer-missing' });
       if (!offerOf(row, working(row)).lines.length)
         return fail(422, 'empty_offer');
       const cutoff = Date.parse(body.valid_until ?? '');

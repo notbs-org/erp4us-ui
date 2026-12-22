@@ -14,11 +14,13 @@ import {
   inject,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { partnerRead, partnersRoute } from './partner-api';
+import { partnersRoute } from './partner-api';
+import { calculationsRoute } from './calculation-list-api';
 import { LucideFiles, LucideSend, LucideUserCheck } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { BusinessDocuments } from './business-documents';
@@ -52,6 +54,7 @@ import {
   quotationGrants,
   readQuotationPdf,
   quotationOpen,
+  quotationParty,
   readQuotation,
   salesQuotationsRoute,
   startVersion,
@@ -74,6 +77,7 @@ import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { calculationGrants } from './calculation-api';
 import { CalculationTexts } from './calculation-texts';
 import { QuotationCalculation } from './quotation-calculation';
+import { QuotationCustomer } from './quotation-customer';
 import { QuotationVersions, versionStartable } from './quotation-versions';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -108,6 +112,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     PageHeading,
     ProcessStrip,
     QuotationCalculation,
+    QuotationCustomer,
     QuotationOfferForm,
     QuotationVersions,
     ReactiveFormsModule,
@@ -122,7 +127,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
     <nabs-page-heading
       [title]="reference()"
       [crumbs]="crumbs()"
-      [subtitle]="quotation()?.offer?.customer?.name"
+      [subtitle]="party()"
       [description]="t()('quotationDetailIntro')"
     />
     <nabs-process-strip
@@ -174,6 +179,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               <nabs-quotation-calculation
                 [quotation]="saved"
                 (offered)="show($event)"
+                (addressed)="show($event)"
               />
             }
           </div>
@@ -203,50 +209,71 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
           >
             @switch (pending()) {
               @case ('issue') {
-                <form
-                  class="grid max-w-xl gap-2"
-                  [formGroup]="issueForm"
-                  (ngSubmit)="issue(saved)"
-                >
-                  <label hlmLabel for="quotation-valid-through">{{
-                    t()('quotationValidThrough')
-                  }}</label>
-                  <nabs-date-field
-                    inputId="quotation-valid-through"
-                    formControlName="validThrough"
-                    [min]="today()"
-                    aria-describedby="quotation-valid-through-help"
-                  />
-                  <small
-                    id="quotation-valid-through-help"
-                    class="text-muted-foreground"
-                    >{{ t()('quotationValidThroughHelp') }}</small
-                  >
-                  <p class="my-1">{{ issueNote(saved) }}</p>
+                @if (!saved.offer.customer) {
+                  <p class="mt-0 mb-3">
+                    {{ t()('quotationCustomerMissing') }}
+                  </p>
                   <div class="flex flex-wrap gap-2">
-                    <button hlmBtn type="submit" [disabled]="busy()">
-                      <nabs-action-icon action="confirm" />
-                      {{
-                        saved.draft
-                          ? t()('versionIssue').replace(
-                              '{version}',
-                              '' + saved.draft.version
-                            )
-                          : t()('quotationIssueConfirm')
-                      }}
+                    <button hlmBtn type="button" (click)="chooseCustomer()">
+                      <nabs-action-icon action="choose" />
+                      {{ t()('chooseCustomer') }}
                     </button>
                     <button
                       hlmBtn
                       variant="ghost"
                       type="button"
                       (click)="pending.set(null)"
-                      [disabled]="busy()"
                     >
                       <nabs-action-icon action="cancel" />
                       {{ t()('cancel') }}
                     </button>
                   </div>
-                </form>
+                } @else {
+                  <form
+                    class="grid max-w-xl gap-2"
+                    [formGroup]="issueForm"
+                    (ngSubmit)="issue(saved)"
+                  >
+                    <label hlmLabel for="quotation-valid-through">{{
+                      t()('quotationValidThrough')
+                    }}</label>
+                    <nabs-date-field
+                      inputId="quotation-valid-through"
+                      formControlName="validThrough"
+                      [min]="today()"
+                      aria-describedby="quotation-valid-through-help"
+                    />
+                    <small
+                      id="quotation-valid-through-help"
+                      class="text-muted-foreground"
+                      >{{ t()('quotationValidThroughHelp') }}</small
+                    >
+                    <p class="my-1">{{ issueNote(saved) }}</p>
+                    <div class="flex flex-wrap gap-2">
+                      <button hlmBtn type="submit" [disabled]="busy()">
+                        <nabs-action-icon action="confirm" />
+                        {{
+                          saved.draft
+                            ? t()('versionIssue').replace(
+                                '{version}',
+                                '' + saved.draft.version
+                              )
+                            : t()('quotationIssueConfirm')
+                        }}
+                      </button>
+                      <button
+                        hlmBtn
+                        variant="ghost"
+                        type="button"
+                        (click)="pending.set(null)"
+                        [disabled]="busy()"
+                      >
+                        <nabs-action-icon action="cancel" />
+                        {{ t()('cancel') }}
+                      </button>
+                    </div>
+                  </form>
+                }
               }
               @case ('accept') {
                 <p class="mt-0 mb-3">{{ t()('quotationAcceptNote') }}</p>
@@ -371,19 +398,11 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             >
               <dt>{{ t()('customer') }}</dt>
               <dd>
-                @if (partnerScope(); as partnerQuery) {
-                  <a
-                    [routerLink]="[partnersRoute, saved.offer.customer.id]"
-                    [queryParams]="partnerQuery"
-                    ><bdi>{{ saved.offer.customer.name }}</bdi></a
-                  >
-                } @else {
-                  <bdi>{{ saved.offer.customer.name }}</bdi>
-                }
-                ·
-                <bdi class="font-mono text-muted-foreground">{{
-                  saved.offer.customer.code
-                }}</bdi>
+                <nabs-quotation-customer
+                  [quotation]="saved"
+                  [locked]="editing() || busy()"
+                  (changed)="show($event)"
+                />
               </dd>
               @if (offer.subject; as subject) {
                 <dt>{{ t()('quotationSubjectShort') }}</dt>
@@ -428,7 +447,13 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             </dl>
             @if (saved.status === 'draft') {
               <p class="mt-3 mb-0 text-muted-foreground">
-                {{ t()('quotationDraftNote') }}
+                {{
+                  t()(
+                    saved.calculationOnly
+                      ? 'calculationOnlyNote'
+                      : 'quotationDraftNote'
+                  )
+                }}
               </p>
             }
             @if (saved.status === 'expired') {
@@ -441,7 +466,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 class="mt-3 block"
                 [record]="{ kind: 'sales-quotation', id: saved.id }"
                 [number]="saved.issuance.number"
-                [partnerId]="saved.offer.customer.id"
+                [partnerId]="saved.offer.customer?.id ?? ''"
                 audience="customer"
               >
                 <button
@@ -581,6 +606,18 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               [tone]="notice === 'busy' ? 'neutral' : 'error'"
               [message]="actionNotice()"
             />
+            @if (addressMissing(); as customer) {
+              <a
+                hlmBtn
+                variant="outline"
+                class="justify-self-start"
+                [routerLink]="[partnersRoute, customer.id]"
+                [queryParams]="scopeQuery()"
+              >
+                <nabs-action-icon action="edit" />
+                {{ t()('quotationEnterAddress') }}
+              </a>
+            }
             @if (notice === 'quotationStale') {
               <button
                 hlmBtn
@@ -600,6 +637,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               [title]="t()('quotationEdit')"
               [submitLabel]="t()('quotationSaveChanges')"
               [initial]="offer"
+              [keepCustomer]="!!saved.draft"
               [busy]="busy()"
               [status]="formMessage()"
               [detail]="formDetail()"
@@ -619,7 +657,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             id="quotation-mail"
             sectionId="quotation-mail"
             [reference]="{ kind: 'sales-quotation', id: saved.id }"
-            [partnerId]="saved.offer.customer.id"
+            [partnerId]="saved.offer.customer?.id"
           />
           @if (canReadDocuments()) {
             <nabs-business-documents
@@ -668,18 +706,16 @@ export class SalesQuotationDetail {
     this.has(documentReadGrant),
   );
   protected readonly canReadOrders = computed(() => this.api.canReadSales());
-  protected readonly partnersRoute = partnersRoute;
-  // The customer opens as a partner record only for partner readers.
-  protected readonly partnerScope = computed(() =>
-    this.api.grant()?.permissions.includes(partnerRead)
-      ? this.scopeQuery()
-      : undefined,
-  );
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
   private readonly route = inject(ActivatedRoute);
   private readonly path = toSignal(this.route.url, { requireSync: true });
+  /** Opened from the calculations: the same record, seen from there. */
+  protected readonly asCalculation = computed(
+    () =>
+      `/${this.path()[0]?.path}/${this.path()[1]?.path}` === calculationsRoute,
+  );
   private readonly query = toSignal(this.route.queryParamMap, {
     requireSync: true,
   });
@@ -722,6 +758,8 @@ export class SalesQuotationDetail {
       quotationGrants.read,
     );
     if (error) return { error };
+    if (this.asCalculation() && !this.has(calculationGrants.read))
+      return { error: 'calcDenied' } as const;
     const reference: string = id;
     return {
       id: isQuotationNumber(reference) ? reference : reference.toLowerCase(),
@@ -787,6 +825,13 @@ export class SalesQuotationDetail {
       ? (refusalText(this.t(), this.actionRefusal()) ?? this.t()(message))
       : '';
   });
+  /** A new customer without an address holds the issue back. */
+  protected readonly addressMissing = computed(() =>
+    this.actionRefusal()?.code === 'sales-customer-address-missing'
+      ? this.quotation()?.offer.customer
+      : null,
+  );
+  protected readonly partnersRoute = partnersRoute;
   protected readonly pdfBusy = signal(false);
   protected readonly pdfMessage = signal<Message | null>(null);
   protected readonly issueForm = new FormGroup({
@@ -825,8 +870,10 @@ export class SalesQuotationDetail {
   });
   protected readonly crumbs = computed(() => parentCrumbs(this.parent()));
   protected readonly parent = computed(() => ({
-    label: this.t()('salesQuotationList'),
-    route: [salesQuotationsRoute],
+    label: this.t()(
+      this.asCalculation() ? 'calculations' : 'salesQuotationList',
+    ),
+    route: [this.asCalculation() ? calculationsRoute : salesQuotationsRoute],
     queryParams: this.scopeQuery(),
   }));
   // The sales flow this quotation starts. Progress comes from Sales: the
@@ -1022,9 +1069,21 @@ export class SalesQuotationDetail {
   );
   protected readonly reference = computed(() => {
     const saved = this.quotation();
-    if (!saved) return this.t()('quotation');
-    return saved.issuance?.number ?? this.t()('quotationUnnumbered');
+    if (!saved)
+      return this.t()(this.asCalculation() ? 'calculation' : 'quotation');
+    return (
+      saved.issuance?.number ??
+      this.t()(saved.calculationOnly ? 'calculation' : 'quotationUnnumbered')
+    );
   });
+  protected readonly party = computed(() => {
+    const saved = this.quotation();
+    return saved ? quotationParty(saved.offer) : '';
+  });
+  private readonly customerField = viewChild(QuotationCustomer);
+  protected chooseCustomer() {
+    this.customerField()?.focusField();
+  }
   protected readonly message = computed<Message | null>(() => {
     const error = this.access().error;
     if (error) return error;
@@ -1116,8 +1175,10 @@ export class SalesQuotationDetail {
       return saved
         ? {
             area: 'salesQuotations',
-            route: [salesQuotationsRoute, saved.issuance?.number ?? saved.id],
-            label: `${this.reference()} · ${saved.offer.customer.name}`,
+            route: saved.calculationOnly
+              ? [calculationsRoute, saved.id]
+              : [salesQuotationsRoute, saved.issuance?.number ?? saved.id],
+            label: `${this.reference()} · ${this.party()}`,
           }
         : null;
     });
@@ -1128,7 +1189,9 @@ export class SalesQuotationDetail {
     inject(DocumentTitle).record(() => {
       const saved = this.quotation();
       return saved
-        ? (saved.issuance?.number ?? this.t()('quotationUnnumbered'))
+        ? (saved.issuance?.number ??
+            // Several drafts can be open: the name tells the tabs apart.
+            [this.reference(), this.party()].filter(Boolean).join(' · '))
         : undefined;
     });
     // A link can name the view: a copied calculation opens where it goes on.
@@ -1138,9 +1201,13 @@ export class SalesQuotationDetail {
       record();
       const fragment = view();
       this.tab.set(
-        fragment === 'calculation' || fragment === 'versions'
+        fragment === 'calculation' ||
+          fragment === 'versions' ||
+          fragment === 'offer'
           ? fragment
-          : 'offer',
+          : this.asCalculation()
+            ? 'calculation'
+            : 'offer',
       );
     });
     effect((onCleanup) => {

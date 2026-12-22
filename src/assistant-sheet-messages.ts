@@ -33,6 +33,8 @@ export const assistantSheetEn = {
   assistantStarterPurchaseConfirmed: 'Has the supplier confirmed?',
   assistantStarterAssemblyMissing: 'What is missing for the assembly?',
   assistantStarterInvoicePaid: 'Is this invoice paid?',
+  assistantStarterCalculationsSimilar:
+    'What did similar projects need for commissioning?',
   assistantStarterSalesRisk: 'Which orders are at risk?',
   assistantStarterSalesQuotations: 'Which quotations await an answer?',
   assistantStarterPurchaseLate: 'Which purchase orders are late?',
@@ -78,6 +80,8 @@ export const assistantSheetDe: Record<keyof typeof assistantSheetEn, string> = {
   assistantStarterPurchaseConfirmed: 'Hat der Lieferant bestätigt?',
   assistantStarterAssemblyMissing: 'Was fehlt für die Montage?',
   assistantStarterInvoicePaid: 'Ist die Rechnung bezahlt?',
+  assistantStarterCalculationsSimilar:
+    'Was haben ähnliche Projekte für die Inbetriebnahme gebraucht?',
   assistantStarterSalesRisk: 'Welche Aufträge sind gefährdet?',
   assistantStarterSalesQuotations: 'Welche Angebote warten auf Antwort?',
   assistantStarterPurchaseLate: 'Welche Bestellungen sind überfällig?',

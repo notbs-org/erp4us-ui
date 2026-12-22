@@ -313,6 +313,7 @@ export function readAbsences(
 const icons: Record<string, ActionName> = {
   'mail-new': 'mail',
   'quotation-issue': 'file',
+  'quotation-customer': 'file',
   'quotation-convert': 'file',
   'sales-order-confirm': 'confirm',
   'sales-order-blocked': 'stop',

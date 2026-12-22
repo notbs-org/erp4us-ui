@@ -1,3 +1,4 @@
+import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import {
@@ -6,15 +7,19 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ArticleApi } from './article-api';
+import { PartnerForm } from './partner-form';
 import { BusinessReferenceChoices } from './business-reference-select';
 import type { Message } from './messages';
 import {
   listPartners,
+  partnerRegister,
   partnerSearchQuery,
   searchPartners,
   type PartnerReference,
@@ -66,9 +71,11 @@ export async function findPartners(
   imports: [
     BusinessReferenceChoices,
     Feedback,
+    HlmDialogImports,
     HlmLabelImports,
     Lookup,
     NgTemplateOutlet,
+    PartnerForm,
   ],
   template: `
     @if (api.freshCredential() && api.canReadPartners()) {
@@ -85,9 +92,41 @@ export async function findPartners(
             [search]="lookup"
             [empty]="t()(labels().none)"
             [disabled]="disabled()"
-            [value]="initialHit()"
+            [value]="chosen()"
             (valueChange)="picked($event)"
+            [creates]="creates()"
+            (creating)="create($event)"
           />
+          @if (creates()) {
+            <hlm-dialog (closed)="refocus()">
+              <hlm-dialog-content
+                *hlmDialogPortal="let ctx"
+                class="max-h-[calc(100dvh-2rem)] content-start overflow-y-auto max-sm:h-dvh max-sm:max-h-dvh max-sm:w-screen max-sm:max-w-none max-sm:rounded-none sm:max-w-lg"
+                [closeLabel]="t()('shellClose')"
+              >
+                <hlm-dialog-header>
+                  <h2 hlmDialogTitle>
+                    {{
+                      t()(
+                        role() === 'supplier'
+                          ? 'partnerNewSupplier'
+                          : 'partnerNewCustomer'
+                      )
+                    }}
+                  </h2>
+                  <p hlmDialogDescription>{{ t()('partnerNewInPlace') }}</p>
+                </hlm-dialog-header>
+                <nabs-partner-form
+                  [compact]="true"
+                  [role]="role()"
+                  [name]="newName()"
+                  (created)="take($event.partner)"
+                  (existing)="take($event)"
+                  (cancelled)="ctx.close()"
+                />
+              </hlm-dialog-content>
+            </hlm-dialog>
+          }
         }
         <ng-template #choices>
           <nabs-feedback [message]="message() ? t()(message()!) : ''" />
@@ -112,7 +151,14 @@ export class SalesCustomerSearch {
   readonly role = input<PartnerRole>('customer');
   readonly selected = output<PartnerReference>();
   // A partner already chosen, e.g. from an assistant proposal.
-  readonly initial = input<PartnerReference | null>(null);
+  readonly initial = input<Pick<
+    PartnerReference,
+    'id' | 'code' | 'name'
+  > | null>(null);
+  /** Offers to create the partner right here, for who may do so. */
+  readonly creatable = input(false);
+  /** The text was changed: nobody is chosen any more. */
+  readonly cleared = output<void>();
   protected readonly initialHit = computed(() => {
     const partner = this.initial();
     return partner
@@ -120,10 +166,46 @@ export class SalesCustomerSearch {
           key: partner.id,
           label: partner.name,
           detail: partner.code,
-          value: partner,
+          value: partner as PartnerReference,
         }
       : null;
   });
+  protected readonly chosen = linkedSignal<LookupHit<PartnerReference> | null>(
+    () => this.initialHit(),
+  );
+  protected readonly creates = computed(() =>
+    this.creatable() && this.api.grant()?.permissions.includes(partnerRegister)
+      ? {
+          empty: this.t()(
+            this.role() === 'supplier'
+              ? 'partnerNewSupplierCreate'
+              : 'partnerNewCustomerCreate',
+          ),
+          typed: this.t()('partnerNewNamed'),
+        }
+      : null,
+  );
+  private readonly dialog = viewChild(HlmDialog);
+  protected readonly newName = signal('');
+
+  protected create(name: string) {
+    // A number is no name; the person enters both then.
+    this.newName.set(/\p{L}/u.test(name) ? name : '');
+    this.dialog()?.open();
+  }
+
+  /** The new (or similar) partner is chosen at once. */
+  protected take(partner: PartnerReference) {
+    const { id: key, name: label, code: detail } = partner;
+    this.chosen.set({ key, label, detail, value: partner });
+    this.dialog()?.close();
+    this.selected.emit(partner);
+  }
+
+  /** Back to the field the dialog was opened from. */
+  protected refocus() {
+    setTimeout(() => document.getElementById(this.fieldId())?.focus());
+  }
   protected readonly labels = computed(() =>
     this.role() === 'supplier'
       ? ({
@@ -184,7 +266,9 @@ export class SalesCustomerSearch {
   };
 
   protected picked(hit: LookupHit<PartnerReference> | null) {
-    if (hit && !this.disabled() && this.api.credentialStillCurrent())
+    this.chosen.set(hit);
+    if (!hit) this.cleared.emit();
+    else if (!this.disabled() && this.api.credentialStillCurrent())
       this.selected.emit(hit.value);
   }
 

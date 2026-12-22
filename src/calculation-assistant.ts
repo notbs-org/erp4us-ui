@@ -372,7 +372,7 @@ export class CalculationAssistant {
   protected origin(item: CalculationSuggestion) {
     const from = this.t()('calcSuggestFrom')
       .replace('{number}', item.number ?? this.t()('calcSuggestDraft'))
-      .replace('{customer}', item.customer);
+      .replace('{customer}', item.party);
     return item.package
       ? `${from}, ${this.t()('calcSuggestPackage').replace('{package}', item.package)}`
       : from;
@@ -464,7 +464,7 @@ export class CalculationAssistant {
             '{number}',
             line.source.number ?? this.t()('calcSuggestDraft'),
           )
-          .replace('{customer}', line.source.customer)
+          .replace('{customer}', line.source.party)
       : '';
     return [line.title, detail, source].filter(Boolean).join(' · ');
   }

@@ -19,6 +19,11 @@ const facts = ['customer', 'currency', 'sku'] as const;
 const known: Readonly<Record<string, Message>> = {
   'sales-quotation-id-in-use': 'refusalSalesQuotationIdInUse',
   'sales-quotation-lines': 'refusalSalesQuotationLines',
+  'sales-quotation-unnamed': 'refusalSalesQuotationUnnamed',
+  'sales-quotation-customer-missing': 'quotationCustomerMissing',
+  'sales-customer-address-missing': 'refusalSalesCustomerAddress',
+  'sales-calculation-not-discardable': 'refusalSalesCalculationKept',
+  'sales-quotation-customer-kept': 'refusalSalesQuotationCustomerKept',
   'sales-line-price-missing': 'refusalSalesLinePriceMissing',
   'sales-line-unit': 'refusalSalesLineUnit',
   'sales-line-article-unknown': 'refusalSalesLineArticleUnknown',

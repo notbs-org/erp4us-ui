@@ -1071,6 +1071,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           customers: activeScenario.partners
             .filter(({ roles }) => roles.includes('customer'))
             .map(({ id }) => id),
+          partners: activeScenario.partners,
         });
         if (result.pdf) {
           response.writeHead(200, {
@@ -1082,7 +1083,14 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           });
           return response.end(result.pdf);
         }
-        return send(response, result.status, result.json);
+        return send(
+          response,
+          result.status,
+          result.json,
+          result.json?.type
+            ? { 'Content-Type': 'application/problem+json' }
+            : {},
+        );
       });
     const importAccess = importPermission(method, path);
     if (importAccess)

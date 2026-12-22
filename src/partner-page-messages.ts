@@ -14,6 +14,17 @@ export const partnerPageEn = {
   partnerNewTermsInvalid:
     'Enter the payment period in days (0–365), a three-letter currency such as EUR and a two-letter language such as de, or leave them empty.',
   partnerNewCreate: 'Create partner',
+  partnerNewCustomer: 'New customer',
+  partnerNewSupplier: 'New supplier',
+  partnerNewCustomerCreate: 'Create new customer',
+  partnerNewSupplierCreate: 'Create new supplier',
+  partnerNewNamed: 'Create “{text}”',
+  partnerNewInPlace:
+    'Name and number are enough. What you entered on the page stays as it is.',
+  partnerNewMore: 'More details',
+  partnerNewMoreHint:
+    'Address and terms are needed at the latest when a quotation is issued or something is ordered.',
+  partnerNewSimilarTake: 'choose it if you mean the same company.',
   partnerNewCreated: '{code} created.',
   partnerFacts: 'Partner',
   partnerTerms: 'Commercial terms',
@@ -70,6 +81,17 @@ export const partnerPageDe: Record<keyof typeof partnerPageEn, string> = {
   partnerNewTermsInvalid:
     'Gib das Zahlungsziel in Tagen (0–365), eine Währung mit drei Buchstaben wie EUR und eine Sprache mit zwei Buchstaben wie de an oder lass die Felder leer.',
   partnerNewCreate: 'Partner anlegen',
+  partnerNewCustomer: 'Neuer Kunde',
+  partnerNewSupplier: 'Neuer Lieferant',
+  partnerNewCustomerCreate: 'Neuen Kunden anlegen',
+  partnerNewSupplierCreate: 'Neuen Lieferanten anlegen',
+  partnerNewNamed: '„{text}“ neu anlegen',
+  partnerNewInPlace:
+    'Name und Nummer reichen. Was du auf der Seite eingegeben hast, bleibt stehen.',
+  partnerNewMore: 'Weitere Angaben',
+  partnerNewMoreHint:
+    'Anschrift und Konditionen brauchst du spätestens, wenn du ein Angebot ausgibst oder etwas bestellt wird.',
+  partnerNewSimilarTake: 'wähle ihn, wenn du dieselbe Firma meinst.',
   partnerNewCreated: '{code} angelegt.',
   partnerFacts: 'Geschäftspartner',
   partnerTerms: 'Konditionen',

@@ -63,7 +63,8 @@ export async function saveSalesText(
 
 export interface UsedText {
   text: string;
-  customer: string;
+  /** The customer, else the subject of a quotation without one. */
+  party: string;
   usedAt: string;
   number: string | null;
 }
@@ -86,13 +87,14 @@ export const readUsedTexts = (
           !object(item) ||
           text === null ||
           text === 'invalid' ||
-          typeof item['customer'] !== 'string' ||
           typeof item['used_at'] !== 'string'
         )
           return null;
         items.push({
           text,
-          customer: item['customer'],
+          party: [item['customer'], item['subject'], ''].find(
+            (name) => typeof name === 'string',
+          ) as string,
           usedAt: item['used_at'],
           number:
             typeof item['quotation_number'] === 'string'
