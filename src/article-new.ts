@@ -61,6 +61,9 @@ import {
 } from './assignment-fields';
 import { BrowserIdentity } from './browser-identity';
 import { UploadTask } from './document-upload-task';
+import { DocumentTextEditor } from './document-text-editor';
+import { saveSalesText } from './document-text-api';
+import { textProblem } from './document-text';
 import { formatForFile, uploadAccept } from './document-types';
 import { documentGrants } from './documents-api';
 import { inboxTitle, uploadToInbox } from './documents-inbox-upload';
@@ -130,6 +133,7 @@ type ClassChoice = { id: string; revision: number; name: string };
     ActionIcon,
     ArticleNewUnits,
     AssignmentFields,
+    DocumentTextEditor,
     Feedback,
     HlmButton,
     HlmCardImports,
@@ -456,6 +460,13 @@ type ClassChoice = { id: string; revision: number; name: string };
                     }
                   </div>
                 }
+                <nabs-document-text-editor
+                  class="wide"
+                  [control]="salesText"
+                  inputId="new-article-sales-text"
+                  label="articleSalesText"
+                  [suffix]="': ' + t()('articleSalesText')"
+                />
               </div>
             </section>
           }
@@ -953,6 +964,8 @@ export class ProductRegistration {
       ],
     }),
   });
+  /** What a quotation line of the article starts with. */
+  readonly salesText = new FormControl('', { nonNullable: true });
   readonly commercial = new FormGroup({
     salesPrice: new FormControl('', { nonNullable: true }),
     purchasePrice: new FormControl('', { nonNullable: true }),
@@ -1246,6 +1259,7 @@ export class ProductRegistration {
     return (
       this.form.dirty ||
       this.commercial.dirty ||
+      !!this.salesText.value ||
       !!this.supplier() ||
       !!this.tags().length ||
       !!this.pictures().length ||
@@ -1328,6 +1342,10 @@ export class ProductRegistration {
     const commercial = this.commercialInput();
     if (typeof commercial === 'string') {
       this.status.set(commercial);
+      return;
+    }
+    if (textProblem(this.salesText.value)) {
+      this.status.set('articleSalesTextInvalid');
       return;
     }
     const units = this.unitsPart()?.value() ?? null;
@@ -1420,6 +1438,18 @@ export class ProductRegistration {
       );
       if (saved.kind === 'saved') article = saved.article;
       else missing.push(t('articleNewPartPrices'));
+    }
+    const text = this.salesText.value.trim();
+    if (text) {
+      const saved = await saveSalesText(
+        { id, revision: article.revision },
+        text,
+        headers,
+        signal,
+      );
+      if (saved.kind === 'ok')
+        article = { ...article, revision: saved.value.revision };
+      else missing.push(t('articleSalesText'));
     }
     const fields = this.attributes();
     if (fields?.some(({ control }) => control.invalid))
@@ -1521,6 +1551,7 @@ export class ProductRegistration {
   private reset() {
     this.form.reset();
     this.commercial.reset();
+    this.salesText.reset();
     this.skuTyped = false;
     this.kind.set('goods');
     this.supplier.set(null);

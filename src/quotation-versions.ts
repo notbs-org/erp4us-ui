@@ -214,7 +214,7 @@ export const versionStartable = (quotation: Quotation) =>
                   </p>
                 }
                 <div
-                  class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-t pt-2 font-semibold"
+                  class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 border-t pt-2 font-semibold"
                 >
                   <span>{{ t()('versionTotal') }}</span>
                   <span class="text-end tabular-nums">
@@ -265,7 +265,7 @@ export const versionStartable = (quotation: Quotation) =>
               }
               @if (reasons.before.margin && reasons.after.margin) {
                 <div
-                  class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-t pt-2 font-semibold"
+                  class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 border-t pt-2 font-semibold"
                 >
                   <span>{{ t()('calcMargin') }}</span>
                   <span class="text-end tabular-nums">

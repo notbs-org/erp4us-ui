@@ -89,7 +89,7 @@ const problems = {
               <button
                 hlmToggleGroupItem
                 type="button"
-                class="min-h-(--control) px-3"
+                class="min-h-(--control) px-3 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
                 [value]="option.id"
               >
                 {{ t()(option.label) }}

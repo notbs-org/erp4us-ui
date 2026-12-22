@@ -94,6 +94,7 @@ export function assistantReason(reason: string | null): Message {
                 hlmBtn
                 type="button"
                 size="sm"
+                variant="outline"
                 [disabled]="busy()"
                 (click)="take(item)"
               >
@@ -305,7 +306,7 @@ export class CalculationAssistant {
   protected readonly open = computed(() =>
     this.found()
       .filter((item) => !this.dismissed().has(this.key(item)))
-      .slice(0, 5),
+      .slice(0, 3),
   );
   protected readonly asking = signal(false);
   protected readonly waiting = signal(false);

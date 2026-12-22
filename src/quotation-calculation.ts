@@ -489,8 +489,8 @@ type State =
                   <dd>{{ figure(saved.figures.labour) }}</dd>
                   <dt>{{ t()('calcTravelOther') }}</dt>
                   <dd>{{ figure(saved.figures.other) }}</dd>
-                  <dt class="line">{{ t()('calcSubtotal') }}</dt>
-                  <dd class="line">{{ figure(saved.figures.subtotal) }}</dd>
+                  <dt class="rule">{{ t()('calcSubtotal') }}</dt>
+                  <dd class="rule">{{ figure(saved.figures.subtotal) }}</dd>
                   <dt>
                     {{ t()('calcReserve') }}
                     {{ percent(saved.settings.reserve_percent) }}
@@ -500,10 +500,10 @@ type State =
                     {{ rounded(saved) }}
                   </dt>
                   <dd></dd>
-                  <dt class="line text-base font-semibold">
+                  <dt class="rule text-base font-semibold">
                     {{ t()('calcNet') }}
                   </dt>
-                  <dd class="line text-base font-semibold" data-price>
+                  <dd class="rule text-base font-semibold" data-price>
                     {{ eur(saved.figures.price) }}
                   </dd>
                 </dl>
@@ -797,7 +797,7 @@ type State =
       text-align: end;
       font-variant-numeric: tabular-nums;
     }
-    .figures .line {
+    .figures .rule {
       margin-block-start: var(--space-1);
       padding-block-start: var(--space-2);
       border-block-start: 1px solid var(--edge);

@@ -2328,6 +2328,7 @@ components:
       properties:
         kind: {enum: [material, labour, other]}
         title: {type: string, maxLength: 120}
+        sku: {type: string, description: The service article of the earlier line.}
         quantity: {$ref: '../schemas/business-values-v1.json#/$defs/Quantity'}
         amount: {$ref: '../schemas/business-values-v1.json#/$defs/Money'}
         source:
