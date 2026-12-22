@@ -33,7 +33,8 @@ export interface ArticleVersion {
   id: string;
   /** `v1.1`; null while draft. */
   label: string | null;
-  state: 'draft' | 'released';
+  /** A retired release stays in the list: stock and machines may name it. */
+  state: 'draft' | 'released' | 'spare_parts_only' | 'discontinued';
   reason: string | null;
   files: VersionFile[];
   revision: number;
@@ -73,7 +74,10 @@ export function decodeVersion(
     typeof value['id'] !== 'string' ||
     !isArticleId(value['id']) ||
     value['article_id'] !== articleId ||
-    (state !== 'draft' && state !== 'released') ||
+    (state !== 'draft' &&
+      state !== 'released' &&
+      state !== 'spare_parts_only' &&
+      state !== 'discontinued') ||
     !(draft ? value['label'] === null : label(value['label'])) ||
     !optionalText(value['reason'], 500) ||
     !files ||
@@ -121,9 +125,7 @@ export function readVersions(
     const current = body['current_version_id'];
     return items.every(Boolean) &&
       (current === null ||
-        items.some(
-          (item) => item?.id === current && item?.state === 'released',
-        ))
+        items.some((item) => item?.id === current && item?.state !== 'draft'))
       ? {
           currentId: current as string | null,
           items: items as ArticleVersion[],

@@ -24,6 +24,7 @@ import {
 } from './article-bom-api';
 import { ArticleApi } from './article-api';
 import {
+  bomExport,
   readExplosion,
   readWhereUsed,
   validBomPieces,
@@ -37,6 +38,7 @@ import { BomTree, type BomTreeLink } from './bom-tree';
 import { BuildReadiness, materialNeedsReader } from './material-needs';
 import { buildPieces } from './bom-pin';
 import type { Message } from './messages';
+import { offerExport } from './table-export';
 import { Preferences } from './preferences';
 import { Feedback, Section, StatusLabel } from './ui';
 
@@ -465,6 +467,18 @@ export class ArticleBom {
       this.pieces.set(asked);
       untracked(() => this.piecesInput.reset(asked));
       this.invalid.set(false);
+    });
+    offerExport(() => {
+      const shown = this.structure();
+      return shown.kind === 'tree'
+        ? bomExport(
+            shown.value.root,
+            shown.value.quantity,
+            '',
+            false,
+            this.needs.exportFrom(),
+          )
+        : null;
     });
     // Where it is used does not depend on the revision or number of pieces.
     effect((onCleanup) => {

@@ -19,7 +19,7 @@ export const kanbanEn = {
   kanbanPointId: 'Point ID',
   kanbanPointRevision: 'Point revision',
   kanbanRequestId: 'Request ID',
-  kanbanContainer: 'Container size (whole EA)',
+  kanbanContainer: 'Container size',
   kanbanSourceWarehouse: 'Source warehouse',
   kanbanDestinationWarehouse: 'Destination warehouse',
   kanbanSource: 'Source bin',
@@ -38,6 +38,7 @@ export const kanbanEn = {
   kanbanSignalHint:
     'Record one occurrence of an empty container. Signaling does not hold or move stock.',
   kanbanOutstanding: 'Outstanding',
+  kanbanPaused: 'Paused',
   kanbanCompleted: 'Completed',
   kanbanAllStatuses: 'All statuses',
   kanbanStatus: 'Status',
@@ -105,7 +106,7 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanPointId: 'Punkt-ID',
   kanbanPointRevision: 'Punktrevision',
   kanbanRequestId: 'Anforderungs-ID',
-  kanbanContainer: 'Behältergröße (ganze Stück)',
+  kanbanContainer: 'Behältergröße',
   kanbanSourceWarehouse: 'Quelllager',
   kanbanDestinationWarehouse: 'Ziellager',
   kanbanSource: 'Quelllagerplatz',
@@ -124,6 +125,7 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanSignalHint:
     'Eine Leerung erfassen. Die Meldung reserviert und bewegt keinen Bestand.',
   kanbanOutstanding: 'Offen',
+  kanbanPaused: 'Pausiert',
   kanbanCompleted: 'Abgeschlossen',
   kanbanAllStatuses: 'Alle Status',
   kanbanStatus: 'Status',

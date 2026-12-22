@@ -59,6 +59,7 @@ export const stockRunEn = {
   stockRunOutput: 'Finished',
   stockRunPlanned: 'Started (pieces)',
   stockRunGood: 'Good (pieces)',
+  stockRunVersion: 'Article version',
   stockRunScrap: '{count} fewer than started',
   stockRunUsed: 'Used parts',
   stockRunUsedHint:
@@ -81,7 +82,7 @@ export const stockRunEn = {
   stockRunRecordConflict:
     'The bill of materials changed meanwhile. Open this page again.',
   stockRunRejected:
-    'The report was not accepted. Check the quantities, and that all articles are kept in pieces.',
+    'The report was not accepted. Check the quantities, the article version and that all articles are kept in pieces.',
   stockRunReported: 'Reported',
   stockRunPosted: 'Stock booked',
   stockRunUnposted: 'Stock not booked yet',
@@ -167,6 +168,7 @@ export const stockRunDe: typeof stockRunEn = {
   stockRunOutput: 'Fertig',
   stockRunPlanned: 'Begonnen (Stück)',
   stockRunGood: 'Gut (Stück)',
+  stockRunVersion: 'Artikelversion',
   stockRunScrap: '{count} weniger als begonnen',
   stockRunUsed: 'Verbrauchte Teile',
   stockRunUsedHint:
@@ -189,7 +191,7 @@ export const stockRunDe: typeof stockRunEn = {
   stockRunRecordConflict:
     'Die Stückliste hat sich inzwischen geändert. Öffne diese Seite neu.',
   stockRunRejected:
-    'Die Meldung wurde nicht angenommen. Prüfe die Mengen und ob alle Artikel in Stück geführt werden.',
+    'Die Meldung wurde nicht angenommen. Prüfe die Mengen, die Artikelversion und ob alle Artikel in Stück geführt werden.',
   stockRunReported: 'Gemeldet',
   stockRunPosted: 'Bestand gebucht',
   stockRunUnposted: 'Bestand noch nicht gebucht',

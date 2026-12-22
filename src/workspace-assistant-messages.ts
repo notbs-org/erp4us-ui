@@ -99,6 +99,7 @@ export const workspaceAssistantEn = {
   assistantBookingBatch: 'Booking batch',
   assistantExportDocuments: 'Documents (ZIP)',
   assistantStartExport: 'Start export',
+  assistantDownloadFile: 'Download file',
 };
 
 export const workspaceAssistantDe: Record<
@@ -209,4 +210,5 @@ export const workspaceAssistantDe: Record<
   assistantBookingBatch: 'Buchungsstapel',
   assistantExportDocuments: 'Belege (ZIP)',
   assistantStartExport: 'Export starten',
+  assistantDownloadFile: 'Datei herunterladen',
 };

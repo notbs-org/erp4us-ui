@@ -2203,3 +2203,61 @@ test('fixture: tagging records by words is prepared, then tagged on Tag', async 
   );
   expect(calls).toEqual([`POST ${confirmation}`]);
 });
+
+test('fixture: an export the assistant prepared is one button, never a path', async ({
+  page,
+}) => {
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: {
+        ...invoiceAnswers.export,
+        answer: 'Orders, only open: 14 rows as Excel. Download the file here.',
+        result: {
+          kind: 'table_export',
+          columns: [
+            { key: 'content', label: 'Content', type: 'text' },
+            { key: 'rows', label: 'Rows', type: 'number' },
+            { key: 'format', label: 'Format', type: 'text' },
+            { key: 'status', label: 'Status', type: 'text' },
+            { key: 'file', label: 'File', type: 'text' },
+          ],
+          rows: [
+            {
+              content: '',
+              rows: 14,
+              format: 'xlsx',
+              status: 'ready',
+              file: '/v1/sales/order-directory/combined/export?open=true&format=xlsx',
+            },
+          ],
+          total: 1,
+          query: {
+            tool: 'table_export',
+            arguments: { table: 'orders', only: 'open' },
+          },
+        },
+      },
+    }),
+  );
+  const asked: string[] = [];
+  await page.route('**/order-directory/combined/export?*', (route) => {
+    asked.push(new URL(route.request().url()).search);
+    return route.fulfill({
+      contentType: 'application/octet-stream',
+      headers: {
+        'Content-Disposition': 'attachment; filename="Orders-2026-12-22.xlsx"',
+        'Nabs-Rows': '14',
+      },
+      body: 'x',
+    });
+  });
+  const { prompt, panel } = await open(page, ['sales.order.read']);
+  await ask(prompt, 'Export all open orders as Excel');
+  await expect(panel).toContainText('Orders, only open: 14 rows as Excel.');
+  await expect(panel).not.toContainText('/v1/');
+  await expect(panel.getByRole('table')).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Download file (Excel)' }).click();
+  expect((await download).suggestedFilename()).toBe('Orders-2026-12-22.xlsx');
+  expect(asked).toEqual(['?open=true&format=xlsx&language=en']);
+});

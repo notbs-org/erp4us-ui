@@ -141,11 +141,7 @@ function nextLabels(current: string | null) {
               >{{
                 version.id === currentId()
                   ? t()('articleVersionCurrent')
-                  : t()(
-                      version.state === 'draft'
-                        ? 'articleVersionStateDraft'
-                        : 'articleVersionStateReleased'
-                    )
+                  : t()(stateLabel[version.state])
               }}</nabs-status-label
             >
           </ng-template>
@@ -570,6 +566,12 @@ export class ArticleVersions {
   protected readonly canWrite = computed(() =>
     this.permissions().includes(versionWrite),
   );
+  protected readonly stateLabel = {
+    draft: 'articleVersionStateDraft',
+    released: 'articleVersionStateReleased',
+    spare_parts_only: 'articleVersionStateSpare',
+    discontinued: 'articleVersionStateDiscontinued',
+  } as const;
   protected readonly draft = computed(() =>
     this.versions().find((version) => version.state === 'draft'),
   );

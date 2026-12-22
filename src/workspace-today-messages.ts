@@ -16,6 +16,7 @@ export const workspaceTodayEn = {
   todayNothing_production: 'No assembly is open.',
   todayFailed: 'Today could not be read. Try again in a moment.',
   todayStep_mail: 'Open mail',
+  todayStep_mailbox: 'Check mailbox',
   todayStep_apply: 'Apply confirmation',
   todayStep_issue: 'Finish quotation',
   todayStep_convert: 'Create order',
@@ -90,6 +91,7 @@ export const workspaceTodayDe: typeof workspaceTodayEn = {
   todayFailed:
     'Heute konnte nicht gelesen werden. Versuche es gleich noch einmal.',
   todayStep_mail: 'Mail öffnen',
+  todayStep_mailbox: 'Postfach prüfen',
   todayStep_apply: 'Bestätigung übernehmen',
   todayStep_issue: 'Angebot fertigstellen',
   todayStep_convert: 'Auftrag anlegen',

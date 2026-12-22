@@ -1,5 +1,6 @@
 import { DateField } from './date-field';
 import { AssistantPanel } from './assistant-panel';
+import { RecordLink } from './record-link';
 import { RecordTags } from './record-tags';
 import { MailConversation } from './mail-conversation';
 import { RequiredFields } from './required-fields';
@@ -66,6 +67,7 @@ import {
   type QuotationOfferInput,
   type QuotationRead,
 } from './sales-quotation-api';
+import { offerExport } from './table-export';
 import { openPdfBlob } from './owner-pdf';
 import { RecordMail } from './record-mail';
 import { Feedback, PageHeading, parentCrumbs, StatusLabel } from './ui';
@@ -89,6 +91,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
   imports: [
+    RecordLink,
     DateField,
     LinePicture,
     RecordTags,
@@ -531,7 +534,9 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                       {{ line.name }}
                       <span
                         class="block font-mono text-xs text-muted-foreground"
-                        >{{ salesArticle(line) }}</span
+                        ><nabs-record-link kind="article" [ref]="line.sku">{{
+                          salesArticle(line)
+                        }}</nabs-record-link></span
                       >
                       @if (line.text; as text) {
                         <nabs-formatted-text
@@ -617,7 +622,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 hlmBtn
                 variant="outline"
                 class="justify-self-start"
-                [routerLink]="[partnersRoute, customer.id]"
+                [routerLink]="[partnersRoute, customer.id, 'file']"
                 [queryParams]="scopeQuery()"
               >
                 <nabs-action-icon action="edit" />
@@ -1085,6 +1090,16 @@ export class SalesQuotationDetail {
   protected readonly party = computed(() => {
     const saved = this.quotation();
     return saved ? quotationParty(saved.offer) : '';
+  });
+  // The version the page shows, as the customer reads it. The calculation
+  // offers its own export.
+  private readonly exportOffer = offerExport(() => {
+    const saved = this.quotation();
+    return saved && this.tab() === 'offer' && this.working()?.lines.length
+      ? {
+          path: `/v1/sales/quotations/${saved.id}/versions/${saved.draft?.version ?? saved.version}`,
+        }
+      : null;
   });
   private readonly customerField = viewChild(QuotationCustomer);
   protected chooseCustomer() {

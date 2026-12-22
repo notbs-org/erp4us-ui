@@ -133,6 +133,56 @@ test('fixture: create the assembly from the order line in one click and a confir
   ).toEqual([]);
 });
 
+test('fixture: the delivery date of an own build leads to its assembly, never to buying it', async ({
+  page,
+  baseURL,
+}) => {
+  await serve(page, baseURL, {
+    more: ['master-data.article.read', 'master-data.partner.read'],
+  });
+  const pieces = { value: '2', unit: 'EA' };
+  await page.route('**/delivery-date-proposal', (route) => {
+    const line = {
+      line_id: '00000000-0000-4000-8000-000000028501',
+      sku: 'NM-FILLER',
+      product_revision: 'A',
+      name: 'Filling machine FM-200',
+      quantity: pieces,
+      delivery_date: '2027-01-12',
+      unknown: null,
+      sources: [
+        {
+          source: 'build',
+          quantity: pieces,
+          date: '2027-01-12',
+          product_revision: 'A',
+          lead_time_days: 2,
+          parts_date: '2027-01-10',
+          latest_part: { sku: 'NM-SPRING' },
+        },
+      ],
+    };
+    return route.fulfill({
+      json: {
+        sales_order_id: assemblyOrderId,
+        sales_revision: 2,
+        blocked: false,
+        today: '2026-12-22',
+        delivery_date: '2027-01-12',
+        lines: [line],
+      },
+    });
+  });
+  await visit(page, `${orderPage}#sales-order-delivery-date`);
+  const panel = page.locator('#sales-order-delivery-date');
+  await expect(panel).toContainText('The assembly still has to be planned');
+  await expect(panel).not.toContainText('new purchase');
+  await panel.getByRole('button', { name: 'Create assembly' }).click();
+  await expect(
+    page.getByRole('dialog').getByLabel('Pieces to assemble'),
+  ).toHaveValue('2');
+});
+
 test('fixture: a partial completion names the missing part, then reports what the components allow', async ({
   page,
   baseURL,

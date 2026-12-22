@@ -21,7 +21,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
 import {
   LucideBuilding2,
@@ -62,6 +62,7 @@ import {
   recordLinkScope,
   recordScopeStatus,
 } from './record-links';
+import { PartnerTabs, partnerFileTitle } from './partner-tabs';
 import { PartnerRelated } from './partner-related';
 import { FactGrid, RecordLayout } from './record-layout';
 import { TaskNavigator, type WorkTask } from './task-navigator';
@@ -128,30 +129,27 @@ function sameProfile(
     PartnerRelated,
     RecordLayout,
     PartnerMerged,
+    PartnerTabs,
     StatusLabel,
     TaskNavigator,
     ReactiveFormsModule,
     HlmButton,
-    RouterLink,
   ],
   template: `
     <nabs-page-heading
+      [forceTitle]="true"
       [title]="partner()?.name ?? t()('partnerDetail')"
+      [subtitle]="subtitle()"
       [crumbs]="crumbs()"
     >
-      @if (partner()) {
-        <a
-          hlmBtn
-          variant="outline"
-          class="no-underline"
-          routerLink="file"
-          queryParamsHandling="preserve"
-        >
-          <nabs-action-icon action="open" />
-          {{ t()('partnerFileOpen') }}
-        </a>
-      }
     </nabs-page-heading>
+    @if (partner(); as row) {
+      <nabs-partner-tabs
+        [partner]="row.id"
+        current="master-data"
+        [queryParams]="tabQuery()"
+      />
+    }
     @if (message(); as status) {
       <nabs-feedback [message]="t()(status)" />
       @if (status === 'recordScopeSelect' && scopeLabel(); as label) {
@@ -682,6 +680,21 @@ export class PartnerDetail {
       },
     ];
   });
+  protected readonly subtitle = computed(() => {
+    const partner = this.partner();
+    return partner
+      ? this.t()(partnerFileTitle(partner.roles)).replace(
+          '{code}',
+          partner.code,
+        )
+      : undefined;
+  });
+  protected readonly tabQuery = computed(() =>
+    partnerCatalogQuery(
+      this.api.grant() ?? undefined,
+      partnerRoleParam(this.query()),
+    ),
+  );
   protected readonly scopeLabel = computed(() => {
     const scope = this.scope();
     return scope && scope !== 'invalid' ? this.api.scopeLabel(scope) : null;

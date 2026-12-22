@@ -1,3 +1,4 @@
+import { isoDay } from './date-field';
 import { TagChips } from './record-tags';
 import { tagQuery } from './tag-values';
 import { MailNewBlock } from './mail-new-block';
@@ -176,6 +177,7 @@ type Loaded =
               [caption]="t()('salesQuotations')"
               [hideCaption]="true"
               [columns]="columns()"
+              [exportFrom]="exportFrom()"
               [rows]="shown"
               [pageOnly]="!!nextCursor() || pageCount() > 1"
               [key]="quotationKey"
@@ -331,6 +333,16 @@ export class SalesQuotations {
   protected readonly filtered = computed(
     () => !!this.query() || !!this.status() || this.expiring(),
   );
+  protected readonly exportFrom = computed(() => ({
+    path: '/v1/sales/quotations',
+    query: {
+      ...(this.tag() ? { tag: this.tag() } : { q: this.query() }),
+      status: this.status(),
+      valid_through_until: this.expiring()
+        ? isoDay(new Date(Date.now() + 7 * 86_400_000))
+        : null,
+    },
+  }));
   protected readonly nextCursor = computed(() => {
     const loaded = this.loaded();
     return loaded.kind === 'ready' ? loaded.next : null;

@@ -235,7 +235,10 @@ export function createKanbanScenario(actor) {
           );
         const rows = matching.slice(0, limit);
         return ok({
-          rows,
+          rows: rows.map((row) => ({
+            ...row,
+            point_active: points.get(row.point_id)?.active !== false,
+          })),
           next_after: matching.length > limit ? rows.at(-1).request_id : null,
         });
       }

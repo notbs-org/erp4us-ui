@@ -641,6 +641,13 @@ test('a long verified display name stays plain text and usable in the mobile set
             organization_name: 'Assembly and Distribution',
           },
           workspaceGrants[1],
+          // Only the company profile names this one.
+          {
+            ...workspaceGrants[1],
+            organization_id: '7d1f3c52-08a4-4c1e-9b3d-5f0e2a6c4b18',
+            tenant_name: 'Synthetic Works GmbH',
+            organization_name: 'Synthetic Works GmbH',
+          },
         ],
         display_name: name,
       },
@@ -661,6 +668,7 @@ test('a long verified display name stays plain text and usable in the mobile set
   await expect(page.getByRole('menuitemradio')).toHaveText([
     `NI${company} / Assembly and Distribution`,
     'C2Company (2)',
+    'SWSynthetic Works GmbH',
   ]);
   await page.keyboard.press('Escape');
   // The start page has its own search field; other pages use the header's.

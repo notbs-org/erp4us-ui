@@ -22,12 +22,15 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import { readVersions } from './article-versions-api';
 import { bomExplorerRoute, readBomDetail } from './bom-explorer-api';
 import type { RevisionPin } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { RecordLink } from './record-link';
 import { NewRecordActions } from './record-new-actions';
 import { recordScopeQuery } from './record-links';
 import { RequiredFields } from './required-fields';
@@ -38,6 +41,7 @@ import {
   stockRunsRoute,
   type StockRunActuals,
 } from './stock-run-api';
+import { findArticleBySku } from './supplier-catalog-api';
 import { Feedback, PageHeading, StatusLabel } from './ui';
 import { Values } from './values';
 import { warehousePieces } from './warehouse-api';
@@ -61,12 +65,14 @@ const pieces = (value = '') =>
 @Component({
   selector: 'nabs-stock-run-record',
   imports: [
+    RecordLink,
     ActionIcon,
     Feedback,
     HlmButtonImports,
     HlmCardImports,
     HlmInput,
     HlmLabel,
+    HlmNativeSelectImports,
     NewRecordActions,
     PageHeading,
     ReactiveFormsModule,
@@ -132,6 +138,23 @@ const pieces = (value = '') =>
                   }}</nabs-status-label>
                 }
               </div>
+              @if (versions().length > 1) {
+                <div class="field">
+                  <label hlmLabel for="run-version">{{
+                    t()('stockRunVersion')
+                  }}</label>
+                  <hlm-native-select
+                    selectId="run-version"
+                    formControlName="version"
+                  >
+                    @for (version of versions(); track version.id) {
+                      <option hlmNativeSelectOption [value]="version.id">
+                        {{ version.label }}
+                      </option>
+                    }
+                  </hlm-native-select>
+                </div>
+              }
             </div>
           </section>
           <section hlmCard aria-labelledby="run-used">
@@ -152,8 +175,10 @@ const pieces = (value = '') =>
                     <div class="min-w-0">
                       <bdi class="block font-medium">{{ line.name }}</bdi>
                       <bdi class="font-mono text-xs text-muted-foreground"
-                        >{{ line.sku
-                        }}{{ line.revision ? ' / ' + line.revision : '' }}</bdi
+                        ><nabs-record-link kind="article" [ref]="line.sku">{{
+                          line.sku
+                        }}</nabs-record-link
+                        >{{ line.revision ? ' / ' + line.revision : '' }}</bdi
                       >
                     </div>
                     <div class="tabular-nums">
@@ -290,12 +315,32 @@ export class StockRunRecord {
       ? result.value
       : null;
   });
+  /** What was built, newest first; the person is asked when there are several. */
+  private readonly released = resource({
+    params: () => {
+      const bom = this.bom();
+      return bom ? { sku: bom.sku, headers: this.headers() } : undefined;
+    },
+    loader: async ({ params: { sku, headers }, abortSignal: signal }) => {
+      const found = await findArticleBySku(sku, headers, signal);
+      if (found.kind !== 'found') return null;
+      const read = await readVersions(found.article.id, headers, signal);
+      return read.kind === 'ok' ? read.value : null;
+    },
+  });
+  protected readonly versions = computed(() =>
+    (this.released.value()?.items ?? []).filter(
+      (version) => version.state !== 'draft',
+    ),
+  );
+  private readonly version = new FormControl('', { nonNullable: true });
   private readonly planned = pieces();
   private readonly good = pieces();
   private readonly used = new FormArray<FormControl<string>>([]);
   protected readonly form = new FormGroup({
     planned: this.planned,
     good: this.good,
+    version: this.version,
     used: this.used,
   });
   private readonly values = toSignal(this.form.valueChanges, {
@@ -334,6 +379,10 @@ export class StockRunRecord {
         this.planned.setValue(quantity);
         this.propose();
       });
+    });
+    effect(() => {
+      const current = this.released.value()?.currentId;
+      if (current && this.version.pristine) this.version.setValue(current);
     });
     this.planned.valueChanges
       .pipe(takeUntilDestroyed())
@@ -400,6 +449,8 @@ export class StockRunRecord {
     }
     this.attempt.set(null);
     this.form.enable({ emitEvent: false });
+    // A version may have been released in between.
+    this.released.reload();
     this.notice.set(
       result.kind === 'denied'
         ? 'stockRunDenied'
@@ -412,7 +463,7 @@ export class StockRunRecord {
   private prepare() {
     const bom = this.bom();
     const chosen = this.bin();
-    const { planned, good, used } = this.form.getRawValue();
+    const { planned, good, used, version } = this.form.getRawValue();
     // Empty required fields are marked and counted by the form.
     if ([planned, good, ...used].some((value) => !value.trim())) {
       this.notice.set(null);
@@ -440,6 +491,9 @@ export class StockRunRecord {
         revision: line.revision ?? null,
         quantity: used[index],
       })),
+      ...(this.versions().length > 1 && version
+        ? { article_version_id: version }
+        : {}),
     };
     return { id: crypto.randomUUID(), actuals };
   }

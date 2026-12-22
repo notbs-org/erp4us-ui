@@ -21,6 +21,7 @@ import {
   orderedVersions,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
+import { RecordLink } from './record-link';
 import { Feedback, StatusLabel } from './ui';
 import { RecordMail } from './record-mail';
 import { statuses, Values } from './values';
@@ -31,6 +32,7 @@ import { statuses, Values } from './values';
 @Component({
   selector: 'nabs-stock-purchase-orders',
   imports: [
+    RecordLink,
     ActionIcon,
     HlmButtonImports,
     HlmTableImports,
@@ -51,7 +53,9 @@ import { statuses, Values } from './values';
         >
           <dt>{{ t()('orderPurchaseListSupplier') }}</dt>
           <dd>
-            <bdi>{{ order.supplier.name }}</bdi>
+            <nabs-record-link kind="partner" [ref]="order.supplier.id"
+              ><bdi>{{ order.supplier.name }}</bdi></nabs-record-link
+            >
             <bdi class="font-mono text-muted-foreground">
               {{ order.supplier.code }}</bdi
             >
@@ -109,12 +113,16 @@ import { statuses, Values } from './values';
             <tbody hlmTBody>
               @for (line of order.lines; track $index) {
                 <tr hlmTr>
-                  <td hlmTd class="tabular-nums">
+                  <td hlmTd class="min-w-32 tabular-nums whitespace-normal">
                     {{ format().ordered(line.quantity, line.packed) }}
                   </td>
-                  <td hlmTd class="whitespace-normal">
+                  <td hlmTd class="min-w-36 whitespace-normal">
                     @if (line.sku) {
-                      <span class="font-mono">{{ line.sku }}</span>
+                      <span class="font-mono"
+                        ><nabs-record-link kind="article" [ref]="line.sku">{{
+                          line.sku
+                        }}</nabs-record-link></span
+                      >
                       @if (line.version; as version) {
                         · {{ version.label }}
                       }

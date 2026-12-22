@@ -431,6 +431,10 @@ export class WarehouseWorkspace {
   private readonly reservation = viewChild(WarehouseReservation);
   protected readonly stockKey = (row: WarehouseStockRow) =>
     `${row.sku}|${row.revision ?? ''}|${row.locationId ?? ''}`;
+  protected readonly exportFrom = computed(() => ({
+    path: '/v1/inventory/stock',
+    query: { warehouse_id: this.warehouseId(), sku_prefix: this.stockPrefix() },
+  }));
   protected readonly stockColumns = computed<RecordColumn<WarehouseStockRow>[]>(
     () => {
       const t = this.t();

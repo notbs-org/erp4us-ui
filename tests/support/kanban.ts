@@ -24,7 +24,7 @@ export async function reviewKanbanSetup(
   );
   await main.getByLabel('Article number').fill(sku);
   await main.getByLabel('Material revision').fill('A');
-  await main.getByLabel('Container size (whole EA)').fill('1000');
+  await main.getByLabel('Container size').fill('1000');
   await main
     .getByLabel('Source warehouse')
     .selectOption({ label: source.warehouse });

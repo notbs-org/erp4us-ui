@@ -68,6 +68,7 @@ import { TagChips } from './record-tags';
       } @else {
         <nabs-record-list
           listId="purchase-orders.sales-stock"
+          [exportFrom]="exportFrom()"
           [pageOnly]="!!next() || cursors().length > 0"
           [caption]="caption()"
           [hideCaption]="true"
@@ -286,6 +287,19 @@ export class OrderPurchaseList {
     status('purchaseOrder', state);
   protected readonly orderKey = (order: OrderPurchaseOrder) => order.id;
   private readonly format = inject(Values).format;
+  protected readonly exportFrom = computed(() => {
+    const view = this.view();
+    return {
+      path: '/v1/procurement/order-purchase-orders',
+      query: {
+        overdue: view === 'overdue' ? 'true' : null,
+        unconfirmed: view === 'unconfirmed' ? 'true' : null,
+        tag: this.tag(),
+        sku: this.sku(),
+        supplier_id: this.supplierId(),
+      },
+    };
+  });
   protected readonly columns = computed(
     (): RecordColumn<OrderPurchaseOrder>[] => {
       const t = this.t();

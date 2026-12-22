@@ -19,6 +19,11 @@ export const READINESS_LABELS: Record<Readiness, Message> = {
 };
 const CHECK_LABELS = {
   'master-data': 'diagnosticsMasterData',
+  registry: 'versionRegistry',
+  documents: 'versionDocuments',
+  sales: 'versionSales',
+  procurement: 'versionProcurement',
+  inventory: 'versionInventory',
   manufacturing: 'manufacturing',
   jetstream: 'diagnosticsJetStream',
   'article-relay': 'diagnosticsArticleRelay',

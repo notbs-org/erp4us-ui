@@ -91,6 +91,7 @@ test('fixture: tag a partner and find partners by #tag', async ({ page }) => {
   await goal.fill('Browse customers');
   await goal.press('Enter');
   await main.getByRole('link', { name: 'C-001' }).click();
+  await main.getByRole('link', { name: 'Master data', exact: true }).click();
   const chips = main.getByTestId('record-tags');
   await expect(chips).toContainText('Stammkunde');
 

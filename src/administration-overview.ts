@@ -1,6 +1,11 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { HlmCard } from '@spartan-ng/helm/card';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { ActionIcon } from './action-icon';
+import { ArticleApi } from './article-api';
 import {
+  formatBytes,
   observedTime,
   ADMINISTRATION_DETAILS_STYLE,
 } from './administration-format';
@@ -15,6 +20,12 @@ import { Preferences } from './preferences';
 import { RecordList, RecordCell } from './record-list';
 import { Feedback, StatusLabel } from './ui';
 import { pendingUpdates, ServiceReleases } from './service-releases-api';
+import { mailRoute } from './mail-api';
+import {
+  mailWorkGrants,
+  readMailboxStatus,
+  type MailboxPoll,
+} from './mail-work-api';
 import { Metric } from './metric';
 
 type Tone = 'neutral' | 'success' | 'warning' | 'error';
@@ -27,11 +38,21 @@ interface Tile {
   readonly tone: Tone;
   readonly counts: readonly { label: Message; value: number; tone: Tone }[];
   readonly total?: number;
+  /** Values that are no counts: space, times. */
+  readonly facts?: readonly { label: Message; value: string }[];
+  /** Where to put it right. */
+  readonly action?: { label: Message; route: string };
 }
+
+// Below a tenth or 10 GB the next update or backup may fail.
+const LOW_SHARE = 0.1;
+const LOW_BYTES = 10e9;
+const BACKUP_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+const MAIL_POLL_MS = 60_000;
 
 @Component({
   selector: 'nabs-administration-overview',
-  imports: [HlmCard, Metric, StatusLabel],
+  imports: [ActionIcon, HlmButton, HlmCard, Metric, RouterLink, StatusLabel],
   template: `
     @if (tiles().length) {
       <section aria-labelledby="system-state-title">
@@ -68,6 +89,29 @@ interface Tile {
                     />
                   }
                 </div>
+              }
+              @if (tile.facts; as facts) {
+                <dl>
+                  @for (fact of facts; track fact.label) {
+                    <div>
+                      <dt>{{ t()(fact.label) }}</dt>
+                      <dd>{{ fact.value }}</dd>
+                    </div>
+                  }
+                </dl>
+              }
+              @if (tile.action; as action) {
+                <a
+                  hlmBtn
+                  variant="outline"
+                  size="sm"
+                  class="w-fit"
+                  [routerLink]="action.route"
+                  queryParamsHandling="merge"
+                >
+                  <nabs-action-icon action="mail" />
+                  {{ t()(action.label) }}
+                </a>
               }
             </li>
           }
@@ -109,6 +153,27 @@ interface Tile {
         padding-block-start: var(--space-3);
         border-block-start: 1px solid var(--edge);
       }
+      dl {
+        display: grid;
+        gap: var(--space-1);
+        margin: 0;
+        padding-block-start: var(--space-3);
+        border-block-start: 1px solid var(--edge);
+      }
+      dl > div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 var(--space-3);
+      }
+      dt {
+        color: var(--muted);
+      }
+      dd {
+        margin: 0;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
       .tiles :is(h3, p) {
         margin: 0;
       }
@@ -131,8 +196,34 @@ export class AdministrationOverview {
     // Only what this account may see; no tile only says access is missing.
     // Containers and messaging live under Technical details below.
     ...(this.health.allowed() ? [this.checksTile()] : []),
-    ...(this.releases.allowed() ? [this.updatesTile()] : []),
+    ...this.mailTile(),
+    ...(this.releases.allowed()
+      ? [...this.serverTile(), this.updatesTile()]
+      : []),
   ]);
+
+  private readonly api = inject(ArticleApi);
+  private readonly mailboxes = signal<readonly MailboxPoll[]>([]);
+
+  constructor() {
+    effect((onCleanup) => {
+      this.mailboxes.set([]);
+      if (!this.api.grant()?.permissions.includes(mailWorkGrants.read)) return;
+      const headers = this.api.requestHeaders();
+      const lifetime = new AbortController();
+      const read = async () => {
+        const status = await readMailboxStatus(headers, lifetime.signal);
+        if (!lifetime.signal.aborted && status.kind === 'ok')
+          this.mailboxes.set(status.value.mailboxes);
+      };
+      void read();
+      const poll = window.setInterval(() => void read(), MAIL_POLL_MS);
+      onCleanup(() => {
+        window.clearInterval(poll);
+        lifetime.abort();
+      });
+    });
+  }
 
   status(tile: Tile) {
     return this.t()(tile.status).replace('{release}', tile.release ?? '');
@@ -174,6 +265,96 @@ export class AdministrationOverview {
     };
   }
 
+  /** The mailboxes of the chosen company; none set up is no state to show. */
+  private mailTile(): Tile[] {
+    const active = this.mailboxes().filter((mailbox) => mailbox.enabled);
+    if (!active.length) return [];
+    const failing = active.filter((mailbox) => mailbox.lastError);
+    const shown = failing.length ? failing : active;
+    const times = shown.map((mailbox) => mailbox.lastSuccessAt);
+    const oldest = times.includes(null)
+      ? null
+      : times.map((time) => Date.parse(time ?? '')).sort((a, b) => a - b)[0];
+    return [
+      {
+        id: 'mail',
+        title: 'adminMailboxes',
+        status: failing.length ? 'adminMailFailing' : 'adminMailOk',
+        tone: failing.length ? 'error' : 'success',
+        counts: [],
+        facts: [
+          {
+            label: 'adminMailLast',
+            value:
+              oldest === null
+                ? this.t()('adminMailNever')
+                : observedTime(this.preferences.locale(), oldest).label,
+          },
+        ],
+        ...(failing.length
+          ? { action: { label: 'adminMailCheck', route: mailRoute } }
+          : {}),
+      },
+    ];
+  }
+
+  private serverTile(): Tile[] {
+    const state = this.releases.state();
+    const host = state.kind === 'observed' ? state.overview?.host : null;
+    if (!host) return [];
+    const t = this.t();
+    const locale = this.preferences.locale();
+    const size = (bytes: number) => formatBytes(locale, bytes).split(' (')[0];
+    const share = (free: number | null, total: number | null) =>
+      free === null
+        ? []
+        : [
+            total === null
+              ? size(free)
+              : t('adminOf')
+                  .replace('{value}', size(free))
+                  .replace('{total}', size(total)),
+          ];
+    const low =
+      host.diskFree !== null &&
+      (host.diskFree < LOW_BYTES ||
+        (host.diskTotal !== null &&
+          host.diskFree < host.diskTotal * LOW_SHARE));
+    const old =
+      host.lastBackupAt === null ||
+      Date.now() - host.lastBackupAt > BACKUP_MAX_AGE_MS;
+    return [
+      {
+        id: 'server',
+        title: 'adminServer',
+        status: low
+          ? 'adminServerDisk'
+          : old
+            ? 'adminServerBackup'
+            : 'adminServerOk',
+        tone: low ? 'error' : old ? 'warning' : 'success',
+        counts: [],
+        facts: [
+          ...share(host.diskFree, host.diskTotal).map((value) => ({
+            label: 'adminDiskFree' as const,
+            value,
+          })),
+          ...share(host.memoryAvailable, host.memoryTotal).map((value) => ({
+            label: 'adminMemoryFree' as const,
+            value,
+          })),
+          {
+            label: 'adminLastBackup',
+            value:
+              host.lastBackupAt === null
+                ? t('adminNoBackup')
+                : observedTime(locale, host.lastBackupAt).label,
+          },
+        ],
+      },
+    ];
+  }
+
   private updatesTile(): Tile {
     const state = this.releases.state();
     const pending = pendingUpdates(state);
@@ -203,7 +384,8 @@ export class AdministrationOverview {
           : state.kind === 'host_unavailable'
             ? 'warning'
             : 'neutral',
-      counts: pending
+      // "0 services with updates" beside a new release only confuses.
+      counts: open
         ? [{ label: 'adminServicesWithUpdates', value: open, tone: 'warning' }]
         : [],
       total: state.kind === 'observed' ? state.services.size : undefined,

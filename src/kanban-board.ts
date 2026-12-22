@@ -40,6 +40,7 @@ import {
   type KanbanBin,
   type KanbanFulfill,
   type KanbanPoint,
+  type KanbanListed,
   type KanbanRequest,
   type KanbanSignal,
   type KanbanStatus,
@@ -166,7 +167,7 @@ export class KanbanBoard implements OnInit {
     status: KanbanStatus | '';
     point: string;
   }>({ status: '', point: '' });
-  protected readonly page = signal<WarehouseResult<Page<KanbanRequest>> | null>(
+  protected readonly page = signal<WarehouseResult<Page<KanbanListed>> | null>(
     null,
   );
   protected readonly cursors = signal(['']);

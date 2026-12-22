@@ -72,6 +72,7 @@ import { extendedSearchRoute } from './workspace-search-state';
 import { simulatedWorkspace } from './loopback-profile';
 import { BreadcrumbBar, PageCrumbs } from './breadcrumb-bar';
 import { DirectoryColumns } from './list-columns';
+import { TableExport, TableExportButton } from './table-export';
 import { ShellSidebar } from './shell-sidebar';
 
 const narrowScreen = '(max-width: 760px)';
@@ -108,6 +109,7 @@ const narrowScreen = '(max-width: 760px)';
     LucideSearch,
     LucideShoppingCart,
     LucideTag,
+    TableExportButton,
     BreadcrumbBar,
     ShellSidebar,
     WorkspaceGoalInput,
@@ -245,6 +247,7 @@ export class Shell {
         panel.id === this.routeData()['panel'] && permits(this.access(), panel),
     ),
   );
+  private readonly exports = inject(TableExport);
   protected readonly directorySettings = inject(DirectoryColumns).settings;
   protected readonly pageSettings = computed(() => this.page()?.settings());
   protected readonly hasSettings = computed(
@@ -256,7 +259,11 @@ export class Shell {
       : (this.page()?.settingsLabel() ?? 'pageSettings'),
   );
   protected readonly hasTools = computed(
-    () => !!this.contextPanel() || !!this.pageFigures() || this.hasSettings(),
+    () =>
+      !!this.contextPanel() ||
+      !!this.pageFigures() ||
+      this.hasSettings() ||
+      !!this.exports.source(),
   );
   protected readonly pageFigures = computed(() => this.page()?.figures());
   protected readonly toolsVisible = computed(

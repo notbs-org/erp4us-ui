@@ -39,6 +39,7 @@ import { Preferences } from './preferences';
 import { ProposedOrders } from './proposed-orders';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { recordScopeQuery } from './record-links';
+import { offerExport } from './table-export';
 import { StockPurchaseOrders } from './stock-purchase-orders';
 import {
   recentStockRuns,
@@ -538,6 +539,7 @@ export class BuildHome {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    offerExport(() => (this.needs() ? this.reader.exportFrom() : null));
     effect(() => {
       const asked = this.asked();
       untracked(() => {

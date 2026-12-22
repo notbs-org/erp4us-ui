@@ -61,6 +61,10 @@ const customerCatalog = `/partners?${scopeQuery}&role=customer`;
 const supplierCatalog = `/partners?${scopeQuery}&role=supplier`;
 const scopedDetail = `/partners/${last.id}?${scopeQuery}`;
 const customerDetail = `${scopedDetail}&role=customer`;
+const customerFile = `/partners/${last.id}/file?${scopeQuery}&role=customer`;
+// The list opens the file; the master data are its second tab.
+const openMasterData = (page: Page, name = 'Master data') =>
+  page.getByRole('main').getByRole('link', { name, exact: true }).click();
 const address = {
   street: 'Example Road 10',
   postal_code: '10115',
@@ -267,11 +271,13 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   await expect(next).toBeFocused();
   await expect(next).toHaveAttribute('aria-disabled', 'true');
   const link = page.getByRole('link', { name: 'C-026' });
-  await expect(link).toHaveAttribute('href', customerDetail);
+  await expect(link).toHaveAttribute('href', customerFile);
   await page.getByRole('button', { name: 'Previous page' }).press('Enter');
   await expect(page.getByRole('link', { name: 'C-001' })).toBeVisible();
   await next.press('Enter');
   await link.press('Enter');
+  await expect(page).toHaveURL(customerFile);
+  await openMasterData(page);
   await expect(page).toHaveURL(customerDetail);
   await expect(page.getByRole('heading', { name: last.name })).toBeVisible();
   const main = page.getByRole('main');
@@ -312,8 +318,12 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   const heading = page.getByRole('heading', { name: last.name });
   const first = page.getByRole('link', { name: 'C-001' });
   await page.goBack();
+  await expect(page).toHaveURL(customerFile);
+  await page.goBack();
   await expect(page).toHaveURL(customerCatalog);
   await expect(first).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(customerFile);
   await page.goForward();
   await expect(page).toHaveURL(customerDetail);
   await expect(heading).toBeVisible();
@@ -404,7 +414,10 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   await expect(help).toBeFocused();
   await expect(role).toBeVisible();
   const link = page.getByRole('link', { name: last.code });
-  await expect(link).toHaveAttribute('href', `${scopedDetail}&role=supplier`);
+  await expect(link).toHaveAttribute(
+    'href',
+    `/partners/${last.id}/file?${scopeQuery}&role=supplier`,
+  );
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
@@ -425,6 +438,7 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   }
   await expect(link).toBeFocused();
   await page.keyboard.press('Enter');
+  await openMasterData(page, 'Stammdaten');
   await expect(page.getByRole('heading', { name: last.name })).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Rechnungsanschrift' }),
@@ -649,7 +663,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await expect(status).toHaveText('Matching partners are shown below.');
   await expect(page.getByRole('link', { name: last.code })).toHaveAttribute(
     'href',
-    customerDetail,
+    customerFile,
   );
   await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
   await expect(page).toHaveURL(`${customerCatalog}&q=c-026`);
@@ -710,8 +724,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await expect(page.getByRole('link', { name: 'C-025' })).toBeVisible();
   await searchPage(page, 'c-026');
   await page.getByRole('link', { name: last.code }).press('Enter');
-  await expect(page).toHaveURL(customerDetail);
-  await expect(page.getByRole('heading', { name: last.name })).toBeVisible();
+  await expect(page).toHaveURL(customerFile);
   await page.goBack();
   // Back restores the search kept in the link.
   await expect(page).toHaveURL(`${customerCatalog}&q=c-026`);

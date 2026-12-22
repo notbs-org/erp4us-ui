@@ -57,6 +57,32 @@ const germanUnits: Record<string, string> = {
   KW: 'kW',
 };
 
+// Packs in the plural where German has another word for it.
+const germanPacks: Record<string, string> = {
+  SET: 'Sätze',
+  PACK: 'Packungen',
+  BOX: 'Schachteln',
+  CASE: 'Kartons',
+  ROLL: 'Rollen',
+  PAL: 'Paletten',
+};
+
+/** `2 Kartons à 12 Stück`, `2 CASE of 12 EA`: what a supplier packs. One
+ * pack holds what the line orders, so its pieces are left out. */
+export function formatPacks(
+  locale: string,
+  packed: { quantity: string; unit: string; piecesPerUnit: string },
+) {
+  if (packed.quantity === '1') return formatQuantity(locale, '1', packed.unit);
+  const german = locale.startsWith('de');
+  const several = german ? germanPacks[packed.unit] : undefined;
+  const packs = several
+    ? `${formatDecimal(locale, packed.quantity)}\u00a0${several}`
+    : formatQuantity(locale, packed.quantity, packed.unit);
+  const pieces = formatQuantity(locale, packed.piecesPerUnit, 'EA');
+  return `${packs} ${german ? 'à' : 'of'} ${pieces}`;
+}
+
 /** `1,234 EA`, `1.234 Stück` in German. */
 export function formatQuantity(locale: string, value: string, unit?: string) {
   const amount = formatDecimal(locale, value);
@@ -75,6 +101,18 @@ export function unitName(locale: string, unit: string) {
 /** `EUR 1,234.50`: at least two decimals, and every digit the owner sent. */
 export function formatMoney(locale: string, amount: string, currency = 'EUR') {
   return `${currency}\u00a0${formatDecimal(locale, amount, { min: 2 })}`;
+}
+
+/** For narrow places: from 1,000 on, the cents are rounded away. */
+export function formatShortMoney(
+  locale: string,
+  amount: string,
+  currency = 'EUR',
+) {
+  const value = Number(amount);
+  return Math.abs(value) < 1000
+    ? formatMoney(locale, amount, currency)
+    : `${currency}\u00a0${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)}`;
 }
 
 /** `EUR 10.50 / 100 EA`: a unit price with every decimal, per a basis
@@ -322,19 +360,19 @@ export class Values {
         formatDecimal(locale, value, { max }),
       quantity: (value: string, unit?: string) =>
         formatQuantity(locale, value, unit),
-      /** `100 EA`, or `1 CT (100 EA)` for a line in purchase units. */
+      /** `24 EA`, or `2 CASE of 12 EA (24 EA)` for a line in purchase units. */
       ordered: (
         pieces: string,
-        packed?: { quantity: string; unit: string } | null,
+        packed?: Parameters<typeof formatPacks>[1] | null,
       ) => {
         const count = formatQuantity(locale, pieces, 'EA');
-        return packed
-          ? `${formatQuantity(locale, packed.quantity, packed.unit)} (${count})`
-          : count;
+        return packed ? `${formatPacks(locale, packed)} (${count})` : count;
       },
       unit: (unit: string) => unitName(locale, unit),
       money: (amount: string, currency?: string) =>
         formatMoney(locale, amount, currency),
+      shortMoney: (amount: string, currency?: string) =>
+        formatShortMoney(locale, amount, currency),
       unitPrice: (
         amount: string,
         per?: string,

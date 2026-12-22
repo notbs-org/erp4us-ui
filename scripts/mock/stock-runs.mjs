@@ -77,6 +77,25 @@ export const stockRunBoms = [
   };
 });
 
+// The releases of an article with a second major version.
+const versions = ['v1.0', 'v2.0'].map((label, index) => ({
+  id: `82000000-0000-4000-8000-00000000000${index + 1}`,
+  label,
+  line: index + 1,
+  order: 0,
+  state: 'released',
+  files: [],
+  revision: 1,
+  created_by: '82000000-0000-4000-8000-000000000009',
+  created_at: '2026-12-01T08:00:00Z',
+  released_at: '2026-12-01T08:00:00Z',
+}));
+export const stockRunVersions = (article_id) => ({
+  article_id,
+  current_version_id: versions[1].id,
+  items: versions.map((item) => ({ ...item, article_id })).reverse(),
+});
+
 export function stockRunPermission(method, path) {
   if (method === 'PUT' && path === `${root}/locations/${binSeed.id}`)
     return ['inventory.warehouse.write'];
@@ -382,6 +401,14 @@ export function createStockRunScenario(actor) {
         organization_id: organization,
         recorded_by: actor,
         recorded_at: new Date().toISOString(),
+        article_version: {
+          article_id: stockRunArticles.find((item) => item.sku === body.sku).id,
+          version_id: body.article_version_id ?? versions[0].id,
+          label: (
+            versions.find((item) => item.id === body.article_version_id) ??
+            versions[0]
+          ).label,
+        },
         unit_role_pins: [body, ...body.inputs].map(({ sku }) => ({
           sku,
           article_id: stockRunArticles.find((item) => item.sku === sku).id,

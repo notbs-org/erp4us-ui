@@ -499,7 +499,9 @@ export class ArticleApi {
     if (!verified) return fallback;
     const company = sessionDisplayName(verified.tenant_name);
     const organization = sessionDisplayName(verified.organization_name);
-    if (company && organization) return `${company} / ${organization}`;
+    // Without configured names, both are the legal name of the company.
+    if (company && organization && company !== organization)
+      return `${company} / ${organization}`;
     // The ordinal only distinguishes unnamed options in this session.
     const unnamed = grants.length > 1 ? `${fallback} (${index + 1})` : fallback;
     return company ?? organization ?? unnamed;

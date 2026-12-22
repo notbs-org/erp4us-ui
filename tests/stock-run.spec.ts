@@ -9,7 +9,9 @@ import {
 import {
   createStockRunScenario,
   stockRunPermission,
+  stockRunArticles,
   stockRunPermissions,
+  stockRunVersions,
 } from '../scripts/mock/stock-runs.mjs';
 import {
   chooseScope,
@@ -214,6 +216,33 @@ test('fixture: a subassembly is reported with one deviation, then the final asse
   await expect(
     main.getByText('7 von 7 Baugruppen bereit.', { exact: false }),
   ).toBeVisible();
+});
+
+test('fixture: with a second released version the report says which one was built', async ({
+  page,
+}) => {
+  const { writes } = await openFixture(page);
+  const article = stockRunArticles[2];
+  await page.route('**/v1/articles:find-by-sku?*', (route) =>
+    route.fulfill({ json: article }),
+  );
+  await page.route(`**/v1/articles/${article.id}/versions`, (route) =>
+    route.fulfill({ json: stockRunVersions(article.id) }),
+  );
+  const main = page.getByRole('main');
+  await build(page, 'cut', 'CUT-BLANK/A Cut blank', '2');
+  await builds(page).getByRole('link', { name: 'Report as finished' }).click();
+  // The current version is proposed.
+  const version = main.getByLabel('Article version');
+  await expect(version.locator('option:checked')).toHaveText('v2.0');
+  await version.selectOption('v1.0');
+  await expect(main.getByText('Shaft cell')).toBeVisible();
+  await main.getByRole('button', { name: 'Report and book' }).click();
+  await expect(main.getByText('Stock booked').first()).toBeVisible();
+  expect(writes[0].body).toMatchObject({
+    article_version_id: stockRunVersions(article.id).items[1].id,
+  });
+  await expect(main.getByText('v1.0', { exact: true })).toBeVisible();
 });
 
 test('fixture: a lost answer repeats the same report, and a failed booking only books again', async ({

@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RecordLink } from './record-link';
 import { RequiredFields } from './required-fields';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -148,6 +149,7 @@ export function assemblySummary(
 @Component({
   selector: 'nabs-order-assembly',
   imports: [
+    RecordLink,
     HlmNativeSelectImports,
     RequiredFields,
     ActionIcon,
@@ -189,9 +191,11 @@ export function assemblySummary(
               <li class="grid gap-1.5">
                 <span class="font-medium"
                   >{{ line.name ?? line.sku }}
-                  <bdi class="font-mono text-xs text-muted-foreground">{{
-                    line.sku
-                  }}</bdi></span
+                  <bdi class="font-mono text-xs text-muted-foreground"
+                    ><nabs-record-link kind="article" [ref]="line.sku">{{
+                      line.sku
+                    }}</nabs-record-link></bdi
+                  ></span
                 >
                 @for (order of line.assemblies; track order.id) {
                   <span class="flex flex-wrap items-center gap-2">

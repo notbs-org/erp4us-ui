@@ -120,6 +120,7 @@
         [hideCaption]="true"
         [key]="rowKey"
         [rows]="result.items"
+        [exportFrom]="exportFrom()"
         [pageOnly]="!!result.next || result.truncated || pageNumber() > 1"
         [columns]="tableColumns()"
       >

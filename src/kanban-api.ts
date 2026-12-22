@@ -88,6 +88,9 @@ export type KanbanRequest = {
   | { status: 'completed'; completion: Completion }
 );
 
+/** A request in the list; `paused` while its point refuses refills. */
+export type KanbanListed = KanbanRequest & { paused: boolean };
+
 export type KanbanStatus = KanbanRequest['status'];
 export const kanbanPageSize = 25;
 
@@ -235,11 +238,11 @@ export function decodeRequests(
   status: string,
   after: string,
   limit = kanbanPageSize,
-): Page<KanbanRequest> | null {
+): Page<KanbanListed> | null {
   if (!object(raw)) return null;
   const { rows, next_after } = raw;
   if (!Array.isArray(rows) || rows.length > limit) return null;
-  const decoded: KanbanRequest[] = [];
+  const decoded: KanbanListed[] = [];
   let previous = after;
   for (const rawRow of rows) {
     const row = decodeRequest(rawRow);
@@ -250,7 +253,7 @@ export function decodeRequests(
       (status && row.status !== status)
     )
       return null;
-    decoded.push(row);
+    decoded.push({ ...row, paused: rawRow.point_active === false });
     previous = row.request_id;
   }
   return next_after === null ||

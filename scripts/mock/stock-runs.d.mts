@@ -11,3 +11,12 @@ export function createStockRunScenario(actor: string): ((
 ) => { status: number; json: unknown }) & {
   available: (sku: string) => number;
 };
+export const stockRunArticles: readonly {
+  id: string;
+  sku: string;
+  name: string;
+}[];
+export function stockRunVersions(articleId: string): {
+  current_version_id: string;
+  items: { id: string; label: string }[];
+};
