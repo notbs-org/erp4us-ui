@@ -617,7 +617,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 hlmBtn
                 variant="outline"
                 class="justify-self-start"
-                [routerLink]="[partnersRoute, customer.id]"
+                [routerLink]="[partnersRoute, customer.id, 'file']"
                 [queryParams]="scopeQuery()"
               >
                 <nabs-action-icon action="edit" />

@@ -1,12 +1,30 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  type Type,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  LucideClipboardList,
+  LucideFileText,
   LucideOctagonExclamationPoint,
+  LucideReceiptText,
+  LucideShoppingCart,
+  LucideTrendingUp,
   LucideTriangleExclamationPoint,
+  LucideTruck,
 } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
+import {
+  FigureTiles,
+  type FigureHistory,
+  type FigureTile,
+} from './figure-tiles';
 import { ArticleApi, isArticleId } from './article-api';
 import { inboundMailRoute } from './mail-api';
 import { mailRecordLink } from './mail-work-links';
@@ -17,6 +35,7 @@ import {
   readPartner,
   type MergedInto,
 } from './partner-api';
+import { PartnerTabs, partnerFileTitle } from './partner-tabs';
 import { PartnerMerged } from './partner-merged';
 import {
   readPartnerFile,
@@ -26,12 +45,14 @@ import {
 } from './partner-file-api';
 import { Preferences } from './preferences';
 import type { RecordRef, TimelineEntry } from './record-file-api';
-import { RecordFile, type FileFact, type FileLink } from './record-file';
+import { RecordFile } from './record-file';
 import { RecordIcon } from './record-icon';
 import {
   recordLinkScope,
   recordScopeQuery,
   recordScopeStatus,
+  partnerCatalogQuery,
+  partnerRoleParam,
 } from './record-links';
 import { recordState, recordTitle, recordVariant } from './record-texts';
 import { timelineItems, type TimelineItem } from './record-timeline';
@@ -55,6 +76,26 @@ const figureNames: Record<Exclude<Figure['key'], 'revenue'>, Message> = {
   open_purchase_orders: 'partnerFileOpenPurchaseOrders',
   delivery_reliability: 'partnerFileReliability',
   open_supplier_invoices: 'partnerFileOpenSupplierInvoices',
+};
+
+const figureIcons: Record<Figure['key'], Type<unknown>> = {
+  revenue: LucideTrendingUp,
+  open_items: LucideReceiptText,
+  open_orders: LucideClipboardList,
+  open_quotations: LucideFileText,
+  open_purchase_orders: LucideShoppingCart,
+  delivery_reliability: LucideTruck,
+  open_supplier_invoices: LucideReceiptText,
+};
+
+/** What the months of a figure count: what came in, not what was open. */
+const historyNames: Record<Exclude<Figure['key'], 'open_items'>, Message> = {
+  revenue: 'partnerFileRevenueMonths',
+  open_orders: 'partnerFileOrdersMonths',
+  open_quotations: 'partnerFileQuotationsMonths',
+  open_purchase_orders: 'partnerFilePurchaseOrdersMonths',
+  delivery_reliability: 'partnerFileReliabilityMonths',
+  open_supplier_invoices: 'partnerFileSupplierInvoicesMonths',
 };
 
 /** Which status words an entry's state is, by the entry's key. */
@@ -87,10 +128,12 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
   imports: [
     ActionIcon,
     Feedback,
+    FigureTiles,
     HlmButton,
     LucideOctagonExclamationPoint,
     LucideTriangleExclamationPoint,
     PartnerMerged,
+    PartnerTabs,
     RecordFile,
     RecordIcon,
     RouterLink,
@@ -98,6 +141,13 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
   template: `
     @let file = read();
     @if (problem(); as message) {
+      @if (partnerId(); as id) {
+        <nabs-partner-tabs
+          [partner]="id"
+          current="file"
+          [queryParams]="catalogQuery()"
+        />
+      }
       <nabs-feedback [message]="t()(message)" />
       @if (message === 'partnerFileUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retry()">
@@ -113,32 +163,29 @@ type Read = 'busy' | 'denied' | 'missing' | 'failed' | File;
       </div>
     } @else if (typeof file === 'object') {
       <nabs-record-file
-        [title]="title()"
-        [subtitle]="file.partner.name"
+        [title]="file.partner.name"
+        [subtitle]="subtitle()"
         [crumbs]="crumbs()"
         [items]="items()"
-        [links]="links()"
-        [linksTitle]="t()('partnerFileMasterData')"
-        [facts]="facts()"
-        [factsTitle]="t()('partnerFileFigures')"
       >
-        <a
-          actions
-          hlmBtn
-          variant="outline"
-          class="no-underline"
-          [routerLink]="[partners, file.partner.id]"
-          [queryParams]="scopeQuery()"
-        >
-          <nabs-action-icon action="back" />
-          {{ t()('partnerFileMasterData') }}
-        </a>
+        <nabs-partner-tabs
+          notice
+          [partner]="file.partner.id"
+          current="file"
+          [queryParams]="catalogQuery()"
+        />
         @if (mergedInto(); as into) {
           <nabs-partner-merged notice [into]="into" />
         }
-        <section
+        <nabs-figure-tiles
           notice
-          class="todo mb-(--section-gap) rounded-lg border bg-card p-4 text-card-foreground"
+          class="mb-(--section-gap)"
+          [label]="t()('partnerFileFigures')"
+          [tiles]="tiles()"
+        />
+        <section
+          facts
+          class="todo rounded-lg border bg-card p-4 text-card-foreground"
           aria-labelledby="partner-file-todo"
         >
           <h2 id="partner-file-todo" class="mt-0 mb-2 text-base font-semibold">
@@ -236,7 +283,6 @@ export class PartnerFile {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   private readonly format = inject(Values).format;
-  protected readonly partners = partnersRoute;
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap, {
     requireSync: true,
@@ -267,6 +313,17 @@ export class PartnerFile {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
+  /** Keeps the list's role filter for the way back. */
+  protected readonly catalogQuery = computed(() =>
+    partnerCatalogQuery(
+      this.api.grant() ?? undefined,
+      partnerRoleParam(this.query()),
+    ),
+  );
+  protected readonly partnerId = computed(() => {
+    const access = this.access();
+    return 'id' in access ? access.id : null;
+  });
   private readonly attempt = signal(0);
   protected readonly read = signal<Read>('busy');
   protected readonly more = signal<'idle' | 'busy' | 'failed'>('idle');
@@ -328,35 +385,22 @@ export class PartnerFile {
     return typeof file === 'object' ? file : null;
   });
 
-  protected readonly title = computed(() => {
+  protected readonly subtitle = computed(() => {
     const partner = this.file()?.partner;
-    if (!partner) return '';
-    const customer = partner.roles.includes('customer');
-    const supplier = partner.roles.includes('supplier');
-    return this.t()(
-      customer && !supplier
-        ? 'partnerFileCustomerTitle'
-        : supplier && !customer
-          ? 'partnerFileSupplierTitle'
-          : 'partnerFileTitle',
-    ).replace('{code}', partner.code);
+    return partner
+      ? this.t()(partnerFileTitle(partner.roles)).replace(
+          '{code}',
+          partner.code,
+        )
+      : '';
   });
-  protected readonly crumbs = computed(() => {
-    const partner = this.file()?.partner;
-    const queryParams = this.scopeQuery();
-    return [
-      { label: 'partners' as const, route: partnersRoute, queryParams },
-      ...(partner
-        ? [
-            {
-              text: partner.name,
-              route: [partnersRoute, partner.id],
-              queryParams,
-            },
-          ]
-        : []),
-    ];
-  });
+  protected readonly crumbs = computed(() => [
+    {
+      label: 'partners' as const,
+      route: partnersRoute,
+      queryParams: this.catalogQuery(),
+    },
+  ]);
   /** Received mail opens in the inbox; other records on their own pages. */
   private readonly recordRoute = (record: RecordRef) =>
     record.kind === 'mail'
@@ -371,68 +415,116 @@ export class PartnerFile {
           this.scopeQuery(),
         );
 
-  protected readonly facts = computed((): FileFact[] => {
-    const file = this.file();
-    if (!file) return [];
+  /** One tile per figure; what is part of its sum stands below it. */
+  protected readonly tiles = computed((): FigureTile[] => {
     const t = this.t();
     const format = this.format();
-    const money = (figure: Figure) =>
-      figure.amounts.map((sum) => format.money(sum.amount, sum.currency));
-    return file.figures.flatMap((figure): FileFact[] => {
+    const money = (sums: Figure['amounts']) =>
+      sums.map((sum) => format.money(sum.amount, sum.currency)).join(' · ');
+    return (this.file()?.figures ?? []).map((figure): FigureTile => {
+      const history = this.history(figure);
+      const common = {
+        id: `${figure.key}-${figure.year ?? ''}`,
+        icon: figureIcons[figure.key],
+        ...(history ? { history } : {}),
+      };
       if (figure.key === 'revenue')
-        return [
-          {
-            label: t('partnerFileRevenue').replace(
-              '{year}',
-              String(figure.year ?? ''),
-            ),
-            value: money(figure).join(' · ') || format.money('0', 'EUR'),
-          },
-        ];
+        return {
+          ...common,
+          label: t('partnerFileRevenue').replace(
+            '{year}',
+            String(figure.year ?? ''),
+          ),
+          value: money(figure.amounts) || format.money('0', 'EUR'),
+          notes: [],
+        };
       if (figure.key === 'delivery_reliability')
-        return [
-          {
-            label: t(figureNames[figure.key]),
-            value: figure.of
-              ? t('partnerFileOnTime')
-                  .replace('{count}', String(figure.count ?? 0))
-                  .replace('{of}', String(figure.of))
-                  .replace('{percent}', format.percent(String(figure.percent)))
-              : t('partnerFileNoDelivery'),
-          },
-        ];
-      // The count in the label keeps the value one short amount.
-      const amounts = money(figure);
-      return [
-        {
-          label: `${t(figureNames[figure.key])} (${figure.count ?? 0})`,
-          value: amounts.join(' · ') || String(figure.count ?? 0),
-        },
-        // Partly received orders: the value still to come, apart from
-        // the ordered value.
-        ...(figure.outstanding.length &&
-        money({ ...figure, amounts: figure.outstanding }).join() !==
-          amounts.join()
-          ? [
-              {
-                label: t('partnerFileOutstanding'),
-                value: money({ ...figure, amounts: figure.outstanding }).join(
-                  ' · ',
-                ),
-              },
-            ]
-          : []),
-        ...(figure.overdue
-          ? [
-              {
-                label: t('partnerFileOverdueOf'),
-                value: String(figure.overdue),
-              },
-            ]
-          : []),
-      ];
+        return {
+          ...common,
+          label: t(figureNames[figure.key]),
+          value: figure.of
+            ? t('partnerFileOnTime')
+                .replace('{count}', String(figure.count ?? 0))
+                .replace('{of}', String(figure.of))
+                .replace('{percent}', format.percent(String(figure.percent)))
+            : t('partnerFileNoDelivery'),
+          notes: [],
+        };
+      const amounts = money(figure.amounts);
+      // Partly received orders: the value still to come.
+      const outstanding = money(figure.outstanding);
+      return {
+        ...common,
+        label: `${t(figureNames[figure.key])} (${figure.count ?? 0})`,
+        value: amounts || String(figure.count ?? 0),
+        notes: [
+          ...(outstanding && outstanding !== amounts
+            ? [`${t('partnerFileOutstanding')}: ${outstanding}`]
+            : []),
+          ...(figure.overdue
+            ? [`${t('partnerFileOverdueOf')}: ${figure.overdue}`]
+            : []),
+        ],
+      };
     });
   });
+
+  private history(figure: Figure): FigureHistory | null {
+    const months = figure.history;
+    if (
+      figure.key === 'open_items' ||
+      !months.some((month) => month.count || month.of)
+    )
+      return null;
+    const t = this.t();
+    const format = this.format();
+    const title = t(historyNames[figure.key]).replace(
+      '{year}',
+      String(figure.year ?? ''),
+    );
+    if (figure.key === 'delivery_reliability')
+      return {
+        title,
+        full: 1,
+        series: [
+          months.map(({ month, count, of = 0 }) => ({
+            month,
+            value: of
+              ? t('partnerFileOf')
+                  .replace('{count}', String(count))
+                  .replace('{of}', String(of))
+              : '–',
+            size: of ? count / of : 0,
+          })),
+        ],
+      };
+    const currencies = [
+      ...new Set(
+        months.flatMap(({ amounts }) => amounts.map((sum) => sum.currency)),
+      ),
+    ];
+    return {
+      title,
+      series: currencies.length
+        ? currencies.map((currency) =>
+            months.map(({ month, amounts }) => {
+              const sum = amounts.find((item) => item.currency === currency);
+              return {
+                month,
+                value: sum ? format.shortMoney(sum.amount, currency) : '–',
+                size: Number(sum?.amount ?? 0),
+              };
+            }),
+          )
+        : [
+            months.map(({ month, count }) => ({
+              month,
+              value: String(count),
+              size: count,
+            })),
+          ],
+    };
+  }
 
   protected readonly exceptions = computed(() => {
     const file = this.file();
@@ -489,21 +581,6 @@ export class PartnerFile {
           : null;
       })
       .filter((note): note is string => note !== null);
-  });
-
-  protected readonly links = computed((): FileLink[] => {
-    const partner = this.file()?.partner;
-    return partner
-      ? [
-          {
-            key: partner.id,
-            label: partner.code,
-            detail: partner.name,
-            route: [partnersRoute, partner.id],
-            ...(this.scopeQuery() ? { queryParams: this.scopeQuery() } : {}),
-          },
-        ]
-      : [];
   });
 
   protected readonly items = computed((): TimelineItem[] => {

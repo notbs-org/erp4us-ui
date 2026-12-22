@@ -1343,7 +1343,7 @@ export class WorkspaceGoalInput {
           title: partner.name,
           detail: partner.code,
           partner,
-          route: [partnersRoute, partner.id],
+          route: [partnersRoute, partner.id, 'file'],
           query: scope,
         })),
         live.partnersMore,
@@ -1564,7 +1564,7 @@ export class WorkspaceGoalInput {
         links: [
           {
             label: 'searchOpen' as Message,
-            route: [partnersRoute, partner.id],
+            route: [partnersRoute, partner.id, 'file'],
             query: scope,
           },
         ],

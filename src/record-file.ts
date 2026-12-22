@@ -130,13 +130,13 @@ const initials = (name: string) =>
       />
     }
     <ng-content select="[notice]" />
-    <div class="file">
-      <aside class="links" [attr.aria-labelledby]="ids + 'links'">
-        <section class="rounded-lg border bg-card p-4 text-card-foreground">
-          <h2 class="mt-0 mb-3 text-base font-semibold" [id]="ids + 'links'">
-            {{ linksTitle() || t()('recordLinks') }}
-          </h2>
-          @if (links().length) {
+    <div class="file" [class.unlinked]="!links().length">
+      @if (links().length) {
+        <aside class="links" [attr.aria-labelledby]="ids + 'links'">
+          <section class="rounded-lg border bg-card p-4 text-card-foreground">
+            <h2 class="mt-0 mb-3 text-base font-semibold" [id]="ids + 'links'">
+              {{ t()('recordLinks') }}
+            </h2>
             <ul class="m-0 grid list-none gap-3 p-0">
               @for (link of links(); track link.key) {
                 <li class="grid gap-0.5">
@@ -165,13 +165,9 @@ const initials = (name: string) =>
                 </li>
               }
             </ul>
-          } @else {
-            <p class="m-0 text-sm text-muted-foreground">
-              {{ t()('recordNoLinks') }}
-            </p>
-          }
-        </section>
-      </aside>
+          </section>
+        </aside>
+      }
       <section
         class="work min-w-0 rounded-lg border bg-card p-4 text-card-foreground"
         [attr.aria-label]="title()"
@@ -208,6 +204,7 @@ const initials = (name: string) =>
             </button>
           </div>
           <div hlmTabsContent="timeline">
+            <h2 class="sr-only">{{ t()('recordTimeline') }}</h2>
             @if (incompleteText(); as text) {
               <p
                 role="status"
@@ -270,37 +267,41 @@ const initials = (name: string) =>
         </div>
       </section>
       <aside class="facts grid content-start gap-(--section-gap)">
-        <section
-          class="rounded-lg border bg-card p-4 text-card-foreground"
-          [attr.aria-labelledby]="ids + 'facts'"
-        >
-          <h2 class="mt-0 mb-2 text-base font-semibold" [id]="ids + 'facts'">
-            {{ factsTitle() || t()('recordFacts') }}
-          </h2>
-          <dl class="m-0 grid">
-            @for (fact of facts(); track fact.label) {
-              <div
-                class="flex items-center justify-between gap-3 border-b py-2.5 last:border-b-0"
-              >
-                <dt class="text-sm text-muted-foreground">{{ fact.label }}</dt>
-                <dd
-                  class="m-0 inline-flex items-center gap-2 text-end whitespace-nowrap tabular-nums"
+        @if (facts().length) {
+          <section
+            class="rounded-lg border bg-card p-4 text-card-foreground"
+            [attr.aria-labelledby]="ids + 'facts'"
+          >
+            <h2 class="mt-0 mb-2 text-base font-semibold" [id]="ids + 'facts'">
+              {{ factsTitle() || t()('recordFacts') }}
+            </h2>
+            <dl class="m-0 grid">
+              @for (fact of facts(); track fact.label) {
+                <div
+                  class="flex items-center justify-between gap-3 border-b py-2.5 last:border-b-0"
                 >
-                  @if (fact.person) {
-                    <span hlmAvatar size="sm" aria-hidden="true">
-                      <span
-                        hlmAvatarFallback
-                        class="bg-primary/10 text-xs font-semibold text-primary"
-                        >{{ initials(fact.value) }}</span
-                      >
-                    </span>
-                  }
-                  {{ fact.value }}
-                </dd>
-              </div>
-            }
-          </dl>
-        </section>
+                  <dt class="text-sm text-muted-foreground">
+                    {{ fact.label }}
+                  </dt>
+                  <dd
+                    class="m-0 inline-flex items-center gap-2 text-end whitespace-nowrap tabular-nums"
+                  >
+                    @if (fact.person) {
+                      <span hlmAvatar size="sm" aria-hidden="true">
+                        <span
+                          hlmAvatarFallback
+                          class="bg-primary/10 text-xs font-semibold text-primary"
+                          >{{ initials(fact.value) }}</span
+                        >
+                      </span>
+                    }
+                    {{ fact.value }}
+                  </dd>
+                </div>
+              }
+            </dl>
+          </section>
+        }
         @if (hints().length) {
           @let blocked = hints()[0].severity === 'blocked';
           <section
@@ -384,7 +385,14 @@ const initials = (name: string) =>
     .work {
       order: -1;
     }
+    /* Without links the side holds what to do; on a phone it comes first. */
+    .unlinked .facts {
+      order: -2;
+    }
     @container (min-width: 52rem) {
+      .unlinked .facts {
+        order: 0;
+      }
       .file {
         grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
         /* The order data sits right below the links; the long chronicle
@@ -404,6 +412,9 @@ const initials = (name: string) =>
             16rem,
             21rem
           );
+      }
+      .file.unlinked {
+        grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
       }
       .file {
         grid-template-rows: none;
@@ -445,7 +456,6 @@ export class RecordFile {
   /** Parts the owner could not read; their entries are missing. */
   readonly incomplete = input<readonly string[]>([]);
   readonly links = input<readonly FileLink[]>([]);
-  readonly linksTitle = input<string>();
   readonly facts = input<readonly FileFact[]>([]);
   readonly factsTitle = input<string>();
   /** Most severe first. */

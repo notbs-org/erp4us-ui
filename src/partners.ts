@@ -343,7 +343,7 @@ export class Partners implements OnInit {
         summary: 'reference',
         value: (row) => row.code,
         link: (row) => ({
-          route: [this.route, row.id],
+          route: [this.route, row.id, 'file'],
           queryParams: this.detailQuery(),
         }),
       },

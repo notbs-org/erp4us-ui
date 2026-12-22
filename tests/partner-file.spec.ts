@@ -44,6 +44,14 @@ const file = {
       key: 'revenue',
       year: 2026,
       amounts: [{ amount: '12400.00', currency: 'EUR' }],
+      history: [
+        { month: '2026-01', count: 0 },
+        {
+          month: '2026-02',
+          count: 2,
+          amounts: [{ amount: '12400.00', currency: 'EUR' }],
+        },
+      ],
     },
     { key: 'revenue', year: 2025, amounts: [] },
     {
@@ -191,14 +199,33 @@ test('fixture: the customer file shows figures, what to do first and the timelin
   }, `/partners/${customerId}/file?tenant=${scope.tenant_id}&organization=${scope.organization_id}`);
   const main = page.getByRole('main');
   await expect(
-    main.getByRole('heading', { name: 'Customer file K-10002' }),
+    main.getByRole('heading', { name: 'Synthetic Bakery', exact: true }),
   ).toBeVisible();
 
-  const figures = main.getByRole('region', { name: 'Figures' });
+  await expect(main).toContainText('Customer file K-10002');
+  const figures = main.getByRole('list', { name: 'Figures' });
   await expect(figures).toContainText('Revenue 2026');
   await expect(figures).toContainText('EUR 12,400.00');
-  await expect(figures).toContainText('Open items (1) EUR 1,190.00');
-  await expect(figures).toContainText('thereof overdue 1');
+  await expect(figures).toContainText('Open items (1)EUR 1,190.00');
+  await expect(figures).toContainText('thereof overdue: 1');
+
+  // A figure that knows how it developed opens its months; open items do not.
+  await expect(figures.getByRole('button')).toHaveCount(1);
+  const revenue = figures.getByRole('button', { name: 'Revenue 2026' });
+  await revenue.click();
+  await expect(revenue).toHaveAttribute('aria-expanded', 'true');
+  const months = main.getByRole('region', {
+    name: 'Revenue 2026 by month, net',
+  });
+  await expect(months.getByRole('listitem')).toHaveText([
+    /Jan 26.*–/,
+    /Feb 26.*EUR\s12,400$/,
+  ]);
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  await revenue.click();
+  await expect(months).toHaveCount(0);
 
   const todo = main.getByRole('region', { name: 'To do' });
   await expect(todo).toContainText('Invoice SI-00000009 was due on 12/01/2026');

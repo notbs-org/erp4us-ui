@@ -80,7 +80,7 @@ import { Feedback } from './ui';
           @if (quotation().offer.customer; as customer) {
             @if (partnerScope(); as scope) {
               <a
-                [routerLink]="[partnersRoute, customer.id]"
+                [routerLink]="[partnersRoute, customer.id, 'file']"
                 [queryParams]="scope"
                 ><bdi>{{ customer.name }}</bdi></a
               >

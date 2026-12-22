@@ -190,7 +190,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
               <dd>
                 @if (sales.customer.id && canReadPartner()) {
                   <a
-                    [routerLink]="[partnersRoute, sales.customer.id]"
+                    [routerLink]="[partnersRoute, sales.customer.id, 'file']"
                     [queryParams]="scopeQuery()"
                     >{{ sales.customer.name }}</a
                   >

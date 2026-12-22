@@ -547,7 +547,7 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   // Partner readers open the customer as its partner record in this scope.
   await expect(
     page.getByRole('main').getByRole('link', { name: customer.name }),
-  ).toHaveAttribute('href', `/partners/${customer.id}?${scope}`);
+  ).toHaveAttribute('href', `/partners/${customer.id}/file?${scope}`);
 });
 
 test('Loading another batch fills the filtered page before advancing and keeps the remaining matches', async ({

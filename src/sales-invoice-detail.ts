@@ -172,7 +172,7 @@ const today = () => new Date().toISOString().slice(0, 10);
             <dd>
               @if (partnerScope()) {
                 <a
-                  [routerLink]="[partnersRoute, saved.customer.id]"
+                  [routerLink]="[partnersRoute, saved.customer.id, 'file']"
                   [queryParams]="partnerScope()"
                   >{{ saved.customer.name }}</a
                 >
