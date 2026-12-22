@@ -567,3 +567,40 @@ test('fixture: a change adds a new line from the catalog with an optional price 
   ]);
   expect(unexpected).toEqual([]);
 });
+
+test('fixture: an article in an order opens its page by its number, and Back returns to the order', async ({
+  page,
+  baseURL,
+}) => {
+  const article = '00000000-0000-4000-8000-000000000501';
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read', 'master-data.article.read'],
+    (route, url) => {
+      if (url.pathname === '/v1/sales/order-directory')
+        return route.fulfill({
+          json: { items: [entries[0]], next_after: null },
+        });
+      if (url.searchParams.get('sku') === 'NM-1000')
+        return route.fulfill({
+          json: {
+            ...scope,
+            id: article,
+            sku: 'NM-1000',
+            name: 'Modular handling system',
+            revision: 1,
+          },
+        });
+      return undefined;
+    },
+  );
+  await visit(page, detail(multi.id));
+  const lines = page.getByRole('table', { name: 'Order lines' });
+  await lines.getByRole('link', { name: 'NM-1000 / A' }).click();
+  await expect(page).toHaveURL(
+    `/products/${article}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`,
+  );
+  await page.goBack();
+  await expect(lines.getByRole('link', { name: 'NM-2000 / A' })).toBeVisible();
+});

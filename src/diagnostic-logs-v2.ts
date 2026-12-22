@@ -122,7 +122,7 @@ const failures = {
         </button>
       </form>
       @if (!catalog().length) {
-        <p>{{ t()('logsV2NoServices') }}</p>
+        <p>{{ t()(noServices()) }}</p>
       }
       <nabs-feedback [tone]="feedback().tone" [message]="feedback().message" />
       @if (report(); as current) {
@@ -375,6 +375,13 @@ export class DiagnosticLogsV2 {
     return state.kind === 'observed' || state.kind === 'stale'
       ? state.value
       : [];
+  });
+  // Asking for a permission only helps when that is what is missing.
+  protected readonly noServices = computed((): Message => {
+    const { kind } = this.services.state();
+    return kind === 'denied' || kind === 'restricted'
+      ? 'logsV2NoServices'
+      : 'logsV2Missing';
   });
   protected serviceName(id: string) {
     return this.catalog().find((row) => row.id === id)?.displayName ?? id;

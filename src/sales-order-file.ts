@@ -42,6 +42,7 @@ import {
   type FileNextStep,
   type FileTab,
 } from './record-file';
+import { RecordLink } from './record-link';
 import {
   recordLinkScope,
   recordScopeQuery,
@@ -75,6 +76,7 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
 @Component({
   selector: 'nabs-sales-order-file',
   imports: [
+    RecordLink,
     ActionIcon,
     Feedback,
     HlmButton,
@@ -176,7 +178,9 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
               @for (line of saved.lines; track $index) {
                 <tr hlmTr>
                   <th hlmTd scope="row" class="font-mono font-normal">
-                    {{ line.sku }}
+                    <nabs-record-link kind="article" [ref]="line.sku">{{
+                      line.sku
+                    }}</nabs-record-link>
                   </th>
                   <td hlmTd>{{ line.name ?? '–' }}</td>
                   <td hlmTd class="text-end tabular-nums">
@@ -486,6 +490,15 @@ export class SalesOrderFile {
       ? order.lines.reduce((sum, line) => sum + Number(line.pieces), 0)
       : null;
     return [
+      ...(order
+        ? [
+            {
+              label: t('customer'),
+              value: order.customer.name,
+              partnerId: order.customer.id,
+            },
+          ]
+        : []),
       ...(due
         ? [{ label: t('salesOrderFileDelivery'), value: format.date(due) }]
         : []),

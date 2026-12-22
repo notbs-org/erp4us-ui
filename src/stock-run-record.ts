@@ -30,6 +30,7 @@ import { bomExplorerRoute, readBomDetail } from './bom-explorer-api';
 import type { RevisionPin } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { RecordLink } from './record-link';
 import { NewRecordActions } from './record-new-actions';
 import { recordScopeQuery } from './record-links';
 import { RequiredFields } from './required-fields';
@@ -64,6 +65,7 @@ const pieces = (value = '') =>
 @Component({
   selector: 'nabs-stock-run-record',
   imports: [
+    RecordLink,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -173,8 +175,10 @@ const pieces = (value = '') =>
                     <div class="min-w-0">
                       <bdi class="block font-medium">{{ line.name }}</bdi>
                       <bdi class="font-mono text-xs text-muted-foreground"
-                        >{{ line.sku
-                        }}{{ line.revision ? ' / ' + line.revision : '' }}</bdi
+                        ><nabs-record-link kind="article" [ref]="line.sku">{{
+                          line.sku
+                        }}</nabs-record-link
+                        >{{ line.revision ? ' / ' + line.revision : '' }}</bdi
                       >
                     </div>
                     <div class="tabular-nums">

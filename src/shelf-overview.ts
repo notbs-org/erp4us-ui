@@ -13,6 +13,7 @@ import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { RecordLink } from './record-link';
 import {
   readAllShelves,
   shelfGrants,
@@ -25,6 +26,7 @@ import { UnitPipe } from './unit-pipe';
 // on it: the one stock-per-location view, as Inventory counts it.
 @Component({
   imports: [
+    RecordLink,
     UnitPipe,
     ActionIcon,
     Feedback,
@@ -78,7 +80,13 @@ import { UnitPipe } from './unit-pipe';
                   <td hlmTd class="whitespace-normal">
                     @for (article of shelf.articles; track article.sku) {
                       <span class="mr-3 inline-block"
-                        ><span class="font-mono">{{ article.sku }}</span>
+                        ><span class="font-mono"
+                          ><nabs-record-link
+                            kind="article"
+                            [ref]="article.sku"
+                            >{{ article.sku }}</nabs-record-link
+                          ></span
+                        >
                         {{ number(article.pieces) }} {{ 'EA' | nabsUnit }}</span
                       >
                     } @empty {

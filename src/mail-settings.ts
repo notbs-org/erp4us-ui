@@ -16,6 +16,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import { mailErrorText } from './mail-errors';
 import { MailboxDialog } from './mailbox-dialog';
 import {
   mailPurposes,
@@ -157,7 +158,9 @@ type Row = {
             </ng-template>
             <ng-template [nabsCellOf]="list" nabsCell="error" let-row>
               @if (row.lastError) {
-                <span class="text-destructive">{{ row.lastError }}</span>
+                <span class="text-destructive">{{
+                  mailErrorText(row.lastError, t())
+                }}</span>
               } @else {
                 <span class="text-muted-foreground">–</span>
               }
@@ -326,6 +329,7 @@ type Row = {
 export class MailSettings {
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  protected readonly mailErrorText = mailErrorText;
   private readonly format = inject(Values).format;
   private readonly removal = viewChild.required<HlmDialog>('removal');
   private readonly has = (name: string) =>

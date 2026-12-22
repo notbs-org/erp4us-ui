@@ -1,6 +1,7 @@
 import { PurchaseDue } from './purchase-due';
 import { MailNewBlock } from './mail-new-block';
 import { ActionIcon } from './action-icon';
+import { RecordLink } from './record-link';
 import { WorkspaceRecords } from './workspace-records';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -72,6 +73,7 @@ function received(
  */
 @Component({
   imports: [
+    RecordLink,
     MailNewBlock,
     ActionIcon,
     PurchaseDue,
@@ -161,7 +163,10 @@ function received(
             </dd>
             <dt>{{ t()('goodsReceiptSupplier') }}</dt>
             <dd>
-              <bdi>{{ order.supplier.name }}</bdi> ·
+              <nabs-record-link kind="partner" [ref]="order.supplier.id"
+                ><bdi>{{ order.supplier.name }}</bdi></nabs-record-link
+              >
+              ·
               <bdi class="font-mono text-muted-foreground">{{
                 order.supplier.code
               }}</bdi>
@@ -216,7 +221,9 @@ function received(
             >
               <bdi class="block font-medium">{{ line.name }}</bdi>
               <span class="block font-mono text-xs text-muted-foreground"
-                ><bdi>{{ line.sku }}</bdi>
+                ><nabs-record-link kind="article" [ref]="line.sku"
+                  ><bdi>{{ line.sku }}</bdi></nabs-record-link
+                >
                 @if (line.version) {
                   · <bdi>{{ line.version.label }}</bdi>
                 }
@@ -322,7 +329,9 @@ function received(
                       <bdi
                         class="block font-mono text-xs text-muted-foreground [overflow-wrap:anywhere] sm:ms-1 sm:inline"
                       >
-                        {{ line.sku }}
+                        <nabs-record-link kind="article" [ref]="line.sku">{{
+                          line.sku
+                        }}</nabs-record-link>
                         @if (line.version) {
                           · {{ line.version.label }}
                         }

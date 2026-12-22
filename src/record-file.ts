@@ -1,3 +1,4 @@
+import { HlmButton } from '@spartan-ng/helm/button';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
@@ -18,6 +19,7 @@ import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { Preferences } from './preferences';
+import { RecordLink } from './record-link';
 import { ProcessStrip, type ProcessStage } from './process-strip';
 import type { StageSeverity, TimelineAttachment } from './record-file-api';
 import { RecordTimeline, type TimelineItem } from './record-timeline';
@@ -40,6 +42,8 @@ export interface FileFact {
   readonly value: string;
   /** Shows the value with the person's initials. */
   readonly person?: boolean;
+  /** Links the value to this customer or supplier. */
+  readonly partnerId?: string;
 }
 
 export interface FileHint {
@@ -83,6 +87,8 @@ const initials = (name: string) =>
 @Component({
   selector: 'nabs-record-file',
   imports: [
+    HlmButton,
+    RecordLink,
     HlmAvatarImports,
     HlmBadge,
     HlmTabsImports,
@@ -284,7 +290,7 @@ const initials = (name: string) =>
                     {{ fact.label }}
                   </dt>
                   <dd
-                    class="m-0 inline-flex items-center gap-2 text-end whitespace-nowrap tabular-nums"
+                    class="m-0 inline-flex min-w-0 items-center gap-2 text-end tabular-nums"
                   >
                     @if (fact.person) {
                       <span hlmAvatar size="sm" aria-hidden="true">
@@ -295,7 +301,9 @@ const initials = (name: string) =>
                         >
                       </span>
                     }
-                    {{ fact.value }}
+                    <nabs-record-link kind="partner" [ref]="fact.partnerId">{{
+                      fact.value
+                    }}</nabs-record-link>
                   </dd>
                 </div>
               }
@@ -354,7 +362,10 @@ const initials = (name: string) =>
             <p class="m-0">{{ step.text }}</p>
             @if (step.route) {
               <a
-                class="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold"
+                hlmBtn
+                variant="outline"
+                size="sm"
+                class="mt-2 max-w-full"
                 [routerLink]="step.route"
                 [queryParams]="step.queryParams"
                 >{{ step.label }}

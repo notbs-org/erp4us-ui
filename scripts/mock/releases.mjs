@@ -9,6 +9,13 @@ const commit = (digit) => digit.repeat(40);
 /** The #307 fields of GET /v1/admin/service-releases. */
 export const releaseFields = {
   release,
+  host: {
+    disk_free_bytes: 182_000_000_000,
+    disk_total_bytes: 250_000_000_000,
+    memory_available_bytes: 9_400_000_000,
+    memory_total_bytes: 16_000_000_000,
+    last_backup_at_unix_ms: Date.now() - 86_400_000,
+  },
   available_release: '2026.12.16.1',
   whats_new: [
     {

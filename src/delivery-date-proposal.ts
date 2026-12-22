@@ -22,6 +22,7 @@ import {
 } from './delivery-date-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { RecordLink } from './record-link';
 import { Feedback, StatusLabel } from './ui';
 import { Values } from './values';
 
@@ -50,7 +51,7 @@ export type DeliveryQuestion =
  * person can take the date over with "Use this date"; the page saves it. */
 @Component({
   selector: 'nabs-delivery-date-proposal',
-  imports: [ActionIcon, Feedback, HlmButtonImports, StatusLabel],
+  imports: [RecordLink, ActionIcon, Feedback, HlmButtonImports, StatusLabel],
   template: `
     <section
       class="mt-3 grid min-w-0 justify-items-start gap-3 rounded-md border p-3"
@@ -103,8 +104,10 @@ export type DeliveryQuestion =
                       >{{ lineName(line) }}
                       <span
                         class="block font-mono text-xs text-muted-foreground"
-                        >{{ line.sku
-                        }}{{ line.revision ? ' / ' + line.revision : '' }}</span
+                        ><nabs-record-link kind="article" [ref]="line.sku">{{
+                          line.sku
+                        }}</nabs-record-link
+                        >{{ line.revision ? ' / ' + line.revision : '' }}</span
                       ></span
                     >
                     <span class="tabular-nums"

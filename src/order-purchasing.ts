@@ -23,6 +23,7 @@ import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { pooled } from './article-insights-api';
 import type { Message } from './messages';
+import { RecordLink } from './record-link';
 import { refusalText, type Refusal } from './refusal';
 import {
   cancelOrderPurchaseOrder,
@@ -86,6 +87,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 @Component({
   selector: 'nabs-order-purchasing',
   imports: [
+    RecordLink,
     DateField,
     ActionIcon,
     PriceBreakNote,
@@ -145,8 +147,10 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 >
               }
               <span class="font-mono text-xs text-muted-foreground"
-                >{{ part.sku
-                }}{{ part.revision ? ' / ' + part.revision : '' }}</span
+                ><nabs-record-link kind="article" [ref]="part.sku">{{
+                  part.sku
+                }}</nabs-record-link
+                >{{ part.revision ? ' / ' + part.revision : '' }}</span
               >
             </ng-template>
             <ng-template
@@ -233,7 +237,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             ) {
               <article class="supplier" [attr.aria-label]="order.supplier.name">
                 <h4>
-                  {{ order.supplier.name }}
+                  <nabs-record-link kind="partner" [ref]="order.supplier.id">{{
+                    order.supplier.name
+                  }}</nabs-record-link>
                   <span class="font-mono text-muted-foreground">{{
                     order.supplier.code
                   }}</span>
@@ -250,8 +256,12 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   @for (line of order.lines; track $index) {
                     <li>
                       {{ format().ordered(line.quantity, line.packed) }} ×
-                      {{ line.sku
-                      }}{{ line.version ? ' · ' + line.version.label : '' }} ·
+                      <nabs-record-link kind="article" [ref]="line.sku">{{
+                        line.sku
+                      }}</nabs-record-link>{{
+                        line.version ? ' · ' + line.version.label : ''
+                      }}
+                      ·
                       {{ line.name }}
                       @if (line.supplierArticleNumber; as number) {
                         ({{ t()('orderPurchasingSupplierNumber') }}
@@ -339,8 +349,16 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
         <ul class="orders" aria-labelledby="order-purchasing-orders">
           @for (order of list; track order.id) {
             <li>
-              <strong>{{ order.number ?? t()('orderPurchasingDraft') }}</strong>
-              · {{ order.supplier.name }} ·
+              <strong
+                ><nabs-record-link kind="purchase-order" [ref]="order.number">{{
+                  order.number ?? t()('orderPurchasingDraft')
+                }}</nabs-record-link></strong
+              >
+              ·
+              <nabs-record-link kind="partner" [ref]="order.supplier.id">{{
+                order.supplier.name
+              }}</nabs-record-link>
+              ·
               <nabs-status-label
                 [tone]="purchaseStatus[order.state].tone"
                 [icon]="purchaseStatus[order.state].icon"
@@ -382,8 +400,11 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   @for (line of order.lines; track $index) {
                     @if (line.received !== null && line.sku) {
                       <li>
-                        {{ line.sku
-                        }}{{ line.version ? ' · ' + line.version.label : '' }}:
+                        <nabs-record-link kind="article" [ref]="line.sku">{{
+                          line.sku
+                        }}</nabs-record-link>{{
+                          line.version ? ' · ' + line.version.label : ''
+                        }}:
                         {{
                           t()('orderPurchasingReceivedOf')
                             .replace('{received}', line.received)
@@ -611,9 +632,11 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             <ul>
               @for (line of booked.lines; track line.lineId) {
                 <li>
-                  {{ line.sku
-                  }}{{ line.version ? ' · ' + line.version.label : '' }}:
-                  {{ format().quantity(line.quantity, 'EA') }} ·
+                  <nabs-record-link kind="article" [ref]="line.sku">{{
+                    line.sku
+                  }}</nabs-record-link>{{
+                    line.version ? ' · ' + line.version.label : ''
+                  }}: {{ format().quantity(line.quantity, 'EA') }} ·
                   {{
                     t()('orderPurchasingReceivedOf')
                       .replace('{received}', line.receivedTotal)
@@ -632,7 +655,10 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [queryParams]="scopeQuery()"
                       >{{ t()('orderPurchasingServedOrder') }}</a
                     >
-                    · {{ served.sku }}:
+                    ·
+                    <nabs-record-link kind="article" [ref]="served.sku">{{
+                      served.sku
+                    }}</nabs-record-link>:
                     {{ format().quantity(served.quantity, 'EA') }}
                     @if (served.deliveryDate) {
                       · {{ t()('orderPurchasingDeliveryDate') }}

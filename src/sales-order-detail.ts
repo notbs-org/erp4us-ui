@@ -1,5 +1,6 @@
 import { LinePicture } from './line-picture';
 import { AssistantPanel } from './assistant-panel';
+import { RecordLink } from './record-link';
 import { RecordTags } from './record-tags';
 import { MailConversation } from './mail-conversation';
 import { OrderRisk } from './order-risk';
@@ -111,6 +112,7 @@ type ReadResult =
 
 @Component({
   imports: [
+    RecordLink,
     LinePicture,
     RecordTags,
     OrderRisk,
@@ -678,9 +680,10 @@ type ReadResult =
                     @if (line.name) {
                       {{ line.name }}
                     }
-                    <span
-                      class="block font-mono text-xs text-muted-foreground"
-                      >{{ salesArticle(line) }}</span
+                    <span class="block font-mono text-xs text-muted-foreground"
+                      ><nabs-record-link kind="article" [ref]="line.sku">{{
+                        salesArticle(line)
+                      }}</nabs-record-link></span
                     >
                     @if (line.text; as text) {
                       <nabs-formatted-text
@@ -837,8 +840,10 @@ type ReadResult =
         <ul>
           @for (line of saved.lines; track line.id) {
             <li>
-              {{ line.name }} · {{ line.sku
-              }}{{
+              {{ line.name }} ·
+              <nabs-record-link kind="article" [ref]="line.sku">{{
+                line.sku
+              }}</nabs-record-link>{{
                 line.product_revision ? ' / ' + line.product_revision : ''
               }}: {{ format().quantity(line.pieces, line.unit) }}
             </li>

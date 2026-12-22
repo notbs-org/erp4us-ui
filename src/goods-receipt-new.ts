@@ -33,6 +33,7 @@ import {
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
 import { PurchaseDue } from './purchase-due';
+import { RecordLink } from './record-link';
 import { recordScopeQuery } from './record-links';
 import { NewRecordActions } from './record-new-actions';
 import { refusalText, type Refusal } from './refusal';
@@ -58,6 +59,7 @@ const rowForm = (pieces: string) =>
  * it and splits it onto the waiting sales orders. */
 @Component({
   imports: [
+    RecordLink,
     Feedback,
     HlmCardImports,
     HlmInput,
@@ -115,9 +117,11 @@ const rowForm = (pieces: string) =>
                       <legend class="sr-only">{{ row.name }}</legend>
                       <div class="min-w-0">
                         <bdi class="block font-medium">{{ row.name }}</bdi>
-                        <bdi class="font-mono text-xs text-muted-foreground">{{
-                          row.sku
-                        }}</bdi>
+                        <bdi class="font-mono text-xs text-muted-foreground"
+                          ><nabs-record-link kind="article" [ref]="row.sku">{{
+                            row.sku
+                          }}</nabs-record-link></bdi
+                        >
                       </div>
                       <div class="tabular-nums">
                         {{ format().quantity(row.open, 'EA') }}
@@ -189,7 +193,9 @@ const rowForm = (pieces: string) =>
                   </dd>
                   <dt>{{ t()('goodsReceiptSupplier') }}</dt>
                   <dd>
-                    <bdi>{{ saved.supplier.name }}</bdi>
+                    <nabs-record-link kind="partner" [ref]="saved.supplier.id"
+                      ><bdi>{{ saved.supplier.name }}</bdi></nabs-record-link
+                    >
                   </dd>
                   <dt>{{ t()('goodsReceiptExpected') }}</dt>
                   <dd><nabs-purchase-due [order]="saved" /></dd>

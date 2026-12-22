@@ -226,6 +226,10 @@ export function recordReturnTarget(value: unknown): string | null {
     segments[0] === '' &&
     (segments[1] === 'products' || segments[1] === 'partners') &&
     isArticleId(segments[2]);
+  const articleBySku =
+    segments.length === 4 &&
+    path.startsWith('/products/sku/') &&
+    validSku(segments[3]);
   const reservation =
     segments.length === 6 &&
     segments[0] === '' &&
@@ -335,6 +339,7 @@ export function recordReturnTarget(value: unknown): string | null {
   if (value.length > 240) return null;
   if (
     !masterRecord &&
+    !articleBySku &&
     !reservation &&
     !salesOrder &&
     !partnerCatalog &&
@@ -360,6 +365,7 @@ export function recordReturnTarget(value: unknown): string | null {
     return null;
   if (query === undefined)
     return articleDocument ||
+      articleBySku ||
       supplierQuote ||
       purchaseOrder ||
       salesOrder ||

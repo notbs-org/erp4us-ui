@@ -199,7 +199,7 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
   ).toBeVisible();
   fixture.pausePoint(false);
   await action('Edit replenishment point').click();
-  await main.getByLabel('Container size (whole EA)').fill('1200');
+  await main.getByLabel('Container size').fill('1200');
   await action('Review point settings').click();
   await action('Save reviewed point').click();
   await expect(

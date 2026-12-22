@@ -5,6 +5,7 @@ import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
+import { RecordLink } from './record-link';
 import { blank, RequiredFields } from './required-fields';
 import {
   Component,
@@ -80,6 +81,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
 @Component({
   selector: 'nabs-stock-count',
   imports: [
+    RecordLink,
     HlmLabel,
     HlmInput,
     HlmButton,
@@ -132,8 +134,10 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               nabsCell="stockCountItem"
               [label]="t()('stockCountItem')"
               let-row
-              ><bdi>{{ row.sku }}</bdi> ·
-              {{ row.revision ?? t()('stockNoRevision') }}</ng-template
+              ><nabs-record-link kind="article" [ref]="row.sku"
+                ><bdi>{{ row.sku }}</bdi></nabs-record-link
+              >
+              · {{ row.revision ?? t()('stockNoRevision') }}</ng-template
             >
             <ng-template
               [nabsCellOf]="result.value.rows"

@@ -1,6 +1,7 @@
 import { DateField } from './date-field';
 import { AssistantPanel } from './assistant-panel';
 import { MailConversation } from './mail-conversation';
+import { RecordLink } from './record-link';
 import { RequiredFields } from './required-fields';
 import {
   Component,
@@ -68,6 +69,7 @@ type Notice = {
 type LineRow = {
   id: string;
   name: string;
+  sku: string | undefined;
   article: string;
   quantity: string;
   unit: string;
@@ -107,6 +109,7 @@ const marks: Record<string, readonly string[]> = {
 // commands at the invoice's revision; nothing is posted.
 @Component({
   imports: [
+    RecordLink,
     DateField,
     RequiredFields,
     MailConversation,
@@ -224,9 +227,11 @@ const marks: Record<string, readonly string[]> = {
                   {{ order.number }}
                 }
                 ·
-                <span class="text-muted-foreground">{{
-                  order.supplier.name
-                }}</span>
+                <span class="text-muted-foreground"
+                  ><nabs-record-link kind="partner" [ref]="order.supplier.id">{{
+                    order.supplier.name
+                  }}</nabs-record-link></span
+                >
               } @else if (bill.orderReference) {
                 {{
                   t()('siOrderUnknown').replace(
@@ -385,9 +390,11 @@ const marks: Record<string, readonly string[]> = {
               <span class="grid" [class]="mark(row, 'article')"
                 >{{ row.name }}
                 @if (row.article) {
-                  <span class="text-sm text-muted-foreground">{{
-                    row.article
-                  }}</span>
+                  <span class="text-sm text-muted-foreground"
+                    ><nabs-record-link kind="article" [ref]="row.sku">{{
+                      row.article
+                    }}</nabs-record-link></span
+                  >
                 }
               </span>
             </ng-template>
@@ -711,6 +718,8 @@ export class SupplierInvoiceDetail {
     return saved.invoice.lines.map((line) => ({
       id: line.id,
       name: line.name,
+      // Only our own number names an article here.
+      sku: line.buyerItemId,
       article: line.buyerItemId ?? line.sellerItemId ?? '',
       quantity: line.quantity,
       unit: pieceUnit(line.unit),
