@@ -19,6 +19,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  bomExport,
   readExplosion,
   readWhereUsed,
   validBomPieces,
@@ -29,6 +30,7 @@ import { bomExplorerRoute } from './bom-explorer-api';
 import { BomTree, type BomNodeSelection } from './bom-tree';
 import { BomProcess } from './bom-process';
 import { validRevision, validSku } from './bom-pin';
+import { offerExport } from './table-export';
 import { Preferences } from './preferences';
 import { recordLinkScope } from './record-links';
 import {
@@ -190,6 +192,12 @@ export class BomAnalysis {
   private readonly panel = viewChild<ElementRef<HTMLElement>>('nodePanel');
 
   constructor() {
+    offerExport(() => {
+      const shown = this.gross();
+      return shown
+        ? bomExport(shown.root, shown.quantity, this.applied().date)
+        : null;
+    });
     effect(() => {
       this.queryContext();
       this.mode.reset();

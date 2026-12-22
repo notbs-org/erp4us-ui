@@ -1,3 +1,4 @@
+import type { ExportSource } from './table-export';
 import { validRevision, validSku } from './bom-pin';
 import {
   bomItems,
@@ -177,6 +178,27 @@ function grossNode(
   if (!children || (kind === 'component' && children.length)) return null;
   return { ...gross, kind, path, pieces_per_parent, effective, children };
 }
+
+/** The tree of one revision as a file, priced where the page shows prices. */
+export const bomExport = (
+  { sku, revision }: BomSubject,
+  quantity: string,
+  asOf = '',
+  costs = false,
+  missing: ExportSource | null = null,
+): ExportSource => ({
+  path: '/v1/manufacturing/explosions',
+  query: {
+    sku,
+    revision,
+    quantity,
+    view: 'full',
+    as_of: asOf,
+    include: costs ? 'costs' : null,
+  },
+  name: missing ? 'exportBom' : undefined,
+  more: missing ?? undefined,
+});
 
 export function readExplosion(
   owner: BomOwner,

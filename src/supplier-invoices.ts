@@ -125,6 +125,7 @@ export const supplierInvoiceViewLabels = {
               [caption]="t()('supplierInvoiceList')"
               [hideCaption]="true"
               [columns]="columns()"
+              [exportFrom]="exportFrom()"
               [rows]="items.slice(offset(), offset() + size())"
               [pageOnly]="!!nextCursor() || pageCount() > 1"
               [key]="invoiceKey"
@@ -222,6 +223,18 @@ export class SupplierInvoices {
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil((this.rows()?.length ?? 0) / this.size())),
   );
+  protected readonly exportFrom = computed(() => {
+    const view = this.view();
+    return {
+      path: '/v1/procurement/supplier-invoices',
+      query: {
+        q: this.query(),
+        status: viewStatus(view),
+        overdue: view === 'overdue' ? 'true' : null,
+        to_check: view === 'to-check' ? 'true' : null,
+      },
+    };
+  });
   protected readonly nextCursor = computed(() => {
     const loaded = this.loaded();
     return loaded.kind === 'ok' ? loaded.value.next : null;

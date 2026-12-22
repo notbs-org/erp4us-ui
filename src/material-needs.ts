@@ -16,6 +16,7 @@ import {
   type BuildQuestion,
 } from './material-needs-api';
 import type { Message } from './messages';
+import type { ExportSource } from './table-export';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { stockRunGrants, stockRunsRoute } from './stock-run-api';
@@ -53,6 +54,21 @@ export function materialNeedsReader(question: Signal<BuildQuestion | null>) {
     failed: computed(() => {
       const result = read.isLoading() ? undefined : read.value();
       return result && result.kind !== 'ok' ? result.kind : null;
+    }),
+    /** The missing parts of this question as a file. */
+    exportFrom: computed((): ExportSource | null => {
+      const asked = question();
+      return asked && allowed()
+        ? {
+            path: '/v1/procurement/material-needs',
+            query: {
+              sku: asked.sku,
+              product_revision: asked.revision,
+              quantity: asked.quantity,
+            },
+            name: 'exportMissing',
+          }
+        : null;
     }),
     reload: () => read.reload(),
   };

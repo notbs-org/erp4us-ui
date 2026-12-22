@@ -197,6 +197,9 @@ const orderSentence = /^(?=.*\bSO-\d{8}\b)(?:\S+\s+){3,}\S+$/iu;
 // ("Montage für Auftrag 42 anlegen", "Complete assembly 7", core#854).
 const assemblySentence =
   /^(?=.*\b(?:montage\w*|assembl\w*)\b)(?=.*\d)(?:\S+\s+){2,}\S+$/iu;
+// "Exportiere alle offenen Aufträge", "Give me the missing parts for X as CSV".
+const exportSentence =
+  /^(?:(?:bitte |please )?export(?:iere)?\s+\S|\S.*\s(?:als|as|nach|to)\s(?:an? )?(?:excel|xlsx|csv)\b)/iu;
 const accountChange =
   /^(?:add .+ as |grant .+ to |(?:set|change) roles for .+ to |füge .+ als |gib .+ die rolle |ändere die rollen von .+ auf )/iu;
 
@@ -2358,6 +2361,7 @@ export class WorkspaceGoalInput {
       !goalPrefix.test(text.trim()) &&
       !orderSentence.test(text.trim()) &&
       !assemblySentence.test(text.trim()) &&
+      !exportSentence.test(text.trim()) &&
       !accountChange.test(text.trim()) &&
       !text.trimEnd().endsWith('?') &&
       !pilotQuote(text) &&

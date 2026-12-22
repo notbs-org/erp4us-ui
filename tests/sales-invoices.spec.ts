@@ -544,3 +544,57 @@ test('fixture: the invoice mail carries the e-invoice XML unless it is switched 
     [record],
   ]);
 });
+
+test('fixture: the export icon saves what the list shows, or says why not', async ({
+  page,
+  baseURL,
+}) => {
+  await serve(page, baseURL, ['sales.invoice.read']);
+  const asked: URL[] = [];
+  await page.route('**/v1/sales/invoices/export?*', (route) => {
+    asked.push(new URL(route.request().url()));
+    return asked.length === 1
+      ? route.fulfill({
+          contentType: 'text/csv',
+          headers: {
+            'Content-Disposition':
+              'attachment; filename="Invoices-2026-12-22.csv"',
+            'Nabs-Rows': '1200',
+          },
+          body: 'x',
+        })
+      : route.fulfill({
+          status: 422,
+          contentType: 'application/problem+json',
+          json: {
+            type: 'urn:nabs:problem:export-too-large',
+            title: 'Too many rows',
+            status: 422,
+          },
+        });
+  });
+  await visit(page, `/sales/invoices?${query}&view=overdue`);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: 'INV-00000041' })).toBeVisible();
+  const icon = page.getByRole('button', { name: 'Export', exact: true });
+  await icon.click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'CSV' }).click();
+  expect((await download).suggestedFilename()).toBe('Invoices-2026-12-22.csv');
+  await expect(page.getByText('Exported 1,200 rows.')).toBeVisible();
+  expect(Object.fromEntries(asked[0].searchParams)).toMatchObject({
+    overdue: 'true',
+    format: 'csv',
+    language: 'en',
+    columns: expect.stringContaining('number,'),
+  });
+  await icon.click();
+  await page.getByRole('menuitem', { name: 'Excel (XLSX)' }).click();
+  await expect(
+    page.getByText('An export holds at most 10,000 rows.'),
+  ).toBeVisible();
+  // A page without a table has nothing to export.
+  await visit(page, `/sales/invoices/${overdue.id}?${query}`);
+  await expect(main).toContainText('INV-00000041');
+  await expect(icon).toHaveCount(0);
+});

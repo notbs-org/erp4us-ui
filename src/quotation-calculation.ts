@@ -45,6 +45,7 @@ import {
   type CostInput,
 } from './calculation-api';
 import { CalculationAssistant } from './calculation-assistant';
+import { offerExport } from './table-export';
 import { CalculationCostDialog } from './calculation-cost-dialog';
 import { CalculationCopyDialog } from './calculation-copy-dialog';
 import { calculationsRoute } from './calculation-list-api';
@@ -940,6 +941,15 @@ export class QuotationCalculation {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    offerExport(() => {
+      const state = this.result();
+      return state.kind === 'ready'
+        ? {
+            path: `/v1/sales/quotations/${this.quotation().id}/calculation`,
+            query: { version: String(state.calculation.version) },
+          }
+        : null;
+    });
     // A quotation read again keeps its calculation; another version has its
     // own.
     const key = computed(() => {

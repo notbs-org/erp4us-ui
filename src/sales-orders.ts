@@ -242,6 +242,7 @@ function localToday() {
             [caption]="t()('salesSavedOrders')"
             [hideCaption]="true"
             [columns]="columns()"
+            [exportFrom]="exportFrom()"
             [rows]="message === 'busy' ? null : rows()"
             [key]="rowKey"
           >
@@ -540,6 +541,15 @@ export class SalesOrders {
     },
   );
   readonly orders = signal<SalesDirectoryPage>({ items: [], next: null });
+  protected readonly exportFrom = computed(() => {
+    const filter = this.appliedFilter();
+    return this.directorySource() === 'combined'
+      ? {
+          path: '/v1/sales/order-directory/combined',
+          query: filter ? { [filter.field]: filter.value } : {},
+        }
+      : null;
+  });
   /** Exceptions first: confirmed orders past their delivery date and not
    * fully shipped lead. The combined directory already lists them first
    * across all pages (core#858); older sources are sorted per page. */

@@ -309,6 +309,7 @@
               @if (list.kind === 'ok' || list.kind === 'loading') {
                 <nabs-record-list
                   listId="warehouse-stock"
+                  [exportFrom]="exportFrom()"
                   [pageOnly]="list.kind === 'ok' && !!list.value.next"
                   [caption]="t()('warehouseStock')"
                   [hideCaption]="true"

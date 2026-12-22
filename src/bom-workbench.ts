@@ -55,6 +55,7 @@ import {
   type UsedIn,
 } from './article-bom-api';
 import {
+  bomExport,
   readExplosion,
   type GrossNode,
   type GrossStructure,
@@ -84,6 +85,7 @@ import { BuildReadiness, materialNeedsReader } from './material-needs';
 import type { NetStatus } from './material-needs-api';
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
+import { offerExport } from './table-export';
 import { Preferences } from './preferences';
 import { Feedback, StatusLabel } from './ui';
 import { Values } from './values';
@@ -440,6 +442,18 @@ export class BomWorkbench {
   );
 
   constructor() {
+    offerExport(() => {
+      const shown = this.structure();
+      return shown.state === 'done' && this.view() === 'structure'
+        ? bomExport(
+            this.detail(),
+            '1',
+            '',
+            this.priced(),
+            this.needs.exportFrom(),
+          )
+        : null;
+    });
     inject(PageSearch).register(this.pageSearch, inject(DestroyRef));
     effect((onCleanup) => {
       const detail = this.detail();

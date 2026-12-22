@@ -30,6 +30,7 @@ import { saveBlob, salesInvoicesRoute } from './sales-invoice-api';
 import { salesQuotationsRoute } from './sales-quotation-api';
 import { supplierInvoicesRoute } from './supplier-invoice-api';
 import { exportPeriod, kindLabels } from './tax-advisor-export-dialog';
+import { exportFileFrom, TableExport } from './table-export';
 import { Feedback } from './ui';
 import {
   Values,
@@ -268,56 +269,78 @@ export function decodeAnswerTable(
   ],
   template: `
     @let data = table();
-    <nabs-record-list
-      [caption]="caption()"
-      [hideCaption]="true"
-      [emptyText]="caption()"
-      [rows]="data.rows"
-      [columns]="columns()"
-      [pageOnly]="data.total > data.rows.length"
-    >
-      @for (column of columns(); track column.key) {
-        <ng-template [nabsCell]="column.key" [nabsCellOf]="data.rows" let-row>
-          @if (column.index < 0) {
-            <span class="inline-flex gap-1.5">
-              @for (action of rowActions(row); track $index) {
-                @if (action.kind === 'file') {
-                  <button
-                    hlmBtn
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    class="whitespace-nowrap"
-                    [disabled]="busy() === key(action)"
-                    [attr.aria-label]="actionLabel(action)"
-                    (click)="download(action)"
-                  >
-                    <nabs-action-icon action="download" />
-                    {{ t()(fileLabels[action.file]) }}
-                  </button>
-                } @else {
-                  <a
-                    hlmBtn
-                    size="sm"
-                    variant="outline"
-                    class="whitespace-nowrap no-underline"
-                    [routerLink]="exportRoute"
-                    [queryParams]="startQuery(action)"
-                    [attr.aria-label]="actionLabel(action)"
-                    (click)="linkClick.emit($event)"
-                  >
-                    <nabs-action-icon action="create" />
-                    {{ t()('assistantStartExport') }}
-                  </a>
+    @if (data.kind === 'table_export') {
+      <div class="flex flex-wrap gap-2">
+        @for (offered of files(); track $index) {
+          <button
+            hlmBtn
+            type="button"
+            size="sm"
+            variant="outline"
+            [disabled]="saving()"
+            (click)="save(offered)"
+          >
+            <nabs-action-icon action="download" />
+            {{
+              (files().length > 1 && offered.content) ||
+                t()('assistantDownloadFile')
+            }}
+            ({{ offered.format === 'csv' ? 'CSV' : 'Excel' }})
+          </button>
+        }
+      </div>
+    } @else {
+      <nabs-record-list
+        [caption]="caption()"
+        [hideCaption]="true"
+        [emptyText]="caption()"
+        [rows]="data.rows"
+        [columns]="columns()"
+        [pageOnly]="data.total > data.rows.length"
+      >
+        @for (column of columns(); track column.key) {
+          <ng-template [nabsCell]="column.key" [nabsCellOf]="data.rows" let-row>
+            @if (column.index < 0) {
+              <span class="inline-flex gap-1.5">
+                @for (action of rowActions(row); track $index) {
+                  @if (action.kind === 'file') {
+                    <button
+                      hlmBtn
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      class="whitespace-nowrap"
+                      [disabled]="busy() === key(action)"
+                      [attr.aria-label]="actionLabel(action)"
+                      (click)="download(action)"
+                    >
+                      <nabs-action-icon action="download" />
+                      {{ t()(fileLabels[action.file]) }}
+                    </button>
+                  } @else {
+                    <a
+                      hlmBtn
+                      size="sm"
+                      variant="outline"
+                      class="whitespace-nowrap no-underline"
+                      [routerLink]="exportRoute"
+                      [queryParams]="startQuery(action)"
+                      [attr.aria-label]="actionLabel(action)"
+                      (click)="linkClick.emit($event)"
+                    >
+                      <nabs-action-icon action="create" />
+                      {{ t()('assistantStartExport') }}
+                    </a>
+                  }
                 }
-              }
-            </span>
-          } @else {
-            <bdi>{{ text(row[column.index], column.index) }}</bdi>
-          }
-        </ng-template>
-      }
-    </nabs-record-list>
+              </span>
+            } @else {
+              <bdi>{{ text(row[column.index], column.index) }}</bdi>
+            }
+          </ng-template>
+        }
+      </nabs-record-list>
+    }
     @if (data.total > data.rows.length) {
       <p class="note">{{ shown() }}</p>
     }
@@ -352,6 +375,22 @@ export class AssistantTable {
   readonly linkClick = output<MouseEvent>();
   protected readonly exportRoute = taxAdvisorExportRoute;
   protected readonly fileLabels = fileLabels;
+  private readonly exports = inject(TableExport);
+  /** The exports the assistant prepared: only buttons, the answer says what
+   * is in them. */
+  protected readonly files = computed(() => {
+    const { kind, columns, rows } = this.table();
+    if (kind !== 'table_export') return [];
+    const text = (cells: (typeof rows)[number], name: string) => {
+      const cell = cells[columns.findIndex(({ key }) => key === name)];
+      return cell?.kind === 'text' ? cell.text : '';
+    };
+    return rows.flatMap((cells) => {
+      const file = exportFileFrom(text(cells, 'file'));
+      return file ? [{ ...file, content: text(cells, 'content') }] : [];
+    });
+  });
+  protected readonly saving = signal(false);
   protected readonly busy = signal<string | null>(null);
   protected readonly failed = signal(false);
   private readonly lifetime = new AbortController();
@@ -424,6 +463,16 @@ export class AssistantTable {
   });
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+  }
+
+  protected async save({
+    source,
+    format,
+  }: NonNullable<ReturnType<typeof exportFileFrom>>) {
+    if (this.saving()) return;
+    this.saving.set(true);
+    await this.exports.save(source, format);
+    this.saving.set(false);
   }
 
   protected rowActions(row: Cell[]) {

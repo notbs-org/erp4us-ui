@@ -46,6 +46,7 @@ import {
   type PartnerSearchResult,
 } from './partner-api';
 import { PageSearch } from './page-search';
+import { tagQuery } from './tag-values';
 import { PageStepper, type PageSize } from './page-stepper';
 import { Preferences } from './preferences';
 import {
@@ -235,6 +236,7 @@ type CatalogView = PartnerSelection & {
             [caption]="search() ? t()('searchPartners') : t()('partnerCatalog')"
             [hideCaption]="true"
             [rows]="visibleItems()"
+            [exportFrom]="exportFrom()"
             [columns]="columns()"
             [key]="partnerKey"
           >
@@ -486,6 +488,14 @@ export class Partners implements OnInit {
   protected readonly isLegacy = computed(() => {
     const page = this.result();
     return page?.kind === 'ready' && 'truncated' in page;
+  });
+  protected readonly exportFrom = computed(() => {
+    const { role, text } = this.view();
+    const tag = tagQuery(text);
+    return {
+      path: '/v1/partners',
+      query: { role, ...(tag ? { tag } : { query: text }) },
+    };
   });
   protected readonly visibleItems = computed(() => {
     const page = this.result();

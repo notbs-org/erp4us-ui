@@ -21,6 +21,7 @@ import { TableSort, type SortValue } from './table-sort';
 import { Feedback } from './ui';
 import { ColumnChooser } from './column-chooser';
 import { DirectoryColumns, listColumns } from './list-columns';
+import { offerExport, type ExportSource } from './table-export';
 import {
   LucideArrowDown,
   LucideArrowUp,
@@ -541,6 +542,9 @@ export class RecordList<T> {
   readonly phoneSort = input(true);
   readonly listId = input<string>();
   readonly pageOnly = input(false);
+  /** The owner's list behind these rows, with the search and filters as they
+   * are now: the export icon in the rail then offers it. */
+  readonly exportFrom = input<ExportSource | null>(null);
   readonly expandedKey = input<string | null>(null);
   readonly explicitColumns = input<readonly RecordColumn<T>[] | undefined>(
     undefined,
@@ -590,6 +594,12 @@ export class RecordList<T> {
     effect((onCleanup) => {
       if (this.listId() && this.choices().length)
         onCleanup(this.rail.show(this.settings()));
+    });
+    offerExport(() => {
+      const source = this.exportFrom();
+      return source && this.rows()?.length
+        ? { ...source, columns: this.columns().map(({ key }) => key) }
+        : null;
     });
   }
   protected readonly compactRows = computed(() =>

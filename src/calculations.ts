@@ -154,6 +154,7 @@ const openCustomer = 'open';
               [caption]="t()('calculations')"
               [hideCaption]="true"
               [columns]="columns()"
+              [exportFrom]="exportFrom()"
               [rows]="items"
               [pageOnly]="total() > items.length"
               [phoneSort]="false"
@@ -396,6 +397,14 @@ export class Calculations {
     ];
   });
   protected readonly rowKey = (item: ListedCalculation) => item.quotationId;
+  protected readonly exportFrom = computed(() => ({
+    path: '/v1/sales/calculations',
+    query: {
+      text: this.query(),
+      status: this.status(),
+      without_customer: this.withoutCustomer() ? 'true' : null,
+    },
+  }));
   protected readonly columns = computed(
     (): RecordColumn<ListedCalculation>[] => {
       const t = this.t();

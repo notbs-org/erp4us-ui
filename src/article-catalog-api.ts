@@ -1,3 +1,4 @@
+import type { ExportSource } from './table-export';
 import { decodeArticle, isArticleId, type Article } from './article-api';
 import type {
   ClassificationFilter,
@@ -167,6 +168,56 @@ export async function readArticleCatalog(
   }
 }
 
+/** What the catalog is asked for, the same for its pages and its export. */
+function catalogQuery(
+  query: string,
+  filters: PimFilters,
+  classification?: CatalogClassification,
+) {
+  const criteria = classification?.filters.map(
+    ({ attributeId, ...criterion }) => ({
+      attribute_id: attributeId,
+      ...criterion,
+    }),
+  );
+  // "#Ersatzteil" asks for the articles with that tag.
+  const tag = tagQuery(query);
+  return {
+    headers: criteria?.some(({ type }) => type === 'boolean')
+      ? { 'X-Nabs-Classification-Types': 'boolean' }
+      : ({} as Record<string, string>),
+    body: {
+      query: (!tag && query) || undefined,
+      filters: {
+        lifecycle: filters.lifecycle ? [filters.lifecycle] : undefined,
+        preferred: filters.preferred,
+        tag: tag ?? undefined,
+      },
+      classification: classification && {
+        class_id: classification.reference.id,
+        class_revision: classification.reference.revision,
+        criteria,
+      },
+    },
+  };
+}
+
+/** The export of what this filter finds; none for the older browse filters. */
+export function catalogExport(
+  filter: CatalogFilter,
+  sort: ArticleSort,
+  classification?: CatalogClassification,
+): ExportSource | null {
+  if (filter.kind === 'browse' && (filter.skuPrefix || filter.name))
+    return null;
+  const { body, headers } = catalogQuery(
+    filter.kind === 'browse' ? '' : filter.query,
+    filter.kind === 'pim' ? filter.filters : {},
+    classification,
+  );
+  return { path: '/v1/articles:catalog', headers, body: { ...body, sort } };
+}
+
 export async function readPimCatalog(
   query: string,
   filters: PimFilters,
@@ -177,43 +228,19 @@ export async function readPimCatalog(
   classification?: CatalogClassification,
   pageSize = lookupLimit,
 ): Promise<CatalogResult> {
-  const criteria = classification?.filters.map(
-    ({ attributeId, ...criterion }) => ({
-      attribute_id: attributeId,
-      ...criterion,
-    }),
-  );
-  // "#Ersatzteil" asks for the articles with that tag.
-  const tag = tagQuery(query);
+  const asked = catalogQuery(query, filters, classification);
   try {
     const response = await fetch('/v1/articles:catalog', {
       method: 'POST',
       headers: {
         ...headers,
         'Content-Type': 'application/json',
-        ...(criteria?.some(({ type }) => type === 'boolean')
-          ? { 'X-Nabs-Classification-Types': 'boolean' }
-          : {}),
+        ...asked.headers,
       },
       signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
       cache: 'no-store',
       redirect: 'error',
-      body: JSON.stringify({
-        query: (!tag && query) || undefined,
-        filters: {
-          lifecycle: filters.lifecycle ? [filters.lifecycle] : undefined,
-          preferred: filters.preferred,
-          tag: tag ?? undefined,
-        },
-        classification: classification && {
-          class_id: classification.reference.id,
-          class_revision: classification.reference.revision,
-          criteria,
-        },
-        after,
-        sort,
-        limit: pageSize,
-      }),
+      body: JSON.stringify({ ...asked.body, after, sort, limit: pageSize }),
     });
     switch (response.status) {
       case 401:

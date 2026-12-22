@@ -37,6 +37,7 @@ import {
   type CatalogFilter,
   type CatalogArticle,
   type PimFilters,
+  catalogExport,
   readArticleCatalog,
 } from './article-catalog-api';
 import {
@@ -488,6 +489,16 @@ export class ArticleCatalog implements OnInit {
       ? 'articleBomOpen'
       : 'articleBomOpenDraft';
   }
+  protected readonly exportFrom = computed(() => {
+    const request = this.request();
+    return request
+      ? catalogExport(
+          request.filter,
+          request.sort,
+          this.traits.classification(),
+        )
+      : null;
+  });
   readonly incomplete = computed(() => {
     const result = this.currentResult();
     return (
