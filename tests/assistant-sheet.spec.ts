@@ -435,18 +435,22 @@ test('a file dropped into the chat lands in the inbox and the assistant proposes
     sheet.getByText('Drop the file to store it in your inbox'),
   ).toBeVisible();
   await sheet.dispatchEvent('drop', { dataTransfer: files });
+  await expect(sheet.getByText('Angebot-4711.pdf')).toBeVisible();
+  expect(asked).toEqual([]);
+  await assistantPrompt(page).fill('Order this');
+  await sheet.getByRole('button', { name: 'Send' }).click();
   await expect(
     conversation(page).getByRole('region', { name: 'Prepared: new article' }),
   ).toBeVisible();
   await expect(
     conversation(page).getByRole('heading', {
-      name: 'Prepare the next step from this file: Angebot-4711.pdf',
+      name: 'Order this: Angebot-4711.pdf',
     }),
   ).toBeVisible();
   expect(declared).toMatchObject({ file_name: 'Angebot-4711.pdf' });
   expect(asked).toEqual([
     expect.objectContaining({
-      text: 'Prepare the next step from this file',
+      text: 'Order this',
       document_id: documentId,
     }),
   ]);

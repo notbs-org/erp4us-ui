@@ -3,6 +3,8 @@ export const assistantSheetEn = {
   assistantSheetIntro:
     'Ask about orders, articles, partners or stock. Drop a file here and the assistant proposes a record.',
   assistantStarters: 'Suggested questions',
+  assistantFileAsk: 'What should happen with the file?',
+  assistantFileRemove: 'Remove file',
   assistantSheetFiling: 'Storing {name} in your inbox …',
   assistantSheetDrop: 'Drop the file to store it in your inbox',
   assistantSheetFileDenied: 'Your role cannot store files here.',
@@ -49,6 +51,8 @@ export const assistantSheetDe: Record<keyof typeof assistantSheetEn, string> = {
   assistantSheetIntro:
     'Frag nach Aufträgen, Artikeln, Partnern oder Bestand. Zieh eine Datei hierher, dann schlägt der Assistent einen Datensatz vor.',
   assistantStarters: 'Vorschläge für Fragen',
+  assistantFileAsk: 'Was soll mit der Datei passieren?',
+  assistantFileRemove: 'Datei entfernen',
   assistantSheetFiling: '{name} wird in deinem Eingang gespeichert …',
   assistantSheetDrop: 'Datei ablegen, um sie in deinem Eingang zu speichern',
   assistantSheetFileDenied: 'Deine Rolle darf hier keine Dateien ablegen.',

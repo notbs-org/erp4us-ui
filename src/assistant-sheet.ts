@@ -49,6 +49,8 @@ import { readProposal } from './workspace-proposal-api';
  * question's context until the person removes it; files dropped here go to
  * the person's documents inbox and the assistant proposes from them.
  */
+const isTable = (file: File) => /\.(csv|xlsx)$/iu.test(file.name.trim());
+
 @Component({
   selector: 'nabs-assistant-sheet',
   imports: [
@@ -75,7 +77,7 @@ import { readProposal } from './workspace-proposal-api';
     >
       <hlm-sheet-content
         *hlmSheetPortal="let ctx"
-        class="assistant-sheet w-full gap-0 p-0 sm:max-w-[34rem]"
+        class="assistant-sheet gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[34rem]"
         aria-labelledby="assistant-sheet-title"
         [closeLabel]="t()('shellClose')"
         (dragenter)="dragOver($event)"
@@ -98,7 +100,9 @@ import { readProposal } from './workspace-proposal-api';
               (click)="assistant()?.clear()"
             >
               <svg lucideTrash2 aria-hidden="true"></svg>
-              {{ t()('assistantClear') }}
+              <span class="sr-only sm:not-sr-only">{{
+                t()('assistantClear')
+              }}</span>
             </button>
           }
         </hlm-sheet-header>
@@ -180,6 +184,23 @@ import { readProposal } from './workspace-proposal-api';
               </button>
             </span>
           }
+          @if (attached(); as file) {
+            <span class="context">
+              <svg lucidePaperclip aria-hidden="true"></svg>
+              <bdi class="name">{{ file.name }}</bdi>
+              <button
+                hlmBtn
+                variant="outline"
+                size="icon-sm"
+                type="button"
+                [attr.aria-label]="t()('assistantFileRemove')"
+                [hlmTooltip]="t()('assistantFileRemove')"
+                (click)="attached.set(null); focusPrompt()"
+              >
+                <svg lucideX aria-hidden="true"></svg>
+              </button>
+            </span>
+          }
           <div class="field">
             <textarea
               hlmTextarea
@@ -187,7 +208,9 @@ import { readProposal } from './workspace-proposal-api';
               id="assistant-prompt"
               [formControl]="prompt"
               [attr.aria-label]="t()('searchFollowUp')"
-              [placeholder]="t()('searchFollowUp')"
+              [placeholder]="
+                t()(attached() ? 'assistantFileAsk' : 'searchFollowUp')
+              "
               [readOnly]="assistant()?.working()"
               rows="2"
               maxlength="600"
@@ -224,7 +247,7 @@ import { readProposal } from './workspace-proposal-api';
               size="icon"
               [attr.aria-label]="t()('assistantSend')"
               [hlmTooltip]="t()('assistantSend')"
-              [disabled]="!question().trim() || busy()"
+              [disabled]="(!question().trim() && !attached()) || busy()"
             >
               <svg lucideSend aria-hidden="true"></svg>
             </button>
@@ -235,6 +258,7 @@ import { readProposal } from './workspace-proposal-api';
   `,
   styles: `
     .sheet-head {
+      min-block-size: 4.125rem;
       flex-direction: row;
       align-items: center;
       gap: var(--space-2);
@@ -406,6 +430,7 @@ export class AssistantSheet {
   private readonly promptInput =
     viewChild<ElementRef<HTMLTextAreaElement>>('promptInput');
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
+  protected readonly attached = signal<File | null>(null);
   protected readonly prompt = new FormControl('', { nonNullable: true });
   protected readonly question = toSignal(this.prompt.valueChanges, {
     initialValue: '',
@@ -477,6 +502,11 @@ export class AssistantSheet {
 
   /** Sends the typed (or a starter) question with the page's record. */
   protected send(asked?: string) {
+    const file = this.attached();
+    if (file && asked === undefined) {
+      void this.file(file, this.prompt.value);
+      return;
+    }
     // The assistant contract accepts one line; keep pasted paragraphs readable.
     const text = (asked ?? this.prompt.value).replace(/[\r\n]+/g, ' ').trim();
     if (!text || this.busy()) return;
@@ -519,7 +549,8 @@ export class AssistantSheet {
         else await this.ask(request.text);
         return;
       case 'file':
-        await this.file(request.file, request.text);
+        if (request.text.trim()) await this.file(request.file, request.text);
+        else this.attach(request.file);
         return;
       case 'proposal':
         await this.proposal(request.id);
@@ -529,7 +560,17 @@ export class AssistantSheet {
   protected picked(picker: HTMLInputElement) {
     const file = picker.files?.[0];
     picker.value = '';
-    if (file) void this.file(file, this.prompt.value);
+    if (file) this.attach(file);
+  }
+
+  // The file waits beside the prompt, so people can say what to do with it. A
+  // spreadsheet says that itself: it is checked as an import.
+  private attach(file: File) {
+    this.notice.set(null);
+    if (this.panel.canFile() && !(this.panel.canImport() && isTable(file))) {
+      this.attached.set(file);
+      this.focusPrompt();
+    } else void this.file(file, this.prompt.value);
   }
 
   protected dragOver(event: DragEvent) {
@@ -552,7 +593,7 @@ export class AssistantSheet {
     const file = event.dataTransfer?.files?.[0];
     if (!file) return;
     event.preventDefault();
-    void this.file(file, this.prompt.value);
+    this.attach(file);
   }
 
   // A spreadsheet is checked as an import; any other file is stored in the
@@ -560,8 +601,7 @@ export class AssistantSheet {
   private async file(file: File, typed: string) {
     if (this.busy()) return;
     this.notice.set(null);
-    const spreadsheet = /\.(csv|xlsx)$/iu.test(file.name.trim());
-    if (spreadsheet && this.panel.canImport()) {
+    if (isTable(file) && this.panel.canImport()) {
       await this.assistant()?.ask(this.t()('assistantImportQuestion'), file);
       return;
     }
@@ -591,6 +631,7 @@ export class AssistantSheet {
       return;
     }
     this.prompt.reset();
+    this.attached.set(null);
     await this.assistant()?.ask(
       question,
       undefined,
