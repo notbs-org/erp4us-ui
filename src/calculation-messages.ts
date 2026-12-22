@@ -445,7 +445,8 @@ export const calculationDe: typeof calculationEn = {
   versionProject: 'Ganzes Projekt',
   quotationSubject: 'Betreff (optional)',
   quotationSubjectShort: 'Betreff',
-  quotationSubjectHelp: 'Steht unter der Nummer, zum Beispiel die Maschine.',
+  quotationSubjectHelp:
+    'Steht unter der Angebotsnummer, zum Beispiel die Maschine.',
   quotationFreeLine: 'Freie Position',
   quotationAddFreeLine: 'Freie Position hinzufügen',
   quotationLineTitle: 'Bezeichnung',

@@ -3,6 +3,8 @@ export const recordNewEn = {
   orderNew: 'New order',
   orderNewIntro:
     'Choose the customer and the articles. The order is saved as a draft and gets its number when you confirm it.',
+  orderSubjectHelp: 'Printed below the order number, e.g. the machine.',
+  orderLineLimit: 'An order holds at most 50 lines.',
   orderNewSaved: 'Order saved as a draft',
   orderNewAnother: 'Another order',
   orderNewDone: 'Order confirmed:',
@@ -41,6 +43,8 @@ export const recordNewDe: typeof recordNewEn = {
   orderNew: 'Neuer Auftrag',
   orderNewIntro:
     'Wähle den Kunden und die Artikel. Der Auftrag wird als Entwurf gespeichert und bekommt seine Nummer, wenn du ihn bestätigst.',
+  orderSubjectHelp: 'Steht unter der Auftragsnummer, z. B. die Maschine.',
+  orderLineLimit: 'Ein Auftrag hat höchstens 50 Positionen.',
   orderNewSaved: 'Auftrag als Entwurf gespeichert',
   orderNewAnother: 'Weiterer Auftrag',
   orderNewDone: 'Auftrag bestätigt:',

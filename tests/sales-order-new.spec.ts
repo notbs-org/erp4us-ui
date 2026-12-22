@@ -229,6 +229,7 @@ test('fixture: the new order page stays readable and accessible on a phone', asy
   const form = await openNewOrder(page, baseURL, [], () => undefined);
   await page.setViewportSize({ width: 390, height: 844 });
   await fillLines(form);
+  await expect(form).toContainText('Printed below the order number');
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,

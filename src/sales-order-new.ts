@@ -132,6 +132,7 @@ const crumbs = [
     } @else {
       <nabs-quotation-offer-form
         headingId="order-new"
+        [order]="true"
         [page]="true"
         [title]="t()('orderNew')"
         [submitLabel]="t()('salesSaveDraft')"

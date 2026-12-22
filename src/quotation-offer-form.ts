@@ -431,7 +431,9 @@ const freeLine = () => {
             <small
               class="text-sm text-muted-foreground"
               [id]="headingId() + '-line-limit'"
-              >{{ t()('quotationLineLimit') }}</small
+              >{{
+                t()(order() ? 'orderLineLimit' : 'quotationLineLimit')
+              }}</small
             >
           }
         </div>
@@ -452,7 +454,9 @@ const freeLine = () => {
           <small
             class="text-sm text-muted-foreground"
             [id]="headingId() + '-subject-help'"
-            >{{ t()('quotationSubjectHelp') }}</small
+            >{{
+              t()(order() ? 'orderSubjectHelp' : 'quotationSubjectHelp')
+            }}</small
           >
         </div>
         <div class="grid max-w-xs gap-2">
@@ -619,6 +623,8 @@ export class QuotationOfferForm {
   readonly headingId = input.required<string>();
   readonly title = input.required<string>();
   readonly submitLabel = input.required<string>();
+  /** The offer becomes an order: its hints speak of the order. */
+  readonly order = input(false);
   readonly initial = input<QuotationOffer | null>(null);
   readonly prefill = input<QuotationPrefill | null>(null);
   readonly busy = input(false);
