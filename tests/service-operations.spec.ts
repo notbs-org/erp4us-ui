@@ -57,7 +57,7 @@ test('a service update shows the change, asks for confirmation and reports the o
                   update_available: true,
                 },
               ],
-              history,
+              history: [],
             },
           })
         : route.fulfill({
@@ -206,7 +206,7 @@ test('inventory says why it cannot go back alone', async ({ page }) => {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test('a release update shows what changes, runs after confirmation and reports a rollback', async ({
+test('a release update shows what changes, runs after confirmation and reads the result after a restart', async ({
   page,
 }) => {
   const now = new Date('2026-01-01T12:00:00Z');
@@ -254,7 +254,7 @@ test('a release update shows what changes, runs after confirmation and reports a
         json: {
           deployment_id: deployment,
           services: [],
-          history: [],
+          history,
           release: '2026.12.15.2',
           available_release: '2026.12.16.1',
           whats_new: [
@@ -349,9 +349,9 @@ test('a release update shows what changes, runs after confirmation and reports a
     'The update to release 2026.12.16.1 is running.',
   );
   finish();
-  await page.clock.runFor(6000);
   await expect(card).toContainText(
     'The installation runs release 2026.12.16.1.',
+    { timeout: 15_000 },
   );
   await expect(
     card.getByRole('button', { name: 'Load the new version' }),
