@@ -1,81 +1,257 @@
-import { HlmLabel } from '@spartan-ng/helm/label';
-import { HlmInput } from '@spartan-ng/helm/input';
-import { HlmButton } from '@spartan-ng/helm/button';
-import { ActionIcon } from './action-icon';
-import { blank, RequiredFields } from './required-fields';
 import {
-  afterNextRender,
   Component,
   computed,
   DestroyRef,
-  ElementRef,
+  effect,
   inject,
-  Injector,
   input,
   resource,
   signal,
-  viewChild,
+  untracked,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import {
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import { bomExplorerRoute, readBomDetail } from './bom-explorer-api';
 import type { RevisionPin } from './bom-pin';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { NewRecordActions } from './record-new-actions';
 import { recordScopeQuery } from './record-links';
-import { StockRunActualsView } from './stock-run-actuals';
+import { RequiredFields } from './required-fields';
 import {
   eligibleStockRunBom,
   sameStockRunActuals,
-  shortfallPattern,
   stockRunCompletion,
   stockRunsRoute,
   type StockRunActuals,
-  type StockRunCompletion,
 } from './stock-run-api';
-import { Feedback, PageHeading } from './ui';
-import { warehousePieces, type WarehouseResult } from './warehouse-api';
+import { Feedback, PageHeading, StatusLabel } from './ui';
+import { Values } from './values';
+import { warehousePieces } from './warehouse-api';
 import {
   WarehouseBinPicker,
   type WarehouseBinChoice,
 } from './warehouse-bin-picker';
-import { UnitPipe } from './unit-pipe';
 
-interface Review {
-  id: string;
-  actuals: StockRunActuals;
-  label: string;
-}
+/** Asks the page of the run to book it on arrival. */
+export const bookOnArrival = { bookStockRun: true };
 
+const pieces = (value = '') =>
+  new FormControl(value, {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(warehousePieces)],
+  });
+
+// "What have we finished?": the good pieces and what was used for them, both
+// proposed from the bill of materials, so only a difference is typed. One
+// button reports and books.
 @Component({
   selector: 'nabs-stock-run-record',
   imports: [
-    HlmLabel,
-    HlmInput,
-    HlmButton,
-    UnitPipe,
-    RequiredFields,
     ActionIcon,
-    PageHeading,
     Feedback,
-    StockRunActualsView,
-    WarehouseBinPicker,
-    RouterLink,
+    HlmButtonImports,
+    HlmCardImports,
+    HlmInput,
+    HlmLabel,
+    NewRecordActions,
+    PageHeading,
     ReactiveFormsModule,
+    RequiredFields,
+    RouterLink,
+    StatusLabel,
+    WarehouseBinPicker,
   ],
-  templateUrl: './stock-run-record.html',
-  styleUrl: './stock-run.css',
+  template: `
+    <nabs-page-heading
+      [title]="t()('stockRunRecord')"
+      [subtitle]="bom()?.name"
+      [crumbs]="crumbs()"
+    >
+      <a
+        [routerLink]="[bomRoute, pin().sku, pin().revision]"
+        [queryParams]="scope()"
+        >{{ t()('bomRevision') }} · {{ pin().sku }}/{{ pin().revision }}</a
+      >
+    </nabs-page-heading>
+    @if (bom(); as item) {
+      <form
+        class="new-record"
+        [formGroup]="form"
+        novalidate
+        [attr.aria-busy]="busy()"
+        (ngSubmit)="submit()"
+      >
+        <div class="main-column">
+          <section hlmCard aria-labelledby="run-output">
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="run-output">{{ t()('stockRunOutput') }}</h2>
+            </div>
+            <div hlmCardContent class="fields">
+              <div class="field">
+                <label hlmLabel for="run-planned">{{
+                  t()('stockRunPlanned')
+                }}</label>
+                <input
+                  hlmInput
+                  id="run-planned"
+                  formControlName="planned"
+                  required
+                  inputmode="numeric"
+                  maxlength="7"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="field">
+                <label hlmLabel for="run-good">{{ t()('stockRunGood') }}</label>
+                <input
+                  hlmInput
+                  id="run-good"
+                  formControlName="good"
+                  required
+                  inputmode="numeric"
+                  maxlength="7"
+                  autocomplete="off"
+                />
+                @if (scrap(); as count) {
+                  <nabs-status-label tone="warning">{{
+                    t()('stockRunScrap').replace('{count}', '' + count)
+                  }}</nabs-status-label>
+                }
+              </div>
+            </div>
+          </section>
+          <section hlmCard aria-labelledby="run-used">
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="run-used">{{ t()('stockRunUsed') }}</h2>
+              <p hlmCardDescription>{{ t()('stockRunUsedHint') }}</p>
+            </div>
+            <div hlmCardContent>
+              <div class="lines" formArrayName="used">
+                <div class="line-head" aria-hidden="true">
+                  <span>{{ t()('goodsReceiptArticle') }}</span>
+                  <span>{{ t()('stockRunExpected') }}</span>
+                  <span>{{ t()('stockRunMeasured') }}</span>
+                </div>
+                @for (line of item.lines; track line.position; let i = $index) {
+                  @let expected = expectations()[i];
+                  <div class="line">
+                    <div class="min-w-0">
+                      <bdi class="block font-medium">{{ line.name }}</bdi>
+                      <bdi class="font-mono text-xs text-muted-foreground"
+                        >{{ line.sku
+                        }}{{ line.revision ? ' / ' + line.revision : '' }}</bdi
+                      >
+                    </div>
+                    <div class="tabular-nums">
+                      {{
+                        expected === null
+                          ? '–'
+                          : format().quantity('' + expected, 'EA')
+                      }}
+                    </div>
+                    <div class="field">
+                      <label hlmLabel [for]="'run-used-' + i">{{
+                        t()('stockRunUsedOf').replace('{part}', line.name)
+                      }}</label>
+                      <input
+                        hlmInput
+                        [id]="'run-used-' + i"
+                        [formControlName]="i"
+                        required
+                        inputmode="numeric"
+                        maxlength="7"
+                        autocomplete="off"
+                        [attr.aria-describedby]="
+                          deviation(i) ? 'run-deviation-' + i : null
+                        "
+                      />
+                      @if (deviation(i); as text) {
+                        <nabs-status-label
+                          [id]="'run-deviation-' + i"
+                          tone="warning"
+                          >{{ text }}</nabs-status-label
+                        >
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="side-column">
+          <section hlmCard aria-labelledby="run-place">
+            <div hlmCardHeader>
+              <h2 hlmCardTitle id="run-place">{{ t()('stockRunBin') }}</h2>
+              <p hlmCardDescription>{{ t()('stockRunBinHint') }}</p>
+            </div>
+            <div hlmCardContent>
+              <nabs-warehouse-bin-picker
+                [headers]="headers()"
+                warehouseLabel="stockRunWarehouse"
+                binLabel="stockRunBin"
+                [disabled]="busy() || !!attempt()"
+                (selected)="bin.set($event)"
+              />
+            </div>
+          </section>
+        </div>
+        <nabs-new-actions
+          class="action-bar"
+          icon="finish"
+          [label]="t()(attempt() ? 'stockRunReplay' : 'stockRunFinish')"
+          [busy]="busy()"
+          [message]="notice() ? t()(notice()!) : ''"
+          [cancelRoute]="[runs]"
+          [cancelQuery]="scope()"
+        />
+      </form>
+    } @else if (basis.isLoading()) {
+      <nabs-feedback [message]="t()('busy')" />
+    } @else if (basis.value(); as result) {
+      <nabs-feedback
+        tone="error"
+        [message]="
+          t()('message' in result ? result.message : 'stockRunIneligible')
+        "
+      />
+      <button hlmBtn variant="outline" type="button" (click)="basis.reload()">
+        <nabs-action-icon action="retry" />
+        {{ t()('bomReadAgain') }}
+      </button>
+    }
+  `,
+  styleUrl: './record-new.css',
+  styles: `
+    .lines {
+      --line-columns: minmax(0, 1.4fr) 6rem minmax(0, 1fr);
+    }
+  `,
 })
 export class StockRunRecord {
   readonly pin = input.required<RevisionPin>();
+  /** The pieces asked for on the page before. */
+  readonly quantity = input('1');
   private readonly api = inject(ArticleApi);
   private readonly router = inject(Router);
-  private readonly injector = inject(Injector);
   private readonly lifetime = new AbortController();
   private readonly context = this.api.scopedContext();
   protected readonly t = inject(Preferences).t;
+  protected readonly format = inject(Values).format;
   protected readonly headers = computed(() => this.api.requestHeaders());
   protected readonly scope = computed(() => recordScopeQuery(this.api.grant()));
   protected readonly runs = stockRunsRoute;
@@ -89,17 +265,15 @@ export class StockRunRecord {
   ]);
   protected readonly basis = resource({
     params: () => ({ pin: this.pin(), headers: this.headers() }),
-    loader: async ({ params, abortSignal }) => {
-      const result = await readBomDetail(
+    loader: ({ params, abortSignal: signal }) =>
+      readBomDetail(
         {
           headers: params.headers,
-          signal: abortSignal,
+          signal,
           current: () => this.current(),
         },
         params.pin,
-      );
-      return result;
-    },
+      ),
   });
   protected readonly bom = computed(() => {
     const result = this.basis.value();
@@ -107,173 +281,158 @@ export class StockRunRecord {
       ? result.value
       : null;
   });
-  protected readonly planned = this.quantity(warehousePieces);
-  protected readonly good = this.quantity(warehousePieces);
-  protected readonly measured = computed(
-    () => this.bom()?.lines.map(() => this.quantity(warehousePieces)) ?? [],
-  );
+  private readonly planned = pieces();
+  private readonly good = pieces();
+  private readonly used = new FormArray<FormControl<string>>([]);
+  protected readonly form = new FormGroup({
+    planned: this.planned,
+    good: this.good,
+    used: this.used,
+  });
+  private readonly values = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
   protected readonly bin = signal<WarehouseBinChoice | null>(null);
-  protected readonly review = signal<Review | null>(null);
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);
-  protected readonly locked = signal(false);
-  protected readonly uncertain = signal(false);
-  protected readonly different = signal(false);
-  private readonly reviewTitle =
-    viewChild<ElementRef<HTMLElement>>('reviewTitle');
-  private readonly plannedField =
-    viewChild<ElementRef<HTMLElement>>('plannedField');
-  private readonly plannedValue = toSignal(this.planned.valueChanges, {
-    initialValue: '',
+  /** Sent, but the answer was lost: only the same command is repeated. */
+  protected readonly attempt = signal<{
+    id: string;
+    actuals: StockRunActuals;
+  } | null>(null);
+  protected readonly expectations = computed(() => {
+    const planned = this.values().planned ?? '';
+    return (this.bom()?.lines ?? []).map((line) =>
+      warehousePieces.test(planned) ? line.pieces * Number(planned) : null,
+    );
   });
-  private readonly goodValue = toSignal(this.good.valueChanges, {
-    initialValue: '',
-  });
-  /** Planned minus good, derived instead of entered. */
-  protected readonly shortfall = computed(() => {
-    const planned = this.plannedValue();
-    const good = this.goodValue();
-    if (!warehousePieces.test(planned) || !warehousePieces.test(good))
-      return null;
-    const difference = String(Number(planned) - Number(good));
-    return shortfallPattern.test(difference) ? difference : null;
+  protected readonly scrap = computed(() => {
+    const { planned = '', good = '' } = this.values();
+    return warehousePieces.test(planned) && warehousePieces.test(good)
+      ? Math.max(0, Number(planned) - Number(good))
+      : 0;
   });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    effect(() => {
+      const bom = this.bom();
+      const quantity = this.quantity();
+      untracked(() => {
+        this.used.clear({ emitEvent: false });
+        for (const _ of bom?.lines ?? []) this.used.push(pieces());
+        this.form.markAsPristine();
+        this.planned.setValue(quantity);
+        this.propose();
+      });
+    });
+    this.planned.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.propose());
   }
 
-  private quantity(pattern: RegExp) {
-    return new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(pattern)],
+  /** What the bill of materials says, in every field nobody has typed in. */
+  private propose() {
+    const planned = this.planned.value;
+    if (!warehousePieces.test(planned)) return;
+    if (this.good.pristine) this.good.setValue(planned);
+    this.bom()?.lines.forEach((line, index) => {
+      const control = this.used.at(index);
+      if (control.pristine)
+        control.setValue(String(line.pieces * Number(planned)));
     });
   }
 
-  protected expected(pieces: number) {
-    const count = this.plannedValue();
-    return warehousePieces.test(count) ? pieces * Number(count) : null;
+  protected deviation(index: number) {
+    const expected = this.expectations()[index];
+    const used = this.values().used?.[index] ?? '';
+    if (expected === null || !warehousePieces.test(used)) return null;
+    const difference = Number(used) - expected;
+    return difference
+      ? this.t()(difference > 0 ? 'stockRunMore' : 'stockRunLess').replace(
+          '{count}',
+          String(Math.abs(difference)),
+        )
+      : null;
   }
 
-  protected prepare() {
+  protected async submit() {
     const bom = this.bom();
-    const chosen = this.bin();
-    const measured = this.measured();
-    if (!bom || this.review() || !this.current()) return;
-    // Empty required fields are marked and counted by the form.
-    if (
-      [this.planned, this.good, ...measured].some((input) => blank(input.value))
-    ) {
-      this.notice.set(null);
-      return;
-    }
-    if (
-      !chosen ||
-      this.planned.invalid ||
-      this.good.invalid ||
-      this.shortfall() === null ||
-      measured.some((input) => input.invalid) ||
-      bom.lines.some(
-        ({ pieces }, index) =>
-          pieces * Number(this.planned.value) !== Number(measured[index].value),
-      )
-    ) {
-      this.notice.set('stockRunInvalidActuals');
-      return;
-    }
-    this.notice.set(null);
-    this.review.set({
-      id: crypto.randomUUID(),
-      label: chosen.label,
-      actuals: {
-        ...chosen.bin,
-        sku: bom.sku,
-        revision: bom.revision,
-        bom_version: bom.version,
-        unit: 'EA',
-        planned_output: this.planned.value,
-        good_output: this.good.value,
-        unexplained_shortfall: this.shortfall() ?? '0',
-        inputs: bom.lines.map((line, index) => ({
-          sku: line.sku,
-          revision: line.revision ?? null,
-          quantity: measured[index].value,
-        })),
-      },
-    });
-    afterNextRender(() => this.reviewTitle()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
-  }
-
-  protected edit() {
-    if (this.busy() || this.locked()) return;
-    this.review.set(null);
-    this.notice.set(null);
-    afterNextRender(() => this.plannedField()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
-  }
-
-  protected async submit(write: boolean) {
-    const review = this.review();
-    if (
-      !review ||
-      this.busy() ||
-      this.different() ||
-      !this.current() ||
-      (write && this.locked() && !this.uncertain())
-    )
-      return;
-
+    if (!bom || this.busy() || !this.current()) return;
+    const attempt = this.attempt() ?? this.prepare();
+    if (!attempt) return;
     this.busy.set(true);
+    this.notice.set('busy');
+    this.form.disable({ emitEvent: false });
     const result = await stockRunCompletion(
-      review.id,
+      attempt.id,
       this.headers(),
       this.lifetime.signal,
-      write ? review.actuals : undefined,
+      attempt.actuals,
     );
     if (!this.current()) return;
     this.busy.set(false);
-
     if (result.kind === 'ok') {
-      if (
-        result.value.recorded_by !== this.api.actorId() ||
-        !sameStockRunActuals(review.actuals, result.value)
-      ) {
-        this.different.set(true);
-        this.locked.set(true);
-        this.notice.set('stockRunOtherActuals');
+      if (!sameStockRunActuals(attempt.actuals, result.value)) {
+        this.notice.set('stockRunReadFailed');
         return;
       }
-      await this.router.navigate([this.runs, review.id], {
+      await this.router.navigate([this.runs, attempt.id], {
         queryParams: this.scope(),
+        state: bookOnArrival,
+        replaceUrl: true,
       });
       return;
     }
-    this.reportFailure(result, write);
-  }
-
-  private reportFailure(
-    result: Exclude<WarehouseResult<StockRunCompletion>, { kind: 'ok' }>,
-    write: boolean,
-  ) {
-    if (write && (result.kind === 'failed' || result.kind === 'unavailable')) {
-      this.uncertain.set(true);
-      this.locked.set(true);
+    if (result.kind === 'failed' || result.kind === 'unavailable') {
+      this.attempt.set(attempt);
+      this.notice.set('stockRunUncertain');
+      return;
     }
-    if (write && result.kind === 'conflict') this.locked.set(true);
+    this.attempt.set(null);
+    this.form.enable({ emitEvent: false });
     this.notice.set(
       result.kind === 'denied'
         ? 'stockRunDenied'
-        : result.kind === 'missing'
-          ? 'stockRunNoCompletion'
-          : result.kind === 'conflict'
-            ? 'stockRunRecordConflict'
-            : write && result.kind === 'invalid'
-              ? 'stockRunRejected'
-              : 'stockRunReadFailed',
+        : result.kind === 'conflict'
+          ? 'stockRunRecordConflict'
+          : 'stockRunRejected',
     );
+  }
+
+  private prepare() {
+    const bom = this.bom();
+    const chosen = this.bin();
+    const { planned, good, used } = this.form.getRawValue();
+    // Empty required fields are marked and counted by the form.
+    if ([planned, good, ...used].some((value) => !value.trim())) {
+      this.notice.set(null);
+      return null;
+    }
+    if (!bom || this.form.invalid || Number(good) > Number(planned)) {
+      this.notice.set('stockRunInvalidActuals');
+      return null;
+    }
+    if (!chosen) {
+      this.notice.set('stockRunNoBin');
+      return null;
+    }
+    const actuals: StockRunActuals = {
+      ...chosen.bin,
+      sku: bom.sku,
+      revision: bom.revision,
+      bom_version: bom.version,
+      unit: 'EA',
+      planned_output: planned,
+      good_output: good,
+      unexplained_shortfall: String(Number(planned) - Number(good)),
+      inputs: bom.lines.map((line, index) => ({
+        sku: line.sku,
+        revision: line.revision ?? null,
+        quantity: used[index],
+      })),
+    };
+    return { id: crypto.randomUUID(), actuals };
   }
 
   private current() {

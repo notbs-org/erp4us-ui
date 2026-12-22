@@ -151,7 +151,19 @@ export class BomAnalysis {
     computation: (): (string | null)[] => [null],
   });
   private readonly result = signal<AnalysisResult | null>(null);
+  /** Uses in released assemblies first, uses in drafts on their own. */
+  protected readonly usageGroups = computed(() => {
+    const items = this.usage()?.items ?? [];
+    return [false, true]
+      .map((draft) => ({
+        draft,
+        rows: items.filter((row) => row.draft === draft),
+      }))
+      .filter(({ rows }) => rows.length);
+  });
   protected readonly gross = computed(() => {
+    // Figures of an earlier quantity never stay beside a wrong one.
+    if (this.unanswered()) return null;
     const data = this.result();
     return data?.kind === 'gross' && 'value' in data.result
       ? data.result.value
@@ -164,13 +176,16 @@ export class BomAnalysis {
       : null;
   });
   protected readonly failure = computed(() => {
+    if (this.unanswered()) return null;
     const data = this.result();
     return data && 'message' in data.result ? data.result : null;
   });
   protected readonly pending = computed(
-    () => !this.access.error() && !this.result(),
+    () => !this.access.error() && !this.unanswered() && !this.result(),
   );
   protected readonly invalidQuantity = signal(false);
+  /** The quantity asked for is empty or wrong: there is no answer to show. */
+  private readonly unanswered = signal(false);
   protected readonly selected = signal<BomNodeSelection | null>(null);
   private readonly panel = viewChild<ElementRef<HTMLElement>>('nodePanel');
 
@@ -181,6 +196,7 @@ export class BomAnalysis {
       this.quantity.reset();
       this.date.reset();
       this.invalidQuantity.set(false);
+      this.unanswered.set(false);
     });
     effect((onCleanup) => {
       const { access, subject } = this.queryContext();
@@ -194,7 +210,14 @@ export class BomAnalysis {
       const owner = this.access.owner(active.signal);
       if (!owner.current()) return;
       if (this.usageMode) {
-        void readWhereUsed(owner, subject, mode, date, after).then((result) => {
+        void readWhereUsed(
+          owner,
+          subject,
+          mode,
+          date,
+          after,
+          this.access.canDraft(),
+        ).then((result) => {
           if (owner.current()) this.result.set({ kind: 'usage', result });
         });
       } else {
@@ -209,10 +232,12 @@ export class BomAnalysis {
     // An empty required field is marked and counted by the form.
     if (!this.usageMode && blank(this.quantity.value)) {
       this.invalidQuantity.set(false);
+      this.unanswered.set(true);
       return;
     }
     const invalid = !this.usageMode && !validBomPieces(this.quantity.value);
     this.invalidQuantity.set(invalid);
+    this.unanswered.set(invalid);
     if (!invalid) {
       this.applied.set({
         quantity: this.quantity.value,

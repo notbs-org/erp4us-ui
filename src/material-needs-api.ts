@@ -1,0 +1,165 @@
+import { bomItems, bomReadGrant, object } from './bom-explorer-api';
+import { validRevision, validSku } from './bom-pin';
+import {
+  createStockDrafts,
+  decodeProposedOrder,
+  decodeUnresolved,
+  orderPurchasingGrants,
+} from './order-purchasing-api';
+import { ownerRead, type OwnerCall } from './owner-client';
+
+// What building an own assembly still needs, net (core#905): finished
+// subassemblies cover their share, free parts and open purchase orders are
+// deducted. Procurement answers with everything or with an error, never with
+// a part of it.
+export const materialNeedsGrants = [
+  orderPurchasingGrants.read,
+  orderPurchasingGrants.reservation,
+  orderPurchasingGrants.article,
+  orderPurchasingGrants.partner,
+  bomReadGrant,
+] as const;
+
+export interface BuildQuestion {
+  sku: string;
+  revision: string;
+  quantity: string;
+}
+
+export interface MaterialNeed {
+  sku: string;
+  revision: string | null;
+  name: string;
+  built: boolean;
+  needed: number;
+  inStock: number;
+  onOrder: number;
+  missing: number;
+}
+
+export interface Build {
+  sku: string;
+  revision: string;
+  name: string;
+  quantity: number;
+  ready: boolean;
+  parts: MaterialNeed[];
+}
+
+export type MaterialNeeds = NonNullable<ReturnType<typeof decodeNeeds>>;
+
+export const buildPieces = /^(?:[1-9]\d{0,5}|1000000)$/;
+
+function pieces(value: unknown): number | null {
+  const quantity = object(value);
+  return quantity?.['unit'] === 'EA' &&
+    typeof quantity['value'] === 'string' &&
+    /^(?:0|[1-9]\d{0,14})$/.test(quantity['value'])
+    ? Number(quantity['value'])
+    : null;
+}
+
+function decodeNeed(value: unknown): MaterialNeed | null {
+  const row = object(value);
+  if (!row) return null;
+  const { sku, product_revision: revision, name, built } = row;
+  const needed = pieces(row['needed']);
+  const inStock = pieces(row['in_stock']);
+  const onOrder = pieces(row['on_order']);
+  const missing = pieces(row['missing']);
+  return validSku(sku) &&
+    (revision === null || validRevision(revision)) &&
+    typeof name === 'string' &&
+    typeof built === 'boolean' &&
+    needed !== null &&
+    inStock !== null &&
+    onOrder !== null &&
+    missing !== null
+    ? { sku, revision, name, built, needed, inStock, onOrder, missing }
+    : null;
+}
+
+function decodeBuild(value: unknown): Build | null {
+  const row = object(value);
+  if (!row) return null;
+  const { sku, product_revision: revision, name, ready } = row;
+  const quantity = pieces(row['quantity']);
+  const parts = bomItems(row['parts'], 1000, decodeNeed);
+  return validSku(sku) &&
+    validRevision(revision) &&
+    typeof name === 'string' &&
+    typeof ready === 'boolean' &&
+    quantity &&
+    parts?.length
+    ? { sku, revision, name, ready, quantity, parts }
+    : null;
+}
+
+function decodeNeeds(value: unknown, question: BuildQuestion) {
+  const body = object(value);
+  if (
+    body?.['sku'] !== question.sku ||
+    body['product_revision'] !== question.revision ||
+    pieces(body['quantity']) !== Number(question.quantity)
+  )
+    return null;
+  const builds = bomItems(body['builds'], 1000, decodeBuild);
+  const purchases = bomItems(body['purchases'], 5000, decodeNeed);
+  const purchaseOrders = bomItems(
+    body['purchase_orders'],
+    1000,
+    decodeProposedOrder,
+  );
+  const unresolved = bomItems(body['unresolved'], 5000, decodeUnresolved);
+  return builds?.length && purchases && purchaseOrders && unresolved
+    ? { builds, purchases, purchaseOrders, unresolved }
+    : null;
+}
+
+const path = '/v1/procurement/material-needs';
+
+export function readMaterialNeeds(question: BuildQuestion, call: OwnerCall) {
+  const query = new URLSearchParams({
+    sku: question.sku,
+    product_revision: question.revision,
+    quantity: question.quantity,
+  });
+  return ownerRead(
+    `${path}?${query}`,
+    { ...call, timeout: 20000, limit: 4 * 1024 * 1024 },
+    (body) => decodeNeeds(body, question),
+  );
+}
+
+/** Drafts the purchase orders for what is missing; no supplier is
+ * contacted. */
+export const createNeededDrafts = (
+  commandId: string,
+  question: BuildQuestion,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) => {
+  const command = {
+    command_id: commandId,
+    sku: question.sku,
+    product_revision: question.revision,
+    quantity: { value: question.quantity, unit: 'EA' },
+  };
+  return createStockDrafts(`${path}/purchase-orders`, command, headers, signal);
+};
+
+/** How the need of one article is covered. `covered`: only finished
+ * subassemblies in stock need it, so nothing of it is needed now. */
+export type NetStatus = 'inStock' | 'onOrder' | 'short' | 'build' | 'covered';
+
+/** The status of an article of the structure in the answer. */
+export function netStatus(needs: MaterialNeeds, sku: string): NetStatus {
+  const rows = [
+    ...needs.builds.flatMap((build) => build.parts.filter((p) => p.built)),
+    ...needs.purchases,
+  ].filter((row) => row.sku === sku);
+  if (!rows.length) return 'covered';
+  if (rows.some((row) => row.missing > 0))
+    return rows[0].built ? 'build' : 'short';
+  return rows.some((row) => row.onOrder > 0) ? 'onOrder' : 'inStock';
+}

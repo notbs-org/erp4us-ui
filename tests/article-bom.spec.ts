@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+  materialNeeds,
+  materialNeedsPath,
+} from '../scripts/mock/material-needs.mjs';
 import { openCatalogArticle } from './support/article-navigation';
 import { openFixtureWorkspace, scope } from './support/fixture';
 
@@ -22,7 +26,8 @@ const permissions = [
   'manufacturing.plan.read',
   'documents.document.read',
   'documents.directory.read',
-  'inventory.warehouse-stock.directory.read',
+  'inventory.reservation.read',
+  'master-data.partner.read',
   'procurement.purchase-order.read',
 ];
 
@@ -123,9 +128,20 @@ async function openArticle(
   page: Page,
   baseURL: string | undefined,
   sku: Sku,
-  options: { held?: string[]; known?: typeof revisions; list?: boolean } = {},
+  options: {
+    held?: string[];
+    known?: typeof revisions;
+    list?: boolean;
+    /** Free pieces per article; null when the owner cannot be read. */
+    stock?: Partial<Record<Sku, number>> | null;
+  } = {},
 ) {
-  const { held = permissions, known = revisions, list = false } = options;
+  const {
+    held = permissions,
+    known = revisions,
+    list = false,
+    stock = { 'REF-BEARING': 1, 'REF-MOTOR': 5 },
+  } = options;
   const asked: string[] = [];
   await openFixtureWorkspace(page, baseURL, held, async (route, url) => {
     const path = url.pathname;
@@ -223,32 +239,22 @@ async function openArticle(
           created_at: date,
         },
       ]);
-    if (path === '/v1/inventory/stock')
-      return json({
-        rows: [
-          {
-            warehouse_id: id(50),
-            sku: 'REF-BEARING',
-            available: '1',
-            physical: '1',
-          },
-          {
-            warehouse_id: id(50),
-            sku: 'REF-MOTOR',
-            available: '5',
-            physical: '5',
-          },
-          {
-            warehouse_id: id(50),
-            sku: 'REF-SENSOR',
-            available: '0',
-            physical: '0',
-          },
-        ],
-        next_after: null,
-      });
-    if (path === '/v1/procurement/order-purchase-orders')
-      return json({ items: [], next_cursor: null });
+    if (path === materialNeedsPath) {
+      const wanted = query.get('sku') as Sku;
+      return stock
+        ? json(
+            materialNeeds(
+              {
+                ...reference(wanted),
+                revision: query.get('product_revision') ?? '',
+              },
+              trees[wanted] ?? [],
+              Number(query.get('quantity')),
+              (sku) => stock[sku as Sku] ?? 0,
+            ),
+          )
+        : route.fulfill({ status: 503 });
+    }
     return undefined;
   });
   if (!list) await openCatalogArticle(page, article(sku));
@@ -309,12 +315,45 @@ test('fixture: an assembly shows its bill of materials as a tree a keyboard can 
   await expect(
     page.getByText('Enter a whole number from 1 to 1,000,000.'),
   ).toBeVisible();
+  await expect(bom).toHaveCount(0);
+  await page.getByLabel('Pieces to build').fill('1');
+  await page.getByRole('button', { name: 'Calculate' }).click();
+  await expect(bom).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(row(`${gearPath}>REF-BEARING`)).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBe(390);
+});
+
+test('fixture: finished subassemblies let the final assembly start', async ({
+  page,
+  baseURL,
+}) => {
+  await openArticle(page, baseURL, 'REF-STATION', {
+    stock: { 'REF-DRIVE': 2, 'REF-SENSOR': 4 },
+  });
+  const bom = page.getByRole('tree', {
+    name: 'Bill of materials · REF-STATION',
+  });
+  await expect(page.getByText('Final assembly can start')).toBeVisible();
+  await expect(page.getByText('2 of 2 assemblies ready.')).toBeVisible();
+  // The parts of a finished drive are not asked for again.
+  await expect(
+    bom.locator(`[data-path="${drivePath}>REF-MOTOR"]`),
+  ).toContainText('Already built in');
+  await expect(bom.getByText('Short')).toHaveCount(0);
+});
+
+test('fixture: stock that cannot be read is unknown, not missing', async ({
+  page,
+  baseURL,
+}) => {
+  await openArticle(page, baseURL, 'REF-STATION', { stock: null });
+  await expect(page.getByText('Stock unknown')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
+  await expect(page.getByRole('tree').getByText('Short')).toHaveCount(0);
 });
 
 test('fixture: a part opens on its overview and names what it is used in', async ({
@@ -343,6 +382,8 @@ test('fixture: a subassembly opens its own tree, Back shows the first as it was 
   const station = page.getByRole('tree', {
     name: 'Bill of materials · REF-STATION',
   });
+  await page.getByLabel('Pieces to build').fill('2');
+  await page.getByRole('button', { name: 'Calculate' }).click();
   await station.getByRole('treeitem', { name: 'REF-GEAR' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(station.getByText('REF-BEARING')).toBeVisible();
@@ -358,9 +399,13 @@ test('fixture: a subassembly opens its own tree, Back shows the first as it was 
 
   await page.goBack();
   await expect(station.getByText('REF-BEARING')).toBeVisible();
+  // The pieces asked for are still there, also on the way up.
+  await expect(page.getByLabel('Pieces to build')).toHaveValue('2');
   await page.goForward();
   await up.getByRole('link', { name: 'Reference station' }).click();
   await expect(station.getByText('REF-BEARING')).toBeVisible();
+
+  await expect(page.getByLabel('Pieces to build')).toHaveValue('2');
 
   // A bought part opens its article.
   await station.getByRole('link', { name: 'REF-SENSOR', exact: true }).click();

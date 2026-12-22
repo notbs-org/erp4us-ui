@@ -1,51 +1,36 @@
-import { HlmLabel } from '@spartan-ng/helm/label';
-import { HlmInput } from '@spartan-ng/helm/input';
-import { HlmButton } from '@spartan-ng/helm/button';
-import { LucideChevronRight } from '@lucide/angular';
-import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
-import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
 import { Component, computed, inject } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
-import { bomExplorerRoute, bomReadGrant } from './bom-explorer-api';
+import { bomReadGrant } from './bom-explorer-api';
+import { BuildHome } from './build-home';
 import { validRevision, validSku, type RevisionPin } from './bom-pin';
+import { buildPieces, type BuildQuestion } from './material-needs-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';
 import {
   recordLinkScope,
   recordReturnTarget,
-  recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
-import { stockRunGrants, stockRunsRoute } from './stock-run-api';
+import { stockRunGrants } from './stock-run-api';
 import { StockRunDetail } from './stock-run-detail';
-import { StockRunRecord } from './stock-run-record';
-import { Feedback, PageHeading, Section } from './ui';
+import { bookOnArrival, StockRunRecord } from './stock-run-record';
+import { Feedback, PageHeading } from './ui';
 import { warehouseGrants } from './warehouse-api';
 
 type View =
-  | { kind: 'home' }
+  | { kind: 'home'; asked: BuildQuestion | null }
   | { kind: 'run'; id: string }
-  | { kind: 'record'; pin: RevisionPin };
+  | { kind: 'record'; pin: RevisionPin; quantity: string };
 
 @Component({
   imports: [
-    HlmLabel,
-    HlmInput,
-    HlmButton,
-    LucideChevronRight,
-    HlmCollapsibleImports,
-    RequiredFields,
-    ActionIcon,
+    BuildHome,
     Feedback,
     PageHeading,
-    Section,
     RouterLink,
-    ReactiveFormsModule,
     StockRunRecord,
     StockRunDetail,
   ],
@@ -61,72 +46,25 @@ type View =
         <p>{{ linkedLabel() }}</p>
       }
     } @else {
-      @for (start of sessions(); track start) {
+      @for (start of sessions(); track start.key) {
         @switch (start.view.kind) {
           @case ('record') {
-            <nabs-stock-run-record [pin]="start.view.pin" />
+            <nabs-stock-run-record
+              [pin]="start.view.pin"
+              [quantity]="start.view.quantity"
+            />
           }
           @case ('run') {
-            <nabs-stock-run-detail [id]="start.view.id" />
+            <nabs-stock-run-detail
+              [id]="start.view.id"
+              [bookNow]="justReported"
+            />
           }
           @case ('home') {
-            <nabs-page-heading
-              [title]="t()('stockRuns')"
-              [description]="t()('stockRunIntro')"
-            />
-            @if (canRecord()) {
-              <nabs-section [title]="t()('stockRunBrowse')">
-                <p>{{ t()('stockRunBrowseHint') }}</p>
-                <a [routerLink]="bomRoute" [queryParams]="scopeQuery()">{{
-                  t()('bomExplorer')
-                }}</a>
-              </nabs-section>
-            } @else {
-              <nabs-feedback [message]="t()('stockRunReadOnly')" />
-            }
-            <div hlmCollapsible class="card">
-              <button hlmCollapsibleTrigger type="button" class="fold-trigger">
-                <svg lucideChevronRight aria-hidden="true"></svg
-                >{{ t()('stockRunLookup') }}
-              </button>
-              <hlm-collapsible-content>
-                <form
-                  class="actions"
-                  (submit)="$event.preventDefault(); openRun()"
-                >
-                  <label
-                    hlmLabel
-                    class="mt-3 mb-1 first:mt-0"
-                    for="stock-run-id"
-                    >{{ t()('stockRunId') }}</label
-                  >
-                  <input
-                    hlmInput
-                    id="stock-run-id"
-                    type="text"
-                    [formControl]="runId"
-                    required
-                    maxlength="36"
-                    autocomplete="off"
-                  />
-                  <button hlmBtn type="submit" [disabled]="runId.invalid">
-                    <nabs-action-icon action="open" />
-                    {{ t()('stockRunOpen') }}
-                  </button>
-                </form>
-              </hlm-collapsible-content>
-            </div>
+            <nabs-build-home [asked]="start.view.asked" />
           }
         }
       }
-    }
-  `,
-  styles: `
-    [data-slot='collapsible'] {
-      margin-block-start: var(--section-gap);
-    }
-    input {
-      inline-size: min(100%, 38ch);
     }
   `,
 })
@@ -141,17 +79,10 @@ export class StockRunWorkspace {
     requireSync: true,
   });
   protected readonly t = inject(Preferences).t;
-  protected readonly bomRoute = bomExplorerRoute;
-  protected readonly scopeQuery = computed(() =>
-    recordScopeQuery(this.api.grant()),
-  );
-  protected readonly runId = new FormControl('', {
-    nonNullable: true,
-    validators: [
-      Validators.required,
-      (control) => (receiptId(control.value) ? null : { runId: true }),
-    ],
-  });
+  /** Only on arriving from the report, not on a reload or on the way back. */
+  protected readonly justReported =
+    this.router.currentNavigation()?.extras.state?.['bookStockRun'] ===
+    bookOnArrival.bookStockRun;
   protected readonly returnQuery = computed(() => ({
     returnTo: recordReturnTarget(
       this.router.lastSuccessfulNavigation()?.finalUrl?.toString(),
@@ -174,16 +105,27 @@ export class StockRunWorkspace {
   });
   private readonly view = computed<View | null>(() => {
     const params = this.params();
+    const query = this.query();
+    const asked = query.get('quantity');
+    const quantity = asked !== null && buildPieces.test(asked) ? asked : '1';
     if (this.route.snapshot.data['record'] === true) {
       const sku = params.get('sku');
       const revision = params.get('revision');
       return validSku(sku) && validRevision(revision)
-        ? { kind: 'record', pin: { sku, revision } }
+        ? { kind: 'record', pin: { sku, revision }, quantity }
         : null;
     }
     const id = params.get('id');
     if (id !== null) return receiptId(id) ? { kind: 'run', id } : null;
-    return { kind: 'home' };
+    const sku = query.get('sku');
+    const revision = query.get('revision');
+    return {
+      kind: 'home',
+      asked:
+        validSku(sku) && validRevision(revision)
+          ? { sku, revision, quantity }
+          : null,
+    };
   });
   protected readonly error = computed<Message | null>(() => {
     const linked = this.linked();
@@ -193,7 +135,10 @@ export class StockRunWorkspace {
       linked === 'invalid' ||
       (!linked && view.kind !== 'home') ||
       this.query().keys.some(
-        (key) => key !== 'tenant' && key !== 'organization',
+        (key) =>
+          !['tenant', 'organization', 'sku', 'revision', 'quantity'].includes(
+            key,
+          ),
       )
     )
       return 'recordScopeDenied';
@@ -215,17 +160,10 @@ export class StockRunWorkspace {
 
   // A new route, session or scope gets a new lifetime for reads and command reviews.
   protected readonly sessions = computed(() => {
-    this.api.scopedContext();
+    // The build page keeps its place while its question changes.
+    const context = this.api.scopedContext();
     const view = this.view();
     if (!view || this.error()) return [];
-    return [{ view }];
+    return [{ view, key: view.kind === 'home' ? context : view }];
   });
-
-  protected openRun() {
-    const id = this.runId.value;
-    if (receiptId(id) && !this.error())
-      void this.router.navigate([stockRunsRoute, id], {
-        queryParams: this.scopeQuery(),
-      });
-  }
 }

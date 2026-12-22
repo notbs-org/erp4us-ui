@@ -782,15 +782,23 @@ export class OrderShipping {
     });
     if (signal.aborted || read.kind !== 'ok' || this.shippable() !== current)
       return;
+    // One shelf is no choice.
+    const shelves = read.value.flatMap((warehouse) => warehouse.shelves);
+    if (shelves.length < 2) return;
     this.shelfChoices.set(
       current.lines.map((line) =>
         shelvesHolding(read.value, line.sku, line.revision),
       ),
     );
-    for (const [index, line] of current.lines.entries())
+    // A shelf that holds too little is not proposed: without one the pieces
+    // are taken from wherever they lie.
+    for (const [index, line] of current.lines.entries()) {
+      const best = fullestShelf(read.value, line.sku, line.revision);
+      const holds = this.shelfChoices()[index].find(({ id }) => id === best);
       this.shelves
         .at(index)
-        ?.setValue(fullestShelf(read.value, line.sku, line.revision) ?? '');
+        ?.setValue(holds && holds.pieces >= Number(line.ready) ? holds.id : '');
+    }
   }
 
   /** One serial number field per unit to ship of a serial-numbered line. */

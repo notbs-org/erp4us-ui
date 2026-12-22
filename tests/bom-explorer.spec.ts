@@ -71,7 +71,7 @@ test('shared BOM filters preserve the global search and reset owner pagination',
   await filters.getByLabel('Sort by').selectOption('name');
   await applyPageFilters(page);
 
-  const defaults = { q: 'frame', limit: '10', status: 'released', sort: 'sku' };
+  const defaults = { q: 'frame', limit: '10', status: 'all', sort: 'sku' };
   const filtered = {
     ...defaults,
     status: 'draft',
@@ -79,6 +79,8 @@ test('shared BOM filters preserve the global search and reset owner pagination',
     as_of: '2030-01-02',
   };
   await expect.poll(() => reads.at(-1)).toEqual(filtered);
+  // The status is part of the address, for a reload and the way back.
+  await expect(page).toHaveURL(/[?&]status=draft(?:&|$)/);
   await directory.getByRole('button', { name: 'Next page' }).click();
   await expect(directory.getByRole('link', { name: 'FRAME/B' })).toBeVisible();
   expect(reads.at(-1)).toEqual({
@@ -92,17 +94,17 @@ test('shared BOM filters preserve the global search and reset owner pagination',
     .getByRole('button', { name: /Remove filter: Revision status/ })
     .press('Enter');
   await expect(directory.getByRole('link', { name: 'FRAME/A' })).toBeVisible();
-  expect(reads.at(-1)).toEqual({ ...filtered, status: 'released' });
+  expect(reads.at(-1)).toEqual({ ...filtered, status: 'all' });
   const clear = directory.getByRole('button', { name: 'Clear filters' });
   await expect(clear).toBeFocused();
   // The search text is a chip too, so clearing starts the directory afresh.
   await clear.press('Enter');
   const { q: _cleared, ...unfiltered } = defaults;
   await expect.poll(() => reads.at(-1)).toEqual(unfiltered);
-  // The released default is a filter too and stays visible.
+  // Cleared means cleared: no filter stays behind.
   await expect(
     directory.getByRole('list', { name: 'Active filters' }),
-  ).toHaveText(/Revision status: Released/);
+  ).toHaveCount(0);
 
   await expect(await openWorkspaceSearch(page)).toHaveValue('');
   await searchPage(page, 'gear');
@@ -249,12 +251,12 @@ test('BOM navigation respects scope and shows incomplete usage separately from a
     ),
   ).toBeVisible();
   await expect(
-    page.getByText('No released usage matches this selection.'),
+    page.getByText('Not used anywhere in this selection.'),
   ).toHaveCount(0);
   await page.getByLabel('Usage view').selectOption('direct');
   await page.getByRole('button', { name: 'Find usage' }).press('Enter');
   await expect(
-    page.getByText('No released usage matches this selection.'),
+    page.getByText('Not used anywhere in this selection.'),
   ).toBeVisible();
   await expect(page.getByText('depth_limit')).toHaveCount(0);
   const accessibility = await new AxeBuilder({ page })

@@ -98,10 +98,10 @@ import {
   primaryImage,
 } from './article-images.mjs';
 import {
-  createPartialScenario,
-  partialOrder,
-  partialPermission,
-} from './partial-fulfillment.mjs';
+  materialNeeds,
+  materialNeedsPath,
+  materialNeedsPermissions,
+} from './material-needs.mjs';
 import {
   createServiceScenario,
   isServiceDone,
@@ -166,7 +166,6 @@ const modes = [
   'conflict',
   'unavailable',
   'model-review',
-  'partial-fulfillment',
   'kanban',
   'stock-runs',
   // Own assembly to order (core#854): SO-00000012 builds a filling machine.
@@ -406,21 +405,19 @@ function controls(response, mode) {
     <form method="post" action="/__mock">
       <button name="advance" value="day">Advance the simulated search ranking clock by one day</button>
     </form><p><a href="/">Return to Workspace</a></p>${
-      mode === 'partial-fulfillment'
-        ? `<p><a href="/sales/orders/${partialOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open ${partialOrder.order_number}</a></p>`
-        : mode === 'kanban'
-          ? `<p><a href="/warehouses/kanban/points/${kanbanPoint}?tenant=${tenant}&amp;organization=${organization}">Open the ferrule replenishment point</a></p>`
-          : mode === 'stock-runs'
-            ? '<p><a href="/manufacturing/stock-runs">Open stockable production runs</a></p>'
-            : mode === 'assembly' || mode === 'trading'
-              ? `<p><a href="/sales/orders/${assemblyOrderLink}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000012 and create its assembly</a></p>`
-              : mode === 'late-supplier'
-                ? '<p><a href="/">Open Today: the late motor puts SO-00000012 at risk</a></p>'
-                : mode === 'order-purchasing'
-                  ? `<p><a href="/sales/orders/${multiLineOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000002 and order the missing parts</a></p>`
-                  : mode === 'article-versions'
-                    ? `<p><a href="/products/${articles[0].id}?tenant=${tenant}&amp;organization=${organization}#versions">Open the end plate versions</a></p>`
-                    : ''
+      mode === 'kanban'
+        ? `<p><a href="/warehouses/kanban/points/${kanbanPoint}?tenant=${tenant}&amp;organization=${organization}">Open the ferrule replenishment point</a></p>`
+        : mode === 'stock-runs'
+          ? '<p><a href="/manufacturing/stock-runs">Open stockable production runs</a></p>'
+          : mode === 'assembly' || mode === 'trading'
+            ? `<p><a href="/sales/orders/${assemblyOrderLink}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000012 and create its assembly</a></p>`
+            : mode === 'late-supplier'
+              ? '<p><a href="/">Open Today: the late motor puts SO-00000012 at risk</a></p>'
+              : mode === 'order-purchasing'
+                ? `<p><a href="/sales/orders/${multiLineOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000002 and order the missing parts</a></p>`
+                : mode === 'article-versions'
+                  ? `<p><a href="/products/${articles[0].id}?tenant=${tenant}&amp;organization=${organization}#versions">Open the end plate versions</a></p>`
+                  : ''
     }</html>`);
 }
 
@@ -573,7 +570,6 @@ function initialScenario(mode) {
     documents,
     articleVersions,
     partners: partnerRecords(),
-    partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
     services: createServiceScenario(session.actor_id, motorVersion),
     administration: createAdministrationScenario(
@@ -1012,23 +1008,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         const result = activeScenario.kanban(method, path, query, body);
         return send(response, result.status, result.json);
       });
-    if (
-      activeMode === 'partial-fulfillment' &&
-      grant.tenant_id === tenant &&
-      partialPermission(method, path)
-    ) {
-      const body = get ? undefined : await json(request);
-      const permission = partialPermission(method, path, body);
-      return scoped([permission], () => {
-        const result = activeScenario.partialFulfillment(
-          method,
-          path,
-          query,
-          body,
-        );
-        return send(response, result.status, result.json);
-      });
-    }
     const invoiceAccess = invoicePermission(method, path);
     if (invoiceAccess)
       return scoped(invoiceAccess, async () => {
@@ -1973,12 +1952,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   order: contractedOrder(entry.order),
                 })),
               ];
-        if (combined && activeMode === 'partial-fulfillment')
-          rows.push({
-            kind: 'partial-delivery',
-            order_number: partialOrder.order_number,
-            order: contractedOrder(partialOrder),
-          });
         const key = ({ kind, order }) =>
           combined ? `${order.id}:${kind}` : order.id;
         const after = query.get('after') ?? '';
@@ -2148,6 +2121,34 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           return response.end(result.pdf);
         }
         return send(response, result.status, result.json);
+      });
+    if (get && path === materialNeedsPath)
+      return scoped(materialNeedsPermissions, () => {
+        const wanted = {
+          sku: query.get('sku'),
+          revision: query.get('product_revision'),
+        };
+        const structure = simulateBom(
+          '/v1/manufacturing/explosions',
+          new URLSearchParams(wanted),
+          'GET',
+          activeMode,
+        );
+        if (!structure.tree) return reject(404, 'not_found');
+        const available = activeScenario.stockRuns
+          ? activeScenario.stockRuns.available
+          : (sku) =>
+              directoryStock
+                .filter((row) => row.sku === sku)
+                .reduce((sum, row) => sum + Number(row.available), 0);
+        return reply(
+          materialNeeds(
+            structure.root,
+            structure.tree,
+            Number(query.get('quantity') ?? 1),
+            available,
+          ),
+        );
       });
     const purchasingAccess = orderPurchasingPermission(method, path);
     // An empty company has nothing to reorder; Today shows that as zero.

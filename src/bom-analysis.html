@@ -235,9 +235,14 @@
         } @else if (!page.items.length) {
           <nabs-feedback [message]="t()('bomUsageEmpty')" />
         }
-        @if (page.items.length) {
+        @for (group of usageGroups(); track group.draft) {
+          @if (group.draft) {
+            <h3 class="m-0 text-sm font-semibold">
+              {{ t()('bomUsageDrafts') }}
+            </h3>
+          }
           <ul class="usage-path">
-            @for (row of page.items; track row.cursor) {
+            @for (row of group.rows; track row.cursor) {
               @switch (row.kind) {
                 @case ('direct') {
                   <li>

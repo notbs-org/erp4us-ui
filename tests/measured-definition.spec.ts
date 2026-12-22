@@ -312,7 +312,8 @@ test('fixture: a measured run records exact actuals once and reads back by run I
   );
   await searchPage(page, 'NM-GRANULATE R1');
   const run = panel.getByRole('form', { name: 'Record measured run' });
-  await run.getByLabel('Warehouse for the run').selectOption(warehouse.id);
+  // The only warehouse is taken without asking.
+  await expect(run.getByLabel('Warehouse for the run')).toHaveCount(0);
   await run.getByLabel(/NM-PELLETS/).fill('100.1');
   await run.getByLabel(/NM-GRANULATE/).fill('70');
   await run.getByLabel(/NM-FINES/).fill('25.5');

@@ -333,9 +333,12 @@ export class GoodsReceiptNew {
   ) {
     const read = await readAllShelves({ headers, signal });
     if (signal.aborted || read.kind !== 'ok') return;
-    this.shelves.set(read.value.flatMap((warehouse) => warehouse.shelves));
+    const shelves = read.value.flatMap((warehouse) => warehouse.shelves);
+    // One shelf is no choice: everything goes there.
+    if (shelves.length > 1) this.shelves.set(shelves);
+    const only = shelves.length === 1 ? shelves[0].id : '';
     this.rows().forEach((row, index) => {
-      const shelf = fullestShelf(read.value, row.sku, row.revision) ?? '';
+      const shelf = fullestShelf(read.value, row.sku, row.revision) ?? only;
       this.lines.at(index).controls.shelf.setValue(shelf);
     });
   }

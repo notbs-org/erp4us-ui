@@ -1,74 +1,9 @@
 import type { Movement } from './warehouse-api';
 
 export const warehouseEn = {
-  admissionTitle: 'Allocate confirmed line in a warehouse',
-  admissionIntro:
-    'Choose one warehouse. Inventory holds free whole EA in its active bins in location-code order and records any shortage.',
-  admissionLine: 'Confirmed Sales line',
-  admissionWrongLine: 'Sales did not return this confirmed, eligible line.',
-  admissionOrderRevision: 'Confirmed order revision',
-  admissionWarehouseRevision: 'Reviewed warehouse revision',
-  admissionReferences: 'Record references',
-  admissionLineId: 'Sales line ID',
-  admissionEvent: 'Confirmation event ID',
-  admissionOriginal: 'Original warehouse commitment',
-  admissionOriginalFound:
-    'The reviewed request conflicted. The saved original commitment is shown here.',
-  admissionBins: 'Original holds by bin',
-  admissionNoBins: 'No bin stock was committed.',
-  admissionPhysical:
-    'Allocation holds stock without reducing physical stock. This snapshot records the original hold, not today’s balance. It does not record a shipment or production posting.',
-  admissionWarehouseLink: 'Open scoped warehouse for current stock',
-  admissionReadFailed:
-    'Inventory did not return usable commitment evidence. Read again before preparing a decision.',
-  admissionMissing:
-    'No located commitment was returned. This owner may be older; a missing read does not resolve an uncertain submission.',
-  admissionUnsupported:
-    'This Inventory owner does not support reading located order commitments.',
-  admissionReview: 'Review warehouse allocation',
-  admissionSubmit: 'Submit reviewed allocation',
-  admissionReplayHint:
-    'Read again or replay the exact reviewed request in this session. Keep this link for readback after leaving.',
-  admissionDestination: 'Destination warehouse',
-  admissionChoose: 'Choose an active warehouse',
-  admissionEmpty: 'No active warehouses on this page.',
-  admissionReadOnly:
-    'This scope allows reading the commitment only. Allocating requires warehouse layout and allocation permissions.',
-  admissionRefresh: 'Read order and commitment again',
-  admissionWarehouseChanged:
-    'The chosen warehouse is no longer available as an active destination. Read again before reviewing.',
-  admissionConflict:
-    'Inventory rejected the decision. The order or layout revision may be stale, the line or stock ineligible, or a legacy reservation or other admission may already exist. Read again before reviewing.',
-  admissionWriteMissing:
-    'Inventory did not find the order, line, warehouse or allocation operation. Check the current records and owner version.',
-  admissionUncertain:
-    'The exact request is still unconfirmed. Keep the original review for recovery.',
-  orderSettlementTitle: 'Settle the warehouse commitment',
-  orderSettlementBoundary:
-    'This decision changes Inventory stock only. It does not record a Sales shipment, cancel the order, or record Manufacturing actuals.',
-  orderSettlementOpen: 'The original commitment is open.',
-  orderSettlementCurrentRevision: 'Current warehouse revision',
-  orderSettlementReadOnly:
-    'You can read this commitment. Settling requires the Inventory settlement permission.',
-  orderSettlementZero:
-    'No stock was held. Release can close the commitment without a stock change.',
-  orderSettlementReasonInvalid:
-    'Enter a reason of 1–120 characters without control characters or surrounding whitespace.',
-  orderSettlementMissing:
-    'Inventory did not return this settlement. The record may be missing, or the owner may be older. The current hold status is unknown.',
-  orderSettlementLegacy:
-    'A legacy reservation owns this line. Open its original reservation workflow.',
-  orderSettlementReadFailed:
-    'Inventory did not return usable settlement evidence. Read again before reviewing.',
-  orderSettlementStale:
-    'Inventory rejected the settlement. Read again and review the current revision before preparing a new decision.',
-  orderSettlementOtherDecision:
-    'The saved decision differs from the one you reviewed. Inventory has already closed this commitment.',
-  orderSettlementTime: 'Recorded time',
-  orderSettlementProposedEffects: 'Proposed stock changes',
-  orderSettlementRecordedEffects: 'Recorded stock changes',
-  orderSettlementHeldChange: 'Held stock change',
-  orderSettlementFreeChange: 'Free stock change',
+  kanbanReferences: 'Record references',
+  warehouseChoose: 'Choose a warehouse',
+  warehouseNoneActive: 'There is no active warehouse.',
   warehouseBackToWarehouse: 'Back to warehouse',
   locatedStock: 'Reserve stock in a bin',
   locatedCommitment: 'Located stock commitment',
@@ -258,76 +193,9 @@ export const warehouseEn = {
 };
 
 export const warehouseDe: typeof warehouseEn = {
-  admissionTitle: 'Bestätigte Position in einem Lager zuteilen',
-  admissionIntro:
-    'Wähle ein Lager. Das Lager reserviert freie ganze Stück in aktiven Lagerplätzen nach Platzcode und erfasst die Fehlmenge.',
-  admissionLine: 'Bestätigte Auftragsposition',
-  admissionWrongLine:
-    'Diese bestätigte, zuteilbare Position wurde nicht gefunden.',
-  admissionOrderRevision: 'Bestätigte Auftragsrevision',
-  admissionWarehouseRevision: 'Geprüfte Lagerrevision',
-  admissionReferences: 'Datensatzreferenzen',
-  admissionLineId: 'Auftragspositions-ID',
-  admissionEvent: 'ID des Bestätigungsereignisses',
-  admissionOriginal: 'Ursprüngliche Lagerreservierung',
-  admissionOriginalFound:
-    'Die geprüfte Anfrage führte zu einem Konflikt. Hier siehst du die gespeicherte ursprüngliche Reservierung.',
-  admissionBins: 'Ursprüngliche Reservierung nach Lagerplatz',
-  admissionNoBins: 'An keinem Lagerplatz wurde Bestand reserviert.',
-  admissionPhysical:
-    'Die Zuteilung bindet Bestand, ohne den physischen Bestand zu verringern. Diese Momentaufnahme zeigt die ursprüngliche Reservierung und keinen aktuellen Bestand. Sie erfasst weder einen Versand noch eine Fertigungsbuchung.',
-  admissionWarehouseLink:
-    'Lager im bestätigten Bereich für den aktuellen Bestand öffnen',
-  admissionReadFailed:
-    'Das Lager hat keine auswertbaren Reservierungsdaten zurückgegeben. Lies erneut, bevor du eine Entscheidung vorbereitest.',
-  admissionMissing:
-    'Es wurde keine Lagerplatzreservierung zurückgegeben. Der Dienst kann älter sein; eine fehlende Antwort klärt eine unbestätigte Anfrage nicht.',
-  admissionUnsupported:
-    'Diese Version des Lagers unterstützt das Lesen von Auftragsreservierungen nach Lagerplatz nicht.',
-  admissionReview: 'Lagerzuteilung prüfen',
-  admissionSubmit: 'Geprüfte Zuteilung senden',
-  admissionReplayHint:
-    'Lies erneut oder wiederhole in dieser Sitzung genau dieselbe geprüfte Anfrage. Bewahre den Link zum späteren Nachlesen auf.',
-  admissionDestination: 'Ziellager',
-  admissionChoose: 'Aktives Lager auswählen',
-  admissionEmpty: 'Auf dieser Seite gibt es keine aktiven Lager.',
-  admissionReadOnly:
-    'In diesem Bereich kannst du die Reservierung lesen. Für die Zuteilung benötigst du Berechtigungen für Lagerlayout und Reservierung.',
-  admissionRefresh: 'Auftrag und Reservierung erneut lesen',
-  admissionWarehouseChanged:
-    'Das ausgewählte Lager steht nicht mehr als aktives Ziel zur Verfügung. Lies die Daten vor der Prüfung erneut.',
-  admissionConflict:
-    'Die Entscheidung wurde abgelehnt. Auftrag oder Lagerlayout können veraltet sein, Position oder Bestand ungeeignet, oder es besteht bereits eine ältere Reservierung oder andere Zuteilung. Lies die Daten vor einer erneuten Prüfung.',
-  admissionWriteMissing:
-    'Das Lager konnte Auftrag, Position, Lager oder Zuteilungsfunktion nicht finden. Prüfe die aktuellen Datensätze und die Dienstversion.',
-  admissionUncertain:
-    'Die genaue Anfrage ist weiterhin unbestätigt. Behalte die ursprüngliche Prüfung zur Klärung bei.',
-  orderSettlementTitle: 'Lagerzuteilung abschließen',
-  orderSettlementBoundary:
-    'Dieser Abschluss ändert nur den Lagerbestand. Er erfasst keinen Versand, storniert keinen Auftrag und bucht keine Fertigungs-Istwerte.',
-  orderSettlementOpen: 'Die ursprüngliche Zuteilung ist offen.',
-  orderSettlementCurrentRevision: 'Aktuelle Lagerrevision',
-  orderSettlementReadOnly:
-    'Du kannst diese Zuteilung lesen. Zum Abschließen benötigst du die entsprechende Lagerberechtigung.',
-  orderSettlementZero:
-    'Es wurde kein Bestand gebunden. Die Freigabe schließt die Zuteilung ohne Bestandsänderung.',
-  orderSettlementReasonInvalid:
-    'Gib einen Grund mit 1–120 Zeichen ohne Steuerzeichen oder Leerraum am Anfang oder Ende ein.',
-  orderSettlementMissing:
-    'Das Lager hat keinen Abschluss geliefert. Der Datensatz könnte fehlen. Der aktuelle Bindungsstatus ist unbekannt.',
-  orderSettlementLegacy:
-    'Für diese Position ist eine frühere Reservierung maßgeblich. Öffne deren ursprünglichen Ablauf.',
-  orderSettlementReadFailed:
-    'Das Lager hat keinen verwertbaren Abschlussstatus geliefert. Lies ihn vor der Prüfung erneut.',
-  orderSettlementStale:
-    'Der Abschluss wurde abgelehnt. Lies und prüfe die aktuelle Revision, bevor du einen neuen Abschluss vorbereitest.',
-  orderSettlementOtherDecision:
-    'Der gespeicherte Abschluss weicht von deiner geprüften Entscheidung ab. Das Lager hat die Zuteilung bereits abgeschlossen.',
-  orderSettlementTime: 'Erfassungszeitpunkt',
-  orderSettlementProposedEffects: 'Vorgesehene Bestandsänderungen',
-  orderSettlementRecordedEffects: 'Gebuchte Bestandsänderungen',
-  orderSettlementHeldChange: 'Änderung des gebundenen Bestands',
-  orderSettlementFreeChange: 'Änderung des freien Bestands',
+  kanbanReferences: 'Datensatzreferenzen',
+  warehouseChoose: 'Lager wählen',
+  warehouseNoneActive: 'Es gibt kein aktives Lager.',
   warehouseBackToWarehouse: 'Zurück zum Lager',
   locatedStock: 'Bestand am Lagerplatz reservieren',
   locatedCommitment: 'Bestandszusage am Lagerplatz',

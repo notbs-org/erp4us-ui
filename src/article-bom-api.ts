@@ -1,22 +1,23 @@
-import { readStock, stockDirectoryRead, pooled } from './article-insights-api';
-import { purchaseOrderRead } from './article-api';
+import { pooled } from './article-insights-api';
 import { readBomArticle } from './bom-authoring-api';
 import { readWhereUsed, type GrossNode } from './bom-analysis-api';
 import type { BomOwner, BomReference } from './bom-explorer-api';
 import { drawingKind } from './document-types';
 import { documentGrants, listDocuments } from './documents-api';
-import { listOrderPurchaseOrders } from './order-purchasing-api';
+import {
+  netStatus,
+  type MaterialNeeds,
+  type NetStatus,
+} from './material-needs-api';
 
 // Per-position facts for the BOM tree on the article page, each from its own
 // owner and only with its own grant. A fact that cannot be read stays absent:
 // the tree never shows a guessed status.
 
-export type StockStatus = 'inStock' | 'onOrder' | 'short';
-
 export interface PositionFacts {
   articleId?: string;
   drawing?: boolean;
-  status?: StockStatus;
+  status?: NetStatus;
 }
 
 export function uniqueSkus(nodes: readonly GrossNode[]): string[] {
@@ -31,55 +32,20 @@ export function uniqueSkus(nodes: readonly GrossNode[]): string[] {
   return [...skus];
 }
 
-// The total need of every bought part over all its positions.
-export function partNeeds(nodes: readonly GrossNode[]): Map<string, bigint> {
-  const needs = new Map<string, bigint>();
-  const walk = (list: readonly GrossNode[]) => {
-    for (const node of list) {
-      if (node.kind === 'component')
-        needs.set(
-          node.sku,
-          (needs.get(node.sku) ?? 0n) + BigInt(node.quantity),
-        );
-      walk(node.children);
-    }
-  };
-  walk(nodes);
-  return needs;
-}
-
-export function stockStatus(
-  need: bigint,
-  available: bigint,
-  open: bigint | null,
-): StockStatus | undefined {
-  if (available >= need) return 'inStock';
-  if (open === null) return 'short';
-  return available + open >= need ? 'onOrder' : 'short';
-}
-
-// Pieces still open on issued purchase orders: ordered minus received.
-async function openPieces(
-  sku: string,
-  headers: Record<string, string>,
-  signal: AbortSignal,
-): Promise<bigint | null> {
-  const read = await listOrderPurchaseOrders(
-    { sku, limit: 25 },
-    headers,
-    signal,
+/** The facts with the net status of each article: what this build still
+ * needs, not what its parts would need if nothing were built yet. */
+export function withNetStatus(
+  facts: ReadonlyMap<string, PositionFacts>,
+  tree: readonly GrossNode[],
+  needs: MaterialNeeds | null,
+): ReadonlyMap<string, PositionFacts> {
+  if (!needs) return facts;
+  return new Map(
+    uniqueSkus(tree).map((sku) => [
+      sku,
+      { ...facts.get(sku), status: netStatus(needs, sku) },
+    ]),
   );
-  if (read.kind !== 'ok') return null;
-  let open = 0n;
-  for (const order of read.value.items) {
-    if (order.state !== 'issued' && order.state !== 'partly_received') continue;
-    for (const line of order.lines) {
-      if (line.sku !== sku) continue;
-      const rest = BigInt(line.quantity) - BigInt(line.received ?? '0');
-      if (rest > 0n) open += rest;
-    }
-  }
-  return open;
 }
 
 export interface FactsAccess {
@@ -139,47 +105,6 @@ export async function readPositionFacts(
       })(),
     );
 
-  if (has(stockDirectoryRead))
-    tasks.push(
-      (async () => {
-        const needs = partNeeds(tree);
-        if (!needs.size) return;
-        const stock = await readStock(
-          [...needs.keys()],
-          owner.headers,
-          owner.signal,
-        );
-        const short: string[] = [];
-        for (const [sku, need] of needs) {
-          const part = stock.get(sku);
-          if (part?.state !== 'known') continue;
-          const available = BigInt(part.value.available);
-          if (available >= need) update(sku, { status: 'inStock' });
-          else short.push(sku);
-        }
-        if (!owner.current()) return;
-        if (!has(purchaseOrderRead)) {
-          for (const sku of short) update(sku, { status: 'short' });
-          return;
-        }
-        await pooled(
-          short,
-          4,
-          (sku) => openPieces(sku, owner.headers, owner.signal),
-          (sku, open) => {
-            const part = stock.get(sku);
-            if (!owner.current() || part?.state !== 'known') return;
-            update(sku, {
-              status: stockStatus(
-                needs.get(sku) ?? 0n,
-                BigInt(part.value.available),
-                open,
-              ),
-            });
-          },
-        );
-      })(),
-    );
   await Promise.allSettled(tasks);
 }
 

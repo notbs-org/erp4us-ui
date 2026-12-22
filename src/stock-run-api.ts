@@ -1,5 +1,7 @@
 import { bomItems, integer, type BomDetailRecord } from './bom-explorer-api';
 import { validRevision } from './bom-pin';
+import { readBoundedJson } from './bounded-json';
+import { ownerRead, ownerRequest } from './owner-client';
 import { receiptId } from './purchase-receipt-api';
 import {
   matches,
@@ -30,6 +32,7 @@ export function eligibleStockRunBom(bom: BomDetailRecord) {
 
 const skuPattern = /^[A-Z0-9-]{1,32}(?![\s\S])/;
 export const shortfallPattern = /^(?:0|[1-9][0-9]{0,5})(?![\s\S])/;
+const piecesPattern = /^(?:0|[1-9]\d{0,9})$/;
 const deltaPattern = /^-?(?:[1-9][0-9]{0,5}|1000000)(?![\s\S])/;
 
 export interface StockRunPosition {
@@ -61,6 +64,9 @@ interface UnitRolePin {
 }
 
 export interface StockRunCompletion extends StockRunActuals {
+  run_id: string;
+  /** Null for runs of older releases. */
+  recorded_at: string | null;
   recorded_by: string;
   unit_role_pins: UnitRolePin[];
 }
@@ -119,7 +125,7 @@ function decodeUnitPin(value: unknown): UnitRolePin | null {
   const { sku, article_id, unit_roles_revision } = value;
   return matches(sku, skuPattern) &&
     receiptId(article_id) &&
-    integer(unit_roles_revision, 1)
+    integer(unit_roles_revision, 0)
     ? { sku, article_id, unit_roles_revision }
     : null;
 }
@@ -128,7 +134,7 @@ type Headers = Record<string, string>;
 
 function decodeCompletion(
   value: unknown,
-  id: string,
+  id: string | null,
   headers: Headers,
 ): StockRunCompletion | null {
   if (!object(value)) return null;
@@ -137,6 +143,7 @@ function decodeCompletion(
     tenant_id,
     organization_id,
     recorded_by,
+    recorded_at,
     sku,
     revision,
     bom_version,
@@ -152,10 +159,12 @@ function decodeCompletion(
   );
   const unit_role_pins = bomItems(value['unit_role_pins'], 33, decodeUnitPin);
   if (
-    run_id !== id ||
+    !receiptId(run_id) ||
+    (id !== null && run_id !== id) ||
     tenant_id !== headers['X-Nabs-Tenant'] ||
     organization_id !== headers['X-Nabs-Organization'] ||
     !receiptId(recorded_by) ||
+    !(recorded_at === null || recordedTime(recorded_at)) ||
     !matches(sku, skuPattern) ||
     !validRevision(revision) ||
     !integer(bom_version, 1) ||
@@ -177,7 +186,9 @@ function decodeCompletion(
   )
     return null;
   return {
+    run_id,
     recorded_by,
+    recorded_at,
     sku,
     revision,
     bom_version,
@@ -243,17 +254,86 @@ export function stockRunCompletion(
   );
 }
 
+/** The latest runs, newest first; of one article with `sku`. */
+export function recentStockRuns(
+  headers: Headers,
+  signal: AbortSignal,
+  sku?: string,
+) {
+  const query = new URLSearchParams({ limit: '20', ...(sku ? { sku } : {}) });
+  return ownerRead(
+    `/v1/manufacturing/stock-runs?${query}`,
+    { headers, signal },
+    (value) =>
+      object(value)
+        ? bomItems(value['items'], 50, (item) =>
+            decodeCompletion(item, null, headers),
+          )
+        : null,
+  );
+}
+
 export function stockRunPosting(
   id: string,
   headers: Headers,
   signal: AbortSignal,
-  post = false,
 ) {
   return warehouseRequest(
     `/v1/inventory/stock-runs/${id}/posting`,
     headers,
     signal,
     (value) => decodePosting(value, id),
-    post ? { method: 'POST' } : undefined,
   );
+}
+
+/** A part the booking needs that is not free in stock. */
+export interface MissingInput {
+  sku: string;
+  revision: string | null;
+  needed: string;
+  free: string;
+}
+
+function decodeMissing(value: unknown): MissingInput | null {
+  if (!object(value)) return null;
+  const { sku, revision, needed, free } = value;
+  return matches(sku, skuPattern) &&
+    (revision === null || validRevision(revision)) &&
+    matches(needed, piecesPattern) &&
+    matches(free, piecesPattern)
+    ? { sku, revision, needed, free }
+    : null;
+}
+
+/** Books the consumption and the good pieces of a recorded run. The run is
+ * booked once however often this is repeated. */
+export async function bookStockRun(
+  id: string,
+  headers: Headers,
+  signal: AbortSignal,
+): Promise<
+  | { kind: 'ok'; value: StockRunPosting }
+  | { kind: 'short'; missing: MissingInput[] }
+  | { kind: 'denied' | 'refused' | 'unknown' }
+> {
+  try {
+    const response = await ownerRequest(
+      `/v1/inventory/stock-runs/${id}/posting`,
+      { headers, signal, method: 'POST' },
+    );
+    if (response.status === 401 || response.status === 403)
+      return { kind: 'denied' };
+    if (response.status >= 500) return { kind: 'unknown' };
+    const body = await readBoundedJson(response, 256 * 1024).catch(() => null);
+    if (response.ok) {
+      const value = decodePosting(body, id);
+      return value ? { kind: 'ok', value } : { kind: 'unknown' };
+    }
+    const missing = object(body)
+      ? bomItems(body['missing'], 33, decodeMissing)
+      : null;
+    return missing?.length ? { kind: 'short', missing } : { kind: 'refused' };
+  } catch {
+    return { kind: 'unknown' };
+  }
 }

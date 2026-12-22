@@ -49,6 +49,7 @@ import {
   decodeBinUsage,
   decodeLocationDetails,
   decodeMovementAck,
+  object,
   decodeStock,
   decodeWarehouse,
   decodeWarehousePage,
@@ -132,22 +133,18 @@ const moveActions = {
   put_away: {
     permission: 'place',
     label: 'warehousePutAway',
-    route: 'stock-placements',
   },
   return_to_pool: {
     permission: 'place',
     label: 'warehouseReturn',
-    route: 'stock-placements',
   },
   transfer: {
     permission: 'transfer',
     label: 'warehouseTransfer',
-    route: 'stock-transfers',
   },
   reverse: {
     permission: 'reverse',
     label: 'warehouseReverse',
-    route: 'stock-transfers',
   },
 } as const;
 
@@ -162,7 +159,9 @@ interface MoveCommand {
   quantity: string;
   reference: string;
   reverses?: string;
-  body: { movement_id: string; expected_revision: number };
+  id: string;
+  layoutRevision: number;
+  body: object;
 }
 
 @Component({
@@ -1255,7 +1254,9 @@ export class WarehouseWorkspace {
       revision: query.revision,
       quantity: amount,
     };
-    const route = `${this.path}/${moveActions[action].route}${reverses ? `/${reverses}/reversals` : ''}`;
+    const route = transfer
+      ? `${this.path}/stock-transfers${reverses ? `/${reverses}/reversals` : ''}`
+      : '/v1/inventory/shelf-moves';
     const body = reverse
       ? { ...posting, reason: reference }
       : transfer
@@ -1265,7 +1266,15 @@ export class WarehouseWorkspace {
             destination_location_id: to,
             business_reference: reference,
           }
-        : { ...item, direction: mode, location_id: from ?? to };
+        : {
+            command_id: posting.movement_id,
+            warehouse_id: warehouse.id,
+            sku: query.sku,
+            product_revision: query.revision,
+            ...(from ? { from_location_id: from } : {}),
+            ...(to ? { to_location_id: to } : {}),
+            quantity: { value: amount, unit: 'EA' },
+          };
     this.moveNotice.set(null);
     this.command.set({
       mode: action,
@@ -1279,6 +1288,8 @@ export class WarehouseWorkspace {
       quantity: amount,
       reference: transfer ? reference : '',
       reverses,
+      id: posting.movement_id,
+      layoutRevision: warehouse.revision,
       body,
     });
   }
@@ -1293,14 +1304,20 @@ export class WarehouseWorkspace {
         command.route,
         this.api.requestHeaders(),
         signal,
-        decodeMovementAck,
+        // A move onto or off a location answers with the article's locations.
+        command.route.endsWith('/shelf-moves')
+          ? (raw) =>
+              object(raw) && raw['sku'] === command.query.sku
+                ? command.id
+                : null
+          : decodeMovementAck,
         { method: 'POST', body: command.body },
       );
       if (!this.valid(signal)) return;
       if (
         result.kind === 'failed' ||
         result.kind === 'unavailable' ||
-        (result.kind === 'ok' && result.value !== command.body.movement_id) ||
+        (result.kind === 'ok' && result.value !== command.id) ||
         (this.uncertain() && result.kind === 'denied')
       ) {
         this.uncertain.set(true);

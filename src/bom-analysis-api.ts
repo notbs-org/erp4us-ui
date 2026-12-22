@@ -242,7 +242,11 @@ interface UsageStep extends BomReference {
   draft: boolean;
 }
 
-type UsageRow = { cursor: string } & (
+type UsageRow = {
+  cursor: string;
+  /** The use goes through a revision that is not released. */
+  draft: boolean;
+} & (
   | { kind: 'direct'; parent: BomReference; pieces: number }
   | {
       kind: 'paths';
@@ -265,6 +269,9 @@ function usageStep(value: unknown): UsageStep | null {
 function usageRow(value: unknown, mode: UsageMode): UsageRow | null {
   const row = object(value);
   if (!row || typeof row['cursor'] !== 'string' || !row['cursor']) return null;
+  const draft = [row['parent'], row['top_level'], row['steps']]
+    .flat()
+    .some((step) => object(step)?.['draft'] === true);
   const {
     cursor,
     relation,
@@ -275,19 +282,19 @@ function usageRow(value: unknown, mode: UsageMode): UsageRow | null {
   if (mode === 'direct') {
     const parent = bomReference(row['parent']);
     return parent && relation === 'direct' && integer(pieces, 1, 1_000_000)
-      ? { kind: mode, cursor, parent, pieces }
+      ? { kind: mode, cursor, draft, parent, pieces }
       : null;
   }
   const top = bomReference(row['top_level']);
   if (!top || !exactQuantity(quantity)) return null;
   if (mode === 'top-level')
     return integer(count, 1)
-      ? { kind: mode, cursor, top, count, quantity }
+      ? { kind: mode, cursor, draft, top, count, quantity }
       : null;
   const steps = bomItems(row['steps'], 16, usageStep);
   return steps?.[0]?.identifier === top.identifier &&
     (relation === 'direct' || relation === 'indirect')
-    ? { kind: mode, cursor, top, steps, relation, quantity }
+    ? { kind: mode, cursor, draft, top, steps, relation, quantity }
     : null;
 }
 

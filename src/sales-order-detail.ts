@@ -36,7 +36,6 @@ import { MasterDataGlossary } from './master-data-glossary';
 import { BusinessDocuments } from './business-documents';
 import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
-import { admissionRead } from './order-admission-api';
 import { OrderSupply } from './order-supply';
 import {
   assemblySummary,
@@ -46,7 +45,6 @@ import {
   type OrderAssemblyInfo,
 } from './order-assembly';
 import { assemblyOrdersRoute } from './assembly-order-api';
-import { PartialFulfillment } from './partial-fulfillment';
 import { readPartialOrder, type PartialOrder } from './partial-order-api';
 import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
@@ -64,7 +62,6 @@ import {
 import {
   isOrderNumber,
   readSalesOrderDetail,
-  salesAllocationSegment,
   salesArticle,
   salesOrderKindParam,
   salesOrdersRoute,
@@ -132,7 +129,6 @@ type ReadResult =
     TaskNavigator,
     OrderSupply,
     OrderAssembly,
-    PartialFulfillment,
     OrderRemainder,
     DeliveryDateProposal,
     FormattedText,
@@ -407,12 +403,8 @@ type ReadResult =
                 [routerLink]="target.route"
                 [queryParams]="target.queryParams"
               >
-                <nabs-action-icon
-                  [action]="allocationLink() ? 'reserve' : 'reservation'"
-                />
-                {{
-                  t()(allocationLink() ? 'admissionTitle' : 'reservationLink')
-                }}
+                <nabs-action-icon action="reservation" />
+                {{ t()('reservationLink') }}
               </a>
             } @else {
               <button
@@ -593,16 +585,6 @@ type ReadResult =
                 </nabs-action-group>
               }
             }
-          }
-          @if (!reserve && allocationLink(); as allocation) {
-            <p class="mt-3 mb-0 font-semibold">
-              <a
-                class="inline-flex items-center gap-2"
-                [routerLink]="allocation"
-                [queryParams]="allocationScope()"
-                >{{ t()('admissionTitle') }}</a
-              >
-            </p>
           }
         </section>
         @if (saved.line; as line) {
@@ -849,23 +831,18 @@ type ReadResult =
         <span class="text-muted-foreground">{{ t()('tags') }}</span>
         <nabs-record-tags kind="order" [id]="saved.id" [tags]="saved.tags" />
       </p>
-      @if (saved.status === 'confirmed') {
-        <nabs-partial-fulfillment [order]="saved" />
-      } @else {
-        <nabs-section [title]="t()('partialDelivery')">
-          <p>{{ t()('partialDraft') }}</p>
-          <ul>
-            @for (line of saved.lines; track line.id) {
-              <li>
-                {{ line.name }} · {{ line.sku
-                }}{{
-                  line.product_revision ? ' / ' + line.product_revision : ''
-                }}: {{ format().quantity(line.pieces, line.unit) }}
-              </li>
-            }
-          </ul>
-        </nabs-section>
-      }
+      <nabs-section [title]="t()('partialDelivery')">
+        <ul>
+          @for (line of saved.lines; track line.id) {
+            <li>
+              {{ line.name }} · {{ line.sku
+              }}{{
+                line.product_revision ? ' / ' + line.product_revision : ''
+              }}: {{ format().quantity(line.pieces, line.unit) }}
+            </li>
+          }
+        </ul>
+      </nabs-section>
     }
   `,
 })
@@ -956,9 +933,9 @@ export class SalesOrderDetail {
   protected readonly pdfBusy = signal(false);
   protected readonly pdfMessage = signal<Message | null>(null);
   private pdfController: AbortController | null = null;
-  protected readonly allocationScope = computed(() => {
+  protected readonly reservationScope = computed(() => {
     const grant = this.api.grant();
-    return grant?.permissions.includes(admissionRead)
+    return grant?.permissions.includes(orderPurchasingGrants.reservation)
       ? recordScopeQuery(grant)
       : undefined;
   });
@@ -1072,17 +1049,6 @@ export class SalesOrderDetail {
       held.includes(orderPurchasingGrants.read) &&
       held.includes(orderPurchasingGrants.reservation)
     );
-  });
-  protected readonly allocationLink = computed(() => {
-    const order = this.order();
-    return order?.allocationSource && this.allocationScope()
-      ? [
-          salesOrdersRoute,
-          order.id,
-          salesAllocationSegment,
-          order.allocationSource.line,
-        ]
-      : null;
   });
   // Inventory checks both grants again; they only show the section.
   protected readonly canReadShipping = computed(() => {
@@ -1721,12 +1687,9 @@ export class SalesOrderDetail {
           : 'reservation';
     return this.tasks().find((task) => task.state === 'open')?.id;
   });
-  // Where "Check reservation" leads: the allocation review, the single
-  // line's reservation, or the order lines with their per-line links.
+  // Where "Check reservation" leads: the single line's reservation, or the
+  // order lines with their per-line links.
   protected readonly reservationTarget = computed(() => {
-    const allocation = this.allocationLink();
-    if (allocation)
-      return { route: allocation, queryParams: this.allocationScope() };
     const stage = this.stages().find((item) => item.id === 'reservation');
     return stage?.route
       ? { route: stage.route, queryParams: stage.queryParams }
@@ -1751,7 +1714,7 @@ export class SalesOrderDetail {
     const order = this.order();
     const partial = this.partialOrder();
     const status = order?.status ?? partial?.status;
-    const scope = this.allocationScope();
+    const scope = this.reservationScope();
     const line = order?.status === 'confirmed' ? order.line?.id : undefined;
     // An order of services only is never reserved or shipped.
     const goods = this.hasGoods();

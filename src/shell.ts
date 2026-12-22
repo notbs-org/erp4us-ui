@@ -318,8 +318,13 @@ export class Shell {
         // Navigation closes the phone drawer.
         this.sidebar.setOpenMobile(false);
         this.panelReturnTop = undefined;
-        const previous =
-          this.router.lastSuccessfulNavigation()?.previousNavigation;
+        const navigation = this.router.lastSuccessfulNavigation();
+        const previous = navigation?.previousNavigation;
+        // A filter kept in the address leaves the reader where they type.
+        const filtered =
+          navigation?.extras.replaceUrl === true &&
+          previous?.finalUrl?.toString().split(/[?#]/u)[0] ===
+            event.urlAfterRedirects.split(/[?#]/u)[0];
         // A section change keeps the reader on the same record. Scope and
         // record changes still move focus to main.
         const sectionChanged =
@@ -332,7 +337,12 @@ export class Shell {
           previous?.finalUrl?.root.children['primary']?.segments
             .map(({ path }) => path)
             .join('/') === extendedSearchRoute.slice(1);
-        if (previous && !sectionChanged && !searchControlsChanged) {
+        if (
+          previous &&
+          !filtered &&
+          !sectionChanged &&
+          !searchControlsChanged
+        ) {
           this.focus.focusVia(this.main().nativeElement, 'program');
           this.main().nativeElement.scrollIntoView({ block: 'start' });
         }

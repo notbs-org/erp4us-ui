@@ -28,7 +28,7 @@ import {
 } from './measured-definition-api';
 import type { Message } from './messages';
 import { MeasuredPostingPanel } from './measured-posting';
-import { PartialWarehousePicker } from './partial-warehouse-picker';
+import { WarehousePicker } from './warehouse-picker';
 import { Preferences } from './preferences';
 import { RecordList, RecordCell } from './record-list';
 import { Feedback } from './ui';
@@ -70,7 +70,7 @@ const readMessages = {
     ActionIcon,
     Feedback,
     MeasuredPostingPanel,
-    PartialWarehousePicker,
+    WarehousePicker,
     ReactiveFormsModule,
     RecordList,
     RecordCell,
@@ -84,7 +84,7 @@ const readMessages = {
       >
         <h3 id="measured-run-title">{{ t()('measuredRun') }}</h3>
         <p>{{ t()('measuredRunIntro') }}</p>
-        <nabs-partial-warehouse-picker
+        <nabs-warehouse-picker
           [headers]="headers()"
           [label]="t()('measuredRunWarehouse')"
           [disabled]="busy()"

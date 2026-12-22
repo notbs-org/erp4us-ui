@@ -17,6 +17,7 @@ import type { Message } from './messages';
 import type { UnresolvedPart } from './order-purchasing-api';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
+import { stockRunsRoute } from './stock-run-api';
 import { findArticleBySku } from './supplier-catalog-api';
 import { Values } from './values';
 
@@ -58,6 +59,18 @@ const remedies: Partial<Record<UnresolvedPart['reason'], Message>> = {
               <nabs-action-icon action="assemble" />
               {{ t()('assemblyCreate') }}
             </button>
+          } @else if (part.reason === 'assembled' && part.revision) {
+            <a
+              hlmBtn
+              size="sm"
+              variant="outline"
+              class="no-underline"
+              [routerLink]="buildRoute"
+              [queryParams]="buildQuery(part)"
+            >
+              <nabs-action-icon action="assemble" />
+              {{ t()('needsOpen') }}
+            </a>
           } @else if (remedy(part); as label) {
             @if (articleIds()[part.sku]; as id) {
               <a
@@ -101,6 +114,17 @@ export class UnresolvedParts {
         .map((part) => part.sku);
       untracked(() => void this.find(skus));
     });
+  }
+
+  protected readonly buildRoute = stockRunsRoute;
+  /** The build page with this part: what it needs, and reporting it. */
+  protected buildQuery(part: UnresolvedPart) {
+    return {
+      ...this.scopeQuery(),
+      sku: part.sku,
+      revision: part.revision,
+      quantity: part.missing,
+    };
   }
 
   protected remedy(part: UnresolvedPart): Message | null {

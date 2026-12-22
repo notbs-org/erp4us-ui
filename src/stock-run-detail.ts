@@ -1,21 +1,18 @@
-import { HlmButton } from '@spartan-ng/helm/button';
-import { LucideChevronRight } from '@lucide/angular';
-import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
-import { ActionIcon } from './action-icon';
 import {
-  afterNextRender,
   Component,
   computed,
   DestroyRef,
-  ElementRef,
+  effect,
   inject,
-  Injector,
   input,
   resource,
   signal,
-  viewChild,
+  untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import {
   bomExplorerRoute,
@@ -27,66 +24,228 @@ import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
-import { StockRunActualsView } from './stock-run-actuals';
+import { RecordList, type RecordColumn } from './record-list';
 import {
+  bookStockRun,
   stockRunCompletion,
   stockRunGrants,
   stockRunPosting,
   stockRunsRoute,
+  type MissingInput,
   type StockRunPosting,
 } from './stock-run-api';
-import {
-  postingMatches,
-  readRunJournal,
-  readRunStock,
-  stockRunReadNotice,
-} from './stock-run-evidence';
-import { RecordList, RecordCell } from './record-list';
-import { Feedback, ListPanel, PageHeading, Section, StatusLabel } from './ui';
+import { Feedback, PageHeading, StatusLabel } from './ui';
+import { Values } from './values';
 import {
   readWarehouseLayout,
   warehouseGrants,
   warehouseRoute,
 } from './warehouse-api';
-import { UnitPipe } from './unit-pipe';
 
+interface Used {
+  sku: string;
+  revision: string | null;
+  name: string;
+  used: number;
+  expected: number | null;
+}
+
+// One production run: what was built from what, and whether its stock is
+// booked. The booking can be repeated until it succeeds; it counts once.
 @Component({
   selector: 'nabs-stock-run-detail',
   imports: [
-    HlmButton,
-    UnitPipe,
-    LucideChevronRight,
-    HlmCollapsibleImports,
     ActionIcon,
     BusinessDocuments,
-    PageHeading,
     Feedback,
-    Section,
-    StatusLabel,
-    ListPanel,
+    HlmButtonImports,
+    HlmCardImports,
+    PageHeading,
     RecordList,
-    RecordCell,
-    StockRunActualsView,
     RouterLink,
+    StatusLabel,
   ],
-  templateUrl: './stock-run-detail.html',
-  styleUrl: './stock-run.css',
+  template: `
+    <nabs-page-heading
+      [title]="bom()?.name ?? completion()?.sku ?? t()('stockRun')"
+      [subtitle]="
+        completion()
+          ? completion()?.sku + ' / ' + completion()?.revision
+          : undefined
+      "
+      [crumbs]="crumbs()"
+    >
+      @if (posting()) {
+        <nabs-status-label headingStatus tone="success">{{
+          t()('stockRunPosted')
+        }}</nabs-status-label>
+      } @else if (unbooked()) {
+        <nabs-status-label headingStatus tone="warning">{{
+          t()('stockRunUnposted')
+        }}</nabs-status-label>
+      }
+      @if (completion(); as run) {
+        <a
+          hlmBtn
+          variant="outline"
+          class="no-underline"
+          [routerLink]="[runs]"
+          [queryParams]="again(run)"
+          ><nabs-action-icon action="assemble" />{{ t()('stockRunAgain') }}</a
+        >
+      }
+    </nabs-page-heading>
+    <div class="grid min-w-0 gap-(--section-gap)">
+      @if (reading()) {
+        <nabs-feedback [message]="t()('busy')" />
+      } @else if (failure(); as message) {
+        <nabs-feedback tone="error" [message]="t()(message)" />
+        <div>
+          <button hlmBtn variant="outline" type="button" (click)="reload()">
+            <nabs-action-icon action="retry" />{{ t()('stockRunReadAgain') }}
+          </button>
+        </div>
+      }
+      @if (!posting() && (unbooked() || notice())) {
+        <section hlmCard aria-labelledby="run-booking">
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="run-booking">
+              {{ t()('stockRunUnposted') }}
+            </h2>
+            <p hlmCardDescription>{{ t()('stockRunUnpostedHint') }}</p>
+          </div>
+          <div hlmCardContent class="grid gap-3">
+            @if (busy()) {
+              <nabs-feedback [message]="t()('stockRunBooking')" />
+            } @else if (notice(); as message) {
+              <nabs-feedback tone="error" [message]="t()(message)" />
+            }
+            @if (missing().length) {
+              <ul class="m-0 ps-4">
+                @for (part of missing(); track part.sku) {
+                  <li>
+                    {{ name(part.sku) }}
+                    <bdi class="font-mono text-xs"
+                      >{{ part.sku
+                      }}{{ part.revision ? ' / ' + part.revision : '' }}</bdi
+                    >: {{ lacks(part) }}
+                  </li>
+                }
+              </ul>
+            }
+            @if (canPost()) {
+              <div>
+                <button
+                  hlmBtn
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="book()"
+                >
+                  <nabs-action-icon action="finish" />{{
+                    t()(notice() ? 'stockRunPostAgain' : 'stockRunPost')
+                  }}
+                </button>
+              </div>
+            } @else {
+              <p class="m-0">{{ t()('stockRunPostReadOnly') }}</p>
+            }
+          </div>
+        </section>
+      }
+      @if (completion(); as run) {
+        <section hlmCard aria-labelledby="run-facts">
+          <div hlmCardHeader>
+            <h2 hlmCardTitle id="run-facts">{{ t()('stockRunOutput') }}</h2>
+          </div>
+          <div hlmCardContent>
+            <dl
+              class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+            >
+              <dt>{{ t()('stockRunGood') }}</dt>
+              <dd class="tabular-nums">
+                <strong>{{ format().quantity(run.good_output, 'EA') }}</strong>
+              </dd>
+              @if (run.unexplained_shortfall !== '0') {
+                <dt>{{ t()('stockRunPlanned') }}</dt>
+                <dd class="tabular-nums">
+                  {{ format().quantity(run.planned_output, 'EA') }}
+                </dd>
+              }
+              @if (run.recorded_at; as at) {
+                <dt>{{ t()('stockRunReported') }}</dt>
+                <dd>{{ format().instant(at) }}</dd>
+              }
+              @if (posting(); as saved) {
+                <dt>{{ t()('stockRunPosted') }}</dt>
+                <dd>{{ format().instant(saved.posted_at) }}</dd>
+              }
+              @if (place(); as label) {
+                <dt>{{ t()('stockRunBin') }}</dt>
+                <dd>{{ label }}</dd>
+              }
+              @if (allowed(bomGrant)) {
+                <dt>{{ t()('bomRevision') }}</dt>
+                <dd>
+                  <a
+                    [routerLink]="[bomRoute, run.sku, run.revision]"
+                    [queryParams]="scope()"
+                    >{{ run.sku }}/{{ run.revision }}</a
+                  >
+                </dd>
+              }
+              @if (posting() && allowed(journalGrant)) {
+                <dt>{{ t()('warehouseJournal') }}</dt>
+                <dd>
+                  <a
+                    [routerLink]="[warehouseRoute, run.warehouse_id]"
+                    [queryParams]="scope()"
+                    fragment="warehouse-journal"
+                    >{{ t()('stockRunJournalLink') }}</a
+                  >
+                </dd>
+              }
+            </dl>
+          </div>
+        </section>
+      }
+      @if (used(); as rows) {
+        <nabs-record-list
+          listId="stock-run-used"
+          [caption]="t()('stockRunUsed')"
+          [columns]="columns()"
+          [rows]="rows"
+          [key]="key"
+        />
+      }
+      @if (canReadDocuments() && completion()) {
+        <nabs-business-documents
+          kind="stock-run-completion"
+          [entityId]="id()"
+          [scope]="documentScope()"
+        />
+      }
+    </div>
+  `,
 })
 export class StockRunDetail {
   readonly id = input.required<string>();
+  /** Reported a moment ago: book it without another click. */
+  readonly bookNow = input(false);
   private readonly api = inject(ArticleApi);
-  // Documents check the owner read again; the grant only hides the section.
+  protected readonly t = inject(Preferences).t;
+  protected readonly format = inject(Values).format;
   protected readonly documentScope = computed(() => this.api.grant());
-  protected readonly canReadDocuments = computed(
-    () => this.api.grant()?.permissions.includes(documentReadGrant) ?? false,
+  protected readonly canReadDocuments = computed(() =>
+    this.allowed(documentReadGrant),
   );
-  private readonly injector = inject(Injector);
   private readonly lifetime = new AbortController();
   private readonly context = this.api.scopedContext();
-  protected readonly t = inject(Preferences).t;
   protected readonly scope = computed(() => recordScopeQuery(this.api.grant()));
+  protected readonly runs = stockRunsRoute;
   protected readonly warehouseRoute = warehouseRoute;
   protected readonly bomRoute = bomExplorerRoute;
+  protected readonly bomGrant = bomReadGrant;
+  protected readonly journalGrant = warehouseGrants.journal;
   protected readonly crumbs = computed(() => [
     {
       label: 'stockRuns' as const,
@@ -95,21 +254,12 @@ export class StockRunDetail {
     },
   ]);
   private readonly headers = computed(() => this.api.requestHeaders());
-  protected readonly review = signal(false);
   protected readonly busy = signal(false);
-  protected readonly uncertain = signal(false);
   protected readonly notice = signal<Message | null>(null);
-  private readonly needsRefresh = signal(false);
-  private readonly acknowledged = signal<StockRunPosting | undefined>(
-    undefined,
-  );
-  private readonly reviewTitle =
-    viewChild<ElementRef<HTMLElement>>('reviewTitle');
-  private readonly reviewButton =
-    viewChild<ElementRef<HTMLElement>>('reviewButton');
-  private readonly refreshCount = signal(0);
+  protected readonly missing = signal<MissingInput[]>([]);
+  private readonly booked = signal<StockRunPosting | null>(null);
 
-  protected readonly completionRead = resource({
+  private readonly completionRead = resource({
     params: () =>
       this.allowed(stockRunGrants.read)
         ? { id: this.id(), headers: this.headers() }
@@ -117,7 +267,7 @@ export class StockRunDetail {
     loader: ({ params, abortSignal }) =>
       stockRunCompletion(params.id, params.headers, abortSignal),
   });
-  protected readonly postingRead = resource({
+  private readonly postingRead = resource({
     params: () =>
       this.allowed(stockRunGrants.posting)
         ? { id: this.id(), headers: this.headers() }
@@ -127,29 +277,48 @@ export class StockRunDetail {
   });
   protected readonly completion = computed(() => {
     const result = this.completionRead.value();
-    return result?.kind === 'ok' ? result.value : undefined;
+    return result?.kind === 'ok' ? result.value : null;
   });
   protected readonly posting = computed(() => {
     const result = this.postingRead.value();
-    return result?.kind === 'ok' ? result.value : this.acknowledged();
+    return result?.kind === 'ok' ? result.value : this.booked();
   });
-  protected readonly mismatch = computed(() => {
-    const completion = this.completion();
-    const posting = this.posting();
-    return !!completion && !!posting && !postingMatches(completion, posting);
+  protected readonly reading = computed(
+    () => this.completionRead.isLoading() || this.postingRead.isLoading(),
+  );
+  /** Inventory answered: there is no booking of this run yet. */
+  protected readonly unbooked = computed(
+    () => !!this.completion() && this.postingRead.value()?.kind === 'missing',
+  );
+  protected readonly failure = computed((): Message | null => {
+    const run = this.completionRead.value();
+    const posting = this.postingRead.value();
+    if (run && run.kind !== 'ok' && !(run.kind === 'denied' && this.posting()))
+      return run.kind === 'missing'
+        ? 'stockRunNoCompletion'
+        : run.kind === 'denied'
+          ? 'stockRunDenied'
+          : 'stockRunReadFailed';
+    // Not knowing whether it is booked is not the same as "not booked".
+    return posting &&
+      posting.kind !== 'ok' &&
+      posting.kind !== 'missing' &&
+      !this.booked()
+      ? 'stockRunPostingUnknown'
+      : null;
   });
-  protected readonly basis = resource({
+  private readonly basis = resource({
     params: () => {
-      const completion = this.completion();
-      return completion && this.allowed(bomReadGrant)
-        ? { pin: completion, headers: this.headers() }
+      const run = this.completion();
+      return run && this.allowed(bomReadGrant)
+        ? { pin: run, headers: this.headers() }
         : undefined;
     },
-    loader: ({ params, abortSignal }) =>
+    loader: ({ params, abortSignal: signal }) =>
       readBomDetail(
         {
           headers: params.headers,
-          signal: abortSignal,
+          signal,
           current: () => this.current(),
         },
         params.pin,
@@ -157,82 +326,24 @@ export class StockRunDetail {
   });
   protected readonly bom = computed(() => {
     const result = this.basis.value();
-    return result &&
-      'value' in result &&
-      result.value.version === this.completion()?.bom_version
-      ? result.value
-      : undefined;
+    return result && 'value' in result ? result.value : null;
   });
-  protected readonly position = computed(
-    () => this.posting() ?? this.completion(),
-  );
   private readonly layout = resource({
     params: () => {
-      this.refreshCount();
-      const position = this.position();
-      return position && this.allowed(warehouseGrants.layout)
-        ? { id: position.warehouse_id, headers: this.headers() }
+      const run = this.completion();
+      return run && this.allowed(warehouseGrants.layout)
+        ? { id: run.warehouse_id, headers: this.headers() }
         : undefined;
     },
     loader: ({ params, abortSignal }) =>
       readWarehouseLayout(params.id, params.headers, abortSignal),
   });
-  protected readonly positionLoading = this.layout.isLoading;
-  protected readonly binLabel = computed(() => {
+  protected readonly place = computed(() => {
     const layout = this.layout.value();
-    const position = this.position();
-    if (layout?.kind !== 'ok' || !position) return null;
-    const bin = layout.value.locations.find(
-      ({ id }) => id === position.location_id,
-    );
-    const warehouse = layout.value.warehouse;
-    return bin
-      ? `${warehouse.name} · ${warehouse.code} / ${bin.name} · ${bin.code}`
-      : null;
-  });
-
-  protected readonly stock = resource({
-    params: () => {
-      this.refreshCount();
-      const position = this.position();
-      const completion = this.completion();
-      const posting = this.posting();
-      const items =
-        posting?.movements ??
-        (completion
-          ? [
-              ...completion.inputs,
-              { sku: completion.sku, revision: completion.revision },
-            ]
-          : []);
-      return position && this.allowed(warehouseGrants.stock) && items.length
-        ? { position, items, headers: this.headers() }
-        : undefined;
-    },
-    loader: ({ params, abortSignal }) =>
-      Promise.all(
-        params.items.map(async ({ sku, revision }) => ({
-          sku,
-          revision,
-          read: await readRunStock(
-            params.position,
-            { sku, revision },
-            params.headers,
-            abortSignal,
-          ),
-        })),
-      ),
-  });
-  protected readonly journal = resource({
-    params: () => {
-      this.refreshCount();
-      const posting = this.posting();
-      return posting && this.allowed(warehouseGrants.journal)
-        ? { posting, headers: this.headers() }
-        : undefined;
-    },
-    loader: ({ params, abortSignal }) =>
-      readRunJournal(params.posting, params.headers, abortSignal),
+    const id = this.completion()?.location_id;
+    if (layout?.kind !== 'ok') return null;
+    const bin = layout.value.locations.find((row) => row.id === id);
+    return bin ? `${layout.value.warehouse.name} / ${bin.name}` : null;
   });
   protected readonly canPost = computed(
     () =>
@@ -240,98 +351,124 @@ export class StockRunDetail {
       this.allowed(stockRunGrants.posting) &&
       this.allowed(stockRunGrants.post),
   );
-  protected readonly canReview = computed(
-    () =>
-      this.canPost() &&
-      this.completion() &&
-      !this.posting() &&
-      !this.uncertain() &&
-      !this.needsRefresh() &&
-      !this.completionRead.isLoading() &&
-      !this.postingRead.isLoading() &&
-      this.postingMissing(),
-  );
-  private readonly postingMissing = computed(() => {
-    const result = this.postingRead.value();
-    return result?.kind === 'missing' && result.status === 404;
+  protected readonly key = (row: Used) => row.sku;
+  protected readonly used = computed((): Used[] | null => {
+    const run = this.completion();
+    const inputs =
+      run?.inputs ??
+      this.posting()
+        ?.movements.filter((row) => row.quantity.startsWith('-'))
+        .map((row) => ({ ...row, quantity: row.quantity.slice(1) }));
+    return (
+      inputs?.map(({ sku, revision, quantity }) => {
+        const line = this.bom()?.lines.find((row) => row.sku === sku);
+        return {
+          sku,
+          revision,
+          name: line?.name ?? sku,
+          used: Number(quantity),
+          expected:
+            run && line ? line.pieces * Number(run.planned_output) : null,
+        };
+      }) ?? null
+    );
   });
-  protected readonly readNotice = stockRunReadNotice;
+  protected readonly columns = computed((): RecordColumn<Used>[] => {
+    const t = this.t();
+    const pieces = (value: number) => this.format().quantity(`${value}`, 'EA');
+    return [
+      {
+        key: 'article',
+        label: t('goodsReceiptArticle'),
+        header: true,
+        summary: 'title',
+        value: (row) =>
+          `${row.name} · ${row.sku}${row.revision ? ` / ${row.revision}` : ''}`,
+      },
+      ...(this.bom()
+        ? [
+            {
+              key: 'expected',
+              label: t('stockRunExpected'),
+              numeric: true,
+              value: (row: Used) =>
+                row.expected === null ? '' : pieces(row.expected),
+            },
+          ]
+        : []),
+      {
+        key: 'used',
+        label: t('stockRunMeasured'),
+        numeric: true,
+        summary: 'figure',
+        value: (row) => {
+          const extra = row.expected === null ? 0 : row.used - row.expected;
+          const note = extra
+            ? ` (${t(extra > 0 ? 'stockRunMore' : 'stockRunLess').replace('{count}', `${Math.abs(extra)}`)})`
+            : '';
+          return pieces(row.used) + note;
+        },
+      },
+    ];
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+    effect(() => {
+      if (this.bookNow() && this.canPost()) untracked(() => void this.book());
+    });
   }
 
   protected allowed(permission: string) {
     return this.api.grant()?.permissions.includes(permission) === true;
   }
 
-  protected refresh() {
-    if (this.busy() || !this.current()) return;
-    if (!this.uncertain()) {
-      this.review.set(false);
-      this.notice.set(null);
-    }
-    this.needsRefresh.set(false);
+  protected again(run: { sku: string; revision: string }) {
+    return { ...this.scope(), sku: run.sku, revision: run.revision };
+  }
+
+  protected name(sku: string) {
+    return this.bom()?.lines.find((row) => row.sku === sku)?.name ?? '';
+  }
+
+  protected lacks(part: MissingInput) {
+    const { quantity } = this.format();
+    return this.t()('stockRunLacks')
+      .replace('{needed}', quantity(part.needed, 'EA'))
+      .replace('{free}', quantity(part.free, 'EA'));
+  }
+
+  protected reload() {
     this.completionRead.reload();
     this.postingRead.reload();
-    this.basis.reload();
-    this.refreshCount.update((count) => count + 1);
   }
 
-  protected prepare() {
-    if (!this.canReview() || !this.current()) return;
-    this.review.set(true);
-    afterNextRender(() => this.reviewTitle()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
-  }
-
-  protected cancel() {
-    if (this.busy() || this.uncertain()) return;
-    this.review.set(false);
-    afterNextRender(() => this.reviewButton()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
-  }
-
-  protected async post() {
-    if (
-      !this.current() ||
-      !this.review() ||
-      this.busy() ||
-      this.posting() ||
-      this.postingRead.isLoading() ||
-      !this.canPost() ||
-      (!this.uncertain() && !this.canReview())
-    )
-      return;
+  protected async book() {
+    if (this.busy() || this.posting() || !this.current()) return;
     this.busy.set(true);
     this.notice.set(null);
-    const result = await stockRunPosting(
+    this.missing.set([]);
+    const result = await bookStockRun(
       this.id(),
       this.headers(),
       this.lifetime.signal,
-      true,
     );
     if (!this.current()) return;
     this.busy.set(false);
     if (result.kind === 'ok') {
-      this.acknowledged.set(result.value);
-      this.uncertain.set(false);
-      this.refresh();
-    } else if (result.kind === 'failed' || result.kind === 'unavailable') {
-      this.uncertain.set(true);
-    } else {
-      this.needsRefresh.set(true);
-      if (!this.uncertain()) this.review.set(false);
-      this.notice.set(
-        result.kind === 'denied'
-          ? 'stockRunDenied'
-          : result.kind === 'conflict'
-            ? 'stockRunPostConflict'
-            : 'stockRunPostRejected',
-      );
+      this.booked.set(result.value);
+      return;
     }
+    if (result.kind === 'short') this.missing.set(result.missing);
+    this.notice.set(
+      result.kind === 'short'
+        ? 'stockRunShort'
+        : result.kind === 'denied'
+          ? 'stockRunDenied'
+          : result.kind === 'refused'
+            ? 'stockRunPostConflict'
+            : 'stockRunPostUncertain',
+    );
   }
 
   private current() {

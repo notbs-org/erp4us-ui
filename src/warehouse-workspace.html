@@ -480,7 +480,7 @@
               <p>
                 {{ scopeLabel() }} · {{ warehouse()?.code ?? warehouseId() }} ·
                 {{ t()('warehouseLayoutRevision') }}
-                {{ review.body.expected_revision }}
+                {{ review.layoutRevision }}
               </p>
               <p>
                 {{ review.query.sku }} · {{ review.quantity }}
@@ -521,7 +521,7 @@
                 }
                 <dt>{{ t()('warehouseMovementId') }}</dt>
                 <dd>
-                  <code>{{ review.body.movement_id }}</code>
+                  <code>{{ review.id }}</code>
                 </dd>
               </dl>
               <div class="warehouse-toolbar">

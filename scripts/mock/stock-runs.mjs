@@ -94,6 +94,8 @@ export function stockRunPermission(method, path) {
     return method === 'POST'
       ? [stockRunPermissions[3], stockRunPermissions[4], stockRunPermissions[0]]
       : [stockRunPermissions[3]];
+  if (method === 'GET' && path === '/v1/manufacturing/stock-runs')
+    return ['manufacturing.stock-run.read'];
   if (path === counts)
     return [
       method === 'POST'
@@ -238,7 +240,14 @@ export function createStockRunScenario(actor) {
     return reply(adjustment, 201);
   }
 
-  return (method, path, query, body) => {
+  const answer = (method, path, query, body) => {
+    if (path === '/v1/manufacturing/stock-runs')
+      return reply({
+        items: [...completions.values()]
+          .map(({ record }) => record)
+          .filter(({ sku }) => sku === (query.get('sku') ?? sku))
+          .reverse(),
+      });
     if (path === '/v1/inventory/warehouses')
       return reply({ rows: [warehouse], next_after: null });
     if (path === root) return reply(warehouse);
@@ -361,9 +370,7 @@ export function createStockRunScenario(actor) {
         !bom.lines.every((item) =>
           body.inputs.some(
             (input) =>
-              itemKey(input) === itemKey(item) &&
-              pieces(input.quantity) &&
-              Number(input.quantity) === planned * item.pieces,
+              itemKey(input) === itemKey(item) && pieces(input.quantity),
           ),
         )
       )
@@ -374,10 +381,11 @@ export function createStockRunScenario(actor) {
         tenant_id: tenant,
         organization_id: organization,
         recorded_by: actor,
+        recorded_at: new Date().toISOString(),
         unit_role_pins: [body, ...body.inputs].map(({ sku }) => ({
           sku,
           article_id: stockRunArticles.find((item) => item.sku === sku).id,
-          unit_roles_revision: 1,
+          unit_roles_revision: 0,
         })),
       };
       completions.set(id, { intent: JSON.stringify(body), record });
@@ -387,12 +395,25 @@ export function createStockRunScenario(actor) {
     if (posted) return reply(posted);
     if (method === 'GET' || !saved) return missing();
     const { sku, revision, inputs, good_output } = saved.record;
-    if (
-      inputs.some(
-        (item) => (stock.get(itemKey(item)) ?? 0) < Number(item.quantity),
-      )
-    )
-      return rejected(409);
+    const short = inputs.filter(
+      (item) => (stock.get(itemKey(item)) ?? 0) < Number(item.quantity),
+    );
+    if (short.length)
+      return reply(
+        {
+          type: 'https://notbs.org/problems/inventory-inputs-short',
+          title: 'Conflict',
+          status: 409,
+          detail: 'Parts are missing from free stock.',
+          missing: short.map((item) => ({
+            sku: item.sku,
+            revision: item.revision,
+            needed: item.quantity,
+            free: String(stock.get(itemKey(item)) ?? 0),
+          })),
+        },
+        409,
+      );
     const posting_id = randomUUID();
     const posted_at = new Date().toISOString();
     const movements = [
@@ -431,4 +452,10 @@ export function createStockRunScenario(actor) {
     postings.set(id, posting);
     return reply(posting, 201);
   };
+  /** Free pieces of an article in every revision. */
+  answer.available = (sku) =>
+    [...stock]
+      .filter(([key]) => key.startsWith(`${sku}/`))
+      .reduce((sum, [, pieces]) => sum + pieces, 0);
+  return answer;
 }

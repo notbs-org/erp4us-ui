@@ -4,7 +4,7 @@ export const deliveryDateEn = {
   deliveryPropose: 'Propose delivery date',
   deliveryAsk: 'When can we deliver?',
   deliveryReadOnly:
-    'Asking reserves and orders nothing. Dates come from stock, open purchase orders and supplier lead times.',
+    'Asking reserves and orders nothing. Dates come from stock, own assemblies, open purchase orders and supplier lead times.',
   deliveryLoading: 'Checking stock and purchasing…',
   deliveryRetry: 'Check again',
   deliveryEarliest: 'Earliest delivery date',
@@ -18,6 +18,11 @@ export const deliveryDateEn = {
   deliveryNoLeadTime: 'No lead time from a preferred supplier',
   deliverySupplierUnavailable: 'The preferred supplier is no longer a supplier',
   deliveryComponentUndated: 'A component of its assembly order has no date',
+  deliveryPartsUndated:
+    'Built by us, but these parts have no date yet. Complete their purchasing data:',
+  deliveryMissingPart: '{quantity} {part} missing',
+  deliveryFromBuild:
+    '{quantity} built by us by {date}: the last part ({part}) is there on {parts}, plus {days} days of assembly',
   deliveryFromReserved: '{quantity} already reserved',
   deliveryFromStock: '{quantity} from stock',
   deliveryFromPoConfirmed: '{quantity} on {order}, confirmed for {date}',
@@ -47,7 +52,7 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliveryPropose: 'Liefertermin vorschlagen',
   deliveryAsk: 'Wann können wir liefern?',
   deliveryReadOnly:
-    'Die Abfrage reserviert und bestellt nichts. Die Termine kommen aus Bestand, offenen Bestellungen und Lieferzeiten der Lieferanten.',
+    'Die Abfrage reserviert und bestellt nichts. Die Termine kommen aus Bestand, eigenen Baugruppen, offenen Bestellungen und Lieferzeiten der Lieferanten.',
   deliveryLoading: 'Bestand und Einkauf werden geprüft …',
   deliveryRetry: 'Erneut prüfen',
   deliveryEarliest: 'Frühester Liefertermin',
@@ -63,6 +68,11 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliverySupplierUnavailable:
     'Der bevorzugte Lieferant ist kein Lieferant mehr',
   deliveryComponentUndated: 'Ein Teil des Montageauftrags hat keinen Termin',
+  deliveryPartsUndated:
+    'Bauen wir selbst, aber diese Teile haben noch keinen Termin. Ergänze ihre Einkaufsdaten:',
+  deliveryMissingPart: '{quantity} {part} fehlen',
+  deliveryFromBuild:
+    '{quantity} selbst gebaut bis {date}: das letzte Teil ({part}) ist am {parts} da, plus {days} Tage Montage',
   deliveryFromReserved: '{quantity} bereits reserviert',
   deliveryFromStock: '{quantity} aus dem Bestand',
   deliveryFromPoConfirmed: '{quantity} auf {order}, bestätigt für {date}',

@@ -1,5 +1,4 @@
 import { decodeTags } from './tag-values';
-import { positivePieces } from './order-admission-api';
 import { receiptId } from './purchase-receipt-api';
 import { isDirectoryId, isOrderNumber, salesLineValues } from './sales-api';
 import {
@@ -29,7 +28,8 @@ function decodeLine(raw: unknown) {
     typeof product_revision === 'string' &&
     warehouseItemRevision.test(product_revision) &&
     typeof name === 'string' &&
-    positivePieces(pieces) &&
+    typeof pieces === 'string' &&
+    /^(?:[1-9]\d{0,2}|1000)(?![\s\S])/.test(pieces) &&
     unit === 'EA'
     ? ({ id, sku, product_revision, name, pieces, unit } as const)
     : null;

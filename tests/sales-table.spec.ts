@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { partialOrder } from '../scripts/mock/partial-fulfillment.mjs';
+import { partialOrder } from '../scripts/mock/partial-order.mjs';
 import {
   chooseScope,
   closeDrawer,

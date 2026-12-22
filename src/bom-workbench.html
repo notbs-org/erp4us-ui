@@ -190,21 +190,20 @@
         </dt>
         <dd>{{ figure.withoutSupplier }}</dd>
       </div>
-      <div class="figure" [class.alert]="!!figure.short">
-        <dt>
-          <svg lucidePackageX aria-hidden="true"></svg>{{ t()('bwShort') }}
-        </dt>
-        <dd>
-          {{ figure.short }}
-          @if (figure.checking; as checking) {
-            <small class="block text-xs font-normal text-muted-foreground">{{
-              t()('bwCheckedOf')
-                .replace('{checked}', '' + checking.checked)
-                .replace('{total}', '' + checking.total)
-            }}</small>
-          }
-        </dd>
-      </div>
+      @if (needs.allowed()) {
+        <div class="figure" [class.alert]="!!figure.short">
+          <dt>
+            <svg lucidePackageX aria-hidden="true"></svg>{{ t()('bwShort') }}
+          </dt>
+          <dd>
+            @if (needs.loading()) {
+              …
+            } @else {
+              {{ figure.short ?? t()('needsUnknownShort') }}
+            }
+          </dd>
+        </div>
+      }
       <div class="figure" [class.alert]="!!findingCounts()?.error">
         <dt>
           <svg lucideOctagonAlert aria-hidden="true"></svg
@@ -240,6 +239,12 @@
       </div>
     </dl>
   }
+
+  <nabs-build-readiness
+    class="block"
+    [reader]="needs"
+    [withLink]="item.status === 'released'"
+  />
 
   <div hlmTabs [tab]="view()" (tabActivated)="show($any($event))" class="gap-3">
     <div hlmTabsList variant="line" class="w-full justify-start border-b">
@@ -488,10 +493,7 @@
                       </td>
                     }
                     <td hlmTd class="icon">
-                      @if (
-                        node.kind === 'component' && fact?.status;
-                        as status
-                      ) {
+                      @if (fact?.status; as status) {
                         <span
                           class="mark"
                           [attr.data-tone]="status"
@@ -503,6 +505,12 @@
                             }
                             @case ('onOrder') {
                               <svg lucideClock aria-hidden="true"></svg>
+                            }
+                            @case ('build') {
+                              <svg lucideHammer aria-hidden="true"></svg>
+                            }
+                            @case ('covered') {
+                              <svg lucideBoxes aria-hidden="true"></svg>
                             }
                             @default {
                               <svg lucidePackageX aria-hidden="true"></svg>

@@ -14,11 +14,9 @@ export { isLineQuantity, isLineUnit, type LineUnit };
 import { ownerWrite } from './owner-client';
 import { readOwnerPdf } from './owner-pdf';
 import type { QuotationOfferInput } from './sales-quotation-api';
-import { receiptId } from './purchase-receipt-api';
 import { actorName } from './actor-name';
 
 export const salesOrdersRoute = '/sales/orders';
-export const salesAllocationSegment = 'warehouse-allocation';
 const ordersPath = `/v1${salesOrdersRoute}`;
 const directoryPath = '/v1/sales/order-directory';
 export const salesDirectoryPageSize = 25;
@@ -330,7 +328,7 @@ export type SalesLine = NonNullable<ReturnType<typeof decodeLine>>;
 // Decode the displayed subset of the owner's snapshot. Do not retain the
 // customer profile or turn an unknown state into a draft. Sales reports
 // `lines` since core#657 and earlier versions one `line`; `line` stays set
-// only for an order with exactly one line, so single-line work (allocation,
+// only for an order with exactly one line, so single-line work (a
 // reservation) never acts on one line of several.
 function decodeOrder(value: unknown, listed?: string | null) {
   if (!isObject(value)) return null;
@@ -443,18 +441,6 @@ function decodeOrder(value: unknown, listed?: string | null) {
     },
     lines: decoded,
     line,
-    allocationSource:
-      status === 'confirmed' &&
-      revision === 2 &&
-      line &&
-      receiptId(line.id) &&
-      receiptId(value['confirmation_event_id'])
-        ? {
-            line: line.id,
-            revision,
-            event: value['confirmation_event_id'],
-          }
-        : null,
   };
 }
 

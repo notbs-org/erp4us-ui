@@ -31,12 +31,9 @@ export async function reviewKanbanSetup(
   await main
     .getByLabel('Destination warehouse')
     .selectOption({ label: destination.warehouse });
-  await main
-    .getByRole('combobox', { name: 'Source bin', exact: true })
-    .selectOption({ label: source.bin });
-  await main
-    .getByRole('combobox', { name: 'Destination bin', exact: true })
-    .selectOption({ label: destination.bin });
+  // Each warehouse has one bin: it is taken without asking.
+  for (const { bin } of [source, destination])
+    await expect(main.getByText(`/ ${bin}`)).toBeVisible();
   await action('Review point settings').press('Enter');
 }
 

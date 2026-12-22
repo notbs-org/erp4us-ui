@@ -21,8 +21,9 @@ import {
   LucidePackage,
   LucidePencilRuler,
 } from '@lucide/angular';
-import type { PositionFacts, StockStatus } from './article-bom-api';
+import type { PositionFacts } from './article-bom-api';
 import type { GrossNode } from './bom-analysis-api';
+import type { NetStatus } from './material-needs-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { StatusLabel } from './ui';
@@ -69,12 +70,16 @@ const statusTone = {
   inStock: 'success',
   onOrder: 'warning',
   short: 'error',
-} as const satisfies Record<StockStatus, string>;
+  build: 'warning',
+  covered: 'neutral',
+} as const satisfies Record<NetStatus, string>;
 const statusLabel = {
   inStock: 'bomTreeInStock',
   onOrder: 'bomTreeOnOrder',
   short: 'bomTreeShort',
-} as const satisfies Record<StockStatus, Message>;
+  build: 'bomTreeBuild',
+  covered: 'bomTreeCovered',
+} as const satisfies Record<NetStatus, Message>;
 
 function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
   return nodes.flatMap((node) =>
@@ -223,7 +228,7 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
           </span>
           <span class="cell unit">{{ node.unit | nabsUnit }}</span>
           <span class="cell">
-            @if (node.kind === 'component' && fact?.status; as status) {
+            @if (fact?.status; as status) {
               <nabs-status-label [tone]="tone[status]">{{
                 t()(labels[status])
               }}</nabs-status-label>

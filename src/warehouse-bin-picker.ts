@@ -1,55 +1,53 @@
-import { HlmLabel } from '@spartan-ng/helm/label';
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import {
   Component,
   computed,
+  effect,
   inject,
   input,
+  linkedSignal,
   output,
   resource,
   signal,
+  untracked,
 } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import type { Message } from './messages';
-import { PartialWarehousePicker } from './partial-warehouse-picker';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
 import { readWarehouseLayout, type Warehouse } from './warehouse-api';
+import { WarehousePicker } from './warehouse-picker';
 
 export interface WarehouseBinChoice {
   bin: { warehouse_id: string; location_id: string };
   label: string;
 }
 
+// A place in a warehouse. The only warehouse and its only location are taken
+// without asking; the place is then just named.
 @Component({
   selector: 'nabs-warehouse-bin-picker',
-  imports: [
-    HlmLabel,
-    HlmNativeSelectImports,
-    Feedback,
-    PartialWarehousePicker,
-    ReactiveFormsModule,
-  ],
+  imports: [Feedback, HlmLabel, HlmNativeSelectImports, WarehousePicker],
   template: `
-    <nabs-partial-warehouse-picker
+    <nabs-warehouse-picker
       [headers]="headers()"
       [label]="t()(warehouseLabel())"
       [disabled]="disabled()"
-      (selected)="chooseWarehouse($event)"
+      (selected)="warehouse.set($event)"
     />
     @if (layout.isLoading()) {
       <nabs-feedback [message]="t()('stockLoading')" />
     } @else if (layout.value(); as result) {
-      @if (
-        result.kind === 'ok' && result.value.warehouse.active && bins().length
-      ) {
+      @if (result.kind !== 'ok') {
+        <nabs-feedback tone="error" [message]="t()(notices[result.kind])" />
+      } @else if (bins().length > 1) {
         <label hlmLabel class="block">
           {{ t()(binLabel()) }}
           <hlm-native-select
             class="mt-1 block"
-            [value]="selection.value"
+            [value]="selection()"
             [disabled]="disabled()"
-            (change)="chooseBin($event)"
+            (valueChange)="selection.set($event ?? '')"
           >
             <option hlmNativeSelectOption value="">
               {{ t()('locatedChooseBin') }}
@@ -61,12 +59,13 @@ export interface WarehouseBinChoice {
             }
           </hlm-native-select>
         </label>
+      } @else if (choice(); as only) {
+        <p class="m-0 text-sm">
+          <span class="text-muted-foreground">{{ t()(binLabel()) }}:</span>
+          {{ only.label }}
+        </p>
       } @else {
-        <nabs-feedback
-          [message]="
-            t()(result.kind === 'ok' ? 'locatedNoBins' : notices[result.kind])
-          "
-        />
+        <nabs-feedback [message]="t()('locatedNoBins')" />
       }
     }
   `,
@@ -75,10 +74,6 @@ export interface WarehouseBinChoice {
       display: grid;
       gap: var(--space-2);
       min-inline-size: 0;
-    }
-    select {
-      display: block;
-      max-inline-size: 100%;
     }
   `,
 })
@@ -98,8 +93,7 @@ export class WarehouseBinPicker {
     stale: 'warehouseStale',
     conflict: 'warehouseStale',
   } as const;
-  protected readonly selection = new FormControl('', { nonNullable: true });
-  private readonly warehouse = signal<Warehouse | null>(null);
+  protected readonly warehouse = signal<Warehouse | null>(null);
   protected readonly layout = resource({
     params: () => {
       const warehouse = this.warehouse();
@@ -112,30 +106,30 @@ export class WarehouseBinPicker {
   });
   protected readonly bins = computed(() => {
     const result = this.layout.value();
-    return result?.kind === 'ok'
+    return result?.kind === 'ok' && result.value.warehouse.active
       ? result.value.locations.filter((row) => row.active)
       : [];
   });
-
-  protected chooseWarehouse(warehouse: Warehouse | null) {
-    this.selection.reset();
-    this.warehouse.set(warehouse);
-    this.selected.emit(null);
-  }
-
-  protected chooseBin(event: Event) {
-    if (this.disabled() || !(event.target instanceof HTMLSelectElement)) return;
-    this.selection.setValue(event.target.value);
+  protected readonly selection = linkedSignal(() => {
+    const bins = this.bins();
+    return bins.length === 1 ? bins[0].id : '';
+  });
+  protected readonly choice = computed((): WarehouseBinChoice | null => {
+    const id = this.selection();
     const result = this.layout.value();
-    const location = this.bins().find(({ id }) => id === this.selection.value);
-    if (result?.kind !== 'ok' || !result.value.warehouse.active || !location) {
-      this.selected.emit(null);
-      return;
-    }
-    const warehouse = result.value.warehouse;
-    this.selected.emit({
+    const location = this.bins().find((row) => row.id === id);
+    if (result?.kind !== 'ok' || !location) return null;
+    const { warehouse } = result.value;
+    return {
       bin: { warehouse_id: warehouse.id, location_id: location.id },
       label: `${warehouse.name} · ${warehouse.code} / ${location.name} · ${location.code}`,
+    };
+  });
+
+  constructor() {
+    effect(() => {
+      const choice = this.choice();
+      untracked(() => this.selected.emit(choice));
     });
   }
 }

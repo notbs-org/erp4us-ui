@@ -134,7 +134,7 @@ import {
 } from './inbound-mail';
 import { SalesQuotationDetail } from './sales-quotation-detail';
 import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
-import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
+import { salesOrdersRoute } from './sales-api';
 import { SalesOrderDetail, SalesOrderGuide } from './sales-order-detail';
 import {
   salesOrderBoardRoute,
@@ -1194,14 +1194,6 @@ const routes: Routes = [
     path: 'sales/orders/:orderId/reservations/:lineId',
     component: OrderReservation,
     data: { module: 'sales' },
-  },
-  {
-    path: `${salesOrdersRoute.slice(1)}/:orderId/${salesAllocationSegment}/:lineId`,
-    loadComponent: () =>
-      import('./order-admission-workspace').then(
-        ({ OrderAdmissionWorkspace }) => OrderAdmissionWorkspace,
-      ),
-    data: { module: 'sales', panel: 'sales-order-guide' },
   },
   {
     path: salesOrderBoardRoute.slice(1),

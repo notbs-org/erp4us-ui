@@ -16,6 +16,7 @@ import {
   proposeDeliveryDate,
   readOrderDeliveryDate,
   type DeliveryLine,
+  type DeliveryMissingPart,
   type DeliveryProposal,
   type DeliverySource,
 } from './delivery-date-api';
@@ -29,6 +30,7 @@ const unknownText: Record<NonNullable<DeliveryLine['unknown']>, Message> = {
   no_lead_time: 'deliveryNoLeadTime',
   supplier_unavailable: 'deliverySupplierUnavailable',
   component_undated: 'deliveryComponentUndated',
+  parts_undated: 'deliveryPartsUndated',
 };
 
 export type DeliveryQuestion =
@@ -123,6 +125,9 @@ export type DeliveryQuestion =
                       @for (source of line.sources; track $index) {
                         <li>{{ reason(source) }}</li>
                       }
+                    }
+                    @for (part of line.missingParts; track $index) {
+                      <li class="ps-4">{{ missing(part) }}</li>
                     }
                   </ul>
                 </li>
@@ -238,6 +243,16 @@ export class DeliveryDateProposal {
     );
   }
 
+  /** A part the company's own assembly waits for, and what its date needs. */
+  protected missing(part: DeliveryMissingPart): string {
+    const text = this.t()('deliveryMissingPart')
+      .replace('{quantity}', this.format().quantity(part.missing, 'EA'))
+      .replace('{part}', part.name ? `${part.name} (${part.sku})` : part.sku);
+    return part.unknown
+      ? `${text}: ${this.t()(unknownText[part.unknown])}`
+      : text;
+  }
+
   protected reason(source: DeliverySource): string {
     const t = this.t();
     const format = this.format();
@@ -262,6 +277,13 @@ export class DeliveryDateProposal {
           .replace('{supplier}', source.supplier)
           .replace('{days}', String(source.leadTimeDays))
           .replace('{date}', format.date(source.date));
+      case 'build':
+        return t('deliveryFromBuild')
+          .replace('{quantity}', pieces)
+          .replace('{date}', format.date(source.date))
+          .replace('{part}', source.part)
+          .replace('{parts}', format.date(source.partsDate))
+          .replace('{days}', String(source.leadTimeDays));
       case 'assembly':
         return t(
           source.number

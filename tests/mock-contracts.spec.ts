@@ -23,7 +23,6 @@ const scenarios: [string, number][] = [
   ['order-purchasing', 30],
   ['assembly', 30],
   ['stock-runs', 30],
-  ['partial-fulfillment', 30],
   ['article-versions', 20],
 ];
 // The test build trusts only this loopback issuer; it stands in for the mock's.

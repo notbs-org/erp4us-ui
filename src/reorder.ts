@@ -20,9 +20,8 @@ import {
   type ReorderArticle,
   type ReorderProposal,
 } from './order-purchasing-api';
-import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
-import { PriceBreakNote } from './price-break-note';
+import { ProposedOrders } from './proposed-orders';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordScopeQuery } from './record-links';
 import { RecordList, type RecordColumn } from './record-list';
@@ -39,10 +38,10 @@ import { Values } from './values';
   imports: [
     ActionIcon,
     HlmButtonImports,
-    PriceBreakNote,
     Feedback,
     ListPanel,
     PageHeading,
+    ProposedOrders,
     RecordList,
     RouterLink,
     StockPurchaseOrders,
@@ -102,91 +101,7 @@ import { Values } from './values';
           aria-labelledby="reorder-proposal"
           [title]="t()('reorderProposal')"
         >
-          @for (
-            order of current.purchaseOrders;
-            track order.supplier.id + order.currency
-          ) {
-            <article
-              class="rounded-sm border px-3 py-2"
-              [attr.aria-label]="order.supplier.name"
-            >
-              <h3 class="m-0 text-sm font-semibold">
-                <a
-                  [routerLink]="[partnersRoute, order.supplier.id, 'file']"
-                  [queryParams]="scopeQuery()"
-                  ><bdi>{{ order.supplier.name }}</bdi>
-                  <span class="font-mono text-muted-foreground">
-                    {{ order.supplier.code }}</span
-                  ></a
-                >
-              </h3>
-              <p class="m-0">
-                {{ t()('orderPurchasingExpected') }}:
-                {{ format().date(order.expectedDate) }}
-                @if (order.total !== null) {
-                  · {{ t()('orderPurchasingTotal') }}:
-                  {{ format().money(order.total, order.currency) }}
-                }
-              </p>
-              <ul class="my-1 ps-4">
-                @for (line of order.lines; track $index) {
-                  <li>
-                    {{ format().ordered(line.quantity, line.packed) }} ×
-                    @if (articleIds()[line.sku]; as id) {
-                      <a
-                        [routerLink]="['/products', id]"
-                        [queryParams]="scopeQuery()"
-                        >{{ line.sku
-                        }}{{ line.version ? ' · ' + line.version.label : '' }} ·
-                        {{ line.name }}</a
-                      >
-                    } @else {
-                      {{ line.sku
-                      }}{{ line.version ? ' · ' + line.version.label : '' }} ·
-                      {{ line.name }}
-                    }
-                    @if (line.supplierArticleNumber; as number) {
-                      ({{ t()('orderPurchasingSupplierNumber') }}
-                      <bdi>{{ number }}</bdi>)
-                    }
-                    @if (line.unitPrice !== null && line.net !== null) {
-                      ·
-                      {{
-                        format().unitPrice(
-                          line.unitPrice,
-                          line.pricePer,
-                          'EA',
-                          order.currency
-                        )
-                      }}
-                      · {{ t()('orderPurchasingNet') }}
-                      {{ format().money(line.net, order.currency) }}
-                    }
-                    @if (line.packed; as packed) {
-                      @if (packed.needed !== line.quantity) {
-                        ·
-                        {{
-                          t()('orderPurchasingPackedNeeded').replace(
-                            '{quantity}',
-                            format().quantity(packed.needed, 'EA')
-                          )
-                        }}
-                      }
-                    }
-                    @if (line.net !== null) {
-                      <nabs-price-break-note
-                        [from]="line.priceBreakFrom"
-                        [cheaper]="line.cheaperBreak"
-                        [quantity]="line.quantity"
-                        [net]="line.net"
-                        [currency]="order.currency"
-                      />
-                    }
-                  </li>
-                }
-              </ul>
-            </article>
-          }
+          <nabs-proposed-orders [orders]="current.purchaseOrders" />
           @if (current.unresolved.length) {
             <h3 class="m-0 text-sm font-semibold">
               {{ t()('orderPurchasingUnresolved') }}
@@ -264,7 +179,6 @@ export class Reorder {
   protected readonly canDraft = computed(
     () => this.canRead() && this.permissions().includes(grants.draft),
   );
-  protected readonly partnersRoute = partnersRoute;
   protected readonly purchaseDirectoryRoute = purchaseDirectoryRoute;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant() ?? undefined),
@@ -356,12 +270,7 @@ export class Reorder {
   private async findArticles(proposal: ReorderProposal, signal: AbortSignal) {
     const known = this.articleIds();
     const pending = [
-      ...new Set([
-        ...proposal.articles.map((article) => article.sku),
-        ...proposal.purchaseOrders.flatMap((order) =>
-          order.lines.map((line) => line.sku),
-        ),
-      ]),
+      ...new Set(proposal.articles.map((article) => article.sku)),
     ].filter((sku) => !known[sku]);
     const headers = this.api.requestHeaders();
     const next = async (): Promise<void> => {

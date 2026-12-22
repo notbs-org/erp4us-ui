@@ -5,6 +5,7 @@ import {
   computed,
   effect,
   inject,
+  Injectable,
   input,
   signal,
   untracked,
@@ -16,7 +17,11 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
-import { readPositionFacts, type PositionFacts } from './article-bom-api';
+import {
+  readPositionFacts,
+  withNetStatus,
+  type PositionFacts,
+} from './article-bom-api';
 import { ArticleApi } from './article-api';
 import {
   readExplosion,
@@ -29,6 +34,8 @@ import { bomExplorerAccess } from './bom-explorer-access';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { bomTrail, bomTrailState, type BomStep } from './bom-trail';
 import { BomTree, type BomTreeLink } from './bom-tree';
+import { BuildReadiness, materialNeedsReader } from './material-needs';
+import { buildPieces } from './material-needs-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback, Section, StatusLabel } from './ui';
@@ -57,6 +64,13 @@ interface Way {
 /** The assemblies of a way, whatever their revisions. */
 const route = (steps: readonly BomStep[]) =>
   steps.map(({ sku }) => sku).join('>');
+/** The pieces asked for per assembly, so that a look at a part and the way
+ * back keep the calculation. */
+@Injectable({ providedIn: 'root' })
+class PiecesMemory {
+  readonly asked = new Map<string, string>();
+}
+
 /** Ways shown before "All uses" leads to the rest. */
 const maxWays = 4;
 
@@ -69,6 +83,7 @@ const maxWays = 4;
     RequiredFields,
     ActionIcon,
     BomTree,
+    BuildReadiness,
     Feedback,
     HlmBreadcrumbImports,
     HlmButtonImports,
@@ -230,17 +245,23 @@ const maxWays = 4;
               tone="error"
               [message]="t()('articleBomPiecesInvalid')"
             />
-          }
-          <nabs-bom-tree
-            [nodes]="shown.value.tree"
-            [label]="t()('articleBom') + ' · ' + sku()"
-            [pieces]="pieces()"
-            [facts]="facts()"
-            [link]="link()"
-            [memory]="memory(shown.value.root.identifier)"
-          />
-          @if (hasStatus()) {
-            <p class="note">{{ t()('bomTreeStockNote') }}</p>
+          } @else {
+            <nabs-build-readiness
+              class="mb-3 block"
+              [reader]="needs"
+              [withLink]="!draft()"
+            />
+            <nabs-bom-tree
+              [nodes]="shown.value.tree"
+              [label]="t()('articleBom') + ' · ' + sku()"
+              [pieces]="pieces()"
+              [facts]="netFacts()"
+              [link]="link()"
+              [memory]="memory(shown.value.root.identifier)"
+            />
+            @if (needs.needs()) {
+              <p class="note">{{ t()('bomTreeStockNote') }}</p>
+            }
           }
         }
       }
@@ -295,6 +316,7 @@ export class ArticleBom {
   protected readonly t = inject(Preferences).t;
   private readonly api = inject(ArticleApi);
   private readonly router = inject(Router);
+  private readonly remembered = inject(PiecesMemory);
   protected readonly base = bomExplorerRoute;
   protected readonly access = bomExplorerAccess(signal(null));
   protected readonly piecesInput = new FormControl('1', { nonNullable: true });
@@ -338,9 +360,22 @@ export class ArticleBom {
       )
     );
   });
-  protected readonly hasStatus = computed(() =>
-    [...this.facts().values()].some((fact) => fact.status),
+  /** What these pieces still need, net of finished subassemblies. */
+  protected readonly needs = materialNeedsReader(
+    computed(() => {
+      const shown = this.structure();
+      const quantity = this.pieces();
+      return shown.kind === 'tree' && buildPieces.test(quantity)
+        ? { sku: this.sku(), revision: shown.value.root.revision, quantity }
+        : null;
+    }),
   );
+  protected readonly netFacts = computed(() => {
+    const shown = this.structure();
+    return shown.kind === 'tree'
+      ? withNetStatus(this.facts(), shown.value.tree, this.needs.needs())
+      : this.facts();
+  });
 
   /** A subassembly opens its tree in the revision this one pins, and takes
    * the way down with it; a bought part opens its article. */
@@ -425,6 +460,12 @@ export class ArticleBom {
   }
 
   constructor() {
+    effect(() => {
+      const asked = this.remembered.asked.get(this.memory(this.sku())) ?? '1';
+      this.pieces.set(asked);
+      untracked(() => this.piecesInput.reset(asked));
+      this.invalid.set(false);
+    });
     // Where it is used does not depend on the revision or number of pieces.
     effect((onCleanup) => {
       const sku = this.sku();
@@ -527,7 +568,10 @@ export class ArticleBom {
     const value = this.piecesInput.value.trim();
     const valid = validBomPieces(value);
     this.invalid.set(!valid);
-    if (valid) this.pieces.set(value);
+    // No figures of an earlier number of pieces stay below a wrong one.
+    if (!valid) return;
+    this.pieces.set(value);
+    this.remembered.asked.set(this.memory(this.sku()), value);
   }
 }
 

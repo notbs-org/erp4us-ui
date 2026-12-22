@@ -3,7 +3,7 @@ import { readBoundedJson } from './bounded-json';
 import { orderPurchasingGrants } from './order-purchasing-api';
 
 // When goods can be delivered (core#714): from reservations, free stock,
-// open purchase orders and supplier lead times. A read; nothing is reserved
+// open purchase orders, own assemblies and supplier lead times. A read; nothing is reserved
 // or ordered. A line without a date says why and is never guessed.
 export const deliveryDateGrants = [
   orderPurchasingGrants.read,
@@ -16,7 +16,8 @@ export type DeliveryUnknown =
   | 'unknown_article'
   | 'no_lead_time'
   | 'supplier_unavailable'
-  | 'component_undated';
+  | 'component_undated'
+  | 'parts_undated';
 
 export type DeliverySource =
   | { source: 'reserved' | 'stock'; quantity: string; date: string }
@@ -45,7 +46,25 @@ export type DeliverySource =
       part: string;
       basis: 'confirmed' | 'expected' | null;
       number: string | null;
+    }
+  // Not built yet: from its own bill of materials after the last part.
+  | {
+      source: 'build';
+      quantity: string;
+      date: string;
+      leadTimeDays: number;
+      partsDate: string;
+      part: string;
     };
+
+/** A part an own assembly waits for; `unknown` says why it has no date. */
+export interface DeliveryMissingPart {
+  sku: string;
+  revision: string | null;
+  name: string | null;
+  missing: string;
+  unknown: DeliveryUnknown | null;
+}
 
 export interface DeliveryLine {
   lineId: string | null;
@@ -56,6 +75,7 @@ export interface DeliveryLine {
   date: string | null;
   unknown: DeliveryUnknown | null;
   sources: DeliverySource[];
+  missingParts: DeliveryMissingPart[];
 }
 
 export interface DeliveryProposal {
@@ -86,6 +106,7 @@ const unknowns: readonly DeliveryUnknown[] = [
   'no_lead_time',
   'supplier_unavailable',
   'component_undated',
+  'parts_undated',
 ];
 
 function decodeSource(value: unknown): DeliverySource | null {
@@ -151,9 +172,45 @@ function decodeSource(value: unknown): DeliverySource | null {
         number: typeof number === 'string' ? number : null,
       };
     }
+    case 'build': {
+      const days = value['lead_time_days'];
+      const parts = value['parts_date'];
+      const part = value['latest_part'];
+      return Number.isInteger(days) &&
+        (days as number) >= 0 &&
+        isDate(parts) &&
+        object(part) &&
+        typeof part['sku'] === 'string'
+        ? {
+            source: 'build',
+            quantity,
+            date,
+            leadTimeDays: days as number,
+            partsDate: parts,
+            part: part['sku'],
+          }
+        : null;
+    }
     default:
       return null;
   }
+}
+
+function decodeMissingPart(value: unknown): DeliveryMissingPart | null {
+  if (!object(value)) return null;
+  const { sku, product_revision: revision, name, unknown } = value;
+  const missing = count(value['missing']);
+  return typeof sku === 'string' &&
+    missing &&
+    (unknown === null || unknowns.includes(unknown as DeliveryUnknown))
+    ? {
+        sku,
+        revision: typeof revision === 'string' ? revision : null,
+        name: typeof name === 'string' ? name : null,
+        missing,
+        unknown: unknown as DeliveryUnknown | null,
+      }
+    : null;
 }
 
 function decodeLine(value: unknown): DeliveryLine | null {
@@ -164,8 +221,12 @@ function decodeLine(value: unknown): DeliveryLine | null {
   const sources = Array.isArray(value['sources'])
     ? value['sources'].map(decodeSource)
     : null;
+  const missing = Array.isArray(value['missing_parts'])
+    ? value['missing_parts'].map(decodeMissingPart)
+    : [];
   // A date and a reason for not knowing it exclude each other.
   if (
+    missing.some((part) => !part) ||
     !quantity ||
     !sources ||
     sources.some((source) => !source) ||
@@ -186,6 +247,7 @@ function decodeLine(value: unknown): DeliveryLine | null {
     date: date as string | null,
     unknown: date === null ? (unknown as DeliveryUnknown) : null,
     sources: sources as DeliverySource[],
+    missingParts: missing as DeliveryMissingPart[],
   };
 }
 

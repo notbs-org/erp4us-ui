@@ -100,10 +100,7 @@ import {
   articleCommercialDe,
   articleCommercialEn,
 } from './article-commercial-messages';
-import {
-  partialFulfillmentDe,
-  partialFulfillmentEn,
-} from './partial-fulfillment-messages';
+import { partialOrderDe, partialOrderEn } from './partial-order-messages';
 
 const en = {
   ...controlsEn,
@@ -159,7 +156,7 @@ const en = {
   ...runtimeV2En,
   ...stockCountEn,
   ...articleCommercialEn,
-  ...partialFulfillmentEn,
+  ...partialOrderEn,
   ...classificationEn,
   ...classificationHelpEn,
   ...articleUnitRolesEn,
@@ -1192,7 +1189,7 @@ const de: typeof en = {
   ...runtimeV2De,
   ...stockCountDe,
   ...articleCommercialDe,
-  ...partialFulfillmentDe,
+  ...partialOrderDe,
   ...classificationDe,
   ...classificationHelpDe,
   ...articleUnitRolesDe,

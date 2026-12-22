@@ -247,7 +247,7 @@ const reference = ({ sku, revision, name, identifier }) => ({
 });
 
 function explode(record, quantity, path, level) {
-  return lines[record.identifier].map((line) => {
+  return (lines[record.identifier] ?? record.lines).map((line) => {
     const total = String(quantity * BigInt(line.pieces));
     if (line.kind === 'component')
       return {
@@ -261,7 +261,7 @@ function explode(record, quantity, path, level) {
         pieces_per_parent: line.pieces,
         children: [],
       };
-    const child = released_.find(
+    const child = [...released_, ...stockRunBoms].find(
       (row) => row.sku === line.sku && row.revision === line.revision,
     );
     const childPath = `${path}>${child.identifier}`;
@@ -435,12 +435,6 @@ export function simulateBom(path, query, method, mode) {
     );
     if (empty || !root) return missing;
     const quantity = query.get('quantity') ?? '1';
-    if (mode === 'stock-runs')
-      return {
-        status: 501,
-        code: 'unsupported',
-        detail: 'The stock run rehearsal uses exact released revisions.',
-      };
     const costs = query.getAll('include').includes('costs');
     const exploded = explode(root, BigInt(quantity), root.identifier, 1);
     const rolled = costs ? priced(exploded) : exploded;

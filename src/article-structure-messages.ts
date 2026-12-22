@@ -55,11 +55,13 @@ export const articleStructureEn = {
   bomTreeInStock: 'In stock',
   bomTreeShort: 'Short',
   bomTreeOnOrder: 'On order',
+  bomTreeBuild: 'To build',
+  bomTreeCovered: 'Already built in',
   bomTreeDrawing: 'Drawing',
   bomTreeDrawingAvailable: 'Drawing available',
   bomTreeOpenDrawing: 'Drawing available, open the files of {sku}',
   bomTreeStockNote:
-    'Stock compares available stock with the total of all positions of the article.',
+    'Net: “Already built in” means that finished assemblies in stock cover these parts.',
   articleUsedInPieces: '{pieces} per assembly',
 };
 
@@ -123,10 +125,12 @@ export const articleStructureDe: Record<
   bomTreeInStock: 'Am Lager',
   bomTreeShort: 'Fehlt',
   bomTreeOnOrder: 'Bestellt',
+  bomTreeBuild: 'Zu bauen',
+  bomTreeCovered: 'Schon verbaut',
   bomTreeDrawing: 'Zeichnung',
   bomTreeDrawingAvailable: 'Zeichnung vorhanden',
   bomTreeOpenDrawing: 'Zeichnung vorhanden, Dateien von {sku} öffnen',
   bomTreeStockNote:
-    'Der Bestand wird mit der Summe aller Positionen des Artikels verglichen.',
+    'Netto: „Schon verbaut“ heißt, dass fertige Baugruppen am Lager diese Teile abdecken.',
   articleUsedInPieces: '{pieces} je Baugruppe',
 };

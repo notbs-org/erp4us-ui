@@ -25,6 +25,7 @@ import {
   LucideClock,
   LucideEqual,
   LucideGitCompareArrows,
+  LucideHammer,
   LucideInfo,
   LucideMoveRight,
   LucideNetwork,
@@ -49,8 +50,8 @@ import { ArticleApi } from './article-api';
 import {
   readPositionFacts,
   readUsedIn,
+  withNetStatus,
   type PositionFacts,
-  type StockStatus,
   type UsedIn,
 } from './article-bom-api';
 import {
@@ -79,6 +80,8 @@ import {
   type Plausibility,
   type Severity,
 } from './bom-workbench-api';
+import { BuildReadiness, materialNeedsReader } from './material-needs';
+import type { NetStatus } from './material-needs-api';
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
@@ -114,10 +117,12 @@ const severityRank: Record<Severity, number> = {
   warning: 1,
   info: 2,
 };
-const stockMessage: Record<StockStatus, Message> = {
+const stockMessage: Record<NetStatus, Message> = {
   inStock: 'bwInStock',
   onOrder: 'bwOnOrder',
   short: 'bwShortStock',
+  build: 'bomTreeBuild',
+  covered: 'bomTreeCovered',
 };
 const changeMessage: Record<Change, Message> = {
   added: 'bwChangeAdded',
@@ -147,6 +152,7 @@ function amount(value: Money | undefined) {
     HlmNativeSelectImports,
     ActionIcon,
     BomDraftCreate,
+    BuildReadiness,
     Feedback,
     HlmBadge,
     HlmButtonImports,
@@ -163,6 +169,7 @@ function amount(value: Money | undefined) {
     LucideClock,
     LucideEqual,
     LucideGitCompareArrows,
+    LucideHammer,
     LucideInfo,
     LucideMoveRight,
     LucideNetwork,
@@ -203,11 +210,19 @@ export class BomWorkbench {
   protected readonly structure = signal<Load<GrossStructure>>({
     state: 'idle',
   });
-  protected readonly facts = signal<ReadonlyMap<string, PositionFacts>>(
-    new Map(),
+  private readonly read = signal<ReadonlyMap<string, PositionFacts>>(new Map());
+  /** What one piece still needs, net of finished subassemblies. */
+  protected readonly needs = materialNeedsReader(
+    computed(() => {
+      const { sku, revision } = this.detail();
+      return this.structure().state === 'done'
+        ? { sku, revision, quantity: '1' }
+        : null;
+    }),
   );
-  /** False while stock and purchase orders are still being read. */
-  protected readonly factsDone = signal(false);
+  protected readonly facts = computed(() =>
+    withNetStatus(this.read(), this.tree(), this.needs.needs()),
+  );
   protected readonly check = signal<Load<Plausibility>>({ state: 'idle' });
   protected readonly explanation = signal<
     | { state: 'idle' | 'busy' }
@@ -327,18 +342,6 @@ export class BomWorkbench {
   protected readonly figures = computed(() => {
     const load = this.structure();
     if (load.state !== 'done') return null;
-    const parts = flatten(load.value.tree).filter(
-      (node) => node.kind === 'component',
-    );
-    const facts = this.facts();
-    const short = new Set(
-      parts
-        .filter((node) => facts.get(node.sku)?.status === 'short')
-        .map((node) => node.sku),
-    );
-    // Until every part is read the count is not final: "4 von 14 geprüft".
-    const skus = new Set(parts.map((node) => node.sku));
-    const checked = [...skus].filter((sku) => facts.get(sku)?.status).length;
     return {
       cost: load.value.cost,
       withoutSupplier: load.value.materials.filter(
@@ -346,8 +349,10 @@ export class BomWorkbench {
       ).length,
       parts: load.value.materials.length,
       assemblies: load.value.assemblies.length,
-      short: short.size,
-      checking: this.factsDone() ? null : { checked, total: skus.size },
+      // Unknown is not zero: null until the needs are read.
+      short:
+        this.needs.needs()?.purchases.filter((part) => part.missing > 0)
+          .length ?? null,
     };
   });
   protected readonly findingCounts = computed(() => {
@@ -440,8 +445,7 @@ export class BomWorkbench {
       const detail = this.detail();
       const connect = this.connect();
       this.structure.set({ state: 'busy' });
-      this.facts.set(new Map());
-      this.factsDone.set(false);
+      this.read.set(new Map());
       this.check.set({ state: 'idle' });
       this.explanation.set({ state: 'idle' });
       this.selected.set(null);
@@ -465,15 +469,13 @@ export class BomWorkbench {
           result.value.tree,
           (sku, fact) => {
             if (!owner.current()) return;
-            this.facts.update((facts) => {
+            this.read.update((facts) => {
               const next = new Map(facts);
               next.set(sku, { ...next.get(sku), ...fact });
               return next;
             });
           },
-        ).finally(() => {
-          if (owner.current()) this.factsDone.set(true);
-        });
+        );
       });
       // A draft is checked right away: that is when a forgotten part matters.
       if (detail.status === 'draft' && priced) untracked(() => this.runCheck());
@@ -738,7 +740,7 @@ export class BomWorkbench {
     return moneyDelta(row.before?.cost, row.after?.cost);
   }
 
-  protected stockLabel(status: StockStatus) {
+  protected stockLabel(status: NetStatus) {
     return this.t()(stockMessage[status]);
   }
 

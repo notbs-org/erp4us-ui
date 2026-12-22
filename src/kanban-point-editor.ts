@@ -121,7 +121,7 @@ export interface PointReview {
                 warehouseLabel="kanbanSourceWarehouse"
                 binLabel="kanbanSource"
                 [disabled]="!form.controls.active.value"
-                (selected)="source.set($event)"
+                (selected)="source.set($event ?? initialSource() ?? null)"
               />
             </div>
             <div class="field">
@@ -133,7 +133,9 @@ export interface PointReview {
                 warehouseLabel="kanbanDestinationWarehouse"
                 binLabel="kanbanDestination"
                 [disabled]="!form.controls.active.value"
-                (selected)="destination.set($event)"
+                (selected)="
+                  destination.set($event ?? initialDestination() ?? null)
+                "
               />
             </div>
           </div>

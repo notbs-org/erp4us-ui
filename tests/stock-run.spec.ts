@@ -2,15 +2,15 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { simulateBom } from '../scripts/mock/bom.mjs';
 import {
+  materialNeeds,
+  materialNeedsPath,
+  materialNeedsPermissions,
+} from '../scripts/mock/material-needs.mjs';
+import {
   createStockRunScenario,
   stockRunPermission,
   stockRunPermissions,
 } from '../scripts/mock/stock-runs.mjs';
-import {
-  recordStockRun,
-  reviewStockPosting,
-  reviewStockRun,
-} from './support/stock-run';
 import {
   chooseScope,
   openWorkspaceAccess,
@@ -26,8 +26,8 @@ async function openFixture(page: Page) {
   const simulator = createStockRunScenario(actor);
   const faults = {
     dropCompletion: false,
-    denyCompletion: false,
-    conflictPost: false,
+    needsDown: false,
+    postingDown: false,
   };
   const writes: { path: string; body: unknown }[] = [];
   await page.route('**/demo-oidc.json', (route) =>
@@ -43,7 +43,7 @@ async function openFixture(page: Page) {
           tenant_name: 'NovaMotion',
           organization_name: id === organization ? 'Operations' : 'Service',
           permissions: [
-            'manufacturing.plan.read',
+            ...materialNeedsPermissions,
             'inventory.warehouse.read',
             'inventory.warehouse-stock.read',
             'inventory.warehouse-stock.journal.read',
@@ -55,11 +55,34 @@ async function openFixture(page: Page) {
       },
     }),
   );
+  await page.route(`**${materialNeedsPath}?*`, async (route) => {
+    if (faults.needsDown) return route.fulfill({ status: 503 });
+    const query = new URL(route.request().url()).searchParams;
+    const sku = query.get('sku') ?? '';
+    const revision = query.get('product_revision') ?? '';
+    const { root, tree } = simulateBom(
+      '/v1/manufacturing/explosions',
+      new URLSearchParams({ sku, revision }),
+      'GET',
+      'stock-runs',
+    ) as {
+      root: { sku: string; revision: string; name: string };
+      tree: object[];
+    };
+    return route.fulfill({
+      json: materialNeeds(
+        root,
+        tree,
+        Number(query.get('quantity')),
+        simulator.available,
+      ),
+    });
+  });
   await page.route(/\/v1\/(?:manufacturing|inventory)\//, async (route) => {
     const request = route.request();
     const method = request.method();
     const { pathname: path, searchParams } = new URL(request.url());
-    if (path.startsWith('/v1/manufacturing/boms')) {
+    if (/\/v1\/manufacturing\/(?:boms|explosions|where-used)/.test(path)) {
       const json = simulateBom(path, searchParams, method, 'stock-runs');
       return route.fulfill({
         status: typeof json.status === 'number' ? json.status : 200,
@@ -75,14 +98,8 @@ async function openFixture(page: Page) {
       ? (request.postDataJSON() as unknown)
       : undefined;
     if (method === 'POST') writes.push({ path, body });
-    if (
-      method === 'GET' &&
-      path.endsWith('/completion') &&
-      faults.denyCompletion
-    )
-      return route.fulfill({ status: 403 });
-    if (method === 'POST' && path.endsWith('/posting') && faults.conflictPost)
-      return route.fulfill({ status: 409 });
+    if (method === 'POST' && path.endsWith('/posting') && faults.postingDown)
+      return route.fulfill({ status: 503 });
     const reply = simulator(method, path, searchParams, body);
     if (
       method === 'POST' &&
@@ -93,7 +110,7 @@ async function openFixture(page: Page) {
     return route.fulfill(reply);
   });
   await page.goto(
-    `/manufacturing/boms?tenant=${tenant}&organization=${organization}`,
+    `/manufacturing/stock-runs?tenant=${tenant}&organization=${organization}`,
   );
   await openWorkspaceAccess(page);
   await page.getByLabel('Demo token').fill('synthetic-stock-run-fixture');
@@ -105,99 +122,156 @@ async function openFixture(page: Page) {
   return { writes, faults };
 }
 
-test('fixture: review whole pieces, replay original actuals, and recover a stock conflict', async ({
+const build = async (page: Page, text: string, name: string, pieces = '1') => {
+  const main = page.getByRole('main');
+  await main.getByLabel('Article').fill(text);
+  await page.getByRole('option', { name }).click();
+  await main.getByLabel('Quantity').fill(pieces);
+};
+const builds = (page: Page) =>
+  page.getByRole('main').getByRole('region', { name: 'To build' });
+
+test('fixture: a subassembly is reported with one deviation, then the final assembly can start', async ({
   page,
 }) => {
-  const { writes, faults } = await openFixture(page);
+  const { writes } = await openFixture(page);
   const main = page.getByRole('main');
-  await reviewStockRun(page, 'CUT-BLANK', ['RAW-BAR', 'Z-CAP']);
-  await main.getByRole('button', { name: 'Edit actuals' }).press('Enter');
-  await expect(main.getByLabel('Planned output (EA)')).toBeFocused();
-  await main.getByLabel('Measured good output (EA)').fill('');
-  await main.getByRole('button', { name: 'Review completion' }).click();
-  // The empty field is marked and counted; no extra message.
-  await expect(main.getByLabel('Measured good output (EA)')).toHaveClass(
-    /required-missing/,
+  await build(page, 'finished', 'FINISHED-SHAFT/B Finished shaft', '7');
+  await expect(main.getByText('Not ready yet')).toBeVisible();
+  await expect(
+    main.getByText('0 of 7 assemblies ready.', { exact: false }),
+  ).toBeVisible();
+  // The parts of the subassembly come first, then the final assembly.
+  await expect(builds(page).getByRole('row')).toHaveCount(3);
+  await expect(builds(page).getByRole('row').nth(1)).toContainText('Cut blank');
+  await expect(builds(page).getByRole('row').nth(1)).toContainText('Can start');
+  await expect(builds(page).getByRole('row').nth(2)).toContainText(
+    '7 × Cut blank',
   );
-  await expect(
-    main.getByRole('button', { name: '1 field still missing' }),
-  ).toBeVisible();
-  expect(writes).toHaveLength(0);
-  await main.getByLabel('Measured good output (EA)').fill('7');
-  await main.getByRole('button', { name: 'Review completion' }).press('Enter');
+  await builds(page)
+    .getByRole('link', { name: 'Report as finished: Cut blank' })
+    .click();
 
-  faults.dropCompletion = true;
-  await main
-    .getByRole('button', { name: 'Record reviewed completion' })
+  // Everything is proposed: quantity, consumption and the only location.
+  await expect(main.getByLabel('Started (pieces)')).toHaveValue('7');
+  await expect(main.getByLabel('Good (pieces)')).toHaveValue('7');
+  await expect(main.getByLabel('Used: Steel bar')).toHaveValue('7');
+  await expect(main.getByText('Shaft cell')).toBeVisible();
+  // Only the line that was different is typed, and it says so.
+  await main.getByLabel('Used: Steel bar').fill('8');
+  await expect(main.getByText('1 more than planned')).toBeVisible();
+  await main.getByRole('button', { name: 'Report and book' }).click();
+  await expect(main.getByText('Stock booked').first()).toBeVisible();
+  await expect(main.getByRole('row', { name: /Steel bar/ })).toContainText(
+    '1 more than planned',
+  );
+  expect(writes.map(({ path }) => path.split('/').at(-1))).toEqual([
+    'completion',
+    'posting',
+  ]);
+
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: 'Build' })
     .click();
-  await expect(
-    main.getByText('The write is still unconfirmed.', { exact: false }),
-  ).toBeVisible();
-  faults.denyCompletion = true;
-  await main.getByRole('button', { name: 'Read run evidence again' }).click();
-  await expect(
-    main.getByText('The owner denied this operation', { exact: false }),
-  ).toBeVisible();
-  faults.denyCompletion = false;
-  faults.dropCompletion = false;
+  // The run is found by article and date; opening it books nothing again.
   await main
-    .getByRole('button', { name: 'Retry the same reviewed command' })
+    .getByRole('region', { name: 'Built lately' })
+    .getByRole('link', { name: 'CUT-BLANK / A' })
     .click();
-  await expect(main.getByText('Recorded by Manufacturing')).toBeVisible();
+  await expect(main.getByText('Stock booked').first()).toBeVisible();
   expect(writes).toHaveLength(2);
-  expect(writes[1]).toEqual(writes[0]);
-  await expect(main.getByText('Posted by Inventory')).toHaveCount(0);
+  await main.getByRole('link', { name: 'Build again' }).click();
+  await build(page, 'finished', 'FINISHED-SHAFT/B Finished shaft', '7');
+  await expect(main.getByText('Final assembly can start')).toBeVisible();
   await expect(
-    main.getByRole('row', { name: /CUT-BLANK A No balance recorded/ }),
+    main.getByText('7 of 7 assemblies ready.', { exact: false }),
   ).toBeVisible();
+  await expect(builds(page).getByRole('row')).toHaveCount(2);
 
-  await reviewStockPosting(page);
-  await main.getByRole('button', { name: 'Cancel' }).press('Enter');
-  await expect(
-    main.getByRole('button', { name: 'Review stock posting' }),
-  ).toBeFocused();
-  await reviewStockPosting(page);
-  faults.conflictPost = true;
-  await main.getByRole('button', { name: 'Post reviewed stock' }).click();
-  await expect(
-    main.getByText('Inventory rejected this post.', { exact: false }),
-  ).toBeVisible();
-  await expect(
-    main.getByRole('button', { name: 'Review stock posting' }),
-  ).toHaveCount(0);
-  faults.conflictPost = false;
-  await main.getByRole('button', { name: 'Read run evidence again' }).click();
-  await reviewStockPosting(page);
-  await main.getByRole('button', { name: 'Post reviewed stock' }).click();
-  await expect(main.getByText('Posted by Inventory')).toBeVisible();
-  await expect(
-    main
-      .getByRole('region', { name: 'Warehouse journal readback' })
-      .getByRole('row'),
-  ).toHaveCount(4);
-  await expect(
-    main.getByRole('row', { name: /CUT-BLANK A 7 7 0/ }),
-  ).toBeVisible();
-
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect
+      .poll(async () =>
+        (
+          await new AxeBuilder({ page })
+            .include('main')
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+            .analyze()
+        ).violations.map(({ id }) => id),
+      )
+      .toEqual([]);
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBe(390);
-  const bomValue = main.locator('nabs-stock-run-actuals dd').first();
-  await expect
-    .poll(async () => (await bomValue.boundingBox())?.width ?? 0)
-    .toBeGreaterThan(140);
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .include('main')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-        .analyze()
-    ).violations,
-  ).toEqual([]);
   await setWorkspaceLanguage(page, 'de');
-  await expect(main.getByText('Im Lager gebucht')).toBeVisible();
-  await chooseScope(page, { label: 'NovaMotion / Service' });
-  await expect(main.getByText('Im Lager gebucht')).toHaveCount(0);
-  await expect(main.getByText('NovaMotion / Operations')).toBeVisible();
+  await expect(main.getByText('Endmontage möglich')).toBeVisible();
+  await expect(
+    main.getByText('7 von 7 Baugruppen bereit.', { exact: false }),
+  ).toBeVisible();
+});
+
+test('fixture: a lost answer repeats the same report, and a failed booking only books again', async ({
+  page,
+}) => {
+  const { writes, faults } = await openFixture(page);
+  const main = page.getByRole('main');
+  await build(page, 'cut', 'CUT-BLANK/A Cut blank', '11');
+  await expect(main.getByText('2 bought parts are missing.')).toBeVisible();
+  await builds(page).getByRole('link', { name: 'Report as finished' }).click();
+  await expect(main.getByText('Shaft cell')).toBeVisible();
+  faults.dropCompletion = true;
+  await main.getByRole('button', { name: 'Report and book' }).click();
+  await expect(main.getByText('The answer was lost.')).toBeVisible();
+  await expect(main.getByLabel('Good (pieces)')).toBeDisabled();
+  faults.dropCompletion = false;
+  faults.postingDown = true;
+  await main.getByRole('button', { name: 'Try again' }).click();
+  await expect(main.getByText('Stock not booked yet').first()).toBeVisible();
+  await expect(
+    main.getByText('The answer was lost. Try again; the run is booked only'),
+  ).toBeVisible();
+  const reports = writes.filter(({ path }) => path.endsWith('/completion'));
+  expect(reports).toHaveLength(2);
+  expect(reports[1]).toEqual(reports[0]);
+
+  // Booking again names what is missing; the report is not sent again.
+  faults.postingDown = false;
+  await main.getByRole('button', { name: 'Try booking again' }).click();
+  await expect(main.getByText('Parts are missing from free')).toBeVisible();
+  await expect(
+    main.getByRole('listitem').filter({ hasText: 'RAW-BAR' }),
+  ).toContainText('11 EA needed, 10 EA free');
+  expect(
+    writes.filter(({ path }) => path.endsWith('/completion')),
+  ).toHaveLength(2);
+});
+
+test('fixture: unknown stock is said, and a wrong quantity leaves no old figures', async ({
+  page,
+}) => {
+  const { faults } = await openFixture(page);
+  const main = page.getByRole('main');
+  faults.needsDown = true;
+  await build(page, 'cut', 'CUT-BLANK/A Cut blank');
+  await expect(main.getByText('Stock unknown')).toBeVisible();
+  await expect(builds(page)).toHaveCount(0);
+  faults.needsDown = false;
+  await main.getByRole('button', { name: 'Check again' }).click();
+  await expect(main.getByText('Can be built')).toBeVisible();
+  await expect(builds(page).getByRole('row')).toHaveCount(2);
+  await main.getByLabel('Quantity').fill('0');
+  await expect(
+    main.getByText('Enter a whole number from 1 to 1,000,000.'),
+  ).toBeVisible();
+  await expect(main.getByText('Can be built')).toHaveCount(0);
+  await expect(builds(page)).toHaveCount(0);
+  await main.getByLabel('Quantity').fill('2');
+  await expect(builds(page).getByRole('row').nth(1)).toContainText('2 EA');
+  // The question is part of the address.
+  await expect(page).toHaveURL(/sku=CUT-BLANK&revision=A&quantity=2/);
+  await expect(main.getByLabel('Quantity')).toBeFocused();
+  await expect(main.getByText('Can be built')).toBeVisible();
 });

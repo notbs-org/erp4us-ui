@@ -177,7 +177,7 @@ const unresolvedReasons = [
 export type UnresolvedReason = (typeof unresolvedReasons)[number];
 
 export type UnresolvedPart = NonNullable<ReturnType<typeof decodeUnresolved>>;
-function decodeUnresolved(value: unknown) {
+export function decodeUnresolved(value: unknown) {
   if (!object(value)) return null;
   const key = part(value);
   const missing = count(value['missing']);
@@ -345,7 +345,7 @@ function decodeLines(
   return lines.some((line) => !line) ? null : (lines as PurchaseLine[]);
 }
 
-function decodeProposedOrder(order: unknown) {
+export function decodeProposedOrder(order: unknown) {
   if (!object(order) || !currency(order['currency'])) return null;
   const code = order['currency'];
   const supplier = decodeSupplier(order['supplier']);
@@ -1021,38 +1021,47 @@ export function readReorderProposal(
   );
 }
 
-/** Saves the current reorder proposal as drafts for stock; nothing is sent
- * to a supplier. */
-export function createReorderDrafts(
-  commandId: string,
+/** The drafts for stock a command created, and what it could not buy. */
+export function createStockDrafts(
+  path: string,
+  command: { command_id: string },
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
-  return ownerWrite(
+  return ownerWrite(path, command, { headers, signal }, (body) => {
+    if (
+      !object(body) ||
+      body['command_id'] !== command.command_id ||
+      !Array.isArray(body['purchase_orders']) ||
+      !Array.isArray(body['unresolved'])
+    )
+      return null;
+    const orders = body['purchase_orders'].map(decodeOrderPurchaseOrder);
+    const unresolved = body['unresolved'].map(decodeUnresolved);
+    return orders.every(
+      (order) => order?.salesOrderId === null && order.state === 'draft',
+    ) && unresolved.every(Boolean)
+      ? {
+          purchaseOrders: orders as OrderPurchaseOrder[],
+          unresolved: unresolved as UnresolvedPart[],
+        }
+      : null;
+  });
+}
+
+/** Saves the current reorder proposal as drafts for stock; nothing is sent
+ * to a supplier. */
+export const createReorderDrafts = (
+  commandId: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) =>
+  createStockDrafts(
     `${root}/reorder-purchase-orders`,
     { command_id: commandId },
-    { headers, signal },
-    (body) => {
-      if (
-        !object(body) ||
-        body['command_id'] !== commandId ||
-        !Array.isArray(body['purchase_orders']) ||
-        !Array.isArray(body['unresolved'])
-      )
-        return null;
-      const orders = body['purchase_orders'].map(decodeOrderPurchaseOrder);
-      const unresolved = body['unresolved'].map(decodeUnresolved);
-      return orders.every(
-        (order) => order?.salesOrderId === null && order.state === 'draft',
-      ) && unresolved.every(Boolean)
-        ? {
-            purchaseOrders: orders as OrderPurchaseOrder[],
-            unresolved: unresolved as UnresolvedPart[],
-          }
-        : null;
-    },
+    headers,
+    signal,
   );
-}
 
 /** A line of a purchase order for stock: an article by SKU, or a text line
  * that is bought but never stocked. Prices are EUR per piece. */

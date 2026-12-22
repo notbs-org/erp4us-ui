@@ -46,9 +46,7 @@ import { TagChips } from './record-tags';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { Values } from './values';
 
-/** The revision status last chosen per company, so going back from a BOM
- * keeps the list the person was looking at. */
-const chosenStatus = new Map<string, BomFilters['status']>();
+const statuses = ['released', 'draft', 'all'] as const;
 
 @Component({
   imports: [
@@ -173,8 +171,7 @@ export class BomDirectory {
       (value === 'draft' || value === 'all' || value === 'released')
     ) {
       this.status.setValue(value);
-      this.remember(value);
-      this.criteria.update((current) => ({ ...current, status: value }));
+      this.apply();
     } else if (key === 'sort' && (value === 'sku' || value === 'name')) {
       this.sort.setValue(value);
       this.criteria.update((current) => ({ ...current, sort: value }));
@@ -188,13 +185,16 @@ export class BomDirectory {
     const scope = recordLinkScope(params);
     const q = params.getAll('q');
     const sku = params.getAll('sku');
+    const status = params.getAll('status');
     return params.keys.some(
-      (key) => !['tenant', 'organization', 'q', 'sku'].includes(key),
+      (key) => !['tenant', 'organization', 'q', 'sku', 'status'].includes(key),
     ) ||
       q.length + sku.length > 1 ||
       (q.length > 0 && !/^[^\p{Cc}]{1,64}$/u.test(q[0])) ||
       (sku.length > 0 && !validSku(sku[0])) ||
-      ((q.length || sku.length) && !scope)
+      status.length > 1 ||
+      (status.length > 0 && !statuses.some((value) => value === status[0])) ||
+      ((q.length || sku.length || status.length) && !scope)
       ? 'invalid'
       : scope;
   });
@@ -203,9 +203,14 @@ export class BomDirectory {
   protected readonly query = new FormControl('', { nonNullable: true });
   private readonly searchFilters =
     viewChild<TemplateRef<unknown>>('searchFilters');
-  protected readonly status = new FormControl<BomFilters['status']>(
-    'released',
-    { nonNullable: true },
+  // The status is part of the address: a reload, a bookmark and the way back
+  // from a BOM show the same list. Without it every revision shows.
+  protected readonly status = new FormControl<BomFilters['status']>('all', {
+    nonNullable: true,
+  });
+  private readonly linkedStatus = computed(
+    () =>
+      statuses.find((value) => value === this.params().get('status')) ?? 'all',
   );
   protected readonly sort = new FormControl<BomFilters['sort']>('sku', {
     nonNullable: true,
@@ -215,7 +220,7 @@ export class BomDirectory {
     source: () => ({ context: this.access.context(), params: this.params() }),
     computation: ({ params }): BomFilters => ({
       status: untracked(() =>
-        this.access.canDraft() ? this.status.value : 'released',
+        this.access.canDraft() ? this.linkedStatus() : 'released',
       ),
       sort: untracked(() => this.sort.value),
       asOf: untracked(() => this.asOf.value),
@@ -230,11 +235,10 @@ export class BomDirectory {
     if (q) filters.push({ key: 'q', label: `“${q}”` });
     if (sort === 'name')
       filters.push({ key: 'sort', label: `${t('bomOrderBy')}: ${t('name')}` });
-    // The status always narrows the list, released included: say so.
-    if (this.access.canDraft())
+    if (this.access.canDraft() && status !== 'all')
       filters.push({
         key: 'status',
-        label: `${t('bomStatusFilter')}: ${t(status === 'draft' ? 'bomDraftStatus' : status === 'all' ? 'bomAllStatuses' : 'bomReleasedStatus')}`,
+        label: `${t('bomStatusFilter')}: ${t(status === 'draft' ? 'bomDraftStatus' : 'bomReleasedStatus')}`,
       });
     if (asOf)
       filters.push({ key: 'asOf', label: `${t('bomEffectiveOn')}: ${asOf}` });
@@ -266,18 +270,17 @@ export class BomDirectory {
     effect(() => {
       this.access.context();
       untracked(() => {
-        this.status.reset(chosenStatus.get(this.statusKey()) ?? 'released');
-        this.criteria.update((value) => ({
-          ...value,
-          status: this.access.canDraft() ? this.status.value : 'released',
-        }));
         this.sort.reset();
         this.asOf.reset();
       });
     });
     effect(() => {
       const q = this.params().get('q') ?? '';
-      untracked(() => this.query.reset(q));
+      const status = this.linkedStatus();
+      untracked(() => {
+        this.query.reset(q);
+        this.status.reset(status);
+      });
     });
     inject(PageSearch).register({
       label: 'bomExplorer',
@@ -312,34 +315,29 @@ export class BomDirectory {
 
   protected apply() {
     const term = this.query.value.trim();
-    if (term !== (this.params().get('q') ?? '')) {
-      // The keyword stays in the link so the result can be bookmarked and reopened.
-      void this.router.navigate([this.base], {
-        queryParams: { ...this.access.scopeQuery(), q: term || undefined },
-      });
-      return;
-    }
-    this.remember(this.status.value);
     this.criteria.update((value) => ({
       ...value,
-      status: this.access.canDraft() ? this.status.value : 'released',
       sort: this.sort.value,
       asOf: this.asOf.value,
     }));
-  }
-
-  private statusKey() {
-    return JSON.stringify(this.access.scopeQuery() ?? {});
-  }
-
-  private remember(status: BomFilters['status']) {
-    chosenStatus.set(this.statusKey(), status);
+    const status = this.status.value;
+    // The keyword and status stay in the link so the result can be bookmarked
+    // and reopened.
+    const searched = term !== (this.params().get('q') ?? '');
+    if (searched || status !== this.linkedStatus())
+      void this.router.navigate([this.base], {
+        queryParams: {
+          ...this.access.scopeQuery(),
+          q: term || undefined,
+          status: status === 'all' ? undefined : status,
+        },
+        replaceUrl: !searched,
+      });
   }
 
   protected clearFilters() {
     this.query.reset();
-    this.status.reset('released');
-    this.remember('released');
+    this.status.reset('all');
     this.sort.reset();
     this.asOf.reset();
     this.apply();
@@ -352,15 +350,7 @@ export class BomDirectory {
     } else if (key === 'sort') {
       this.choose({ key, value: 'sku' });
     } else if (key === 'status') {
-      // Without the released filter every revision shows; without another
-      // one the list goes back to released.
-      const next = this.status.value === 'released' ? 'all' : 'released';
-      this.status.reset(next);
-      this.remember(next);
-      this.criteria.update((value) => ({
-        ...value,
-        status: next,
-      }));
+      this.choose({ key, value: 'all' });
     } else if (key === 'asOf') {
       this.asOf.reset();
       this.criteria.update((value) => ({ ...value, asOf: this.asOf.value }));
