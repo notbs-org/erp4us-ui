@@ -1,5 +1,6 @@
 export const supplyEn = {
   supplyTitle: 'Supply',
+  supplySettling: 'Inventory is catching up…',
   supplyNoReservation:
     'Inventory has not reserved stock for this order line yet.',
   supplyUnavailable: 'The reservation could not be read. Try again later.',
@@ -16,6 +17,7 @@ export const supplyEn = {
 
 export const supplyDe: Record<keyof typeof supplyEn, string> = {
   supplyTitle: 'Versorgung',
+  supplySettling: 'Lager gleicht ab…',
   supplyNoReservation:
     'Die Lagerverwaltung hat für diese Auftragsposition noch keinen Bestand reserviert.',
   supplyUnavailable:

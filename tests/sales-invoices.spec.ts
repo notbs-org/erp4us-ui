@@ -780,6 +780,7 @@ test('fixture: prices incl. VAT show on the order, before issuing and on the inv
     }),
   );
   let refused = true;
+  let incomplete: string[] = [];
   await page.route(`**/v1/sales/orders/${orderId}/invoices:preview`, (route) =>
     refused
       ? route.fulfill({
@@ -791,7 +792,9 @@ test('fixture: prices incl. VAT show on the order, before issuing and on the inv
             status: 409,
           },
         })
-      : route.fulfill({ json: totals }),
+      : route.fulfill({
+          json: { ...totals, e_invoice_missing: incomplete },
+        }),
   );
   await page.route('**/v1/sales/invoices/*', (route) =>
     route.fulfill({
@@ -824,6 +827,11 @@ test('fixture: prices incl. VAT show on the order, before issuing and on the inv
   await expect(total).toHaveText(
     /^\s*The customer pays, incl\. VAT\s*EUR\s14\.90\s*Included VAT 7% on net EUR\s13\.93\s*EUR\s0\.97\s*$/,
   );
+
+  // Named while it can still be completed, not after the invoice is final.
+  incomplete = ['company_vat_id'];
+  await main.getByLabel('Payment terms in days').fill('10');
+  await expect(total).toContainText('your VAT ID');
 
   await visit(page, `/sales/invoices/${overdue.id}?${query}`);
   const row = main.getByRole('row', { name: /Synthetic novel/ });

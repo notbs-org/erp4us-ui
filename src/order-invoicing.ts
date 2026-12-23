@@ -18,7 +18,7 @@ import {
 import { RequiredFields } from './required-fields';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -26,6 +26,10 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import {
+  companyProfileRoute,
+  companyProfileWrite,
+} from './company-profile-api';
 import type { Message } from './messages';
 import { refusalText, type Refusal } from './refusal';
 import type { OwnerFailure, OwnerWrite } from './owner-client';
@@ -37,7 +41,8 @@ import {
   previewInvoice,
   salesInvoicesRoute,
   type Invoice,
-  type InvoiceTotals,
+  type EInvoiceEntry,
+  type InvoicePreview,
   type IssueInput,
 } from './sales-invoice-api';
 import type { Fulfillment } from './order-shipping-api';
@@ -86,6 +91,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
     HlmLabelImports,
     HlmNativeSelectImports,
     ReactiveFormsModule,
+    RouterLink,
   ],
   template: `
     <section
@@ -256,6 +262,26 @@ export function canIssueInvoices(permissions: readonly string[]) {
                     </dd>
                   }
                 </dl>
+                @if (known.value.missing.length) {
+                  <div class="mt-2 grid max-w-2xl gap-1">
+                    <p class="m-0 font-medium">
+                      {{ t()('eInvoiceIncomplete') }}
+                    </p>
+                    <ul class="m-0 ps-5">
+                      @for (entry of known.value.missing; track entry) {
+                        <li>{{ t()(entries[entry]) }}</li>
+                      }
+                    </ul>
+                    @if (
+                      canEditCompany() &&
+                      known.value.missing.some(isCompanyEntry)
+                    ) {
+                      <a [routerLink]="companyProfileRoute">{{
+                        t()('eInvoiceCompleteCompany')
+                      }}</a>
+                    }
+                  </div>
+                }
               }
               @case ('loading') {
                 <p class="m-0 text-muted-foreground">
@@ -414,9 +440,20 @@ export class OrderInvoicing {
       ...(days ? { paymentDays: Number(days) } : {}),
     };
   });
+  protected readonly entries = {
+    company_vat_id: 'eInvoiceCompanyVatId',
+    company_address: 'eInvoiceCompanyAddress',
+    customer_address: 'eInvoiceCustomerAddress',
+  } as const satisfies Record<EInvoiceEntry, Message>;
+  protected readonly companyProfileRoute = companyProfileRoute;
+  protected readonly isCompanyEntry = (entry: EInvoiceEntry) =>
+    entry !== 'customer_address';
+  protected readonly canEditCompany = computed(
+    () => !!this.api.grant()?.permissions.includes(companyProfileWrite),
+  );
   protected readonly preview = signal<
     | { kind: 'none' | 'loading' }
-    | { kind: 'ok'; value: InvoiceTotals }
+    | { kind: 'ok'; value: InvoicePreview }
     | { kind: 'failed'; refusal: Refusal | null }
   >({ kind: 'none' });
   private command: { key: string; id: string } | null = null;

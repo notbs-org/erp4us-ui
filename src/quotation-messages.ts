@@ -76,7 +76,7 @@ export const quotationEn = {
   quotationRetry: 'Read quotation again',
   quotationListRetry: 'Reload quotations',
   quotationSaveUnconfirmed:
-    'Saving could not be confirmed. Retry with the same details to avoid a duplicate quotation.',
+    'Saving could not be confirmed. Retry with the same details so that nothing is created twice.',
   quotationTotal: 'Offer total',
   quotationLines: 'Lines',
   quotationLineProduct: 'Article',
@@ -255,7 +255,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationRetry: 'Angebot erneut lesen',
   quotationListRetry: 'Angebote neu laden',
   quotationSaveUnconfirmed:
-    'Speichern nicht bestätigt. Mit denselben Angaben erneut speichern, um ein doppeltes Angebot zu vermeiden.',
+    'Speichern nicht bestätigt. Mit denselben Angaben erneut speichern, damit nichts doppelt angelegt wird.',
   quotationTotal: 'Angebotssumme',
   quotationLines: 'Positionen',
   quotationLineProduct: 'Artikel',

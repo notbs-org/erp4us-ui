@@ -128,7 +128,9 @@ const maxSerials = 200;
     >
       <h2 class="mt-0 mb-3 text-base font-semibold" id="order-shipping">
         {{ t()('orderShipping') }}
-        @if (order().fulfillment; as fulfillment) {
+        @if (awaitingSales()) {
+          <nabs-status-label>{{ t()('supplySettling') }}</nabs-status-label>
+        } @else if (order().fulfillment; as fulfillment) {
           <nabs-status-label
             [tone]="tone(fulfillment.status)"
             [icon]="shippingStatus[fulfillment.status].icon"

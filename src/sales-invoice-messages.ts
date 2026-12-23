@@ -102,6 +102,12 @@ export const salesInvoiceEn = {
   invoicePdfUnavailable: 'The invoice PDF could not be read.',
   invoiceXmlIncomplete:
     'The e-invoice cannot be created: the company details saved with this invoice lack a required entry, such as the VAT ID. Complete the company profile before the next invoice.',
+  eInvoiceIncomplete:
+    'The PDF is complete, but the e-invoice cannot be created. Missing:',
+  eInvoiceCompanyVatId: 'your VAT ID',
+  eInvoiceCompanyAddress: 'your full company address',
+  eInvoiceCustomerAddress: 'the full address of the customer',
+  eInvoiceCompleteCompany: 'Complete the company details',
   invoiceXmlUnavailable: 'The e-invoice could not be read.',
   invoiceMissing: 'No invoice with this ID in this organization.',
   invoiceUnavailable: 'The invoice could not be read.',
@@ -240,6 +246,12 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoicePdfUnavailable: 'Das Rechnungs-PDF konnte nicht gelesen werden.',
   invoiceXmlIncomplete:
     'Die E-Rechnung kann nicht erstellt werden: In den mit der Rechnung gespeicherten Firmendaten fehlt eine Pflichtangabe, etwa die USt-IdNr. Ergänze das Firmenprofil vor der nächsten Rechnung.',
+  eInvoiceIncomplete:
+    'Das PDF ist vollständig, aber die E-Rechnung kann nicht erstellt werden. Es fehlt:',
+  eInvoiceCompanyVatId: 'deine USt-IdNr.',
+  eInvoiceCompanyAddress: 'deine vollständige Firmenanschrift',
+  eInvoiceCustomerAddress: 'die vollständige Anschrift des Kunden',
+  eInvoiceCompleteCompany: 'Firmendaten ergänzen',
   invoiceXmlUnavailable: 'Die E-Rechnung konnte nicht gelesen werden.',
   invoiceMissing: 'Keine Rechnung mit dieser ID in dieser Organisation.',
   invoiceUnavailable: 'Die Rechnung konnte nicht gelesen werden.',

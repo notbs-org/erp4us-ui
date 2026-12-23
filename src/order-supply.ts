@@ -18,7 +18,7 @@ import { UnitPipe } from './unit-pipe';
 
 type Reservation =
   | { kind: 'found'; reservation: LineReservation }
-  | { kind: 'loading' | 'missing' | 'denied' | 'unavailable' };
+  | { kind: 'loading' | 'settling' | 'missing' | 'denied' | 'unavailable' };
 
 /**
  * Goal 1 order overview (#300): what is reserved for the order line,
@@ -39,6 +39,9 @@ type Reservation =
       @switch (state.kind) {
         @case ('loading') {
           <nabs-feedback [message]="t()('busy')" />
+        }
+        @case ('settling') {
+          <nabs-feedback [message]="t()('supplySettling')" />
         }
         @case ('missing') {
           <p>{{ t()('supplyNoReservation') }}</p>
@@ -193,9 +196,19 @@ export class OrderSupply {
       onCleanup(() => controller.abort());
       const { signal: abort } = controller;
       const headers = this.api.requestHeaders();
-      void readLineReservation(order, line, headers, abort).then((result) => {
-        if (!abort.aborted) this.reservation.set(result);
-      });
+      // Right after the confirmation Inventory still has to reserve.
+      let left = 4;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      abort.addEventListener('abort', () => clearTimeout(timer));
+      const read = async () => {
+        const result = await readLineReservation(order, line, headers, abort);
+        if (abort.aborted) return;
+        if (result.kind === 'missing' && left-- > 0) {
+          this.reservation.set({ kind: 'settling' });
+          timer = setTimeout(read, 1500);
+        } else this.reservation.set(result);
+      };
+      void read();
     });
   }
 

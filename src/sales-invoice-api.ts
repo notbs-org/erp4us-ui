@@ -195,6 +195,27 @@ export type InvoiceTotals = {
   total: string;
 };
 
+/** What the e-invoice needs and the company profile or the customer lacks. */
+const eInvoiceEntries = [
+  'company_vat_id',
+  'company_address',
+  'customer_address',
+] as const;
+export type EInvoiceEntry = (typeof eInvoiceEntries)[number];
+export type InvoicePreview = InvoiceTotals & { missing: EInvoiceEntry[] };
+
+function decodePreview(value: unknown): InvoicePreview | null {
+  const totals = object(value) ? decodeTotals(value) : null;
+  if (!totals || !object(value)) return null;
+  const missing = value['e_invoice_missing'];
+  return {
+    ...totals,
+    missing: Array.isArray(missing)
+      ? eInvoiceEntries.filter((entry) => missing.includes(entry))
+      : [],
+  };
+}
+
 function decodeLine(value: unknown): InvoiceLine | null {
   if (!object(value)) return null;
   const quantity = value['quantity'];
@@ -591,7 +612,7 @@ export function previewInvoice(
     `/v1/sales/orders/${encodeURIComponent(orderId)}/invoices:preview`,
     issueBody(crypto.randomUUID(), input),
     { ...call(headers, signal), limit: 256 * 1024 },
-    (body) => (object(body) ? decodeTotals(body) : null),
+    decodePreview,
   );
 }
 
