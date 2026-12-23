@@ -1160,6 +1160,7 @@ export class OrderPurchasing {
   }
 
   protected confirm(order: OrderPurchaseOrder) {
+    if (this.deliveryDate.invalid) return;
     const deliveryDate = this.deliveryDate.value;
     const supplierReference = this.supplierReference.value.trim() || null;
     if (

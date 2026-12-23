@@ -318,7 +318,13 @@ const localDay = (at: string) => {
                       (click)="recordWork(item.serviceCase)"
                     >
                       <nabs-action-icon action="finish" />
-                      {{ t()('serviceCaseFinish') }}
+                      {{
+                        t()(
+                          item.serviceCase.kind === 'commissioning'
+                            ? 'serviceCaseCommission'
+                            : 'serviceCaseFinish'
+                        )
+                      }}
                     </button>
                   }
                 </div>

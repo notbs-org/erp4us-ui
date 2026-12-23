@@ -289,7 +289,7 @@ test('fixture: a partial completion names the missing part, then reports what th
     'Build and report',
   );
   await expect(
-    main.getByRole('listitem').filter({ hasText: 'Parts available' }),
+    main.getByRole('listitem').filter({ hasText: 'Parts missing · 1 of 2' }),
   ).toContainText('Needs a look');
   await expect(
     main.getByRole('link', { name: 'What is missing' }),

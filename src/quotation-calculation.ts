@@ -1412,6 +1412,8 @@ export class QuotationCalculation {
     const t = this.t();
     const costs = this.hasCosts(saved);
     const gaps = !!this.openLines(saved);
+    const noMargin = costs && !gaps && !saved.figures.margin;
+    const { version, draft, issuance } = this.quotation();
     return [
       {
         id: 'packages',
@@ -1429,14 +1431,19 @@ export class QuotationCalculation {
       },
       {
         id: 'price',
-        label: t('calcStepPrice'),
+        label: t(noMargin ? 'calcStepPriceOnly' : 'calcStepPrice'),
         icon: LucideCalculator,
         fragment: 'calculation-bridge',
-        state: gaps ? 'at_risk' : costs ? 'done' : undefined,
+        state: gaps || noMargin ? 'at_risk' : costs ? 'done' : undefined,
       },
       {
         id: 'offer',
-        label: t('calcStepOffer'),
+        label:
+          issuance && draft
+            ? t('calcStepOfferVersions')
+                .replace('{version}', `${version}`)
+                .replace('{next}', `${draft.version}`)
+            : t('calcStepOffer'),
         icon: LucideFileText,
         fragment: 'calculation-offer',
         state: saved.offer?.matches

@@ -658,8 +658,11 @@ export class AssemblyOrderDetail {
   });
   protected readonly canFinish = computed(() => {
     const permissions = this.api.grant()?.permissions ?? [];
+    const open = this.order()?.open ?? 0;
+    const stock = this.stockOf();
     return (
-      (this.order()?.open ?? 0) > 0 &&
+      // Inventory refuses more than the reserved parts allow.
+      (stock ? buildable(stock, open) : open) > 0 &&
       permissions.includes(assemblyGrants.complete) &&
       permissions.includes(assemblyGrants.stock)
     );
@@ -672,17 +675,23 @@ export class AssemblyOrderDetail {
     const stock = this.stockOf();
     const sales = this.salesOrder();
     const built = order.state === 'completed';
+    const short = stock?.components.some((part) => part.outstanding > 0);
     const last = order.completions.at(-1);
     return [
       {
         id: 'parts',
-        label: t('assemblyStepParts'),
+        label:
+          !built && stock && short
+            ? t('assemblyStepPartsMissing')
+                .replace('{count}', String(buildable(stock, order.open)))
+                .replace('{open}', String(order.open))
+            : t('assemblyStepParts'),
         icon: LucideBoxes,
         fragment: 'assembly-order-components',
         state: built
           ? 'done'
           : stock
-            ? stock.components.some((part) => part.outstanding > 0)
+            ? short
               ? 'at_risk'
               : 'done'
             : undefined,
@@ -803,7 +812,7 @@ export class AssemblyOrderDetail {
     if (!order) return;
     const stock = this.stockOf();
     const allowed = stock ? buildable(stock, order.open) : order.open;
-    this.quantity.setValue(String(allowed || order.open));
+    this.quantity.setValue(String(allowed));
     this.serials.setValue(this.t()('assemblySerialsAutomatic'));
     this.dialogNotice.set(null);
     this.notice.set(null);

@@ -580,17 +580,34 @@ test('fixture: Service lists what is due first; finishing the commissioning star
   await page
     .getByRole('listitem')
     .filter({ hasText: 'SF-00000004' })
-    .getByRole('button', { name: 'Record work and close' })
+    .getByRole('button', { name: 'Record work or acceptance' })
     .click();
   const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Kind').selectOption('inspection');
+  await dialog.getByLabel('Work done').fill('Test run stopped.');
+  await dialog.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(main).toContainText('Test run stopped.');
+  await expect(main).toContainText('Being commissioned');
+
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'SF-00000004' })
+    .getByRole('button', { name: 'Record work or acceptance' })
+    .click();
   await expect(dialog.getByLabel('Kind')).toHaveValue('commissioning');
   await dialog.getByLabel('Work done').fill('Handed over and signed.');
-  await dialog.getByRole('button', { name: 'Record' }).click();
+  const accepted = dialog.getByRole('checkbox');
+  await accepted.click();
+  await expect(accepted).toBeChecked();
+  await dialog.getByRole('button', { name: 'Record acceptance' }).click();
   await expect(main).toContainText('Under warranty');
   await expect(warranty).toContainText('from the acceptance on');
 
   // Something else was agreed for this product.
   await warranty.getByRole('button', { name: 'Set the end' }).click();
+  await dialog.getByLabel('Warranty until').fill('31.02.2031');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
   await dialog.getByLabel('Warranty until').fill('2031-03-31');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(warranty).toContainText('Mar 31, 2031');

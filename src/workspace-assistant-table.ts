@@ -166,7 +166,7 @@ function cell(type: ColumnType, value: unknown): Cell | undefined {
   switch (type) {
     case 'text':
     case 'id':
-      return typeof value === 'string' && value.length <= 400
+      return typeof value === 'string' && value.length <= 4000
         ? { kind: 'text', text: value }
         : typeof value === 'number' && Number.isFinite(value)
           ? { kind: 'text', text: String(value) }
@@ -243,7 +243,7 @@ export function decodeAnswerTable(
       type: column['type'] as ColumnType,
     });
   }
-  if (!columns.length || columns.length > 12) return 'invalid';
+  if (!columns.length) return 'invalid';
   const rows: Cell[][] = [];
   for (const row of value['rows'] as unknown[]) {
     if (!record(row)) return 'invalid';
@@ -251,14 +251,19 @@ export function decodeAnswerTable(
     if (cells.includes(undefined)) return 'invalid';
     rows.push(cells as Cell[]);
   }
+  // A column without a single value says nothing.
+  const filled = columns.map(
+    (_, index) => !rows.length || rows.some((row) => row[index]),
+  );
+  const kept = <T>(entries: T[]) => entries.filter((_, index) => filled[index]);
   const query = value['query'];
   const text = (entry: unknown) =>
     typeof entry === 'string' && /^[a-z][a-z_-]{0,63}$/.test(entry)
       ? entry
       : null;
   return {
-    columns,
-    rows,
+    columns: kept(columns),
+    rows: rows.map(kept),
     total: value['total'],
     kind: text(value['kind']),
     service: record(query) ? text(query['service']) : null,

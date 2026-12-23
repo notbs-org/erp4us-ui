@@ -228,10 +228,7 @@ test('a result table it cannot show keeps the answer text; the technical key is 
           : answer('Diese Tabelle hat zu viele Spalten.', {
               result: {
                 ...table([]),
-                columns: [
-                  ...columns,
-                  { key: 'extra', label: 'Extra', type: 'text' },
-                ].map((column, index) => ({
+                columns: [...columns, ...columns].map((column, index) => ({
                   ...column,
                   key: `${column.key}${index}`,
                 })),
@@ -247,7 +244,13 @@ test('a result table it cannot show keeps the answer text; the technical key is 
     'Zarwenko hat einen offenen Auftrag über 72.179,10 EUR.',
   );
   const shown = conversation(page).getByRole('table');
-  await expect(shown.getByRole('columnheader')).toHaveCount(12);
+  // Only columns with a value.
+  await expect(shown.getByRole('columnheader')).toHaveText([
+    /Fact/,
+    /What/,
+    /Amount/,
+    /Number/,
+  ]);
   await expect(
     shown.getByRole('columnheader', { name: 'Key', exact: true }),
   ).toHaveCount(0);

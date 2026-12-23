@@ -38,6 +38,10 @@ type CaseStart = {
   text: string;
 };
 
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/** Serial numbers of one kind look alike: `PS-2026-0002` and `PS-2026-0003`. */
+const shape = (number: string) => number.toLowerCase().replace(/\d/g, '0');
+
 /** Opens a service case for a delivered unit, or changes one that is not
  * done. Only what is wrong is required; the rest can follow. */
 @Component({
@@ -74,14 +78,15 @@ type CaseStart = {
           (submit)="$event.preventDefault(); submit()"
         >
           @if (mail(); as from) {
-            @if (!from.named) {
+            @if (!from.named || from.others.length) {
               <nabs-feedback
                 tone="neutral"
                 [message]="
-                  t()('serviceCaseOtherUnit').replace(
-                    '{serial}',
-                    unit()?.serial ?? ''
+                  t()(
+                    from.named ? 'serviceCaseMoreUnits' : 'serviceCaseOtherUnit'
                   )
+                    .replace('{serials}', from.others.join(', '))
+                    .replace('{serial}', unit()?.serial ?? '')
                 "
               />
             }
@@ -255,20 +260,23 @@ export class ServiceCaseForm {
   private newId = crypto.randomUUID();
 
   /** The mail the case comes from, and whether it names this product. */
-  protected readonly mail = signal<(CaseStart & { named: boolean }) | null>(
-    null,
-  );
+  protected readonly mail = signal<
+    (CaseStart & { named: boolean; others: string[] }) | null
+  >(null);
 
   open(
     unit: CaseUnit,
     item: ServiceCase | null = null,
     start: CaseStart | null = null,
   ) {
+    const numbers = start ? numbersIn(`${start.problem}\n${start.text}`) : [];
     this.mail.set(
       start && {
         ...start,
-        named: numbersIn(`${start.problem}\n${start.text}`).some(
-          (number) => number.toLowerCase() === unit.serial.toLowerCase(),
+        named: numbers.some((number) => same(number, unit.serial)),
+        others: numbers.filter(
+          (number) =>
+            !same(number, unit.serial) && shape(number) === shape(unit.serial),
         ),
       },
     );
@@ -287,7 +295,7 @@ export class ServiceCaseForm {
 
   protected async submit() {
     const unit = this.unit();
-    if (this.busy() || !unit) return;
+    if (this.busy() || !unit || this.due.invalid) return;
     const facts = {
       problem: this.problem.value.trim(),
       contact: this.contact.value.trim() || null,

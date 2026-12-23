@@ -1175,6 +1175,7 @@ export class SalesInvoiceDetail {
   protected async record(invoice: Invoice, remaining: string) {
     if (this.paymentBusy()) return;
     const amount = paymentAmount(this.amount.value, this.preferences.german());
+    if (this.paymentDate.invalid) return;
     const paymentDate = this.paymentDate.value;
     const reference = this.reference.value.trim();
     const wrong: Message | null =

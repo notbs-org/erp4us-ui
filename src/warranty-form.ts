@@ -1,4 +1,5 @@
 import { Component, inject, output, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
@@ -110,6 +111,12 @@ export class WarrantyForm {
   protected readonly months = new FormControl('', { nonNullable: true });
   private revision: number | null = null;
 
+  constructor() {
+    this.months.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.notice.set(null));
+  }
+
   open(unit: DeliveredUnit | null) {
     this.unit.set(unit);
     this.notice.set(null);
@@ -137,9 +144,10 @@ export class WarrantyForm {
   }
 
   protected async submit() {
-    if (this.busy()) return;
-    this.notice.set(null);
     const unit = this.unit();
+    // The field says itself that the date cannot be read.
+    if (this.busy() || (unit && this.until.invalid)) return;
+    this.notice.set(null);
     const typed = this.months.value.trim();
     const months = typed ? Number(typed) : null;
     if (!unit) {

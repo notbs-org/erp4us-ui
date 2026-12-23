@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   computed,
   inject,
@@ -9,7 +10,7 @@ import {
   signal,
   type Type,
 } from '@angular/core';
-import { RouterLink, type Params } from '@angular/router';
+import { ActivatedRoute, RouterLink, type Params } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -307,6 +308,18 @@ export class TaskNavigator {
     );
   });
   private readonly t = inject(Preferences).t;
+
+  constructor() {
+    // An address that names a step opens at its section.
+    const fragment = inject(ActivatedRoute).snapshot.fragment;
+    afterNextRender(() => {
+      const named = this.tasks().find(
+        (task) => !task.route && task.fragment === fragment,
+      );
+      if (named) this.reveal(named);
+    });
+  }
+
   protected readonly format = inject(Values).format;
   protected readonly currentTask = computed(() =>
     this.tasks().find((task) => task.id === this.current()),

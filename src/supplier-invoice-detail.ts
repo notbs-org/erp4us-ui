@@ -182,7 +182,11 @@ const marks: Record<string, readonly string[]> = {
           [tasks]="tasks()"
           [current]="currentTask()"
           (act)="start($any($event), saved)"
-        />
+        >
+          @if (disputeText(); as text) {
+            <p class="m-0 text-muted-foreground">{{ text }}</p>
+          }
+        </nabs-task-navigator>
         <section
           id="supplier-invoice-facts"
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -418,6 +422,23 @@ const marks: Record<string, readonly string[]> = {
                     }}</nabs-record-link></span
                   >
                 }
+                @if (row.check; as check) {
+                  <span
+                    class="hidden text-sm font-normal text-muted-foreground max-[641px]:block @max-[34rem]:block"
+                    >{{
+                      t()('siQuantities')
+                        .replace(
+                          '{billed}',
+                          format().quantity(row.quantity, row.unit)
+                        )
+                        .replace('{ordered}', check.ordered?.toString() ?? '–')
+                        .replace(
+                          '{received}',
+                          check.received?.toString() ?? '–'
+                        )
+                    }}</span
+                  >
+                }
               </span>
             </ng-template>
             <ng-template [nabsCellOf]="rows" nabsCell="quantity" let-row>
@@ -573,6 +594,9 @@ const marks: Record<string, readonly string[]> = {
             class="grid gap-3"
             (submit)="$event.preventDefault(); submit()"
           >
+            @if (decision() === 'approve' && disputeText()) {
+              <nabs-feedback tone="neutral" [message]="disputeText()" />
+            }
             @if (decision() === 'approve' && deviations().length) {
               <div hlmAlert variant="destructive">
                 <svg lucideTriangleAlert aria-hidden="true"></svg>
@@ -768,7 +792,9 @@ export class SupplierInvoiceDetail {
       },
       {
         id: 'decision',
-        label: t('siStepDecision'),
+        label: t(
+          saved.status === 'disputed' ? 'siStepResolve' : 'siStepDecision',
+        ),
         icon: LucideUserCheck,
         state: settled
           ? 'done'
@@ -784,7 +810,7 @@ export class SupplierInvoiceDetail {
                       id: 'approve',
                       label: t('siApprove'),
                       symbol: 'confirm' as const,
-                      primary: true,
+                      primary: saved.status !== 'disputed',
                     },
                   ]
                 : []),
@@ -817,6 +843,13 @@ export class SupplierInvoiceDetail {
             : [],
       },
     ];
+  });
+  /** What purchasing is waiting for while the invoice is disputed. */
+  protected readonly disputeText = computed(() => {
+    const saved = this.invoice();
+    return saved?.status === 'disputed' && saved.decision?.reason
+      ? this.t()('siDisputeWaiting').replace('{reason}', saved.decision.reason)
+      : '';
   });
   protected readonly currentTask = computed(() => {
     const status = this.invoice()?.status;
@@ -1067,6 +1100,7 @@ export class SupplierInvoiceDetail {
       });
       return;
     }
+    if (this.decision() === 'pay' && this.paidOn.invalid) return;
     const paidOn = this.paidOn.value;
     if (
       decision === 'pay' &&

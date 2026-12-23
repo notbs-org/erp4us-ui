@@ -12,6 +12,7 @@ import { RequiredFields } from './required-fields';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
@@ -142,6 +143,7 @@ interface Choice {
     ActionIcon,
     Feedback,
     HlmButton,
+    HlmCheckbox,
     HlmDialogImports,
     HlmInput,
     HlmLabel,
@@ -337,6 +339,29 @@ interface Choice {
               </div>
             </fieldset>
           }
+          @if (commissioning()) {
+            <div class="grid gap-1">
+              <label hlmLabel>
+                <hlm-checkbox
+                  inputId="unit-service-accepted"
+                  aria-describedby="unit-service-accepted-help"
+                  [formControl]="accepted"
+                />
+                {{ t()('unitServiceAccepted') }}
+              </label>
+              <small
+                id="unit-service-accepted-help"
+                class="text-muted-foreground"
+                >{{
+                  t()(
+                    acceptedValue()
+                      ? 'unitServiceAcceptedHelp'
+                      : 'unitServiceNotAcceptedHelp'
+                  )
+                }}</small
+              >
+            </div>
+          }
           <nabs-feedback
             [message]="notice() ? t()(notice()!) : ''"
             [tone]="noticeTone()"
@@ -360,7 +385,7 @@ interface Choice {
             [disabled]="busy()"
           >
             <nabs-action-icon action="save" />
-            {{ t()('unitServiceSave') }}
+            {{ t()(acceptedValue() ? 'unitServiceAccept' : 'unitServiceSave') }}
           </button>
         </hlm-dialog-footer>
       </hlm-dialog-content>
@@ -384,12 +409,17 @@ export class DeliveredUnitService {
   readonly changed = output<'recorded' | 'stale'>();
   private readonly dialog = viewChild.required(HlmDialog);
 
-  /** Commissioning is only finished through its case. */
+  protected readonly commissioning = computed(
+    () => this.serviceCase()?.kind === 'commissioning',
+  );
+  protected readonly accepted = new FormControl(false, { nonNullable: true });
+  protected readonly acceptedValue = toSignal(this.accepted.valueChanges, {
+    initialValue: false,
+  });
+  /** Commissioning work belongs to its case. */
   protected readonly kinds = computed(() =>
     serviceKinds.filter(
-      (kind) =>
-        kind !== 'commissioning' ||
-        this.serviceCase()?.kind === 'commissioning',
+      (kind) => kind !== 'commissioning' || this.commissioning(),
     ),
   );
   protected readonly kind = new FormControl<ServiceKind>('maintenance', {
@@ -499,6 +529,7 @@ export class DeliveredUnitService {
     this.kind.setValue('maintenance');
     this.day.setValue('');
     this.reason.setValue('');
+    this.accepted.setValue(false);
     this.remove.setValue('');
     this.clearInstalled();
     this.notice.set(null);
@@ -583,6 +614,7 @@ export class DeliveredUnitService {
     const reason = this.reason.value.trim();
     const day = this.day.value;
     if (!reason) return this.fail('unitServiceNeedText');
+    if (this.day.invalid) return;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > tomorrowUtc())
       return this.fail('unitServiceNeedDay');
     let removed: UnitPart[] = [];
@@ -614,6 +646,7 @@ export class DeliveredUnitService {
       if (!change) return this.fail('unitServiceNeedRemoveQuantity');
       ({ removed, installed } = change);
     }
+    const open = this.commissioning() && !this.accepted.value;
     this.busy.set(true);
     const result = await recordServiceEntry(
       this.unitId(),
@@ -623,7 +656,9 @@ export class DeliveredUnitService {
         reason,
         kind: this.kind.value,
         performedOn: day,
-        caseId: this.serviceCase()?.id,
+        // Work before the acceptance leaves the commissioning open.
+        caseId: open ? undefined : this.serviceCase()?.id,
+        accepted: this.commissioning() && !open,
         removed,
         installed,
       },

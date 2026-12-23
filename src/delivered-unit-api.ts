@@ -410,6 +410,8 @@ export interface ServiceEntry {
   performedOn: string;
   /** The service case this work closes. */
   caseId?: string;
+  /** The customer accepted the unit; only this closes a commissioning. */
+  accepted?: boolean;
   removed: UnitPart[];
   installed: UnitPart[];
 }
@@ -441,6 +443,7 @@ export function recordServiceEntry(
       kind: entry.kind,
       performed_on: entry.performedOn,
       ...(entry.caseId ? { case_id: entry.caseId } : {}),
+      ...(entry.accepted ? { accepted: true } : {}),
       ...(entry.removed.length
         ? { removed: entry.removed.map(encodePart) }
         : {}),

@@ -610,9 +610,6 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
         typeof answer === 'string' &&
         answer.trim()) ||
     !Array.isArray(steps) ||
-    // An exact answer may need no owner read, e.g. "the sender is not tied
-    // to a customer"; a model's answer always rests on reads.
-    (steps.length === 0 && source !== 'deterministic') ||
     steps.length > 32
   )
     return invalid;

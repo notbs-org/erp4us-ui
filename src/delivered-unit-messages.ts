@@ -36,6 +36,12 @@ export const deliveredUnitEn = {
   unitServiceLookUp: 'Look up',
   unitServiceSerial: 'Serial number',
   unitServiceSave: 'Record',
+  unitServiceAccept: 'Record acceptance',
+  unitServiceAccepted: 'The customer has accepted the product',
+  unitServiceAcceptedHelp:
+    'This closes the commissioning, and the warranty starts on the date of the work.',
+  unitServiceNotAcceptedHelp:
+    'Without acceptance the commissioning stays open and no warranty starts.',
   unitServiceSkuMissing: 'No article has this number.',
   unitServiceSkuDenied: 'You may not view this article.',
   unitServiceSkuUnavailable: 'The article could not be read. Try again.',
@@ -155,6 +161,9 @@ export const deliveredUnitEn = {
   serviceCaseCreate: 'Create',
   serviceCaseSave: 'Save',
   serviceCaseFinish: 'Record work and close',
+  serviceCaseCommission: 'Record work or acceptance',
+  serviceCaseMoreUnits:
+    'The mail also mentions {serials}. Is this the right product?',
   serviceCaseSaved: 'Service case saved.',
   serviceCaseMailNotTied:
     'Service case saved. The mail could not be added to this product; assign it on the mail.',
@@ -213,6 +222,12 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
   unitServiceLookUp: 'Nachschlagen',
   unitServiceSerial: 'Seriennummer',
   unitServiceSave: 'Erfassen',
+  unitServiceAccept: 'Abnahme erfassen',
+  unitServiceAccepted: 'Der Kunde hat das Produkt abgenommen',
+  unitServiceAcceptedHelp:
+    'Damit ist die Inbetriebnahme erledigt, und die Gewährleistung beginnt am Datum der Arbeit.',
+  unitServiceNotAcceptedHelp:
+    'Ohne Abnahme bleibt die Inbetriebnahme offen, und es beginnt keine Gewährleistung.',
   unitServiceSkuMissing: 'Kein Artikel hat diese Nummer.',
   unitServiceSkuDenied: 'Du darfst diesen Artikel nicht ansehen.',
   unitServiceSkuUnavailable:
@@ -342,6 +357,9 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
   serviceCaseCreate: 'Anlegen',
   serviceCaseSave: 'Speichern',
   serviceCaseFinish: 'Arbeit erfassen und abschließen',
+  serviceCaseCommission: 'Arbeit oder Abnahme erfassen',
+  serviceCaseMoreUnits:
+    'In der E-Mail steht auch {serials}. Ist es das richtige Produkt?',
   serviceCaseSaved: 'Servicefall gespeichert.',
   serviceCaseMailNotTied:
     'Servicefall gespeichert. Die E-Mail konnte dem Produkt nicht zugeordnet werden; ordne sie bei der E-Mail zu.',

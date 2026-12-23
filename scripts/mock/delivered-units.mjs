@@ -425,6 +425,9 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
     };
     changes.set(serial, [...entries, created]);
     const closed = cases.find((item) => item.id === command.case_id);
+    // Only the customer's acceptance ends a commissioning.
+    if (closed && (closed.kind === 'commissioning') !== !!command.accepted)
+      return { status: 409, json: {} };
     if (closed?.kind === 'commissioning')
       accepted.set(
         serial,

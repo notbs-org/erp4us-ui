@@ -20,6 +20,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   NavigationEnd,
+  NavigationStart,
   Router,
   RouterLink,
   RouterOutlet,
@@ -333,6 +334,7 @@ export class Shell {
     this.router.events
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe((event) => {
+        if (event instanceof NavigationStart) this.leave(event);
         if (!(event instanceof NavigationEnd)) return;
         let route = this.router.routerState.snapshot.root;
         let data = route.data;
@@ -375,7 +377,50 @@ export class Shell {
           this.focus.focusVia(this.main().nativeElement, 'program');
           this.main().nativeElement.scrollIntoView({ block: 'start' });
         }
+        this.shown = { id: event.id, url: event.urlAfterRedirects };
+        if (this.returning?.url === event.urlAfterRedirects)
+          this.returnTo(this.returning.top);
       });
+  }
+
+  // Back and forward return to where the reader left the page.
+  private shown = { id: 0, url: '' };
+  private readonly left = new Map<number, { url: string; top: number }>();
+  private returning?: { url: string; top: number };
+  private stopReturning = () => {};
+
+  private leave({ restoredState }: NavigationStart) {
+    this.stopReturning();
+    this.left.set(this.shown.id, {
+      url: this.shown.url,
+      top: this.scroller().nativeElement.scrollTop,
+    });
+    this.returning = restoredState
+      ? this.left.get(restoredState.navigationId)
+      : undefined;
+  }
+
+  /** The page reads its record first, so its height comes later. */
+  private returnTo(top: number) {
+    const scroller = this.scroller().nativeElement;
+    const move = () => {
+      if (scroller.scrollTop !== top) scroller.scrollTo(0, top);
+    };
+    const observer = new ResizeObserver(move);
+    observer.observe(this.main().nativeElement);
+    const own = new AbortController();
+    this.stopReturning = () => {
+      observer.disconnect();
+      own.abort();
+    };
+    // The reader takes over with the first own movement.
+    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
+      window.addEventListener(type, this.stopReturning, {
+        signal: own.signal,
+        passive: true,
+      });
+    setTimeout(this.stopReturning, 3000);
+    setTimeout(move);
   }
 
   retrySignIn() {
