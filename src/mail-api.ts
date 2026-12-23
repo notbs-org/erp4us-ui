@@ -468,7 +468,8 @@ export type MailRecord = {
   id: string;
 };
 /** The letter a mail carries: a record's own PDF, or a delivery note. */
-export type MailLetter = MailRecord['kind'] | 'delivery-note';
+export type MailLetter =
+  MailRecord['kind'] | 'delivery-note' | 'invoice-cancellation';
 /** What a mailbox is for; Documents picks the sending mailbox by it. */
 export type MailPurpose =
   | 'sales'
@@ -480,11 +481,15 @@ export type MailPurpose =
 /** Another record the mail is about, such as the customer. */
 export type MailReference = { kind: string; id: string; number?: string };
 /** A file the record's owner prints for the mail (documents-v1 1.10):
- * the PDF, a sales invoice's EN 16931 XML, or the delivery note of an
- * order's shipment. */
+ * the PDF, a sales invoice's EN 16931 XML, the document that cancels it, or
+ * the delivery note of an order's shipment. */
 export type MailPrint =
   | (MailRecord & { print?: 'pdf' })
-  | { kind: 'sales-invoice'; id: string; print: 'xml' }
+  | {
+      kind: 'sales-invoice';
+      id: string;
+      print: 'xml' | 'cancellation' | 'cancellation-xml';
+    }
   | {
       kind: 'sales-order';
       id: string;
@@ -557,6 +562,16 @@ export function mailTemplate(
       : {
           subject: `Delivery note ${number}`,
           text: `Hello,\n\nplease find attached delivery note ${number} for ${name}.\n\nDo not hesitate to contact us with any questions.\n\nKind regards\n`,
+        };
+  if (kind === 'invoice-cancellation')
+    return de
+      ? {
+          subject: `Stornorechnung ${number}`,
+          text: `Guten Tag,\n\nanbei erhalten Sie die Stornorechnung ${number} für ${name}. Die stornierte Rechnung ist nicht mehr zu bezahlen.\n\nBei Fragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n`,
+        }
+      : {
+          subject: `Invoice cancellation ${number}`,
+          text: `Hello,\n\nplease find attached the invoice cancellation ${number} for ${name}. Nothing is left to pay on the cancelled invoice.\n\nDo not hesitate to contact us with any questions.\n\nKind regards\n`,
         };
   if (kind === 'sales-invoice')
     return de

@@ -1,3 +1,4 @@
+import { ActionGroup } from './action-group';
 import { DateField } from './date-field';
 import { AssistantPanel } from './assistant-panel';
 import { MailConversation } from './mail-conversation';
@@ -19,7 +20,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideBanknoteArrowDown } from '@lucide/angular';
+import { LucideBan, LucideBanknoteArrowDown } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -44,6 +45,8 @@ import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { RecordMail } from './record-mail';
 import { salesOrdersRoute } from './sales-api';
 import {
+  cancelInvoice,
+  cancellationPdfPath,
   exceeds,
   invoiceGrants,
   invoicePdfPath,
@@ -56,6 +59,7 @@ import {
   saveBlob,
   type Invoice,
   type InvoiceBalance,
+  type InvoiceCancellation,
   type InvoiceLine,
   type Payment,
 } from './sales-invoice-api';
@@ -75,6 +79,16 @@ const paymentFailures = {
   invalid: 'invoicePaymentRefused',
   unknown: 'invoicePaymentUnknown',
 } as const satisfies Record<OwnerFailure<OwnerWrite<Payment>>, Message>;
+const cancelFailures = {
+  denied: 'invoiceCancelDenied',
+  missing: 'invoiceMissing',
+  conflict: 'invoiceCancelFailed',
+  invalid: 'invoiceCancelInvalid',
+  unknown: 'invoiceCancelUnknown',
+} as const satisfies Record<
+  OwnerFailure<OwnerWrite<InvoiceCancellation>>,
+  Message
+>;
 const today = () => new Date().toISOString().slice(0, 10);
 
 // One issued invoice (core#768): what was billed, what is still open and
@@ -82,6 +96,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 // payment is the person's confirmed command.
 @Component({
   imports: [
+    ActionGroup,
     RecordLink,
     DateField,
     RequiredFields,
@@ -137,7 +152,13 @@ const today = () => new Date().toISOString().slice(0, 10);
           id="sales-invoice-tasks"
           [label]="t()('recordTasks')"
           [tasks]="tasks()"
-          [current]="item?.status === 'paid' ? undefined : 'payment'"
+          [current]="
+            item?.status === 'paid'
+              ? undefined
+              : item?.cancellation
+                ? 'cancellation'
+                : 'payment'
+          "
           [expanded]="wide()"
         />
         <section
@@ -243,6 +264,7 @@ const today = () => new Date().toISOString().slice(0, 10);
             [partnerId]="saved.customer.id"
             [pdfPath]="pdfPath()"
             [eInvoice]="true"
+            [sendable]="!item?.cancellation"
             audience="customer"
           >
             @if (payable()) {
@@ -268,6 +290,23 @@ const today = () => new Date().toISOString().slice(0, 10);
               <nabs-action-icon action="eInvoice" />
               {{ t()('invoiceDownloadXml') }}
             </button>
+            @if (cancellable()) {
+              <nabs-action-group mailRowEnd>
+                <ng-template #more>
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    aria-controls="sales-invoice-cancel"
+                    [attr.aria-expanded]="cancelling()"
+                    (click)="toggleCancel()"
+                  >
+                    <nabs-action-icon action="stop" />
+                    {{ t()('invoiceCancel') }}
+                  </button>
+                </ng-template>
+              </nabs-action-group>
+            }
           </nabs-record-mail>
           <nabs-feedback
             [tone]="xmlMessage() === 'busy' ? 'neutral' : 'error'"
@@ -361,7 +400,130 @@ const today = () => new Date().toISOString().slice(0, 10);
             [tone]="paymentNotice()?.tone ?? 'neutral'"
             [message]="paymentText()"
           />
+          @if (cancelling()) {
+            <form
+              id="sales-invoice-cancel"
+              class="mt-3 grid max-w-xl gap-3 rounded-md border p-3"
+              aria-labelledby="sales-invoice-cancel-title"
+              (submit)="$event.preventDefault(); cancel(saved)"
+            >
+              <h3
+                #cancelHeading
+                tabindex="-1"
+                class="m-0 text-base font-semibold"
+                id="sales-invoice-cancel-title"
+              >
+                {{ t()('invoiceCancel') }}
+              </h3>
+              <p class="m-0" id="sales-invoice-cancel-help">
+                {{ t()('invoiceCancelHelp') }}
+              </p>
+              <div class="grid gap-1">
+                <label hlmLabel for="sales-invoice-cancel-reason">{{
+                  t()('invoiceCancelReason')
+                }}</label>
+                <input
+                  hlmInput
+                  id="sales-invoice-cancel-reason"
+                  autocomplete="off"
+                  maxlength="140"
+                  aria-describedby="sales-invoice-cancel-reason-hint"
+                  [formControl]="cancelReason"
+                />
+                <small
+                  id="sales-invoice-cancel-reason-hint"
+                  class="text-muted-foreground"
+                  >{{ t()('invoiceCancelReasonHint') }}</small
+                >
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  hlmBtn
+                  variant="destructive"
+                  type="submit"
+                  aria-describedby="sales-invoice-cancel-help"
+                  [disabled]="cancelBusy()"
+                >
+                  <nabs-action-icon action="stop" />
+                  {{ t()('invoiceCancelConfirm') }}
+                </button>
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  [disabled]="cancelBusy()"
+                  (click)="cancelling.set(false)"
+                >
+                  <nabs-action-icon action="cancel" />
+                  {{ t()('cancel') }}
+                </button>
+              </div>
+              <nabs-feedback
+                [tone]="cancelBusy() ? 'neutral' : 'error'"
+                [message]="cancelText()"
+              />
+            </form>
+          }
         </section>
+        @if (item?.cancellation; as own) {
+          <section
+            id="sales-invoice-cancellation"
+            class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+            aria-labelledby="sales-invoice-cancellation-title"
+          >
+            <h2
+              class="mt-0 mb-3 text-base font-semibold"
+              id="sales-invoice-cancellation-title"
+            >
+              {{ t()('invoiceCancellation') }} {{ own.number }}
+            </h2>
+            <dl
+              class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
+            >
+              <dt>{{ t()('invoiceCancelled') }}</dt>
+              <dd>{{ format().instant(own.cancelledAt) }}</dd>
+              @if (own.cancelledBy) {
+                <dt>{{ t()('invoiceCancelledBy') }}</dt>
+                <dd>{{ own.cancelledBy }}</dd>
+              }
+              <dt>{{ t()('invoiceCancelReason') }}</dt>
+              <dd>{{ own.reason }}</dd>
+              <dt>{{ t()('invoiceCredited') }}</dt>
+              <dd class="font-semibold">{{ format().money(saved.total) }}</dd>
+            </dl>
+            <nabs-record-mail
+              class="mt-3 block"
+              [record]="{ kind: 'sales-invoice', id: saved.id }"
+              letter="invoice-cancellation"
+              [number]="own.number"
+              [partnerId]="saved.customer.id"
+              [pdfPath]="cancellationPdfPath(saved.id)"
+              [eInvoice]="true"
+              audience="customer"
+            >
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [disabled]="xmlBusy()"
+                (click)="downloadXml(saved, own)"
+              >
+                <nabs-action-icon action="eInvoice" />
+                {{ t()('invoiceDownloadXml') }}
+              </button>
+            </nabs-record-mail>
+            <p class="mt-3 mb-0">
+              {{ t()('invoiceBillAgain') }}
+              @if (orderScope()) {
+                <a
+                  [routerLink]="[salesOrdersRoute, saved.orderId]"
+                  [queryParams]="orderScope()"
+                  >{{ t()('invoiceToOrder') }}</a
+                >
+              }
+            </p>
+          </section>
+        }
         <section
           id="sales-invoice-lines"
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -449,38 +611,40 @@ const today = () => new Date().toISOString().slice(0, 10);
             }
           </dl>
         </section>
-        <section
-          id="sales-invoice-payments"
-          class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
-          aria-labelledby="sales-invoice-payments-title"
-        >
-          <h2
-            class="mt-0 mb-3 text-base font-semibold"
-            id="sales-invoice-payments-title"
+        @if (!item?.cancellation) {
+          <section
+            id="sales-invoice-payments"
+            class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+            aria-labelledby="sales-invoice-payments-title"
           >
-            {{ t()('invoicePayments') }}
-          </h2>
-          @if (balance(); as current) {
-            @if (current.payments.length) {
-              <nabs-record-list
-                [caption]="t()('invoicePayments')"
-                [hideCaption]="true"
-                [columns]="paymentColumns()"
-                [rows]="current.payments"
-                [key]="paymentKey"
+            <h2
+              class="mt-0 mb-3 text-base font-semibold"
+              id="sales-invoice-payments-title"
+            >
+              {{ t()('invoicePayments') }}
+            </h2>
+            @if (balance(); as current) {
+              @if (current.payments.length) {
+                <nabs-record-list
+                  [caption]="t()('invoicePayments')"
+                  [hideCaption]="true"
+                  [columns]="paymentColumns()"
+                  [rows]="current.payments"
+                  [key]="paymentKey"
+                />
+              } @else {
+                <p class="m-0 text-muted-foreground">
+                  {{ t()('invoiceNoPayments') }}
+                </p>
+              }
+            } @else if (paymentsMessage(); as notice) {
+              <nabs-feedback
+                [tone]="notice === 'busy' ? 'neutral' : 'error'"
+                [message]="t()(notice)"
               />
-            } @else {
-              <p class="m-0 text-muted-foreground">
-                {{ t()('invoiceNoPayments') }}
-              </p>
             }
-          } @else if (paymentsMessage(); as notice) {
-            <nabs-feedback
-              [tone]="notice === 'busy' ? 'neutral' : 'error'"
-              [message]="t()(notice)"
-            />
-          }
-        </section>
+          </section>
+        }
         <nabs-mail-conversation
           id="sales-invoice-mail"
           sectionId="sales-invoice-mail"
@@ -584,10 +748,26 @@ export class SalesInvoiceDetail {
       this.has(invoiceGrants.payment) &&
       (this.balance()?.item.remaining ?? '0.00') !== '0.00',
   );
+  // Whoever issues invoices also cancels them, as long as nothing is paid.
+  protected readonly cancellable = computed(() => {
+    const balance = this.balance();
+    return (
+      this.has(invoiceGrants.issue) &&
+      !!balance &&
+      !balance.payments.length &&
+      !balance.item.cancellation
+    );
+  });
   protected readonly paid = computed(() => {
     const invoice = this.invoice();
     const item = this.balance()?.item;
-    if (!invoice || !item || item.remaining === invoice.total) return null;
+    if (
+      !invoice ||
+      !item ||
+      item.cancellation ||
+      item.remaining === invoice.total
+    )
+      return null;
     const cents =
       BigInt(invoice.total.replace('.', '')) -
       BigInt(item.remaining.replace('.', ''));
@@ -632,6 +812,7 @@ export class SalesInvoiceDetail {
     const t = this.t();
     const balance = this.balance();
     const last = balance?.payments.at(-1);
+    const cancellation = balance?.item.cancellation;
     return [
       {
         id: 'invoice',
@@ -645,22 +826,32 @@ export class SalesInvoiceDetail {
           outcome: t(invoice.finalInvoice ? 'invoiceFinal' : 'invoicePartial'),
         },
       },
-      {
-        id: 'payment',
-        phase: t('stageInvoice'),
-        label: t('taskPayment'),
-        icon: LucideBanknoteArrowDown,
-        fragment: 'sales-invoice-payments',
-        state: !balance
-          ? undefined
-          : balance.item.status === 'paid'
-            ? 'done'
-            : 'open',
-        done:
-          balance?.item.status === 'paid' && last
-            ? { at: last.recordedAt }
-            : null,
-      },
+      cancellation
+        ? {
+            id: 'cancellation',
+            phase: t('stageInvoice'),
+            label: t('invoiceCancellation'),
+            icon: LucideBan,
+            fragment: 'sales-invoice-cancellation',
+            state: 'done',
+            done: { at: cancellation.cancelledAt },
+          }
+        : {
+            id: 'payment',
+            phase: t('stageInvoice'),
+            label: t('taskPayment'),
+            icon: LucideBanknoteArrowDown,
+            fragment: 'sales-invoice-payments',
+            state: !balance
+              ? undefined
+              : balance.item.status === 'paid'
+                ? 'done'
+                : 'open',
+            done:
+              balance?.item.status === 'paid' && last
+                ? { at: last.recordedAt }
+                : null,
+          },
     ];
   });
   protected readonly lineKey = (line: InvoiceLine) => line.lineId;
@@ -804,6 +995,26 @@ export class SalesInvoiceDetail {
       ? text.replace('{amount}', this.format().money(notice.amount))
       : text;
   });
+  protected readonly cancellationPdfPath = cancellationPdfPath;
+  protected readonly cancelling = linkedSignal({
+    source: this.access,
+    computation: () => false,
+  });
+  private readonly cancelHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('cancelHeading');
+  protected readonly cancelReason = new FormControl('', { nonNullable: true });
+  protected readonly cancelBusy = signal(false);
+  private readonly cancelNotice = signal<{
+    key: Message;
+    refusal?: Refusal | null;
+  } | null>(null);
+  protected readonly cancelText = computed(() => {
+    const notice = this.cancelNotice();
+    return notice
+      ? (refusalText(this.t(), notice.refusal) ?? this.t()(notice.key))
+      : '';
+  });
+  private cancelCommand: { reason: string; id: string } | null = null;
   private paymentCommand: { key: string; id: string } | null = null;
   protected readonly xmlBusy = signal(false);
   protected readonly xmlMessage = signal<Message | null>(null);
@@ -833,6 +1044,9 @@ export class SalesInvoiceDetail {
       this.lifetime = new AbortController();
       this.paymentBusy.set(false);
       this.paymentNotice.set(null);
+      this.cancelBusy.set(false);
+      this.cancelNotice.set(null);
+      this.cancelCommand = null;
       this.xmlBusy.set(false);
       this.xmlMessage.set(null);
       this.paymentCommand = null;
@@ -899,10 +1113,59 @@ export class SalesInvoiceDetail {
     this.paymentDate.setValue(today());
     this.reference.setValue('');
     this.paymentNotice.set(null);
+    this.cancelling.set(false);
     this.paying.set(true);
     afterNextRender(() => this.paymentHeading()?.nativeElement.focus(), {
       injector: this.injector,
     });
+  }
+
+  protected toggleCancel() {
+    if (this.cancelling()) {
+      this.cancelling.set(false);
+      return;
+    }
+    this.cancelReason.setValue('');
+    this.cancelNotice.set(null);
+    this.paying.set(false);
+    this.cancelling.set(true);
+    afterNextRender(() => this.cancelHeading()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected async cancel(invoice: Invoice) {
+    if (this.cancelBusy()) return;
+    const reason = this.cancelReason.value.trim();
+    if (!reason || /[\u0000-\u001f\u007f]/.test(reason)) {
+      this.cancelNotice.set({ key: 'invoiceCancelInvalid' });
+      return;
+    }
+    // The same reason reuses its command; a lost answer replays.
+    if (this.cancelCommand?.reason !== reason)
+      this.cancelCommand = { reason, id: crypto.randomUUID() };
+    const signal = this.lifetime.signal;
+    this.cancelBusy.set(true);
+    this.cancelNotice.set({ key: 'busy' });
+    const result = await cancelInvoice(
+      invoice.id,
+      this.cancelCommand.id,
+      reason,
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    this.cancelBusy.set(false);
+    if (result.kind !== 'ok') {
+      if (result.kind !== 'unknown') this.cancelCommand = null;
+      this.cancelNotice.set({
+        key: cancelFailures[result.kind],
+        refusal: result.refusal,
+      });
+      return;
+    }
+    this.cancelling.set(false);
+    void this.readPayments(invoice.id, this.api.requestHeaders(), signal);
   }
 
   protected async record(invoice: Invoice, remaining: string) {
@@ -962,16 +1225,20 @@ export class SalesInvoiceDetail {
     void this.readPayments(invoice.id, this.api.requestHeaders(), signal);
   }
 
-  protected async downloadXml(invoice: Invoice) {
+  protected async downloadXml(
+    invoice: Invoice,
+    cancellation?: InvoiceCancellation,
+  ) {
     if (this.xmlBusy()) return;
     const signal = this.lifetime.signal;
     this.xmlBusy.set(true);
     this.xmlMessage.set('busy');
     const result = await readInvoiceXml(
       invoice.id,
-      invoice.number,
+      cancellation?.number ?? invoice.number,
       this.api.requestHeaders(),
       signal,
+      !!cancellation,
     );
     if (signal.aborted) return;
     this.xmlBusy.set(false);

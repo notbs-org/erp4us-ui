@@ -150,7 +150,20 @@ async function serve(
   const invoices = [structuredClone(overdue)];
   const payments = new Map<string, object[]>([[overdue.id, []]]);
   const posted: { path: string; body: Record<string, unknown> }[] = [];
+  const cancellations = new Map<string, object>();
   const item = (saved: typeof overdue) => {
+    const cancellation = cancellations.get(saved.id);
+    if (cancellation)
+      return {
+        invoice_id: saved.id,
+        invoice_number: saved.invoice_number,
+        customer: customer.name,
+        due_date: saved.due_date,
+        total: saved.total,
+        remaining: money('0.00'),
+        status: 'cancelled',
+        cancellation,
+      };
     const list = payments.get(saved.id) as { remaining: { amount: string } }[];
     const remaining = list.at(-1)?.remaining ?? saved.total;
     return {
@@ -190,6 +203,21 @@ async function serve(
           invoices.push(issued);
           payments.set(issued.id, []);
           return route.fulfill({ status: 201, json: issued });
+        }
+        const cancelling =
+          /^\/v1\/sales\/invoices\/([^/]+)\/cancellation$/.exec(path);
+        if (cancelling) {
+          const cancellation = {
+            id: body['command_id'],
+            cancellation_number: 'CAN-00000001',
+            reason: body['reason'],
+            cancelled_at: '2026-12-18T09:30:00Z',
+            cancelled_by: '00000000-0000-4000-8000-000000000901',
+            cancelled_by_name: 'Synthetic Clerk',
+            letterhead_revision: 1,
+          };
+          cancellations.set(cancelling[1], cancellation);
+          return route.fulfill({ status: 201, json: cancellation });
         }
         const paying = /^\/v1\/sales\/invoices\/([^/]+)\/payments$/.exec(path);
         const saved = invoices.find(({ id }) => id === paying?.[1]);
@@ -295,6 +323,53 @@ test('fixture: Today opens overdue invoices and a partial payment keeps the rest
   await expect(paid.getByRole('row', { name: /Transfer 0001/ })).toContainText(
     'EUR 137.50',
   );
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+});
+
+test('fixture: a wrong invoice is cancelled with a reason and can be billed again', async ({
+  page,
+  baseURL,
+}) => {
+  const { posted } = await serve(page, baseURL, [
+    'sales.order.read',
+    'sales.invoice.read',
+    'sales.invoice.issue',
+    'sales.payment.record',
+  ]);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/invoices/${overdue.id}?${query}`);
+  await main.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('button', { name: 'Cancel invoice' }).click();
+  await main.getByRole('button', { name: 'Cancel this invoice' }).click();
+  await expect(main).toContainText('Enter a reason of one line');
+  expect(posted).toHaveLength(0);
+  await main.getByLabel('Reason', { exact: true }).fill('Wrong price');
+  await main.getByRole('button', { name: 'Cancel this invoice' }).click();
+  const own = main.getByRole('region', {
+    name: 'Invoice cancellation CAN-00000001',
+  });
+  await expect(own).toContainText('Wrong price');
+  await expect(own).toContainText('EUR 238.00');
+  await expect(
+    own.getByRole('link', { name: 'Go to the sales order' }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole('button', { name: 'Record payment' }),
+  ).toHaveCount(0);
+  await expect(main.getByRole('button', { name: 'More actions' })).toHaveCount(
+    0,
+  );
+  expect(posted).toEqual([
+    {
+      path: `/v1/sales/invoices/${overdue.id}/cancellation`,
+      body: {
+        command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        reason: 'Wrong price',
+      },
+    },
+  ]);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);

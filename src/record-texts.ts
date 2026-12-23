@@ -38,6 +38,8 @@ const en: Record<string, string> = {
   'sales-quotation.converted': 'Quotation turned into an order',
   'sales-invoice.issued': 'Invoice {number} issued',
   'sales-invoice.issued#detail': '{total} · due {due_date}',
+  'sales-invoice.cancelled': 'Invoice {invoice} cancelled with {number}',
+  'sales-invoice.cancelled#detail': '{reason}',
   'sales-invoice.payment-recorded': 'Payment of {amount} recorded',
   'sales-invoice.payment-recorded#detail': 'Remaining {remaining}',
   // Purchase orders (Procurement)
@@ -275,6 +277,8 @@ const de: Record<string, string> = {
   'sales-quotation.converted': 'Angebot in Auftrag übernommen',
   'sales-invoice.issued': 'Rechnung {number} gestellt',
   'sales-invoice.issued#detail': '{total} · fällig {due_date}',
+  'sales-invoice.cancelled': 'Rechnung {invoice} storniert mit {number}',
+  'sales-invoice.cancelled#detail': '{reason}',
   'sales-invoice.payment-recorded': 'Zahlung über {amount} erfasst',
   'sales-invoice.payment-recorded#detail': 'Offen {remaining}',
   'order-purchase-order.drafted': 'Bestellung für {supplier} angelegt',

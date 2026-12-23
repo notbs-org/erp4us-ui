@@ -52,6 +52,9 @@ const known: Readonly<Record<string, Message>> = {
   'sales-order-no-open-rest': 'refusalSalesOrderNoOpenRest',
   'sales-invoice-not-issuable': 'refusalSalesInvoiceNotIssuable',
   'sales-invoice-invalid': 'refusalSalesInvoiceInvalid',
+  'sales-invoice-paid': 'refusalSalesInvoicePaid',
+  'sales-invoice-cancelled': 'refusalSalesInvoiceCancelled',
+  'sales-invoice-cancellation-invalid': 'invoiceCancelInvalid',
   'sales-payment-exceeds-balance': 'refusalSalesPaymentExceedsBalance',
   'sales-payment-invalid': 'refusalSalesPaymentInvalid',
   'procurement-purchase-drafts-changed':

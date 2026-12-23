@@ -14,6 +14,7 @@ export const salesInvoiceEn = {
   invoiceStatusPartlyPaid: 'Partly paid',
   invoiceStatusOverdue: 'Overdue',
   invoiceStatusPaid: 'Paid',
+  invoiceStatusCancelled: 'Cancelled',
   invoiceDueDate: 'Due',
   invoiceTotal: 'Total',
   invoiceRemaining: 'Open balance',
@@ -28,7 +29,7 @@ export const salesInvoiceEn = {
   invoiceGuideIntro:
     'Invoices bill delivered goods of a sales order. Each invoice covers whole delivery notes; the last one that bills everything is the final invoice.',
   invoiceGuideStatus:
-    'Open: nothing paid yet. Partly paid: a balance remains. Overdue: a balance remains after the due date. Paid: nothing is open.',
+    'Open: nothing paid yet. Partly paid: a balance remains. Overdue: a balance remains after the due date. Paid: nothing is open. Cancelled: replaced by a cancellation document; the delivery can be invoiced again.',
   invoiceGuidePayment:
     'Record each incoming payment with its amount, date and reference. A partial payment leaves the rest open.',
   invoiceGuideFiles:
@@ -61,6 +62,26 @@ export const salesInvoiceEn = {
   invoiceRecordedAt: 'Recorded',
   invoiceNoPayments: 'No payment recorded yet.',
   invoiceRecordPayment: 'Record payment',
+  invoiceCancel: 'Cancel invoice',
+  invoiceCancelHelp:
+    'Cancels the whole invoice for good. The customer gets a cancellation document over the same amount, and the delivery can be invoiced again.',
+  invoiceCancelReason: 'Reason',
+  invoiceCancelReasonHint: 'The customer reads it on the document.',
+  invoiceCancelConfirm: 'Cancel this invoice',
+  invoiceCancelInvalid: 'Enter a reason of one line, at most 140 characters.',
+  invoiceCancelDenied:
+    'Your role does not include cancelling invoices in this organization.',
+  invoiceCancelFailed:
+    'The invoice was not cancelled. Read it again and check its state.',
+  invoiceCancelUnknown:
+    'The result was not confirmed. Cancel again; the invoice is not cancelled twice.',
+  invoiceCancellation: 'Invoice cancellation',
+  invoiceCancelled: 'Cancelled',
+  invoiceCancelledBy: 'Cancelled by',
+  invoiceCredited: 'Credited',
+  invoiceBillAgain:
+    'What was delivered or done can be invoiced again on the sales order.',
+  invoiceToOrder: 'Go to the sales order',
   invoiceOpenPdf: 'Open PDF',
   invoiceDownloadXml: 'Download e-invoice (XML)',
   invoicePaymentHelp:
@@ -129,6 +150,7 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoiceStatusPartlyPaid: 'Teilweise bezahlt',
   invoiceStatusOverdue: 'Überfällig',
   invoiceStatusPaid: 'Bezahlt',
+  invoiceStatusCancelled: 'Storniert',
   invoiceDueDate: 'Fällig am',
   invoiceTotal: 'Gesamt',
   invoiceRemaining: 'Offener Betrag',
@@ -144,7 +166,7 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoiceGuideIntro:
     'Rechnungen berechnen gelieferte Ware eines Kundenauftrags. Jede Rechnung umfasst ganze Lieferscheine; die letzte, mit der alles berechnet ist, ist die Schlussrechnung.',
   invoiceGuideStatus:
-    'Offen: noch nichts bezahlt. Teilweise bezahlt: ein Rest ist offen. Überfällig: nach dem Fälligkeitsdatum ist noch etwas offen. Bezahlt: nichts mehr offen.',
+    'Offen: noch nichts bezahlt. Teilweise bezahlt: ein Rest ist offen. Überfällig: nach dem Fälligkeitsdatum ist noch etwas offen. Bezahlt: nichts mehr offen. Storniert: durch eine Stornorechnung aufgehoben; die Lieferung kann neu berechnet werden.',
   invoiceGuidePayment:
     'Erfasse jeden Zahlungseingang mit Betrag, Datum und Verwendungszweck. Eine Teilzahlung lässt den Rest offen.',
   invoiceGuideFiles:
@@ -177,6 +199,27 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoiceRecordedAt: 'Erfasst',
   invoiceNoPayments: 'Noch keine Zahlung erfasst.',
   invoiceRecordPayment: 'Zahlung erfassen',
+  invoiceCancel: 'Rechnung stornieren',
+  invoiceCancelHelp:
+    'Storniert die ganze Rechnung endgültig. Der Kunde bekommt eine Stornorechnung über denselben Betrag, und die Lieferung kann neu berechnet werden.',
+  invoiceCancelReason: 'Grund',
+  invoiceCancelReasonHint: 'Der Kunde liest ihn auf der Stornorechnung.',
+  invoiceCancelConfirm: 'Diese Rechnung stornieren',
+  invoiceCancelInvalid:
+    'Gib einen Grund in einer Zeile mit höchstens 140 Zeichen ein.',
+  invoiceCancelDenied:
+    'Deine Rolle erlaubt in dieser Organisation nicht, Rechnungen zu stornieren.',
+  invoiceCancelFailed:
+    'Die Rechnung wurde nicht storniert. Lade sie neu und prüfe ihren Stand.',
+  invoiceCancelUnknown:
+    'Das Ergebnis wurde nicht bestätigt. Storniere noch einmal; die Rechnung wird nicht doppelt storniert.',
+  invoiceCancellation: 'Stornorechnung',
+  invoiceCancelled: 'Storniert am',
+  invoiceCancelledBy: 'Storniert von',
+  invoiceCredited: 'Gutgeschrieben',
+  invoiceBillAgain:
+    'Was geliefert oder erledigt ist, kannst du am Kundenauftrag neu berechnen.',
+  invoiceToOrder: 'Zum Kundenauftrag',
   invoiceOpenPdf: 'PDF öffnen',
   invoiceDownloadXml: 'E-Rechnung herunterladen (XML)',
   invoicePaymentHelp:

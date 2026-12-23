@@ -32,6 +32,7 @@ export const invoiceStatuses = [
   'partly_paid',
   'overdue',
   'paid',
+  'cancelled',
 ] as const;
 export type InvoiceStatus = (typeof invoiceStatuses)[number];
 
@@ -59,6 +60,7 @@ const percent = (value: unknown): value is string =>
   typeof value === 'string' &&
   /^(?:100|[1-9]?[0-9](?:\.[0-9]?[1-9])?)$/.test(value);
 const invoiceNumber = /^INV-[0-9]{8,19}$/;
+const cancellationNumber = /^CAN-[0-9]{8,19}$/;
 
 /** EUR amount with exactly two decimals, as Sales reports it. */
 function money(value: unknown): string | null {
@@ -83,6 +85,34 @@ export function paymentAmount(value: string, german: boolean): string | null {
 export const exceeds = (amount: string, balance: string) =>
   cents(amount) > cents(balance);
 
+/** The document that cancels a whole invoice. */
+export type InvoiceCancellation = {
+  id: string;
+  number: string;
+  reason: string;
+  cancelledAt: string;
+  cancelledBy: string | null;
+};
+
+function decodeCancellation(value: unknown): InvoiceCancellation | null {
+  return object(value) &&
+    isDirectoryId(value['id']) &&
+    typeof value['cancellation_number'] === 'string' &&
+    cancellationNumber.test(value['cancellation_number']) &&
+    text(value['reason'], 300) &&
+    instant(value['cancelled_at'])
+    ? {
+        id: value['id'].toLowerCase(),
+        number: value['cancellation_number'],
+        reason: value['reason'],
+        cancelledAt: value['cancelled_at'],
+        cancelledBy: text(value['cancelled_by_name'])
+          ? value['cancelled_by_name']
+          : null,
+      }
+    : null;
+}
+
 export type InvoiceItem = {
   id: string;
   number: string;
@@ -91,6 +121,7 @@ export type InvoiceItem = {
   total: string;
   remaining: string;
   status: InvoiceStatus;
+  cancellation: InvoiceCancellation | null;
 };
 
 function decodeItem(value: unknown): InvoiceItem | null {
@@ -98,6 +129,7 @@ function decodeItem(value: unknown): InvoiceItem | null {
   const total = money(value['total']);
   const remaining = money(value['remaining']);
   const status = value['status'] as InvoiceStatus;
+  const cancellation = decodeCancellation(value['cancellation']);
   return isDirectoryId(value['invoice_id']) &&
     typeof value['invoice_number'] === 'string' &&
     invoiceNumber.test(value['invoice_number']) &&
@@ -106,7 +138,8 @@ function decodeItem(value: unknown): InvoiceItem | null {
     total !== null &&
     remaining !== null &&
     !exceeds(remaining, total) &&
-    invoiceStatuses.includes(status)
+    invoiceStatuses.includes(status) &&
+    (status === 'cancelled') === (cancellation !== null)
     ? {
         id: value['invoice_id'].toLowerCase(),
         number: value['invoice_number'],
@@ -115,6 +148,7 @@ function decodeItem(value: unknown): InvoiceItem | null {
         total,
         remaining,
         status,
+        cancellation,
       }
     : null;
 }
@@ -496,6 +530,23 @@ export function recordPayment(
   );
 }
 
+/** Cancels a whole invoice with a document of its own; the same command
+ * replays. */
+export function cancelInvoice(
+  invoiceId: string,
+  commandId: string,
+  reason: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    `${invoicesPath}/${encodeURIComponent(invoiceId)}/cancellation`,
+    { command_id: commandId, reason },
+    call(headers, signal),
+    decodeCancellation,
+  );
+}
+
 export type IssueInput = {
   revision: number;
   shipmentIds: string[];
@@ -563,21 +614,25 @@ export function issueInvoice(
 
 export const invoicePdfPath = (id: string) =>
   `${invoicesPath}/${encodeURIComponent(id)}/pdf`;
+export const cancellationPdfPath = (id: string) =>
+  `${invoicesPath}/${encodeURIComponent(id)}/cancellation/pdf`;
 
 export type InvoiceXml =
   | { kind: 'ready'; xml: Blob; name: string }
   | { kind: 'denied' | 'missing' | 'incomplete' | 'unavailable' };
 
-/** The EN 16931 XML Sales renders beside the PDF, kept in memory. */
+/** The EN 16931 XML Sales renders beside the PDF, kept in memory: of the
+ * invoice, or of the document that cancels it. */
 export async function readInvoiceXml(
   id: string,
   number: string,
   headers: Record<string, string>,
   signal: AbortSignal,
+  cancellation = false,
 ): Promise<InvoiceXml> {
   try {
     const response = await fetch(
-      `${invoicesPath}/${encodeURIComponent(id)}/xml`,
+      `${invoicesPath}/${encodeURIComponent(id)}${cancellation ? '/cancellation' : ''}/xml`,
       {
         headers: { ...headers, Accept: 'application/xml' },
         signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),

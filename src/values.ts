@@ -266,6 +266,11 @@ export const statuses = {
       icon: 'attention',
     },
     paid: { label: 'invoiceStatusPaid', tone: 'success', icon: 'done' },
+    cancelled: {
+      label: 'invoiceStatusCancelled',
+      tone: 'neutral',
+      icon: 'stopped',
+    },
   },
   supplierInvoice: {
     matched: { label: 'siStatusMatched', tone: 'neutral', icon: 'pending' },

@@ -51,6 +51,10 @@ export const refusalEn = {
     'The order is not confirmed, was changed meanwhile or a delivery note is billed already. Reload the order.',
   refusalSalesInvoiceInvalid:
     'Nothing is left to bill, a delivery note does not belong to this order or the payment terms are not between 0 and 365 days.',
+  refusalSalesInvoicePaid:
+    'Payments are recorded for this invoice, so it cannot be cancelled here. Clear up the refund with the customer and your tax advisor.',
+  refusalSalesInvoiceCancelled:
+    'The invoice was already cancelled. Reload it to see the cancellation.',
   refusalSalesPaymentExceedsBalance:
     'The payment is more than the open balance. Reload the invoice and record at most its balance.',
   refusalSalesPaymentInvalid:
@@ -129,6 +133,10 @@ export const refusalDe: typeof refusalEn = {
     'Der Auftrag ist nicht bestätigt, wurde inzwischen geändert oder ein Lieferschein ist schon berechnet. Lade den Auftrag neu.',
   refusalSalesInvoiceInvalid:
     'Es ist nichts mehr zu berechnen, ein Lieferschein gehört nicht zu diesem Auftrag oder das Zahlungsziel liegt nicht zwischen 0 und 365 Tagen.',
+  refusalSalesInvoicePaid:
+    'Zu dieser Rechnung sind Zahlungen erfasst, deshalb lässt sie sich hier nicht stornieren. Kläre die Rückzahlung mit dem Kunden und deiner Steuerberatung.',
+  refusalSalesInvoiceCancelled:
+    'Die Rechnung ist schon storniert. Lade sie neu, um die Stornorechnung zu sehen.',
   refusalSalesPaymentExceedsBalance:
     'Die Zahlung ist höher als der offene Betrag. Lade die Rechnung neu und erfasse höchstens den offenen Betrag.',
   refusalSalesPaymentInvalid:

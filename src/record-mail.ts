@@ -102,6 +102,7 @@ export type DeliveryNoteMail = {
           {{ sendLabel() }}
         </button>
       }
+      <ng-content select="[mailRowEnd]" />
     </div>
     <hlm-dialog #mailDialog (closed)="closed()">
       <hlm-dialog-content
@@ -319,6 +320,7 @@ export class RecordMail {
         'sales-order': 'mailTitleOrder',
         'order-purchase-order': 'mailTitlePurchaseOrder',
         'delivery-note': 'mailTitleDeliveryNote',
+        'invoice-cancellation': 'mailTitleCancellation',
       } as const satisfies Record<MailLetter, Message>
     )[letter];
     return this.t()(key).replace('{number}', this.number());
@@ -358,6 +360,10 @@ export class RecordMail {
   );
   protected readonly tone = computed(() => this.notice()?.tone ?? 'neutral');
   protected readonly history = signal<Mail[]>([]);
+  /** The mail carries the document that cancels the invoice. */
+  private readonly cancels = computed(
+    () => this.letter() === 'invoice-cancellation',
+  );
   private lifetime = new AbortController();
   private retry: { key: string; id: string } | null = null;
 
@@ -381,7 +387,8 @@ export class RecordMail {
 
   protected id(part: string) {
     const note = this.deliveryNote();
-    return `record-mail-${this.record().id}${note ? '-' + note.shipmentId : ''}-${part}`;
+    const own = note?.shipmentId ?? (this.cancels() ? 'cancellation' : null);
+    return `record-mail-${this.record().id}${own ? '-' + own : ''}-${part}`;
   }
 
   private async loadHistory(record: MailRecord) {
@@ -392,15 +399,16 @@ export class RecordMail {
       signal,
     );
     if (signal.aborted || result.kind !== 'ok') return;
-    const note = this.deliveryNote();
+    // A delivery note's or cancellation's mails are the ones that carried it.
+    const own =
+      this.deliveryNote()?.fileName ??
+      (this.cancels() ? this.attachmentName() : null);
     this.history.set(
       result.value
         .filter(
           (mail) =>
             mail.direction === 'outbound' &&
-            // A delivery note's mails are the ones that carried it.
-            (!note ||
-              mail.attachments.some((file) => file.fileName === note.fileName)),
+            (!own || mail.attachments.some((file) => file.fileName === own)),
         )
         .slice(0, 3),
     );
@@ -445,6 +453,7 @@ export class RecordMail {
         this.number(),
         this.api.requestHeaders(),
         signal,
+        this.cancels(),
       );
       if (signal.aborted) return;
       xml = probe.kind === 'ready' ? 'ready' : 'missing';
@@ -495,7 +504,13 @@ export class RecordMail {
             },
           ]
         : [
-            record,
+            record.kind === 'sales-invoice' && this.cancels()
+              ? {
+                  kind: 'sales-invoice',
+                  id: record.id,
+                  print: 'cancellation',
+                }
+              : record,
             ...(record.kind === 'sales-invoice' &&
             draft.xml === 'ready' &&
             this.withXml()
@@ -503,7 +518,7 @@ export class RecordMail {
                   {
                     kind: 'sales-invoice',
                     id: record.id,
-                    print: 'xml',
+                    print: this.cancels() ? 'cancellation-xml' : 'xml',
                   } as const,
                 ]
               : []),
