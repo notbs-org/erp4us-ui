@@ -118,6 +118,10 @@
     :is(button, a, input, select)[data-slot] {
       min-block-size: 44px;
     }
+    a[data-slot='breadcrumb-link'] {
+      display: inline-flex;
+      align-items: center;
+    }
   }
 }
 
