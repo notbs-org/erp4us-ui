@@ -1870,7 +1870,7 @@ test('fixture: a proposed order delivery date shows its lines and is decided wit
   });
   await expect(proposal).toContainText('expected 2027-01-12');
   await expect(proposal).toContainText(
-    'Article no.: NM-1000 · Article: Linear module · Quantity: 3 EA · Delivery date: 2027-01-12',
+    'Article no.: NM-1000 · Article: Linear module · Quantity: 3 EA · Delivery date: Jan 12, 2027',
   );
   await expect(
     proposal.getByRole('button', { name: 'Set delivery date' }),

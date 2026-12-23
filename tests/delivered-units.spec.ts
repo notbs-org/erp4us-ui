@@ -485,7 +485,9 @@ test('fixture: a mail becomes a service case, and recording the work closes it',
 
   // The cases still open, over all products.
   await visit('/delivered-units');
-  await main.getByRole('button', { name: 'Open cases' }).click();
+  await main
+    .locator('[data-slot="toggle-group-item"]', { hasText: 'Open cases' })
+    .click();
   await expect(main.getByRole('link', { name: 'SF-00000003' })).toBeVisible();
   await expect(main.getByRole('link', { name: 'SF-00000004' })).toHaveCount(0);
 });
