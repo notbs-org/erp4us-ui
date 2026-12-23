@@ -177,6 +177,7 @@ interface SearchItem {
   partner?: PartnerReference;
   route?: unknown[];
   query?: Record<string, string>;
+  fragment?: string;
 }
 interface SearchGroup {
   key: string;
@@ -1330,6 +1331,7 @@ export class WorkspaceGoalInput {
             detail: hit.detail,
             route: hit.route,
             query: hit.query,
+            fragment: hit.fragment,
           })),
           live.recordsMore,
         );
@@ -1941,13 +1943,23 @@ export class WorkspaceGoalInput {
   protected enter() {
     const item = this.items()[this.active()];
     if (item) void this.run(item);
-    // A record number opens its record; among several the first is marked.
-    else if (recordNumberQuery(this.input.value) && !this.busy()) {
+    // A record or serial number opens its record; among several the first is marked.
+    else if (this.namesRecord() && !this.busy()) {
       const records = this.items().filter(({ kind }) => kind === 'record');
       if (records.length === 1) void this.run(records[0]);
       else if (records.length) this.active.set(records[0].index);
       else void this.submit();
     } else void this.submit();
+  }
+
+  private namesRecord() {
+    const text = this.input.value.trim();
+    return (
+      !!recordNumberQuery(text) ||
+      (!!serialSearchTerm(text) &&
+        this.live()?.query === text &&
+        !!this.live()?.records.length)
+    );
   }
 
   protected resetFrequent() {
@@ -1968,7 +1980,10 @@ export class WorkspaceGoalInput {
       this.searchCenter.remember(text);
       this.closeCenter();
       if (
-        (await this.router.navigate(item.route, { queryParams: item.query })) &&
+        (await this.router.navigate(item.route, {
+          queryParams: item.query,
+          fragment: item.fragment,
+        })) &&
         context === this.api.scopedContext()
       ) {
         if (item.article || item.partner) this.habits.searched(text);
@@ -2249,6 +2264,7 @@ export class WorkspaceGoalInput {
           detail: `${item.problem} · ${item.serial}`,
           route: [deliveredUnitsRoute, item.serial],
           query: { ...unitScope, unit: item.unitId },
+          fragment: `case-${item.id}`,
         });
     const articleItems =
       articles && 'page' in articles ? articles.page.items : [];

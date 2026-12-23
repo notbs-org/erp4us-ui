@@ -86,6 +86,13 @@ type Loaded =
             [emptyText]="t()('serviceCasesNone')"
             key="id"
           >
+            <ng-template [nabsCellOf]="state.items" nabsCell="problem" let-item>
+              {{ item.problem }}
+              <span class="block text-sm text-muted-foreground sm:hidden"
+                >{{ item.serial }} ·
+                {{ item.assignee ?? t()('serviceCaseUnassigned') }}</span
+              >
+            </ng-template>
             <ng-template [nabsCellOf]="state.items" nabsCell="due" let-item>
               @if (late(item)) {
                 <nabs-status-label tone="error" icon="attention"
@@ -157,6 +164,7 @@ export class ServiceCases {
           link: (row) => ({
             route: [deliveredUnitsRoute, row.serial],
             queryParams: { ...this.scopeQuery(), unit: row.unitId },
+            fragment: `case-${row.id}`,
           }),
         },
         {
@@ -197,7 +205,7 @@ export class ServiceCases {
         {
           key: 'assignee',
           label: t('assistantDetailAssignee'),
-          value: (row) => row.assignee ?? '–',
+          value: (row) => row.assignee ?? t('serviceCaseUnassigned'),
           sort: (row) => row.assignee ?? '',
         },
         { key: 'state', label: t('serviceCaseState'), summary: 'status' },

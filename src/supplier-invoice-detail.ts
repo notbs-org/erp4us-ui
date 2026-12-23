@@ -89,6 +89,21 @@ const codeLabels = {
   siCode_line_not_ordered: true,
   siCode_unit: true,
   siCode_line_amount: true,
+  siCode_line_total: true,
+  siCode_net_total: true,
+  siCode_vat_amount: true,
+  siCode_vat_rate: true,
+  siCode_vat_basis: true,
+  siCode_vat_total: true,
+  siCode_gross_total: true,
+  siCode_amount_due: true,
+  siCode_credit_note: true,
+  siCode_no_order_reference: true,
+  siCode_order_not_found: true,
+  siCode_order_not_issued: true,
+  siCode_order_cancelled: true,
+  siCode_supplier: true,
+  siCode_currency: true,
 } as const satisfies Partial<Record<Message, true>>;
 // UN/ECE piece codes read as pieces.
 const pieceUnit = (unit: string) =>
@@ -791,10 +806,49 @@ export class SupplierInvoiceDetail {
       ? this.t()(key as keyof typeof codeLabels)
       : deviation.message;
   };
-  protected readonly deviationText = (deviation: Deviation) =>
-    deviation.line
-      ? `${this.t()('siLineRef').replace('{line}', deviation.line)}: ${deviation.message}`
-      : deviation.message;
+  protected readonly deviationText = (deviation: Deviation) => {
+    const text = this.german() ? this.germanText(deviation) : deviation.message;
+    return deviation.line
+      ? `${this.t()('siLineRef').replace('{line}', deviation.line)}: ${text}`
+      : text;
+  };
+  private readonly german = inject(Preferences).german;
+  /** Procurement explains a deviation in English; in German its short word
+   * comes with the figures of the line. */
+  private germanText(deviation: Deviation) {
+    const row = this.lineRows().find(({ id }) => id === deviation.line);
+    const { check } = row ?? {};
+    const currency = this.invoice()?.invoice.currency ?? '';
+    // Earlier invoices count too: 10 before and 2 now are more than 10.
+    const billedSoFar = [check?.invoicedBefore, row?.quantity]
+      .filter(Boolean)
+      .join(' + ');
+    const pair =
+      deviation.code === 'price' && row && check?.orderedPrice
+        ? [
+            this.format().unitPrice(
+              row.unitPrice,
+              row.priceBasis,
+              row.unit,
+              currency,
+            ),
+            this.format().money(check.orderedPrice, currency),
+          ]
+        : deviation.code === 'quantity_over_order'
+          ? [billedSoFar, check?.ordered]
+          : deviation.code === 'quantity_not_received'
+            ? [billedSoFar, check?.received]
+            : [];
+    const [billed, ordered] = pair;
+    const text = [row?.article, this.codeLabel(deviation)]
+      .filter(Boolean)
+      .join(' · ');
+    return billed === undefined || ordered === undefined
+      ? text
+      : `${text}: ${this.t()('siInstead')
+          .replace('{billed}', String(billed))
+          .replace('{ordered}', String(ordered))}`;
+  }
 
   // The decision dialog: approve (with accepted deviations), dispute, pay.
   private readonly dialog = viewChild<HlmDialog>('decisionDialog');

@@ -13,6 +13,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import {
+  numbersIn,
   deliveredUnitChange,
   deliveredUnitRead,
   deliveredUnitsPage,
@@ -354,14 +355,9 @@ export class DeliveredUnits {
     const call = { headers: this.api.requestHeaders(), signal };
     const mail = await readWorkMail(mailId, call.headers, signal);
     if (mail.kind !== 'ok') return null;
-    const words =
-      `${mail.value.subject}\n${mail.value.text ?? ''}`.match(
-        /[\p{L}\d][\p{L}\d._/-]{2,62}[\p{L}\d]/gu,
-      ) ?? [];
-    const numbers = [...new Set(words.filter((word) => /\d/.test(word)))].slice(
-      0,
-      8,
-    );
+    const numbers = numbersIn(
+      `${mail.value.subject}\n${mail.value.text ?? ''}`,
+    ).slice(0, 8);
     const found = await Promise.all(
       numbers.map((text) => listDeliveredUnits({ text }, call)),
     );

@@ -115,6 +115,7 @@ export const salesInvoiceEn = {
   invoiceRetry: 'Read the invoice again',
   stageInvoice: 'Invoice',
   taskInvoice: 'Invoice',
+  taskInvoiced: 'Invoice issued',
   taskPayment: 'Payment',
   invoiceCreate: 'Create invoice',
   invoiceCreateHelp:
@@ -259,6 +260,7 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoiceRetry: 'Rechnung erneut lesen',
   stageInvoice: 'Rechnung',
   taskInvoice: 'Rechnung',
+  taskInvoiced: 'Rechnung gestellt',
   taskPayment: 'Zahlungseingang',
   invoiceCreate: 'Rechnung erstellen',
   invoiceCreateHelp:

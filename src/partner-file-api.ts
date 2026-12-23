@@ -72,6 +72,7 @@ export type FileSection =
   | 'purchase_orders'
   | 'goods_receipts'
   | 'supplier_invoices'
+  | 'service_cases'
   | 'mail';
 const sections: readonly FileSection[] = [
   'quotations',
@@ -80,6 +81,7 @@ const sections: readonly FileSection[] = [
   'purchase_orders',
   'goods_receipts',
   'supplier_invoices',
+  'service_cases',
   'mail',
 ];
 

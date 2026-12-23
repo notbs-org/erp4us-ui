@@ -66,6 +66,7 @@ const sectionNames: Record<FileSection, Message> = {
   purchase_orders: 'partnerFileSectionPurchaseOrders',
   goods_receipts: 'partnerFileSectionGoodsReceipts',
   supplier_invoices: 'partnerFileSectionSupplierInvoices',
+  service_cases: 'serviceCases',
   mail: 'partnerFileSectionMail',
 };
 

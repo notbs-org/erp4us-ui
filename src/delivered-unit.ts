@@ -1,4 +1,5 @@
 import {
+  afterRenderEffect,
   Component,
   computed,
   effect,
@@ -100,6 +101,8 @@ interface LifeEntry {
   state?: ServiceCaseState;
   /** A case that is not done: it can be changed and finished here. */
   serviceCase?: ServiceCase;
+  /** The case this entry opened or closed, for links to it. */
+  caseId?: string;
   parts: { label: Message; text: string; articleId: string }[];
   links: { text: string; route: string[] }[];
 }
@@ -223,7 +226,12 @@ const localDay = (at: string) => {
           }
           <ol class="m-0 list-none p-0" role="list">
             @for (item of life(); track item.id) {
-              <li class="entry border-b py-3 last:border-b-0">
+              <li
+                class="entry scroll-mt-28 border-b py-3 outline-none last:border-b-0"
+                [class.chosen]="!!item.caseId && item.caseId === chosenCase()"
+                [id]="item.caseId ? 'case-' + item.caseId : item.id"
+                tabindex="-1"
+              >
                 <time
                   class="date text-sm text-muted-foreground"
                   [attr.datetime]="item.day"
@@ -549,6 +557,12 @@ const localDay = (at: string) => {
       gap: 0.25rem 0.75rem;
       align-items: start;
     }
+    .chosen {
+      margin-inline: -0.75rem;
+      padding-inline: 0.75rem;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+    }
     .date {
       grid-column: 2;
     }
@@ -769,6 +783,7 @@ export class DeliveredUnitPage {
         context: this.caseContext(item),
         state: item.state,
         serviceCase: item,
+        caseId: item.id,
         parts: [],
         links: [],
       });
@@ -792,7 +807,7 @@ export class DeliveredUnitPage {
         ]
           .filter(Boolean)
           .join(' · '),
-        ...(item ? { state: item.state } : {}),
+        ...(item ? { state: item.state, caseId: item.id } : {}),
         parts: recorded ? this.partLines(change, recorded) : [],
         links: [],
       });
@@ -962,7 +977,24 @@ export class DeliveredUnitPage {
     ],
   );
 
+  private readonly fragment = toSignal(this.route.fragment);
+  /** The service case a link names: shown and marked in the history. */
+  protected readonly chosenCase = computed(
+    () => /^case-(.+)$/.exec(this.fragment() ?? '')?.[1] ?? null,
+  );
+  private readonly chosenShown = computed(() => {
+    const id = this.chosenCase();
+    return !!id && this.life().some((entry) => entry.caseId === id) ? id : null;
+  });
+
   constructor() {
+    afterRenderEffect(() => {
+      const id = this.chosenShown();
+      if (!id) return;
+      const entry = document.getElementById(`case-${id}`);
+      entry?.focus({ preventScroll: true });
+      entry?.scrollIntoView({ block: 'center' });
+    });
     effect((cleanup) => {
       const access = this.access();
       const serial = this.serial();

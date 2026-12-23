@@ -52,6 +52,7 @@ export class ServiceCaseLink {
     await this.router.navigate([deliveredUnitsRoute, found.value.serial], {
       queryParams: { unit: found.value.unitId },
       queryParamsHandling: 'merge',
+      fragment: `case-${found.value.id}`,
       replaceUrl: true,
     });
   }

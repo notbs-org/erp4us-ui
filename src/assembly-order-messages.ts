@@ -60,7 +60,7 @@ export const assemblyEn = {
     'You may not view the stock of the components. Ask for warehouse reading rights.',
   assemblyStockUnavailable:
     'The stock of the components could not be read. Try again.',
-  assemblyOutstandingHint: 'Not in stock yet: {list}. Purchasing brings it.',
+  assemblyOutstandingHint: 'Not in stock yet: {list}.',
   assemblyBuyMissing: 'What is missing',
   assemblyFinish: 'Report finished',
   assemblyFinishTitle: 'Report {number} finished',
@@ -173,8 +173,7 @@ export const assemblyDe: Record<keyof typeof assemblyEn, string> = {
     'Du darfst den Bestand der Komponenten nicht sehen. Frag nach Leserechten für das Lager.',
   assemblyStockUnavailable:
     'Der Bestand der Komponenten konnte nicht gelesen werden. Versuche es erneut.',
-  assemblyOutstandingHint:
-    'Noch nicht am Lager: {list}. Der Einkauf bringt es.',
+  assemblyOutstandingHint: 'Noch nicht am Lager: {list}.',
   assemblyBuyMissing: 'Was fehlt',
   assemblyFinish: 'Fertig melden',
   assemblyFinishTitle: '{number} fertig melden',

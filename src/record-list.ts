@@ -31,6 +31,7 @@ import {
 export interface RecordLink {
   readonly route: readonly string[];
   readonly queryParams?: Params;
+  readonly fragment?: string;
 }
 
 /** One column of a record list. Text comes from `value`; a column with an
@@ -334,9 +335,12 @@ export class RecordHeading {
           [ngTemplateOutletContext]="{ $implicit: row, index }"
         />
       } @else if (column.link?.(row); as target) {
-        <a [routerLink]="target.route" [queryParams]="target.queryParams">{{
-          column.value?.(row)
-        }}</a>
+        <a
+          [routerLink]="target.route"
+          [queryParams]="target.queryParams"
+          [fragment]="target.fragment"
+          >{{ column.value?.(row) }}</a
+        >
       } @else {
         {{ column.value?.(row) }}
       }

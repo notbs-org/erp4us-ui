@@ -6,6 +6,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { numbersIn } from './delivered-unit-api';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -266,9 +267,9 @@ export class ServiceCaseForm {
     this.mail.set(
       start && {
         ...start,
-        named: `${start.problem}\n${start.text}`
-          .toLowerCase()
-          .includes(unit.serial.toLowerCase()),
+        named: numbersIn(`${start.problem}\n${start.text}`).some(
+          (number) => number.toLowerCase() === unit.serial.toLowerCase(),
+        ),
       },
     );
     this.unit.set(unit);

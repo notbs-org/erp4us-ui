@@ -225,6 +225,10 @@ const en: Record<string, string> = {
     'Check invoice {invoice} and approve or dispute it.',
   'partner-file.mail-unanswered': 'Mail not answered yet: {subject}',
   'partner-file.next.answer-mail': 'Answer the mail.',
+  'partner-file.service-case': '{number} on {serial_number}: {problem}',
+  'partner-file.next.assign-service-case':
+    'Nobody looks after it yet: say who takes it.',
+  'partner-file.next.do-service-case': '{assignee} looks after it.',
   'partner-file.purchase-delays-order':
     'Purchase order {purchase_order} comes on {confirmed_date} instead of {expected_date}, after the delivery date {due_date} of order {order}.',
   'partner-file.purchase-delayed':
@@ -462,6 +466,10 @@ const de: Record<string, string> = {
     'Rechnung {invoice} prüfen und freigeben oder beanstanden.',
   'partner-file.mail-unanswered': 'Mail noch nicht beantwortet: {subject}',
   'partner-file.next.answer-mail': 'Mail beantworten.',
+  'partner-file.service-case': '{number} an {serial_number}: {problem}',
+  'partner-file.next.assign-service-case':
+    'Noch niemand zuständig: Lege fest, wer übernimmt.',
+  'partner-file.next.do-service-case': '{assignee} kümmert sich darum.',
   'partner-file.purchase-delays-order':
     'Bestellung {purchase_order} kommt erst am {confirmed_date} statt am {expected_date}, nach dem Liefertermin {due_date} von Auftrag {order}.',
   'partner-file.purchase-delayed':

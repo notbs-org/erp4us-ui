@@ -564,7 +564,7 @@ export class GoodsReceipt {
         phase: t('stageGoodsReceipt'),
         label: booked.length
           ? t('goodsReceiptStepRemaining')
-          : t('goodsReceiptStepReceived'),
+          : t('goodsReceiptStepRecord'),
         icon: purchaseDefinitions.receipt.icon,
         fragment: 'goods-receipt-lines',
         state: 'open',

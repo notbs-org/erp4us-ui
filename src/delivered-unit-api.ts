@@ -27,6 +27,15 @@ const sku = (value: unknown): value is string =>
 export const serialSearchTerm = (text: string) =>
   isSerialNumber(text) && !/\s/.test(text) && /\d/.test(text) ? text : null;
 
+/** The words of a text that could be a serial number, each once. */
+export const numbersIn = (text: string) => [
+  ...new Set(
+    (text.match(/[\p{L}\d][\p{L}\d._/-]{2,62}[\p{L}\d]/gu) ?? []).filter(
+      (word) => /\d/.test(word),
+    ),
+  ),
+];
+
 export const unitStages = [
   'commissioning',
   'in_warranty',

@@ -56,6 +56,7 @@ export interface RecordHit {
   detail: string;
   route: unknown[];
   query: Record<string, string>;
+  fragment?: string;
 }
 
 const kinds = {

@@ -5,6 +5,7 @@ import {
 } from '../scripts/mock/delivered-units.mjs';
 import { createMailScenario, mailPermission } from '../scripts/mock/mail.mjs';
 import { openFixtureWorkspace, scope } from './support/fixture';
+import { openWorkspaceSearch } from './support/workspace-search';
 
 // Delivered units (core#753): one shipped serial number with the version
 // that shipped, the parts recorded at delivery and one retrofit. Synthetic.
@@ -554,6 +555,18 @@ test('fixture: Service lists what is due first; finishing the commissioning star
   await expect(cases.first()).toContainText('SF-00000002');
   await expect(cases.first()).toContainText('overdue');
   await expect(cases.nth(1)).toContainText('Commissioning');
+
+  // The link leads to the case itself, not only to its product; so does Enter
+  // on the only hit of a case number.
+  await main.getByRole('link', { name: 'SF-00000003' }).click();
+  const chosen = main.getByRole('listitem').filter({ hasText: 'SF-00000003' });
+  await expect(chosen).toBeFocused();
+  await sidebar.getByRole('link', { name: 'Service', exact: true }).click();
+  await openWorkspaceSearch(page);
+  await page.keyboard.type('SF-3');
+  await expect(page.getByRole('option', { name: /SF-00000003/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(chosen).toBeFocused();
 
   await sidebar.getByRole('link', { name: 'Delivered products' }).click();
   await main

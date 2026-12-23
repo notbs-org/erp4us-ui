@@ -85,6 +85,8 @@ import { deliveryDateGrants } from './delivery-date-api';
 import { DeliveryDateProposal } from './delivery-date-proposal';
 import { FormattedText } from './formatted-text';
 import { OrderServices } from './order-services';
+import { readTimeline } from './record-file-api';
+import { salesInvoicesRoute } from './sales-invoice-api';
 import { canIssueInvoices, OrderInvoicing } from './order-invoicing';
 import { OrderShipping } from './order-shipping';
 import {
@@ -1534,15 +1536,31 @@ export class SalesOrderDetail {
   private readonly billed = computed(
     () => this.billable() && !this.invoiceable(),
   );
+  private readonly invoices = signal<readonly string[]>([]);
+  /** The invoice of a billed order; several are listed in the order file. */
+  private readonly invoiceLink = computed(() => {
+    const [first, ...more] = this.invoices();
+    const queryParams = this.scopeQuery();
+    const id = this.order()?.id;
+    if (!first || !id || !queryParams) return null;
+    return {
+      route: more.length
+        ? [salesOrdersRoute, id, salesOrderFileSegment]
+        : [salesInvoicesRoute, first],
+      queryParams,
+    };
+  });
   private invoiceTask(): WorkTask[] {
     if (!this.billable()) return [];
     return [
       {
         id: 'invoice',
         phase: this.t()('stageInvoice'),
-        label: this.t()('taskInvoice'),
+        label: this.t()(this.billed() ? 'taskInvoiced' : 'taskInvoice'),
         icon: salesDefinitions.invoice.icon,
-        ...(this.invoiceable() ? { fragment: 'sales-order-invoicing' } : {}),
+        ...(this.invoiceable()
+          ? { fragment: 'sales-order-invoicing' }
+          : this.invoiceLink()),
         state: this.billed() ? 'done' : 'open',
       },
     ];
@@ -1826,7 +1844,10 @@ export class SalesOrderDetail {
         shipment: {
           state: order?.fulfillment?.status === 'shipped' ? 'done' : undefined,
         },
-        invoice: { state: this.billed() ? 'done' : undefined },
+        invoice: {
+          state: this.billed() ? 'done' : undefined,
+          link: this.invoiceLink(),
+        },
       },
       this.assemblyLines().length ? 'assembly' : 'trading',
     );
@@ -1898,6 +1919,25 @@ export class SalesOrderDetail {
             label: this.orderReference(),
           }
         : null;
+    });
+    effect((onCleanup) => {
+      const id = this.order()?.id;
+      this.invoices.set([]);
+      if (!id || !this.billed() || !this.api.credentialStillCurrent()) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      const { signal } = controller;
+      void readTimeline(`/v1/sales/timeline/sales-order/${id}`, {
+        headers: this.api.requestHeaders(),
+        signal,
+      }).then((read) => {
+        if (read.kind === 'ok' && !signal.aborted)
+          this.invoices.set(
+            read.value.links
+              .filter(({ record }) => record.kind === 'sales-invoice')
+              .map(({ record }) => record.id),
+          );
+      });
     });
     effect((onCleanup) => {
       const access = this.access();
