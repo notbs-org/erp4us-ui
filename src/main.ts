@@ -17,7 +17,6 @@ import {
   stockImportRoute,
 } from './master-data-import-api';
 import { stockCorrectionRoute } from './stock-correction-api';
-import { identityDirectoryGrant } from './identity-directory-api';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideBrnButtonConfig } from '@spartan-ng/helm/button';
 import {
@@ -183,6 +182,7 @@ import {
   workspaceModelsRoute,
 } from './workspace-models-api';
 
+const identityDirectoryGrant = 'master-data.identity-directory.read';
 const registration: ShellRegistration = {
   modules: [
     {

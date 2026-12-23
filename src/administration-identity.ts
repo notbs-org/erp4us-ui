@@ -5,7 +5,6 @@ import {
   formatCount,
   ADMINISTRATION_DETAILS_STYLE,
 } from './administration-format';
-import { AdministrationDirectory } from './administration-directory';
 import { ArticleApi } from './article-api';
 import { Preferences } from './preferences';
 import { RecordList, RecordCell } from './record-list';
@@ -16,7 +15,6 @@ import { ListPanel, StatusLabel } from './ui';
   imports: [
     LucideChevronRight,
     HlmCollapsibleImports,
-    AdministrationDirectory,
     ListPanel,
     StatusLabel,
     RecordList,
@@ -105,7 +103,6 @@ import { ListPanel, StatusLabel } from './ui';
         <p>{{ t()('adminNoScopes') }}</p>
       }
     </section>
-    <nabs-administration-directory kind="organizations" />
   `,
   styles: [
     ADMINISTRATION_DETAILS_STYLE,

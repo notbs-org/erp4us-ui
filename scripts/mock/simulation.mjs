@@ -605,26 +605,6 @@ function initialScenario(mode) {
   };
 }
 
-function directoryPeople(current) {
-  const all = current.grants[0].permissions;
-  return [
-    [current.actor_id, current.display_name, 'enabled', all],
-    [
-      '2f9d4c6a-8b1e-4d3f-a5c7-9e0b1d2f3a4c',
-      'Jonas Weber',
-      'enabled',
-      all.filter((permission) => permission.startsWith('sales.')),
-    ],
-    [
-      '8c3e1f5b-6d2a-4b9e-8f7c-1a2b3c4d5e6f',
-      'Mira Okafor',
-      'enabled',
-      all.filter((permission) => permission.startsWith('inventory.')),
-    ],
-    ['4d6b8a2c-1e3f-4a5b-9c8d-7e6f5a4b3c2d', 'Lena Brandt', 'disabled', []],
-  ];
-}
-
 function prefersGerman(acceptLanguage = '') {
   let best = 0;
   let german = false;
@@ -769,7 +749,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           actor: scenario.session.actor_id,
           tenant: request.headers['x-nabs-tenant'],
           organization: request.headers['x-nabs-organization'],
-          people: directoryPeople(scenario.session),
         },
         scenario.administration,
       );

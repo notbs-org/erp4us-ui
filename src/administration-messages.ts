@@ -1,31 +1,7 @@
 export const administrationEn = {
-  adminUserDirectory: 'User directory',
-  adminOrganizationDirectory: 'Organization directory',
-  adminDirectoryNoGrant:
-    'You may not view the people and organizations of this organization.',
-  adminDirectorySearched: 'Search:',
-  adminDirectoryEmpty: 'No entries match.',
-  adminDirectoryMore:
-    'No entries on this page, but there are more. Continue with the next page.',
-  adminDirectoryDenied: 'You may not view the people of this organization.',
-  adminDirectoryInvalid:
-    'Enter up to 120 characters without control characters.',
-  adminDirectoryDisabled:
-    'The identity provider directory is not enabled for this installation.',
-  adminDirectoryMissing: 'People and organizations cannot be listed here.',
-  adminDirectoryBusy:
-    'Too many directory requests are running. Try again shortly.',
-  adminDirectoryUnavailable:
-    'The account owner could not be reached or could not verify the page. Nothing partial is shown.',
-  adminDirectoryFailed: 'The identity directory could not be read.',
   adminAccountStatus: 'Account',
   adminAccountEnabled: 'Enabled',
   adminAccountDisabled: 'Disabled',
-  adminAccountNotFound: 'Not found',
-  adminAccountUnknown: 'Unknown',
-  adminOrganization: 'Organization',
-  adminUnnamedScope: 'Unnamed organization',
-  adminDirectoryUnnamed: 'Name not provided',
   adminUsers: 'Users',
   adminServices: 'Services & containers',
   svcName: 'Service',
@@ -95,7 +71,6 @@ export const administrationEn = {
   adminMessaging: 'NATS & JetStream',
   adminSystemState: 'System state',
   adminChecks: 'Application checks',
-  adminAccountName: 'Name',
   adminTechnicalDetails: 'Technical details',
   adminVerifiedScopes: 'Your companies and organizations',
   adminScopePermissions: 'Permissions',
@@ -220,35 +195,9 @@ export const administrationEn = {
 };
 
 export const administrationDe: typeof administrationEn = {
-  adminUserDirectory: 'Benutzerverzeichnis',
-  adminOrganizationDirectory: 'Organisationsverzeichnis',
-  adminDirectoryNoGrant:
-    'Du darfst die Personen und Organisationen dieser Organisation nicht sehen.',
-  adminDirectorySearched: 'Suche:',
-  adminDirectoryEmpty: 'Keine passenden Einträge.',
-  adminDirectoryMore:
-    'Auf dieser Seite gibt es keine Einträge, die Stammdaten melden aber weitere. Weiter mit der nächsten Seite.',
-  adminDirectoryDenied:
-    'Die Stammdaten verweigern das Identitätsverzeichnis in dieser Organisation.',
-  adminDirectoryInvalid: 'Bis zu 120 Zeichen ohne Steuerzeichen eingeben.',
-  adminDirectoryDisabled:
-    'Das Verzeichnis des Identitätsanbieters ist in dieser Installation nicht aktiviert.',
-  adminDirectoryMissing:
-    'Die Stammdaten stellen kein Identitätsverzeichnis bereit.',
-  adminDirectoryBusy:
-    'Es laufen zu viele Verzeichnisabfragen. Bitte gleich erneut versuchen.',
-  adminDirectoryUnavailable:
-    'Der Kontodienst war nicht erreichbar oder konnte die Seite nicht prüfen. Es wird nichts unvollständig angezeigt.',
-  adminDirectoryFailed:
-    'Das Identitätsverzeichnis konnte nicht gelesen werden.',
   adminAccountStatus: 'Konto',
   adminAccountEnabled: 'Aktiv',
   adminAccountDisabled: 'Deaktiviert',
-  adminAccountNotFound: 'Nicht gefunden',
-  adminAccountUnknown: 'Unbekannt',
-  adminOrganization: 'Organisation',
-  adminUnnamedScope: 'Unbenannte Organisation',
-  adminDirectoryUnnamed: 'Name nicht angegeben',
   adminUsers: 'Benutzer',
   adminServices: 'Dienste & Container',
   svcName: 'Dienst',
@@ -318,7 +267,6 @@ export const administrationDe: typeof administrationEn = {
   adminMessaging: 'NATS & JetStream',
   adminSystemState: 'Systemzustand',
   adminChecks: 'Anwendungsprüfungen',
-  adminAccountName: 'Name',
   adminTechnicalDetails: 'Technische Details',
   adminVerifiedScopes: 'Deine Unternehmen und Organisationen',
   adminScopePermissions: 'Berechtigungen',

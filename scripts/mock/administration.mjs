@@ -621,7 +621,7 @@ function diagnosticPage(query, service, respond) {
 
 /** Answers platform administration requests; undefined when not one. */
 export async function simulateAdministration(
-  { method, path, query, json, respond, actor, tenant, organization, people },
+  { method, path, query, json, respond, actor, tenant, organization },
   state,
 ) {
   const get = method === 'GET';
@@ -637,30 +637,6 @@ export async function simulateAdministration(
     if (!tenant || !organization) return respond(400, problem(400, 'Scope'));
     return simulateAccess({ method, path, json, respond }, state.access);
   }
-  if (get && path === '/v1/admin/identity/users')
-    return respond(200, {
-      items: [...people]
-        .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([actor_id, display_name, status, permissions]) => ({
-          actor_id,
-          display_name,
-          account_status: status,
-          permissions,
-        })),
-      next_after: null,
-    });
-  if (get && path === '/v1/admin/identity/organizations')
-    return respond(200, {
-      items: [
-        {
-          tenant_id: tenant,
-          organization_id: organization,
-          tenant_name: 'NovaMotion International Drives GmbH',
-          organization_name: 'Assembly and Distribution',
-        },
-      ],
-      next_after: null,
-    });
   if (get && path === '/v1/admin/application-health')
     return respond(
       200,

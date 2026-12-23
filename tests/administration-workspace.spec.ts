@@ -234,7 +234,6 @@ test('administration lists its areas in the module navigation and shows the syst
 
   expect([...requested].sort()).toEqual([
     'GET /v1/admin/application-health',
-    'GET /v1/admin/identity/organizations',
     // The former models tab now opens AI & models, which reads its settings.
     'GET /v1/admin/workspace-models',
     'GET /v1/admin/workspace-models/policy',
