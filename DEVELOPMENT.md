@@ -485,29 +485,18 @@ Purchasing inherits stock unless the steward explicitly chooses a pack override.
 
 ## Workspace shell
 
-The shared header puts the verified company and organization beside the logo, the single search at the viewport center, and the account avatar at the right. On narrow screens the search moves to a centered second row. Open the avatar for **Personal settings** (language, theme and density), **Workspace access** or **Local demo access** where available, and OIDC sign-out. Escape closes settings and returns focus to the toggle.
-
-The existing `GET /v1/session` supplies grants and, where available, an optional [Master Data display name](https://github.com/notbs-org/core/blob/87b0811a597098fb234f346b388657f355c9956a/docs/development/identity.md#optional-session-display-name). An absent or invalid name uses **Signed in**. Unnamed grants use **Scope 1**, **Scope 2**, and so on in the current session, matching instructions on scoped links. These labels distinguish choices without inferring a business identity. The [owner naming gap](https://github.com/notbs-org/core/issues/191) still limits recognition when an installation does not supply names. Sign-out, expiry and replacement clear the actor name; changing scope preserves the account and clears previous search evidence and conversation.
-
-One sidebar holds the modules with their icons and, below the active module, its sub-areas as text entries. Collapse it to a 56 px icon rail without losing the translated names or tooltips; there a module opens its sub-areas in a popover by click, touch or keyboard, and Escape closes it and returns focus to the module. On phones the **Menu** button opens the same tree. A slim breadcrumb bar below the header shows the full path (module, sub-area, list, record); it and, on record pages, the horizontal process bar stay in place while the page scrolls.
-
-The permanent footer shows the UI package version. It shows no deployment environment or background activity because no owner projects them; the [Platform distribution work](https://github.com/notbs-org/platform/issues/68) tracks versioned runtime composition. The application health link uses the [existing platform diagnostics contract](https://github.com/notbs-org/core/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/diagnostics-v1.yaml) and shares its read with Administration. Only a verified `platform.health.read` grant enables that read; without it the footer shows no health entry. The summary describes application probes; it surfaces failed probes and an observed stale Article Relay heartbeat. The footer treats observations older than two six-second polling periods as stale and reports denied or unavailable reads separately.
-
-On phones, scroll past the page content to reach **Status details** and **Notifications**. **Status details** expands without covering the page; Escape closes it and returns focus. User-facing background activity still needs an owner projection ([Workspace RFC #191](https://github.com/notbs-org/core/issues/191)).
+The sidebar, header, search, breadcrumb and side panel follow the
+[Workspace patterns](docs/design/README.md) and the fixed rules in [AGENTS.md](AGENTS.md).
+`GET /v1/session` supplies the companies, permissions and the display name.
 
 ### Scoped notification inbox
 
 Open **Notifications** to see what Registry derives for the selected company and organization from the open work of your areas and the owners' logs, such as a blocked Sales order or an overdue purchase order. The footer reads Registry's personal unread count on scope changes, when opening or refreshing the inbox, and after a state action. The inbox follows Registry's cursor. Use **Mark as read** or **Acknowledge** to advance your own state; **Open** opens the record without changing it. Unverified access, denied access, unavailable owner data and an empty result are shown separately. Browser fixtures (`npm run test:e2e -- tests/workspace-notifications.spec.ts`) cover UI behavior.
 
-## Read-only service administration
+## Administration
 
-**Administration** is one workspace with ten areas in `PageTabs`: Overview, Users & roles, Companies & organizations, Services & containers, AI & Models, MongoDB, NATS & JetStream, Interfaces, Diagnostics & logs, and Updates & maintenance. Each area has a direct link such as `/administration#messaging`. Areas show only owner-backed evidence and the verified session. Where no owner interface exists, the area says so and links the owner requirement. See the [administration workspace concept](docs/administration-workspace.md) and the separate [missing backend interfaces](docs/administration-backend-gaps.md).
-
-In **Services & containers**, compare probe readiness with the optional observer's timestamped container states for Master Data, Manufacturing and Article Relay. The probe evidence shares the footer's health read. The [runtime and log contracts](https://github.com/notbs-org/core/blob/ca5dd67427c47979666f21918966fcad0c78661d/contracts/openapi/diagnostics-runtime-preview-v1.yaml) require independent platform grants. Choosing Manufacturing or Article Relay filters the already bounded diagnostic log window in the browser, with the same live and history controls. A company or organization switch closes the previous log window and clears observations before loading the new context.
-
-**Manufacturing restart preview** in **Updates & maintenance** shows access denied to diagnostics users without `platform.service.restart`. A verified platform grant lets the operator open Administration and see that the preview is unavailable and execution is disabled. See the [restart preview owner handoff](docs/administration-restart-preview.md) for the development-only pin and the gaps that prevent a safe browser preview.
-
-With `platform.health.read`, **Check model status** in **AI & Models** shows Registry's optional chat (fast route) and assistant capabilities separately; document search has its own card from Documents (`documents.search.admin`). The [reviewed Registry response at `c6b990b2`](https://github.com/notbs-org/core/blob/c6b990b2f03584eb44768d5e02ba85544cda3a9c/docs/development/workspace-intent-pilot.md#draft-internal-http-interface) gives local configuration and callability, without probing a provider. Legacy responses do not establish either capability's status. Classic business search stays available without AI. A compatible deployment needs an exact same-origin `GET /v1/admin/workspace-model-health` route to the trusted Registry owner ahead of the generic diagnostics route. The published alpha and standard compatibility profile do not wire this optional Registry route; [`tests/model-capability-status.spec.ts`](tests/model-capability-status.spec.ts) supplies browser fixture evidence.
+See [Administration](docs/administration-workspace.md). The screens show what the services report;
+an area without an answer says so and shows no placeholder values.
 
 ## Global workspace input
 
