@@ -405,6 +405,55 @@ paths:
         '413': { description: Body exceeds 1024 bytes }
         '415': { description: JSON content type required }
         '503': { description: Warehouse storage or provisioned indexes unavailable }
+  /v1/inventory/warehouses/{warehouse_id}/locations/{location_id}/label:
+    parameters:
+      - $ref: '#/components/parameters/ReceiptTenant'
+      - $ref: '#/components/parameters/ReceiptOrganization'
+      - $ref: '#/components/parameters/WarehouseId'
+      - { in: path, name: location_id, required: true, schema: { $ref: '#/components/schemas/CanonicalId' } }
+    get:
+      operationId: getWarehouseLocationLabel
+      description: >-
+        Requires inventory.warehouse.read. The shelf label (PDF, 62 x 29 mm): the location code as
+        text and QR code, its name and the warehouse.
+      responses:
+        '200':
+          description: The label as PDF
+          headers:
+            Content-Disposition: { required: true, schema: { type: string, pattern: '^inline; filename="[A-Za-z0-9._-]+-label\.pdf"$' } }
+            Cache-Control: { required: true, schema: { type: string, const: no-store } }
+          content:
+            application/pdf:
+              schema: { type: string, contentMediaType: application/pdf }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No such warehouse or location in this scope }
+        '503': { description: Warehouse storage unavailable }
+  /v1/inventory/warehouses/{warehouse_id}/location-labels:
+    parameters:
+      - $ref: '#/components/parameters/ReceiptTenant'
+      - $ref: '#/components/parameters/ReceiptOrganization'
+      - $ref: '#/components/parameters/WarehouseId'
+    get:
+      operationId: getWarehouseLocationLabels
+      description: >-
+        Requires inventory.warehouse.read. One shelf label (62 x 29 mm) per page for every active
+        location of the warehouse, by code.
+      responses:
+        '200':
+          description: The label as PDF
+          headers:
+            Content-Disposition: { required: true, schema: { type: string, pattern: '^inline; filename="[A-Za-z0-9._-]+-labels\.pdf"$' } }
+            Cache-Control: { required: true, schema: { type: string, const: no-store } }
+          content:
+            application/pdf:
+              schema: { type: string, contentMediaType: application/pdf }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No such warehouse in this scope or no active location in it }
+        '503': { description: Warehouse storage unavailable }
   /v1/inventory/warehouses/{warehouse_id}/stock:
     parameters:
       - $ref: '#/components/parameters/ReceiptTenant'
@@ -497,6 +546,38 @@ paths:
         '401': { description: Missing or invalid bearer token }
         '403': { description: Missing scoped grant }
         '503': { description: Storage or indexes unavailable or a balance is unsupported or inconsistent }
+  /v1/inventory/stock/ages:
+    parameters:
+      - $ref: '#/components/parameters/ReceiptTenant'
+      - $ref: '#/components/parameters/ReceiptOrganization'
+    get:
+      operationId: listStockAges
+      description: >
+        Requires inventory.warehouse-stock.directory.read and inventory.warehouse-stock.journal.read.
+        How long the stock on hand has been there and what no longer moves, one row per article over
+        all warehouses. Ages follow the receipts first in, first out; moving stock between warehouses
+        counts neither as a receipt nor as an issue. Computed from the recorded movements when asked.
+      parameters:
+        - { in: query, name: sku, description: Only this article., schema: { $ref: '#/components/schemas/ExecutionSku' } }
+        - in: query
+          name: sort
+          description: 'oldest: longest in stock first; slowest: longest without an issue first.'
+          schema: { type: string, enum: [oldest, slowest], default: oldest }
+        - in: query
+          name: min_days
+          description: Only articles at least this many days in stock (oldest) or without an issue (slowest).
+          schema: { type: integer, minimum: 0, maximum: 65535 }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: The articles in stock.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StockAges' }
+        '400': { description: Invalid scope or query }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing scoped grant }
+        '503': { description: Storage unavailable }
   /v1/inventory/stock/export:
     parameters:
       - $ref: '#/components/parameters/ReceiptTenant'
@@ -1370,6 +1451,30 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Missing read permission }
         '503': { description: Storage unavailable }
+  /v1/inventory/instances/{instance_id}/label:
+    parameters:
+      - { in: header, name: X-Nabs-Tenant, required: true, schema: { type: string, format: uuid } }
+      - { in: header, name: X-Nabs-Organization, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: instance_id, required: true, schema: { $ref: '#/components/schemas/CanonicalId' } }
+    get:
+      operationId: getDeliveredInstanceLabel
+      description: >-
+        Requires inventory.instance.read. The label (PDF, 62 x 29 mm) of a delivered unit: its
+        serial number as text and QR code, the article number and the version.
+      responses:
+        '200':
+          description: The label as PDF
+          headers:
+            Content-Disposition: { required: true, schema: { type: string, pattern: '^inline; filename="[A-Za-z0-9._-]+-label\.pdf"$' } }
+            Cache-Control: { required: true, schema: { type: string, const: no-store } }
+          content:
+            application/pdf:
+              schema: { type: string, contentMediaType: application/pdf }
+        '400': { description: Invalid scope or ID }
+        '401': { description: Missing or invalid bearer token }
+        '403': { description: Missing exact permission in this scope }
+        '404': { description: No such delivered unit in this scope }
+        '503': { description: Storage unavailable }
   /v1/inventory/instances/{instance_id}/changes:
     parameters:
       - { in: header, name: X-Nabs-Tenant, required: true, schema: { type: string, format: uuid } }
@@ -1729,7 +1834,7 @@ components:
   securitySchemes:
     AccessToken: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
-    ExportFormat: { name: format, in: query, schema: { type: string, enum: [xlsx, csv], default: xlsx } }
+    ExportFormat: { name: format, in: query, description: 'json, only for lists, answers with JSON instead of a file: typed columns, total, sums of the money columns and the first rows. It also takes contains (every word occurs in the row), from and until (YYYY-MM-DD; by=due means the last date of a row instead of the first), first (largest, smallest, newest, oldest) and limit (1-50, default 25).', schema: { type: string, enum: [xlsx, csv, json], default: xlsx } }
     ExportLanguage:
       name: language
       in: query
@@ -3086,6 +3191,34 @@ components:
           oneOf:
             - { type: 'null' }
             - { $ref: '#/components/schemas/StockMovementCursor' }
+    StockAges:
+      type: object
+      additionalProperties: false
+      required: [rows, total]
+      properties:
+        total: { type: integer, minimum: 0, description: Matching articles before the limit. }
+        rows:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [sku, on_hand, in_stock_since, days_in_stock, last_issue, days_without_issue, issued_last_year, at_least]
+            properties:
+              sku: { $ref: '#/components/schemas/ExecutionSku' }
+              on_hand: &agePieces
+                type: object
+                additionalProperties: false
+                required: [value, unit]
+                properties:
+                  value: { $ref: '#/components/schemas/StockCount' }
+                  unit: { const: EA }
+              in_stock_since: { type: [string, 'null'], format: date, description: The receipt the oldest piece still on hand came with. }
+              days_in_stock: { type: [integer, 'null'], minimum: 0 }
+              last_issue: { type: [string, 'null'], format: date }
+              days_without_issue: { type: [integer, 'null'], minimum: 0, description: 'Since the last issue, or since the stock came if there was none.' }
+              issued_last_year: *agePieces
+              at_least: { type: boolean, description: The movements read do not cover all stock on hand; it is at least this old. }
     StockDirectoryRow:
       type: object
       required: [warehouse_id, warehouse_code, warehouse_name, location_id, location_code, location_name, location_path, sku, revision, unit, physical, reserved, available]

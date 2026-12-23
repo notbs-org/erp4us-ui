@@ -4,6 +4,7 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { AssistantPanel } from './assistant-panel';
 import { RecordTags } from './record-tags';
+import { readWhereUsed } from './bom-analysis-api';
 import { ActionIcon } from './action-icon';
 import { blank, onlyMissing, RequiredFields } from './required-fields';
 import { ActionGroup } from './action-group';
@@ -333,6 +334,7 @@ export class Products {
             [sku]="record.sku"
             [revision]="record.revision"
             [salesPrice]="salesPrice()"
+            [usedIn]="usedIn()"
           />
         </div>
       }
@@ -771,6 +773,29 @@ export class ProductDetail {
   protected readonly bomRevision = computed(() =>
     fragmentRevision(this.fragment()),
   );
+  protected readonly usedIn = signal<{ count: number; more: boolean } | null>(
+    null,
+  );
+  private readonly readUsedIn = effect((onCleanup) => {
+    const sku = this.resultArticle()?.sku;
+    this.usedIn.set(null);
+    if (!sku || !this.bomScope(sku)) return;
+    const active = new AbortController();
+    onCleanup(() => active.abort());
+    const owner = untracked(() => this.bomAccess.owner(active.signal));
+    void readWhereUsed(owner, { sku }, 'direct', '', null, false, 50).then(
+      (result) => {
+        if (!owner.current() || !('value' in result)) return;
+        const { items, next } = result.value;
+        const parents = new Set(
+          items.flatMap((row) =>
+            row.kind === 'direct' ? [row.parent.sku] : [],
+          ),
+        );
+        this.usedIn.set({ count: parents.size, more: !!next });
+      },
+    );
+  });
   private readonly readRevisions = effect((onCleanup) => {
     const sku = this.resultArticle()?.sku;
     if (!sku || !this.bomScope(sku)) return;

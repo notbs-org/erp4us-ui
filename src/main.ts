@@ -170,6 +170,7 @@ import { StockThreshold } from './stock-threshold';
 import { stockThresholdRoute } from './stock-threshold-api';
 import { warehouseReaders, warehouseRoute } from './warehouse-api';
 import { shelfGrants } from './shelf-api';
+import { stockAgeGrants, stockAgeRoute } from './stock-age-api';
 import { shelfOverviewRoute } from './shelf-overview-route';
 import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { ReceiptGuide, receiptHelp } from './handbook';
@@ -448,6 +449,12 @@ const registration: ShellRegistration = {
               label: 'shelfOverview',
               route: shelfOverviewRoute,
               permissions: [shelfGrants.shelves],
+            },
+            {
+              id: 'stock-ages',
+              label: 'stockAges',
+              route: stockAgeRoute,
+              permissions: [...stockAgeGrants],
             },
             {
               id: 'goods-receipts',
@@ -841,6 +848,11 @@ const routes: Routes = [
   {
     path: warehouseRoute.slice(1),
     loadComponent: loadWarehouse,
+    data: { module: 'inventory', panel: 'warehouse-guide' },
+  },
+  {
+    path: stockAgeRoute.slice(1),
+    loadComponent: () => import('./stock-ages').then((p) => p.StockAgesPage),
     data: { module: 'inventory', panel: 'warehouse-guide' },
   },
   {

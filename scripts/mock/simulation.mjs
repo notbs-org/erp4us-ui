@@ -1853,6 +1853,45 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       });
 
     // The stock directory by article number prefix, one warehouse.
+    if (get && path === '/v1/inventory/stock/ages')
+      return scoped(['inventory.warehouse-stock.directory.read'], () => {
+        const ago = (days) =>
+          days === null
+            ? null
+            : new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+        const slowest = query.get('sort') === 'slowest';
+        const all = (activeMode === 'empty' ? [] : directoryStock)
+          .filter(({ physical }) => Number(physical) > 0)
+          .map(({ sku, physical }, index) => {
+            const inStock = [412, 38, 205, 96, 610, 15][index % 6];
+            const issue = [260, 6, null, 41, 330, 2][index % 6];
+            return {
+              sku,
+              on_hand: { value: String(physical), unit: 'EA' },
+              in_stock_since: ago(inStock),
+              days_in_stock: inStock,
+              last_issue: ago(issue),
+              days_without_issue: issue ?? inStock,
+              issued_last_year: {
+                value: issue === null || issue > 365 ? '0' : String(6 + index),
+                unit: 'EA',
+              },
+              at_least: index % 6 === 4,
+            };
+          })
+          .filter((row) => !query.has('sku') || row.sku === query.get('sku'))
+          .filter(
+            (row) =>
+              (slowest ? row.days_without_issue : row.days_in_stock) >=
+              Number(query.get('min_days') ?? 0),
+          )
+          .sort((a, b) =>
+            slowest
+              ? b.days_without_issue - a.days_without_issue
+              : b.days_in_stock - a.days_in_stock,
+          );
+        return reply({ rows: all, total: all.length });
+      });
     if (get && path === '/v1/inventory/stock')
       return scoped(['inventory.warehouse-stock.directory.read'], () => {
         const prefix = query.get('sku_prefix') ?? '';

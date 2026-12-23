@@ -23,10 +23,16 @@ import { lifecycleLabels, standardLabels } from './article-pim';
 import { Preferences } from './preferences';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordScopeQuery } from './record-links';
+import {
+  readStockAges,
+  stockAgeGrants,
+  type StockAge,
+  rangeText,
+} from './stock-age-api';
 import { StatusLabel } from './ui';
 import { formatMoney } from './values';
 import { UnitPipe } from './unit-pipe';
-import { formatQuantity } from './values';
+import { formatQuantity, Values } from './values';
 
 type ManagementFacts = {
   lifecycle: keyof typeof lifecycleLabels;
@@ -78,6 +84,55 @@ type ManagementFacts = {
               @default {
                 <span class="muted">{{ t()('svcUnknown') }}</span>
               }
+            }
+          </span>
+        </li>
+      }
+      @if (age(); as facts) {
+        <li>
+          <span class="label">{{ t()('stockAgesUsed') }}</span>
+          <span class="value">
+            {{ pieces(facts.issuedLastYear) }}
+            @if (facts.issuedLastYear) {
+              <small class="muted"
+                >{{ t()('stockAgesRange') }} {{ range(facts) }}</small
+              >
+            }
+          </span>
+        </li>
+        <li>
+          <span class="label">{{ t()('stockAgesLastIssue') }}</span>
+          <span class="value">
+            @if (facts.lastIssue; as day) {
+              {{ format().date(day) }}
+            } @else {
+              <span class="muted">{{
+                t()(facts.since ? 'stockAgesNever' : 'stockAgesUnknown')
+              }}</span>
+            }
+          </span>
+        </li>
+      }
+      @if (usedIn(); as usage) {
+        <li>
+          <span class="label">{{ t()('articleUsedIn') }}</span>
+          <span class="value">
+            @if (usage.count) {
+              <a
+                [routerLink]="[]"
+                queryParamsHandling="preserve"
+                fragment="bom"
+                >{{
+                  usage.count === 1
+                    ? t()('articleUsedInOne')
+                    : t()('articleUsedInMany').replace(
+                        '{count}',
+                        usage.count + (usage.more ? '+' : '')
+                      )
+                }}</a
+              >
+            } @else {
+              <span class="muted">{{ t()('articleUsedInNone') }}</span>
             }
           </span>
         </li>
@@ -201,6 +256,15 @@ export class ArticleFacts {
   protected readonly showOrders = computed(
     () => this.api.grant()?.permissions.includes(purchaseOrderRead) ?? false,
   );
+  private readonly showAge = computed(() => {
+    const permissions = this.api.grant()?.permissions ?? [];
+    return stockAgeGrants.every((grant) => permissions.includes(grant));
+  });
+  /** Only while there is stock. */
+  protected readonly age = signal<StockAge | null>(null);
+  /** Assemblies that use the article directly; `more` beyond those read. */
+  readonly usedIn = input<{ count: number; more: boolean } | null>(null);
+  protected readonly format = inject(Values).format;
   protected readonly management = signal<ManagementFacts | null>(null);
   protected readonly stock = signal<Part<StockFigure>>({ state: 'loading' });
   protected readonly orders = signal<Part<OrderFigure>>({ state: 'loading' });
@@ -222,6 +286,7 @@ export class ArticleFacts {
       this.revision();
       const stockAllowed = this.showStock();
       const ordersAllowed = this.showOrders();
+      const ageAllowed = this.showAge();
       const context = this.api.scopedContext();
       const controller = new AbortController();
       onCleanup(() => controller.abort());
@@ -233,6 +298,12 @@ export class ArticleFacts {
       this.management.set(null);
       this.stock.set({ state: 'loading' });
       this.orders.set({ state: 'loading' });
+      this.age.set(null);
+      if (ageAllowed)
+        void readStockAges({ sku }, headers, controller.signal).then((read) => {
+          if (current() && read.kind === 'ok')
+            this.age.set(read.value.rows.at(0) ?? null);
+        });
       if (this.api.canSearchArticles())
         void readArticleManagement(id, headers, controller.signal).then(
           (read) => {
@@ -270,6 +341,14 @@ export class ArticleFacts {
 
   protected count(value: number) {
     return new Intl.NumberFormat(this.locale()).format(value);
+  }
+
+  protected pieces(value: number) {
+    return formatQuantity(this.locale(), String(value), 'EA');
+  }
+
+  protected range(age: StockAge) {
+    return rangeText(this.t(), this.locale(), age);
   }
 
   protected money(amount: string, currency: string) {

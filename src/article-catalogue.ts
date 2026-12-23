@@ -89,7 +89,11 @@ type Picture = { article: string; image: string };
             [attr.aria-label]="t()('catalogueNextBy')"
           >
             @for (item of traits().steps(); track item.facet.attributeId) {
-              <button hlmToggleGroupItem [value]="item.facet.attributeId">
+              <button
+                hlmToggleGroupItem
+                class="data-[state=on]:bg-(--accent-soft) data-[state=on]:font-semibold data-[state=on]:text-(--accent)"
+                [value]="item.facet.attributeId"
+              >
                 {{ item.facet.name }}
               </button>
             }
