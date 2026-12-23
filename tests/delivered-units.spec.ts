@@ -463,8 +463,19 @@ test('fixture: a mail becomes a service case, and recording the work closes it',
 
   await visit(`/documents/mail/${id(7241)}`);
   await main.getByRole('link', { name: 'Create service case' }).click();
-  await main.getByRole('link', { name: 'PS-2026-0012' }).click();
+  // The mail names one product, so the list shows that one alone.
+  await expect(main.getByRole('link', { name: 'PS-2026-0011' })).toHaveCount(0);
+  await main.getByRole('button', { name: /PS-2026-0012/ }).click();
+  await main.getByRole('link', { name: 'PS-2026-0011' }).click();
   const form = page.getByRole('dialog');
+  await expect(form).toContainText('does not mention PS-2026-0011');
+  await form.getByRole('button', { name: 'Cancel' }).click();
+  await page.goBack();
+  await main.getByRole('link', { name: 'PS-2026-0012' }).click();
+  await expect(
+    form.getByRole('region', { name: 'Text of the mail' }),
+  ).toBeVisible();
+  await expect(form).not.toContainText('does not mention');
   await expect(form.getByLabel('What is wrong?')).toHaveValue(
     'Packstation: Tür schließt nicht mehr richtig',
   );

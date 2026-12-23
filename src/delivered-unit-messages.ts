@@ -112,6 +112,9 @@ export const deliveredUnitEn = {
   serviceCasesMore: 'Showing the newest 50 cases.',
   serviceCasesFailed: 'The service cases could not be read. Reload the page.',
   serviceCaseProblem: 'What is wrong?',
+  serviceCaseMailText: 'Text of the mail',
+  serviceCaseOtherUnit:
+    'The mail does not mention {serial}. Is this the right product?',
   serviceCaseContact: 'Reported by (optional)',
   serviceCaseAssignee: 'Who takes care? (optional)',
   serviceCaseMe: 'Me',
@@ -266,6 +269,9 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
   serviceCasesFailed:
     'Die Servicefälle konnten nicht gelesen werden. Lade die Seite neu.',
   serviceCaseProblem: 'Was ist los?',
+  serviceCaseMailText: 'Text der E-Mail',
+  serviceCaseOtherUnit:
+    'In der E-Mail steht {serial} nicht. Ist es das richtige Produkt?',
   serviceCaseContact: 'Gemeldet von (optional)',
   serviceCaseAssignee: 'Wer kümmert sich? (optional)',
   serviceCaseMe: 'Ich',

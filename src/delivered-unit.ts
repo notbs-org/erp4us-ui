@@ -1127,7 +1127,7 @@ export class DeliveredUnitPage {
   }
 
   protected caseUnit(unit: DeliveredUnit) {
-    return { id: unit.id, label: this.title() };
+    return { id: unit.id, label: this.title(), serial: unit.serial };
   }
 
   protected openCase(unit: DeliveredUnit) {
@@ -1140,6 +1140,7 @@ export class DeliveredUnitPage {
             problem: mail.subject.slice(0, 500),
             contact: senderName(mail.from).slice(0, 120),
             mailId: mail.id,
+            text: mail.text ?? '',
           }
         : null,
     );

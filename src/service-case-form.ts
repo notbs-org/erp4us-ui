@@ -26,6 +26,14 @@ import {
 } from './service-case-api';
 import { Feedback } from './ui';
 
+type CaseUnit = { id: string; label: string; serial: string };
+type CaseStart = {
+  problem: string;
+  contact: string;
+  mailId: string;
+  text: string;
+};
+
 /** Opens a service case for a delivered unit, or changes one that is not
  * done. Only what is wrong is required; the rest can follow. */
 @Component({
@@ -61,6 +69,28 @@ import { Feedback } from './ui';
           class="grid gap-3"
           (submit)="$event.preventDefault(); submit()"
         >
+          @if (mail(); as from) {
+            @if (!from.named) {
+              <nabs-feedback
+                tone="neutral"
+                [message]="
+                  t()('serviceCaseOtherUnit').replace(
+                    '{serial}',
+                    unit()?.serial ?? ''
+                  )
+                "
+              />
+            }
+            @if (from.text) {
+              <div
+                class="max-h-36 overflow-y-auto rounded-md border p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]"
+                role="region"
+                tabindex="0"
+                [attr.aria-label]="t()('serviceCaseMailText')"
+                [textContent]="from.text.trim()"
+              ></div>
+            }
+          }
           <div class="grid gap-1.5">
             <label hlmLabel for="service-case-problem">{{
               t()('serviceCaseProblem')
@@ -176,7 +206,7 @@ export class ServiceCaseForm {
   readonly saved = output<ServiceCase>();
   /** Someone else changed the case, or it is done: read it again. */
   readonly stale = output<void>();
-  protected readonly unit = signal<{ id: string; label: string } | null>(null);
+  protected readonly unit = signal<CaseUnit | null>(null);
   protected readonly item = signal<ServiceCase | null>(null);
   protected readonly me = computed(() => this.api.displayName());
   protected readonly busy = signal(false);
@@ -190,14 +220,24 @@ export class ServiceCaseForm {
   });
   private newId = crypto.randomUUID();
 
-  private mailId: string | null = null;
+  /** The mail the case comes from, and whether it names this product. */
+  protected readonly mail = signal<(CaseStart & { named: boolean }) | null>(
+    null,
+  );
 
   open(
-    unit: { id: string; label: string },
+    unit: CaseUnit,
     item: ServiceCase | null = null,
-    start: { problem: string; contact: string; mailId: string } | null = null,
+    start: CaseStart | null = null,
   ) {
-    this.mailId = start?.mailId ?? null;
+    this.mail.set(
+      start && {
+        ...start,
+        named: `${start.problem}\n${start.text}`
+          .toLowerCase()
+          .includes(unit.serial.toLowerCase()),
+      },
+    );
     this.unit.set(unit);
     this.item.set(item);
     this.notice.set(null);
@@ -229,7 +269,13 @@ export class ServiceCaseForm {
     };
     const result = item
       ? await changeServiceCase(item, this.state.value, facts, call)
-      : await openServiceCase(this.newId, unit.id, facts, this.mailId, call);
+      : await openServiceCase(
+          this.newId,
+          unit.id,
+          facts,
+          this.mail()?.mailId ?? null,
+          call,
+        );
     this.busy.set(false);
     if (result.kind === 'ok') {
       this.saved.emit(result.value);

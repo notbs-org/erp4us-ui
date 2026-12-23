@@ -193,7 +193,7 @@ function conversation(day) {
       references: [ref(atlas, 'sender', 'medium')],
       work: work('new', 'normal', 'service'),
       purposes: ['sales', 'invoices_out', 'general'],
-      text: 'Guten Tag,\n\nan unserer Packstation schließt die Schutztür seit gestern nicht mehr richtig.\n\nViele Grüße\nKim Muster',
+      text: 'Guten Tag,\n\nan unserer Packstation PS-2026-0012 schließt die Schutztür seit gestern nicht mehr richtig.\n\nViele Grüße\nKim Muster',
     }),
     // The delivery note names the purchase order: matched by number.
     inbound(

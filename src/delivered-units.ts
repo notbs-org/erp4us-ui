@@ -19,6 +19,7 @@ import {
   listDeliveredUnits,
   type DeliveredUnit,
 } from './delivered-unit-api';
+import { readWorkMail } from './mail-work-api';
 import { FilterBar, type ActiveFilter } from './filter-bar';
 import type { Message } from './messages';
 import { PageSearch } from './page-search';
@@ -343,6 +344,36 @@ export class DeliveredUnits {
       },
     ];
   });
+  /** The serial number of the only delivered product a mail mentions. */
+  private async namedIn(mailId: string, signal: AbortSignal) {
+    const call = { headers: this.api.requestHeaders(), signal };
+    const mail = await readWorkMail(mailId, call.headers, signal);
+    if (mail.kind !== 'ok') return null;
+    const words =
+      `${mail.value.subject}\n${mail.value.text ?? ''}`.match(
+        /[\p{L}\d][\p{L}\d._/-]{2,62}[\p{L}\d]/gu,
+      ) ?? [];
+    const numbers = [...new Set(words.filter((word) => /\d/.test(word)))].slice(
+      0,
+      8,
+    );
+    const found = await Promise.all(
+      numbers.map((text) => listDeliveredUnits({ text }, call)),
+    );
+    const serials = new Set(
+      found.flatMap((read, index) =>
+        read.kind === 'ok'
+          ? read.value.units
+              .map(({ serial }) => serial)
+              .filter(
+                (serial) =>
+                  serial.toLowerCase() === numbers[index].toLowerCase(),
+              )
+          : [],
+      ),
+    );
+    return serials.size === 1 ? [...serials][0] : null;
+  }
   protected readonly caseColumns = computed<
     readonly RecordColumn<ServiceCase>[]
   >(() => {
@@ -398,6 +429,18 @@ export class DeliveredUnits {
     effect(() => {
       const q = this.link().get('q');
       if (q && bookmarkSearchTerm(q)) this.query.set(q.trim().slice(0, 64));
+    });
+    // A mail that names one product finds it; the filter can be removed.
+    effect((cleanup) => {
+      const mailId = this.mailId();
+      this.api.scopedContext();
+      if (!mailId || this.access() || !this.api.credentialStillCurrent())
+        return;
+      const controller = new AbortController();
+      cleanup(() => controller.abort());
+      void this.namedIn(mailId, controller.signal).then((serial) => {
+        if (serial && !controller.signal.aborted) this.query.set(serial);
+      });
     });
     effect((cleanup) => {
       this.attempt();
