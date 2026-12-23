@@ -93,6 +93,7 @@ import {
 import { logsV2De, logsV2En } from './diagnostic-logs-v2-messages';
 import { runtimeV2De, runtimeV2En } from './runtime-v2-messages';
 import { stockCountDe, stockCountEn } from './stock-count-messages';
+import { flowDe, flowEn } from './flow-messages';
 import { serviceLineDe, serviceLineEn } from './service-line-messages';
 import { orderRemainderDe, orderRemainderEn } from './order-remainder-messages';
 import { deliveryDateDe, deliveryDateEn } from './delivery-date-messages';
@@ -122,6 +123,7 @@ const en = {
   ...tagsEn,
   ...masterDataImportEn,
   ...stockCorrectionEn,
+  ...flowEn,
   ...serviceLineEn,
   ...orderRemainderEn,
   ...deliveryDateEn,
@@ -1221,6 +1223,7 @@ const de: typeof en = {
   ...tagsDe,
   ...masterDataImportDe,
   ...stockCorrectionDe,
+  ...flowDe,
   ...serviceLineDe,
   ...orderRemainderDe,
   ...deliveryDateDe,

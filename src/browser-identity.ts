@@ -34,6 +34,8 @@ interface Settings {
   workspaceIntentGateway: boolean;
   workspaceAssistant: boolean;
   workspaceAttention: boolean;
+  /** A throwaway demo: a guided flow may fill in and save by itself. */
+  workspaceDemo: boolean;
 }
 interface Pending {
   issuer: string;
@@ -89,6 +91,7 @@ const HTTPS_METADATA_FIELDS = new Set([
   'workspaceOrigin',
   'workspaceAssistant',
   'workspaceAttention',
+  'workspaceDemo',
   // Retired switches; older sign-in files may still carry them. Ignored.
   'workspaceNotifications',
   'workspacePreferences',
@@ -249,6 +252,8 @@ export class BrowserIdentity {
         workspaceAssistant:
           (httpsMetadata || isLoopback()) && assistantFlag === true,
         workspaceAttention: attentionFlag === true,
+        workspaceDemo:
+          'workspaceDemo' in config && config.workspaceDemo === true,
         stockThresholdWarehouse: decodeStockWarehouse(
           'stockThresholdWarehouse' in config
             ? config.stockThresholdWarehouse

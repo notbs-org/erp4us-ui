@@ -326,42 +326,45 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 </div>
               }
               @case ('convert') {
-                <p class="mt-0 mb-3">
-                  {{
-                    t()(
-                      saved.status === 'issued'
-                        ? 'quotationAcceptConvertNote'
-                        : 'quotationConvertNote'
-                    )
-                  }}
-                </p>
-                <label hlmLabel class="mb-3 grid justify-items-start gap-2">
-                  {{ t()('quotationConvertDeliveryDate') }}
-                  <nabs-date-field
-                    [formControl]="deliveryDate"
-                    [min]="today()"
-                  />
-                </label>
-                <div class="flex flex-wrap gap-2">
-                  <button
-                    hlmBtn
-                    type="button"
-                    (click)="convert(saved)"
-                    [disabled]="busy()"
-                  >
-                    <nabs-action-icon action="confirm" />
-                    {{ acceptLabel(saved, 'quotationConvertConfirm') }}
-                  </button>
-                  <button
-                    hlmBtn
-                    variant="ghost"
-                    type="button"
-                    (click)="pending.set(null)"
-                    [disabled]="busy()"
-                  >
-                    <nabs-action-icon action="cancel" />
-                    {{ t()('cancel') }}
-                  </button>
+                <div id="quotation-convert">
+                  <p class="mt-0 mb-3">
+                    {{
+                      t()(
+                        saved.status === 'issued'
+                          ? 'quotationAcceptConvertNote'
+                          : 'quotationConvertNote'
+                      )
+                    }}
+                  </p>
+                  <label hlmLabel class="mb-3 grid justify-items-start gap-2">
+                    {{ t()('quotationConvertDeliveryDate') }}
+                    <nabs-date-field
+                      [formControl]="deliveryDate"
+                      [min]="today()"
+                    />
+                  </label>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      hlmBtn
+                      data-step="confirm"
+                      type="button"
+                      (click)="convert(saved)"
+                      [disabled]="busy()"
+                    >
+                      <nabs-action-icon action="confirm" />
+                      {{ acceptLabel(saved, 'quotationConvertConfirm') }}
+                    </button>
+                    <button
+                      hlmBtn
+                      variant="ghost"
+                      type="button"
+                      (click)="pending.set(null)"
+                      [disabled]="busy()"
+                    >
+                      <nabs-action-icon action="cancel" />
+                      {{ t()('cancel') }}
+                    </button>
+                  </div>
                 </div>
               }
             }
@@ -475,6 +478,20 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 [partnerId]="saved.offer.customer?.id ?? ''"
                 audience="customer"
               >
+                @if (
+                  saved.conversion && canReadOrders() && scopeQuery();
+                  as scope
+                ) {
+                  <a
+                    hlmBtn
+                    id="quotation-order"
+                    [routerLink]="[ordersRoute, saved.conversion.orderId]"
+                    [queryParams]="scope"
+                  >
+                    <nabs-action-icon action="next" />
+                    {{ t()('salesOrderFileOrder') }}
+                  </a>
+                }
                 <button
                   hlmBtn
                   variant="outline"

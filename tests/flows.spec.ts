@@ -1,0 +1,163 @@
+import { expect, test, type Page } from '@playwright/test';
+import { createQuotationScenario } from '../scripts/mock/quotations.mjs';
+import { selectCompanyScope } from './support/workspace-preferences';
+
+const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
+const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
+const actor = '2fe61841-322a-452b-8663-88c08a69ce61';
+const customer = {
+  id: '00000010-0000-4000-8000-000000000001',
+  code: 'FIX-CUS',
+  name: 'Fixture Customer GmbH',
+};
+const seller = [
+  'master-data.partner.read',
+  'master-data.article.read',
+  'sales.quotation.read',
+  'sales.quotation.draft.write',
+  'sales.quotation.issue',
+  'sales.quotation.record-decision',
+  'sales.quotation.convert',
+  'sales.order.read',
+  'sales.order.draft.create',
+  'sales.order.confirm',
+  'inventory.reservation.read',
+  'inventory.shipment.write',
+  'sales.invoice.read',
+  'sales.invoice.issue',
+];
+const visit = (page: Page, target: string) =>
+  page.evaluate((path) => {
+    window.history.pushState(null, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, target);
+
+async function open(page: Page, permissions: string[]) {
+  const sales = createQuotationScenario(actor, customer);
+  const writes: string[] = [];
+  await page.route('**/v1/**', (route) =>
+    route.fulfill({ status: 404, json: {} }),
+  );
+  await page.route(/\/v1\/sales\/quotations/, (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() !== 'GET') writes.push(url.pathname);
+    const answer = sales(
+      request.method(),
+      url.pathname,
+      url.searchParams,
+      request.postData() ? request.postDataJSON() : undefined,
+      { customers: [customer.id], partners: [customer] },
+    );
+    return route.fulfill({ status: answer.status, json: answer.json });
+  });
+  await page.route('**/v1/partners?*', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            ...customer,
+            roles: ['customer'],
+            tenant_id: tenant,
+            organization_id: organization,
+          },
+        ],
+        next_after: null,
+      },
+    }),
+  );
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        actor_id: actor,
+        grants: [
+          { tenant_id: tenant, organization_id: organization, permissions },
+        ],
+      },
+    }),
+  );
+  await page.goto('/local-access');
+  await page.getByLabel('Demo token').fill('synthetic-flow-demo');
+  await page.getByRole('button', { name: 'Use for this session' }).click();
+  await selectCompanyScope(page, tenant, organization);
+  return writes;
+}
+
+test('A guided flow marks the real fields, pauses and never saves by itself', async ({
+  page,
+}) => {
+  const writes = await open(page, seller);
+  await visit(page, '/flows');
+  // Only a throwaway demo offers to click through on its own.
+  await expect(page.getByRole('button', { name: 'Show me' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'I do it myself' }).click();
+  const card = page.getByRole('region', { name: 'Who is the quotation for?' });
+  await expect(card).toContainText('1 of 8');
+  // The marked field stays usable under the guide.
+  await page.getByRole('combobox', { name: /customer/i }).fill('Fixture');
+  await page.getByRole('option', { name: /Fixture Customer/ }).click();
+  await card.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'What do you offer?' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  const resume = page.getByRole('button', { name: /Continue “From quotation/ });
+  await expect(resume).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'What do you offer?' }),
+  ).toHaveCount(0);
+  await resume.click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const saving = page.getByRole('region', { name: 'Create the quotation' });
+  await expect(saving).toContainText('as soon as you have saved');
+  await expect(
+    saving.getByRole('button', { name: 'Next', exact: true }),
+  ).toHaveCount(0);
+  // Elsewhere the guide says so instead of pointing nowhere.
+  page.once('dialog', (dialog) => dialog.accept());
+  await visit(page, '/flows');
+  await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
+test('Without the rights for every step a flow is not offered', async ({
+  page,
+}) => {
+  await open(
+    page,
+    seller.filter((grant) => grant !== 'sales.invoice.issue'),
+  );
+  await visit(page, '/flows');
+  await expect(page.getByText(/no guided flow/)).toBeVisible();
+});
+
+test('A new company sees what to set up until it is hidden', async ({
+  page,
+}) => {
+  await open(page, [
+    ...seller,
+    'master-data.company-profile.read',
+    'master-data.company-profile.write',
+    'inventory.warehouse.read',
+    'inventory.warehouse.write',
+  ]);
+  await page.route('**/v1/sales/quotations?*', (route) =>
+    route.fulfill({ json: { items: [], next_after: null } }),
+  );
+  await page.route('**/v1/inventory/warehouses?*', (route) =>
+    route.fulfill({ json: { rows: [], next_after: null } }),
+  );
+  await visit(page, '/flows');
+  await visit(page, '/');
+  const setup = page.getByRole('region', { name: 'Set up your company' });
+  await expect(setup).toContainText('0 of 3 done');
+  await expect(
+    setup.getByRole('link', { name: 'Continue · Company details and logo' }),
+  ).toHaveAttribute('href', '/administration/company');
+  await setup.getByRole('button', { name: 'Hide' }).click();
+  await expect(setup).toHaveCount(0);
+  await visit(page, '/flows');
+  await visit(page, '/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(setup).toHaveCount(0);
+});

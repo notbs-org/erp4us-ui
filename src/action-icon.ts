@@ -74,6 +74,8 @@ import {
   LucideArrowRightLeft,
   LucideTag,
   LucideSettings,
+  LucidePlay,
+  LucidePause,
 } from '@lucide/angular';
 
 const icons = {
@@ -119,7 +121,9 @@ const icons = {
   next: LucideArrowRight,
   notifications: LucideBell,
   open: LucideFolderOpen,
+  pause: LucidePause,
   payment: LucideBanknoteArrowDown,
+  play: LucidePlay,
   power: LucidePower,
   prepare: LucideSparkles,
   preview: LucideEye,

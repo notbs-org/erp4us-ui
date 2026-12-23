@@ -341,13 +341,11 @@ const initials = (name: string) =>
                                 }}</span>
                               </span>
                               <hlm-progress
-                                class="h-1.5 rounded-full bg-muted"
+                                class="h-1.5"
                                 [value]="(progress.done / progress.total) * 100"
                                 [attr.aria-label]="t()('recordProgress')"
                               >
-                                <hlm-progress-indicator
-                                  class="rounded-full bg-primary"
-                                />
+                                <hlm-progress-indicator />
                               </hlm-progress>
                             }
                           </div>

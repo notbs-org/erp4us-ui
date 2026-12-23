@@ -9,6 +9,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { WorkspaceAttention } from './workspace-attention';
 import { WorkspaceTasks } from './workspace-tasks';
+import { CompanySetup } from './company-setup';
 import { WorkspaceToday } from './workspace-today';
 import { WorkspaceRecords } from './workspace-records';
 import { BrowserIdentity } from './browser-identity';
@@ -32,6 +33,7 @@ import { recordReturnTarget } from './record-links';
     WorkspaceAttention,
     WorkspaceTasks,
     WorkspaceToday,
+    CompanySetup,
     RouterLink,
   ],
   template: `
@@ -99,6 +101,7 @@ import { recordReturnTarget } from './record-links';
     }
     @if (api.freshCredential() && api.grant()) {
       <div class="goal-home">
+        <nabs-company-setup />
         <nabs-workspace-today />
         <nabs-workspace-tasks />
         <nabs-workspace-attention />

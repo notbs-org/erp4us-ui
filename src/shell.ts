@@ -67,6 +67,9 @@ import { WorkspaceGoalInput } from './workspace-goal-input';
 import { AssistantSheet } from './assistant-sheet';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceStatus } from './workspace-status';
+import { ActionIcon } from './action-icon';
+import { flowsRoute, Flows } from './flows';
+import { FlowGuide } from './flow-guide';
 import { MaintenanceView } from './maintenance-view';
 import { SystemBanner } from './system-banner';
 import { extendedSearchRoute } from './workspace-search-state';
@@ -94,6 +97,8 @@ const narrowScreen = '(max-width: 760px)';
     HlmSidebarImports,
     HlmSheetImports,
     HlmToaster,
+    ActionIcon,
+    FlowGuide,
     MaintenanceView,
     SystemBanner,
     RouterLink,
@@ -135,6 +140,8 @@ export class Shell {
   readonly loopback = this.registration.localSetup;
   readonly simulatedWorkspace = simulatedWorkspace;
   readonly t = this.prefs.t;
+  protected readonly flows = inject(Flows);
+  protected readonly flowsRoute = flowsRoute;
   readonly api = inject(ArticleApi);
   private readonly assembly = inject(AssemblySetting);
   readonly identity = inject(BrowserIdentity);

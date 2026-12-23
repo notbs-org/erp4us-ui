@@ -185,6 +185,17 @@
                       <p class="mb-(--section-gap)">{{ description }}</p>
                     }
                     <ng-container *ngComponentOutlet="panel.component" />
+                    @if (flows.offered().length) {
+                      <p class="mt-(--section-gap)">{{ t()('flowsHelp') }}</p>
+                      <a
+                        hlmBtn
+                        variant="outline"
+                        [routerLink]="flowsRoute"
+                        (click)="closePanel(false)"
+                        ><nabs-action-icon action="play" />
+                        {{ t()('flows') }}
+                      </a>
+                    }
                   }
                 </div>
               </hlm-sheet-content>
@@ -304,4 +315,5 @@
     </button>
   </main>
 }
+<nabs-flow-guide />
 <nabs-maintenance-view />

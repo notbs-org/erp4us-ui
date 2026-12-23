@@ -250,6 +250,7 @@ const stateText: Record<TaskState, Message> = {
               type="button"
               [variant]="action.primary ? 'default' : 'outline'"
               [disabled]="action.disabled"
+              [attr.data-step]="action.id"
               (click)="act.emit(action.id)"
             >
               <nabs-action-icon [action]="action.symbol" />{{ action.label }}

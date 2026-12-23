@@ -421,6 +421,7 @@ const maxSerials = 200;
                   hlmBtn
                   type="button"
                   [disabled]="busy()"
+                  data-step="confirm"
                   (click)="ship()"
                 >
                   <nabs-action-icon action="dispatch" />

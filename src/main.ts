@@ -174,6 +174,7 @@ import { shelfGrants } from './shelf-api';
 import { stockAgeGrants, stockAgeRoute } from './stock-age-api';
 import { shelfOverviewRoute } from './shelf-overview-route';
 import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
+import { flowsRoute } from './flows';
 import { ReceiptGuide, receiptHelp } from './handbook';
 import { kanbanGrants, kanbanRoute } from './kanban-api';
 import {
@@ -1298,6 +1299,11 @@ const routes: Routes = [
     loadComponent: () =>
       import('./stock-correction').then((page) => page.StockCorrectionPage),
     data: { module: 'inventory', panel: 'warehouse-guide' },
+  },
+  {
+    path: flowsRoute.slice(1),
+    loadComponent: () => import('./flows-page').then((page) => page.FlowsPage),
+    data: { module: 'workspace' },
   },
   {
     path: companyProfileRoute.slice(1),
