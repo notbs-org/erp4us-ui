@@ -430,6 +430,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     stock.getByRole('button', { name: 'Stock by article version' }),
   ).toHaveCount(0);
   await expect(journal.getByText('Not on a location')).toBeVisible();
+  await expect(journal).toContainText('Jan 2, 2026');
   const receiptId = journal.getByText(location, { exact: true });
   await expect(receiptId).toBeHidden();
   await journal

@@ -785,12 +785,12 @@
                 @for (row of result.value.rows; track $index) {
                   <li>
                     <h3>
-                      {{ t()(movementLabel[row.kind]) }} · {{ row.quantity }}
-                      {{ 'EA' | nabsUnit }}
+                      {{ t()(movementLabel[row.kind]) }} ·
+                      {{ format().quantity(row.quantity, 'EA') }}
                     </h3>
                     <p>
                       <time [attr.datetime]="row.recorded_at">{{
-                        row.recorded_at
+                        format().instant(row.recorded_at)
                       }}</time>
                       @if (row.actor === actorId() && actorName()) {
                         · {{ actorName() }}
@@ -806,7 +806,9 @@
                         }
                       </dd>
                       <dt>{{ t()('warehouseDelta') }}</dt>
-                      <dd>{{ row.warehouse_delta }} {{ 'EA' | nabsUnit }}</dd>
+                      <dd>
+                        {{ format().quantity(row.warehouse_delta, 'EA') }}
+                      </dd>
                       <dt>{{ t()('warehouseSource') }}</dt>
                       <dd>
                         {{
@@ -830,7 +832,20 @@
                         ) {
                           @if (row.references[reference.key]; as value) {
                             <dt>{{ t()(reference.label) }}</dt>
-                            <dd>{{ value }}</dd>
+                            <dd>
+                              @if (kanbanRequest(value); as id) {
+                                <a
+                                  [routerLink]="[
+                                    '/warehouses/kanban/requests',
+                                    id,
+                                  ]"
+                                  [queryParams]="scopeQuery()"
+                                  >{{ t()('kanbanRequest') }}</a
+                                >
+                              } @else {
+                                {{ value }}
+                              }
+                            </dd>
                           }
                         }
                       }

@@ -78,6 +78,7 @@ import {
   type WarehouseResult,
   type WarehouseStockRow,
 } from './warehouse-api';
+import { Values } from './values';
 import { movementLabel, referenceLabels } from './warehouse-messages';
 import { WarehouseReservation } from './warehouse-reservation';
 import { WarehouseVersions } from './warehouse-versions';
@@ -213,6 +214,10 @@ export class WarehouseWorkspace {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private lifetime = new AbortController();
   protected readonly t = inject(Preferences).t;
+  protected readonly format = inject(Values).format;
+  /** Inventory writes `kanban:<id>` for a replenishment it moved itself. */
+  protected readonly kanbanRequest = (reference: string) =>
+    /^kanban:([0-9a-f-]{36})$/.exec(reference)?.[1];
   protected readonly warehouseRoute = warehouseRoute;
   protected readonly stockThresholdRoute = stockThresholdRoute;
   protected readonly stockCorrectionRoute = stockCorrectionRoute;

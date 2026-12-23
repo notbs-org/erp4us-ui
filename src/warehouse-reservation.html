@@ -277,7 +277,7 @@
             <dt>{{ t()('locatedAllocation') }}</dt>
             <dd>
               <time [attr.datetime]="saved.recorded_at">{{
-                saved.recorded_at
+                format().instant(saved.recorded_at)
               }}</time>
             </dd>
             <dt>{{ t()('warehouseActor') }}</dt>
@@ -296,7 +296,7 @@
               </dt>
               <dd>
                 <time [attr.datetime]="terminal.recorded_at">{{
-                  terminal.recorded_at
+                  format().instant(terminal.recorded_at)
                 }}</time>
                 · <code>{{ terminal.actor }}</code>
               </dd>

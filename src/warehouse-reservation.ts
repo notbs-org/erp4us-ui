@@ -48,6 +48,7 @@ import {
   type WarehouseResult,
 } from './warehouse-api';
 import { UnitPipe } from './unit-pipe';
+import { Values } from './values';
 
 const field = () => new FormControl('', { nonNullable: true });
 
@@ -124,6 +125,7 @@ function sameAllocation(left: StockAllocation, right: StockAllocation) {
 export class WarehouseReservation {
   private readonly api = inject(ArticleApi);
   protected readonly preferences = inject(Preferences);
+  protected readonly format = inject(Values).format;
   protected readonly t = this.preferences.t;
   readonly warehouseId = input.required<string>();
   readonly warehouse = input.required<Warehouse | null>();
