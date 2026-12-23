@@ -71,7 +71,9 @@ async function openMailWorkspace(page: Page, baseURL: string | undefined) {
       const matches = partners.filter(
         (partner) =>
           partner.roles.includes(role) &&
-          partner.name.toLowerCase().includes(query.toLowerCase()),
+          (partner.name.toLowerCase().includes(query.toLowerCase()) ||
+            (partner.code === 'VECTOR' &&
+              query === 'rechnung@vectordrive.example')),
       );
       // The first name answers late, after the person typed another one.
       return new Promise<void>((resolve) =>
@@ -206,6 +208,8 @@ test('fixture: unassigned mail is filtered in the inbox and assigned from the li
   const assign = page.getByRole('dialog', { name: 'Assign mail' });
   // The text with its signature is readable in the dialog.
   await expect(assign.getByRole('region', { name: 'Message' })).toBeVisible();
+  // No mail of this address was assigned yet, but the partner's contact has it.
+  await expect(assign).toContainText('contact has the sender’s address');
   const partner = assign.getByRole('combobox', { name: 'Partner' });
   await partner.fill('Vector');
   // Each hit names the sender addresses tied to the partner before.

@@ -211,6 +211,16 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
                 <nabs-action-icon action="review" />
                 {{ t()('orderPurchasingPropose') }}
               </button>
+            } @else if (buildParts()) {
+              <button
+                hlmBtn
+                type="button"
+                aria-controls="order-purchasing"
+                (click)="purchasing()?.show()"
+              >
+                <nabs-action-icon action="assemble" />
+                {{ t()('orderPurchasingBuild') }}
+              </button>
             } @else if (dateOpen()) {
               <button
                 hlmBtn
@@ -1623,6 +1633,11 @@ export class SalesOrderDetail {
     () =>
       this.stageItem()?.nextStep?.key === 'sales-order.next.order-part' &&
       this.purchasing()?.canOrderParts(),
+  );
+  protected readonly buildParts = computed(
+    () =>
+      this.stageItem()?.nextStep?.key === 'sales-order.next.order-part' &&
+      this.purchasing()?.onlyAssemblies(),
   );
   protected openProposal() {
     this.deliveryOpen.set(true);

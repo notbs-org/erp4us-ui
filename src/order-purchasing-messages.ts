@@ -33,6 +33,7 @@ export const orderPurchasingEn = {
   orderPurchasingUnavailable:
     'Procurement could not report what is missing. Try again later.',
   orderPurchasingPropose: 'Order the missing parts',
+  orderPurchasingBuild: 'Build the assemblies',
   orderPurchasingProposal: 'Proposed purchase orders',
   orderPurchasingProposalIntro:
     'One purchase order per preferred supplier, priced with the article purchase price. Nothing is saved until you create the drafts; no supplier is contacted.',
@@ -59,8 +60,6 @@ export const orderPurchasingEn = {
   orderPurchasingReason_assembled: 'You build it yourself',
   orderPurchasingReason_incompatible_version:
     'The current article version does not fit the ordered one',
-  orderPurchasingAssembledHere:
-    'You build it yourself. The assembly order shows which parts to buy.',
   orderPurchasingBuyerNeeded:
     'Someone in purchasing can order the missing parts.',
   orderPurchasingPackedNeeded: '{quantity} needed',
@@ -223,6 +222,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingUnavailable:
       'Procurement konnte nicht melden, was fehlt. Versuche es später erneut.',
     orderPurchasingPropose: 'Fehlende Teile bestellen',
+    orderPurchasingBuild: 'Baugruppen fertigen',
     orderPurchasingProposal: 'Vorgeschlagene Bestellungen',
     orderPurchasingProposalIntro:
       'Eine Bestellung je bevorzugtem Lieferanten, bepreist mit dem Einkaufspreis des Artikels. Gespeichert wird erst, wenn du die Entwürfe anlegst; kein Lieferant wird kontaktiert.',
@@ -249,8 +249,6 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingReason_assembled: 'Baut ihr selbst',
     orderPurchasingReason_incompatible_version:
       'Die aktuelle Artikelversion passt nicht zur bestellten',
-    orderPurchasingAssembledHere:
-      'Baut ihr selbst. Der Montageauftrag zeigt, welche Teile zu kaufen sind.',
     orderPurchasingBuyerNeeded:
       'Die fehlenden Teile kann jemand aus dem Einkauf bestellen.',
     orderPurchasingPackedNeeded: '{quantity} gebraucht',

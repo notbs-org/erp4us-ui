@@ -934,6 +934,16 @@ export class MailAssignDialog {
               : 'mwAssignBySender',
         });
     }
+    if (!found.length && this.has(partnerRead)) {
+      // The address a partner's master data names, unless several share it.
+      const partners = await this.findPartner(senderAddress(mail.from), signal);
+      if (signal.aborted) return;
+      if (partners?.length === 1)
+        found.push({
+          choice: { ...partners[0], bySender: true },
+          reason: 'mwAssignByContact',
+        });
+    }
     const number = mail.candidates.find((ref) => ref.number)?.number;
     if (number) {
       const hits = await this.findNumber(number, signal);

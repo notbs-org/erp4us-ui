@@ -106,6 +106,7 @@ export const mailWorkEn = {
   mwAssignBySender: 'The sender address is tied to this partner.',
   mwAssignByDomain:
     'Other addresses of the sender’s domain are tied to this partner only. Check before you choose.',
+  mwAssignByContact: 'This partner’s contact has the sender’s address.',
   mwAssignByNumber: 'The mail names this number.',
   mwAssignTake: 'Choose',
   mwAssignChosen: 'Chosen',
@@ -195,7 +196,8 @@ export const mailWorkEn = {
   mailSkipMarkup: 'HTML and other web files are not processed',
   mailSkipDoctype: 'XML with a document type declaration is not processed',
   mailSkipNotInvoice: 'only XML e-invoices (XRechnung, ZUGFeRD) are processed',
-  mailSkipTextName: 'only .txt and .csv text files are processed',
+  mailSkipTextName:
+    'the content is plain text; send it as .txt, .csv or a real PDF',
   mailSkipEncoding: 'the text file has an unknown character encoding',
   mailSkipUnknown: 'this file type is not processed',
   mailSkipEmpty: 'the file is empty',
@@ -376,6 +378,8 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mwAssignBySender: 'Die Absenderadresse ist diesem Partner zugeordnet.',
   mwAssignByDomain:
     'Andere Adressen dieser Absender-Domain gehören nur zu diesem Partner. Bitte prüfen.',
+  mwAssignByContact:
+    'Die Absenderadresse steht beim Ansprechpartner dieses Partners.',
   mwAssignByNumber: 'Die Mail nennt diese Nummer.',
   mwAssignTake: 'Auswählen',
   mwAssignChosen: 'Ausgewählt',
@@ -469,7 +473,8 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
     'XML mit einer Dokumenttyp-Deklaration wird nicht verarbeitet',
   mailSkipNotInvoice:
     'von XML-Dateien werden nur E-Rechnungen (XRechnung, ZUGFeRD) verarbeitet',
-  mailSkipTextName: 'von Textdateien werden nur .txt und .csv verarbeitet',
+  mailSkipTextName:
+    'der Inhalt ist reiner Text; bitte als .txt, .csv oder echtes PDF schicken',
   mailSkipEncoding: 'die Textdatei hat eine unbekannte Zeichenkodierung',
   mailSkipUnknown: 'dieser Dateityp wird nicht verarbeitet',
   mailSkipEmpty: 'die Datei ist leer',

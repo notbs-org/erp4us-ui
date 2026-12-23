@@ -15,7 +15,7 @@ export const orderRemainderEn = {
   remainderKeep: 'Keep',
   remainderReasonRequired: 'Enter a reason of up to 500 characters.',
   remainderInvalid:
-    'Each new quantity must be between what was delivered and what was ordered.',
+    'Each new quantity must be between what was delivered and what was ordered, and pieces are whole numbers.',
   remainderNothing: 'Lower at least one line to cancel part of the rest.',
   remainderRefused:
     'Sales did not cancel the rest: nothing is open any more, a line would go below what was delivered, or the whole order would go. Read the order again.',
@@ -47,7 +47,7 @@ export const orderRemainderDe: typeof orderRemainderEn = {
   remainderKeep: 'Behalten',
   remainderReasonRequired: 'Bitte einen Grund mit bis zu 500 Zeichen angeben.',
   remainderInvalid:
-    'Jede neue Menge muss zwischen gelieferter und bestellter Menge liegen.',
+    'Jede neue Menge muss zwischen gelieferter und bestellter Menge liegen, bei Stück ohne Nachkommastellen.',
   remainderNothing:
     'Bitte mindestens eine Position verringern, um einen Teil des Rests zu stornieren.',
   remainderRefused:

@@ -46,6 +46,7 @@ import {
   type PurchasingRead,
   type PurchasingWrite,
   orderedVersions,
+  type UnresolvedPart,
 } from './order-purchasing-api';
 import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { Preferences } from './preferences';
@@ -58,6 +59,7 @@ import { ProcessStrip } from './process-strip';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { Feedback, StatusLabel } from './ui';
 import { RecordMail } from './record-mail';
+import { assemblableArticles, assemblyGrants } from './assembly-order-api';
 import { findArticleBySku } from './supplier-catalog-api';
 import { UnresolvedParts } from './unresolved-parts';
 
@@ -163,28 +165,13 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
           </nabs-record-list>
         }
         @if (toAssemble().length) {
-          <!-- Built, not bought: the assembly order names the parts to buy. -->
-          @for (part of toAssemble(); track partKey(part)) {
-            <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span
-                >{{ names()[part.sku]?.name ?? part.sku }} ·
-                {{ format().quantity(part.missing, 'EA') }}:
-                {{ t()('orderPurchasingAssembledHere') }}</span
-              >
-              @if (assemblable().includes(part.sku)) {
-                <button
-                  hlmBtn
-                  size="sm"
-                  type="button"
-                  aria-haspopup="dialog"
-                  (click)="assemble.emit(part.sku)"
-                >
-                  <nabs-action-icon action="assemble" />
-                  {{ t()('assemblyCreate') }}
-                </button>
-              }
-            </p>
-          }
+          <!-- Built, not bought: the assembly names the parts to buy. -->
+          <nabs-unresolved-parts
+            class="mt-3 block"
+            [parts]="toAssemble()"
+            [assemblable]="assemblable()"
+            (assemble)="assemble.emit($event)"
+          />
         }
         @if (!anyMissing()) {
           @if (!toAssemble().length) {
@@ -926,14 +913,32 @@ export class OrderPurchasing {
     () =>
       this.availability()?.parts.filter((part) => part.missing !== '0') ?? [],
   );
+  /** Missing parts that the company builds itself, with the released
+   * revisions, newest first. */
+  private readonly built = signal<ReadonlyMap<string, readonly string[]>>(
+    new Map(),
+  );
   protected readonly toAssemble = computed(() =>
-    this.missing().filter((part) => this.assembled().includes(part.sku)),
+    this.missing()
+      .filter(
+        ({ sku }) => this.assembled().includes(sku) || this.built().has(sku),
+      )
+      .map((part): UnresolvedPart => ({
+        ...part,
+        revision: part.revision ?? this.built().get(part.sku)?.[0] ?? null,
+        name: this.names()[part.sku]?.name ?? null,
+        reason: 'assembled',
+      })),
   );
   /** Something a supplier can deliver is missing. */
   protected readonly anyMissing = computed(
     () => this.missing().length > this.toAssemble().length,
   );
   readonly canOrderParts = computed(() => this.anyMissing() && this.canDraft());
+  /** Nothing is to buy, only own assemblies are missing. */
+  readonly onlyAssemblies = computed(
+    () => this.toAssemble().length > 0 && !this.anyMissing(),
+  );
   /** What cannot be proposed, without what is to be assembled: that has its
    * own line above. */
   protected readonly unresolved = computed(() => {
@@ -981,7 +986,19 @@ export class OrderPurchasing {
       readAvailability(id, headers, signal),
       listOrderPurchaseOrders({ salesOrderId: id }, headers, signal),
     ]);
+    const missing =
+      availability.kind === 'ok' && this.has(assemblyGrants.read)
+        ? availability.value.parts.filter((part) => part.missing !== '0')
+        : [];
+    const built = missing.length
+      ? await assemblableArticles(
+          missing.map((part) => part.sku),
+          headers,
+          signal,
+        )
+      : null;
     if (signal.aborted) return;
+    this.built.set(built?.kind === 'ok' ? built.value : new Map());
     if (availability.kind === 'ok') {
       this.availability.set(availability.value);
       void this.loadNames(availability.value, signal);
@@ -1017,6 +1034,10 @@ export class OrderPurchasing {
   /** Opens the purchase proposal from elsewhere on the order's page. */
   openProposal() {
     if (!this.proposalOpen()) void this.propose();
+    this.show();
+  }
+
+  show() {
     setTimeout(() =>
       document
         .getElementById('order-purchasing')

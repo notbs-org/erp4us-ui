@@ -59,6 +59,8 @@ export const workspaceAssistantEn = {
   assistantProposalReplayed:
     'This was already confirmed; nothing was saved twice.',
   assistantProposalCancelled: 'Discarded. Nothing was saved.',
+  assistantProposalCompanyCancelled:
+    'Company profile unchanged. An uploaded logo stays under Documents, Unassigned.',
   assistantProposalRefused: 'Not saved. Reason for the refusal:',
   assistantProposalExpired: 'This proposal has expired. Ask again.',
   assistantProposalGone: 'This proposal is no longer available. Ask again.',
@@ -167,6 +169,8 @@ export const workspaceAssistantDe: Record<
   assistantProposalReplayed:
     'Das war bereits bestätigt; nichts wurde doppelt gespeichert.',
   assistantProposalCancelled: 'Verworfen. Nichts wurde gespeichert.',
+  assistantProposalCompanyCancelled:
+    'Firmenprofil unverändert. Ein hochgeladenes Logo liegt weiter unter Dokumente, Nicht zugeordnet.',
   assistantProposalRefused: 'Nicht gespeichert. Grund der Ablehnung:',
   assistantProposalExpired:
     'Dieser Vorschlag ist abgelaufen. Bitte neu fragen.',

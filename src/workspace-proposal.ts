@@ -372,7 +372,13 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
         }
         @case ('cancelled') {
           <p class="result" role="status">
-            {{ t()('assistantProposalCancelled') }}
+            {{
+              t()(
+                proposal().command === 'company_profile'
+                  ? 'assistantProposalCompanyCancelled'
+                  : 'assistantProposalCancelled'
+              )
+            }}
           </p>
         }
         @case ('refused') {
