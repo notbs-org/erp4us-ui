@@ -13,6 +13,8 @@ import {
   type OrderFigure,
   type Part,
   purchaseOrderRead,
+  type DeliveryTimes,
+  readDeliveryTimes,
   readOrders,
   readStock,
   type StockFigure,
@@ -173,6 +175,21 @@ type ManagementFacts = {
           </span>
         </li>
       }
+      @if (delivery(); as times) {
+        <li>
+          <span class="label">{{ t()('articleDeliveryTime') }}</span>
+          <span class="value">
+            {{ dayCount(times.usual) }}
+            @if (times.shortest !== times.longest) {
+              <small class="muted">{{
+                t()('articleDeliveryRange')
+                  .replace('{from}', '' + times.shortest)
+                  .replace('{to}', dayCount(times.longest))
+              }}</small>
+            }
+          </span>
+        </li>
+      }
       @if (showOrders() && api.canSeePurchasePrices()) {
         @let figure = orderFigure();
         <li>
@@ -260,6 +277,8 @@ export class ArticleFacts {
     const permissions = this.api.grant()?.permissions ?? [];
     return stockAgeGrants.every((grant) => permissions.includes(grant));
   });
+  /** Only once something arrived in full. */
+  protected readonly delivery = signal<DeliveryTimes | null>(null);
   /** Only while there is stock. */
   protected readonly age = signal<StockAge | null>(null);
   /** Assemblies that use the article directly; `more` beyond those read. */
@@ -299,6 +318,12 @@ export class ArticleFacts {
       this.stock.set({ state: 'loading' });
       this.orders.set({ state: 'loading' });
       this.age.set(null);
+      this.delivery.set(null);
+      if (ordersAllowed)
+        void readDeliveryTimes(sku, headers, controller.signal).then((read) => {
+          if (current() && read.kind === 'ok' && read.value !== 'none')
+            this.delivery.set(read.value);
+        });
       if (ageAllowed)
         void readStockAges({ sku }, headers, controller.signal).then((read) => {
           if (current() && read.kind === 'ok')
@@ -341,6 +366,13 @@ export class ArticleFacts {
 
   protected count(value: number) {
     return new Intl.NumberFormat(this.locale()).format(value);
+  }
+
+  protected dayCount(days: number) {
+    return this.t()(days === 1 ? 'daysOne' : 'daysMany').replace(
+      '{days}',
+      this.count(days),
+    );
   }
 
   protected pieces(value: number) {

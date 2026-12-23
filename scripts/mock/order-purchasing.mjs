@@ -1,4 +1,5 @@
 import { exact } from './contracted.mjs';
+import { deliveryTimes, deliveryTimesPath } from './delivery-times.mjs';
 import { priceHistory, priceHistoryPath } from './price-history.mjs';
 import { syntheticPdf } from './quotations.mjs';
 // Purchasing for a confirmed Sales order (core#660) in the NovaMotion
@@ -31,6 +32,8 @@ export function orderPurchasingPermission(method, path) {
     path.endsWith('/receipts')
   )
     return ['inventory.purchase-receipt.write'];
+  if (method === 'GET' && path === deliveryTimesPath)
+    return ['procurement.purchase-order.read'];
   if (method === 'GET' && path === priceHistoryPath)
     return [
       'procurement.purchase-order.read',
@@ -643,6 +646,8 @@ export function createOrderPurchasingScenario(
 
   return (method, path, query, body) => {
     stamp();
+    if (method === 'GET' && path === deliveryTimesPath)
+      return deliveryTimes(purchaseOrders, query);
     if (method === 'GET' && path === priceHistoryPath)
       return priceHistory(purchaseOrders, query, today);
     if (

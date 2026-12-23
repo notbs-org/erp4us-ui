@@ -1,3 +1,4 @@
+import { ownerRead, type OwnerRead } from './owner-client';
 import { purchaseOrderRead } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import {
@@ -160,6 +161,38 @@ export function stillToCome(order: OrderPurchaseOrder, sku: string) {
         sum + Math.max(0, Number(line.quantity) - Number(line.received ?? 0)),
       0,
     );
+}
+
+/** How long the article really took to arrive, in days. */
+export interface DeliveryTimes {
+  usual: number;
+  shortest: number;
+  longest: number;
+}
+
+export function readDeliveryTimes(
+  sku: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<OwnerRead<DeliveryTimes | 'none'>> {
+  return ownerRead(
+    `/v1/procurement/delivery-times?${new URLSearchParams({ sku })}`,
+    { headers, signal },
+    (value) => {
+      const times = value as Record<string, unknown> | null;
+      const [usual, shortest, longest] = [
+        times?.['usual_days'],
+        times?.['shortest_days'],
+        times?.['longest_days'],
+      ];
+      if (usual === null) return 'none';
+      return typeof usual === 'number' &&
+        typeof shortest === 'number' &&
+        typeof longest === 'number'
+        ? { usual, shortest, longest }
+        : null;
+    },
+  );
 }
 
 export async function readOrders(

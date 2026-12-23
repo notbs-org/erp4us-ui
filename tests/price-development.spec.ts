@@ -71,6 +71,16 @@ async function openArticle(
   await openFixtureWorkspace(page, baseURL, permissions, (route, url) => {
     if (url.pathname === `/v1/articles/${article.id}`)
       return route.fulfill({ json: article });
+    if (url.pathname === '/v1/procurement/delivery-times')
+      return route.fulfill({
+        json: {
+          sku: article.sku,
+          usual_days: 12,
+          shortest_days: 9,
+          longest_days: 16,
+          deliveries: [],
+        },
+      });
     if (url.pathname === '/v1/procurement/price-history') {
       asked.push(url.search.slice(1));
       const result = answer(url.searchParams);
@@ -187,4 +197,15 @@ test('fixture: whoever may not see purchase prices gets no key figures', async (
     0,
   );
   expect(asked).toEqual([]);
+});
+
+test('the article says how long its deliveries really take', async ({
+  page,
+  baseURL,
+}) => {
+  await openArticle(page, baseURL, () => history());
+  const facts = page.getByRole('list', { name: 'Key facts' });
+  await expect(
+    facts.getByRole('listitem').filter({ hasText: 'Delivery takes' }),
+  ).toHaveText(/12 days\s*9 to 16 days/);
 });
