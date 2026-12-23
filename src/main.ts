@@ -159,8 +159,9 @@ import {
   WarehouseGuide,
 } from './workspace-guides';
 import { OrderReservation } from './order-reservation';
-import { DeliveredUnitGuide, DeliveredUnitPage } from './delivered-unit';
-import { deliveredUnitsRoute } from './delivered-unit-api';
+import { DeliveredUnitGuide } from './delivered-unit-guide';
+import { deliveredUnitRead, deliveredUnitsRoute } from './delivered-unit-api';
+import { serviceCasesRoute } from './service-case-api';
 import {
   articleSearchRoute,
   assignmentSearchRoute,
@@ -282,6 +283,12 @@ const registration: ShellRegistration = {
               route: salesInvoicesRoute,
               permissions: [invoiceGrants.read],
             },
+            {
+              id: 'delivered-units',
+              label: 'deliveredUnits',
+              route: deliveredUnitsRoute,
+              permissions: [deliveredUnitRead],
+            },
           ],
         },
       ],
@@ -290,6 +297,7 @@ const registration: ShellRegistration = {
         quotationGrants.read,
         invoiceGrants.read,
         calculationGrants.read,
+        deliveredUnitRead,
       ],
     },
     {
@@ -878,9 +886,22 @@ const routes: Routes = [
     data: { module: 'inventory', panel: receiptHelp },
   },
   {
+    path: deliveredUnitsRoute.slice(1),
+    loadComponent: () =>
+      import('./delivered-units').then((page) => page.DeliveredUnits),
+    data: { module: 'sales', panel: 'delivered-unit-guide' },
+  },
+  {
+    path: `${serviceCasesRoute.slice(1)}/:id`,
+    loadComponent: () =>
+      import('./service-case-link').then((page) => page.ServiceCaseLink),
+    data: { module: 'sales', panel: 'delivered-unit-guide' },
+  },
+  {
     path: `${deliveredUnitsRoute.slice(1)}/:serial`,
-    component: DeliveredUnitPage,
-    data: { module: 'inventory', panel: 'delivered-unit-guide' },
+    loadComponent: () =>
+      import('./delivered-unit').then((page) => page.DeliveredUnitPage),
+    data: { module: 'sales', panel: 'delivered-unit-guide' },
   },
   {
     path: kanbanRoute.slice(1),

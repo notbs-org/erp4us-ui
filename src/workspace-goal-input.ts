@@ -105,6 +105,7 @@ import {
   readDeliveredUnits,
   serialSearchTerm,
 } from './delivered-unit-api';
+import { listServiceCases, serviceCaseNumber } from './service-case-api';
 import { validAssistantQuestion } from './workspace-assistant-api';
 import {
   missingWorkspaceField,
@@ -201,6 +202,10 @@ const assemblySentence =
 // "Exportiere alle offenen Aufträge", "Give me the missing parts for X as CSV".
 const exportSentence =
   /^(?:(?:bitte |please )?export(?:iere)?\s+\S|\S.*\s(?:als|as|nach|to)\s(?:an? )?(?:excel|xlsx|csv)\b)/iu;
+// "Bei Atlas steht das Band der Packstation, Lars soll bis Freitag hin": the
+// assistant prepares a service case (core#950).
+const faultSentence =
+  /^(?:(?:neuer )?servicefall|(?:new )?service case)\s\S|^(?=.*(?<!\p{L})(?:steht|stehen|stoppt|klemmt|defekt|kaputt|undicht|meldet|geht nicht|funktioniert nicht|schließt nicht|broken|stops|stopped|jams|leaks|reports|does not work|doesn['’]t work)(?!\p{L}))(?:\S+\s+){3,}\S+$/iu;
 const accountChange =
   /^(?:add .+ as |grant .+ to |(?:set|change) roles for .+ to |füge .+ als |gib .+ die rolle |ändere die rollen von .+ auf )/iu;
 
@@ -2141,10 +2146,11 @@ export class WorkspaceGoalInput {
       });
       return;
     }
+    const caseNumber = serviceCaseNumber(query);
     const serial = this.api.grant()?.permissions.includes(deliveredUnitRead)
       ? serialSearchTerm(query)
       : null;
-    const [articles, partners, classes, listed, units, mails] =
+    const [articles, partners, classes, listed, units, cases, mails] =
       await Promise.all([
         this.api.canSearchArticles()
           ? readArticleCatalog(
@@ -2190,6 +2196,13 @@ export class WorkspaceGoalInput {
         serial
           ? readDeliveredUnits(serial, { headers, signal: request.signal })
           : null,
+        // SF-00000012 opens the file of the product the case is about.
+        serial && caseNumber
+          ? listServiceCases(
+              { number: caseNumber },
+              { headers, signal: request.signal },
+            )
+          : null,
         // A reference such as SIM-663AD5F5 finds the received mail naming it.
         this.canSearchMail() && mailReference.test(query)
           ? searchMails(query, headers, request.signal).catch(() => [])
@@ -2215,6 +2228,15 @@ export class WorkspaceGoalInput {
                 : unitScope,
           }))
         : [];
+    if (cases?.kind === 'ok')
+      for (const item of cases.value.cases)
+        unitHits.unshift({
+          kind: 'delivered-unit',
+          number: item.number,
+          detail: `${item.problem} · ${item.serial}`,
+          route: [deliveredUnitsRoute, item.serial],
+          query: { ...unitScope, unit: item.unitId },
+        });
     const articleItems =
       articles && 'page' in articles ? articles.page.items : [];
     const partnerItems = partners?.kind === 'ready' ? partners.items : [];
@@ -2386,6 +2408,7 @@ export class WorkspaceGoalInput {
       !orderSentence.test(text.trim()) &&
       !assemblySentence.test(text.trim()) &&
       !exportSentence.test(text.trim()) &&
+      !faultSentence.test(text.trim()) &&
       !accountChange.test(text.trim()) &&
       !text.trimEnd().endsWith('?') &&
       !pilotQuote(text) &&

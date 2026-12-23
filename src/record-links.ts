@@ -1,3 +1,5 @@
+import { deliveredUnitsRoute } from './delivered-unit-api';
+import { serviceCasesRoute } from './service-case-api';
 import { isArticleId } from './article-api';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { buildPieces, validRevision, validSku } from './bom-pin';
@@ -45,6 +47,8 @@ const ownerRecordPages: readonly (readonly [string, string])[] = [
   ['/v1/sales/invoices/', salesInvoicesRoute],
   ['/v1/procurement/supplier-invoices/', supplierInvoicesRoute],
   ['/v1/manufacturing/assembly-orders/', assemblyOrdersRoute],
+  ['/v1/inventory/instances/', deliveredUnitsRoute],
+  ['/v1/inventory/service-cases/', serviceCasesRoute],
 ];
 
 /** The page of an owner record named by its API path, as route segments. */

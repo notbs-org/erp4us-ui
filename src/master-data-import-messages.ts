@@ -86,6 +86,7 @@ export const masterDataImportEn = {
   importColumnPricePer: 'Price per',
   importColumnSupplier: 'Supplier number',
   importColumnLeadTime: 'Lead time in days',
+  importErrorMerged: 'Merged into {partner}; change that partner',
   importErrorRepeat: 'Same {key} as row {row}',
   importErrorCodeMissing: 'Customer/supplier number missing',
   importErrorCode:
@@ -221,6 +222,8 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importColumnPricePer: 'Preis pro',
   importColumnSupplier: 'Lieferantennummer',
   importColumnLeadTime: 'Lieferzeit in Tagen',
+  importErrorMerged:
+    'Mit {partner} zusammengeführt; ändere bitte diesen Partner',
   importErrorRepeat: 'Gleiche Angabe {key} wie in Zeile {row}',
   importErrorCodeMissing: 'Kunden-/Lieferantennummer fehlt',
   importErrorCode:

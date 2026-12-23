@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test';
+import {
+  createDeliveredUnitScenario,
+  deliveredUnitPermission,
+} from '../scripts/mock/delivered-units.mjs';
+import { createMailScenario, mailPermission } from '../scripts/mock/mail.mjs';
 import { openFixtureWorkspace, scope } from './support/fixture';
 
 // Delivered units (core#753): one shipped serial number with the version
@@ -61,6 +66,15 @@ test('fixture: a serial number opens what was delivered, what is installed now a
     (route, url) => {
       const path = url.pathname;
       if (route.request().method() !== 'GET') return undefined;
+      if (path === '/v1/inventory/service-cases')
+        return route.fulfill({ json: { items: [], next_after: null } });
+      if (path === `/v1/inventory/instances/${unit.instance_id}`)
+        return route.fulfill({ json: unit });
+      if (
+        path === '/v1/inventory/instances' &&
+        url.searchParams.has('customer_id')
+      )
+        return route.fulfill({ json: { items: [unit], total: 1 } });
       if (path === '/v1/inventory/instances') {
         const serial = url.searchParams.get('serial_number') ?? '';
         lookups.push(serial);
@@ -131,11 +145,20 @@ test('fixture: a serial number opens what was delivered, what is installed now a
       dispatchEvent(new PopStateEvent('popstate'));
     }, `/delivered-units/${serial}?${query}`);
   await open('PS-7');
-  const facts = page.locator('dl.entity-details');
-  await expect(facts).toContainText('NM-PACKER · Packaging station');
-  await expect(facts).toContainText('v1.1');
+  const main = page.getByRole('main');
+  await expect(
+    main.getByRole('heading', { name: 'Packaging station · PS-7' }),
+  ).toBeVisible();
+  await expect(main).toContainText('v1.1');
 
-  const now = page.getByRole('region', { name: 'Installed now' });
+  const short = page.getByRole('region', {
+    name: 'Installed now',
+    exact: true,
+  });
+  await expect(short).toContainText('Limit switch');
+  await expect(short).toContainText('No. D-17');
+  await short.getByRole('button', { name: 'All 4 parts' }).click();
+  const now = page.getByRole('region', { name: 'All parts installed now' });
   await expect(now).toContainText('NM-SWITCH');
   await expect(now).toContainText('v2.0');
   // The drive's motor sits indented under the drive, with its number.
@@ -144,21 +167,26 @@ test('fixture: a serial number opens what was delivered, what is installed now a
   const delivered = page.getByRole('region', { name: 'As delivered' });
   await expect(delivered).toContainText('4 EA');
   await expect(delivered).not.toContainText('NM-SWITCH');
-  const entries = page.getByRole('region', { name: 'Service and retrofits' });
+  const entries = page.getByRole('region', { name: 'Life story' });
   await expect(entries).toContainText('Retrofit');
   await expect(entries).toContainText('Dec 15, 2026');
-  await expect(entries).toContainText(
-    '2 EA NM-SENSOR · Inductive sensor M12 v1.0',
-  );
+  await expect(entries).toContainText('Out: 2 EA Inductive sensor M12');
+  await expect(entries).toContainText('In: 2 EA Limit switch');
+  await expect(entries).toContainText('Delivered');
   // Recording needs its own permission.
-  await expect(
-    page.getByRole('button', { name: 'Record service' }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Record work' })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole('button', { name: 'Service case' })).toHaveCount(
+    0,
+  );
 
   // An unknown serial number says so plainly.
   await open('PS-8');
   await expect(
-    page.getByText('No delivered unit has this serial number in this company.'),
+    page.getByText(
+      'No delivered product has this serial number in this company.',
+    ),
   ).toBeVisible();
   expect(lookups).toEqual(['PS-7', 'PS-8']);
   expect(unexpected.filter((call) => !call.includes('/partners/'))).toEqual([]);
@@ -251,7 +279,7 @@ test('fixture: a part replacement goes to Inventory; a stale revision reloads th
   }, `/delivered-units/PS-7?tenant=${scope.tenant_id}&organization=${scope.organization_id}`);
 
   const replace = async () => {
-    await page.getByRole('button', { name: 'Record service' }).click();
+    await page.getByRole('button', { name: 'Record work' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Kind').selectOption('part_replaced');
     await dialog.getByLabel('Work done').fill('Motor replaced.');
@@ -271,7 +299,7 @@ test('fixture: a part replacement goes to Inventory; a stale revision reloads th
   await expect(dialog).toContainText('changed in the meantime');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await replace();
-  await expect(page.getByText('Service recorded.')).toBeVisible();
+  await expect(page.getByText('Work recorded.')).toBeVisible();
 
   // The inner part changes by taking the drive out and putting it back.
   const [stale, recorded] = posts;
@@ -363,4 +391,101 @@ test('fixture: an article lists the delivered machines it is installed in', asyn
     .toContain(`contains_version_id=${id(9114)}`);
   expect(queries[0]).toBe(`?contains_article_id=${id(9104)}&current=true`);
   expect(queries[1]).toContain('current=false');
+});
+
+test('fixture: a mail becomes a service case, and recording the work closes it', async ({
+  page,
+  baseURL,
+}) => {
+  const units = createDeliveredUnitScenario(
+    () => [],
+    (articleId: string) => ({ article_id: articleId, version_id: id(9110) }),
+    { actor_id: id(901), display_name: 'Sam Example' },
+  );
+  const mail = createMailScenario('2026-12-22');
+  const writes: { path: string; body: Record<string, unknown> }[] = [];
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      'inventory.instance.read',
+      'inventory.instance.change',
+      'documents.mail.read',
+      'documents.mail.process',
+    ],
+    (route, url) => {
+      const method = route.request().method();
+      const path = url.pathname;
+      const body =
+        method === 'GET' ? undefined : route.request().postDataJSON();
+      const owner = deliveredUnitPermission(method, path)
+        ? units
+        : mailPermission(method, path)
+          ? mail
+          : null;
+      if (!owner) return undefined;
+      if (body) writes.push({ path, body });
+      const result =
+        owner === units
+          ? units(path, url.searchParams, method, body)
+          : mail(method, path, url.searchParams, body);
+      return route.fulfill({ status: result.status, json: result.json });
+    },
+  );
+  const query = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+  const visit = (path: string) =>
+    page.evaluate((url) => {
+      history.pushState({}, '', url);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, `${path}?${query}`);
+  const main = page.getByRole('main');
+
+  await visit(`/documents/mail/${id(7241)}`);
+  await main.getByRole('link', { name: 'Create service case' }).click();
+  await main.getByRole('link', { name: 'PS-2026-0012' }).click();
+  const form = page.getByRole('dialog');
+  await expect(form.getByLabel('What is wrong?')).toHaveValue(
+    'Packstation: Tür schließt nicht mehr richtig',
+  );
+  await expect(form.getByLabel('Reported by')).toHaveValue('Kim Muster');
+  await form.getByLabel('Who takes care?').fill('Lars Lager');
+  await form.getByRole('button', { name: 'Create' }).click();
+  await expect(main.getByText('Service case saved.')).toBeVisible();
+  const life = page.getByRole('region', { name: 'Life story' });
+  const entry = life.getByRole('listitem').filter({ hasText: 'SF-00000004' });
+  await expect(entry).toContainText('Open');
+  await expect(entry).toContainText('Lars Lager');
+  // The mail itself now belongs to the product.
+  await expect(life).toContainText('Mail from Kim Muster');
+
+  await entry.getByRole('button', { name: 'Record work and close' }).click();
+  const work = page.getByRole('dialog');
+  await work.getByLabel('Work done').fill('Door hinge adjusted.');
+  await work.getByRole('button', { name: 'Record' }).click();
+  const done = life
+    .getByRole('listitem')
+    .filter({ hasText: 'Door hinge adjusted.' });
+  await expect(done).toContainText('Done');
+  await expect(done).toContainText('SF-00000004');
+  expect(writes[0].body).toMatchObject({
+    mail_id: id(7241),
+    assignee: 'Lars Lager',
+  });
+  expect(writes[1].path).toContain(id(7241));
+  expect(writes.at(-1)?.body).toMatchObject({ case_id: writes[0].body['id'] });
+
+  // A motor replaced inside the numbered drive: the motor went, the rest stayed.
+  await visit('/delivered-units/PS-2026-0011');
+  const motor = life
+    .getByRole('listitem')
+    .filter({ hasText: 'Antriebsmotor getauscht' });
+  await expect(motor.getByText(/^\s*Out:/)).toHaveCount(1);
+  await expect(motor.getByText(/^\s*In:/)).toHaveCount(1);
+  await expect(motor).toContainText('SM48-21307');
+
+  // The cases still open, over all products.
+  await visit('/delivered-units');
+  await main.getByRole('button', { name: 'Open cases' }).click();
+  await expect(main.getByRole('link', { name: 'SF-00000003' })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'SF-00000004' })).toHaveCount(0);
 });

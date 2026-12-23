@@ -229,6 +229,11 @@ export const statuses = {
       icon: 'expired',
     },
   },
+  serviceCase: {
+    open: { label: 'serviceCaseOpen', tone: 'warning', icon: 'attention' },
+    in_work: { label: 'serviceCaseInWork', tone: 'warning', icon: 'pending' },
+    done: { label: 'serviceCaseDone', tone: 'success', icon: 'done' },
+  },
   calculation: {
     in_work: { label: 'calculationInWork', tone: 'neutral', icon: 'draft' },
     offered: { label: 'calculationOffered', tone: 'warning', icon: 'partial' },

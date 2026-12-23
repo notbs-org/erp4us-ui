@@ -2,6 +2,8 @@
 // purposes, conversations in both directions, the work list per purpose and
 // role, assign / priority / done / delete, replies in the thread and the
 // mailbox administration. Nothing leaves the machine. Synthetic only.
+import { serviceMailUnit } from './delivered-units.mjs';
+
 const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const purposes = [
@@ -158,6 +160,41 @@ function conversation(day) {
         text: 'Guten Tag,\n\nvielen Dank für Ihre Bestellung PO-00000001. Wir bestätigen 12 Stück NM-ENDPLATE zum Preis von 2,00 EUR je Stück.\nLiefertermin: KW 2, Anlieferung am 08.01.2027.\n\nDie Auftragsbestätigung AB-2291 liegt bei.\n\nMit freundlichen Grüßen\nJonas Weber\nVectorDrive Components GmbH',
       },
     ),
+    // A customer reports a fault of a delivered machine: its service case.
+    base(7240, {
+      direction: 'inbound',
+      from: 'Jo Beispiel <jo.beispiel@atlas.example>',
+      to: ['vertrieb@novamotion.example'],
+      subject: 'Band stoppt nach 10 Minuten',
+      created_at: '2026-12-21T08:55:00Z',
+      mailbox_id: 'vertrieb',
+      sender_known: true,
+      history: [
+        { at: '2026-12-21T08:55:00Z', actor_id: null, action: 'received' },
+      ],
+      attachments: [pdf('Foto-1.pdf'), pdf('Foto-2.pdf')],
+      references: [
+        ref({ kind: 'delivered-unit', id: serviceMailUnit }, 'person'),
+        ref(atlas, 'sender', 'medium'),
+      ],
+      work: work('assigned', 'normal', 'service'),
+      purposes: ['sales', 'invoices_out', 'general'],
+      text: 'Guten Tag,\n\ndas Förderband der Packstation PS-2026-0011 bleibt nach etwa zehn Minuten stehen. Zwei Fotos liegen bei.\n\nViele Grüße\nJo Beispiel',
+    }),
+    base(7241, {
+      direction: 'inbound',
+      from: 'Kim Muster <kim.muster@atlas.example>',
+      to: ['vertrieb@novamotion.example'],
+      subject: 'Packstation: Tür schließt nicht mehr richtig',
+      created_at: day(0, '07:10:00'),
+      mailbox_id: 'vertrieb',
+      sender_known: true,
+      history: [{ at: day(0, '07:10:00'), actor_id: null, action: 'received' }],
+      references: [ref(atlas, 'sender', 'medium')],
+      work: work('new', 'normal', 'service'),
+      purposes: ['sales', 'invoices_out', 'general'],
+      text: 'Guten Tag,\n\nan unserer Packstation schließt die Schutztür seit gestern nicht mehr richtig.\n\nViele Grüße\nKim Muster',
+    }),
     // The delivery note names the purchase order: matched by number.
     inbound(
       7209,

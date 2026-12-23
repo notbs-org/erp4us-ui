@@ -38,6 +38,10 @@ export interface DeliveredUnit {
   orderId: string;
   shipmentId: string;
   shippedAt: string;
+  /** Service cases that are not done yet. */
+  openCases: number;
+  /** Set when the unit was assembled here. */
+  assembly: { orderId: string; builtAt: string } | null;
 }
 
 function decodeUnit(raw: unknown, serial?: string): DeliveredUnit | null {
@@ -52,6 +56,9 @@ function decodeUnit(raw: unknown, serial?: string): DeliveredUnit | null {
     sales_order_id,
     shipment_id,
     shipped_at,
+    open_cases = 0,
+    assembly_order_id,
+    built_at,
   } = raw;
   const versioned = version_id !== undefined;
   if (
@@ -67,7 +74,9 @@ function decodeUnit(raw: unknown, serial?: string): DeliveredUnit | null {
       (article_id === undefined ||
         !receiptId(version_id) ||
         !label(version))) ||
-    (customer_id !== undefined && !receiptId(customer_id))
+    (customer_id !== undefined && !receiptId(customer_id)) ||
+    !Number.isSafeInteger(open_cases) ||
+    (open_cases as number) < 0
   )
     return null;
   return {
@@ -82,6 +91,11 @@ function decodeUnit(raw: unknown, serial?: string): DeliveredUnit | null {
     orderId: sales_order_id,
     shipmentId: shipment_id,
     shippedAt: shipped_at,
+    openCases: open_cases as number,
+    assembly:
+      receiptId(assembly_order_id) && instant(built_at)
+        ? { orderId: assembly_order_id, builtAt: built_at }
+        : null,
   };
 }
 
@@ -99,6 +113,43 @@ export function readDeliveredUnits(serial: string, call: OwnerCall) {
   });
 }
 
+/** One delivered unit, with where it was assembled when that was here. */
+export function readDeliveredUnit(id: string, call: OwnerCall) {
+  return ownerRead(
+    `/v1/inventory/instances/${encodeURIComponent(id)}`,
+    call,
+    (raw) => decodeUnit(raw),
+  );
+}
+
+export const deliveredUnitsPage = 50;
+
+/** All delivered units, the newest first, 50 per page. `text` is how the
+ * serial or article number starts. */
+export function listDeliveredUnits(
+  filter: { text?: string; customerId?: string | null; offset?: number },
+  call: OwnerCall,
+) {
+  const query = new URLSearchParams();
+  if (filter.text) query.set('query', filter.text);
+  if (filter.customerId) query.set('customer_id', filter.customerId);
+  if (filter.offset) query.set('offset', String(filter.offset));
+  return ownerRead(`/v1/inventory/instances?${query}`, call, decodeUnits);
+}
+
+function decodeUnits(raw: unknown): UnitsContaining | null {
+  if (!object(raw) || !Array.isArray(raw['items'])) return null;
+  if (raw['items'].length > deliveredUnitsPage) return null;
+  const units = raw['items'].map((item) => decodeUnit(item));
+  const total = raw['total'] ?? units.length;
+  return units.every(Boolean) &&
+    new Set(units.map((unit) => unit?.id)).size === units.length &&
+    Number.isSafeInteger(total) &&
+    (total as number) >= units.length
+    ? { units: units as DeliveredUnit[], total: total as number }
+    : null;
+}
+
 /** Where-used: the delivered units that contain an article (or one of its
  * versions), directly or inside a numbered part, as delivered or now. */
 export interface UnitsContaining {
@@ -114,22 +165,7 @@ export function findUnitsContaining(
   const query = new URLSearchParams({ contains_article_id: filter.articleId });
   if (filter.versionId) query.set('contains_version_id', filter.versionId);
   query.set('current', String(filter.current));
-  return ownerRead(
-    `/v1/inventory/instances?${query}`,
-    call,
-    (raw): UnitsContaining | null => {
-      if (!object(raw) || !Array.isArray(raw['items'])) return null;
-      if (raw['items'].length > 50) return null;
-      const units = raw['items'].map((item) => decodeUnit(item));
-      const total = raw['total'] ?? units.length;
-      return units.every(Boolean) &&
-        new Set(units.map((unit) => unit?.id)).size === units.length &&
-        Number.isSafeInteger(total) &&
-        (total as number) >= units.length
-        ? { units: units as DeliveredUnit[], total: total as number }
-        : null;
-    },
-  );
+  return ownerRead(`/v1/inventory/instances?${query}`, call, decodeUnits);
 }
 
 export const serviceKinds = [
@@ -161,6 +197,8 @@ export interface UnitChange {
   kind: ServiceKind | null;
   /** `YYYY-MM-DD`, the day of the work; null when only recorded. */
   performedOn: string | null;
+  /** The service case this work closed. */
+  caseId: string | null;
   removed: UnitPart[];
   installed: UnitPart[];
 }
@@ -224,7 +262,7 @@ function decodeChange(raw: unknown): UnitChange | null {
   const { revision, changed_at, changed_by, command } = raw;
   const removed = decodeParts(command['removed']);
   const installed = decodeParts(command['installed']);
-  const { reason, kind, performed_on } = command;
+  const { reason, kind, performed_on, case_id } = command;
   return Number.isSafeInteger(revision) &&
     (revision as number) >= 1 &&
     instant(changed_at) &&
@@ -234,6 +272,7 @@ function decodeChange(raw: unknown): UnitChange | null {
     reason.length <= 500 &&
     (kind === undefined || serviceKinds.includes(kind as ServiceKind)) &&
     (performed_on === undefined || day(performed_on)) &&
+    (case_id === undefined || receiptId(case_id)) &&
     removed &&
     installed
     ? {
@@ -243,6 +282,7 @@ function decodeChange(raw: unknown): UnitChange | null {
         reason,
         kind: (kind as ServiceKind | undefined) ?? null,
         performedOn: (performed_on as string | undefined) ?? null,
+        caseId: (case_id as string | undefined) ?? null,
         removed,
         installed,
       }
@@ -289,6 +329,8 @@ export interface ServiceEntry {
   reason: string;
   kind: ServiceKind;
   performedOn: string;
+  /** The service case this work closes. */
+  caseId?: string;
   removed: UnitPart[];
   installed: UnitPart[];
 }
@@ -319,6 +361,7 @@ export function recordServiceEntry(
       reason: entry.reason,
       kind: entry.kind,
       performed_on: entry.performedOn,
+      ...(entry.caseId ? { case_id: entry.caseId } : {}),
       ...(entry.removed.length
         ? { removed: entry.removed.map(encodePart) }
         : {}),
@@ -329,4 +372,19 @@ export function recordServiceEntry(
     call,
     decodeChange,
   );
+}
+
+/** The whole history: the owner answers 25 entries at a time. */
+export async function readWholeUnitHistory(unitId: string, call: OwnerCall) {
+  const first = await readUnitHistory(unitId, call);
+  if (first.kind !== 'ok') return first;
+  const changes = [...first.value.changes];
+  let next = first.value.nextAfter;
+  for (let page = 0; next !== null && page < 40; page += 1) {
+    const more = await readUnitHistory(unitId, call, next);
+    if (more.kind !== 'ok') return more;
+    changes.push(...more.value.changes);
+    next = more.value.nextAfter;
+  }
+  return { ...first, value: { ...first.value, changes, nextAfter: next } };
 }

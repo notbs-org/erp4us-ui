@@ -29,6 +29,7 @@ import {
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { findArticleBySku } from './supplier-catalog-api';
+import type { ServiceCase } from './service-case-api';
 import { Feedback } from './ui';
 import { shownDecimal, typedDecimal } from './typed-number';
 import { UnitPipe } from './unit-pipe';
@@ -150,10 +151,6 @@ interface Choice {
   ],
   template: `
     <hlm-dialog (closed)="reset()">
-      <button hlmDialogTrigger hlmBtn type="button" (click)="start()">
-        <nabs-action-icon action="service" />
-        {{ t()('unitServiceRecord') }}
-      </button>
       <hlm-dialog-content
         *hlmDialogPortal="let ctx"
         class="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
@@ -381,6 +378,8 @@ export class DeliveredUnitService {
   readonly text = input.required<PartText>();
   /** The article number of a known article, to start a replacement from. */
   readonly skuOf = input.required<(articleId: string) => string | null>();
+  /** The service case this work closes. */
+  protected readonly serviceCase = signal<ServiceCase | null>(null);
   /** The entry was recorded, or the unit changed meanwhile: read it again. */
   readonly changed = output<'recorded' | 'stale'>();
   private readonly dialog = viewChild.required(HlmDialog);
@@ -425,9 +424,14 @@ export class DeliveredUnitService {
   protected readonly latestDay = signal(tomorrowUtc());
   private commandId = crypto.randomUUID();
 
-  protected readonly heading = computed(() =>
-    this.t()('unitSerial').replace('{serial}', this.serialNumber()),
-  );
+  protected readonly heading = computed(() => {
+    const item = this.serviceCase();
+    const serial = this.t()('unitSerial').replace(
+      '{serial}',
+      this.serialNumber(),
+    );
+    return item ? `${item.number} · ${item.problem}` : serial;
+  });
   protected readonly choices = computed<Choice[]>(() =>
     this.parts().flatMap((part, outer) => [
       { key: `${outer}`, part, inner: false },
@@ -472,9 +476,13 @@ export class DeliveredUnitService {
     return !!part.serial || !!part.unitId;
   }
 
-  protected start() {
+  /** Opens the form; with a case, saving the work closes the case. */
+  open(serviceCase: ServiceCase | null = null) {
+    this.serviceCase.set(serviceCase);
+    if (serviceCase) this.kind.setValue('repair');
     this.latestDay.set(tomorrowUtc());
     if (!this.day.value) this.day.setValue(isoDay(new Date()));
+    this.dialog().open();
   }
 
   protected reset() {
@@ -605,6 +613,7 @@ export class DeliveredUnitService {
         reason,
         kind: this.kind.value,
         performedOn: day,
+        caseId: this.serviceCase()?.id,
         removed,
         installed,
       },

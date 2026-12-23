@@ -991,8 +991,8 @@ export class SupplierInvoiceDetail {
       this.api.requestHeaders(),
       signal,
     );
-    if (signal.aborted) return;
     this.downloadBusy.set(false);
+    if (signal.aborted) return;
     if (read.kind !== 'ready') {
       this.pageNotice.set({
         message: read.kind === 'denied' ? 'siReadRequired' : 'siDownloadFailed',

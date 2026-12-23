@@ -1500,8 +1500,8 @@ export class SalesQuotationDetail {
       this.api.requestHeaders(),
       controller.signal,
     );
-    if (controller.signal.aborted) return;
     this.pdfBusy.set(false);
+    if (controller.signal.aborted) return;
     if (result.kind !== 'ready') {
       this.pdfMessage.set(
         result.kind === 'denied'

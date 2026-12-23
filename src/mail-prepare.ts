@@ -1,6 +1,11 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
+import {
+  deliveredUnitChange,
+  deliveredUnitRead,
+  deliveredUnitsRoute,
+} from './delivered-unit-api';
 import { mailWorkGrants, type WorkMail } from './mail-work-api';
 import { Preferences } from './preferences';
 import { SearchCenter } from './search-center';
@@ -62,6 +67,20 @@ export class MailPrepare {
           route: [salesQuotationsRoute, 'new'],
           queryParams: { mail: mail.id },
         }
+      : null;
+  }
+
+  /** A customer reports a fault: choose the product, the rest is filled in. */
+  serviceCase(mail: WorkMail) {
+    return this.permissions().includes(deliveredUnitRead) &&
+      this.permissions().includes(deliveredUnitChange) &&
+      mail.direction === 'inbound' &&
+      mail.state === 'received' &&
+      mail.work?.state !== 'done' &&
+      mail.work?.state !== 'deleted' &&
+      !mail.references.some((ref) => ref.kind === 'delivered-unit') &&
+      (mail.work?.purpose === 'service' || mail.work?.purpose === 'general')
+      ? { route: [deliveredUnitsRoute], queryParams: { mail: mail.id } }
       : null;
   }
 

@@ -1,4 +1,4 @@
-import { articles, customer } from './novamotion.mjs';
+import { articles, customer, salesOrder } from './novamotion.mjs';
 
 // Delivered units ("as built", core#753, step 2 core#810) in the
 // NovaMotion simulation: each serial number shipped from the packaging station
@@ -14,6 +14,15 @@ const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const uuid = '[a-f0-9-]{36}';
 const listPath = '/v1/inventory/instances';
+const casesPath = '/v1/inventory/service-cases';
+const casePath = new RegExp(`^${casesPath}/(${uuid})$`);
+const unitPath = new RegExp(`^${listPath}/(${uuid})$`);
+export const unitTimelinePath = new RegExp(
+  `^/v1/documents/timeline/delivered-unit/(${uuid})$`,
+);
+/** The service mail in the inbox that opened the first case. */
+export const serviceMail = id(7240);
+export const serviceMailUnit = id(75301);
 const historyPath = new RegExp(`^${listPath}/(${uuid})/changes$`);
 export const deliveredUnitRead = 'inventory.instance.read';
 export const deliveredUnitChange = 'inventory.instance.change';
@@ -26,9 +35,13 @@ const kinds = [
 ];
 
 export const deliveredUnitPermission = (method, path) =>
-  method === 'GET' && (path === listPath || historyPath.test(path))
+  method === 'GET' &&
+  (path === listPath ||
+    path === casesPath ||
+    [historyPath, unitPath, casePath].some((known) => known.test(path)))
     ? deliveredUnitRead
-    : method === 'POST' && historyPath.test(path)
+    : (method === 'POST' && (path === casesPath || historyPath.test(path))) ||
+        (method === 'PUT' && casePath.test(path))
       ? deliveredUnitChange
       : null;
 
@@ -139,8 +152,7 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
         entry(1, '2026-12-08T09:40:00Z', {
           kind: 'retrofit',
           performed_on: '2026-12-08',
-          reason:
-            'Retrofit at the customer: the two end-position sensors were replaced with limit switches.',
+          reason: 'Zwei Endlagensensoren gegen Endschalter getauscht.',
           removed: [part('NM-SENSOR', 2)],
           installed: [part('NM-SWITCH', 2)],
         }),
@@ -148,21 +160,84 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
           kind: 'inspection',
           performed_on: '2026-12-12',
           reason:
-            'Annual safety inspection; guards and emergency stop checked.',
+            'Jährliche Sicherheitsprüfung: Schutzgitter und Not-Halt geprüft.',
         }),
         entry(3, '2026-12-16T11:20:00Z', {
           kind: 'part_replaced',
           performed_on: '2026-12-15',
-          reason:
-            'Servo motor bearing noisy; motor in the drive module replaced.',
+          reason: 'Antriebsmotor getauscht, das Lager war laut.',
+          case_id: id(75401),
           removed: [{ ...part('NM-DRIVE', 1), serial_number: 'DM-4471' }],
           installed: [driveModule('DM-4471', 'SM48-21307')],
         }),
       ],
     ],
   ]);
+  const opened = (number, at, unit, serial, facts) => ({
+    id: id(75400 + number),
+    number: `SF-${String(number).padStart(8, '0')}`,
+    revision: 1,
+    state: 'open',
+    instance_id: id(unit),
+    serial_number: serial,
+    sku: 'NM-PACKER',
+    article_id: article('NM-PACKER').id,
+    customer_id: customer.id,
+    created_at: at,
+    created_by: actor.actor_id,
+    ...facts,
+  });
+  const cases = [
+    opened(1, '2026-12-14T08:20:00Z', 75301, 'PS-2026-0011', {
+      revision: 2,
+      state: 'done',
+      problem: 'Antrieb wird laut',
+      contact: 'Jo Beispiel',
+      done_at: '2026-12-16T11:20:00Z',
+      work_revision: 3,
+    }),
+    opened(2, '2026-12-21T09:12:00Z', 75301, 'PS-2026-0011', {
+      revision: 2,
+      state: 'in_work',
+      problem: 'Förderband bleibt stehen',
+      contact: 'Jo Beispiel',
+      assignee: 'Lars Lager',
+      due_on: '2026-12-29',
+      mail_id: serviceMail,
+    }),
+    opened(3, '2026-12-22T14:40:00Z', 75302, 'PS-2026-0012', {
+      problem: 'Sensor am Einlauf meldet falsch',
+      due_on: '2027-01-08',
+    }),
+  ];
+  // Both stations left with an earlier order until the open one ships.
+  const packer = release(article('NM-PACKER').id);
+  const earlier = {
+    sales_order_id: salesOrder.id,
+    shipment_id: id(75601),
+    shipped_at: '2026-12-04T10:30:00Z',
+    lines: [
+      {
+        sku: 'NM-PACKER',
+        versions: [
+          {
+            article_version: { label: 'v1.0', ...packer },
+            quantity: ea(2),
+          },
+        ],
+        serials: [
+          { serial_number: 'PS-2026-0011' },
+          { serial_number: 'PS-2026-0012' },
+        ],
+      },
+    ],
+  };
+  const shipped = () => {
+    const now = shipments();
+    return now.length ? now : [earlier];
+  };
   const units = () =>
-    shipments().flatMap((shipment) =>
+    shipped().flatMap((shipment) =>
       shipment.lines.flatMap((line) => {
         const picks = (line.versions ?? []).flatMap(
           ({ article_version, quantity }) =>
@@ -187,6 +262,11 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
             sales_order_id: shipment.sales_order_id,
             shipment_id: shipment.shipment_id,
             shipped_at: shipment.shipped_at,
+            open_cases: cases.filter(
+              (item) =>
+                item.instance_id === ids.get(serial_number) &&
+                item.state !== 'done',
+            ).length,
           };
         });
       }),
@@ -219,6 +299,22 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
           items: units().filter((unit) => unit.serial_number === serial),
         },
       };
+    if (!serial && !articleId && !versionId && now === null) {
+      const text = (query.get('query') ?? '').toUpperCase();
+      const owner = query.get('customer_id');
+      const offset = Number(query.get('offset') ?? 0);
+      const items = units()
+        .filter((unit) => !owner || unit.customer_id === owner)
+        .filter(
+          (unit) =>
+            unit.serial_number.startsWith(text) || unit.sku.startsWith(text),
+        )
+        .sort((a, b) => b.shipped_at.localeCompare(a.shipped_at));
+      return {
+        status: 200,
+        json: { items: items.slice(offset, offset + 50), total: items.length },
+      };
+    }
     if (serial || (!articleId && !versionId))
       return { status: 400, json: { code: 'invalid_query' } };
     const sku = query.get('sku');
@@ -274,10 +370,93 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
       command,
     };
     changes.set(serial, [...entries, created]);
+    const closed = cases.find((item) => item.id === command.case_id);
+    if (closed)
+      Object.assign(closed, {
+        state: 'done',
+        revision: closed.revision + 1,
+        done_at: created.changed_at,
+        work_revision: created.revision,
+      });
     return { status: 201, json: created };
   };
+  const facts = (body) => ({
+    problem: body?.problem,
+    contact: body?.contact,
+    assignee: body?.assignee,
+    due_on: body?.due_on,
+  });
+  const serviceCases = (path, query, method, body) => {
+    const one = casePath.exec(path)?.[1];
+    if (method === 'GET' && !one) {
+      const items = cases
+        .filter(
+          (item) =>
+            (!query.get('instance_id') ||
+              item.instance_id === query.get('instance_id')) &&
+            (!query.get('customer_id') ||
+              item.customer_id === query.get('customer_id')) &&
+            (!query.get('number') || item.number === query.get('number')) &&
+            (!query.get('state') ||
+              (query.get('state') === 'done') === (item.state === 'done')),
+        )
+        .sort((a, b) => b.number.localeCompare(a.number));
+      return { status: 200, json: { items, next_after: null } };
+    }
+    if (method === 'POST') {
+      const repeated = cases.find((item) => item.id === body?.id);
+      if (repeated) return { status: 200, json: repeated };
+      const unit = units().find(
+        (item) => item.instance_id === body?.instance_id,
+      );
+      if (!unit) return { status: 404, json: { code: 'not_found' } };
+      if (!body.problem?.trim())
+        return { status: 422, json: { code: 'invalid_case' } };
+      const created = {
+        ...opened(
+          cases.length + 1,
+          new Date().toISOString(),
+          0,
+          unit.serial_number,
+          facts(body),
+        ),
+        id: body.id,
+        instance_id: unit.instance_id,
+        mail_id: body.mail_id,
+      };
+      cases.push(created);
+      return { status: 201, json: created };
+    }
+    const item = cases.find((known) => known.id === one);
+    if (!item) return { status: 404, json: { code: 'not_found' } };
+    if (method === 'PUT') {
+      if (item.state === 'done' || item.revision !== body?.expected_revision)
+        return { status: 409, json: { code: 'stale_revision' } };
+      Object.assign(item, facts(body), {
+        state: body.state,
+        revision: item.revision + 1,
+      });
+    }
+    return { status: 200, json: item };
+  };
   return (path, query, method = 'GET', body) => {
+    if (path.startsWith(casesPath))
+      return serviceCases(path, query, method, body);
     if (path === listPath) return find(query);
+    const single = unitPath.exec(path)?.[1];
+    if (single) {
+      const found = units().find((item) => item.instance_id === single);
+      return found
+        ? {
+            status: 200,
+            json: {
+              ...found,
+              assembly_order_id: id(75501),
+              built_at: '2026-12-02T15:10:00Z',
+            },
+          }
+        : { status: 404, json: { code: 'not_found' } };
+    }
     const match = historyPath.exec(path);
     const unit = units().find((item) => item.instance_id === match?.[1]);
     if (!unit) return { status: 404, json: { code: 'not_found' } };

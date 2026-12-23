@@ -1,3 +1,4 @@
+import { deliveredUnitsRoute } from './delivered-unit-api';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -83,12 +84,18 @@ const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
   purchase_order_mail: 'assistantProposalMail',
   assembly_order: 'assistantProposalAssembly',
   assembly_completion: 'assistantProposalAssemblyCompletion',
+  service_case: 'assistantProposalServiceCase',
   article_registration: 'assistantProposalArticle',
   partner_registration: 'assistantProposalPartner',
   record_tagging: 'assistantProposalTagging',
   company_profile: 'assistantProposalCompany',
 };
 const details: Readonly<Record<ProposalDetail, Message>> = {
+  unit: 'unitProduct',
+  problem: 'serviceCaseProblem',
+  assignee: 'assistantDetailAssignee',
+  dueOn: 'assistantDetailDueOn',
+  lastWork: 'unitLastWork',
   supplierNumber: 'assistantDetailSupplierNumber',
   price: 'assistantDetailPrice',
   manufacturer: 'assistantDetailManufacturer',
@@ -152,6 +159,10 @@ const decisionLabels: Partial<
     confirm: 'assemblyFinish',
     cancel: 'assistantProposalCancel',
   },
+  service_case: {
+    confirm: 'serviceCaseCreateFromMail',
+    cancel: 'assistantProposalCancel',
+  },
   record_tagging: {
     confirm: 'assistantProposalTag',
     cancel: 'assistantProposalCancel',
@@ -164,6 +175,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
   [stockImportRoute]: 'assistantProposalOpenImport',
   [stockCorrectionRoute]: 'assistantProposalOpenStock',
   [assemblyOrdersRoute]: 'assistantProposalOpenAssembly',
+  [deliveredUnitsRoute]: 'assistantProposalOpenUnit',
   '/products': 'assistantProposalOpenArticle',
   '/partners': 'assistantProposalOpenPartner',
   '/purchase-orders': 'orderRiskOpenPurchase',
@@ -514,6 +526,9 @@ export class WorkspaceProposal {
   // An owner's plain amount (`EUR 2400.00`) in the reader's number format;
   // other values stay exactly as reported.
   protected shown(value: string) {
+    // "2026-12-29" or "2026-12-15 · Motor replaced".
+    const day = /^(\d{4}-\d{2}-\d{2})($| · .*)/s.exec(value);
+    if (day) return this.format().date(day[1]) + day[2];
     const money = /^([A-Z]{3}) (\d{1,18}(?:\.\d{1,18})?)$/.exec(value);
     if (money) return this.format().money(money[2], money[1]);
     const count = /^(\d{1,18}(?:\.\d{1,18})?) ([A-Z][A-Z0-9]{0,7})$/.exec(

@@ -170,6 +170,7 @@ const en: Record<string, string> = {
   'task.reorder': 'Reorder {article}: below its minimum stock',
   'task.assembly-order-complete':
     'Assemble {article} for order {order} ({assembly_order})',
+  'task.service-case': '{case}: {problem} ({unit})',
   'task.assistant-proposal': '{summary}',
   // Notifications (Registry workspace inbox)
   'notification.task.taken-over': '{person} took over a task of your area',
@@ -405,6 +406,7 @@ const de: Record<string, string> = {
   'task.reorder': '{article} nachbestellen: unter Mindestbestand',
   'task.assembly-order-complete':
     '{article} für Auftrag {order} montieren ({assembly_order})',
+  'task.service-case': '{case}: {problem} ({unit})',
   'task.assistant-proposal': '{summary}',
   'notification.task.taken-over':
     '{person} hat eine Aufgabe aus deinem Bereich übernommen',

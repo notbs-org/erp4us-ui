@@ -1,3 +1,4 @@
+import { deliveredUnitsRoute } from './delivered-unit-api';
 import type { Message } from './messages';
 import type { MailRef, WorkMail } from './mail-work-api';
 import { partnersRoute } from './partner-api';
@@ -5,6 +6,7 @@ import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { salesOrdersRoute } from './sales-api';
 import { salesInvoicesRoute } from './sales-invoice-api';
 import { salesQuotationsRoute } from './sales-quotation-api';
+import { serviceCasesRoute } from './service-case-api';
 import { supplierInvoicesRoute } from './supplier-invoice-api';
 
 /** Where a record a mail belongs to opens; purchase orders open by number. */
@@ -24,9 +26,13 @@ export function mailRecordLink(
             ? [supplierInvoicesRoute, ref.id]
             : ref.kind === 'partner'
               ? [partnersRoute, ref.id]
-              : ref.kind === 'order-purchase-order' && ref.number
-                ? [purchaseDirectoryRoute, ref.number]
-                : null;
+              : ref.kind === 'delivered-unit'
+                ? [deliveredUnitsRoute, ref.id]
+                : ref.kind === 'service-case'
+                  ? [serviceCasesRoute, ref.id]
+                  : ref.kind === 'order-purchase-order' && ref.number
+                    ? [purchaseDirectoryRoute, ref.number]
+                    : null;
   return route ? { route, queryParams: scope } : null;
 }
 

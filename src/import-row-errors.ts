@@ -48,6 +48,10 @@ const rules: Rule[] = [
     /^Repeats (.+) of row (\d+)$/,
     say('importErrorRepeat', ([, key, row]) => ({ key, row })),
   ],
+  [
+    /^Merged into (.+); change that partner$/,
+    say('importErrorMerged', ([, partner]) => ({ partner })),
+  ],
   [/^code: /, say('importErrorCode')],
   [/^sku: /, say('importErrorSku')],
   [/^name: /, say('importErrorName')],

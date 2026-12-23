@@ -1989,6 +1989,61 @@ test('fixture: prepared assembly commands render, confirm and open the assembly 
   expect(calls).toEqual([`POST ${confirmation}`]);
 });
 
+test('fixture: a prepared service case names the product and opens its file', async ({
+  page,
+}) => {
+  const unit = '0b6f3c4e-8f57-4a43-9d6c-53c4d3a1c009';
+  const prepared = (status = 'pending') => ({
+    ...quotationProposal(status),
+    command: 'service_case',
+    summary: 'Open a service case for Packing station PS-7.',
+    details: {
+      unit: { id: unit, name: 'Packing station', serial_number: 'PS-7' },
+      problem: 'Conveyor stops',
+      assignee: 'Lars Lager',
+      due_on: '2026-12-29',
+      last_work: { performed_on: '2026-12-15', reason: 'Motor replaced' },
+    },
+    permission: 'inventory.instance.change',
+  });
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({
+        answer: prepared().summary,
+        proposal: prepared(),
+      }),
+    }),
+  );
+  await routeProposal(page, (route) =>
+    route.fulfill({
+      status: 201,
+      json: {
+        proposal: prepared('confirmed'),
+        replayed: false,
+        result: {
+          service: 'inventory',
+          status: 201,
+          body: { id: proposalId, number: 'SF-00000004', instance_id: unit },
+        },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page, ['inventory.instance.read']);
+  await ask(prompt, 'The conveyor of PS-7 stops');
+  const card = panel.getByRole('region', { name: 'Prepared: service case' });
+  await expect(card).toContainText('Packing station · PS-7');
+  await expect(card).toContainText('Conveyor stops');
+  await expect(card).toContainText('Dec 15, 2026 · Motor replaced');
+  await card.getByRole('button', { name: 'Create service case' }).click();
+  await expect(card.getByRole('status')).toContainText('SF-00000004');
+  await expect(
+    card.getByRole('link', { name: 'Open product' }),
+  ).toHaveAttribute(
+    'href',
+    `/delivered-units/${unit}?tenant=${tenant}&organization=${organization}`,
+  );
+});
+
 test('fixture: "Can we deliver order 12 on Friday?" shows the reason and its evidence without a model', async ({
   page,
 }) => {

@@ -111,6 +111,7 @@ const steps: Record<string, { label: Message; icon: ActionName }> = {
   'supplier-invoice-overdue': { label: 'todayStep_pay', icon: 'payment' },
   'sales-invoice-overdue': { label: 'todayStep_payment', icon: 'invoice' },
   reorder: { label: 'todayStep_reorder', icon: 'reorder' },
+  'service-case': { label: 'todayStep_service', icon: 'service' },
   'assembly-order-complete': { label: 'todayStep_assemble', icon: 'assemble' },
 };
 

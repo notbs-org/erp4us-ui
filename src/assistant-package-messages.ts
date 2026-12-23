@@ -5,6 +5,10 @@ export const assistantPackageEn = {
   assistantProposalPartner: 'Prepared: new customer or supplier',
   assistantProposalCreate: 'Create',
   assistantProposalOpenArticle: 'Open article',
+  assistantProposalServiceCase: 'Prepared: service case',
+  assistantProposalOpenUnit: 'Open product',
+  assistantDetailAssignee: 'Who takes care',
+  assistantDetailDueOn: 'Until',
   assistantProposalOpenPartner: 'Open partner',
   assistantProposalArticleEffect:
     'Creates the article as a draft. A purchase price and supplier shown above are set on it; the file is attached.',
@@ -145,6 +149,10 @@ export const assistantPackageDe: Record<
   assistantProposalPartner: 'Vorbereitet: neuer Kunde oder Lieferant',
   assistantProposalCreate: 'Anlegen',
   assistantProposalOpenArticle: 'Artikel öffnen',
+  assistantProposalServiceCase: 'Vorbereitet: Servicefall',
+  assistantProposalOpenUnit: 'Produkt öffnen',
+  assistantDetailAssignee: 'Wer kümmert sich',
+  assistantDetailDueOn: 'Bis',
   assistantProposalOpenPartner: 'Partner öffnen',
   assistantProposalArticleEffect:
     'Legt den Artikel als Entwurf an. Einkaufspreis und Lieferant von oben kommen mit an den Artikel, die Datei wird angehängt.',

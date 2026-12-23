@@ -867,6 +867,7 @@ export const recordKinds = [
   'sales-invoice',
   'order-purchase-order',
   'supplier-invoice',
+  'delivered-unit',
 ] as const;
 
 /** The records a mail is tied to (not the partner, not a bare number). */

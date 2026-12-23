@@ -1,3 +1,4 @@
+import { deliveredUnitsRoute } from './delivered-unit-api';
 import { usersManageGrant } from './access-api';
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
@@ -35,6 +36,7 @@ export type ProposalCommand =
   | 'purchase_order_mail'
   | 'assembly_order'
   | 'assembly_completion'
+  | 'service_case'
   | 'article_registration'
   | 'partner_registration'
   | 'record_tagging'
@@ -55,6 +57,11 @@ export type ProposalFact =
 // What a new article or partner takes over from its source (core#881), and
 // the tag a tagging proposal adds.
 export type ProposalDetail =
+  | 'unit'
+  | 'problem'
+  | 'assignee'
+  | 'dueOn'
+  | 'lastWork'
   | 'supplierNumber'
   | 'price'
   | 'manufacturer'
@@ -187,6 +194,7 @@ const commands: readonly ProposalCommand[] = [
   'purchase_order_mail',
   'assembly_order',
   'assembly_completion',
+  'service_case',
   'article_registration',
   'partner_registration',
   'record_tagging',
@@ -446,6 +454,31 @@ function mail(details: Record<string, unknown>): Proposal['details'] | null {
     : null;
 }
 
+// The service case as Inventory will open it, and what was done last.
+function serviceCase(details: Record<string, unknown>): Proposal['details'] {
+  const unit = record(details['unit']) ? details['unit'] : {};
+  const last = record(details['last_work']) ? details['last_work'] : {};
+  const facts: [ProposalDetail, string | null][] = [
+    [
+      'unit',
+      [text(unit['name']), text(unit['serial_number'], 64)]
+        .filter(Boolean)
+        .join(' · ') || null,
+    ],
+    ['problem', text(details['problem'], 500)],
+    ['contact', text(details['contact'])],
+    ['assignee', text(details['assignee'])],
+    ['dueOn', text(details['due_on'], 32)],
+    [
+      'lastWork',
+      [text(last['performed_on'], 32), text(last['reason'], 500)]
+        .filter(Boolean)
+        .join(' · ') || null,
+    ],
+  ];
+  return facts.flatMap(([fact, value]) => (value ? [{ fact, value }] : []));
+}
+
 // The facts a new article or partner takes over, as the owner will store them.
 function registration(
   command: string,
@@ -663,9 +696,11 @@ export function decodeProposal(value: unknown): Proposal | null {
     details:
       command === 'article_registration' || command === 'partner_registration'
         ? registration(command, details)
-        : tagged
-          ? [tagged.detail]
-          : mailed,
+        : command === 'service_case'
+          ? serviceCase(details)
+          : tagged
+            ? [tagged.detail]
+            : mailed,
     similar: Array.isArray(details['similar'])
       ? details['similar']
           .slice(0, 5)
@@ -754,6 +789,11 @@ function outcome(command: ProposalCommand, body: unknown): ProposalOutcome {
       return {
         text: text(value['assembly_order_number'], 64),
         link: page(assemblyOrdersRoute, value['id']),
+      };
+    case 'service_case':
+      return {
+        text: text(value['number'], 64),
+        link: page(deliveredUnitsRoute, value['instance_id']),
       };
     case 'stock_import':
       return { text: null, link: page(stockImportRoute, value['id']) };

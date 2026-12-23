@@ -1,6 +1,7 @@
 // The company mailbox (core#727) in the NovaMotion simulation: status,
 // connection test, stored mail and sending a printable record. Nothing
 // leaves the machine. Synthetic only.
+import { unitTimelinePath } from './delivered-units.mjs';
 import { createMailWork, mailWorkPermission } from './mail-work.mjs';
 
 export const mailPermissions = [
@@ -19,7 +20,11 @@ export function mailPermission(method, path) {
   if (path === '/v1/documents/mailbox/settings')
     return ['documents.mail.configure'];
   if (path === '/v1/documents/mail/outbound') return ['documents.mail.send'];
-  if (path === '/v1/documents/mailbox' || path.startsWith('/v1/documents/mail'))
+  if (
+    path === '/v1/documents/mailbox' ||
+    path.startsWith('/v1/documents/mail') ||
+    unitTimelinePath.test(path)
+  )
     return method === 'GET' ? ['documents.mail.read'] : null;
   return null;
 }
@@ -305,6 +310,45 @@ export function createMailScenario(today, documentVersion = () => null) {
       }
     }
     if (path === '/v1/documents/mailbox') return { status: 200, json: mailbox };
+    const unit = unitTimelinePath.exec(path)?.[1];
+    if (unit) {
+      const record = { kind: 'delivered-unit', id: unit };
+      return {
+        status: 200,
+        json: {
+          record,
+          entries: mail
+            .filter((entry) =>
+              (entry.references ?? []).some(
+                (item) => item.kind === record.kind && item.id === unit,
+              ),
+            )
+            .map((entry) => ({
+              id: `mail:${entry.id}:received`,
+              at: entry.created_at,
+              record: { kind: 'mail', id: entry.id },
+              source: 'mail',
+              title: {
+                key: 'mail.received',
+                params: {
+                  from: entry.from,
+                  to: entry.to.join(', '),
+                  subject: entry.subject,
+                },
+                text: `Mail from ${entry.from}: ${entry.subject}`,
+              },
+              refs: [record],
+              attachments: (entry.attachments ?? []).map((file) => ({
+                name: file.file_name,
+                media_type: file.media_type,
+              })),
+              severity: 'info',
+            })),
+          links: [],
+          incomplete: [],
+        },
+      };
+    }
     if (path === '/v1/documents/mailbox/test')
       return {
         status: 200,

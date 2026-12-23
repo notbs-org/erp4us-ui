@@ -334,6 +334,7 @@ const icons: Record<string, ActionName> = {
   'supplier-confirmation-mail': 'confirm',
   reorder: 'reorder',
   'assembly-order-complete': 'assemble',
+  'service-case': 'service',
 };
 
 /** The icon of a step; a new kind shows a neutral one. */

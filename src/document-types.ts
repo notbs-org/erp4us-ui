@@ -260,12 +260,13 @@ export const documentSubjectTypes: readonly DocumentSubjectType[] = [
     attach: [],
   },
   {
-    area: 'service-order',
-    label: 'documentSubjectServiceOrder',
-    kind: null,
-    status: 'no-owner',
-    read: [],
-    attach: [],
+    area: 'delivered-unit',
+    label: 'documentSubjectDeliveredUnit',
+    kind: 'delivered-unit',
+    status: 'available',
+    read: ['inventory.instance.read'],
+    attach: ['inventory.instance.read', 'inventory.instance.change'],
+    route: (id) => ['/delivered-units', id],
   },
 ];
 

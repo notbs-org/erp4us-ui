@@ -2780,6 +2780,7 @@ paths:
         `contact`, `street`, `postal_code`, `city`, `country` (DE), `payment_days`, `currency`
         (EUR), `language` (de). A new partner gets the address as billing and delivery address.
         Roles are only added, never removed. For a partner that exists, an empty cell keeps the stored value.
+        The row of a partner that was merged into another one is an error row that names the partner kept.
 
 
         Articles: `sku`, `name` and the commercial facts: `kind` (goods, machine, spare_part,
@@ -3414,7 +3415,25 @@ components:
           description: new, changed and unchanged in the dry run; created, updated, unchanged and error after apply.
         changes:
           type: array
-          items: { enum: [roles, address, name, contact, payment_days, currency, language, kind, sales_price, purchase_price, preferred_supplier] }
+          description: 'The changed fields; `<field>: cleared` for a value the row clears.'
+          items:
+            enum:
+              - roles
+              - address
+              - name
+              - contact
+              - payment_days
+              - currency
+              - language
+              - kind
+              - sales_price
+              - 'sales_price: cleared'
+              - purchase_price
+              - 'purchase_price: cleared'
+              - preferred_supplier
+              - 'preferred_supplier: cleared'
+              - minimum_stock
+              - 'minimum_stock: cleared'
         errors:
           type: array
           items: { type: string }

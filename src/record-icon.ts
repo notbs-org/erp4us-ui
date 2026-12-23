@@ -12,9 +12,11 @@ import {
   LucideReceiptText,
   LucideShoppingCart,
   LucideTruck,
+  LucideWrench,
 } from '@lucide/angular';
 import { assemblyOrdersRoute } from './assembly-order-api';
 import { calculationsRoute } from './calculation-list-api';
+import { deliveredUnitsRoute } from './delivered-unit-api';
 import { documentsRoute } from './documents-api';
 import { inboundMailRoute } from './mail-api';
 import { partnersRoute } from './partner-api';
@@ -22,6 +24,7 @@ import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { salesOrdersRoute } from './sales-api';
 import { salesInvoicesRoute } from './sales-invoice-api';
 import { salesQuotationsRoute } from './sales-quotation-api';
+import { serviceCasesRoute } from './service-case-api';
 import { supplierInvoicesRoute } from './supplier-invoice-api';
 
 export type RecordKind =
@@ -33,6 +36,7 @@ export type RecordKind =
   | 'shipment'
   | 'article'
   | 'partner'
+  | 'delivered-unit'
   | 'mail'
   | 'document';
 
@@ -46,6 +50,7 @@ const icons: Record<RecordKind, Type<unknown>> = {
   shipment: LucideTruck,
   article: LucidePackage,
   partner: LucideBuilding2,
+  'delivered-unit': LucideWrench,
   mail: LucideMail,
   document: LucideFiles,
 };
@@ -57,6 +62,7 @@ const aliases: Readonly<Record<string, RecordKind>> = {
   'sales-invoice': 'invoice',
   'supplier-invoice': 'invoice',
   assembly: 'assembly-order',
+  'service-case': 'delivered-unit',
   'sales-order-availability': 'sales-order',
   'delivery-date-proposal': 'sales-order',
   'article-stock': 'article',
@@ -74,6 +80,8 @@ const routes: readonly (readonly [string, RecordKind])[] = [
   [supplierInvoicesRoute, 'invoice'],
   [purchaseDirectoryRoute, 'purchase-order'],
   [assemblyOrdersRoute, 'assembly-order'],
+  [deliveredUnitsRoute, 'delivered-unit'],
+  [serviceCasesRoute, 'delivered-unit'],
   [inboundMailRoute, 'mail'],
   [documentsRoute, 'document'],
   [partnersRoute, 'partner'],

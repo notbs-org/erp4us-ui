@@ -225,7 +225,7 @@ export const documentsEn = {
   documentSubjectStockRun: 'Production run',
   documentSubjectDeliveryNote: 'Delivery note',
   documentSubjectInvoice: 'Invoice',
-  documentSubjectServiceOrder: 'Service order',
+  documentSubjectDeliveredUnit: 'Delivered product',
   documentSubjectOther: 'Other record',
 };
 
@@ -461,6 +461,6 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentSubjectStockRun: 'Fertigungslauf',
   documentSubjectDeliveryNote: 'Lieferschein',
   documentSubjectInvoice: 'Rechnung',
-  documentSubjectServiceOrder: 'Serviceauftrag',
+  documentSubjectDeliveredUnit: 'Geliefertes Produkt',
   documentSubjectOther: 'Anderer Datensatz',
 };

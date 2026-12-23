@@ -481,7 +481,7 @@ type Row = MailAttachment & { index: number };
             [message]="t()('mwAssignSaved').replace('{record}', label)"
           />
         }
-        @if (quotation() || preparable() || assignable()) {
+        @if (quotation() || preparable() || assignable() || serviceCase()) {
           <div class="flex flex-wrap gap-2">
             @if (preparable(); as work) {
               <!-- The assistant prepares what the mail asks for, e.g. the
@@ -506,6 +506,18 @@ type Row = MailAttachment & { index: number };
               >
                 <nabs-action-icon action="create" />
                 {{ t()('mwCreateQuotation') }}
+              </a>
+            }
+            @if (serviceCase(); as target) {
+              <a
+                hlmBtn
+                variant="outline"
+                class="no-underline"
+                [routerLink]="target.route"
+                [queryParams]="target.queryParams"
+              >
+                <nabs-action-icon action="service" />
+                {{ t()('serviceCaseCreateFromMail') }}
               </a>
             }
             @if (assignable(); as work) {
@@ -709,6 +721,10 @@ export class InboundMailDetail {
   });
   /** A customer's request becomes a quotation the person checks and saves. */
   protected readonly quotationRoute = [salesQuotationsRoute];
+  protected readonly serviceCase = computed(() => {
+    const work = this.work();
+    return work ? this.prepares.serviceCase(work) : null;
+  });
   protected readonly quotation = computed(() => {
     const mail = this.mail();
     const permissions = this.api.grant()?.permissions ?? [];
