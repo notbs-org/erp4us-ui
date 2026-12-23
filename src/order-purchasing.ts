@@ -35,14 +35,10 @@ import {
   orderPurchasingGrants as grants,
   readAvailability,
   readProposal,
-  readReceipts,
-  receiveGoods,
   type Availability,
   type AvailabilityPart,
   type OrderPurchaseOrder,
   type Proposal,
-  type PurchaseReceipt,
-  type ReceiptLine,
   type PurchasingRead,
   type PurchasingWrite,
   orderedVersions,
@@ -53,7 +49,6 @@ import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { statuses, Values } from './values';
 import { recordScopeQuery } from './record-links';
-import { salesOrdersRoute } from './sales-api';
 import { purchaseProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
@@ -442,16 +437,19 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     </button>
                   }
                   @if (canReceive()) {
-                    <button
+                    <a
                       hlmBtn
                       variant="outline"
-                      type="button"
-                      [disabled]="busy()"
-                      (click)="toggle(order, 'receive')"
+                      [routerLink]="[
+                        goodsReceiptRoute,
+                        order.number ?? order.id,
+                        'new',
+                      ]"
+                      [queryParams]="scopeQuery()"
                     >
                       <nabs-action-icon action="receive" />
                       {{ t()('orderPurchasingReceive') }}
-                    </button>
+                    </a>
                   }
                 </span>
               }
@@ -518,50 +516,6 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       {{ t()('orderPurchasingConfirmSave') }}
                     </button>
                   </div>
-                } @else if (pending()?.mode === 'receive') {
-                  <div class="confirm">
-                    <p id="order-purchasing-receive-help">
-                      {{ t()('orderPurchasingReceiveHelp') }}
-                    </p>
-                    @if (receiptLines(); as lines) {
-                      @for (line of lines; track line.lineId) {
-                        <label hlmLabel>
-                          {{ line.sku
-                          }}{{ line.version ? ' · ' + line.version.label : '' }}
-                          @if (line.revision) {
-                            / {{ line.revision }}
-                          }
-                          ·
-                          {{
-                            t()('orderPurchasingOpenOf')
-                              .replace('{open}', line.open)
-                              .replace('{ordered}', line.ordered)
-                          }}
-                          <input
-                            hlmInput
-                            inputmode="numeric"
-                            [formControl]="line.control"
-                            (input)="writeMessage.set(null)"
-                            [aria-describedby]="'order-purchasing-receive-help'"
-                          />
-                        </label>
-                      }
-                      @if (lines.length) {
-                        <button
-                          hlmBtn
-                          type="button"
-                          aria-describedby="order-purchasing-receive-help"
-                          [disabled]="busy()"
-                          (click)="receive(order)"
-                        >
-                          <nabs-action-icon action="save" />
-                          {{ t()('orderPurchasingReceiveSave') }}
-                        </button>
-                      } @else {
-                        <p>{{ t()('orderPurchasingNothingOpen') }}</p>
-                      }
-                    }
-                  </div>
                 } @else if (pending()?.mode === 'issue') {
                   <div class="confirm">
                     <p id="order-purchasing-issue-help">
@@ -609,58 +563,6 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             </li>
           }
         </ul>
-        @if (receipt(); as booked) {
-          <section
-            class="receipt"
-            aria-labelledby="order-purchasing-receipt"
-            aria-live="polite"
-          >
-            <h4 id="order-purchasing-receipt">
-              {{ t()('orderPurchasingReceiptBooked') }}
-            </h4>
-            <ul>
-              @for (line of booked.lines; track line.lineId) {
-                <li>
-                  <nabs-record-link kind="article" [ref]="line.sku">{{
-                    line.sku
-                  }}</nabs-record-link>{{
-                    line.version ? ' · ' + line.version.label : ''
-                  }}: {{ format().quantity(line.quantity, 'EA') }} ·
-                  {{
-                    t()('orderPurchasingReceivedOf')
-                      .replace('{received}', line.receivedTotal)
-                      .replace('{ordered}', line.ordered)
-                  }}
-                </li>
-              }
-            </ul>
-            @if (booked.allocations.length) {
-              <p>{{ t()('orderPurchasingServed') }}</p>
-              <ul>
-                @for (served of booked.allocations; track $index) {
-                  <li>
-                    <a
-                      [routerLink]="[salesOrdersRoute, served.salesOrderId]"
-                      [queryParams]="scopeQuery()"
-                      >{{ t()('orderPurchasingServedOrder') }}</a
-                    >
-                    ·
-                    <nabs-record-link kind="article" [ref]="served.sku">{{
-                      served.sku
-                    }}</nabs-record-link>:
-                    {{ format().quantity(served.quantity, 'EA') }}
-                    @if (served.deliveryDate) {
-                      · {{ t()('orderPurchasingDeliveryDate') }}
-                      {{ format().date(served.deliveryDate) }}
-                    }
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p>{{ t()('orderPurchasingServedNone') }}</p>
-            }
-          </section>
-        }
       } @else if (ordersMessage(); as notice) {
         @if (notice === 'busy') {
           <p class="sr-only" role="status">{{ t()('busy') }}</p>
@@ -728,11 +630,6 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
     .received {
       margin: 0;
       padding-inline-start: var(--space-4);
-    }
-    .receipt {
-      border: 1px solid var(--edge);
-      border-radius: var(--radius-sm);
-      padding: var(--space-2) var(--space-3);
     }
   `,
 })
@@ -837,9 +734,8 @@ export class OrderPurchasing {
   );
   protected readonly goodsReceiptRoute = goodsReceiptRoute;
   protected readonly canReceive = computed(() =>
-    this.has(grants.reservation, grants.receive),
+    this.has(...goodsReceiptGrants, grants.receive),
   );
-  protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
@@ -847,10 +743,6 @@ export class OrderPurchasing {
   protected readonly supplierReference = new FormControl('', {
     nonNullable: true,
   });
-  protected readonly receiptLines = signal<
-    (ReceiptLine & { control: FormControl<string> })[] | null
-  >(null);
-  protected readonly receipt = signal<PurchaseReceipt | null>(null);
   protected readonly availability = signal<Availability | null>(null);
   protected readonly readMessage = signal<Message | null>(null);
   protected readonly proposalOpen = signal(false);
@@ -906,7 +798,7 @@ export class OrderPurchasing {
   protected readonly busy = signal(false);
   protected readonly pending = signal<{
     order: OrderPurchaseOrder;
-    mode: 'issue' | 'cancel' | 'confirm' | 'receive';
+    mode: 'issue' | 'cancel' | 'confirm';
   } | null>(null);
   protected readonly reason = new FormControl('', { nonNullable: true });
   private readonly missing = computed(
@@ -967,7 +859,6 @@ export class OrderPurchasing {
         this.proposalOpen.set(false);
         this.proposal.set(null);
         this.pending.set(null);
-        this.receipt.set(null);
         this.writeMessage.set(null);
         void this.refresh(id);
       });
@@ -1104,12 +995,11 @@ export class OrderPurchasing {
 
   protected toggle(
     order: OrderPurchaseOrder,
-    mode: 'issue' | 'cancel' | 'confirm' | 'receive',
+    mode: 'issue' | 'cancel' | 'confirm',
   ) {
     const current = this.pending();
     const closing = current?.order === order && current.mode === mode;
     this.writeMessage.set(null);
-    this.receipt.set(null);
     this.reason.setValue('');
     this.deliveryDate.setValue(
       order.confirmation?.deliveryDate ?? order.expectedDate,
@@ -1117,36 +1007,7 @@ export class OrderPurchasing {
     this.supplierReference.setValue(
       order.confirmation?.supplierReference ?? '',
     );
-    this.receiptLines.set(null);
     this.pending.set(closing ? null : { order, mode });
-    if (!closing && mode === 'receive') void this.loadReceipts(order);
-  }
-
-  // Inventory's open quantity per line prefills what arrived.
-  private async loadReceipts(order: OrderPurchaseOrder) {
-    const signal = this.lifetime.signal;
-    const result = await readReceipts(
-      order.id,
-      this.api.requestHeaders(),
-      signal,
-    );
-    if (signal.aborted || this.pending()?.order !== order) return;
-    if (result.kind !== 'ok') {
-      this.writeMessage.set(
-        result.kind === 'missing'
-          ? 'orderPurchasingNotInInventory'
-          : readFailures[result.kind],
-      );
-      return;
-    }
-    this.receiptLines.set(
-      result.value.lines
-        .filter((line) => line.open !== '0')
-        .map((line) => ({
-          ...line,
-          control: new FormControl(line.open, { nonNullable: true }),
-        })),
-    );
   }
 
   protected confirm(order: OrderPurchaseOrder) {
@@ -1172,76 +1033,6 @@ export class OrderPurchasing {
           signal,
         ),
     );
-  }
-
-  protected async receive(order: OrderPurchaseOrder) {
-    const lines = this.receiptLines() ?? [];
-    const chosen = lines
-      .map((line) => ({ line, pieces: line.control.value.trim() }))
-      .filter(({ pieces }) => pieces !== '0' && pieces !== '');
-    if (
-      !chosen.length ||
-      chosen.some(
-        ({ line, pieces }) =>
-          !/^[1-9]\d{0,6}$/.test(pieces) || +pieces > +line.open,
-      )
-    ) {
-      this.writeMessage.set('orderPurchasingReceiveInvalid');
-      return;
-    }
-    if (this.busy()) return;
-    const signal = this.lifetime.signal;
-    const key = `receive:${order.id}:${chosen
-      .map(({ line, pieces }) => `${line.lineId}=${pieces}`)
-      .join(',')}`;
-    this.busy.set(true);
-    this.writeMessage.set(null);
-    const result = await receiveGoods(
-      order.id,
-      this.commandId(key),
-      chosen.map(({ line, pieces }) => ({ lineId: line.lineId, pieces })),
-      this.api.requestHeaders(),
-      signal,
-    );
-    if (signal.aborted) return;
-    this.busy.set(false);
-    if (result.kind === 'unknown') {
-      this.writeMessage.set('orderPurchasingReceiveUnknown');
-      return;
-    }
-    this.retry = null;
-    this.pending.set(null);
-    await this.refresh(this.orderId());
-    if (result.kind === 'ok') {
-      this.receipt.set(result.value);
-      this.rereadOrders(signal);
-    } else {
-      this.writeMessage.set(
-        result.kind === 'conflict'
-          ? 'orderPurchasingStale'
-          : result.kind === 'missing'
-            ? 'orderPurchasingNotInInventory'
-            : result.kind === 'invalid'
-              ? 'orderPurchasingReceiveTooMuch'
-              : writeFailures[result.kind],
-      );
-      this.refusal.set(result.refusal ?? null);
-    }
-  }
-
-  /** Purchasing learns a receipt from Inventory's event a moment later. */
-  private rereadOrders(signal: AbortSignal) {
-    setTimeout(() => {
-      if (signal.aborted) return;
-      void listOrderPurchaseOrders(
-        { salesOrderId: this.orderId() },
-        this.api.requestHeaders(),
-        signal,
-      ).then((orders) => {
-        if (!signal.aborted && orders.kind === 'ok' && !this.pending())
-          this.orders.set(orders.value.items);
-      });
-    }, 2500);
   }
 
   protected issue(order: OrderPurchaseOrder) {

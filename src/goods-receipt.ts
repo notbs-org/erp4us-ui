@@ -344,6 +344,29 @@ function received(
                     </li>
                   }
                 </ul>
+                @if (receipt.allocations.length) {
+                  <p class="m-0 mt-2">{{ t()('orderPurchasingServed') }}</p>
+                  <ul class="m-0 mt-1 ps-4">
+                    @for (served of receipt.allocations; track $index) {
+                      <li>
+                        <nabs-record-link
+                          kind="sales-order"
+                          [ref]="served.salesOrderId"
+                          >{{ t()('stageOrder') }}</nabs-record-link
+                        >
+                        ·
+                        <nabs-record-link kind="article" [ref]="served.sku">{{
+                          served.sku
+                        }}</nabs-record-link>:
+                        {{ format().quantity(served.quantity, 'EA') }}
+                        @if (served.deliveryDate) {
+                          · {{ t()('orderPurchasingDeliveryDate') }}
+                          {{ format().date(served.deliveryDate) }}
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
                 @if (selected()?.id !== receipt.id) {
                   <a
                     hlmBtn
