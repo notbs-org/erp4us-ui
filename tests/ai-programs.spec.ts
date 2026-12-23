@@ -110,6 +110,10 @@ test('a person copies the address and disconnects a program', async ({
   await expect(
     page.getByText(/invoices, open items, revenue .* every company/),
   ).toBeVisible();
+  // The connection is the person's; what it may do depends on the company.
+  await expect(
+    page.getByText(/^NovaMotion GmbH.* lets them read\.$/),
+  ).toBeVisible();
   const results = await new AxeBuilder({ page }).include('main').analyze();
   expect(results.violations).toEqual([]);
 
@@ -123,13 +127,13 @@ test('a person copies the address and disconnects a program', async ({
 });
 
 test('switched off, the page says who can change that', async ({ page }) => {
-  const state = await serve(page, ['sales.order.read'], false);
-  state.connected = false;
+  await serve(page, ['sales.order.read'], false);
   await navigateInApp(page, '/ai-programs');
   await expect(
     page.getByText('Your company has not switched this on.'),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copy' })).toHaveCount(0);
+  await expect(page.getByText(/they get nothing from here/)).toBeVisible();
 });
 
 test('an administrator switches it on and off', async ({ page }) => {

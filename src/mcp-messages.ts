@@ -36,6 +36,10 @@ export const mcpEn = {
   mcpNotice:
     'What the program reads goes to the model set up in that program. The AI settings of Not Another Business System do not apply to it.',
   mcpConnected: 'Connected programs',
+  mcpAllowedRead: '{company} lets them read.',
+  mcpAllowedPrepare: '{company} lets them read and prepare changes.',
+  mcpAllowedNothing:
+    '{company} has not switched this on: they get nothing from here.',
   mcpConnectedSince: 'Connected on {date}',
   mcpNone: 'No program is connected yet.',
   mcpDisconnect: 'Disconnect',
@@ -92,6 +96,11 @@ export const mcpDe = {
   mcpNotice:
     'Was das Programm liest, geht an das Modell, das dort eingestellt ist. Die KI-Einstellungen von Not Another Business System gelten dafür nicht.',
   mcpConnected: 'Verbundene Programme',
+  mcpAllowedRead: 'In {company} dürfen sie lesen.',
+  mcpAllowedPrepare:
+    'In {company} dürfen sie lesen und Änderungen vorbereiten.',
+  mcpAllowedNothing:
+    '{company} hat das nicht eingeschaltet: Von hier bekommen sie nichts.',
   mcpConnectedSince: 'Verbunden am {date}',
   mcpNone: 'Noch ist kein Programm verbunden.',
   mcpDisconnect: 'Trennen',

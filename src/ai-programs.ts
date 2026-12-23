@@ -111,6 +111,7 @@ import { Values } from './values';
       @if (read.value.enabled || read.value.programs.length) {
         <nabs-section [title]="t()('mcpConnected')">
           @if (read.value.programs.length) {
+            <p class="mt-0 mb-3 max-w-3xl">{{ allowed() }}</p>
             <ul hlmItemGroup class="m-0 max-w-3xl list-none gap-2 p-0">
               @for (program of read.value.programs; track program.id) {
                 <li hlmItem variant="outline" size="sm">
@@ -165,6 +166,18 @@ export class AiPrograms {
     return this.t()('mcpAddress').replace('{company}', () =>
       grant ? this.api.scopeLabel(grant) : '',
     );
+  });
+  /** The connection is the person's; each company allows it for itself. */
+  protected readonly allowed = computed(() => {
+    const read = this.connections();
+    const grant = this.api.grant();
+    if (read?.kind !== 'ok' || !grant) return '';
+    const key = !read.value.enabled
+      ? 'mcpAllowedNothing'
+      : read.value.proposals
+        ? 'mcpAllowedPrepare'
+        : 'mcpAllowedRead';
+    return this.t()(key).replace('{company}', () => this.api.scopeLabel(grant));
   });
   private readonly attempt = signal(0);
   private controller?: AbortController;
