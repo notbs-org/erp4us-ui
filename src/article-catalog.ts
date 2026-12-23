@@ -187,15 +187,17 @@ export class ArticleCatalog implements OnInit {
   protected readonly browsing = computed(
     () => this.catalogue() && !this.traits.category() && !this.query(),
   );
-  /** A class left behind does not come back with the next click. */
-  private leaveClass() {
-    this.traits.remove('category');
-    if (this.params().has('class'))
-      void this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { class: null },
-        queryParamsHandling: 'merge',
-      });
+  /** The address names class and characteristics, for the way back and for links. */
+  private keepTraits() {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        class: this.traits.category()?.id ?? null,
+        traits: this.traits.link(),
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
   protected readonly form = pimFilterForm();
   private readonly request = signal<{
@@ -303,6 +305,7 @@ export class ArticleCatalog implements OnInit {
     computed(() => !this.search()),
     this.page,
     computed(() => this.params().get('class')),
+    computed(() => this.params().get('traits')),
   );
   /** Click through classes and characteristics above the list. */
   readonly catalogue = computed(
@@ -678,7 +681,10 @@ export class ArticleCatalog implements OnInit {
   }
 
   protected clear() {
-    this.leaveClass();
+    if (this.traits.category()) {
+      this.traits.remove('category');
+      this.keepTraits();
+    }
     this.applyFilters({}, '');
   }
 
@@ -692,6 +698,7 @@ export class ArticleCatalog implements OnInit {
     max: string;
   }) {
     if (!this.traits.range(key, min, max)) return;
+    this.keepTraits();
     const current = this.applied();
     this.applyFilters(current.kind === 'pim' ? current.filters : {});
   }
@@ -702,6 +709,7 @@ export class ArticleCatalog implements OnInit {
       filters.lifecycle = lifecycles.find((item) => item === value);
     else if (key === 'preferred') filters.preferred = value === 'true';
     else if (!this.traits.choose(key, value)) return;
+    else this.keepTraits();
     this.applyFilters(filters);
   }
 
@@ -713,8 +721,10 @@ export class ArticleCatalog implements OnInit {
     }
     const filters = filter.kind === 'pim' ? { ...filter.filters } : {};
     if (key === 'lifecycle' || key === 'preferred') delete filters[key];
-    else if (key === 'category') this.leaveClass();
-    else this.traits.remove(key);
+    else {
+      this.traits.remove(key);
+      this.keepTraits();
+    }
     this.applyFilters(filters);
   }
 

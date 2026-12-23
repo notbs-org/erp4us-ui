@@ -145,6 +145,13 @@ test('fixture: the catalogue leads from a class over its characteristics to the 
   await main.getByRole('button', { name: '7.5 KW 1 article' }).click();
   await expect(sku('M-400-7')).toBeVisible();
   await expect(sku('M-400-5')).toHaveCount(0);
+  // The way back from an article finds the same choice.
+  await sku('M-400-7').click();
+  await expect(page).not.toHaveURL(/traits=/);
+  await page.goBack();
+  await expect(sku('M-400-7')).toBeVisible();
+  await expect(sku('M-400-5')).toHaveCount(0);
+  await expect(sku('M-230-5')).toHaveCount(0);
 
   // The brand first, from now on for everyone.
   await main.getByRole('button', { name: 'Order of characteristics' }).click();

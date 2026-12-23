@@ -120,6 +120,26 @@ test('A guided flow marks the real fields, pauses and never saves by itself', as
   expect(writes).toEqual([]);
 });
 
+test('The way from a calculation to the quotation starts at the calculations', async ({
+  page,
+}) => {
+  await open(page, [
+    ...seller,
+    'master-data.purchase-price.read',
+    'sales.calculation.read',
+    'sales.calculation.write',
+  ]);
+  await visit(page, '/flows');
+  await page
+    .getByRole('region', { name: 'From calculation to quotation' })
+    .getByRole('button', { name: 'I do it myself' })
+    .click();
+  await expect(page).toHaveURL(/\/sales\/calculations/);
+  await expect(
+    page.getByRole('region', { name: 'Start a calculation' }),
+  ).toContainText('1 of 7');
+});
+
 test('Without the rights for every step a flow is not offered', async ({
   page,
 }) => {

@@ -138,6 +138,8 @@ export class CatalogTraits {
     page: Signal<CatalogPage | null>,
     /** The class a link names, such as from the search. */
     linked: Signal<string | null>,
+    /** The characteristics a link names, as `link` writes them. */
+    chosen: Signal<string | null>,
   ) {
     effect((cleanup) => {
       const context = this.context();
@@ -219,6 +221,8 @@ export class CatalogTraits {
           result.value.attributes.filter((attribute) => attribute.recorded > 0),
         );
         this.byHand.set(result.value.byHand);
+        if (linked() === category.id && !this.choices().length)
+          this.restore(chosen());
       });
     });
     effect((cleanup) => {
@@ -287,6 +291,36 @@ export class CatalogTraits {
       return facet.unit ? `${amount} ${facet.unit}` : amount;
     }
     return String(value);
+  }
+
+  /** The chosen characteristics for a link, null without any. */
+  link(): string | null {
+    const chosen = this.choices().map(({ filter }) => [
+      filter.attributeId,
+      filter.type === 'integer_interval' || filter.type === 'decimal_interval'
+        ? [String(filter.min ?? ''), String(filter.max ?? '')]
+        : String(filter.value),
+    ]);
+    return chosen.length ? JSON.stringify(Object.fromEntries(chosen)) : null;
+  }
+
+  /** What a link names is chosen like by hand; anything unknown is left out. */
+  private restore(link: string | null) {
+    let chosen: unknown;
+    try {
+      chosen = JSON.parse(link ?? '{}');
+    } catch {
+      return;
+    }
+    if (!chosen || typeof chosen !== 'object') return;
+    for (const [key, value] of Object.entries(chosen)) {
+      if (Array.isArray(value)) {
+        const [min, max] = value.map((bound) =>
+          shownAmount(String(bound), this.german()),
+        );
+        this.range(key, min ?? '', max ?? '');
+      } else this.choose(key, String(value));
+    }
   }
 
   /** Reads the characteristics again, such as in a new order. */
