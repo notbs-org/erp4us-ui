@@ -1876,6 +1876,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                 value: issue === null || issue > 365 ? '0' : String(6 + index),
                 unit: 'EA',
               },
+              recorded_since: index % 6 === 4 ? null : ago(inStock),
               at_least: index % 6 === 4,
             };
           })
