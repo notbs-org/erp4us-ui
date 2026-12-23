@@ -51,6 +51,12 @@ import { readProposal } from './workspace-proposal-api';
  */
 const isTable = (file: File) => /\.(csv|xlsx)$/iu.test(file.name.trim());
 
+/** On SO-00000015, a question about SO-00000009 already says which order it is about. */
+const namesAnother = (text: string, code: string) => {
+  const prefix = /^[A-Z]+-(?=\d+$)/.exec(code)?.[0];
+  return !!prefix && new RegExp(`\\b${prefix}\\d`, 'i').test(text);
+};
+
 @Component({
   selector: 'nabs-assistant-sheet',
   imports: [
@@ -498,11 +504,13 @@ export class AssistantSheet {
     void this.ask(text);
   }
 
-  // The record's number goes with the question, unless it already names it.
+  // The record's number goes with the question, unless it names a record itself.
   private ask(text: string) {
     const record = this.context();
     const withContext =
-      record && !text.toLowerCase().includes(record.code.toLowerCase())
+      record &&
+      !namesAnother(text, record.code) &&
+      !text.toLowerCase().includes(record.code.toLowerCase())
         ? `${text} (${record.code})`
         : text;
     const sent = validAssistantQuestion(withContext) ? withContext : text;
