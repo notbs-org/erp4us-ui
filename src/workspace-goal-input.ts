@@ -70,6 +70,7 @@ import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
 import {
   classificationRoute,
+  listClassification,
   resolveClassification,
   validClassificationName,
   type ClassificationCandidate,
@@ -1358,14 +1359,9 @@ export class WorkspaceGoalInput {
         live.classes.map((candidate) => ({
           kind: 'record',
           title: candidate.label,
-          detail: `${t('revision')} ${candidate.revision}`,
-          route: [
-            classificationRoute,
-            candidate.id,
-            'revisions',
-            String(candidate.revision),
-          ],
-          query: scope,
+          detail: t('catalogue'),
+          route: ['/products'],
+          query: { ...scope, view: 'catalogue', class: candidate.id },
         })),
       );
       const tag = tagQuery(live.query);
@@ -2148,45 +2144,57 @@ export class WorkspaceGoalInput {
     const serial = this.api.grant()?.permissions.includes(deliveredUnitRead)
       ? serialSearchTerm(query)
       : null;
-    const [articles, partners, classes, units, mails] = await Promise.all([
-      this.api.canSearchArticles()
-        ? readArticleCatalog(
-            { kind: 'search', query },
-            null,
-            'relevance',
-            headers,
-            request.signal,
-          ).catch(() => null)
-        : null,
-      this.api.canReadPartners() && partnerSearchQuery(query)
-        ? listPartners(
-            headers,
-            request.signal,
-            { role: '', text: query, sort: 'code' },
-            null,
-          ).catch(() => null)
-        : null,
-      // On the classes page the page search answers the same question.
-      this.api.canReadClassification() &&
-      validClassificationName(query) &&
-      !(this.pageScoped() && this.pageSearch()?.label === 'articleClasses')
-        ? resolveClassification(
-            headers,
-            request.signal,
-            'classes',
-            this.preferences.locale(),
-            query,
-          ).catch(() => null)
-        : null,
-      // A serial number opens its delivered unit; Inventory matches exactly.
-      serial
-        ? readDeliveredUnits(serial, { headers, signal: request.signal })
-        : null,
-      // A reference such as SIM-663AD5F5 finds the received mail naming it.
-      this.canSearchMail() && mailReference.test(query)
-        ? searchMails(query, headers, request.signal).catch(() => [])
-        : [],
-    ]);
+    const [articles, partners, classes, listed, units, mails] =
+      await Promise.all([
+        this.api.canSearchArticles()
+          ? readArticleCatalog(
+              { kind: 'search', query },
+              null,
+              'relevance',
+              headers,
+              request.signal,
+            ).catch(() => null)
+          : null,
+        this.api.canReadPartners() && partnerSearchQuery(query)
+          ? listPartners(
+              headers,
+              request.signal,
+              { role: '', text: query, sort: 'code' },
+              null,
+            ).catch(() => null)
+          : null,
+        // On the classes page the page search answers the same question.
+        this.api.canReadClassification() &&
+        validClassificationName(query) &&
+        !(this.pageScoped() && this.pageSearch()?.label === 'articleClasses')
+          ? resolveClassification(
+              headers,
+              request.signal,
+              'classes',
+              this.preferences.locale(),
+              query,
+            ).catch(() => null)
+          : null,
+        // "motor" finds the class "Motoren"; the exact read knows synonyms.
+        this.api.canReadClassification() && query.length > 2
+          ? listClassification(
+              headers,
+              request.signal,
+              'classes',
+              '',
+              null,
+              50,
+            ).catch(() => null)
+          : null,
+        // A serial number opens its delivered unit; Inventory matches exactly.
+        serial
+          ? readDeliveredUnits(serial, { headers, signal: request.signal })
+          : null,
+        // A reference such as SIM-663AD5F5 finds the received mail naming it.
+        this.canSearchMail() && mailReference.test(query)
+          ? searchMails(query, headers, request.signal).catch(() => [])
+          : [],
+      ]);
     if (
       request.signal.aborted ||
       context !== this.api.scopedContext() ||
@@ -2210,6 +2218,17 @@ export class WorkspaceGoalInput {
     const articleItems =
       articles && 'page' in articles ? articles.page.items : [];
     const partnerItems = partners?.kind === 'ready' ? partners.items : [];
+    const exactClasses = classes?.kind === 'ready' ? classes.value.matches : [];
+    const namedClasses =
+      listed?.kind === 'ready'
+        ? listed.value.items.flatMap((item) =>
+            item.kind === 'class' &&
+            item.articles > 0 &&
+            item.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())
+              ? [{ id: item.id, revision: item.revision, label: item.name }]
+              : [],
+          )
+        : [];
     this.live.set({
       query,
       articles: articleItems.slice(0, 4),
@@ -2218,7 +2237,12 @@ export class WorkspaceGoalInput {
       partnersMore: partnerItems.length > 4,
       records: unitHits,
       recordsMore: units?.kind === 'ok' && units.value.length > 4,
-      classes: classes?.kind === 'ready' ? classes.value.matches : [],
+      classes: [
+        ...exactClasses,
+        ...namedClasses.filter(
+          ({ id }) => !exactClasses.some((found) => found.id === id),
+        ),
+      ].slice(0, 4),
       mails,
     });
   }

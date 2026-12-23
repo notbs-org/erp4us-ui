@@ -637,6 +637,24 @@ const en = {
   catalogTraits: 'Characteristics',
   catalogStatus: 'Status',
   catalogCategory: 'Category',
+  catalogue: 'Product catalogue',
+  catalogueLeave: 'Back to the list',
+  catalogueClasses: 'Categories',
+  catalogueEmpty:
+    'No article has a category yet. Assign one on the page of an article.',
+  catalogueArticle: '{count} article',
+  catalogueArticles: '{count} articles',
+  catalogueNextBy: 'Narrow by',
+  catalogueOrder: 'Order of characteristics',
+  catalogueOrderHelp:
+    'The first characteristics show in the article list and come first in the filters. Without an order of your own, those come first that tell the articles apart best.',
+  catalogueUp: 'Move up',
+  catalogueDown: 'Move down',
+  catalogueOrderSave: 'Save order',
+  catalogueOrderReset: 'Order automatically',
+  catalogueOrderDenied:
+    'Your role does not include changing characteristics in this organization.',
+  catalogueOrderFailed: 'The order was not saved. Please try again.',
   catalogMoreCategories: 'Load more categories…',
   catalogCategoriesUnavailable:
     'Could not load all categories. Reload the page to try again.',
@@ -1705,6 +1723,25 @@ const de: typeof en = {
   catalogTraits: 'Merkmale',
   catalogStatus: 'Status',
   catalogCategory: 'Kategorie',
+  catalogue: 'Produktkatalog',
+  catalogueLeave: 'Zurück zur Liste',
+  catalogueClasses: 'Kategorien',
+  catalogueEmpty:
+    'Noch kein Artikel hat eine Kategorie. Du ordnest sie auf der Seite eines Artikels zu.',
+  catalogueArticle: '{count} Artikel',
+  catalogueArticles: '{count} Artikel',
+  catalogueNextBy: 'Eingrenzen nach',
+  catalogueOrder: 'Reihenfolge der Merkmale',
+  catalogueOrderHelp:
+    'Die ersten Merkmale stehen in der Artikelliste und kommen bei den Filtern zuerst. Ohne eigene Reihenfolge stehen die vorn, die Artikel am besten unterscheiden.',
+  catalogueUp: 'Nach oben',
+  catalogueDown: 'Nach unten',
+  catalogueOrderSave: 'Reihenfolge speichern',
+  catalogueOrderReset: 'Automatisch ordnen',
+  catalogueOrderDenied:
+    'Deine Rolle erlaubt in dieser Organisation nicht, Merkmale zu ändern.',
+  catalogueOrderFailed:
+    'Die Reihenfolge wurde nicht gespeichert. Bitte versuche es noch einmal.',
   catalogMoreCategories: 'Weitere Kategorien laden…',
   catalogCategoriesUnavailable:
     'Die Kategorien konnten nicht vollständig geladen werden. Lade die Seite erneut.',

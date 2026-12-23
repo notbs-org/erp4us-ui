@@ -6,6 +6,7 @@ import {
 } from './article-catalog-api';
 import { readBoundedJson } from './bounded-json';
 import { typedDecimal } from './typed-number';
+import { ownerWrite } from './owner-client';
 
 export const classificationRoute = '/products/classifications';
 export const createClassRoute = `${classificationRoute}/new`;
@@ -57,7 +58,14 @@ export interface PublishedClass {
 }
 
 type CatalogItem =
-  | { kind: 'class'; id: string; revision: number; name: string }
+  | {
+      kind: 'class';
+      id: string;
+      revision: number;
+      name: string;
+      /** Articles classified under this revision. */
+      articles: number;
+    }
   | { kind: 'attribute'; id: string; definition: AttributeDefinition };
 
 export type ClassificationCatalog = 'classes' | 'attributes';
@@ -146,6 +154,7 @@ export function intervalLabel(
   const unit = filter.type === 'decimal_interval' ? ` ${filter.unit}` : '';
   if (filter.min === undefined) return `≤ ${filter.max}${unit}`;
   if (filter.max === undefined) return `≥ ${filter.min}${unit}`;
+  if (filter.min === filter.max) return `${filter.min}${unit}`;
   return `${filter.min} – ${filter.max}${unit}`;
 }
 
@@ -626,8 +635,9 @@ function decodeItem(
     return definition ? { kind: 'attribute', id: value.id, definition } : null;
   }
   if (
-    !hasFields(value, 'id', 'revision', 'class') ||
+    !hasFields(value, 'id', 'revision', 'articles', 'class') ||
     !isId(value.id) ||
+    !isCount(value.articles) ||
     !isRevision(value.revision)
   )
     return null;
@@ -638,6 +648,7 @@ function decodeItem(
         id: value.id,
         revision: value.revision,
         name: published.name,
+        articles: value.articles,
       }
     : null;
 }
@@ -1306,7 +1317,7 @@ export async function saveAssignment(
 }
 
 // Facet summaries of one class revision (core#550, #551).
-export type FacetValue = { value: string | boolean; count: number };
+export type FacetValue = { value: string | number | boolean; count: number };
 
 export interface ClassificationFacet {
   attributeId: string;
@@ -1322,6 +1333,9 @@ export interface ClassificationFacet {
 
 export interface ClassificationFacets {
   articles: number;
+  /** A person set the order; otherwise it follows the relevance. */
+  byHand: boolean;
+  /** The most telling attribute first. */
   attributes: ClassificationFacet[];
 }
 
@@ -1348,6 +1362,7 @@ function decodeFacet(raw: unknown): ClassificationFacet | null {
     'required',
     'recorded',
     'unknown',
+    'relevance',
     'unit',
     'min',
     'max',
@@ -1385,9 +1400,10 @@ function decodeFacet(raw: unknown): ClassificationFacet | null {
   }
   const listed =
     type === 'enum' || type === 'boolean' || type === 'multi_select';
-  if ('values' in value !== listed) return null;
+  // Texts and numbers list their values only while they are few.
+  if (listed && !('values' in value)) return null;
   const values: FacetValue[] = [];
-  if (listed) {
+  if ('values' in value) {
     const rows = value['values'];
     if (!Array.isArray(rows) || rows.length > 16) return null;
     for (const row of rows) {
@@ -1396,14 +1412,18 @@ function decodeFacet(raw: unknown): ClassificationFacet | null {
       if (
         type === 'boolean'
           ? typeof choice !== 'boolean'
-          : type === 'enum'
+          : type === 'enum' || type === 'text'
             ? !validClassificationName(choice)
-            : typeof choice !== 'string' ||
-              !/^[a-z][a-z0-9_-]{0,31}(?![\s\S])/.test(choice)
+            : type === 'integer'
+              ? !isInteger(choice)
+              : type === 'decimal'
+                ? !isDecimal(choice)
+                : typeof choice !== 'string' ||
+                  !/^[a-z][a-z0-9_-]{0,31}(?![\s\S])/.test(choice)
       )
         return null;
       if (values.some((seen) => seen.value === choice)) return null;
-      values.push({ value: choice as string | boolean, count: row.count });
+      values.push({ value: choice as FacetValue['value'], count: row.count });
     }
   }
   return {
@@ -1423,7 +1443,16 @@ function decodeFacets(
   raw: unknown,
   { id, revision }: ClassificationReference,
 ): ClassificationFacets | null {
-  if (!hasFields(raw, 'class_id', 'class_revision', 'articles', 'attributes'))
+  if (
+    !hasFields(
+      raw,
+      'class_id',
+      'class_revision',
+      'articles',
+      'ordered_by_hand',
+      'attributes',
+    )
+  )
     return null;
   const { class_id, class_revision, articles, attributes } = raw;
   if (
@@ -1446,7 +1475,11 @@ function decodeFacets(
       return null;
     decoded.push(facet);
   }
-  return { articles, attributes: decoded };
+  return {
+    articles,
+    byHand: raw.ordered_by_hand === true,
+    attributes: decoded,
+  };
 }
 
 /**
@@ -1479,5 +1512,21 @@ export function readClassificationFacets(
     signal,
     (value) => decodeFacets(value, reference),
     'facets',
+  );
+}
+
+/** Which attributes of a class come first in filters, lists and the
+ * catalogue; an empty list goes back to the order by relevance. */
+export function setAttributeOrder(
+  classId: string,
+  attributeIds: readonly string[],
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    `${ownerPath}/classes/${classId}/attribute-order`,
+    { attribute_ids: attributeIds },
+    { headers, signal, method: 'PUT' },
+    (value) => (hasFields(value, 'attribute_ids') ? true : null),
   );
 }

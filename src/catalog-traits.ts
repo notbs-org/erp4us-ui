@@ -4,6 +4,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   type Signal,
 } from '@angular/core';
 import { ArticleApi } from './article-api';
@@ -13,6 +14,7 @@ import {
   type ClassificationFacet,
   type ClassificationFilter,
   type ClassificationReference,
+  type FacetValue,
   classificationInterval,
   intervalLabel,
   listClassification,
@@ -27,7 +29,10 @@ import { Preferences } from './preferences';
 import { listColumns } from './list-columns';
 import { shownAmount } from './typed-number';
 
-type Category = ClassificationReference & { name: string };
+export type Category = ClassificationReference & {
+  name: string;
+  articles: number;
+};
 type Choice = {
   filter: Extract<
     ClassificationFilter,
@@ -52,14 +57,14 @@ export class CatalogTraits {
       ? this.api.scopedContext()
       : null,
   );
-  private readonly categories = signal<readonly Category[]>([]);
+  readonly categories = signal<readonly Category[]>([]);
   private readonly after = linkedSignal({
     source: this.context,
     computation: (): string | null => null,
   });
   private readonly next = signal<string | null>(null);
   readonly discoveryFailed = signal(false);
-  private readonly category = linkedSignal({
+  readonly category = linkedSignal({
     source: this.context,
     computation: (): Category | null => null,
   });
@@ -67,7 +72,28 @@ export class CatalogTraits {
     source: this.category,
     computation: (): Choice[] => [],
   });
+  /** The most telling characteristic first, as Master Data orders them. */
   readonly attributes = signal<readonly ClassificationFacet[]>([]);
+  readonly byHand = signal(false);
+  private readonly read = signal(0);
+  /** What is left of each characteristic under the chosen filters. */
+  private readonly narrowed = signal<readonly ClassificationFacet[] | null>(
+    null,
+  );
+  /** Characteristics to choose from next, with the values that still exist. */
+  readonly steps = computed(() => {
+    const chosen = this.choices().map(({ filter }) => filter.attributeId);
+    if (chosen.length >= maxClassificationFilters) return [];
+    return (chosen.length ? (this.narrowed() ?? []) : this.attributes())
+      .filter(({ attributeId, type }) => {
+        return !chosen.includes(attributeId) && type !== 'multi_select';
+      })
+      .map((facet) => ({
+        facet,
+        values: facet.values.filter(({ count }) => count > 0),
+      }))
+      .filter(({ values }) => values.length > 1);
+  });
   private readonly assignments = signal<ReadonlyMap<string, Assignment | null>>(
     new Map(),
   );
@@ -96,7 +122,7 @@ export class CatalogTraits {
     return {
       list: category ? `articles.${category.id}.${category.revision}` : null,
       available,
-      defaults: available.slice(0, 2),
+      defaults: available.slice(0, 3),
     };
   });
   readonly suggested = computed(() =>
@@ -110,6 +136,8 @@ export class CatalogTraits {
   constructor(
     private readonly enabled: Signal<boolean>,
     page: Signal<CatalogPage | null>,
+    /** The class a link names, such as from the search. */
+    linked: Signal<string | null>,
   ) {
     effect((cleanup) => {
       const context = this.context();
@@ -140,8 +168,37 @@ export class CatalogTraits {
         ]);
       });
     });
+    effect(() => {
+      const id = linked();
+      const categories = this.categories();
+      if (!id) return;
+      const found = categories.find((category) => category.id === id);
+      const next = this.next();
+      untracked(() => {
+        if (found && this.category()?.id !== id) this.category.set(found);
+        else if (!found && next) this.after.set(next);
+      });
+    });
     effect((cleanup) => {
       const category = this.category();
+      const filters = this.choices().map(({ filter }) => filter);
+      this.narrowed.set(null);
+      if (!category || !filters.length) return;
+      const controller = new AbortController();
+      cleanup(() => controller.abort());
+      void readClassificationFacets(
+        this.api.requestHeaders(),
+        controller.signal,
+        category,
+        filters,
+      ).then((result) => {
+        if (!controller.signal.aborted && result.kind === 'ready')
+          this.narrowed.set(result.value.attributes);
+      });
+    });
+    effect((cleanup) => {
+      const category = this.category();
+      this.read();
       this.attributes.set([]);
       this.unavailable.set(false);
       if (!category) return;
@@ -159,14 +216,9 @@ export class CatalogTraits {
           return;
         }
         this.attributes.set(
-          result.value.attributes
-            .filter((attribute) => attribute.recorded > 0)
-            .sort(
-              (a, b) =>
-                Number(b.required) - Number(a.required) ||
-                b.recorded - a.recorded,
-            ),
+          result.value.attributes.filter((attribute) => attribute.recorded > 0),
         );
+        this.byHand.set(result.value.byHand);
       });
     });
     effect((cleanup) => {
@@ -227,6 +279,21 @@ export class CatalogTraits {
     return item ? nominalLabel(item.nominal, this.t(), this.locale()) : '—';
   }
 
+  valueLabel(facet: ClassificationFacet, value: FacetValue['value']) {
+    if (typeof value === 'boolean')
+      return this.t()(value ? 'classificationTrue' : 'classificationFalse');
+    if (facet.type === 'integer' || facet.type === 'decimal') {
+      const amount = shownAmount(String(value), this.german());
+      return facet.unit ? `${amount} ${facet.unit}` : amount;
+    }
+    return String(value);
+  }
+
+  /** Reads the characteristics again, such as in a new order. */
+  reload() {
+    this.read.update((count) => count + 1);
+  }
+
   facets(showCounts: boolean): ListFacet[] {
     if (!this.categories().length) return [];
     const facets: ListFacet[] = [
@@ -276,16 +343,24 @@ export class CatalogTraits {
         });
         continue;
       }
-      if (attribute.type !== 'enum' && attribute.type !== 'boolean') continue;
-      const options = attribute.values
+      if (attribute.type === 'multi_select' || !attribute.values.length)
+        continue;
+      const chosen = this.choices().some(
+        ({ filter }) => filter.attributeId === attribute.attributeId,
+      );
+      // Only values that still lead somewhere, with how many are left.
+      const left = chosen
+        ? undefined
+        : this.narrowed()?.find(
+            ({ attributeId }) => attributeId === attribute.attributeId,
+          );
+      const options = (left ?? attribute).values
         .filter((item) => item.count > 0)
         .map(({ value, count }) => ({
           value: String(value),
-          label:
-            typeof value === 'string'
-              ? value
-              : this.t()(value ? 'classificationTrue' : 'classificationFalse'),
-          count: showCounts && !this.choices().length ? count : undefined,
+          label: this.valueLabel(attribute, value),
+          count:
+            showCounts && (left || !this.choices().length) ? count : undefined,
         }));
       if (options.length)
         facets.push({
@@ -313,11 +388,21 @@ export class CatalogTraits {
     );
     const item = facet?.values.find((option) => String(option.value) === value);
     if (!facet || !item) return false;
-    const filter: Choice['filter'] =
-      typeof item.value === 'boolean'
-        ? { attributeId: key, type: 'boolean', value: item.value }
-        : { attributeId: key, type: 'enum', value: item.value };
-    return this.replace(facet, filter);
+    if (typeof item.value === 'boolean')
+      return this.replace(facet, {
+        attributeId: key,
+        type: 'boolean',
+        value: item.value,
+      });
+    if (facet.type === 'integer' || facet.type === 'decimal') {
+      const exact = shownAmount(value, this.german());
+      return this.range(key, exact, exact);
+    }
+    return this.replace(facet, {
+      attributeId: key,
+      type: facet.type === 'text' ? 'text' : 'enum',
+      value: String(item.value),
+    });
   }
 
   private interval(facet: ClassificationFacet, min: string, max: string) {

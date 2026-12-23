@@ -1,6 +1,8 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, input, type Type } from '@angular/core';
 import {
+  LucideList,
+  LucideLayoutGrid,
   LucideArrowLeft,
   LucideBanknoteArrowDown,
   LucideFileCode,
@@ -92,6 +94,7 @@ const icons = {
   dispatch: LucideTruck,
   dispute: LucideMessageSquareWarning,
   eInvoice: LucideFileCode,
+  catalogue: LucideLayoutGrid,
   download: LucideDownload,
   edit: LucidePencil,
   expand: LucideChevronDown,
@@ -104,6 +107,7 @@ const icons = {
   info: LucideInfo,
   late: LucideCalendarClock,
   link: LucideLink2,
+  list: LucideList,
   lock: LucideLockKeyhole,
   login: LucideLogIn,
   logout: LucideLogOut,

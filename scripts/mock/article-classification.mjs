@@ -66,9 +66,10 @@ const classes = [
 ];
 
 const attributes = classes.flatMap((item) => item.attributes);
-const published = classes.map(({ id, name, attributes, optional }) => ({
+const published = classes.map(({ id, name, attributes, optional, rows }) => ({
   id,
   revision: 1,
+  articles: Object.keys(rows).length,
   class: {
     name,
     attributes: attributes.map(({ id }) => ({
@@ -153,6 +154,7 @@ function facets(entry, articles) {
     class_id: entry.id,
     class_revision: 1,
     articles: articles.length,
+    ordered_by_hand: false,
     attributes: entry.attributes.map(({ id, definition }, index) => {
       const { type, allowed_values, unit } = definition.constraint;
       const recorded = articles
@@ -165,6 +167,7 @@ function facets(entry, articles) {
         required: !entry.optional?.includes(id),
         recorded: recorded.length,
         unknown: articles.length - recorded.length,
+        relevance: 50,
         ...(unit ? { unit } : {}),
       };
       if (type === 'enum')
@@ -175,6 +178,16 @@ function facets(entry, articles) {
       if (type === 'integer' && recorded.length) {
         facet.min = Math.min(...recorded);
         facet.max = Math.max(...recorded);
+      }
+      if (type !== 'enum' && recorded.length) {
+        const values = [...new Set(recorded)].sort((a, b) =>
+          typeof a === 'number' ? a - b : String(a).localeCompare(String(b)),
+        );
+        if (values.length <= 16)
+          facet.values = values.map((value) => ({
+            value,
+            count: recorded.filter((item) => item === value).length,
+          }));
       }
       return facet;
     }),

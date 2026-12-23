@@ -467,7 +467,7 @@ export class ClassifiedArticleCatalog {
       : facet.name;
   }
 
-  protected facetValue(value: string | boolean) {
+  protected facetValue(value: string | number | boolean) {
     return typeof value === 'boolean'
       ? this.t()(value ? 'classificationTrue' : 'classificationFalse')
       : value;

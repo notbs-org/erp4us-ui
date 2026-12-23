@@ -18,7 +18,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArticlePicture } from './article-picture';
 import {
   LucideBoxes,
@@ -81,6 +82,7 @@ import {
 import { Feedback, ListPanel, StatusLabel } from './ui';
 import { type CatalogColumn, articleColumns } from './catalog-columns';
 import { CatalogTraits } from './catalog-traits';
+import { ArticleCatalogue } from './article-catalogue';
 import { TagChips } from './record-tags';
 import { BulkTags } from './bulk-tags';
 import { TagVocabulary } from './tags-api';
@@ -96,6 +98,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 @Component({
   selector: 'nabs-article-catalog',
   imports: [
+    ArticleCatalogue,
     HlmTooltip,
     HlmButtonImports,
     HlmCheckbox,
@@ -175,6 +178,25 @@ export class ArticleCatalog implements OnInit {
     const grant = this.api.grant();
     return grant ? this.api.scopeLabel(grant) : '';
   });
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  /** The catalogue starts with the classes alone. */
+  protected readonly browsing = computed(
+    () => this.catalogue() && !this.traits.category() && !this.query(),
+  );
+  /** A class left behind does not come back with the next click. */
+  private leaveClass() {
+    this.traits.remove('category');
+    if (this.params().has('class'))
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { class: null },
+        queryParamsHandling: 'merge',
+      });
+  }
   protected readonly form = pimFilterForm();
   private readonly request = signal<{
     context: ReturnType<ArticleApi['scopedContext']>;
@@ -280,6 +302,11 @@ export class ArticleCatalog implements OnInit {
   protected readonly traits = new CatalogTraits(
     computed(() => !this.search()),
     this.page,
+    computed(() => this.params().get('class')),
+  );
+  /** Click through classes and characteristics above the list. */
+  readonly catalogue = computed(
+    () => !this.search() && this.params().get('view') === 'catalogue',
   );
   protected readonly rowKey = (row: CatalogArticle) => row.id;
   // Rows picked for one tag at once (the same tag API as a single article).
@@ -357,6 +384,16 @@ export class ArticleCatalog implements OnInit {
         summary: 'title',
       },
     ];
+    // What tells the articles of a category apart stands next to the name.
+    for (const attribute of this.traits.suggested()) {
+      columns.push({
+        key: attribute.attributeId,
+        label: attribute.name,
+        numeric: attribute.type === 'decimal' || attribute.type === 'integer',
+        sort: (row) => this.traits.sortValue(row.id, attribute.attributeId),
+        value: (row) => this.traits.value(row.id, attribute.attributeId),
+      });
+    }
     for (const { id, label } of this.baseColumns()) {
       if (!this.columns.visible().includes(id)) continue;
       columns.push({
@@ -394,15 +431,6 @@ export class ArticleCatalog implements OnInit {
         },
         summary:
           id === 'status' ? 'status' : id === 'stock' ? 'figure' : undefined,
-      });
-    }
-    for (const attribute of this.traits.suggested()) {
-      columns.push({
-        key: attribute.attributeId,
-        label: attribute.name,
-        numeric: attribute.type === 'decimal' || attribute.type === 'integer',
-        sort: (row) => this.traits.sortValue(row.id, attribute.attributeId),
-        value: (row) => this.traits.value(row.id, attribute.attributeId),
       });
     }
     return columns;
@@ -643,7 +671,7 @@ export class ArticleCatalog implements OnInit {
   }
 
   protected clear() {
-    this.traits.remove('category');
+    this.leaveClass();
     this.applyFilters({}, '');
   }
 
@@ -678,6 +706,7 @@ export class ArticleCatalog implements OnInit {
     }
     const filters = filter.kind === 'pim' ? { ...filter.filters } : {};
     if (key === 'lifecycle' || key === 'preferred') delete filters[key];
+    else if (key === 'category') this.leaveClass();
     else this.traits.remove(key);
     this.applyFilters(filters);
   }

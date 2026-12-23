@@ -179,6 +179,18 @@ export class ClassifiedProductGuide {}
       settingsLabel="catalogColumns"
       [description]="t()('productIntro')"
     >
+      @if (api.canReadClassification()) {
+        <a
+          hlmBtn
+          variant="outline"
+          routerLink="/products"
+          [queryParams]="{ view: catalog.catalogue() ? null : 'catalogue' }"
+          queryParamsHandling="merge"
+          ><nabs-action-icon
+            [action]="catalog.catalogue() ? 'list' : 'catalogue'"
+          />{{ t()(catalog.catalogue() ? 'catalogueLeave' : 'catalogue') }}</a
+        >
+      }
       @if (api.canRegisterArticles()) {
         <a hlmBtn routerLink="/products/new"
           ><nabs-action-icon action="create" />{{ t()('register') }}</a

@@ -352,7 +352,9 @@ async function fixture(
     const { pathname } = new URL(route.request().url());
     if (pathname === '/v1/classification/classes')
       return route.fulfill({
-        json: { items: [{ id: classId, revision: 2, class: schema }] },
+        json: {
+          items: [{ id: classId, revision: 2, articles: 1, class: schema }],
+        },
       });
     if (pathname === `${classPath}/1` || pathname === `${classPath}/2`)
       return route.fulfill({

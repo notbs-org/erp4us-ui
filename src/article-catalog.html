@@ -81,6 +81,9 @@
         (cleared)="clear()"
         (removed)="remove($event)"
       />
+      @if (catalogue()) {
+        <nabs-article-catalogue [traits]="traits" (picked)="choose($event)" />
+      }
     }
   }
   @let message = status();
@@ -93,7 +96,7 @@
   <div class="contents">
     <nabs-feedback
       [tone]="loadFailed() ? 'error' : 'neutral'"
-      [message]="message ? t()(message) : ''"
+      [message]="message && !browsing() ? t()(message) : ''"
     />
     @if (loadFailed()) {
       <button hlmBtn variant="outline" type="button" (click)="retry()">
@@ -102,7 +105,7 @@
       </button>
     }
   </div>
-  @if (page(); as result) {
+  @if (!browsing() && page(); as result) {
     @if (result.legacy) {
       <p>{{ t()('catalogLegacySearch') }}</p>
     }
@@ -253,7 +256,7 @@
       </nabs-record-list>
     }
   }
-  @if (canRead() && !page()?.legacy) {
+  @if (canRead() && !browsing() && !page()?.legacy) {
     <nabs-page-stepper
       [page]="pageNumber()"
       [pageSize]="pageSize()"

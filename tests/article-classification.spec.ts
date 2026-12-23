@@ -309,7 +309,11 @@ test('fixture: a missing localized route never widens the search or automaticall
     }
     if (path === '/classes')
       return route.fulfill({
-        json: { items: [{ id: screw, revision: 2, class: screwRevision }] },
+        json: {
+          items: [
+            { id: screw, revision: 2, articles: 3, class: screwRevision },
+          ],
+        },
       });
     if (path.endsWith('/localized'))
       return route.fulfill({ status: 404, body: '' });
@@ -390,7 +394,12 @@ test('fixture: page through published classes and open an exact revision from Pr
       return route.fulfill({ json: { outcome: 'none', matches: [] } });
     expect(path).toBe('/classes');
     expect(query.get('limit')).toBe('25');
-    const current = { id: screw, revision: 2, class: screwRevision };
+    const current = {
+      id: screw,
+      revision: 2,
+      articles: 3,
+      class: screwRevision,
+    };
     if (query.has('name'))
       return route.fulfill({
         json: { items: query.get('name') === 'Screw' ? [current] : [] },
@@ -404,6 +413,7 @@ test('fixture: page through published classes and open an exact revision from Pr
         items: Array.from({ length: 25 }, (_, index) => ({
           id: uuid(index + 1),
           revision: 1,
+          articles: 0,
           class: {
             name: `Motor ${index + 1}`,
             attributes: [slot(poles, true)],
@@ -733,7 +743,9 @@ async function catalogFixture(
       });
     if (path === '/classes')
       return route.fulfill({
-        json: { items: [{ id: screw, revision: 2, class: revision }] },
+        json: {
+          items: [{ id: screw, revision: 2, articles: 3, class: revision }],
+        },
       });
     expect(path).toBe(articleCatalogPath);
     return read(route, query);
@@ -856,6 +868,7 @@ test('fixture: attribute counts follow the applied filters, not paging, and malf
           class_id: screw,
           class_revision: 2,
           articles: 3,
+          ordered_by_hand: false,
           attributes: [
             {
               attribute_id: material,
@@ -864,6 +877,7 @@ test('fixture: attribute counts follow the applied filters, not paging, and malf
               required: true,
               recorded: 3,
               unknown: 0,
+              relevance: 50,
               values: [
                 { value: 'Stainless steel', count: 3 },
                 { value: 'Brass', count: 0 },
@@ -876,6 +890,7 @@ test('fixture: attribute counts follow the applied filters, not paging, and malf
               required: false,
               recorded: 2,
               unknown: malformed ? 0 : 1,
+              relevance: 50,
               unit: 'KG',
               min: '0.004',
               max: '0.012',
@@ -887,6 +902,7 @@ test('fixture: attribute counts follow the applied filters, not paging, and malf
               required: true,
               recorded: 3,
               unknown: 0,
+              relevance: 50,
             },
           ],
         },
