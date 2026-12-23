@@ -31,6 +31,7 @@ export function createArticleVersionScenario(
     reason: entry.reason,
     files: entry.files,
     revision: entry.revision,
+    created_by: actor.actor_id,
     created_at: entry.created_at,
     released_at: entry.released_at,
     released_by: entry.released_by,
