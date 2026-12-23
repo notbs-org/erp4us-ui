@@ -4,13 +4,6 @@ import { readBoundedJson } from './bounded-json';
 import { POLL_MS } from './diagnostics-api';
 import type { Message } from './messages';
 
-export const PIPELINE_CONSUMERS = [
-  {
-    key: 'inventory_sales',
-    durable: 'inventory-sales-v1',
-    label: 'jetstreamInventorySales',
-  },
-] as const;
 export type Readiness = 'ready' | 'unready' | 'unreachable';
 export const READINESS_LABELS: Record<Readiness, Message> = {
   ready: 'healthReady',
@@ -131,16 +124,21 @@ function readObservation(value: unknown) {
       return null;
     checks.push({ service, readiness });
   }
-  const pipeline = object(jetstream['pipeline_consumers']);
+  const consumers: unknown = jetstream['consumers'];
   return {
     observed_at_unix_ms: observed,
     application_checks: checks,
     jetstream: {
       stream: stream(jetstream['stream']),
-      consumer: consumer(jetstream['consumer']),
-      pipeline_consumers: {
-        inventory_sales: consumer(pipeline?.['inventory_sales']),
-      },
+      consumers: (Array.isArray(consumers)
+        ? (consumers as unknown[])
+        : []
+      ).flatMap((entry) => {
+        const { name, metrics } = object(entry) ?? {};
+        return typeof name === 'string'
+          ? [{ name, counters: consumer(metrics) }]
+          : [];
+      }),
     },
     article_relay_heartbeat: heartbeat(record?.['article_relay_heartbeat']),
     /** Articles whose stock from an older release Inventory could not take over. */

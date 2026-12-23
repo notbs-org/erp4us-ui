@@ -77,14 +77,17 @@ test('administration lists its areas in the module navigation and shows the syst
           ],
           jetstream: {
             stream: { messages: 10079, bytes: 13916312 },
-            consumer: { pending: 0, ack_pending: 0, redelivered: 0 },
-            pipeline_consumers: {
-              inventory_sales: {
-                pending: 1234,
-                ack_pending: 2,
-                redelivered: 0,
+            consumers: [
+              {
+                name: 'article-receipts',
+                metrics: { pending: 0, ack_pending: 0, redelivered: 0 },
               },
-            },
+              {
+                name: 'inventory-sales-v1',
+                metrics: { pending: 1234, ack_pending: 2, redelivered: 0 },
+              },
+              { name: 'sales-shipments-v1', metrics: null },
+            ],
           },
           article_relay_heartbeat: {
             state: 'fresh',

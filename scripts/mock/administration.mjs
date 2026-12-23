@@ -6,6 +6,13 @@ import { randomUUID } from 'node:crypto';
 import { modelAdmin, modelPolicyWriter, searchAdmin } from './model-policy.mjs';
 import { releaseFields } from './releases.mjs';
 
+const consumers = [
+  'article-receipts',
+  'inventory-sales-v1',
+  'inventory-purchase-orders-v1',
+  'procurement-purchase-receipts-v1',
+  'sales-shipments-v1',
+];
 export const platformPermissions = [
   'platform.database.read',
   'platform.health.read',
@@ -667,10 +674,10 @@ export async function simulateAdministration(
         ],
         jetstream: {
           stream: { messages: 18342, bytes: 24117760 },
-          consumer: { pending: 0, ack_pending: 0, redelivered: 0 },
-          pipeline_consumers: {
-            inventory_sales: { pending: 0, ack_pending: 0, redelivered: 0 },
-          },
+          consumers: consumers.map((name) => ({
+            name,
+            metrics: { pending: 0, ack_pending: 0, redelivered: 0 },
+          })),
         },
         article_relay_heartbeat: {
           state: 'fresh',
@@ -759,18 +766,16 @@ export async function simulateAdministration(
               other_subject_filters: false,
             },
           },
-          consumers: ['article-receipts', 'inventory-sales-v1'].map(
-            (name, index) => ({
-              name,
-              metrics: {
-                pending: 0,
-                ack_pending: 0,
-                redelivered: 0,
-                delivered_consumer_sequence: 120 + index,
-                ack_floor_consumer_sequence: 120 + index,
-              },
-            }),
-          ),
+          consumers: consumers.map((name, index) => ({
+            name,
+            metrics: {
+              pending: 0,
+              ack_pending: 0,
+              redelivered: 0,
+              delivered_consumer_sequence: 120 + index,
+              ack_floor_consumer_sequence: 120 + index,
+            },
+          })),
         },
         unobserved: {
           connections: 'unavailable',

@@ -47,7 +47,7 @@ test('footer shares authorized diagnostics and keeps failed or stale evidence di
       json: {
         observed_at_unix_ms: now - age,
         application_checks: [{ service: 'master-data', readiness }],
-        jetstream: { stream: null, consumer: null },
+        jetstream: { stream: null, consumers: [] },
         article_relay_heartbeat: {
           state: relay,
           interval_seconds: 1,

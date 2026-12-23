@@ -5,11 +5,7 @@ import {
   observedTime,
   ADMINISTRATION_DETAILS_STYLE,
 } from './administration-format';
-import {
-  ApplicationHealth,
-  PIPELINE_CONSUMERS,
-  type HeartbeatState,
-} from './application-health';
+import { ApplicationHealth, type HeartbeatState } from './application-health';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { RecordList, RecordCell } from './record-list';
@@ -24,6 +20,14 @@ const HEARTBEAT: Record<
   stale: { label: 'relayHeartbeatStale', tone: 'warning' },
   disabled: { label: 'relayHeartbeatDisabled', tone: 'neutral' },
   unavailable: { label: 'relayHeartbeatUnavailable', tone: 'error' },
+};
+
+const CONSUMERS: Record<string, Message | undefined> = {
+  'article-receipts': 'adminArticleReceipts',
+  'inventory-sales-v1': 'jetstreamInventorySales',
+  'inventory-purchase-orders-v1': 'jetstreamInventoryPurchases',
+  'procurement-purchase-receipts-v1': 'jetstreamProcurementReceipts',
+  'sales-shipments-v1': 'jetstreamSalesShipments',
 };
 
 export function heartbeatStatus(state: HeartbeatState) {
@@ -67,16 +71,16 @@ export function heartbeatStatus(state: HeartbeatState) {
             [caption]="t()('adminConsumers')"
             [hideCaption]="true"
             [rows]="consumers()"
-            key="durable"
+            key="name"
           >
             <ng-template
               [nabsCellOf]="consumers()"
-              [sortValue]="(row) => t()(row.label)"
+              [sortValue]="(row) => title(row.name)"
               nabsCell="adminConsumer"
               [label]="t()('adminConsumer')"
               let-row
-              >{{ t()(row.label) }}
-              <span class="technical">{{ row.durable }}</span></ng-template
+              >{{ title(row.name) }}
+              <span class="technical">{{ row.name }}</span></ng-template
             >
             <ng-template
               [nabsCellOf]="consumers()"
@@ -194,21 +198,14 @@ export class AdministrationMessaging {
       ? ''
       : this.t()(this.health.label());
   });
-  readonly consumers = computed(() => {
-    const jetstream = this.current()?.jetstream;
-    return [
-      {
-        label: 'adminArticleReceipts' as Message,
-        durable: 'article-receipts',
-        counters: jetstream?.consumer ?? null,
-      },
-      ...PIPELINE_CONSUMERS.map((pipeline) => ({
-        label: pipeline.label as Message,
-        durable: pipeline.durable,
-        counters: jetstream?.pipeline_consumers[pipeline.key] ?? null,
-      })),
-    ];
-  });
+  readonly consumers = computed(
+    () => this.current()?.jetstream.consumers ?? [],
+  );
+
+  title(name: string) {
+    const label = CONSUMERS[name];
+    return label ? this.t()(label) : name;
+  }
 
   count(value: number) {
     return formatCount(this.preferences.locale(), value);
