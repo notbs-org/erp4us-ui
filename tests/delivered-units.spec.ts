@@ -516,6 +516,31 @@ test('fixture: a mail becomes a service case, and recording the work closes it',
   await expect(motor.getByText(/^\s*In:/)).toHaveCount(1);
   await expect(motor).toContainText('SM48-21307');
 
+  // How often it wants maintenance; recording one moves the date.
+  const care = page.getByRole('region', { name: 'Maintenance' });
+  await expect(care).toContainText('No regular maintenance.');
+  const interval = async (months: string) => {
+    await care
+      .getByRole('button', { name: 'Set maintenance interval' })
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Every how many months?').fill(months);
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    return dialog;
+  };
+  await expect(await interval('0')).toContainText('from 1 to 120');
+  await page.keyboard.press('Escape');
+  await interval('12');
+  await expect(care).toContainText('Next on Dec 4, 2027');
+  await expect(care).toContainText('Every 12 months');
+  await life.getByRole('button', { name: 'Record work', exact: true }).click();
+  await work.getByLabel('Date of the work').fill('2026-12-10');
+  await work.getByLabel('Work done').fill('Yearly maintenance.');
+  await work.getByRole('button', { name: 'Record' }).click();
+  await expect(care).toContainText('Next on Dec 10, 2027');
+  await interval('');
+  await expect(care).toContainText('No regular maintenance.');
+
   // The cases still open, over all products.
   await visit('/service-cases');
   await expect(main.getByRole('link', { name: 'SF-00000003' })).toBeVisible();

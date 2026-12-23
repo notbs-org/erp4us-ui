@@ -171,6 +171,7 @@ const en: Record<string, string> = {
   'task.assembly-order-complete':
     'Assemble {article} for order {order} ({assembly_order})',
   'task.service-case': '{case}: {problem} ({unit})',
+  'task.maintenance-due': 'Maintenance of {unit} ({sku})',
   'task.assistant-proposal': '{summary}',
   // Notifications (Registry workspace inbox)
   'notification.task.taken-over': '{person} took over a task of your area',
@@ -411,6 +412,7 @@ const de: Record<string, string> = {
   'task.assembly-order-complete':
     '{article} für Auftrag {order} montieren ({assembly_order})',
   'task.service-case': '{case}: {problem} ({unit})',
+  'task.maintenance-due': 'Wartung an {unit} ({sku})',
   'task.assistant-proposal': '{summary}',
   'notification.task.taken-over':
     '{person} hat eine Aufgabe aus deinem Bereich übernommen',
