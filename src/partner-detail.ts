@@ -197,7 +197,6 @@ function savedProfile(
           id="partner-tasks"
           [label]="t()('recordTasks')"
           [tasks]="tasks()"
-          [expanded]="wide()"
         />
         <nabs-fact-grid>
           <section
@@ -668,12 +667,6 @@ export class PartnerDetail {
   protected readonly t = this.preferences.t;
   protected readonly addressKinds = ['billing', 'delivery'] as const;
   protected readonly sameAddress = sameAddress;
-  // The task list starts open beside the work and collapsed on phones.
-  protected readonly wide = signal(
-    typeof matchMedia === 'function'
-      ? matchMedia('(min-width: 64rem)').matches
-      : true,
-  );
   private readonly params = toSignal(this.route.paramMap, {
     requireSync: true,
   });

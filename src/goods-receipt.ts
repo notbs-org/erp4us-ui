@@ -127,7 +127,6 @@ function received(
           [label]="t()('recordTasks')"
           [tasks]="tasks()"
           [current]="currentTask()"
-          [expanded]="wide()"
         />
         <section
           id="goods-receipt-facts"
@@ -422,12 +421,6 @@ export class GoodsReceipt {
   protected readonly loaded = signal<Loaded | null>(null);
   protected readonly list = signal<OrderPurchaseOrder[] | null>(null);
   protected readonly message = signal<Message | null>(null);
-  // The task list starts open beside the work and collapsed on phones.
-  protected readonly wide = signal(
-    typeof matchMedia === 'function'
-      ? matchMedia('(min-width: 64rem)').matches
-      : true,
-  );
   protected readonly orderKey = (order: OrderPurchaseOrder) => order.id;
 
   protected readonly title = computed(() => {

@@ -659,7 +659,6 @@ const OPERATION_LABELS: Record<HistoryOperation, Message> = {
           [label]="t()('svcSteps')"
           [tasks]="tasks()"
           [current]="step()"
-          [expanded]="wide"
         />
       }
       <section class="card" aria-labelledby="svc-overview">
@@ -867,10 +866,6 @@ export class AdminServiceDetail {
   protected readonly systemRoute = systemRoute;
   protected readonly operationsGuide = OPERATIONS_GUIDE;
   protected readonly outcomeText = OUTCOMES;
-  protected readonly wide =
-    typeof matchMedia === 'function'
-      ? matchMedia('(min-width: 64rem)').matches
-      : true;
   protected readonly id = toSignal(
     inject(ActivatedRoute).paramMap.pipe(
       map((params) => params.get('id') ?? ''),

@@ -16,7 +16,13 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideTriangleAlert } from '@lucide/angular';
+import {
+  LucideHandCoins,
+  LucideReceiptText,
+  LucideScale,
+  LucideTriangleAlert,
+  LucideUserCheck,
+} from '@lucide/angular';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
@@ -28,6 +34,8 @@ import { DocumentTitle } from './document-title';
 import { inboundMailRoute } from './mail-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { RecordLayout } from './record-layout';
+import { TaskNavigator, type WorkTask } from './task-navigator';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import {
   recordLinkScope,
@@ -124,7 +132,9 @@ const marks: Record<string, readonly string[]> = {
 // commands at the invoice's revision; nothing is posted.
 @Component({
   imports: [
+    RecordLayout,
     RecordLink,
+    TaskNavigator,
     DateField,
     RequiredFields,
     MailConversation,
@@ -164,7 +174,15 @@ const marks: Record<string, readonly string[]> = {
     @if (invoice(); as saved) {
       @let bill = saved.invoice;
       @let currency = bill.currency;
-      <div class="grid gap-4">
+      <nabs-record-layout roomy>
+        <nabs-task-navigator
+          aside
+          id="supplier-invoice-tasks"
+          [label]="t()('recordTasks')"
+          [tasks]="tasks()"
+          [current]="currentTask()"
+          (act)="start($any($event), saved)"
+        />
         <section
           id="supplier-invoice-facts"
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -340,31 +358,6 @@ const marks: Record<string, readonly string[]> = {
             <dd>{{ saved.file.name }}</dd>
           </dl>
           <div class="mt-3 flex flex-wrap gap-2">
-            @if (canDecide()) {
-              @if (approvable()) {
-                <button hlmBtn type="button" (click)="start('approve', saved)">
-                  <nabs-action-icon action="confirm" />
-                  {{ t()('siApprove') }}
-                </button>
-              }
-              @if (payable()) {
-                <button hlmBtn type="button" (click)="start('pay', saved)">
-                  <nabs-action-icon action="payment" />
-                  {{ t()('siMarkPaid') }}
-                </button>
-              }
-              @if (disputable()) {
-                <button
-                  hlmBtn
-                  variant="outline"
-                  type="button"
-                  (click)="start('dispute', saved)"
-                >
-                  <nabs-action-icon action="dispute" />
-                  {{ t()('siDispute') }}
-                </button>
-              }
-            }
             <button
               hlmBtn
               variant="outline"
@@ -552,7 +545,7 @@ const marks: Record<string, readonly string[]> = {
           [reference]="{ kind: 'supplier-invoice', id: saved.id }"
           [partnerId]="saved.check.purchaseOrder?.supplier?.id ?? null"
         />
-      </div>
+      </nabs-record-layout>
       <hlm-dialog #decisionDialog (closed)="closed()">
         <hlm-dialog-content
           *hlmDialogPortal="let ctx"
@@ -738,6 +731,99 @@ export class SupplierInvoiceDetail {
   protected readonly payable = computed(
     () => this.invoice()?.status === 'approved',
   );
+  /** The steps follow from the check and the recorded decision. */
+  protected readonly tasks = computed((): WorkTask[] => {
+    const saved = this.invoice();
+    if (!saved) return [];
+    const t = this.t();
+    const by = (step: { at: string; actorName?: string | null }) => ({
+      at: step.at,
+      by: step.actorName ?? undefined,
+    });
+    const settled = ['approved', 'paid'].includes(saved.status);
+    const dispute = {
+      id: 'dispute',
+      label: t('siDispute'),
+      symbol: 'dispute',
+    } as const;
+    const may = this.canDecide();
+    return [
+      {
+        id: 'received',
+        label: t('siStepReceived'),
+        icon: LucideReceiptText,
+        fragment: 'supplier-invoice-facts',
+        state: 'done',
+        done: by(saved.received),
+      },
+      {
+        id: 'check',
+        label: t('siStepCheck'),
+        icon: LucideScale,
+        fragment: 'supplier-invoice-check',
+        // Accepted deviations are settled with the approval.
+        state: settled || !saved.check.deviations.length ? 'done' : 'at_risk',
+      },
+      {
+        id: 'decision',
+        label: t('siStepDecision'),
+        icon: LucideUserCheck,
+        state: settled
+          ? 'done'
+          : saved.status === 'disputed'
+            ? 'blocked'
+            : 'open',
+        done: settled && saved.decision ? by(saved.decision) : null,
+        actions: may
+          ? [
+              ...(this.approvable()
+                ? [
+                    {
+                      id: 'approve',
+                      label: t('siApprove'),
+                      symbol: 'confirm' as const,
+                      primary: true,
+                    },
+                  ]
+                : []),
+              ...(this.disputable() ? [dispute] : []),
+            ]
+          : [],
+      },
+      {
+        id: 'payment',
+        label: t('siStepPayment'),
+        icon: LucideHandCoins,
+        state:
+          saved.status === 'paid'
+            ? 'done'
+            : saved.status === 'approved'
+              ? 'open'
+              : undefined,
+        done: saved.payment && by(saved.payment),
+        actions:
+          may && this.payable()
+            ? [
+                {
+                  id: 'pay',
+                  label: t('siMarkPaid'),
+                  symbol: 'payment',
+                  primary: true,
+                },
+                dispute,
+              ]
+            : [],
+      },
+    ];
+  });
+  protected readonly currentTask = computed(() => {
+    const status = this.invoice()?.status;
+    return status === 'paid'
+      ? undefined
+      : status === 'approved'
+        ? 'payment'
+        : 'decision';
+  });
   protected readonly crumbs = computed(() =>
     parentCrumbs({
       label: this.t()('supplierInvoiceList'),

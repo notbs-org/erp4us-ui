@@ -16,11 +16,13 @@ import { Preferences } from './preferences';
 import { ProcessMarker } from './process-marker';
 import { Values } from './values';
 import { ActionIcon, type ActionName } from './action-icon';
+import { RecordLayout } from './record-layout';
 
 // Owner-backed state of one step for this record, as on the process bar.
-// `open` means the owner reports it as not done yet; absent means unknown.
+// `open` means the owner reports it as not done yet; `at_risk` that something
+// in it needs a look; absent means unknown.
 export type TaskState =
-  'done' | 'open' | 'optional' | 'blocked' | 'unavailable';
+  'done' | 'open' | 'optional' | 'at_risk' | 'blocked' | 'unavailable';
 
 // A command the page runs when the step is the current one.
 export interface StepAction {
@@ -73,6 +75,7 @@ const stateText: Record<TaskState, Message> = {
   done: 'taskComplete',
   open: 'taskOpen',
   optional: 'taskOptional',
+  at_risk: 'taskAttention',
   blocked: 'taskBlocked',
   unavailable: 'taskUnavailable',
 };
@@ -103,7 +106,12 @@ const stateText: Record<TaskState, Message> = {
           variant="ghost"
           size="sm"
           type="button"
-          class="-ms-2 justify-start text-start font-semibold aria-expanded:bg-transparent @max-4xl:ms-0 @max-4xl:min-h-11 @max-4xl:w-full @max-4xl:justify-between @max-4xl:border @max-4xl:border-border @max-4xl:bg-card @max-4xl:text-[1rem]"
+          class="text-start font-semibold aria-expanded:bg-transparent"
+          [class]="
+            beside()
+              ? '-ms-2 justify-start'
+              : 'min-h-11 w-full justify-between border border-border bg-card text-[1rem]'
+          "
           [attr.aria-expanded]="open()"
           [attr.aria-controls]="id() + '-list'"
           (click)="open.set(!open())"
@@ -271,10 +279,11 @@ export class TaskNavigator {
   readonly label = input.required<string>();
   readonly tasks = input.required<readonly WorkTask[]>();
   readonly current = input<string>();
-  // Narrow layouts start collapsed; the button reopens the list.
-  readonly expanded = input(true);
   readonly act = output<string>();
-  protected readonly open = linkedSignal(() => this.expanded());
+  private readonly layout = inject(RecordLayout, { optional: true });
+  protected readonly beside = computed(() => this.layout?.beside() ?? true);
+  // Above the work the list starts collapsed; the button reopens it.
+  protected readonly open = linkedSignal(() => this.beside());
   // Finished phases the user unfolded.
   protected readonly unfolded = signal<ReadonlySet<string>>(new Set());
   protected readonly rowClass =

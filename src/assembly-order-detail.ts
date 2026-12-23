@@ -14,11 +14,11 @@ import { RequiredFields } from './required-fields';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { LucideBoxes, LucideHammer, LucideTruck } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { ActionGroup } from './action-group';
 import { ActionIcon } from './action-icon';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import {
@@ -40,6 +40,8 @@ import type { Message } from './messages';
 import type { OwnerRead } from './owner-client';
 import { partnerRead, partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
+import { RecordLayout } from './record-layout';
+import { TaskNavigator, type WorkTask } from './task-navigator';
 import { salesProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import {
@@ -79,9 +81,10 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
 // finished". Manufacturing and Inventory decide on the confirmed command.
 @Component({
   imports: [
+    RecordLayout,
     RecordLink,
+    TaskNavigator,
     RequiredFields,
-    ActionGroup,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -131,7 +134,54 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
       }
     }
     @if (order(); as saved) {
-      <div class="grid min-w-0 gap-(--section-gap)">
+      <nabs-record-layout>
+        <nabs-task-navigator
+          aside
+          id="assembly-order-tasks"
+          [label]="t()('recordTasks')"
+          [tasks]="tasks()"
+          [current]="currentTask()"
+        >
+          <div class="flex flex-wrap gap-2 empty:hidden">
+            @if (canFinish()) {
+              <button
+                hlmBtn
+                type="button"
+                aria-haspopup="dialog"
+                [variant]="currentTask() === 'finish' ? 'default' : 'outline'"
+                (click)="openFinish()"
+              >
+                <nabs-action-icon action="finish" />
+                {{ t()('assemblyFinish') }}
+              </button>
+            } @else if (canShip()) {
+              <a
+                hlmBtn
+                class="no-underline"
+                [routerLink]="[salesOrdersRoute, saved.salesOrderId]"
+                [queryParams]="scopeQuery()"
+                fragment="sales-order-shipping"
+              >
+                <nabs-action-icon action="dispatch" />
+                {{ t()('orderShippingStart') }}
+              </a>
+            }
+            @if (missingLink()) {
+              <a
+                hlmBtn
+                class="no-underline"
+                [variant]="currentTask() === 'parts' ? 'default' : 'outline'"
+                [class.-order-1]="currentTask() === 'parts'"
+                [routerLink]="[salesOrdersRoute, saved.salesOrderId]"
+                [queryParams]="scopeQuery()"
+                fragment="order-purchasing"
+              >
+                <nabs-action-icon action="reorder" />
+                {{ t()('assemblyBuyMissing') }}
+              </a>
+            }
+          </div>
+        </nabs-task-navigator>
         <nabs-order-risk
           [orderId]="saved.salesOrderId"
           [assemblyOrderId]="saved.id"
@@ -224,45 +274,6 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
           @if (saved.state === 'cancelled') {
             <p class="mt-3 mb-0">{{ t()('assemblyCancelledNote') }}</p>
           }
-          <nabs-action-group class="mt-3 empty:hidden">
-            @if (canFinish()) {
-              <button
-                hlmBtn
-                type="button"
-                aria-haspopup="dialog"
-                (click)="openFinish()"
-              >
-                <nabs-action-icon action="finish" />
-                {{ t()('assemblyFinish') }}
-              </button>
-            } @else if (canShip()) {
-              <a
-                hlmBtn
-                class="no-underline"
-                [routerLink]="[salesOrdersRoute, saved.salesOrderId]"
-                [queryParams]="scopeQuery()"
-                fragment="sales-order-shipping"
-              >
-                <nabs-action-icon action="dispatch" />
-                {{ t()('orderShippingStart') }}
-              </a>
-            }
-            @if (missingLink()) {
-              <ng-template #secondary>
-                <a
-                  hlmBtn
-                  variant="outline"
-                  class="no-underline"
-                  [routerLink]="[salesOrdersRoute, saved.salesOrderId]"
-                  [queryParams]="scopeQuery()"
-                  fragment="order-purchasing"
-                >
-                  <nabs-action-icon action="reorder" />
-                  {{ t()('assemblyBuyMissing') }}
-                </a>
-              </ng-template>
-            }
-          </nabs-action-group>
           <nabs-feedback
             [tone]="notice()?.tone ?? 'neutral'"
             [message]="notice()?.text ?? ''"
@@ -324,7 +335,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
             </ul>
           </nabs-section>
         }
-      </div>
+      </nabs-record-layout>
       <hlm-dialog #finishDialog (closed)="closed()">
         <hlm-dialog-content
           *hlmDialogPortal="let ctx"
@@ -652,6 +663,70 @@ export class AssemblyOrderDetail {
       permissions.includes(assemblyGrants.complete) &&
       permissions.includes(assemblyGrants.stock)
     );
+  });
+  /** Parts, building, delivery: read from the stock and both orders. */
+  protected readonly tasks = computed((): WorkTask[] => {
+    const order = this.order();
+    if (!order || order.state === 'cancelled') return [];
+    const t = this.t();
+    const stock = this.stockOf();
+    const sales = this.salesOrder();
+    const built = order.state === 'completed';
+    const last = order.completions.at(-1);
+    return [
+      {
+        id: 'parts',
+        label: t('assemblyStepParts'),
+        icon: LucideBoxes,
+        fragment: 'assembly-order-components',
+        state: built
+          ? 'done'
+          : stock
+            ? stock.components.some((part) => part.outstanding > 0)
+              ? 'at_risk'
+              : 'done'
+            : undefined,
+      },
+      {
+        id: 'finish',
+        label: t('assemblyStepFinish'),
+        icon: LucideHammer,
+        fragment: 'assembly-order-facts',
+        state: built ? 'done' : 'open',
+        done: built && last ? { at: last.completedAt } : null,
+      },
+      {
+        id: 'delivery',
+        label: t('assemblyStepDelivery'),
+        icon: LucideTruck,
+        ...(sales
+          ? {
+              route: [salesOrdersRoute, order.salesOrderId],
+              queryParams: this.scopeQuery() ?? undefined,
+              fragment: 'sales-order-shipping',
+            }
+          : {}),
+        state:
+          sales?.fulfillment?.status === 'shipped'
+            ? 'done'
+            : this.canShip()
+              ? 'open'
+              : undefined,
+      },
+    ];
+  });
+  /** Missing parts come first only while nothing at all can be built. */
+  protected readonly currentTask = computed(() => {
+    const order = this.order();
+    const stock = this.stockOf();
+    if (!order || order.state === 'cancelled') return undefined;
+    if (order.state === 'completed')
+      return this.canShip() ? 'delivery' : undefined;
+    return stock &&
+      stock.components.some((part) => part.outstanding > 0) &&
+      !buildable(stock, order.open)
+      ? 'parts'
+      : 'finish';
   });
   protected stateLabel(order: AssemblyOrder) {
     return status('assembly', order.state).label;

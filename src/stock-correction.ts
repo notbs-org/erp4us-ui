@@ -113,7 +113,6 @@ const text = () => new FormControl('', { nonNullable: true });
         [label]="t()('stockCorrectionSteps')"
         [tasks]="tasks()"
         [current]="step()"
-        [expanded]="wide()"
       />
       @if (!canRead()) {
         <nabs-feedback tone="error" [message]="t()('stockCorrectionDenied')" />
@@ -544,11 +543,6 @@ export class StockCorrectionPage {
   protected readonly fieldError = fieldError;
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly stockImportRoute = stockImportRoute;
-  protected readonly wide = signal(
-    typeof matchMedia === 'function'
-      ? matchMedia('(min-width: 64rem)').matches
-      : true,
-  );
   protected readonly form = new FormGroup({
     sku: text(),
     revision: text(),

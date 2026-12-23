@@ -283,6 +283,13 @@ test('fixture: a partial completion names the missing part, then reports what th
     /2\s*4\s*3\s*1\s*0/,
   );
   await expect(main).toContainText('Not in stock yet: 1 × SPR-2005.');
+  // One piece can be built already, so building is the current step.
+  await expect(main.locator('[aria-current="step"]').last()).toHaveText(
+    'Build and report',
+  );
+  await expect(
+    main.getByRole('listitem').filter({ hasText: 'Parts available' }),
+  ).toContainText('Needs a look');
   await expect(
     main.getByRole('link', { name: 'What is missing' }),
   ).toHaveAttribute(

@@ -160,7 +160,6 @@ const today = () => new Date().toISOString().slice(0, 10);
                 ? 'cancellation'
                 : 'payment'
           "
-          [expanded]="wide()"
         />
         <section
           id="sales-invoice-facts"
@@ -788,11 +787,6 @@ export class SalesInvoiceDetail {
       label: this.t()('salesInvoiceList'),
       route: [salesInvoicesRoute],
     }),
-  );
-  protected readonly wide = signal(
-    typeof matchMedia === 'function'
-      ? matchMedia('(min-width: 64rem)').matches
-      : true,
   );
   // The order and its shipments are done once an invoice bills them.
   protected readonly stages = computed(() => {

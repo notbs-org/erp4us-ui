@@ -197,7 +197,6 @@ const shownRows = 200;
         [label]="t()('importSteps')"
         [tasks]="tasks()"
         [current]="step()"
-        [expanded]="wide()"
       />
       @switch (state.kind) {
         @case ('loading') {
@@ -550,11 +549,6 @@ export class MasterDataImportPage {
   protected readonly templateText = templateText;
   protected readonly kindText = kindText;
   protected readonly badge = badge;
-  protected readonly wide = signal(
-    typeof matchMedia === 'function'
-      ? matchMedia('(min-width: 64rem)').matches
-      : true,
-  );
 
   private readonly id = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get('import'))),

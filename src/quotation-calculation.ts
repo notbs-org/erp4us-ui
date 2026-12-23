@@ -14,6 +14,12 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import {
+  LucideBoxes,
+  LucideCalculator,
+  LucideFileText,
+  LucideTruck,
+} from '@lucide/angular';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -58,6 +64,8 @@ import type { Message } from './messages';
 import { openPdfBlob } from './owner-pdf';
 import type { OwnerWrite } from './owner-client';
 import { Preferences } from './preferences';
+import { RecordLayout } from './record-layout';
+import { TaskNavigator, type WorkTask } from './task-navigator';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { recordScopeQuery } from './record-links';
 import { refusalText } from './refusal';
@@ -103,6 +111,8 @@ type State =
     NgTemplateOutlet,
     QuotationCustomer,
     ReactiveFormsModule,
+    RecordLayout,
+    TaskNavigator,
   ],
   template: `
     @let state = result();
@@ -146,562 +156,581 @@ type State =
       }
       @case ('ready') {
         @let saved = state.calculation;
-        <div class="new-record">
-          <div class="main-column">
-            <dl
-              class="m-0 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 [&_dt]:text-muted-foreground"
-            >
-              <dt class="self-end leading-(--control)">
-                {{ t()('customer') }}
-              </dt>
-              <dd class="m-0">
-                <nabs-quotation-customer
-                  fieldId="calculation-customer"
-                  [quotation]="quotation()"
-                  [locked]="saving()"
-                  (changed)="addressed.emit($event)"
-                />
-              </dd>
-              @if (editable() && mayOffer()) {
-                <dt>
-                  <label
-                    hlmLabel
-                    class="font-normal"
-                    for="calculation-subject"
-                    >{{ t()('quotationSubjectShort') }}</label
-                  >
+        <nabs-record-layout roomy>
+          <nabs-task-navigator
+            aside
+            id="calculation-tasks"
+            [label]="t()('recordTasks')"
+            [tasks]="tasks()"
+            [current]="currentTask()"
+          />
+          <div class="new-record">
+            <div class="main-column">
+              <dl
+                class="m-0 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 [&_dt]:text-muted-foreground"
+              >
+                <dt class="self-end leading-(--control)">
+                  {{ t()('customer') }}
                 </dt>
                 <dd class="m-0">
-                  <input
-                    hlmInput
-                    id="calculation-subject"
-                    class="max-w-md"
-                    [value]="subject() ?? ''"
-                    maxlength="80"
-                    autocomplete="off"
-                    #field
-                    (change)="rename(field)"
-                    (keydown.enter)="field.blur()"
+                  <nabs-quotation-customer
+                    fieldId="calculation-customer"
+                    [quotation]="quotation()"
+                    [locked]="saving()"
+                    (changed)="addressed.emit($event)"
                   />
                 </dd>
-              } @else if (subject(); as subject) {
-                <dt>{{ t()('quotationSubjectShort') }}</dt>
-                <dd class="m-0 [overflow-wrap:anywhere]">{{ subject }}</dd>
+                @if (editable() && mayOffer()) {
+                  <dt>
+                    <label
+                      hlmLabel
+                      class="font-normal"
+                      for="calculation-subject"
+                      >{{ t()('quotationSubjectShort') }}</label
+                    >
+                  </dt>
+                  <dd class="m-0">
+                    <input
+                      hlmInput
+                      id="calculation-subject"
+                      class="max-w-md"
+                      [value]="subject() ?? ''"
+                      maxlength="80"
+                      autocomplete="off"
+                      #field
+                      (change)="rename(field)"
+                      (keydown.enter)="field.blur()"
+                    />
+                  </dd>
+                } @else if (subject(); as subject) {
+                  <dt>{{ t()('quotationSubjectShort') }}</dt>
+                  <dd class="m-0 [overflow-wrap:anywhere]">{{ subject }}</dd>
+                }
+              </dl>
+              @if (priceChanges(); as changes) {
+                <hlm-alert role="status">
+                  <h2 hlmAlertTitle>{{ t()('calcPricesChanged') }}</h2>
+                  <div hlmAlertDescription class="grid gap-2">
+                    <ul class="m-0 grid gap-1 p-0 ps-4">
+                      @for (change of changes.costs; track change.id) {
+                        <li>
+                          {{ change.name }}:
+                          {{ amountOf(change.before?.cost) }} →
+                          {{ amountOf(change.after?.cost) }}
+                        </li>
+                      }
+                    </ul>
+                    <p class="m-0">
+                      {{
+                        t()('calcPricesChangedTotal')
+                          .replace('{after}', eur(changes.after.price))
+                          .replace('{before}', eur(changes.before.price))
+                      }}
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        hlmBtn
+                        type="button"
+                        size="sm"
+                        [disabled]="saving()"
+                        (click)="refresh(saved)"
+                      >
+                        <nabs-action-icon action="retry" />
+                        {{ t()('calcRecalculate') }}
+                      </button>
+                      <button
+                        hlmBtn
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        (click)="priceChanges.set(null)"
+                      >
+                        <nabs-action-icon action="cancel" />
+                        {{ t()('calcKeepPrices') }}
+                      </button>
+                    </div>
+                  </div>
+                </hlm-alert>
               }
-            </dl>
-            @if (priceChanges(); as changes) {
-              <hlm-alert role="status">
-                <h2 hlmAlertTitle>{{ t()('calcPricesChanged') }}</h2>
-                <div hlmAlertDescription class="grid gap-2">
-                  <ul class="m-0 grid gap-1 p-0 ps-4">
-                    @for (change of changes.costs; track change.id) {
-                      <li>
-                        {{ change.name }}: {{ amountOf(change.before?.cost) }} →
-                        {{ amountOf(change.after?.cost) }}
-                      </li>
-                    }
-                  </ul>
-                  <p class="m-0">
-                    {{
-                      t()('calcPricesChangedTotal')
-                        .replace('{after}', eur(changes.after.price))
-                        .replace('{before}', eur(changes.before.price))
-                    }}
-                  </p>
-                  <div class="flex flex-wrap gap-2">
+              @if (saved.frozen) {
+                <nabs-feedback
+                  [message]="
+                    t()('calcFrozen').replace('{version}', '' + saved.version)
+                  "
+                />
+              }
+              <section hlmCard aria-labelledby="calculation-packages">
+                <div hlmCardHeader class="card-head">
+                  <h2 hlmCardTitle id="calculation-packages">
+                    {{ t()('calcPackages') }}
+                    <span
+                      hlmBadge
+                      variant="outline"
+                      class="ms-2 align-middle"
+                      >{{ t()('calcInternal') }}</span
+                    >
+                  </h2>
+                  @if (editable()) {
                     <button
                       hlmBtn
                       type="button"
+                      variant="outline"
                       size="sm"
                       [disabled]="saving()"
-                      (click)="refresh(saved)"
+                      data-step="package"
+                      (click)="packageDialog()?.open(null)"
                     >
-                      <nabs-action-icon action="retry" />
-                      {{ t()('calcRecalculate') }}
+                      <nabs-action-icon action="create" />
+                      {{ t()('calcAddPackage') }}
                     </button>
-                    <button
-                      hlmBtn
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      (click)="priceChanges.set(null)"
-                    >
-                      <nabs-action-icon action="cancel" />
-                      {{ t()('calcKeepPrices') }}
-                    </button>
-                  </div>
+                  }
                 </div>
-              </hlm-alert>
-            }
-            @if (saved.frozen) {
-              <nabs-feedback
-                [message]="
-                  t()('calcFrozen').replace('{version}', '' + saved.version)
-                "
-              />
-            }
-            <section hlmCard aria-labelledby="calculation-packages">
-              <div hlmCardHeader class="card-head">
-                <h2 hlmCardTitle id="calculation-packages">
-                  {{ t()('calcPackages') }}
-                  <span hlmBadge variant="outline" class="ms-2 align-middle">{{
-                    t()('calcInternal')
-                  }}</span>
-                </h2>
-                @if (editable()) {
-                  <button
-                    hlmBtn
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    [disabled]="saving()"
-                    data-step="package"
-                    (click)="packageDialog()?.open(null)"
-                  >
-                    <nabs-action-icon action="create" />
-                    {{ t()('calcAddPackage') }}
-                  </button>
-                }
-              </div>
-              <div hlmCardContent>
-                @if (saved.packages.length) {
-                  <div hlmTableContainer>
-                    <table hlmTable>
-                      <thead hlmTHead>
-                        <tr hlmTr>
-                          <th hlmTh scope="col">{{ t()('calcPackage') }}</th>
-                          <th hlmTh scope="col" class="wide-only text-end">
-                            {{ t()('calcMaterial') }}
-                          </th>
-                          <th hlmTh scope="col" class="wide-only text-end">
-                            {{ t()('calcLabour') }}
-                          </th>
-                          <th hlmTh scope="col" class="wide-only text-end">
-                            {{ t()('calcShare') }}
-                          </th>
-                          <th hlmTh scope="col" class="text-end">
-                            {{ t()('calcPrice') }}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody hlmTBody>
-                        @for (
-                          item of saved.packages;
-                          track item.id;
-                          let first = $first
-                        ) {
-                          @let open = expanded().has(item.id);
+                <div hlmCardContent>
+                  @if (saved.packages.length) {
+                    <div hlmTableContainer>
+                      <table hlmTable>
+                        <thead hlmTHead>
                           <tr hlmTr>
-                            <th
-                              hlmTh
-                              scope="row"
-                              class="h-auto py-1.5 font-medium whitespace-normal"
-                            >
-                              <button
-                                hlmBtn
-                                type="button"
-                                variant="ghost"
-                                class="h-auto min-h-(--control) max-w-full justify-start px-1 text-start whitespace-normal"
-                                [attr.aria-expanded]="open"
-                                [attr.aria-label]="
-                                  t()(
-                                    open ? 'calcCollapse' : 'calcExpand'
-                                  ).replace('{package}', item.title)
-                                "
-                                (click)="toggle(item.id)"
-                              >
-                                <nabs-action-icon
-                                  [action]="open ? 'collapse' : 'expand'"
-                                />
-                                {{ item.title }}
-                              </button>
+                            <th hlmTh scope="col">{{ t()('calcPackage') }}</th>
+                            <th hlmTh scope="col" class="wide-only text-end">
+                              {{ t()('calcMaterial') }}
                             </th>
-                            <td hlmTd class="wide-only text-end tabular-nums">
-                              {{ figure(item.figures.material) }}
-                            </td>
-                            <td hlmTd class="wide-only text-end tabular-nums">
-                              {{ figure(item.figures.labour) }}
-                              <span
-                                class="block text-xs text-muted-foreground"
-                                >{{ hours(item.figures.hours) }}</span
-                              >
-                            </td>
-                            <td hlmTd class="wide-only text-end tabular-nums">
-                              {{ figure(item.figures.shared) }}
-                            </td>
-                            <td
-                              hlmTd
-                              class="text-end font-semibold tabular-nums"
-                            >
-                              {{ figure(item.figures.price) }}
-                            </td>
+                            <th hlmTh scope="col" class="wide-only text-end">
+                              {{ t()('calcLabour') }}
+                            </th>
+                            <th hlmTh scope="col" class="wide-only text-end">
+                              {{ t()('calcShare') }}
+                            </th>
+                            <th hlmTh scope="col" class="text-end">
+                              {{ t()('calcPrice') }}
+                            </th>
                           </tr>
-                          @if (open) {
-                            <tr hlmTr class="hover:bg-transparent">
+                        </thead>
+                        <tbody hlmTBody>
+                          @for (
+                            item of saved.packages;
+                            track item.id;
+                            let first = $first
+                          ) {
+                            @let open = expanded().has(item.id);
+                            <tr hlmTr>
+                              <th
+                                hlmTh
+                                scope="row"
+                                class="h-auto py-1.5 font-medium whitespace-normal"
+                              >
+                                <button
+                                  hlmBtn
+                                  type="button"
+                                  variant="ghost"
+                                  class="h-auto min-h-(--control) max-w-full justify-start px-1 text-start whitespace-normal"
+                                  [attr.aria-expanded]="open"
+                                  [attr.aria-label]="
+                                    t()(
+                                      open ? 'calcCollapse' : 'calcExpand'
+                                    ).replace('{package}', item.title)
+                                  "
+                                  (click)="toggle(item.id)"
+                                >
+                                  <nabs-action-icon
+                                    [action]="open ? 'collapse' : 'expand'"
+                                  />
+                                  {{ item.title }}
+                                </button>
+                              </th>
+                              <td hlmTd class="wide-only text-end tabular-nums">
+                                {{ figure(item.figures.material) }}
+                              </td>
+                              <td hlmTd class="wide-only text-end tabular-nums">
+                                {{ figure(item.figures.labour) }}
+                                <span
+                                  class="block text-xs text-muted-foreground"
+                                  >{{ hours(item.figures.hours) }}</span
+                                >
+                              </td>
+                              <td hlmTd class="wide-only text-end tabular-nums">
+                                {{ figure(item.figures.shared) }}
+                              </td>
                               <td
                                 hlmTd
-                                colspan="5"
-                                class="bg-muted/30 whitespace-normal"
+                                class="text-end font-semibold tabular-nums"
                               >
-                                <ng-container
-                                  *ngTemplateOutlet="
-                                    costs;
-                                    context: {
-                                      $implicit: item.costs,
-                                      packageId: item.id,
-                                      title: item.title,
-                                    }
-                                  "
-                                />
-                                @if (editable()) {
-                                  <div class="mt-1 flex flex-wrap gap-1">
-                                    <button
-                                      hlmBtn
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      class="h-auto min-h-(--control) max-w-full whitespace-normal text-start"
-                                      [attr.aria-label]="
-                                        t()('calcAddCostTo').replace(
-                                          '{package}',
-                                          item.title
-                                        )
-                                      "
-                                      data-step="cost"
-                                      (click)="addCost(item)"
-                                    >
-                                      <nabs-action-icon action="create" />
-                                      {{ t()('calcAddCost') }}
-                                    </button>
-                                    <button
-                                      hlmBtn
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      class="min-h-(--control)"
-                                      (click)="editPackage(item)"
-                                    >
-                                      <nabs-action-icon action="edit" />
-                                      {{ t()('calcEditPackage') }}
-                                    </button>
-                                    @if (!first) {
+                                {{ figure(item.figures.price) }}
+                              </td>
+                            </tr>
+                            @if (open) {
+                              <tr hlmTr class="hover:bg-transparent">
+                                <td
+                                  hlmTd
+                                  colspan="5"
+                                  class="bg-muted/30 whitespace-normal"
+                                >
+                                  <ng-container
+                                    *ngTemplateOutlet="
+                                      costs;
+                                      context: {
+                                        $implicit: item.costs,
+                                        packageId: item.id,
+                                        title: item.title,
+                                      }
+                                    "
+                                  />
+                                  @if (editable()) {
+                                    <div class="mt-1 flex flex-wrap gap-1">
+                                      <button
+                                        hlmBtn
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        class="h-auto min-h-(--control) max-w-full whitespace-normal text-start"
+                                        [attr.aria-label]="
+                                          t()('calcAddCostTo').replace(
+                                            '{package}',
+                                            item.title
+                                          )
+                                        "
+                                        data-step="cost"
+                                        (click)="addCost(item)"
+                                      >
+                                        <nabs-action-icon action="create" />
+                                        {{ t()('calcAddCost') }}
+                                      </button>
                                       <button
                                         hlmBtn
                                         type="button"
                                         variant="ghost"
                                         size="sm"
                                         class="min-h-(--control)"
-                                        [disabled]="saving()"
-                                        (click)="moveUp(saved, item.id)"
+                                        (click)="editPackage(item)"
                                       >
-                                        <nabs-action-icon action="moveUp" />
-                                        {{ t()('calcMoveUp') }}
+                                        <nabs-action-icon action="edit" />
+                                        {{ t()('calcEditPackage') }}
                                       </button>
-                                    }
-                                  </div>
-                                }
-                              </td>
-                            </tr>
+                                      @if (!first) {
+                                        <button
+                                          hlmBtn
+                                          type="button"
+                                          variant="ghost"
+                                          size="sm"
+                                          class="min-h-(--control)"
+                                          [disabled]="saving()"
+                                          (click)="moveUp(saved, item.id)"
+                                        >
+                                          <nabs-action-icon action="moveUp" />
+                                          {{ t()('calcMoveUp') }}
+                                        </button>
+                                      }
+                                    </div>
+                                  }
+                                </td>
+                              </tr>
+                            }
                           }
-                        }
-                      </tbody>
-                      <tfoot hlmTFoot>
-                        <tr hlmTr>
-                          <th hlmTh scope="row">{{ t()('calcTotal') }}</th>
-                          <td hlmTd class="wide-only text-end tabular-nums">
-                            {{ figure(saved.figures.material) }}
-                          </td>
-                          <td hlmTd class="wide-only text-end tabular-nums">
-                            {{ figure(saved.figures.labour) }}
-                            <span class="block text-xs text-muted-foreground">{{
-                              hours(saved.figures.hours)
-                            }}</span>
-                          </td>
-                          <td hlmTd class="wide-only text-end tabular-nums">
-                            {{ figure(saved.figures.shared) }}
-                          </td>
-                          <td
-                            hlmTd
-                            class="text-end font-semibold tabular-nums"
-                            data-total
-                          >
-                            {{ figure(saved.figures.price) }}
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                } @else {
-                  <p class="m-0 text-muted-foreground">
-                    {{ t()('calcPackageHelp') }}
-                  </p>
-                }
-              </div>
-            </section>
-
-            <section hlmCard aria-labelledby="calculation-shared">
-              <div hlmCardHeader class="card-head flex-wrap">
-                <h2 hlmCardTitle id="calculation-shared">
-                  {{ t()('calcShared') }}
-                </h2>
-                <div class="flex items-center gap-2">
-                  <label hlmLabel for="calculation-allocation">{{
-                    t()('calcAllocation')
-                  }}</label>
-                  <hlm-native-select
-                    selectId="calculation-allocation"
-                    [formControl]="allocation"
-                  >
-                    <option hlmNativeSelectOption value="hours">
-                      {{ t()('calcByHours') }}
-                    </option>
-                    <option hlmNativeSelectOption value="value">
-                      {{ t()('calcByValue') }}
-                    </option>
-                  </hlm-native-select>
+                        </tbody>
+                        <tfoot hlmTFoot>
+                          <tr hlmTr>
+                            <th hlmTh scope="row">{{ t()('calcTotal') }}</th>
+                            <td hlmTd class="wide-only text-end tabular-nums">
+                              {{ figure(saved.figures.material) }}
+                            </td>
+                            <td hlmTd class="wide-only text-end tabular-nums">
+                              {{ figure(saved.figures.labour) }}
+                              <span
+                                class="block text-xs text-muted-foreground"
+                                >{{ hours(saved.figures.hours) }}</span
+                              >
+                            </td>
+                            <td hlmTd class="wide-only text-end tabular-nums">
+                              {{ figure(saved.figures.shared) }}
+                            </td>
+                            <td
+                              hlmTd
+                              class="text-end font-semibold tabular-nums"
+                              data-total
+                            >
+                              {{ figure(saved.figures.price) }}
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  } @else {
+                    <p class="m-0 text-muted-foreground">
+                      {{ t()('calcPackageHelp') }}
+                    </p>
+                  }
                 </div>
-              </div>
-              <div hlmCardContent class="grid gap-2">
-                @if (
-                  saved.shared.length &&
-                  saved.packages.length &&
-                  saved.allocatedBy !== saved.settings.allocation
-                ) {
-                  <p class="m-0 text-sm text-muted-foreground">
-                    {{
-                      t()('calcAllocatedOtherwise').replace(
-                        '{basis}',
-                        t()(
-                          saved.allocatedBy === 'value'
-                            ? 'calcByValue'
-                            : 'calcEqually'
-                        )
-                      )
-                    }}
-                  </p>
-                }
-                @if (saved.shared.length) {
-                  <ng-container
-                    *ngTemplateOutlet="
-                      costs;
-                      context: {
-                        $implicit: saved.shared,
-                        packageId: null,
-                        title: t()('calcShared'),
-                      }
-                    "
-                  />
-                } @else {
-                  <p class="m-0 text-muted-foreground">
-                    {{ t()('calcSharedNone') }} {{ t()('calcSharedHelp') }}
-                  </p>
-                }
-                @if (editable()) {
-                  <button
-                    hlmBtn
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    class="h-auto min-h-(--control) max-w-full justify-self-start whitespace-normal"
-                    [attr.aria-label]="
-                      t()('calcAddCostTo').replace(
-                        '{package}',
-                        t()('calcShared')
-                      )
-                    "
-                    (click)="addCost(null)"
-                  >
-                    <nabs-action-icon action="create" />
-                    {{ t()('calcAddCost') }}
-                  </button>
-                }
-              </div>
-            </section>
-          </div>
+              </section>
 
-          <aside class="side-column">
-            <section
-              hlmCard
-              aria-labelledby="calculation-bridge"
-              [attr.data-step]="hasCosts(saved) ? 'price' : null"
-            >
-              <div hlmCardHeader>
-                <h2 hlmCardTitle id="calculation-bridge">
-                  {{ t()('calcBridge') }}
-                </h2>
-              </div>
-              <div hlmCardContent class="grid gap-3">
-                <dl class="figures">
-                  <dt>{{ t()('calcMaterial') }}</dt>
-                  <dd>{{ figure(saved.figures.material) }}</dd>
-                  <dt>
-                    {{ t()('calcMarkup') }}
-                    {{ percent(saved.settings.material_markup_percent) }}
-                  </dt>
-                  <dd>{{ figure(saved.figures.markup) }}</dd>
-                  <dt>
-                    {{ t()('calcLabour') }} {{ hours(saved.figures.hours) }}
-                  </dt>
-                  <dd>{{ figure(saved.figures.labour) }}</dd>
-                  <dt>{{ t()('calcTravelOther') }}</dt>
-                  <dd>{{ figure(saved.figures.other) }}</dd>
-                  <dt class="rule">{{ t()('calcSubtotal') }}</dt>
-                  <dd class="rule">{{ figure(saved.figures.subtotal) }}</dd>
-                  <dt>
-                    {{ t()('calcReserve') }}
-                    {{ percent(saved.settings.reserve_percent) }}
-                  </dt>
-                  <dd>{{ figure(saved.figures.reserve) }}</dd>
-                  <dt class="text-muted-foreground">
-                    {{ rounded(saved) }}
-                  </dt>
-                  <dd></dd>
-                  <dt class="rule text-base font-semibold">
-                    {{ t()('calcNet') }}
-                  </dt>
-                  <dd class="rule text-base font-semibold" data-price>
-                    {{ eur(saved.figures.price) }}
-                  </dd>
-                </dl>
-                @if (!saved.packages.length) {
-                  <p class="m-0 text-sm text-muted-foreground">
-                    {{ t()('calcPackageHelp') }}
-                  </p>
-                } @else if (saved.figures.margin; as margin) {
-                  <div
-                    class="flex h-2 overflow-hidden rounded-full bg-muted"
-                    aria-hidden="true"
-                  >
-                    <span
-                      class="bg-primary"
-                      [style.flex-basis.%]="costShare(saved)"
-                    ></span>
+              <section hlmCard aria-labelledby="calculation-shared">
+                <div hlmCardHeader class="card-head flex-wrap">
+                  <h2 hlmCardTitle id="calculation-shared">
+                    {{ t()('calcShared') }}
+                  </h2>
+                  <div class="flex items-center gap-2">
+                    <label hlmLabel for="calculation-allocation">{{
+                      t()('calcAllocation')
+                    }}</label>
+                    <hlm-native-select
+                      selectId="calculation-allocation"
+                      [formControl]="allocation"
+                    >
+                      <option hlmNativeSelectOption value="hours">
+                        {{ t()('calcByHours') }}
+                      </option>
+                      <option hlmNativeSelectOption value="value">
+                        {{ t()('calcByValue') }}
+                      </option>
+                    </hlm-native-select>
                   </div>
-                  <p class="m-0 text-sm" data-margin>
-                    {{ t()('calcCost') }} {{ eur(saved.figures.cost!) }} ·
-                    <strong [class.text-destructive]="margin.startsWith('-')"
-                      >{{ t()('calcMargin') }} {{ eur(margin) }}
-                      @if (saved.figures.marginPercent; as share) {
-                        ({{ percent(share) }})
-                      }
-                    </strong>
-                  </p>
-                } @else {
-                  <p class="m-0 text-sm" data-margin>
-                    {{
-                      t()('calcMarginUnknown').replace('{names}', names(saved))
-                    }}
-                  </p>
-                }
-                @if (openLines(saved); as open) {
-                  <nabs-feedback
-                    tone="error"
-                    [message]="t()('calcPriceMissing').replace('{names}', open)"
-                  />
-                }
-                @if (editable()) {
-                  <form
-                    class="grid gap-3 border-t pt-3"
-                    [formGroup]="settings"
-                    (ngSubmit)="saveSettings(saved)"
-                  >
-                    @for (field of settingFields; track field.id) {
-                      <div class="setting">
-                        <label
-                          hlmLabel
-                          class="font-normal"
-                          [for]="'calculation-' + field.id"
-                          >{{ t()(field.label) }}</label
-                        >
-                        <div hlmInputGroup>
-                          <input
-                            hlmInputGroupInput
-                            class="text-end"
-                            [id]="'calculation-' + field.id"
-                            [formControlName]="field.id"
-                            inputmode="decimal"
-                            autocomplete="off"
-                          />
-                          <div hlmInputGroupAddon align="inline-end">
-                            {{ field.unit }}
+                </div>
+                <div hlmCardContent class="grid gap-2">
+                  @if (
+                    saved.shared.length &&
+                    saved.packages.length &&
+                    saved.allocatedBy !== saved.settings.allocation
+                  ) {
+                    <p class="m-0 text-sm text-muted-foreground">
+                      {{
+                        t()('calcAllocatedOtherwise').replace(
+                          '{basis}',
+                          t()(
+                            saved.allocatedBy === 'value'
+                              ? 'calcByValue'
+                              : 'calcEqually'
+                          )
+                        )
+                      }}
+                    </p>
+                  }
+                  @if (saved.shared.length) {
+                    <ng-container
+                      *ngTemplateOutlet="
+                        costs;
+                        context: {
+                          $implicit: saved.shared,
+                          packageId: null,
+                          title: t()('calcShared'),
+                        }
+                      "
+                    />
+                  } @else {
+                    <p class="m-0 text-muted-foreground">
+                      {{ t()('calcSharedNone') }} {{ t()('calcSharedHelp') }}
+                    </p>
+                  }
+                  @if (editable()) {
+                    <button
+                      hlmBtn
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      class="h-auto min-h-(--control) max-w-full justify-self-start whitespace-normal"
+                      [attr.aria-label]="
+                        t()('calcAddCostTo').replace(
+                          '{package}',
+                          t()('calcShared')
+                        )
+                      "
+                      (click)="addCost(null)"
+                    >
+                      <nabs-action-icon action="create" />
+                      {{ t()('calcAddCost') }}
+                    </button>
+                  }
+                </div>
+              </section>
+            </div>
+
+            <aside class="side-column">
+              <section
+                hlmCard
+                aria-labelledby="calculation-bridge"
+                [attr.data-step]="hasCosts(saved) ? 'price' : null"
+              >
+                <div hlmCardHeader>
+                  <h2 hlmCardTitle id="calculation-bridge">
+                    {{ t()('calcBridge') }}
+                  </h2>
+                </div>
+                <div hlmCardContent class="grid gap-3">
+                  <dl class="figures">
+                    <dt>{{ t()('calcMaterial') }}</dt>
+                    <dd>{{ figure(saved.figures.material) }}</dd>
+                    <dt>
+                      {{ t()('calcMarkup') }}
+                      {{ percent(saved.settings.material_markup_percent) }}
+                    </dt>
+                    <dd>{{ figure(saved.figures.markup) }}</dd>
+                    <dt>
+                      {{ t()('calcLabour') }} {{ hours(saved.figures.hours) }}
+                    </dt>
+                    <dd>{{ figure(saved.figures.labour) }}</dd>
+                    <dt>{{ t()('calcTravelOther') }}</dt>
+                    <dd>{{ figure(saved.figures.other) }}</dd>
+                    <dt class="rule">{{ t()('calcSubtotal') }}</dt>
+                    <dd class="rule">{{ figure(saved.figures.subtotal) }}</dd>
+                    <dt>
+                      {{ t()('calcReserve') }}
+                      {{ percent(saved.settings.reserve_percent) }}
+                    </dt>
+                    <dd>{{ figure(saved.figures.reserve) }}</dd>
+                    <dt class="text-muted-foreground">
+                      {{ rounded(saved) }}
+                    </dt>
+                    <dd></dd>
+                    <dt class="rule text-base font-semibold">
+                      {{ t()('calcNet') }}
+                    </dt>
+                    <dd class="rule text-base font-semibold" data-price>
+                      {{ eur(saved.figures.price) }}
+                    </dd>
+                  </dl>
+                  @if (!saved.packages.length) {
+                    <p class="m-0 text-sm text-muted-foreground">
+                      {{ t()('calcPackageHelp') }}
+                    </p>
+                  } @else if (saved.figures.margin; as margin) {
+                    <div
+                      class="flex h-2 overflow-hidden rounded-full bg-muted"
+                      aria-hidden="true"
+                    >
+                      <span
+                        class="bg-primary"
+                        [style.flex-basis.%]="costShare(saved)"
+                      ></span>
+                    </div>
+                    <p class="m-0 text-sm" data-margin>
+                      {{ t()('calcCost') }} {{ eur(saved.figures.cost!) }} ·
+                      <strong [class.text-destructive]="margin.startsWith('-')"
+                        >{{ t()('calcMargin') }} {{ eur(margin) }}
+                        @if (saved.figures.marginPercent; as share) {
+                          ({{ percent(share) }})
+                        }
+                      </strong>
+                    </p>
+                  } @else {
+                    <p class="m-0 text-sm" data-margin>
+                      {{
+                        t()('calcMarginUnknown').replace(
+                          '{names}',
+                          names(saved)
+                        )
+                      }}
+                    </p>
+                  }
+                  @if (openLines(saved); as open) {
+                    <nabs-feedback
+                      tone="error"
+                      [message]="
+                        t()('calcPriceMissing').replace('{names}', open)
+                      "
+                    />
+                  }
+                  @if (editable()) {
+                    <form
+                      class="grid gap-3 border-t pt-3"
+                      [formGroup]="settings"
+                      (ngSubmit)="saveSettings(saved)"
+                    >
+                      @for (field of settingFields; track field.id) {
+                        <div class="setting">
+                          <label
+                            hlmLabel
+                            class="font-normal"
+                            [for]="'calculation-' + field.id"
+                            >{{ t()(field.label) }}</label
+                          >
+                          <div hlmInputGroup>
+                            <input
+                              hlmInputGroupInput
+                              class="text-end"
+                              [id]="'calculation-' + field.id"
+                              [formControlName]="field.id"
+                              inputmode="decimal"
+                              autocomplete="off"
+                            />
+                            <div hlmInputGroupAddon align="inline-end">
+                              {{ field.unit }}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    }
-                    @if (settings.dirty) {
-                      <button
-                        hlmBtn
-                        type="submit"
-                        variant="outline"
-                        class="justify-self-start"
-                        [disabled]="saving()"
-                      >
-                        <nabs-action-icon action="save" />
-                        {{ t()('calcSave') }}
-                      </button>
-                    }
-                  </form>
-                }
-              </div>
-            </section>
-            @if (editable()) {
-              <nabs-calculation-assistant
-                [calculation]="saved"
-                [busy]="saving()"
-                (changed)="keep($event)"
-              />
-            }
-          </aside>
+                      }
+                      @if (settings.dirty) {
+                        <button
+                          hlmBtn
+                          type="submit"
+                          variant="outline"
+                          class="justify-self-start"
+                          [disabled]="saving()"
+                        >
+                          <nabs-action-icon action="save" />
+                          {{ t()('calcSave') }}
+                        </button>
+                      }
+                    </form>
+                  }
+                </div>
+              </section>
+              @if (editable()) {
+                <nabs-calculation-assistant
+                  [calculation]="saved"
+                  [busy]="saving()"
+                  (changed)="keep($event)"
+                />
+              }
+            </aside>
 
-          <div class="action-bar">
-            @if (editable() && mayOffer() && !saved.offer?.pricesIncludeVat) {
-              <button
-                hlmBtn
-                type="button"
-                [disabled]="
-                  saving() ||
-                  !saved.packages.length ||
-                  !!openLines(saved) ||
-                  (!!saved.offer?.matches && !settings.dirty)
-                "
-                [attr.data-step]="saved.offer?.matches ? 'offered' : 'offer'"
-                (click)="askOffer(saved)"
-              >
-                <nabs-action-icon action="publish" />
-                {{ t()('calcWriteOffer') }}
-              </button>
-            }
-            <button
-              hlmBtn
-              type="button"
-              variant="outline"
-              [disabled]="pdfBusy()"
-              (click)="openPdf(saved)"
-            >
-              <nabs-action-icon action="file" />
-              {{ t()('calcPdf') }}
-            </button>
-            @if (mayCopy()) {
+            <div class="action-bar" id="calculation-offer">
+              @if (editable() && mayOffer() && !saved.offer?.pricesIncludeVat) {
+                <button
+                  hlmBtn
+                  type="button"
+                  [disabled]="
+                    saving() ||
+                    !saved.packages.length ||
+                    !!openLines(saved) ||
+                    (!!saved.offer?.matches && !settings.dirty)
+                  "
+                  [attr.data-step]="saved.offer?.matches ? 'offered' : 'offer'"
+                  (click)="askOffer(saved)"
+                >
+                  <nabs-action-icon action="publish" />
+                  {{ t()('calcWriteOffer') }}
+                </button>
+              }
               <button
                 hlmBtn
                 type="button"
                 variant="outline"
-                aria-haspopup="dialog"
-                (click)="copyDialog()?.open(copySource(saved))"
+                [disabled]="pdfBusy()"
+                (click)="openPdf(saved)"
               >
-                <nabs-action-icon action="copy" />
-                {{ t()('calcCopy') }}
+                <nabs-action-icon action="file" />
+                {{ t()('calcPdf') }}
               </button>
-            }
-            <nabs-feedback
-              [tone]="notice() ? 'error' : 'neutral'"
-              [message]="notice() ?? status(saved)"
-            />
-            <small class="ms-auto max-w-prose">{{
-              t()('calcInternalNote')
-            }}</small>
+              @if (mayCopy()) {
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="outline"
+                  aria-haspopup="dialog"
+                  (click)="copyDialog()?.open(copySource(saved))"
+                >
+                  <nabs-action-icon action="copy" />
+                  {{ t()('calcCopy') }}
+                </button>
+              }
+              <nabs-feedback
+                [tone]="notice() ? 'error' : 'neutral'"
+                [message]="notice() ?? status(saved)"
+              />
+              <small class="ms-auto max-w-prose">{{
+                t()('calcInternalNote')
+              }}</small>
+            </div>
           </div>
-        </div>
+        </nabs-record-layout>
       }
     }
 
@@ -1358,16 +1387,71 @@ export class QuotationCalculation {
   }
 
   protected names(saved: Calculation) {
-    return saved.gaps.map(({ name }) => name).join(', ');
+    return this.some(saved.gaps);
   }
 
   /** The lines that keep the offer back, or an empty text. */
   protected openLines(saved: Calculation) {
-    return saved.gaps
-      .filter(({ missing }) => missing !== 'cost')
-      .map(({ name }) => name)
-      .join(', ');
+    return this.some(saved.gaps.filter(({ missing }) => missing !== 'cost'));
   }
+
+  /** The first three names and how many more; the lines say it themselves. */
+  private some(gaps: Calculation['gaps']) {
+    const names = gaps.slice(0, 3).map(({ name }) => name);
+    const more = gaps.length - names.length;
+    return more > 0
+      ? `${names.join(', ')} ${this.t()('calcMore').replace('{count}', `${more}`)}`
+      : names.join(', ');
+  }
+
+  /** The way through the calculation, read from what Sales computed. */
+  protected readonly tasks = computed((): WorkTask[] => {
+    const state = this.result();
+    if (state.kind !== 'ready') return [];
+    const saved = state.calculation;
+    const t = this.t();
+    const costs = this.hasCosts(saved);
+    const gaps = !!this.openLines(saved);
+    return [
+      {
+        id: 'packages',
+        label: t('calcPackages'),
+        icon: LucideBoxes,
+        fragment: 'calculation-packages',
+        state: costs ? 'done' : 'open',
+      },
+      {
+        id: 'shared',
+        label: t('calcStepShared'),
+        icon: LucideTruck,
+        fragment: 'calculation-shared',
+        state: saved.shared.length ? 'done' : 'optional',
+      },
+      {
+        id: 'price',
+        label: t('calcStepPrice'),
+        icon: LucideCalculator,
+        fragment: 'calculation-bridge',
+        state: gaps ? 'at_risk' : costs ? 'done' : undefined,
+      },
+      {
+        id: 'offer',
+        label: t('calcStepOffer'),
+        icon: LucideFileText,
+        fragment: 'calculation-offer',
+        state: saved.offer?.matches
+          ? 'done'
+          : costs && !gaps
+            ? 'open'
+            : undefined,
+      },
+    ];
+  });
+  protected readonly currentTask = computed(
+    () =>
+      this.tasks().find(({ state }) => state === 'open' || state === 'at_risk')
+        ?.id,
+  );
 
   protected describe(line: Cost) {
     const { quantity, sku, bom_revision, note, charge_rate, cost_rate, kind } =

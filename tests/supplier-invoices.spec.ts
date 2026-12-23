@@ -264,6 +264,9 @@ test('fixture: Today opens supplier invoices to check and a deviation is approve
     .click();
   await expect(dialog).toBeHidden();
   await expect(main).toContainText('Approved for payment.');
+  await expect(
+    main.locator('[aria-controls="supplier-invoice-tasks-list"]'),
+  ).toContainText('Step 4 of 4: Payment');
   await expect(main).toContainText('Agreed by phone');
   expect(posted).toEqual([
     {

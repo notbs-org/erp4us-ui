@@ -206,7 +206,6 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             [label]="t()('recordTasks')"
             [tasks]="tasks()"
             [current]="nextTask()"
-            [expanded]="wide()"
             (act)="onStep($event)"
           >
             @switch (pending()) {
@@ -1107,12 +1106,6 @@ export class SalesQuotationDetail {
     if (id === 'convert' && !this.deliveryDate.value && requested)
       if (requested >= this.today()) this.deliveryDate.setValue(requested);
   }
-  // The task list starts open beside the work and collapsed on phones.
-  protected readonly wide = signal(
-    typeof matchMedia === 'function'
-      ? matchMedia('(min-width: 64rem)').matches
-      : true,
-  );
   protected readonly reference = computed(() => {
     const saved = this.quotation();
     if (!saved)
@@ -1252,20 +1245,20 @@ export class SalesQuotationDetail {
             [this.reference(), this.party()].filter(Boolean).join(' · '))
         : undefined;
     });
-    // A link can name the view: a copied calculation opens where it goes on.
+    // A link can name the view, or a section of it as the work steps do.
     const view = toSignal(this.route.fragment);
     const record = computed(() => this.path()[2]?.path);
     effect(() => {
       record();
-      const fragment = view();
+      const named = view()?.split('-')[0];
       this.tab.set(
-        fragment === 'calculation' ||
-          fragment === 'versions' ||
-          fragment === 'offer'
-          ? fragment
-          : this.asCalculation()
-            ? 'calculation'
-            : 'offer',
+        named === 'versions'
+          ? 'versions'
+          : named === 'offer' || named === 'quotation'
+            ? 'offer'
+            : named === 'calculation' || this.asCalculation()
+              ? 'calculation'
+              : 'offer',
       );
     });
     effect((onCleanup) => {

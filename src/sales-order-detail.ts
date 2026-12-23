@@ -184,7 +184,6 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
           [label]="t()('recordTasks')"
           [tasks]="tasks()"
           [current]="nextTask()"
-          [expanded]="wide()"
         />
         <!-- Why an order of own assembly is at risk, e.g. a late part. -->
         @if (saved.status === 'confirmed' && assemblyLines().length) {
@@ -1395,12 +1394,6 @@ export class SalesOrderDetail {
         }
       : null;
   });
-  // The task list starts open beside the work and collapsed on phones.
-  protected readonly wide = signal(
-    typeof matchMedia === 'function'
-      ? matchMedia('(min-width: 64rem)').matches
-      : true,
-  );
   // This order's own work steps; only facts the reads report set a state.
   protected readonly tasks = computed((): WorkTask[] => {
     const t = this.t();
