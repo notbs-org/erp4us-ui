@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 import { openFixtureWorkspace } from './support/fixture';
 
 const pieces = (value: string) => ({ value, unit: 'EA' });
+// Bookings that began a month ago cover no whole year of use.
+const recorded = new Date(Date.now() - 30 * 86_400_000)
+  .toISOString()
+  .slice(0, 10);
 
 test('fixture: slow movers come first, say how long the stock lasts and open the article', async ({
   page,
@@ -32,6 +36,7 @@ test('fixture: slow movers come first, say how long the stock lasts and open the
               last_issue: null,
               days_without_issue: 352,
               issued_last_year: pieces('0'),
+              recorded_since: null,
               at_least: false,
             },
             {
@@ -42,6 +47,7 @@ test('fixture: slow movers come first, say how long the stock lasts and open the
               last_issue: '2026-09-01',
               days_without_issue: 113,
               issued_last_year: pieces('12'),
+              recorded_since: recorded,
               at_least: true,
             },
           ],
@@ -59,6 +65,8 @@ test('fixture: slow movers come first, say how long the stock lasts and open the
   await expect(ferrule).toContainText('never');
   const shaft = main.getByRole('row').filter({ hasText: 'NM-SHAFT' });
   await expect(shaft).toContainText('about 6 months');
+  await expect(shaft).toContainText('recorded since');
+  await expect(ferrule).not.toContainText('recorded since');
   await expect(shaft.getByRole('link', { name: 'NM-SHAFT' })).toHaveAttribute(
     'href',
     /^\/products\/sku\/NM-SHAFT\?/,

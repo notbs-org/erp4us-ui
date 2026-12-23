@@ -83,6 +83,7 @@ export const changeFields = [
   'sales_price',
   'purchase_price',
   'preferred_supplier',
+  'supplier_article_number',
   'minimum_stock',
 ] as const;
 export type ChangeField = (typeof changeFields)[number];

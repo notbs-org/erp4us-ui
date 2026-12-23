@@ -20,6 +20,8 @@ export interface StockAge {
   lastIssue: string | null;
   idle: number | null;
   issuedLastYear: number;
+  /** The article's first booking; null when there is none or not all are read. */
+  recordedSince: string | null;
   /** The recorded receipts do not cover all stock: it is older still. */
   atLeast: boolean;
 }
@@ -57,6 +59,7 @@ function decodeAge(value: unknown): StockAge | null {
     last_issue: lastIssue,
     days_without_issue: idle,
     at_least: atLeast,
+    recorded_since: recordedSince,
   } = row;
   return onHand !== null &&
     issuedLastYear !== null &&
@@ -64,6 +67,7 @@ function decodeAge(value: unknown): StockAge | null {
     days(inStock) &&
     day(lastIssue) &&
     days(idle) &&
+    day(recordedSince) &&
     typeof atLeast === 'boolean'
     ? {
         sku: row['sku'],
@@ -73,6 +77,7 @@ function decodeAge(value: unknown): StockAge | null {
         lastIssue,
         idle,
         issuedLastYear,
+        recordedSince,
         atLeast,
       }
     : null;
@@ -101,6 +106,13 @@ export function readStockAges(
     },
   );
 }
+
+/** The day of the first booking when it is less than a year ago: the use of the
+ * last 12 months then covers only the time since. */
+export const youngRecord = ({ recordedSince }: StockAge) =>
+  recordedSince && Date.now() - Date.parse(recordedSince) < 365 * 86_400_000
+    ? recordedSince
+    : null;
 
 /** For how many months the stock lasts at the use of the last 12 months. */
 export const monthsLeft = ({ onHand, issuedLastYear }: StockAge) =>

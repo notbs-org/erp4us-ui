@@ -202,7 +202,11 @@ test('An article file sets a minimum stock and clears a price', async ({
       row: 2,
       key: 'NM-1000',
       status: 'changed',
-      changes: ['sales_price: cleared', 'minimum_stock'],
+      changes: [
+        'sales_price: cleared',
+        'supplier_article_number',
+        'minimum_stock',
+      ],
     },
     {
       row: 3,
@@ -236,7 +240,7 @@ test('An article file sets a minimum stock and clears a price', async ({
   });
   const table = main.getByRole('table');
   await expect(table.getByRole('row', { name: /NM-1000/ })).toContainText(
-    'sales price cleared, minimum stock',
+    'sales price cleared, supplier article number, minimum stock',
   );
   await expect(table.getByRole('row', { name: /NM-2000/ })).toContainText(
     'Minimum stock: whole pieces from 1 to 1000000',

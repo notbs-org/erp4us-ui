@@ -12,6 +12,7 @@ import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import {
   monthsLeft,
   rangeText,
+  youngRecord,
   readStockAges,
   stockAgeGrants,
   stockAgeSorts,
@@ -250,7 +251,12 @@ export class StockAgesPage {
         key: 'used',
         numeric: true,
         label: t('stockAgesUsed'),
-        value: (row) => amount(row.issuedLastYear),
+        value: (row) => {
+          const day = youngRecord(row);
+          return day
+            ? `${amount(row.issuedLastYear)} · ${t('stockAgesRecorded').replace('{date}', date(day))}`
+            : amount(row.issuedLastYear);
+        },
         sort: (row) => row.issuedLastYear,
       },
       {

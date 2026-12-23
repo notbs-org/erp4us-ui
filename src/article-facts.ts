@@ -30,6 +30,7 @@ import {
   stockAgeGrants,
   type StockAge,
   rangeText,
+  youngRecord,
 } from './stock-age-api';
 import { StatusLabel } from './ui';
 import { formatMoney } from './values';
@@ -95,6 +96,11 @@ type ManagementFacts = {
           <span class="label">{{ t()('stockAgesUsed') }}</span>
           <span class="value">
             {{ pieces(facts.issuedLastYear) }}
+            @if (young(facts); as day) {
+              <small class="muted">{{
+                t()('stockAgesRecorded').replace('{date}', format().date(day))
+              }}</small>
+            }
             @if (facts.issuedLastYear) {
               <small class="muted"
                 >{{ t()('stockAgesRange') }} {{ range(facts) }}</small
@@ -378,6 +384,8 @@ export class ArticleFacts {
   protected pieces(value: number) {
     return formatQuantity(this.locale(), String(value), 'EA');
   }
+
+  protected readonly young = youngRecord;
 
   protected range(age: StockAge) {
     return rangeText(this.t(), this.locale(), age);

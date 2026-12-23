@@ -82,6 +82,7 @@ const changeText: Record<ChangeField, Message> = {
   sales_price: 'importChangeSalesPrice',
   purchase_price: 'importChangePurchasePrice',
   preferred_supplier: 'importChangeSupplier',
+  supplier_article_number: 'importChangeSupplierNumber',
   minimum_stock: 'importChangeMinimumStock',
 };
 const kindText: Record<ImportKind, Message> = {
