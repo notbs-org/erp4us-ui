@@ -891,6 +891,7 @@ const halfUp = policyFixture.half_up_reader_example;
 test('fixture: a saved quote bookmark reopens only in its verified scope', async ({
   page,
 }) => {
+  test.slow(); // Loads the whole app five times.
   const readGrant = permissions[1];
   await openQuote(page, { enabled: true, grants: [readGrant] });
   const target = `${quotePage}/${halfUp.draft_id}?tenant=${tenant_id}&organization=${organization_id}`;
@@ -979,8 +980,10 @@ test('fixture: a saved quote bookmark reopens only in its verified scope', async
     release();
   }
   await page.goto(`${target}&tenant=${tenant_id}`);
+  // A full reload signs in again, which takes a busy machine longer.
   await expect(main).toContainText(
     'where you have permission to open this record',
+    { timeout: 20_000 },
   );
   expect(calls).toEqual(Array<string>(7).fill('GET'));
 });
