@@ -88,7 +88,7 @@ test('fixture: the article says what is still to come, not what was once ordered
   orders.push(purchase(7, 'partly_received', '5', '2'));
   await page
     .getByRole('navigation', { name: 'Modules' })
-    .getByRole('link', { name: 'Master data' })
+    .getByRole('link', { name: 'Master data', exact: true })
     .click();
   await page.getByRole('link', { name: article.sku, exact: true }).click();
   await expect(fact.getByRole('link')).toHaveText(
