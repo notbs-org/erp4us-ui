@@ -287,6 +287,7 @@ function received(
               <a
                 hlmBtn
                 class="mt-3 justify-self-start"
+                data-step="receive"
                 [routerLink]="[route, order.number ?? order.id, 'new']"
                 [queryParams]="scopeQuery()"
                 ><nabs-action-icon action="receive" />{{

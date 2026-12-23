@@ -121,6 +121,7 @@ const openCustomer = 'open';
               hlmBtn
               type="button"
               class="ms-auto"
+              data-step="calculation"
               [disabled]="starting()"
               (click)="start()"
             >

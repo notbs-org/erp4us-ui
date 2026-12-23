@@ -2,13 +2,21 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
+import { calculationGrants } from './calculation-api';
+import { calculationsRoute } from './calculation-list-api';
 import { isoDay } from './date-field';
+import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { simulatedWorkspace } from './loopback-profile';
 import type { Message } from './messages';
+import {
+  listOrderPurchaseOrders,
+  orderPurchasingGrants,
+} from './order-purchasing-api';
 import { orderShippingGrants } from './order-shipping-api';
 import { ownerRead } from './owner-client';
 import { listPartners } from './partner-api';
 import { invoiceGrants } from './sales-invoice-api';
+import { shelfGrants } from './shelf-api';
 import {
   findSellableArticle,
   listQuotations,
@@ -37,7 +45,8 @@ export interface Flow {
   readonly title: Message;
   readonly text: Message;
   readonly minutes: number;
-  readonly route: string;
+  /** The page it starts on; from an example record where it needs one. */
+  readonly route: string | ((flows: Flows) => Promise<string>);
   readonly permissions: readonly string[];
   readonly steps: readonly FlowStep[];
 }
@@ -45,7 +54,8 @@ export interface Flow {
 /** What a demo may do on the page, and the example records it uses. */
 export interface FlowHands {
   choose(place: HTMLElement, text: string): Promise<void>;
-  type(field: HTMLInputElement, text: string): void;
+  type(field: HTMLInputElement | HTMLSelectElement, text: string): void;
+  say(message: Message): string;
   customer(): Promise<string>;
   article(): Promise<string>;
 }
@@ -150,7 +160,121 @@ const sale: Flow = {
   ],
 };
 
-export const flows: readonly Flow[] = [sale];
+const calculation: Flow = {
+  id: 'calculation',
+  title: 'flowCalc',
+  text: 'flowCalcText',
+  minutes: 4,
+  route: calculationsRoute,
+  permissions: [
+    'master-data.partner.read',
+    'master-data.article.read',
+    'master-data.purchase-price.read',
+    quotationGrants.read,
+    quotationGrants.draft,
+    ...Object.values(calculationGrants),
+  ],
+  steps: [
+    {
+      title: 'flowCalcStart',
+      text: 'flowCalcStartText',
+      target: ['[data-step=calculation]'],
+      saves: true,
+    },
+    {
+      title: 'flowCalcCustomer',
+      text: 'flowCalcCustomerText',
+      target: ['nabs-quotation-calculation nabs-quotation-customer'],
+      fill: async (hands, place) => hands.choose(place, await hands.customer()),
+    },
+    {
+      title: 'flowCalcPackage',
+      text: 'flowCalcPackageText',
+      target: ['#calculation-package', '[data-step=package]'],
+      saves: true,
+      fill: async (hands, place) => {
+        const field = place.querySelector<HTMLInputElement>(
+          '#calculation-package-title',
+        );
+        if (field && !field.value)
+          hands.type(field, hands.say('flowCalcPackageExample'));
+      },
+    },
+    {
+      title: 'flowCalcCost',
+      text: 'flowCalcCostText',
+      target: ['#calculation-cost', '[data-step=cost]'],
+      saves: true,
+      fill: async (hands, place) => {
+        for (const [id, text] of [
+          ['calculation-cost-title', hands.say('flowCalcCostExample')],
+          ['calculation-cost-quantity', '8'],
+          ['calculation-cost-rate', '55'],
+          ['calculation-charge-rate', '85'],
+        ]) {
+          const field = place.querySelector<HTMLInputElement>(`#${id}`);
+          if (field && !field.value) hands.type(field, text);
+        }
+      },
+    },
+    {
+      title: 'flowCalcPrice',
+      text: 'flowCalcPriceText',
+      target: ['[data-step=price]'],
+    },
+    {
+      title: 'flowCalcOffer',
+      text: 'flowCalcOfferText',
+      target: ['[data-step=offer]'],
+      saves: true,
+    },
+    {
+      title: 'flowCalcDone',
+      text: 'flowCalcDoneText',
+      target: ['[data-step=offered]'],
+    },
+  ],
+};
+
+const receipt: Flow = {
+  id: 'receipt',
+  title: 'flowReceipt',
+  text: 'flowReceiptText',
+  minutes: 2,
+  route: (guide) => guide.receiptRoute(),
+  permissions: [
+    ...goodsReceiptGrants,
+    orderPurchasingGrants.receive,
+    shelfGrants.shelves,
+  ],
+  steps: [
+    {
+      title: 'flowReceiptOrder',
+      text: 'flowReceiptOrderText',
+      target: ['#goods-receipt-lines'],
+    },
+    {
+      title: 'flowReceiptBook',
+      text: 'flowReceiptBookText',
+      target: ['form:has(#receipt-new-lines)', '[data-step=receive]'],
+      saves: true,
+      fill: async (hands, place) => {
+        // Goods without a proposed shelf go to the first one.
+        place.querySelectorAll<HTMLSelectElement>('select').forEach((shelf) => {
+          const first = shelf.options[1];
+          if (!shelf.value && first) hands.type(shelf, first.value);
+        });
+      },
+    },
+    {
+      title: 'flowReceiptDone',
+      text: 'flowReceiptDoneText',
+      target: ['#goods-receipt-bookings .border-primary'],
+    },
+  ],
+};
+
+export const flows: readonly Flow[] = [calculation, sale, receipt];
 
 interface Running {
   readonly flow: string;
@@ -200,7 +324,9 @@ export class Flows {
 
   async start(flow: Flow, show: boolean) {
     this.set({ flow: flow.id, step: 0, show, paused: false });
-    await this.router.navigateByUrl(flow.route);
+    await this.router.navigateByUrl(
+      typeof flow.route === 'string' ? flow.route : await flow.route(this),
+    );
   }
 
   go(step: number) {
@@ -216,6 +342,19 @@ export class Flows {
 
   stop() {
     this.set(null);
+  }
+
+  /** A purchase order whose goods are still to come, else the list. */
+  async receiptRoute(): Promise<string> {
+    const orders = await listOrderPurchaseOrders(
+      { state: 'issued', limit: 1 },
+      this.api.requestHeaders(),
+      AbortSignal.timeout(10000),
+    );
+    const [order] = orders.kind === 'ok' ? orders.value.items : [];
+    return order
+      ? `${goodsReceiptRoute}/${encodeURIComponent(order.number ?? order.id)}`
+      : goodsReceiptRoute;
   }
 
   /** An existing customer who was invoiced before, else the first one. */

@@ -43,7 +43,7 @@ async function until<T>(
   }
 }
 
-const type = (field: HTMLInputElement, text: string) => {
+const type = (field: HTMLInputElement | HTMLSelectElement, text: string) => {
   field.focus();
   field.value = text;
   field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -51,12 +51,16 @@ const type = (field: HTMLInputElement, text: string) => {
   field.blur();
 };
 
-/** The command a marked place offers: itself, or its main button. */
+/** The command a marked place offers: itself, or its main button, which a
+ * dialog keeps below its form. */
 const command = (place: HTMLElement) =>
   place.matches('a, button')
     ? place
     : (place.querySelector<HTMLElement>('button[type=submit]') ??
-      place.querySelector<HTMLElement>('[data-step=confirm]'));
+      place.querySelector<HTMLElement>('[data-step=confirm]') ??
+      document.querySelector<HTMLElement>(
+        `button[type=submit][form="${place.id}"]`,
+      ));
 
 interface Box {
   readonly top: number;
@@ -280,6 +284,7 @@ export class FlowGuide {
 
   private readonly hands: FlowHands = {
     type,
+    say: (message) => this.t()(message),
     customer: () => this.flows.customer(),
     article: () => this.flows.article(),
     choose: async (place, text) => {

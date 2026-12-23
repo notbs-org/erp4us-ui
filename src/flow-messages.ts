@@ -23,6 +23,42 @@ export const flowEn = {
   flowFailed:
     'That did not work here. Do the marked step yourself, or skip it.',
   flowSkip: 'Skip',
+  flowCalc: 'From calculation to quotation',
+  flowCalcText: 'Add up what a job costs and turn it into a quotation.',
+  flowCalcStart: 'Start a calculation',
+  flowCalcStartText:
+    'It stays internal: the customer never sees your costs. A customer is not needed yet.',
+  flowCalcCustomer: 'Who is it for?',
+  flowCalcCustomerText:
+    'Choose the customer, or leave it open and add them later.',
+  flowCalcPackage: 'What do you sell?',
+  flowCalcPackageText:
+    'A package is what the customer later reads as one position, such as a machine or its installation.',
+  flowCalcPackageExample: 'Handling unit',
+  flowCalcCost: 'What does it cost you?',
+  flowCalcCostText:
+    'Add material, working hours or anything else. Purchase prices and hourly rates come from the article.',
+  flowCalcCostExample: 'Assembly',
+  flowCalcPrice: 'Your price',
+  flowCalcPriceText:
+    'Markup and reserve turn the costs into the price. Here you see at once what is left for you.',
+  flowCalcOffer: 'Turn it into a quotation',
+  flowCalcOfferText:
+    'The quotation gets the packages and prices, not the costs.',
+  flowCalcDone: 'Done: the quotation is ready',
+  flowCalcDoneText:
+    'Check it above under “Offer for the customer” and issue it. If the calculation changes, take the new prices over the same way.',
+  flowReceipt: 'From delivery to shelf',
+  flowReceiptText: 'Check what has arrived and book it onto the shelf.',
+  flowReceiptOrder: 'What is expected?',
+  flowReceiptOrderText:
+    'A delivery belongs to a purchase order. Compare the delivery note with what is still open here.',
+  flowReceiptBook: 'Book what has arrived',
+  flowReceiptBookText:
+    'Enter the pieces you counted and choose the shelf. Did only a part arrive? Then the rest stays open.',
+  flowReceiptDone: 'Done: the goods are in stock',
+  flowReceiptDoneText:
+    'Sales and assembly can use them right away. The purchase order shows what is still missing.',
   flowSale: 'From quotation to invoice',
   flowSaleText: 'Write a quotation, have it accepted, deliver and invoice.',
   flowSaleCustomer: 'Who is the quotation for?',
@@ -96,6 +132,42 @@ export const flowDe: Record<keyof typeof flowEn, string> = {
   flowFailed:
     'Das hat hier nicht geklappt. Mach den markierten Schritt selbst oder überspring ihn.',
   flowSkip: 'Überspringen',
+  flowCalc: 'Von der Kalkulation zum Angebot',
+  flowCalcText: 'Zusammenrechnen, was ein Auftrag kostet, und anbieten.',
+  flowCalcStart: 'Kalkulation anfangen',
+  flowCalcStartText:
+    'Sie bleibt intern: Der Kunde sieht deine Kosten nie. Einen Kunden brauchst du noch nicht.',
+  flowCalcCustomer: 'Für wen ist sie?',
+  flowCalcCustomerText:
+    'Wähle den Kunden, oder lass ihn offen und trag ihn später ein.',
+  flowCalcPackage: 'Was verkaufst du?',
+  flowCalcPackageText:
+    'Ein Paket ist das, was der Kunde später als eine Position liest, zum Beispiel eine Maschine oder ihre Montage.',
+  flowCalcPackageExample: 'Handhabungseinheit',
+  flowCalcCost: 'Was kostet es dich?',
+  flowCalcCostText:
+    'Trag Material, Arbeitsstunden oder anderes ein. Einkaufspreise und Stundensätze kommen vom Artikel.',
+  flowCalcCostExample: 'Montage',
+  flowCalcPrice: 'Dein Preis',
+  flowCalcPriceText:
+    'Aufschlag und Reserve machen aus den Kosten den Preis. Hier siehst du sofort, was dir bleibt.',
+  flowCalcOffer: 'Ein Angebot daraus machen',
+  flowCalcOfferText:
+    'Das Angebot bekommt die Pakete und Preise, nicht die Kosten.',
+  flowCalcDone: 'Fertig: Das Angebot steht',
+  flowCalcDoneText:
+    'Prüf es oben unter „Angebot für den Kunden“ und gib es aus. Ändert sich die Kalkulation, übernimmst du die neuen Preise genauso.',
+  flowReceipt: 'Vom Wareneingang ins Regal',
+  flowReceiptText: 'Prüfen, was angekommen ist, und ins Regal buchen.',
+  flowReceiptOrder: 'Was wird erwartet?',
+  flowReceiptOrderText:
+    'Eine Lieferung gehört zu einer Bestellung. Vergleiche den Lieferschein mit dem, was hier noch offen ist.',
+  flowReceiptBook: 'Buchen, was da ist',
+  flowReceiptBookText:
+    'Trag die gezählten Stück ein und wähle das Regal. Kam nur ein Teil? Dann bleibt der Rest offen.',
+  flowReceiptDone: 'Fertig: Die Ware ist im Bestand',
+  flowReceiptDoneText:
+    'Verkauf und Montage können sie sofort nutzen. In der Bestellung siehst du, was noch fehlt.',
   flowSale: 'Vom Angebot bis zur Rechnung',
   flowSaleText: 'Angebot schreiben, annehmen lassen, liefern und abrechnen.',
   flowSaleCustomer: 'Für wen ist das Angebot?',

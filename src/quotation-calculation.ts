@@ -255,6 +255,7 @@ type State =
                     variant="outline"
                     size="sm"
                     [disabled]="saving()"
+                    data-step="package"
                     (click)="packageDialog()?.open(null)"
                   >
                     <nabs-action-icon action="create" />
@@ -366,6 +367,7 @@ type State =
                                           item.title
                                         )
                                       "
+                                      data-step="cost"
                                       (click)="addCost(item)"
                                     >
                                       <nabs-action-icon action="create" />
@@ -518,7 +520,11 @@ type State =
           </div>
 
           <aside class="side-column">
-            <section hlmCard aria-labelledby="calculation-bridge">
+            <section
+              hlmCard
+              aria-labelledby="calculation-bridge"
+              [attr.data-step]="hasCosts(saved) ? 'price' : null"
+            >
               <div hlmCardHeader>
                 <h2 hlmCardTitle id="calculation-bridge">
                   {{ t()('calcBridge') }}
@@ -658,6 +664,7 @@ type State =
                   !!openLines(saved) ||
                   (!!saved.offer?.matches && !settings.dirty)
                 "
+                [attr.data-step]="saved.offer?.matches ? 'offered' : 'offer'"
                 (click)="askOffer(saved)"
               >
                 <nabs-action-icon action="publish" />
@@ -1108,6 +1115,11 @@ export class QuotationCalculation {
       (quotation) => this.addressed.emit(quotation),
     );
     if (failure) this.notice.set(failure);
+  }
+
+  /** The price says something only once there are costs. */
+  protected hasCosts(saved: Calculation) {
+    return saved.packages.some((item) => item.costs.length > 0);
   }
 
   protected start() {
