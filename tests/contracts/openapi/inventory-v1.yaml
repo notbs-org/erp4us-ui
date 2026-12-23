@@ -1075,7 +1075,7 @@ paths:
         confirmed Sales order: what it still needs (shipped quantities are no longer needed),
         what is reserved for it and what is still outstanding, next to the warehouse stock of
         its article (physical stock where the pool tracks it, and free stock). Lines released
-        by an order change or cancellation and fully shipped lines are left out. Procurement reads this to show what is missing for the order. in_assembly counts pieces open assembly orders build for the line; components reserved for an assembly order appear as their own lines with assembly_order_id. A read only.
+        by an order change or cancellation and fully shipped lines are left out. Procurement reads this to show what is missing for the order. in_assembly counts pieces open assembly orders build for the line; components reserved for an assembly order appear as their own lines with assembly_order_id. Lines added together are sorted by SKU. A read only.
       parameters:
         - { in: header, name: X-Nabs-Tenant, required: true, schema: { type: string, format: uuid } }
         - { in: header, name: X-Nabs-Organization, required: true, schema: { type: string, format: uuid } }
@@ -1952,13 +1952,13 @@ paths:
         after service.
         instance_components requires inventory.instance.read and serial_number or instance_id; it
         returns the recorded parts as they are now, after service changes, and those removed since
-        delivery; state says whether a part is in it since delivery, was built in after delivery,
-        changed its quantity (delivered_quantity is the old one) or was removed after delivery. Every part names its product, and its article number
+        delivery; state says whether a part was in it at delivery, is in it now, or both
+        (delivered_quantity is the old one where the quantity changed). Every part names its product, and its article number
         and name when the caller may read the article. Parts inside a numbered part follow it
         with within_serial_number.
         service_cases requires inventory.instance.read; filter by number, serial_number,
-        customer_id or state (open is everything not done). Newest first, at most 50, with the
-        work that closed a case and its day.
+        customer_id, kind or state (open is everything not done). Newest first, at most 50, with the
+        customer_id and the work that closed a case and its day.
         An empty list means no recorded components, not proof of absence.
       parameters:
         - { in: header, name: X-Nabs-Tenant, required: true, schema: { type: string, format: uuid } }
@@ -2447,12 +2447,10 @@ components:
         allocations:
           description: Waiting order lines that get found pieces.
           type: array
-          maxItems: 500
           items: { $ref: '#/components/schemas/StockCorrectionLine' }
         withdrawals:
           description: Order lines that give reserved pieces back and wait for them again.
           type: array
-          maxItems: 500
           items: { $ref: '#/components/schemas/StockCorrectionLine' }
     StockCorrection:
       description: A booked correction; the outcome fields as in StockCorrectionOutcome.
@@ -2633,7 +2631,8 @@ components:
           enum: [maintenance, repair, part_replaced, retrofit, inspection, commissioning]
           description: part_replaced needs at least one removed and one installed part.
         performed_on: { type: string, format: date, description: 'Day of the work; at most one day after today (UTC). changed_at is when it was recorded.' }
-        case_id: { $ref: '#/components/schemas/CanonicalId', description: 'The service case this work closes, in the same step; 409 when it is not an open case of this unit.' }
+        case_id: { $ref: '#/components/schemas/CanonicalId', description: 'The service case this work closes, in the same step; 409 when it is not an open case of this unit, or when it is a commissioning and accepted is not true. Work before the acceptance is recorded without case_id; the commissioning stays open.' }
+        accepted: { type: boolean, default: false, description: 'The customer accepted the unit. Needs case_id of an open commissioning, closes it, and the warranty runs from performed_on.' }
         removed: { $ref: '#/components/schemas/InstanceParts' }
         installed: { $ref: '#/components/schemas/InstanceParts' }
     InstanceChange:
@@ -2882,7 +2881,6 @@ components:
               on_order: { $ref: '#/components/schemas/ReceiptQuantity', description: Issued and not yet received. }
               orders:
                 type: array
-                maxItems: 500
                 description: Open order lines in the order received goods are allocated to them.
                 items:
                   type: object
@@ -2897,7 +2895,6 @@ components:
                     outstanding: { $ref: '#/components/schemas/ReceiptQuantity' }
               purchase_orders:
                 type: array
-                maxItems: 500
                 items:
                   type: object
                   additionalProperties: false
