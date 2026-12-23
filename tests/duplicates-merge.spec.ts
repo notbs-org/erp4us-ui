@@ -88,7 +88,7 @@ test('fixture: merge two partners, keeping the one the person chooses', async ({
     'master-data.partner.read',
     'master-data.partner.merge',
   ]);
-  await openMasterData(page, 'Likely duplicates');
+  await openMasterData(page, 'Check master data');
   const main = page.getByRole('main');
   await expect(main.getByRole('link', { name: 'SUP-017' })).toBeVisible();
   // Without the register grant, "Not a duplicate" is not offered.

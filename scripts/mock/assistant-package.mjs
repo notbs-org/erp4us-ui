@@ -137,6 +137,8 @@ const detail = (request) => request;
 
 /** The permissions a call needs, or null for another endpoint. */
 export function assistantPackagePermission(method, path) {
+  if (path === '/v1/articles:gaps' && method === 'GET')
+    return ['master-data.article.read'];
   if (path === '/v1/articles:duplicates' && method === 'GET')
     return ['master-data.article.read'];
   if (path === '/v1/partners:duplicates' && method === 'GET')
@@ -158,6 +160,28 @@ export function assistantPackagePermission(method, path) {
 
 /** `{ status, json }` for one call of `assistantPackagePermission`. */
 export function simulateAssistantPackage(state, method, path, query, body) {
+  if (path === '/v1/articles:gaps') {
+    // The compared articles stand in for the incomplete ones.
+    const articles = articleDuplicates
+      .flatMap(({ records }) => records)
+      .map(({ id, code, name }) => ({ id, sku: code, name }))
+      .sort((a, b) => a.sku.localeCompare(b.sku));
+    const gap = (missing, items) => ({
+      missing,
+      count: items.length,
+      articles: items,
+    });
+    return {
+      status: 200,
+      json: {
+        items: [
+          gap('class', articles),
+          gap('sales_price', articles.slice(0, 1)),
+          gap('supplier', []),
+        ],
+      },
+    };
+  }
   if (path.endsWith(':duplicates')) {
     const all = path.startsWith('/v1/articles')
       ? articleDuplicates

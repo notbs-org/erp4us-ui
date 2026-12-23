@@ -120,6 +120,38 @@ function decodeDuplicates(value: unknown): Duplicates | null {
     : null;
 }
 
+export const articleGaps = ['class', 'sales_price', 'supplier'] as const;
+/** Active articles that miss something their kind needs. */
+export interface ArticleGap {
+  missing: (typeof articleGaps)[number];
+  count: number;
+  /** The first ones by SKU. */
+  articles: { id: string; sku: string; name: string }[];
+}
+
+export function readArticleGaps(call: OwnerCall) {
+  return ownerRead('/v1/articles:gaps', call, (value) =>
+    object(value)
+      ? list(value['items'], (item): ArticleGap | null => {
+          if (!object(item) || !count(item['count'])) return null;
+          const missing = articleGaps.find((gap) => gap === item['missing']);
+          const articles = list(item['articles'], (article) => {
+            if (!object(article)) return null;
+            const id = text(article['id'], 64);
+            const sku = text(article['sku'], 64);
+            const name = text(article['name']);
+            return id && uuid.test(id) && sku && name
+              ? { id, sku, name }
+              : null;
+          });
+          return missing && articles
+            ? { missing, count: item['count'], articles }
+            : null;
+        })
+      : null,
+  );
+}
+
 export function readDuplicates(kind: DuplicateKind, call: OwnerCall) {
   return ownerRead(`/v1/${kind}:duplicates`, call, decodeDuplicates);
 }

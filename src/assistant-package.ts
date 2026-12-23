@@ -14,6 +14,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmBadge } from '@spartan-ng/helm/badge';
+import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { readAccessUsers, usersManageGrant } from './access-api';
 import { ActionIcon } from './action-icon';
@@ -28,7 +30,9 @@ import {
   mergeDuplicate,
   readAssistantRequest,
   readAssistantSenders,
+  readArticleGaps,
   readDuplicates,
+  type ArticleGap,
   readStorageStatus,
   saveAssistantSenders,
   storageGrant,
@@ -45,6 +49,7 @@ import { DocumentsContext } from './documents-context';
 import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { RecordList, type RecordColumn } from './record-list';
 import { recordScopeQuery } from './record-links';
 import { SearchCenter } from './search-center';
 import { Feedback, PageHeading, Section } from './ui';
@@ -101,8 +106,11 @@ const reasonNames: Readonly<Record<string, Message>> = {
   imports: [
     ActionIcon,
     Feedback,
+    HlmBadge,
     HlmButtonImports,
+    HlmToggleGroupImports,
     PageHeading,
+    RecordList,
     RouterLink,
     Section,
   ],
@@ -121,6 +129,56 @@ const reasonNames: Readonly<Record<string, Message>> = {
             : 'error'
       "
     />
+    @if (gaps(); as gaps) {
+      <nabs-section [title]="t()('gapsTitle')">
+        @if (gaps === 'failed') {
+          <nabs-feedback tone="error" [message]="t()('gapsFailed')" />
+        } @else {
+          <hlm-toggle-group
+            type="single"
+            variant="outline"
+            class="flex-wrap"
+            [nullable]="false"
+            [value]="gap()?.missing"
+            [attr.aria-label]="t()('gapsTitle')"
+            (valueChange)="chosenGap.set($any($event))"
+          >
+            @for (gap of gaps; track gap.missing) {
+              <button
+                hlmToggleGroupItem
+                class="data-[state=on]:bg-(--accent-soft) data-[state=on]:font-semibold data-[state=on]:text-(--accent)"
+                [value]="gap.missing"
+              >
+                {{ t()(gapNames[gap.missing]) }}
+                <span hlmBadge variant="secondary">{{ gap.count }}</span>
+              </button>
+            }
+          </hlm-toggle-group>
+          @if (gap(); as gap) {
+            @if (gap.articles.length) {
+              <nabs-record-list
+                [caption]="t()(gapNames[gap.missing])"
+                [hideCaption]="true"
+                [columns]="gapColumns()"
+                [rows]="gap.articles"
+                [key]="gapKey"
+              />
+              @if (gap.count > gap.articles.length) {
+                <p class="note">
+                  {{
+                    t()('gapsMore')
+                      .replace('{shown}', '' + gap.articles.length)
+                      .replace('{count}', '' + gap.count)
+                  }}
+                </p>
+              }
+            } @else {
+              <p>{{ t()('gapsNone') }}</p>
+            }
+          }
+        }
+      </nabs-section>
+    }
     @for (kind of kinds(); track kind) {
       @let found = results()[kind];
       @let articles = kind === 'articles';
@@ -336,6 +394,45 @@ const reasonNames: Readonly<Record<string, Message>> = {
   `,
 })
 export class DuplicatesPage extends ScopedPage {
+  protected readonly gapNames = {
+    class: 'gapsClass',
+    sales_price: 'gapsSalesPrice',
+    supplier: 'gapsSupplier',
+  } as const satisfies Record<ArticleGap['missing'], Message>;
+  protected readonly gaps = signal<ArticleGap[] | 'failed' | null>(null);
+  protected readonly chosenGap = signal<ArticleGap['missing'] | null>(null);
+  /** The chosen gap, else the first that has something to do. */
+  protected readonly gap = computed(() => {
+    const gaps = this.gaps();
+    if (!gaps || gaps === 'failed') return null;
+    return (
+      gaps.find((gap) => gap.missing === this.chosenGap()) ??
+      gaps.find((gap) => gap.count) ??
+      gaps[0]
+    );
+  });
+  protected readonly gapKey = (row: ArticleGap['articles'][number]) => row.id;
+  protected readonly gapColumns = computed(
+    (): RecordColumn<ArticleGap['articles'][number]>[] => [
+      {
+        key: 'sku',
+        label: this.t()('sku'),
+        summary: 'reference',
+        header: true,
+        value: (row) => row.sku,
+        link: (row) => ({
+          route: ['/products', row.id],
+          queryParams: this.scopeQuery(),
+        }),
+      },
+      {
+        key: 'name',
+        label: this.t()('name'),
+        summary: 'title',
+        value: (row) => row.name,
+      },
+    ],
+  );
   protected readonly results = signal<
     Partial<Record<DuplicateKind, Duplicates | 'failed'>>
   >({});
@@ -380,8 +477,14 @@ export class DuplicatesPage extends ScopedPage {
 
   protected async load() {
     this.results.set({});
+    this.gaps.set(null);
     this.notice.set('busy');
     const signal = this.lifetime.signal;
+    if (this.may(duplicateGrants.articles))
+      void readArticleGaps(this.call()).then((read) => {
+        if (!signal.aborted)
+          this.gaps.set(read.kind === 'ok' ? read.value : 'failed');
+      });
     // Each kind answers on its own: a failed one does not hide the other.
     const found: Partial<Record<DuplicateKind, Duplicates | 'failed'>> = {};
     for (const kind of untracked(this.kinds)) {

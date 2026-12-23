@@ -20,6 +20,20 @@ test('Likely duplicates show a pair without facts and say per kind when there ar
     baseURL,
     ['master-data.article.read', 'master-data.partner.read'],
     (route, url) => {
+      if (url.pathname === '/v1/articles:gaps')
+        return route.fulfill({
+          json: {
+            items: [
+              { missing: 'class', count: 0, articles: [] },
+              {
+                missing: 'sales_price',
+                count: 61,
+                articles: [{ id: id(3), sku: 'SIM-PUMP', name: 'Pumpe' }],
+              },
+              { missing: 'supplier', count: 0, articles: [] },
+            ],
+          },
+        });
       if (url.pathname === '/v1/articles:duplicates')
         return route.fulfill({
           json: {
@@ -62,8 +76,17 @@ test('Likely duplicates show a pair without facts and say per kind when there ar
     main
       .locator('section')
       .filter({ has: page.getByRole('heading', { name, exact: true }) });
-  const articles = section('Articles');
-  const others = section('Partners');
+  // Missing details open with the first gap that has something to do.
+  const gaps = section('Missing details');
+  await expect(gaps.getByRole('link', { name: 'SIM-PUMP' })).toHaveAttribute(
+    'href',
+    new RegExp(`^/products/${id(3)}\\?`),
+  );
+  await expect(gaps).toContainText('The first 1 of 61 articles.');
+  await gaps.getByRole('button', { name: 'No supplier' }).click();
+  await expect(gaps).toContainText('Nothing is missing here.');
+  const articles = section('Likely duplicate articles');
+  const others = section('Likely duplicate partners');
   await expect(articles).toContainText('SIM-SERVO-5K');
   await expect(articles).toContainText('Servoantrieb 1,5 kW');
   // A failed kind says so in its own section; the other still shows.
