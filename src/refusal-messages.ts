@@ -59,6 +59,8 @@ export const refusalEn = {
     'The payment is more than the open balance. Reload the invoice and record at most its balance.',
   refusalSalesPaymentInvalid:
     'A payment needs an amount other than zero in the invoice currency, a payment date no later than today and a reference.',
+  refusalSalesBankStatement:
+    'This file is not a bank statement that can be read. Export it from your online banking in the format CAMT.053 (XML), for an account in EUR and with at most 1,000 incoming payments.',
   refusalProcurementPurchaseDraftsChanged:
     'The order’s purchase orders changed meanwhile. Nothing was saved: create the drafts again.',
   refusalProcurementPurchaseOrderLines:
@@ -141,6 +143,8 @@ export const refusalDe: typeof refusalEn = {
     'Die Zahlung ist höher als der offene Betrag. Lade die Rechnung neu und erfasse höchstens den offenen Betrag.',
   refusalSalesPaymentInvalid:
     'Eine Zahlung braucht einen Betrag ungleich null in Rechnungswährung, ein Zahlungsdatum bis heute und einen Verwendungszweck.',
+  refusalSalesBankStatement:
+    'Diese Datei lässt sich nicht als Kontoauszug lesen. Exportiere ihn aus deinem Online-Banking im Format CAMT.053 (XML), für ein Konto in EUR und mit höchstens 1.000 Zahlungseingängen.',
   refusalProcurementPurchaseDraftsChanged:
     'Die Bestellungen des Auftrags haben sich inzwischen geändert. Es wurde nichts gespeichert: Lege die Entwürfe noch einmal an.',
   refusalProcurementPurchaseOrderLines:

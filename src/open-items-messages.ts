@@ -52,6 +52,23 @@ export const openItemsEn = {
     'Not Another Business System keeps no accounting: the amounts come straight from the invoices and the payments recorded on them. Your tax advisor does the bookkeeping with the export.',
   openItemsGuideAging:
     'The chips group the open amount by days past the due date. Choose one to list only those invoices; open an invoice to record a payment or mark it paid.',
+  bankStatementTitle: 'Bank statement',
+  bankStatementChoose: 'Open bank statement',
+  bankStatementHelp:
+    'Export the statement from your online banking in the format CAMT.053 (XML) and open it here. You see the incoming payments with the invoice each one names. Nothing is recorded until you confirm it, and the file is not kept.',
+  bankStatementPayments: 'Incoming payments',
+  bankStatementPayer: 'Payer',
+  bankStatementAction: 'Record payment',
+  bankStatementOpen: '{amount} open',
+  bankStatementNoInvoice: 'Names no single invoice',
+  bankStatementRecorded: 'Recorded',
+  bankStatementTooMuch: 'More than is open',
+  bankStatementSaved: 'Payment recorded.',
+  bankStatementEmpty: 'The statement has no incoming payments.',
+  bankStatementDenied:
+    'Your role does not include recording incoming payments in this organization.',
+  bankStatementUnavailable:
+    'The bank statement could not be read right now. Nothing was recorded.',
   taxExportTitle: 'Export for the tax advisor',
   taxExportGuide: 'Export for the tax advisor',
   taxExportCreate: 'Create new export',
@@ -181,6 +198,23 @@ export const openItemsDe = {
     'Not Another Business System führt keine Buchhaltung: Die Beträge kommen direkt aus den Rechnungen und den daran erfassten Zahlungen. Die Buchführung macht dein Steuerberater mit dem Export.',
   openItemsGuideAging:
     'Die Kacheln fassen den offenen Betrag nach Tagen über Fälligkeit zusammen. Wähle eine, um nur diese Rechnungen zu sehen; öffne eine Rechnung, um eine Zahlung zu erfassen oder sie als bezahlt zu markieren.',
+  bankStatementTitle: 'Kontoauszug',
+  bankStatementChoose: 'Kontoauszug öffnen',
+  bankStatementHelp:
+    'Exportiere den Auszug aus deinem Online-Banking im Format CAMT.053 (XML) und öffne ihn hier. Du siehst die Zahlungseingänge mit der Rechnung, die sie nennen. Erfasst wird erst, was du bestätigst, und die Datei wird nicht aufbewahrt.',
+  bankStatementPayments: 'Zahlungseingänge',
+  bankStatementPayer: 'Zahler',
+  bankStatementAction: 'Zahlung erfassen',
+  bankStatementOpen: '{amount} offen',
+  bankStatementNoInvoice: 'Nennt keine eindeutige Rechnung',
+  bankStatementRecorded: 'Erfasst',
+  bankStatementTooMuch: 'Mehr als offen ist',
+  bankStatementSaved: 'Zahlung erfasst.',
+  bankStatementEmpty: 'Der Auszug enthält keine Zahlungseingänge.',
+  bankStatementDenied:
+    'Deine Rolle darf in dieser Organisation keine Zahlungseingänge erfassen.',
+  bankStatementUnavailable:
+    'Der Kontoauszug konnte gerade nicht gelesen werden. Es wurde nichts erfasst.',
   taxExportTitle: 'Export für den Steuerberater',
   taxExportGuide: 'Export für den Steuerberater',
   taxExportCreate: 'Neuen Export erstellen',

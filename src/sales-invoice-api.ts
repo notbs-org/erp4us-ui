@@ -1,4 +1,10 @@
-import { ownerRead, ownerWrite, type OwnerRead } from './owner-client';
+import {
+  ownerRead,
+  ownerWrite,
+  writeOutcome,
+  type OwnerRead,
+  type OwnerWrite,
+} from './owner-client';
 import { documentText } from './document-text-api';
 import {
   isDirectoryId,
@@ -554,6 +560,67 @@ export function recordPayment(
     call(headers, signal),
     decodePayment,
   );
+}
+
+/** Money that came in according to the bank, ready to be recorded. */
+export type BankEntry = PaymentInput & {
+  commandId: string;
+  payer: string | null;
+  /** The invoice the payment is recorded on, else the one its text names. */
+  invoice: InvoiceItem | null;
+  recorded: boolean;
+};
+
+function decodeBankEntry(value: unknown): BankEntry | null {
+  if (!object(value) || !object(value['payment'])) return null;
+  const payment = value['payment'];
+  const amount = money(payment['amount']);
+  const invoice =
+    value['invoice'] === undefined ? null : decodeItem(value['invoice']);
+  return isDirectoryId(payment['command_id']) &&
+    amount !== null &&
+    date(payment['payment_date']) &&
+    text(payment['reference'], 140) &&
+    typeof value['recorded'] === 'boolean' &&
+    (value['invoice'] === undefined || invoice)
+    ? {
+        commandId: payment['command_id'],
+        amount,
+        paymentDate: payment['payment_date'],
+        reference: payment['reference'],
+        payer: typeof value['payer'] === 'string' ? value['payer'] : null,
+        invoice,
+        recorded: value['recorded'],
+      }
+    : null;
+}
+
+/** Reads the incoming payments of a CAMT.053 file; Sales keeps nothing. */
+export async function readBankStatement(
+  file: Blob,
+  headers: Record<string, string>,
+): Promise<OwnerWrite<BankEntry[]>> {
+  try {
+    const response = await fetch('/v1/sales/bank-statements:read', {
+      method: 'POST',
+      headers: {
+        ...headers,
+        Accept: 'application/json',
+        'Content-Type': 'application/xml',
+      },
+      body: file,
+      signal: AbortSignal.timeout(60000),
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    return await writeOutcome(response, (body) => {
+      if (!object(body) || !Array.isArray(body['items'])) return null;
+      const entries = body['items'].map(decodeBankEntry);
+      return entries.every((entry) => entry !== null) ? entries : null;
+    });
+  } catch {
+    return { kind: 'unknown' };
+  }
 }
 
 /** Cancels a whole invoice with a document of its own; the same command
