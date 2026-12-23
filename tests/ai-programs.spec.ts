@@ -13,7 +13,12 @@ const program = 'mcp-5d1f0c3a9b7e4826a1c0d9e8f7b6a504';
 
 /** A company with the switch, and the person's programs. */
 async function serve(page: Page, permissions: string[], enabled: boolean) {
-  const state = { enabled, connected: true, failing: false };
+  const state = {
+    enabled,
+    proposals: false,
+    connected: true,
+    failing: false,
+  };
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({ status: 404 }),
   );
@@ -43,13 +48,16 @@ async function serve(page: Page, permissions: string[], enabled: boolean) {
     if (state.failing) return route.fulfill({ status: 503 });
     if (path === '/v1/admin/mcp-access') {
       if (request.method() === 'PUT')
-        state.enabled = (request.postDataJSON() as typeof state).enabled;
-      return route.fulfill({ json: { enabled: state.enabled } });
+        Object.assign(state, request.postDataJSON());
+      return route.fulfill({
+        json: { enabled: state.enabled, proposals: state.proposals },
+      });
     }
     if (path === '/v1/workspace/mcp')
       return route.fulfill({
         json: {
           enabled: state.enabled,
+          proposals: state.proposals,
           address,
           programs: state.connected
             ? [
@@ -135,8 +143,17 @@ test('an administrator switches it on and off', async ({ page }) => {
     page.getByText('goes to the model set up in that program'),
   ).toBeVisible();
   await box.click();
-  await expect(page.getByText('Own AI programs may read.')).toBeVisible();
-  expect(state.enabled).toBe(true);
+  await expect(page.getByText('Own AI programs may only read.')).toBeVisible();
+  expect(state).toMatchObject({ enabled: true, proposals: false });
+  const prepare = page.getByRole('checkbox', {
+    name: /Programs may prepare changes/,
+  });
+  await expect(prepare).not.toBeChecked();
+  await prepare.click();
+  await expect(
+    page.getByText('Own AI programs may read and prepare changes.'),
+  ).toBeVisible();
+  expect(state).toMatchObject({ enabled: true, proposals: true });
   // A failed save shows the state that still holds.
   state.failing = true;
   await box.click();

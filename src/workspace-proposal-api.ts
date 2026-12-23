@@ -121,6 +121,8 @@ export type Proposal = {
   // Existing records that look alike: the person checks them first.
   similar: string[];
   source: ProposalSource | null;
+  /** The person's own AI program that prepared it over MCP. */
+  program: string | null;
   // What "Edit" puts into the create page, for a new article or partner.
   draft: ProposalDraft | null;
 };
@@ -708,6 +710,7 @@ export function decodeProposal(value: unknown): Proposal | null {
           .filter((entry): entry is string => entry !== null)
       : [],
     source: source(details['source']),
+    program: text(details['program']),
     draft: draft(command, details),
   };
 }

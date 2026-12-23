@@ -211,6 +211,11 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
           [sticky]="false"
         />
       }
+      @if (item.program; as program) {
+        <p class="note">
+          {{ t()('mcpPreparedBy').replace('{name}', program) }}
+        </p>
+      }
       @if (item.summary !== answer()) {
         <p dir="auto">{{ item.summary }}</p>
       }

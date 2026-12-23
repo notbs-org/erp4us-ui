@@ -57,6 +57,7 @@ test('sign-in return targets accept only supported routes and validated record s
     draft,
     `${draft}?${query}`,
     `${quote}?${query}`,
+    `/?proposal=${order}&${query}`,
     `/partners/${order}?${query}`,
     `/partners/${order}?${query}&role=supplier`,
     `/partners?${query}&role=customer`,
@@ -72,6 +73,8 @@ test('sign-in return targets accept only supported routes and validated record s
   for (const target of [
     `//example.test${article}`,
     `/products;id=${order}`,
+    `/?proposal=${order}`,
+    `/?proposal=not-a-uuid&${query}`,
     `/auth/callback`,
     ...[
       'q=private+search',

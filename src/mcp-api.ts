@@ -20,8 +20,14 @@ export interface McpProgram {
   connectedAt?: string;
 }
 
-export interface McpConnections {
+/** What a company allows its people's programs: read, and prepare changes
+ * that the person confirms here. */
+export interface McpAccess {
   enabled: boolean;
+  proposals: boolean;
+}
+
+export interface McpConnections extends McpAccess {
   address: string;
   programs: readonly McpProgram[];
 }
@@ -31,9 +37,13 @@ const record = (body: unknown): Record<string, unknown> | null =>
     ? (body as Record<string, unknown>)
     : null;
 
-function decodeSwitch(body: unknown): boolean | null {
-  const enabled = record(body)?.['enabled'];
-  return typeof enabled === 'boolean' ? enabled : null;
+function decodeAccess(body: unknown): McpAccess | null {
+  const fields = record(body);
+  const enabled = fields?.['enabled'];
+  const proposals = fields?.['proposals'];
+  return typeof enabled === 'boolean' && typeof proposals === 'boolean'
+    ? { enabled, proposals }
+    : null;
 }
 
 function decodeProgram(body: unknown): McpProgram | null {
@@ -49,11 +59,11 @@ function decodeProgram(body: unknown): McpProgram | null {
 
 function decodeConnections(body: unknown): McpConnections | null {
   const fields = record(body);
-  const enabled = decodeSwitch(body);
+  const access = decodeAccess(body);
   const address = fields?.['address'];
   const programs = fields?.['programs'];
   if (
-    enabled === null ||
+    !access ||
     typeof address !== 'string' ||
     !address.startsWith('https://') ||
     !Array.isArray(programs)
@@ -61,7 +71,7 @@ function decodeConnections(body: unknown): McpConnections | null {
     return null;
   const decoded = programs.map(decodeProgram);
   return decoded.every((program) => program !== null)
-    ? { enabled, address, programs: decoded }
+    ? { ...access, address, programs: decoded }
     : null;
 }
 
@@ -70,20 +80,20 @@ type Headers = Record<string, string>;
 export function readMcpSwitch(
   headers: Headers,
   signal: AbortSignal,
-): Promise<OwnerRead<boolean>> {
-  return ownerRead(switchPath, { headers, signal }, decodeSwitch);
+): Promise<OwnerRead<McpAccess>> {
+  return ownerRead(switchPath, { headers, signal }, decodeAccess);
 }
 
 export function writeMcpSwitch(
-  enabled: boolean,
+  access: McpAccess,
   headers: Headers,
   signal: AbortSignal,
-): Promise<OwnerWrite<boolean>> {
+): Promise<OwnerWrite<McpAccess>> {
   return ownerWrite(
     switchPath,
-    { enabled },
+    access,
     { headers, signal, method: 'PUT' },
-    decodeSwitch,
+    decodeAccess,
   );
 }
 

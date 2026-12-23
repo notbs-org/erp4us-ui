@@ -166,7 +166,26 @@ function documentReturnTarget(
   return `${path}?${verified}`;
 }
 
+/** The start page with a proposal to check, as an own AI program links it. */
+export function proposalLink(params: ScopeParameters) {
+  const [id, ...others] = params.getAll('proposal');
+  const scope = recordLinkScope(params);
+  return id && !others.length && isArticleId(id) && scope && scope !== 'invalid'
+    ? { id: id.toLowerCase(), scope }
+    : null;
+}
+
 export function recordReturnTarget(value: unknown): string | null {
+  if (typeof value === 'string' && value.startsWith('/?proposal=')) {
+    if (value.length > 320 || value.includes('#')) return null;
+    const link = proposalLink(new URLSearchParams(value.slice(2)));
+    if (!link) return null;
+    const verified = new URLSearchParams({
+      proposal: link.id,
+      ...recordScopeQuery(link.scope),
+    });
+    return `/?${verified}`;
+  }
   if (
     typeof value === 'string' &&
     value.startsWith(`${extendedSearchRoute}?`)

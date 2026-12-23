@@ -2,7 +2,14 @@ import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { HlmKbd } from '@spartan-ng/helm/kbd';
 import { ActionIcon } from './action-icon';
 import { RequiredFields } from './required-fields';
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,7 +28,7 @@ import { Feedback, PageHeading } from './ui';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { browserFixtureAccess } from './browser-fixture-profile';
-import { recordReturnTarget } from './record-links';
+import { proposalLink, recordReturnTarget } from './record-links';
 
 @Component({
   imports: [
@@ -29,6 +36,7 @@ import { recordReturnTarget } from './record-links';
     ActionIcon,
     HlmButtonImports,
     HlmKbd,
+    Feedback,
     PageHeading,
     WorkspaceAttention,
     WorkspaceTasks,
@@ -94,13 +102,16 @@ import { recordReturnTarget } from './record-links';
       </section>
     } @else {
       <nabs-page-heading [title]="t()('workspace')" />
-      <a hlmBtn routerLink="/local-access"
+      <a hlmBtn routerLink="/local-access" [queryParams]="returnQuery()"
         ><nabs-action-icon action="login" />
         {{ t()('access') }}
       </a>
     }
     @if (api.freshCredential() && api.grant()) {
       <div class="goal-home">
+        @if (foreign()) {
+          <nabs-feedback tone="error" [message]="t()('mcpOtherAccount')" />
+        }
         <nabs-company-setup />
         <nabs-workspace-today />
         <nabs-workspace-tasks />
@@ -273,6 +284,45 @@ export class Workspace {
       : this.hour < 18
         ? 'greetingAfternoon'
         : 'greetingEvening';
+  private readonly router = inject(Router);
+  private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, {
+    requireSync: true,
+  });
+  private readonly link = computed(() => proposalLink(this.params()));
+  protected readonly returnQuery = computed(() =>
+    this.link() ? { returnTo: this.router.url } : undefined,
+  );
+  /** The link names a company this account does not belong to. */
+  protected readonly foreign = signal(false);
+
+  constructor() {
+    // A link from the person's own AI program: change to its company, then
+    // show the proposal once. Leaving the address keeps it from opening again.
+    effect(() => {
+      const link = this.link();
+      if (!link || !this.api.freshCredential() || !this.panel.enabled()) return;
+      const grants = this.api.grants();
+      if (!grants.length) return;
+      const index = grants.findIndex(
+        (grant) =>
+          grant.tenant_id.toLowerCase() === link.scope.tenant_id &&
+          grant.organization_id.toLowerCase() === link.scope.organization_id,
+      );
+      this.foreign.set(index < 0);
+      if (index < 0) return;
+      const selected = this.api.grant() === grants[index];
+      untracked(() => {
+        if (!selected) {
+          this.api.selectGrant(index);
+          return;
+        }
+        // Navigation closes the sheet, so the proposal opens after it.
+        void this.router
+          .navigateByUrl('/', { replaceUrl: true })
+          .then(() => this.panel.review(link.id));
+      });
+    });
+  }
 }
 
 @Component({

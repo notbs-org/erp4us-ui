@@ -70,6 +70,9 @@ import { Values } from './values';
         <nabs-section [title]="t()('mcpConnect')">
           <div class="grid max-w-3xl gap-(--section-gap)">
             <p class="m-0">{{ t()('mcpReads') }}</p>
+            @if (read.value.proposals) {
+              <p class="m-0">{{ t()('mcpPrepares') }}</p>
+            }
             <div class="grid gap-1.5">
               <label hlmLabel for="mcp-address">{{ addressLabel() }}</label>
               <div class="flex gap-2 max-sm:flex-col">

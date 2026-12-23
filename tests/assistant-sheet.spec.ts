@@ -502,3 +502,48 @@ test('open proposals appear under Today and open in the sheet', async ({
   await expect(card).toContainText('Valid until');
   await expect(card.getByRole('button', { name: 'Apply' })).toBeVisible();
 });
+
+test('a link from the person’s own AI program opens its proposal once', async ({
+  page,
+  baseURL,
+}) => {
+  await open(
+    page,
+    baseURL,
+    (route, url) => {
+      if (
+        route.request().method() === 'GET' &&
+        url.pathname === `/v1/workspace/proposals/${id(51)}`
+      )
+        return route.fulfill({
+          json: {
+            ...articleProposal,
+            details: { ...articleProposal.details, program: 'Notebook helper' },
+          },
+        });
+      return undefined;
+    },
+    ['master-data.article.register'],
+  );
+  await visit(page, `/?proposal=${id(51)}&${query}`);
+  const card = conversation(page).getByRole('region', {
+    name: 'Prepared: new article',
+  });
+  await expect(card).toContainText(
+    'Prepared by your AI program “Notebook helper”.',
+  );
+  await expect(card.getByRole('button', { name: 'Apply' })).toBeVisible();
+  // The address no longer opens it, so a reload does not either.
+  await expect(page).toHaveURL(/\/$/);
+
+  // Another account's company is never opened silently.
+  await page.keyboard.press('Escape');
+  await visit(
+    page,
+    `/?proposal=${id(51)}&tenant=${id(1)}&organization=${id(2)}`,
+  );
+  await expect(
+    page.getByText('a company you cannot open with this account'),
+  ).toBeVisible();
+  await expect(assistantSheet(page)).toBeHidden();
+});

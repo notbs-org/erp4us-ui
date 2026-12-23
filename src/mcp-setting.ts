@@ -9,18 +9,24 @@ import {
 } from '@angular/core';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ArticleApi } from './article-api';
-import { mcpManageGrant, readMcpSwitch, writeMcpSwitch } from './mcp-api';
+import {
+  mcpManageGrant,
+  readMcpSwitch,
+  writeMcpSwitch,
+  type McpAccess,
+} from './mcp-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
 
 // Administration → Companies: whether people may read with their own AI
-// program. Off until an administrator switches it on; saved when clicked.
+// program, and have it prepare changes. Off until an administrator switches
+// it on; saved when clicked.
 @Component({
   selector: 'nabs-mcp-setting',
   imports: [HlmLabel, Feedback, HlmCheckbox],
   template: `
-    @if (enabled() !== null) {
+    @if (access(); as current) {
       <section
         class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground"
         aria-labelledby="mcp-setting-title"
@@ -31,9 +37,9 @@ import { Feedback } from './ui';
         <label hlmLabel class="flex items-start gap-3 leading-normal">
           <hlm-checkbox
             class="mt-0.5"
-            [checked]="enabled()!"
+            [checked]="current.enabled"
             [disabled]="busy()"
-            (checkedChange)="switch($event)"
+            (checkedChange)="save({ enabled: $event, proposals: false })"
           />
           <span class="grid gap-1">
             <span>{{ t()('mcpSettingLabel') }}</span>
@@ -42,6 +48,22 @@ import { Feedback } from './ui';
             }}</small>
           </span>
         </label>
+        @if (current.enabled) {
+          <label hlmLabel class="mt-4 flex items-start gap-3 leading-normal">
+            <hlm-checkbox
+              class="mt-0.5"
+              [checked]="current.proposals"
+              [disabled]="busy()"
+              (checkedChange)="save({ enabled: true, proposals: $event })"
+            />
+            <span class="grid gap-1">
+              <span>{{ t()('mcpProposalsLabel') }}</span>
+              <small class="font-normal text-muted-foreground">{{
+                t()('mcpProposalsHint')
+              }}</small>
+            </span>
+          </label>
+        }
         <nabs-feedback
           [tone]="saved() ? 'success' : 'error'"
           [message]="message() ? t()(message()!) : ''"
@@ -53,13 +75,17 @@ import { Feedback } from './ui';
 export class McpSettingCard {
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
-  protected readonly enabled = signal<boolean | null>(null);
+  protected readonly access = signal<McpAccess | null>(null);
   protected readonly busy = signal(false);
   protected readonly message = signal<Message | null>(null);
-  protected readonly saved = computed(
-    () =>
-      this.message() === 'mcpSettingOn' || this.message() === 'mcpSettingOff',
-  );
+  protected readonly saved = computed(() => {
+    const message = this.message();
+    return (
+      message !== null &&
+      message !== 'mcpSettingDenied' &&
+      message !== 'mcpSettingFailed'
+    );
+  });
   private controller?: AbortController;
 
   constructor() {
@@ -70,34 +96,44 @@ export class McpSettingCard {
       this.controller = controller;
       onCleanup(() => controller.abort());
       untracked(() => {
-        this.enabled.set(null);
+        this.access.set(null);
         this.message.set(null);
         if (!granted || !this.api.credentialStillCurrent()) return;
         void readMcpSwitch(this.api.requestHeaders(), controller.signal).then(
           (read) => {
             if (!controller.signal.aborted && read.kind === 'ok')
-              this.enabled.set(read.value);
+              this.access.set(read.value);
           },
         );
       });
     });
   }
 
-  protected async switch(on: boolean) {
+  protected async save(access: McpAccess) {
     const signal = this.controller?.signal;
     if (!signal) return;
     this.busy.set(true);
     this.message.set(null);
-    const before = this.enabled();
-    this.enabled.set(on);
-    const written = await writeMcpSwitch(on, this.api.requestHeaders(), signal);
+    const before = this.access();
+    this.access.set(access);
+    const written = await writeMcpSwitch(
+      access,
+      this.api.requestHeaders(),
+      signal,
+    );
     this.busy.set(false);
     if (signal.aborted) return;
     if (written.kind === 'ok') {
-      this.enabled.set(written.value);
-      this.message.set(written.value ? 'mcpSettingOn' : 'mcpSettingOff');
+      this.access.set(written.value);
+      this.message.set(
+        !written.value.enabled
+          ? 'mcpSettingOff'
+          : written.value.proposals
+            ? 'mcpProposalsOn'
+            : 'mcpSettingOn',
+      );
     } else {
-      this.enabled.set(before);
+      this.access.set(before);
       this.message.set(
         written.kind === 'denied' ? 'mcpSettingDenied' : 'mcpSettingFailed',
       );
