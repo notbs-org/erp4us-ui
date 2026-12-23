@@ -86,8 +86,10 @@ export const salesInvoiceEn = {
   invoicePaymentHelp:
     'Enter the amount received. A partial payment leaves the rest open. The open balance is checked again when you confirm.',
   invoicePaymentConfirm: 'Record this payment',
-  invoicePaymentInvalid:
-    'Enter an amount above 0 with at most two decimals and no more than the open balance, a date no later than today and a reference.',
+  invoicePaymentAmountInvalid:
+    'Enter an amount above 0 with at most two decimals and no more than the open balance.',
+  invoicePaymentDateInvalid: 'Choose a payment date no later than today.',
+  invoicePaymentReferenceInvalid: 'Enter the payment reference.',
   invoicePaymentSaved: 'Payment recorded. {amount} is still open.',
   invoicePaymentSettled: 'Payment recorded. The invoice is paid.',
   invoicePaymentDenied:
@@ -228,8 +230,10 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoicePaymentHelp:
     'Gib den erhaltenen Betrag ein. Eine Teilzahlung lässt den Rest offen. Der offene Betrag wird beim Bestätigen erneut geprüft.',
   invoicePaymentConfirm: 'Diese Zahlung erfassen',
-  invoicePaymentInvalid:
-    'Gib einen Betrag über 0 mit höchstens zwei Nachkommastellen und nicht über dem offenen Betrag ein, ein Datum bis heute und einen Verwendungszweck.',
+  invoicePaymentAmountInvalid:
+    'Gib einen Betrag über 0 mit höchstens zwei Nachkommastellen ein, nicht mehr als offen ist.',
+  invoicePaymentDateInvalid: 'Wähle ein Zahlungsdatum bis heute.',
+  invoicePaymentReferenceInvalid: 'Gib den Verwendungszweck ein.',
   invoicePaymentSaved: 'Zahlung erfasst. {amount} sind noch offen.',
   invoicePaymentSettled: 'Zahlung erfasst. Die Rechnung ist bezahlt.',
   invoicePaymentDenied:

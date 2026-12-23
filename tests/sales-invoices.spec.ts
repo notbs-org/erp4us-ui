@@ -315,9 +315,14 @@ test('fixture: Today opens overdue invoices and a partial payment keeps the rest
 
   await main.getByRole('button', { name: 'Record payment' }).click();
   await expect(main.getByLabel('Amount (EUR)')).toHaveValue('238.00');
-  await main.getByLabel('Amount (EUR)').fill('100,5');
+  await main.getByLabel('Amount (EUR)').fill('238,01');
   await main.getByRole('button', { name: 'Record this payment' }).click();
   await expect(main).toContainText('Enter an amount above 0');
+  // Corrected: the hint is gone, and the next one names what is still missing.
+  await main.getByLabel('Amount (EUR)').fill('100,5');
+  await expect(main).not.toContainText('Enter an amount above 0');
+  await main.getByRole('button', { name: 'Record this payment' }).click();
+  await expect(main).toContainText('Enter the payment reference.');
   expect(posted).toHaveLength(0);
   await main.getByLabel('Reference', { exact: true }).fill('Transfer 0001');
   await main.getByRole('button', { name: 'Record this payment' }).click();

@@ -554,6 +554,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                             hlmInput
                             inputmode="numeric"
                             [formControl]="line.control"
+                            (input)="writeMessage.set(null)"
                             [aria-describedby]="'order-purchasing-receive-help'"
                           />
                         </label>

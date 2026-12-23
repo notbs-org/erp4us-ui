@@ -17,9 +17,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { merge } from 'rxjs';
 import { LucideBan, LucideBanknoteArrowDown } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -388,7 +389,7 @@ const today = () => new Date().toISOString().slice(0, 10);
                   variant="outline"
                   type="button"
                   [disabled]="paymentBusy()"
-                  (click)="paying.set(false)"
+                  (click)="togglePayment()"
                 >
                   <nabs-action-icon action="cancel" />
                   {{ t()('cancel') }}
@@ -1018,6 +1019,16 @@ export class SalesInvoiceDetail {
   private lifetime = new AbortController();
 
   constructor() {
+    // What was wrong is being corrected; recording checks it again.
+    merge(
+      this.amount.valueChanges,
+      this.paymentDate.valueChanges,
+      this.reference.valueChanges,
+    )
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        if (!this.paymentBusy()) this.paymentNotice.set(null);
+      });
     inject(AssistantPanel).about(() => {
       const number = this.invoice()?.number;
       return number ? { kind: 'invoice', code: number } : null;
@@ -1100,6 +1111,7 @@ export class SalesInvoiceDetail {
   protected togglePayment() {
     if (this.paying()) {
       this.paying.set(false);
+      this.paymentNotice.set(null);
       return;
     }
     const item = this.balance()?.item;
@@ -1170,16 +1182,21 @@ export class SalesInvoiceDetail {
     const amount = paymentAmount(this.amount.value, this.preferences.german());
     const paymentDate = this.paymentDate.value;
     const reference = this.reference.value.trim();
-    if (
-      !amount ||
-      exceeds(amount, remaining) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate) ||
-      paymentDate > today() ||
-      !reference ||
-      reference.length > 140 ||
-      /[\u0000-\u001f\u007f]/.test(reference)
-    ) {
-      this.paymentNotice.set({ key: 'invoicePaymentInvalid', tone: 'error' });
+    const wrong: Message | null =
+      !amount || exceeds(amount, remaining)
+        ? 'invoicePaymentAmountInvalid'
+        : !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate) || paymentDate > today()
+          ? 'invoicePaymentDateInvalid'
+          : !reference ||
+              reference.length > 140 ||
+              /[\u0000-\u001f\u007f]/.test(reference)
+            ? 'invoicePaymentReferenceInvalid'
+            : null;
+    if (!amount || wrong) {
+      this.paymentNotice.set({
+        key: wrong ?? 'invoicePaymentAmountInvalid',
+        tone: 'error',
+      });
       return;
     }
     const input = { amount, paymentDate, reference };

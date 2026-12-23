@@ -7,7 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormArray,
   FormControl,
@@ -269,6 +269,10 @@ export class GoodsReceiptNew {
   private retry: { key: string; id: string } | null = null;
 
   constructor() {
+    // What was wrong is being corrected; booking checks it again.
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (!this.busy()) this.message.set(null);
+    });
     effect((onCleanup) => {
       const reference = this.reference();
       this.api.scopedContext();

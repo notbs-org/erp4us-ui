@@ -254,7 +254,8 @@ test('fixture: a delivery note number opens the order it was shipped for', async
   await expect(hit).toContainText('DN-00000007');
   await expect(hit).toContainText('SO-00000012 · Synthetic Bakery');
   expect(asked).toEqual(['DN-00000007']);
-  await hit.click();
+  // The only record of this number opens without choosing it first.
+  await goal.press('Enter');
   await expect(page).toHaveURL(/\/sales\/orders\/SO-00000012/);
 });
 

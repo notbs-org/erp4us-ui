@@ -1941,7 +1941,13 @@ export class WorkspaceGoalInput {
   protected enter() {
     const item = this.items()[this.active()];
     if (item) void this.run(item);
-    else void this.submit();
+    // A record number opens its record; among several the first is marked.
+    else if (recordNumberQuery(this.input.value) && !this.busy()) {
+      const records = this.items().filter(({ kind }) => kind === 'record');
+      if (records.length === 1) void this.run(records[0]);
+      else if (records.length) this.active.set(records[0].index);
+      else void this.submit();
+    } else void this.submit();
   }
 
   protected resetFrequent() {
