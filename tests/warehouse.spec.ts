@@ -316,7 +316,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
             : {
                 rows: [
                   {
-                    kind: 'purchase-receipt',
+                    kind: 'goods-receipt',
                     item: { sku: 'BOOK-1', revision: null },
                     unit: 'EA',
                     quantity: '5',
@@ -325,7 +325,10 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
                     recorded_at: '2026-01-02T10:00:00Z',
                     source: null,
                     destination: { location_id: null },
-                    references: { receipt_id: location },
+                    references: {
+                      receipt_id: location,
+                      business_reference: 'PO-00000001',
+                    },
                   },
                 ],
                 next_after: cursor,
@@ -422,6 +425,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     }),
   ).toBeVisible();
   await expect(journal.getByText('Outside the warehouse')).toBeVisible();
+  await expect(journal.getByText('PO-00000001')).toBeVisible();
   await expect(
     stock.getByRole('button', { name: 'Stock by article version' }),
   ).toHaveCount(0);
