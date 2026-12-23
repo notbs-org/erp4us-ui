@@ -57,6 +57,7 @@ import {
 import { documentFailure, DocumentsContext } from './documents-context';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { readRecordName } from './record-name';
 import { recordScopeQuery } from './record-links';
 import { Feedback, StatusLabel } from './ui';
 
@@ -418,11 +419,15 @@ export class DocumentDetail {
   ) {
     const names = await Promise.all(
       document.references.map(async (entry) => {
-        if (
-          entry.kind !== 'article' ||
-          !this.documents.can('master-data.article.read')
-        )
-          return null;
+        const type = subjectType(entry.kind);
+        if (!type || !this.documents.can(...type.read)) return null;
+        if (entry.kind !== 'article')
+          return readRecordName(
+            entry.kind,
+            entry.id,
+            this.documents.headers(),
+            signal,
+          );
         const result = await this.api.get(entry.id, signal);
         return 'article' in result
           ? `${result.article.sku} · ${result.article.name}`

@@ -514,6 +514,10 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
         });
       if (method === 'GET' && path === '/v1/procurement/order-purchase-orders')
         return route.fulfill({ json: { items: orders, next_cursor: null } });
+      if (method === 'GET' && path === `/v1/sales/orders/${orderId}`)
+        return route.fulfill({
+          json: { ...order, order_number: 'SO-00000501' },
+        });
       if (method === 'GET' && path === receiptsPath)
         return route.fulfill({
           json: {
@@ -619,7 +623,7 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
     'NM-1000: 1 EA · delivery date Jan 20, 2027',
   );
   await expect(
-    booked.getByRole('link', { name: 'Open Sales order' }),
+    booked.getByRole('link', { name: 'SO-00000501' }),
   ).toHaveAttribute('href', new RegExp(`/sales/orders/${orderId}\\?`));
   await expect(list).toContainText('Partly received');
   expect(posts.slice(1).map(({ path }) => path)).toEqual([
@@ -1189,9 +1193,17 @@ test('fixture: the goods receipt shows expected, each booking by name and ordere
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
-    ['procurement.purchase-order.read', 'inventory.reservation.read'],
+    [
+      'procurement.purchase-order.read',
+      'inventory.reservation.read',
+      'sales.order.read',
+    ],
     (route, url) => {
       const path = url.pathname;
+      if (path === `/v1/sales/orders/${orderId}`)
+        return route.fulfill({
+          json: { ...order, order_number: 'SO-00000501' },
+        });
       if (path === '/v1/procurement/order-purchase-orders')
         return route.fulfill({
           json: { items: [purchase], next_cursor: null },
@@ -1265,6 +1277,7 @@ test('fixture: the goods receipt shows expected, each booking by name and ordere
     main.getByRole('heading', { name: 'Goods receipt PO-00000042' }),
   ).toBeVisible();
   await expect(main.locator('#goods-receipt-status')).toContainText('Overdue');
+  await expect(main.getByRole('link', { name: 'SO-00000501' })).toBeVisible();
   const steps = main.getByRole('navigation', { name: 'Tasks' });
   await expect(steps).toContainText('Goods expected');
   await expect(steps).toContainText('by Alex Example');

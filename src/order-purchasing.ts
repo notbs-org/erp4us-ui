@@ -20,10 +20,11 @@ import { stepBy } from './actor-name';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ArticleApi } from './article-api';
+import { ArticleApi, salesOrderRead } from './article-api';
 import { pooled } from './article-insights-api';
 import type { Message } from './messages';
 import { RecordLink } from './record-link';
+import { readRecordName } from './record-name';
 import { refusalText, type Refusal } from './refusal';
 import {
   cancelOrderPurchaseOrder,
@@ -654,7 +655,10 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     <a
                       [routerLink]="[salesOrdersRoute, served.salesOrderId]"
                       [queryParams]="scopeQuery()"
-                      >{{ t()('orderPurchasingServedOrder') }}</a
+                      >{{
+                        salesNumbers()[served.salesOrderId] ??
+                          t()('orderPurchasingServedOrder')
+                      }}</a
                     >
                     ·
                     <nabs-record-link kind="article" [ref]="served.sku">{{
@@ -863,6 +867,10 @@ export class OrderPurchasing {
     (ReceiptLine & { control: FormControl<string> })[] | null
   >(null);
   protected readonly receipt = signal<PurchaseReceipt | null>(null);
+  /** The numbers of the sales orders a receipt served, as they are read. */
+  protected readonly salesNumbers = signal<Readonly<Record<string, string>>>(
+    {},
+  );
   protected readonly availability = signal<Availability | null>(null);
   protected readonly readMessage = signal<Message | null>(null);
   protected readonly proposalOpen = signal(false);
@@ -1192,6 +1200,7 @@ export class OrderPurchasing {
     await this.refresh(this.orderId());
     if (result.kind === 'ok') {
       this.receipt.set(result.value);
+      void this.loadSalesNumbers(result.value, signal);
       this.rereadOrders(signal);
     } else {
       this.writeMessage.set(
@@ -1205,6 +1214,23 @@ export class OrderPurchasing {
       );
       this.refusal.set(result.refusal ?? null);
     }
+  }
+
+  private async loadSalesNumbers(
+    { allocations }: PurchaseReceipt,
+    signal: AbortSignal,
+  ) {
+    if (!this.has(salesOrderRead)) return;
+    const headers = this.api.requestHeaders();
+    await pooled(
+      [...new Set(allocations.map(({ salesOrderId }) => salesOrderId))],
+      4,
+      (id) => readRecordName('sales-order', id, headers, signal),
+      (id, number) => {
+        if (!signal.aborted && number)
+          this.salesNumbers.update((numbers) => ({ ...numbers, [id]: number }));
+      },
+    );
   }
 
   /** Purchasing learns a receipt from Inventory's event a moment later. */

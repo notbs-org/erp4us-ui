@@ -27,6 +27,7 @@ import { ProcessStrip } from './process-strip';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { RecordLayout } from './record-layout';
 import { recordScopeQuery } from './record-links';
+import { readRecordName } from './record-name';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { salesOrdersRoute } from './sales-api';
 import { TaskNavigator, type WorkTask } from './task-navigator';
@@ -193,7 +194,7 @@ function received(
             <dd>
               @if (salesParent(); as link) {
                 <a [routerLink]="link.route" [queryParams]="link.queryParams">{{
-                  t()('salesOrderDetail')
+                  salesNumber() ?? t()('salesOrderDetail')
                 }}</a>
               } @else if (order.salesOrderId) {
                 {{ t()('salesOrderDetail') }}
@@ -494,6 +495,8 @@ export class GoodsReceipt {
         }
       : undefined;
   });
+  /** The number of the sales order these goods are for, once it is read. */
+  protected readonly salesNumber = signal<string | null>(null);
   protected readonly stages = computed(() => {
     const order = this.loaded()?.order;
     const link = this.orderLink();
@@ -636,6 +639,7 @@ export class GoodsReceipt {
       const controller = new AbortController();
       onCleanup(() => controller.abort());
       this.loaded.set(null);
+      this.salesNumber.set(null);
       this.list.set(null);
       const held = this.api.grant()?.permissions ?? [];
       if (!goodsReceiptGrants.every((grant) => held.includes(grant))) {
@@ -677,6 +681,11 @@ export class GoodsReceipt {
       order: { ...order.value, state: received(order.value, receipts.value) },
       receipts: receipts.value,
     });
+    const sales = order.value.salesOrderId;
+    if (!sales || !this.api.grant()?.permissions.includes(salesOrderRead))
+      return;
+    const number = await readRecordName('sales-order', sales, headers, signal);
+    if (!signal.aborted) this.salesNumber.set(number);
   }
 
   private async readList(signal: AbortSignal) {
