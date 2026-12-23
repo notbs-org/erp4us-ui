@@ -15,7 +15,7 @@ export const refusalEn = {
   refusalSalesCustomerCurrency:
     '{customer} bills in {currency}. Quotations are currently only possible for EUR customers.',
   refusalSalesQuotationLines:
-    'The customer, a quantity or the requested date cannot be quoted. The customer must be active, every quantity at most 1000 and the requested date today or later.',
+    'The customer, a quantity or the requested date cannot be quoted. The customer must be active, every quantity at most 1,000,000 pieces and the requested date today or later.',
   refusalSalesCustomerAddress:
     '{customer} has no address and terms yet. Enter them at the customer, then try again.',
   refusalSalesCalculationKept:
@@ -122,7 +122,7 @@ export const refusalDe: typeof refusalEn = {
   refusalSalesCustomerCurrency:
     '{customer} rechnet in {currency} ab. Angebote sind derzeit nur für EUR-Kunden möglich.',
   refusalSalesQuotationLines:
-    'Kunde, Menge oder Wunschtermin lassen sich nicht anbieten. Der Kunde muss aktiv sein, jede Menge höchstens 1000 und der Wunschtermin heute oder später.',
+    'Kunde, Menge oder Wunschtermin lassen sich nicht anbieten. Der Kunde muss aktiv sein, jede Menge höchstens 1.000.000 Stück und der Wunschtermin heute oder später.',
   refusalSalesCustomerAddress:
     '{customer} hat noch keine Anschrift und Konditionen. Trage sie beim Kunden ein und versuche es dann noch einmal.',
   refusalSalesCalculationKept:

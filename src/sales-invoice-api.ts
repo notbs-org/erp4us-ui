@@ -299,9 +299,7 @@ function decodeLine(value: unknown): InvoiceLine | null {
     !object(quantity) ||
     !isLineUnit(unit) ||
     typeof quantity['value'] !== 'string' ||
-    !(unit === 'EA'
-      ? /^[1-9]\d{0,3}$/.test(quantity['value'])
-      : isLineQuantity(quantity['value'], unit)) ||
+    !isLineQuantity(quantity['value'], unit) ||
     unitPrice === null ||
     !object(per) ||
     per['unit'] !== unit ||

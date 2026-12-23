@@ -85,7 +85,7 @@ const failures = {
   Exclude<OrderCommandResult['kind'], 'saved'>,
   Message
 >;
-const piecesPattern = /^(?:[1-9]\d{0,2}|1000)$/;
+const piecesPattern = /^(?:[1-9]\d{0,5}|1000000)$/;
 const newLine = () =>
   new FormGroup({
     product: new FormControl('', { nonNullable: true }),

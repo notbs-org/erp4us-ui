@@ -407,12 +407,8 @@ export class OrderRemainder {
           : row.delivered,
     }));
     const valid = wanted.every(({ row, quantity }) => {
-      const shape =
-        row.unit === 'EA'
-          ? /^(?:0|[1-9]\d{0,3})$/.test(quantity)
-          : quantity === '0' || isLineQuantity(quantity, row.unit);
       return (
-        shape &&
+        (quantity === '0' || isLineQuantity(quantity, row.unit)) &&
         Number(quantity) >= Number(row.delivered) &&
         Number(quantity) <= Number(row.ordered)
       );

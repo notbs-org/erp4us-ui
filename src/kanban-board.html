@@ -86,8 +86,9 @@
                 [label]="t()('kanbanContainer')"
                 let-row
                 numeric
-                >{{ row.terms.container_quantity }}
-                {{ 'EA' | nabsUnit }}</ng-template
+                >{{
+                  format().quantity(row.terms.container_quantity, 'EA')
+                }}</ng-template
               >
             </nabs-record-list>
           } @else {
