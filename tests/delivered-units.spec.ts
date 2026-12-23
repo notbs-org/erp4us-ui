@@ -484,7 +484,7 @@ test('fixture: a mail becomes a service case, and recording the work closes it',
   await form.getByRole('button', { name: 'Create' }).click();
   await expect(main.getByText('Service case saved.')).toBeVisible();
   const life = page.getByRole('region', { name: 'Life story' });
-  const entry = life.getByRole('listitem').filter({ hasText: 'SF-00000004' });
+  const entry = life.getByRole('listitem').filter({ hasText: 'SF-00000005' });
   await expect(entry).toContainText('Open');
   await expect(entry).toContainText('Lars Lager');
   // The mail itself now belongs to the product.
@@ -498,7 +498,7 @@ test('fixture: a mail becomes a service case, and recording the work closes it',
     .getByRole('listitem')
     .filter({ hasText: 'Door hinge adjusted.' });
   await expect(done).toContainText('Done');
-  await expect(done).toContainText('SF-00000004');
+  await expect(done).toContainText('SF-00000005');
   expect(writes[0].body).toMatchObject({
     mail_id: id(7241),
     assignee: 'Lars Lager',
@@ -516,10 +516,70 @@ test('fixture: a mail becomes a service case, and recording the work closes it',
   await expect(motor).toContainText('SM48-21307');
 
   // The cases still open, over all products.
-  await visit('/delivered-units');
-  await main
-    .locator('[data-slot="toggle-group-item"]', { hasText: 'Open cases' })
-    .click();
+  await visit('/service-cases');
   await expect(main.getByRole('link', { name: 'SF-00000003' })).toBeVisible();
-  await expect(main.getByRole('link', { name: 'SF-00000004' })).toHaveCount(0);
+  await expect(main.getByRole('link', { name: 'SF-00000005' })).toHaveCount(0);
+});
+
+test('fixture: Service lists what is due first; finishing the commissioning starts the warranty', async ({
+  page,
+  baseURL,
+}) => {
+  const units = createDeliveredUnitScenario(
+    () => [],
+    (articleId: string) => ({ article_id: articleId, version_id: id(9110) }),
+    { actor_id: id(901), display_name: 'Sam Example' },
+  );
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['inventory.instance.read', 'inventory.instance.change'],
+    (route, url) => {
+      const method = route.request().method();
+      if (!deliveredUnitPermission(method, url.pathname)) return undefined;
+      const result = units(
+        url.pathname,
+        url.searchParams,
+        method,
+        method === 'GET' ? undefined : route.request().postDataJSON(),
+      );
+      return route.fulfill({ status: result.status, json: result.json });
+    },
+  );
+  const main = page.getByRole('main');
+  const sidebar = page.getByRole('navigation').first();
+  await sidebar.getByRole('link', { name: 'Service', exact: true }).click();
+  const cases = main.getByRole('row').filter({ hasText: 'SF-' });
+  await expect(cases).toHaveCount(3);
+  await expect(cases.first()).toContainText('SF-00000002');
+  await expect(cases.first()).toContainText('overdue');
+  await expect(cases.nth(1)).toContainText('Commissioning');
+
+  await sidebar.getByRole('link', { name: 'Delivered products' }).click();
+  await main
+    .getByRole('combobox', { name: 'Stage' })
+    .selectOption({ label: 'Being commissioned' });
+  await expect(main.getByRole('link', { name: 'PS-2026-0011' })).toHaveCount(0);
+  await main.getByRole('link', { name: 'PS-2026-0012' }).click();
+  const warranty = page.getByRole('region', { name: 'Warranty' });
+  await expect(main).toContainText('Being commissioned');
+
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'SF-00000004' })
+    .getByRole('button', { name: 'Record work and close' })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Kind')).toHaveValue('commissioning');
+  await dialog.getByLabel('Work done').fill('Handed over and signed.');
+  await dialog.getByRole('button', { name: 'Record' }).click();
+  await expect(main).toContainText('Under warranty');
+  await expect(warranty).toContainText('from the acceptance on');
+
+  // Something else was agreed for this product.
+  await warranty.getByRole('button', { name: 'Set the end' }).click();
+  await dialog.getByLabel('Warranty until').fill('2031-03-31');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(warranty).toContainText('Mar 31, 2031');
+  await expect(warranty).toContainText('agreed for this product');
 });

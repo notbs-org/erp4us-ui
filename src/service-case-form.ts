@@ -6,6 +6,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
@@ -22,7 +23,9 @@ import { RequiredFields } from './required-fields';
 import {
   changeServiceCase,
   openServiceCase,
+  serviceCaseKinds,
   type ServiceCase,
+  type ServiceCaseKind,
 } from './service-case-api';
 import { Feedback } from './ui';
 
@@ -91,9 +94,31 @@ type CaseStart = {
               ></div>
             }
           }
+          @if (!item()) {
+            <div class="grid gap-1.5">
+              <label hlmLabel for="service-case-kind">{{
+                t()('serviceCaseKind')
+              }}</label>
+              <hlm-native-select
+                selectId="service-case-kind"
+                class="min-w-0 max-w-full"
+                [formControl]="kind"
+              >
+                @for (known of kinds; track known) {
+                  <option hlmNativeSelectOption [value]="known">
+                    {{ t()(caseKindLabel(known)) }}
+                  </option>
+                }
+              </hlm-native-select>
+            </div>
+          }
           <div class="grid gap-1.5">
             <label hlmLabel for="service-case-problem">{{
-              t()('serviceCaseProblem')
+              t()(
+                kindValue() === 'commissioning'
+                  ? 'serviceCaseTask'
+                  : 'serviceCaseProblem'
+              )
             }}</label>
             <textarea
               hlmTextarea
@@ -211,6 +236,14 @@ export class ServiceCaseForm {
   protected readonly me = computed(() => this.api.displayName());
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);
+  protected readonly kinds = serviceCaseKinds;
+  protected readonly caseKindLabel = caseKindLabel;
+  protected readonly kind = new FormControl<ServiceCaseKind>('fault', {
+    nonNullable: true,
+  });
+  protected readonly kindValue = toSignal(this.kind.valueChanges, {
+    initialValue: this.kind.value,
+  });
   protected readonly problem = new FormControl('', { nonNullable: true });
   protected readonly contact = new FormControl('', { nonNullable: true });
   protected readonly assignee = new FormControl('', { nonNullable: true });
@@ -242,6 +275,7 @@ export class ServiceCaseForm {
     this.item.set(item);
     this.notice.set(null);
     this.newId = crypto.randomUUID();
+    this.kind.setValue(item?.kind ?? 'fault');
     this.problem.setValue(item?.problem ?? start?.problem ?? '');
     this.contact.setValue(item?.contact ?? start?.contact ?? '');
     this.assignee.setValue(item?.assignee ?? '');
@@ -272,6 +306,7 @@ export class ServiceCaseForm {
       : await openServiceCase(
           this.newId,
           unit.id,
+          this.kind.value,
           facts,
           this.mail()?.mailId ?? null,
           call,
@@ -286,6 +321,9 @@ export class ServiceCaseForm {
     this.notice.set(serviceCaseFailure(result.kind));
   }
 }
+
+export const caseKindLabel = (kind: ServiceCaseKind): Message =>
+  kind === 'commissioning' ? 'unitKindCommissioning' : 'serviceCaseFault';
 
 export function serviceCaseFailure(
   kind: 'denied' | 'missing' | 'conflict' | 'invalid' | 'unknown',

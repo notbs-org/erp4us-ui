@@ -234,6 +234,19 @@ export const statuses = {
     in_work: { label: 'serviceCaseInWork', tone: 'warning', icon: 'pending' },
     done: { label: 'serviceCaseDone', tone: 'success', icon: 'done' },
   },
+  unitStage: {
+    commissioning: {
+      label: 'unitStageCommissioning',
+      tone: 'warning',
+      icon: 'pending',
+    },
+    in_warranty: {
+      label: 'unitStageInWarranty',
+      tone: 'success',
+      icon: 'done',
+    },
+    warranty_over: { label: 'unitStageOver', tone: 'neutral', icon: 'expired' },
+  },
   calculation: {
     in_work: { label: 'calculationInWork', tone: 'neutral', icon: 'draft' },
     offered: { label: 'calculationOffered', tone: 'warning', icon: 'partial' },

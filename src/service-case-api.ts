@@ -7,6 +7,9 @@ import { receiptId } from './purchase-receipt-api';
 export const serviceCasesRoute = '/service-cases';
 const path = '/v1/inventory/service-cases';
 
+/** The work that closes a commissioning case is the product's acceptance. */
+export const serviceCaseKinds = ['fault', 'commissioning'] as const;
+export type ServiceCaseKind = (typeof serviceCaseKinds)[number];
 export type ServiceCaseState = 'open' | 'in_work' | 'done';
 
 export interface ServiceCaseFacts {
@@ -21,6 +24,7 @@ export interface ServiceCase extends ServiceCaseFacts {
   id: string;
   number: string;
   revision: number;
+  kind: ServiceCaseKind;
   state: ServiceCaseState;
   unitId: string;
   serial: string;
@@ -42,6 +46,7 @@ const optionalId = (value: unknown) =>
 export function decodeServiceCase(raw: unknown): ServiceCase | null {
   if (!object(raw)) return null;
   const { id, number, revision, state, instance_id, serial_number } = raw;
+  const kind = serviceCaseKinds.find((known) => known === raw['kind']);
   const article = optionalId(raw['article_id']);
   const customer = optionalId(raw['customer_id']);
   const mail = optionalId(raw['mail_id']);
@@ -52,6 +57,7 @@ export function decodeServiceCase(raw: unknown): ServiceCase | null {
     typeof number !== 'string' ||
     !/^SF-\d{8}$/.test(number) ||
     !Number.isSafeInteger(revision) ||
+    !kind ||
     (state !== 'open' && state !== 'in_work' && state !== 'done') ||
     !receiptId(instance_id) ||
     !isSerialNumber(serial_number) ||
@@ -68,6 +74,7 @@ export function decodeServiceCase(raw: unknown): ServiceCase | null {
     id,
     number,
     revision: revision as number,
+    kind,
     state,
     unitId: instance_id,
     serial: serial_number,
@@ -100,6 +107,8 @@ export function listServiceCases(
     unitId?: string;
     customerId?: string | null;
     state?: 'open';
+    /** The most urgent first, at most 200. */
+    order?: 'due';
     number?: string;
   },
   call: OwnerCall,
@@ -108,6 +117,7 @@ export function listServiceCases(
   if (filter.unitId) query.set('instance_id', filter.unitId);
   if (filter.customerId) query.set('customer_id', filter.customerId);
   if (filter.state) query.set('state', filter.state);
+  if (filter.order) query.set('order', filter.order);
   if (filter.number) query.set('number', filter.number);
   return ownerRead(`${path}?${query}`, call, (raw): ServiceCasePage | null => {
     if (!object(raw) || !Array.isArray(raw['items'])) return null;
@@ -137,6 +147,7 @@ const body = (facts: ServiceCaseFacts) => ({
 export function openServiceCase(
   id: string,
   unitId: string,
+  kind: ServiceCaseKind,
   facts: ServiceCaseFacts,
   mailId: string | null,
   call: OwnerCall,
@@ -146,6 +157,7 @@ export function openServiceCase(
     {
       id,
       instance_id: unitId,
+      kind,
       ...body(facts),
       ...(mailId ? { mail_id: mailId } : {}),
     },

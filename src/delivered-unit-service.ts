@@ -175,7 +175,7 @@ interface Choice {
                 class="min-w-0 max-w-full"
                 [formControl]="kind"
               >
-                @for (item of kinds; track item) {
+                @for (item of kinds(); track item) {
                   <option hlmNativeSelectOption [value]="item">
                     {{ t()(kindLabel(item)) }}
                   </option>
@@ -384,7 +384,14 @@ export class DeliveredUnitService {
   readonly changed = output<'recorded' | 'stale'>();
   private readonly dialog = viewChild.required(HlmDialog);
 
-  protected readonly kinds = serviceKinds;
+  /** Commissioning is only finished through its case. */
+  protected readonly kinds = computed(() =>
+    serviceKinds.filter(
+      (kind) =>
+        kind !== 'commissioning' ||
+        this.serviceCase()?.kind === 'commissioning',
+    ),
+  );
   protected readonly kind = new FormControl<ServiceKind>('maintenance', {
     nonNullable: true,
   });
@@ -479,7 +486,10 @@ export class DeliveredUnitService {
   /** Opens the form; with a case, saving the work closes the case. */
   open(serviceCase: ServiceCase | null = null) {
     this.serviceCase.set(serviceCase);
-    if (serviceCase) this.kind.setValue('repair');
+    if (serviceCase)
+      this.kind.setValue(
+        serviceCase.kind === 'commissioning' ? 'commissioning' : 'repair',
+      );
     this.latestDay.set(tomorrowUtc());
     if (!this.day.value) this.day.setValue(isoDay(new Date()));
     this.dialog().open();
@@ -655,6 +665,7 @@ export function unitKindLabel(kind: ServiceKind): Message {
       part_replaced: 'unitKindPartReplaced',
       retrofit: 'unitKindRetrofit',
       inspection: 'unitKindInspection',
+      commissioning: 'unitKindCommissioning',
     } as const
   )[kind];
 }

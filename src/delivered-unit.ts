@@ -65,6 +65,7 @@ import {
 } from './service-case-api';
 import { ServiceCaseForm } from './service-case-form';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
+import { WarrantyForm } from './warranty-form';
 import { statuses, Values } from './values';
 
 type Load =
@@ -134,6 +135,7 @@ const localDay = (at: string) => {
     RouterLink,
     ServiceCaseForm,
     StatusLabel,
+    WarrantyForm,
   ],
   template: `
     @let state = load();
@@ -142,6 +144,14 @@ const localDay = (at: string) => {
       [subtitle]="subtitle()"
       [forceTitle]="state.kind === 'unit'"
     >
+      <span headingStatus>
+        @if (state.kind === 'unit' && state.unit.stage) {
+          @let shown = stages[state.unit.stage];
+          <nabs-status-label [tone]="shown.tone" [icon]="shown.icon">{{
+            t()(shown.label)
+          }}</nabs-status-label>
+        }
+      </span>
       @if (state.kind === 'unit') {
         <nabs-print-label
           [path]="'/v1/inventory/instances/' + state.unit.id + '/label'"
@@ -392,6 +402,36 @@ const localDay = (at: string) => {
               <p class="m-0">{{ t()('unitNotRecorded') }}</p>
             }
           </section>
+          <section
+            class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground"
+            aria-labelledby="unit-warranty"
+          >
+            <h2 id="unit-warranty" class="mt-0 mb-2 text-base font-semibold">
+              {{ t()('unitWarranty') }}
+            </h2>
+            @if (unit.warranty; as warranty) {
+              <p class="m-0">
+                {{ t()('unitWarrantyUntil') }}
+                {{ format().date(warranty.until) }}
+              </p>
+            }
+            <p class="mt-1 mb-0 text-sm text-muted-foreground">
+              {{ warrantyReason(unit) }}
+            </p>
+            @if (canRecord()) {
+              <button
+                hlmBtn
+                type="button"
+                variant="outline"
+                size="sm"
+                class="mt-3"
+                (click)="warrantyForm()?.open(unit)"
+              >
+                <nabs-action-icon action="edit" />
+                {{ t()('unitWarrantyEdit') }}
+              </button>
+            }
+          </section>
         </div>
       </div>
       @if (showParts() && record?.kind === 'ok') {
@@ -469,6 +509,7 @@ const localDay = (at: string) => {
           (changed)="reload($event)"
         />
       }
+      <nabs-warranty-form (saved)="warrantySaved($event)" />
       <nabs-service-case-form (saved)="caseSaved($event)" (stale)="reload()" />
     } @else {
       <nabs-feedback [message]="t()(loadMessage(state.kind))" />
@@ -553,6 +594,7 @@ export class DeliveredUnitPage {
   protected readonly partners = partnersRoute;
   protected readonly deliveredUnits = deliveredUnitsRoute;
   protected readonly caseStates = statuses.serviceCase;
+  protected readonly stages = statuses.unitStage;
   protected readonly shortParts = 6;
   private readonly params = toSignal(this.route.paramMap, {
     requireSync: true,
@@ -628,6 +670,7 @@ export class DeliveredUnitPage {
   protected readonly others = signal(0);
   protected readonly showParts = signal(false);
   protected readonly caseForm = viewChild(ServiceCaseForm);
+  protected readonly warrantyForm = viewChild(WarrantyForm);
   private readonly workForm = viewChild(DeliveredUnitService);
   private readonly mail = signal<WorkMail | null>(null);
   private readonly recorded = computed(() => {
@@ -721,7 +764,7 @@ export class DeliveredUnitPage {
         id: item.id,
         at: item.createdAt,
         day: localDay(item.createdAt),
-        icon: 'warning',
+        icon: item.kind === 'commissioning' ? 'service' : 'warning',
         title: `${item.number} · ${item.problem}`,
         context: this.caseContext(item),
         state: item.state,
@@ -1146,6 +1189,34 @@ export class DeliveredUnitPage {
     );
   }
 
+  protected warrantyReason(unit: DeliveredUnit) {
+    const t = this.t();
+    if (unit.warranty?.agreed) return t('unitWarrantyAgreed');
+    if (unit.stage === 'commissioning') return t('unitWarrantyWaiting');
+    if (!unit.warranty) return t('unitWarrantyUnset');
+    const day = unit.acceptedOn ?? localDay(unit.shippedAt);
+    return t(
+      unit.acceptedOn ? 'unitWarrantyAccepted' : 'unitWarrantyDelivered',
+    ).replace('{date}', this.format().date(day));
+  }
+
+  protected warrantySaved(unit: DeliveredUnit | null) {
+    if (unit) this.load.set({ kind: 'unit', unit });
+    this.notice.set('unitWarrantySaved');
+  }
+
+  /** A commissioning case changes where the product stands. */
+  private async readStage(id: string) {
+    const context = this.access().context;
+    const { signal } = new AbortController();
+    const read = await readDeliveredUnit(id, {
+      headers: this.api.requestHeaders(),
+      signal,
+    });
+    if (read.kind === 'ok' && this.current(context, signal))
+      this.load.set({ kind: 'unit', unit: read.value });
+  }
+
   protected recordWork(item: ServiceCase | null) {
     this.workForm()?.open(item);
   }
@@ -1161,6 +1232,7 @@ export class DeliveredUnitPage {
       ...known.filter((other) => other.id !== item.id),
     ]);
     this.notice.set('serviceCaseSaved');
+    if (item.kind === 'commissioning') void this.readStage(state.unit.id);
     const mail = this.mail();
     if (!mail || item.mailId !== mail.id) return;
     this.mail.set(null);
@@ -1363,6 +1435,7 @@ export class DeliveredUnitPage {
     if (!this.current(context, controller.signal) || this.load() !== state)
       return;
     this.history.set(history.kind === 'ok' ? history : { kind: history.kind });
+    if (why === 'recorded') void this.readStage(state.unit.id);
     if (history.kind === 'ok')
       void this.describe(
         history.value.changes

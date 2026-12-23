@@ -5,26 +5,27 @@ import {
   inject,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import {
+  deliveredUnitChange,
   deliveredUnitRead,
   deliveredUnitsPage,
   deliveredUnitsRoute,
   listDeliveredUnits,
+  unitStages,
   type DeliveredUnit,
 } from './delivered-unit-api';
 import { readWorkMail } from './mail-work-api';
-import { FilterBar, type ActiveFilter } from './filter-bar';
+import { FilterBar, type ActiveFilter, type ListFacet } from './filter-bar';
 import type { Message } from './messages';
 import { PageSearch } from './page-search';
 import { PageStepper } from './page-stepper';
-import { readPartner } from './partner-api';
 import { Preferences } from './preferences';
 import {
   recordLinkScope,
@@ -32,19 +33,18 @@ import {
   recordScopeStatus,
 } from './record-links';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
-import { listServiceCases, type ServiceCase } from './service-case-api';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
+import { UnitNames } from './unit-names';
 import { statuses, Values } from './values';
+import { WarrantyForm } from './warranty-form';
 import { bookmarkSearchTerm } from './workspace-search-state';
 
-type View = 'products' | 'cases';
 type Loaded =
   | { kind: 'busy' | 'denied' | 'failed' }
-  | { kind: 'products'; items: DeliveredUnit[]; total: number }
-  | { kind: 'cases'; items: ServiceCase[]; more: boolean };
+  | { kind: 'products'; items: DeliveredUnit[]; total: number };
 
-/** Every serial-numbered product that was delivered, and the service cases
- * that are still open. */
+/** Every serial-numbered product that was delivered, and whether it is being
+ * commissioned or under warranty. */
 @Component({
   selector: 'nabs-delivered-units',
   imports: [
@@ -52,19 +52,33 @@ type Loaded =
     Feedback,
     FilterBar,
     HlmButton,
-    HlmToggleGroupImports,
     ListPanel,
     PageHeading,
     PageStepper,
     RecordCell,
     RecordList,
     StatusLabel,
+    WarrantyForm,
   ],
   template: `
     <nabs-page-heading
       [title]="t()('deliveredUnits')"
       [description]="t()('unitGuideDelivery')"
-    />
+    >
+      @if (!access() && canChange()) {
+        <button
+          hlmBtn
+          type="button"
+          variant="outline"
+          size="sm"
+          (click)="warranty()?.open(null)"
+        >
+          <nabs-action-icon action="settings" />
+          {{ t()('unitWarranty') }}
+        </button>
+      }
+    </nabs-page-heading>
+    <nabs-warranty-form (saved)="retry()" />
     @if (access(); as error) {
       <nabs-feedback [message]="t()(error)" />
     } @else {
@@ -79,32 +93,11 @@ type Loaded =
           <nabs-feedback [message]="t()('serviceCaseChooseUnit')" />
         }
         <div class="flex flex-wrap items-center gap-2">
-          @if (!mailId()) {
-            <div
-              hlmToggleGroup
-              type="single"
-              variant="outline"
-              role="group"
-              [attr.aria-label]="t()('deliveredUnitsShow')"
-              [value]="view()"
-              (valueChange)="choose($event)"
-            >
-              @for (option of views; track option.value) {
-                <button
-                  hlmToggleGroupItem
-                  type="button"
-                  class="data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
-                  [value]="option.value"
-                >
-                  <nabs-action-icon [action]="option.icon" />
-                  {{ t()(option.label) }}
-                </button>
-              }
-            </div>
-          }
           <nabs-filter-bar
             [chipsOnly]="true"
+            [facets]="facets()"
             [active]="activeFilters()"
+            (chosen)="go({ stage: $event.value })"
             (cleared)="clear()"
             (removed)="remove($event)"
           />
@@ -154,6 +147,16 @@ type Loaded =
                 –
               }
             </ng-template>
+            <ng-template [nabsCellOf]="state.items" nabsCell="stage" let-item>
+              @if (item.stage; as stage) {
+                @let shown = stages[stage];
+                <nabs-status-label [tone]="shown.tone" [icon]="shown.icon">{{
+                  t()(shown.label)
+                }}</nabs-status-label>
+              } @else {
+                –
+              }
+            </ng-template>
           </nabs-record-list>
           @if (state.total > pageSize) {
             <nabs-page-stepper
@@ -167,26 +170,6 @@ type Loaded =
               (next)="page.set(page() + 1)"
             />
           }
-        } @else if (state.kind === 'cases') {
-          @if (state.more) {
-            <nabs-feedback [message]="t()('serviceCasesMore')" />
-          }
-          <nabs-record-list
-            listId="service-cases"
-            [caption]="t()('serviceCasesOpen')"
-            [hideCaption]="true"
-            [columns]="caseColumns()"
-            [rows]="state.items"
-            [emptyText]="t()('serviceCasesNone')"
-            key="id"
-          >
-            <ng-template [nabsCellOf]="state.items" nabsCell="state" let-item>
-              @let shown = states[item.state];
-              <nabs-status-label [tone]="shown.tone" [icon]="shown.icon">{{
-                t()(shown.label)
-              }}</nabs-status-label>
-            </ng-template>
-          </nabs-record-list>
         }
       </section>
     }
@@ -205,12 +188,12 @@ export class DeliveredUnits {
   private readonly route = inject(ActivatedRoute);
   protected readonly t = inject(Preferences).t;
   private readonly format = inject(Values).format;
-  protected readonly states = statuses.serviceCase;
+  protected readonly stages = statuses.unitStage;
   protected readonly pageSize = deliveredUnitsPage;
-  protected readonly views = [
-    { value: 'products', label: 'unitProducts', icon: 'list' },
-    { value: 'cases', label: 'serviceCasesOpen', icon: 'warning' },
-  ] as const;
+  protected readonly warranty = viewChild(WarrantyForm);
+  protected readonly canChange = computed(
+    () => !!this.api.grant()?.permissions.includes(deliveredUnitChange),
+  );
   private readonly link = toSignal(this.route.queryParamMap, {
     requireSync: true,
   });
@@ -230,10 +213,9 @@ export class DeliveredUnits {
   });
   /** A service case is opened from this mail: only the product is missing. */
   protected readonly mailId = computed(() => this.link().get('mail'));
-  protected readonly view = computed<View>(() =>
-    !this.mailId() && this.link().get('show') === 'cases'
-      ? 'cases'
-      : 'products',
+  private readonly stage = computed(
+    () =>
+      unitStages.find((known) => known === this.link().get('stage')) ?? null,
   );
   private readonly customer = computed(() => this.link().get('customer'));
   private readonly query = signal('');
@@ -242,7 +224,7 @@ export class DeliveredUnits {
     source: () => [
       this.query(),
       this.customer(),
-      this.view(),
+      this.stage(),
       this.api.scopedContext(),
     ],
     computation: () => 1,
@@ -254,19 +236,37 @@ export class DeliveredUnits {
       ? Math.max(1, Math.ceil(state.total / this.pageSize))
       : 1;
   });
-  private readonly names = signal<ReadonlyMap<string, string>>(new Map());
-  private readonly articles = signal<ReadonlyMap<string, string>>(new Map());
+  private readonly names = new UnitNames();
   protected readonly filtered = computed(
-    () => !!this.query() || !!this.customer(),
+    () => !!this.query() || !!this.customer() || !!this.stage(),
   );
+  protected readonly facets = computed<ListFacet[]>(() => {
+    const t = this.t();
+    return this.mailId() || this.stage()
+      ? []
+      : [
+          {
+            key: 'stage',
+            label: t('unitStage'),
+            options: unitStages.map((value) => ({
+              value,
+              label: t(this.stages[value].label),
+            })),
+          },
+        ];
+  });
   protected readonly activeFilters = computed<ActiveFilter[]>(() => {
     const customer = this.customer();
+    const stage = this.stage();
     return [
+      ...(stage
+        ? [{ key: 'stage', label: this.t()(this.stages[stage].label) }]
+        : []),
       ...(customer
         ? [
             {
               key: 'customer',
-              label: `${this.t()('unitCustomer')}: ${this.names().get(customer) ?? '…'}`,
+              label: `${this.t()('unitCustomer')}: ${this.names.customers().get(customer) ?? '…'}`,
             },
           ]
         : []),
@@ -288,22 +288,15 @@ export class DeliveredUnits {
     key: 'customer',
     label: this.t()('unitCustomer'),
     value: (row: { customerId: string | null }) =>
-      (row.customerId && this.names().get(row.customerId)) || '–',
+      (row.customerId && this.names.customers().get(row.customerId)) || '–',
     link: (row: { customerId: string | null }) =>
-      row.customerId && this.names().has(row.customerId)
+      row.customerId && this.names.customers().has(row.customerId)
         ? {
             route: ['/partners', row.customerId],
             queryParams: this.scopeQuery(),
           }
         : null,
   }));
-  private readonly articleText = (row: {
-    articleId: string | null;
-    sku: string;
-  }) => {
-    const name = row.articleId && this.articles().get(row.articleId);
-    return name ? `${row.sku} · ${name}` : row.sku;
-  };
   protected readonly unitColumns = computed<
     readonly RecordColumn<DeliveredUnit>[]
   >(() => {
@@ -321,7 +314,7 @@ export class DeliveredUnits {
         key: 'article',
         label: t('unitArticle'),
         summary: 'title',
-        value: this.articleText,
+        value: (row) => this.names.articleText(row),
       },
       this.customerColumn(),
       {
@@ -337,9 +330,21 @@ export class DeliveredUnits {
         sort: (row) => row.shippedAt,
       },
       {
+        key: 'stage',
+        label: t('unitStage'),
+        summary: 'status',
+        sort: (row) => row.stage ?? '',
+      },
+      {
+        key: 'warranty',
+        label: t('unitWarrantyUntil'),
+        value: (row) =>
+          row.warranty ? this.format().date(row.warranty.until) : '–',
+        sort: (row) => row.warranty?.until ?? '',
+      },
+      {
         key: 'cases',
         label: t('serviceCasesOpen'),
-        summary: 'status',
         sort: (row) => row.openCases,
       },
     ];
@@ -374,54 +379,12 @@ export class DeliveredUnits {
     );
     return serials.size === 1 ? [...serials][0] : null;
   }
-  protected readonly caseColumns = computed<
-    readonly RecordColumn<ServiceCase>[]
-  >(() => {
-    const t = this.t();
-    return [
-      {
-        key: 'number',
-        label: t('serviceCase'),
-        header: true,
-        summary: 'reference',
-        value: (row) => row.number,
-        link: (row) => this.fileOf(row.serial, row.unitId),
-      },
-      {
-        key: 'problem',
-        label: t('serviceCaseProblem'),
-        summary: 'title',
-        value: (row) => row.problem,
-      },
-      {
-        key: 'unit',
-        label: t('unitProduct'),
-        value: (row) => `${row.sku} · ${row.serial}`,
-      },
-      this.customerColumn(),
-      {
-        key: 'assignee',
-        label: t('assistantDetailAssignee'),
-        value: (row) => row.assignee ?? '–',
-        sort: (row) => row.assignee ?? '',
-      },
-      {
-        key: 'due',
-        label: t('assistantDetailDueOn'),
-        summary: 'figure',
-        value: (row) => (row.dueOn ? this.format().date(row.dueOn) : '–'),
-        sort: (row) => row.dueOn ?? '9999',
-      },
-      { key: 'state', label: t('serviceCaseState'), summary: 'status' },
-    ];
-  });
-
   constructor() {
     inject(PageSearch).register({
       label: 'deliveredUnits',
       placeholder: 'searchPlaceholderUnits',
       url: 'shared',
-      available: computed(() => !this.access() && this.view() === 'products'),
+      available: computed(() => !this.access()),
       query: this.query.asReadonly(),
       search: (text) => this.query.set(text.trim().slice(0, 64)),
       clear: () => this.clear(),
@@ -444,7 +407,7 @@ export class DeliveredUnits {
     });
     effect((cleanup) => {
       this.attempt();
-      const view = this.view();
+      const stage = this.stage();
       const customerId = this.customer();
       const text = this.query();
       const offset = (this.page() - 1) * this.pageSize;
@@ -453,21 +416,23 @@ export class DeliveredUnits {
       const controller = new AbortController();
       cleanup(() => controller.abort());
       this.loaded.set({ kind: 'busy' });
-      void (
-        view === 'cases'
-          ? this.readCases(customerId, controller.signal)
-          : this.readUnits({ text, customerId, offset }, controller.signal)
+      void this.readUnits(
+        { text, customerId, stage, offset },
+        controller.signal,
       ).then((loaded) => {
         if (controller.signal.aborted) return;
         this.loaded.set(loaded);
-        if (loaded.kind === 'products' || loaded.kind === 'cases')
-          void this.describe(loaded.items, customerId, controller.signal);
+        if (loaded.kind === 'products')
+          void this.names.read(
+            [...loaded.items, { customerId, articleId: null }],
+            controller.signal,
+          );
       });
     });
   }
 
   private async readUnits(
-    filter: { text: string; customerId: string | null; offset: number },
+    filter: Parameters<typeof listDeliveredUnits>[0],
     signal: AbortSignal,
   ): Promise<Loaded> {
     const read = await listDeliveredUnits(filter, {
@@ -479,60 +444,7 @@ export class DeliveredUnits {
       : { kind: read.kind === 'denied' ? 'denied' : 'failed' };
   }
 
-  private async readCases(
-    customerId: string | null,
-    signal: AbortSignal,
-  ): Promise<Loaded> {
-    const read = await listServiceCases(
-      { customerId, state: 'open' },
-      { headers: this.api.requestHeaders(), signal },
-    );
-    return read.kind === 'ok'
-      ? { kind: 'cases', items: read.value.cases, more: read.value.more }
-      : { kind: read.kind === 'denied' ? 'denied' : 'failed' };
-  }
-
-  /** Customer and article names come from Master Data. */
-  private async describe(
-    rows: readonly { customerId: string | null; articleId: string | null }[],
-    filtered: string | null,
-    signal: AbortSignal,
-  ) {
-    const headers = this.api.requestHeaders();
-    const fresh = (
-      ids: (string | null)[],
-      known: ReadonlyMap<string, string>,
-    ) => [...new Set(ids.filter((id): id is string => !!id && !known.has(id)))];
-    const add = (
-      names: typeof this.names,
-      id: string,
-      name: string | undefined,
-    ) => {
-      if (name && !signal.aborted)
-        names.update((known) => new Map(known).set(id, name));
-    };
-    await Promise.all([
-      ...(this.api.canReadPartners()
-        ? fresh([filtered, ...rows.map((row) => row.customerId)], this.names())
-        : []
-      ).map(async (id) => {
-        const read = await readPartner(headers, signal, id);
-        if (read.kind === 'ready') add(this.names, id, read.partner.name);
-      }),
-      ...(this.api.canSearchArticles()
-        ? fresh(
-            rows.map((row) => row.articleId),
-            this.articles(),
-          )
-        : []
-      ).map(async (id) => {
-        const read = await this.api.get(id, signal);
-        if ('article' in read) add(this.articles, id, read.article.name);
-      }),
-    ]);
-  }
-
-  private go(queryParams: Record<string, string | null>) {
+  protected go(queryParams: Record<string, string | null>) {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams,
@@ -540,18 +452,15 @@ export class DeliveredUnits {
     });
   }
 
-  protected choose(value: unknown) {
-    this.go({ show: value === 'cases' ? 'cases' : null });
-  }
-
   protected remove(key: string) {
-    if (key === 'customer') this.go({ customer: null });
+    if (key !== 'search') this.go({ [key]: null });
     else this.query.set('');
   }
 
   protected clear() {
     this.query.set('');
-    if (this.customer()) this.go({ customer: null });
+    if (this.customer() || this.stage())
+      this.go({ customer: null, stage: null });
   }
 
   protected retry() {

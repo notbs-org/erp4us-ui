@@ -27,6 +27,13 @@ const sku = (value: unknown): value is string =>
 export const serialSearchTerm = (text: string) =>
   isSerialNumber(text) && !/\s/.test(text) && /\d/.test(text) ? text : null;
 
+export const unitStages = [
+  'commissioning',
+  'in_warranty',
+  'warranty_over',
+] as const;
+export type UnitStage = (typeof unitStages)[number];
+
 export interface DeliveredUnit {
   id: string;
   serial: string;
@@ -40,6 +47,12 @@ export interface DeliveredUnit {
   shippedAt: string;
   /** Service cases that are not done yet. */
   openCases: number;
+  /** Null while nobody set how long the warranty runs. */
+  stage: UnitStage | null;
+  /** `YYYY-MM-DD`, the day its commissioning was finished. */
+  acceptedOn: string | null;
+  /** The last day, and whether it was agreed for this unit. */
+  warranty: { until: string; agreed: boolean } | null;
   /** Set when the unit was assembled here. */
   assembly: { orderId: string; builtAt: string } | null;
 }
@@ -59,6 +72,8 @@ function decodeUnit(raw: unknown, serial?: string): DeliveredUnit | null {
     open_cases = 0,
     assembly_order_id,
     built_at,
+    accepted_on,
+    warranty_until,
   } = raw;
   const versioned = version_id !== undefined;
   if (
@@ -92,6 +107,11 @@ function decodeUnit(raw: unknown, serial?: string): DeliveredUnit | null {
     shipmentId: shipment_id,
     shippedAt: shipped_at,
     openCases: open_cases as number,
+    stage: unitStages.find((known) => known === raw['state']) ?? null,
+    acceptedOn: day(accepted_on) ? accepted_on : null,
+    warranty: day(warranty_until)
+      ? { until: warranty_until, agreed: raw['warranty_agreed'] === true }
+      : null,
     assembly:
       receiptId(assembly_order_id) && instant(built_at)
         ? { orderId: assembly_order_id, builtAt: built_at }
@@ -127,15 +147,64 @@ export const deliveredUnitsPage = 50;
 /** All delivered units, the newest first, 50 per page. `text` is how the
  * serial or article number starts. */
 export function listDeliveredUnits(
-  filter: { text?: string; customerId?: string | null; offset?: number },
+  filter: {
+    text?: string;
+    customerId?: string | null;
+    stage?: UnitStage | null;
+    offset?: number;
+  },
   call: OwnerCall,
 ) {
   const query = new URLSearchParams();
   if (filter.text) query.set('query', filter.text);
   if (filter.customerId) query.set('customer_id', filter.customerId);
+  if (filter.stage) query.set('state', filter.stage);
   if (filter.offset) query.set('offset', String(filter.offset));
   return ownerRead(`/v1/inventory/instances?${query}`, call, decodeUnits);
 }
+
+/** How many months the company's warranty runs; null when it is not set. */
+export interface WarrantyMonths {
+  revision: number;
+  months: number | null;
+}
+
+const settingsPath = '/v1/inventory/service-settings';
+
+function decodeMonths(raw: unknown): WarrantyMonths | null {
+  if (!object(raw) || !Number.isSafeInteger(raw['revision'])) return null;
+  const months = raw['warranty_months'] ?? null;
+  return months === null || Number.isSafeInteger(months)
+    ? { revision: raw['revision'] as number, months: months as number | null }
+    : null;
+}
+
+export const readWarrantyMonths = (call: OwnerCall) =>
+  ownerRead(settingsPath, call, decodeMonths);
+
+export const saveWarrantyMonths = (
+  { revision, months }: WarrantyMonths,
+  call: OwnerCall,
+) =>
+  ownerWrite(
+    settingsPath,
+    { expected_revision: revision, warranty_months: months },
+    { ...call, method: 'PUT' },
+    decodeMonths,
+  );
+
+/** Keeps the end agreed for one unit; null returns to the company's months. */
+export const agreeWarranty = (
+  unitId: string,
+  until: string | null,
+  call: OwnerCall,
+) =>
+  ownerWrite(
+    `/v1/inventory/instances/${encodeURIComponent(unitId)}/warranty`,
+    { warranty_until: until },
+    { ...call, method: 'PUT' },
+    (raw) => decodeUnit(raw),
+  );
 
 function decodeUnits(raw: unknown): UnitsContaining | null {
   if (!object(raw) || !Array.isArray(raw['items'])) return null;
@@ -174,6 +243,7 @@ export const serviceKinds = [
   'part_replaced',
   'retrofit',
   'inspection',
+  'commissioning',
 ] as const;
 export type ServiceKind = (typeof serviceKinds)[number];
 

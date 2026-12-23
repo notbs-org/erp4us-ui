@@ -43,6 +43,7 @@ import {
   LucideWallet,
   LucideFiles,
   LucideWarehouse,
+  LucideWrench,
 } from '@lucide/angular';
 import { Shell } from './shell';
 import { Workspace, WorkspaceAccess } from './workspace';
@@ -284,12 +285,6 @@ const registration: ShellRegistration = {
               route: salesInvoicesRoute,
               permissions: [invoiceGrants.read],
             },
-            {
-              id: 'delivered-units',
-              label: 'deliveredUnits',
-              route: deliveredUnitsRoute,
-              permissions: [deliveredUnitRead],
-            },
           ],
         },
       ],
@@ -298,7 +293,6 @@ const registration: ShellRegistration = {
         quotationGrants.read,
         invoiceGrants.read,
         calculationGrants.read,
-        deliveredUnitRead,
       ],
     },
     {
@@ -498,6 +492,35 @@ const registration: ShellRegistration = {
         stockCorrectionGrants.read,
         stockCorrectionGrants.write,
       ],
+    },
+    {
+      schemaVersion: 1,
+      id: 'service',
+      section: 'operations',
+      label: 'serviceModule',
+      icon: LucideWrench,
+      route: serviceCasesRoute,
+      groups: [
+        {
+          id: 'service-area',
+          label: 'serviceModule',
+          entries: [
+            {
+              id: 'service-cases',
+              label: 'serviceCases',
+              route: serviceCasesRoute,
+              permissions: [deliveredUnitRead],
+            },
+            {
+              id: 'delivered-units',
+              label: 'deliveredUnits',
+              route: deliveredUnitsRoute,
+              permissions: [deliveredUnitRead],
+            },
+          ],
+        },
+      ],
+      permissions: [deliveredUnitRead],
     },
     {
       schemaVersion: 1,
@@ -758,6 +781,7 @@ const registration: ShellRegistration = {
       'administration',
       'sales',
       'finance',
+      'service',
       'documents',
     ]),
     enabled: new Set([
@@ -770,6 +794,7 @@ const registration: ShellRegistration = {
       'administration',
       'sales',
       'finance',
+      'service',
       'documents',
     ]),
     permissions: new Set(),
@@ -890,19 +915,25 @@ const routes: Routes = [
     path: deliveredUnitsRoute.slice(1),
     loadComponent: () =>
       import('./delivered-units').then((page) => page.DeliveredUnits),
-    data: { module: 'sales', panel: 'delivered-unit-guide' },
+    data: { module: 'service', panel: 'delivered-unit-guide' },
+  },
+  {
+    path: serviceCasesRoute.slice(1),
+    loadComponent: () =>
+      import('./service-cases').then((page) => page.ServiceCases),
+    data: { module: 'service', panel: 'delivered-unit-guide' },
   },
   {
     path: `${serviceCasesRoute.slice(1)}/:id`,
     loadComponent: () =>
       import('./service-case-link').then((page) => page.ServiceCaseLink),
-    data: { module: 'sales', panel: 'delivered-unit-guide' },
+    data: { module: 'service', panel: 'delivered-unit-guide' },
   },
   {
     path: `${deliveredUnitsRoute.slice(1)}/:serial`,
     loadComponent: () =>
       import('./delivered-unit').then((page) => page.DeliveredUnitPage),
-    data: { module: 'sales', panel: 'delivered-unit-guide' },
+    data: { module: 'service', panel: 'delivered-unit-guide' },
   },
   {
     path: kanbanRoute.slice(1),

@@ -14,8 +14,10 @@ const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const uuid = '[a-f0-9-]{36}';
 const listPath = '/v1/inventory/instances';
+const settingsPath = '/v1/inventory/service-settings';
 const casesPath = '/v1/inventory/service-cases';
 const casePath = new RegExp(`^${casesPath}/(${uuid})$`);
+const warrantyPath = new RegExp(`^${listPath}/(${uuid})/warranty$`);
 const unitPath = new RegExp(`^${listPath}/(${uuid})$`);
 export const unitTimelinePath = new RegExp(
   `^/v1/documents/timeline/delivered-unit/(${uuid})$`,
@@ -32,16 +34,20 @@ const kinds = [
   'part_replaced',
   'retrofit',
   'inspection',
+  'commissioning',
 ];
 
 export const deliveredUnitPermission = (method, path) =>
   method === 'GET' &&
   (path === listPath ||
     path === casesPath ||
+    path === settingsPath ||
     [historyPath, unitPath, casePath].some((known) => known.test(path)))
     ? deliveredUnitRead
     : (method === 'POST' && (path === casesPath || historyPath.test(path))) ||
-        (method === 'PUT' && casePath.test(path))
+        (method === 'PUT' &&
+          (path === settingsPath ||
+            [casePath, warrantyPath].some((known) => known.test(path))))
       ? deliveredUnitChange
       : null;
 
@@ -177,6 +183,7 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
     id: id(75400 + number),
     number: `SF-${String(number).padStart(8, '0')}`,
     revision: 1,
+    kind: 'fault',
     state: 'open',
     instance_id: id(unit),
     serial_number: serial,
@@ -202,14 +209,54 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
       problem: 'Förderband bleibt stehen',
       contact: 'Jo Beispiel',
       assignee: 'Lars Lager',
-      due_on: '2026-12-29',
+      due_on: '2026-12-22',
       mail_id: serviceMail,
     }),
     opened(3, '2026-12-22T14:40:00Z', 75302, 'PS-2026-0012', {
       problem: 'Sensor am Einlauf meldet falsch',
+      due_on: '2027-01-12',
+    }),
+    opened(4, '2026-12-22T15:10:00Z', 75302, 'PS-2026-0012', {
+      kind: 'commissioning',
+      problem: 'Anlage beim Kunden in Betrieb nehmen',
+      assignee: 'Lars Lager',
       due_on: '2027-01-08',
     }),
   ];
+  // The warranty runs from the acceptance, else from the delivery.
+  let settings = { revision: 1, warranty_months: 24 };
+  const accepted = new Map([['PS-2026-0011', '2026-12-05']]);
+  const agreed = new Map();
+  const warranty = (serial, unitId, shippedAt) => {
+    const from = accepted.get(serial);
+    const busy = cases.some(
+      (item) =>
+        item.instance_id === unitId &&
+        item.kind === 'commissioning' &&
+        item.state !== 'done',
+    );
+    const end = new Date(from ?? shippedAt);
+    end.setUTCMonth(end.getUTCMonth() + (settings.warranty_months ?? 0));
+    const until =
+      agreed.get(serial) ??
+      (busy || !settings.warranty_months
+        ? undefined
+        : end.toISOString().slice(0, 10));
+    const state = busy
+      ? 'commissioning'
+      : !until
+        ? undefined
+        : until < new Date().toISOString().slice(0, 10)
+          ? 'warranty_over'
+          : 'in_warranty';
+    return {
+      ...(state ? { state } : {}),
+      ...(from ? { accepted_on: from } : {}),
+      ...(until
+        ? { warranty_until: until, warranty_agreed: agreed.has(serial) }
+        : {}),
+    };
+  };
   // Both stations left with an earlier order until the open one ships.
   const packer = release(article('NM-PACKER').id);
   const earlier = {
@@ -262,6 +309,11 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
             sales_order_id: shipment.sales_order_id,
             shipment_id: shipment.shipment_id,
             shipped_at: shipment.shipped_at,
+            ...warranty(
+              serial_number,
+              ids.get(serial_number),
+              shipment.shipped_at,
+            ),
             open_cases: cases.filter(
               (item) =>
                 item.instance_id === ids.get(serial_number) &&
@@ -302,9 +354,11 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
     if (!serial && !articleId && !versionId && now === null) {
       const text = (query.get('query') ?? '').toUpperCase();
       const owner = query.get('customer_id');
+      const state = query.get('state');
       const offset = Number(query.get('offset') ?? 0);
       const items = units()
         .filter((unit) => !owner || unit.customer_id === owner)
+        .filter((unit) => !state || unit.state === state)
         .filter(
           (unit) =>
             unit.serial_number.startsWith(text) || unit.sku.startsWith(text),
@@ -371,6 +425,11 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
     };
     changes.set(serial, [...entries, created]);
     const closed = cases.find((item) => item.id === command.case_id);
+    if (closed?.kind === 'commissioning')
+      accepted.set(
+        serial,
+        command.performed_on ?? created.changed_at.slice(0, 10),
+      );
     if (closed)
       Object.assign(closed, {
         state: 'done',
@@ -400,7 +459,11 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
             (!query.get('state') ||
               (query.get('state') === 'done') === (item.state === 'done')),
         )
-        .sort((a, b) => b.number.localeCompare(a.number));
+        .sort((a, b) =>
+          query.get('order') === 'due'
+            ? (a.due_on ?? '9999').localeCompare(b.due_on ?? '9999')
+            : b.number.localeCompare(a.number),
+        );
       return { status: 200, json: { items, next_after: null } };
     }
     if (method === 'POST') {
@@ -421,6 +484,7 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
           facts(body),
         ),
         id: body.id,
+        kind: body.kind ?? 'fault',
         instance_id: unit.instance_id,
         mail_id: body.mail_id,
       };
@@ -440,6 +504,28 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
     return { status: 200, json: item };
   };
   return (path, query, method = 'GET', body) => {
+    if (path === settingsPath) {
+      if (method === 'PUT') {
+        if (body?.expected_revision !== settings.revision)
+          return { status: 409, json: { code: 'stale_revision' } };
+        settings = {
+          revision: settings.revision + 1,
+          ...(body.warranty_months
+            ? { warranty_months: body.warranty_months }
+            : {}),
+        };
+      }
+      return { status: 200, json: settings };
+    }
+    const agree = warrantyPath.exec(path)?.[1];
+    if (agree) {
+      const found = units().find((item) => item.instance_id === agree);
+      if (!found) return { status: 404, json: { code: 'not_found' } };
+      if (body?.warranty_until)
+        agreed.set(found.serial_number, body.warranty_until);
+      else agreed.delete(found.serial_number);
+      path = `${listPath}/${agree}`;
+    }
     if (path.startsWith(casesPath))
       return serviceCases(path, query, method, body);
     if (path === listPath) return find(query);
