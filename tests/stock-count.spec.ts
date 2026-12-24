@@ -240,7 +240,7 @@ test('fixture: count a bin, record it against the snapshot and post the reviewed
   await serve(page, state);
   const section = await connect(page, counter);
   await expect(
-    section.getByRole('table', { name: 'Recorded counts, oldest first' }),
+    section.getByRole('table', { name: 'Recorded counts, newest first' }),
   ).toContainText('Matches');
 
   await countBin(section);
@@ -293,7 +293,7 @@ test('fixture: count a bin, record it against the snapshot and post the reviewed
   ]);
   await expect(section.getByText('Physical after')).toBeVisible();
   await expect(
-    section.getByRole('table', { name: 'Recorded counts, oldest first' }),
+    section.getByRole('table', { name: 'Recorded counts, newest first' }),
   ).toContainText('Adjusted');
 });
 
