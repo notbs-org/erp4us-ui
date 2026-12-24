@@ -544,7 +544,7 @@ test('fixture: an empty search says so once, in the language the app sends', asy
   await expect(panel.getByText('No matching entries found.')).toHaveCount(0);
 
   await prompt.press('Escape');
-  await prompt.press('Escape');
+  await expect(prompt).toHaveCount(0);
   await setWorkspaceLanguage(page, 'de');
   const germanPrompt = await openWorkspaceSearch(page);
   await ask(germanPrompt, 'antriebe?');
