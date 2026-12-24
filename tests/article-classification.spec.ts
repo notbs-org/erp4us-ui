@@ -775,8 +775,9 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by article ID, 
     const [criterion] = JSON.parse(query.get('criteria') ?? '[]') as {
       value?: string;
     }[];
-    if (criterion?.value !== 'M8')
-      return route.fulfill({ json: { items: [] } });
+    if (!criterion)
+      return route.fulfill({ json: { items: [matchingArticle] } });
+    if (criterion.value !== 'M8') return route.fulfill({ json: { items: [] } });
     if (query.has('after'))
       return route.fulfill({ json: { items: [matchingArticle] } });
     return route.fulfill({
@@ -800,7 +801,8 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by article ID, 
   const results = page.getByRole('region', {
     name: 'Find articles by classification',
   });
-  expect(queries).toEqual([]);
+  // The class opens with all its articles.
+  await expect(results.getByRole('link', { name: /NM-SCREW/ })).toBeVisible();
   await results
     .getByLabel('Attribute filter')
     .selectOption({ label: 'Thread designation' });
@@ -819,7 +821,6 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by article ID, 
   const article = results.getByRole('link', { name: /NM-SCREW/ });
   const target = `/products/${matchingArticle.id}?tenant=${tenant}&organization=${organization}`;
   await expect(article).toHaveAttribute('href', target);
-  await expect(results.getByText('Assignment revision: 3')).toBeVisible();
   await expect(next).toBeFocused();
   await expect(next).toHaveAttribute('aria-disabled', 'true');
   await results.getByRole('button', { name: 'Previous page' }).press('Enter');
@@ -836,6 +837,7 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by article ID, 
       criteria: JSON.stringify([{ attribute_id: thread, type: 'text', value }]),
     }).toString();
   expect(queries).toEqual([
+    'limit=25',
     filter(' m8 '),
     filter('M8'),
     `${filter('M8')}&after=${uuid(225)}`,
@@ -931,6 +933,7 @@ test('fixture: attribute counts follow the applied filters, not paging, and malf
     counts.getByText('With a value: 2 · Without a value: 1'),
   ).toBeVisible();
   expect(facetQueries).toEqual([
+    null,
     JSON.stringify([{ attribute_id: thread, type: 'text', value: 'M8' }]),
   ]);
 
@@ -941,7 +944,7 @@ test('fixture: attribute counts follow the applied filters, not paging, and malf
     counts.getByText('Attribute counts are unavailable.'),
   ).toBeVisible();
   await expect(counts.getByText('Stainless steel: 3')).toHaveCount(0);
-  expect(facetQueries).toHaveLength(2);
+  expect(facetQueries).toHaveLength(3);
 });
 
 test('fixture: German Workspace combines exact decimal, integer, boolean and text on mobile', async ({
@@ -992,7 +995,6 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
   });
   const attribute = catalogRegion.getByLabel('Attributfilter');
   const find = catalogRegion.getByRole('button', { name: 'Filter anwenden' });
-  await find.press('Enter');
   await expect(
     catalogRegion.getByRole('link', { name: /THREAD-UNCONFIRMED/ }),
   ).toBeVisible();
@@ -1034,9 +1036,6 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
   const exactThread = row(4).getByLabel('Exakter Wert');
   await exactThread.fill(' M8 ');
   await exactThread.press('Enter');
-  await expect(
-    catalogRegion.getByText('Angewendeter Bereich:', { exact: false }),
-  ).toContainText('Screw');
   await expect(
     catalogRegion.getByRole('link', { name: /NM-SCREW/ }),
   ).toBeVisible();
@@ -1154,11 +1153,11 @@ test('fixture: exact conjunctions keep their cursor, reject incomplete and dupli
   await find.press('Enter');
   await expect(value(3)).toBeFocused();
   await expect(value(3)).toHaveAttribute('aria-invalid', 'true');
-  expect(queries).toHaveLength(0);
+  expect(queries).toHaveLength(1);
   await value(3).fill('  Matte  ');
   await find.press('Enter');
   await expect(results.getByRole('link', { name: /NM-SCREW/ })).toBeVisible();
-  expect(JSON.parse(queries[0].get('criteria') ?? '')).toEqual([
+  expect(JSON.parse(queries[1].get('criteria') ?? '')).toEqual([
     { attribute_id: thread, type: 'text', value: 'M8 & +' },
     { attribute_id: material, type: 'enum', value: 'Stainless steel' },
     { attribute_id: finish, type: 'text', value: '  Matte  ' },
@@ -1179,7 +1178,7 @@ test('fixture: exact conjunctions keep their cursor, reject incomplete and dupli
     { attribute_id: finish, type: 'text', value: '  Matte  ' },
     { attribute_id: drive, type: 'text', value: 'TX' },
   ]);
-  expect([...queries[1]]).toEqual([
+  expect([...queries[2]]).toEqual([
     ['limit', '25'],
     ['criteria', four],
   ]);
@@ -1189,17 +1188,14 @@ test('fixture: exact conjunctions keep their cursor, reject incomplete and dupli
   );
   try {
     await results.getByRole('button', { name: 'Next page' }).press('Enter');
-    await expect.poll(() => queries.length).toBe(3);
-    expect([...queries[2]]).toEqual([
+    await expect.poll(() => queries.length).toBe(4);
+    expect([...queries[3]]).toEqual([
       ['limit', '25'],
       ['criteria', four],
       ['after', matchingArticle.id],
     ]);
     await value(4).fill(' tx ');
     await aborted;
-    await expect(
-      results.getByText('Applied scope:', { exact: false }),
-    ).toHaveCount(0);
     await expect(results.getByRole('link', { name: /NM-NEXT/ })).toHaveCount(0);
   } finally {
     release();
@@ -1209,7 +1205,7 @@ test('fixture: exact conjunctions keep their cursor, reject incomplete and dupli
   await expect(value(2)).toHaveValue('  Matte  ');
   await find.press('Enter');
   await expect(article).toBeVisible();
-  expect([...queries[3]]).toEqual([
+  expect([...queries[4]]).toEqual([
     ['limit', '25'],
     [
       'criteria',
@@ -1224,12 +1220,10 @@ test('fixture: exact conjunctions keep their cursor, reject incomplete and dupli
   await expect(attribute(1)).toBeFocused();
   await expect(attribute(1)).toHaveValue('');
   await expect(article).toHaveCount(0);
-  expect(queries).toHaveLength(4);
-  await find.press('Enter');
   await expect(
     results.getByText('No articles match this page and filter.'),
   ).toBeVisible();
-  expect(queries[4].toString()).toBe('limit=25');
+  expect(queries[5].toString()).toBe('limit=25');
 });
 
 test('fixture: catalog bookmark requires both grants and cancels an in-flight conjunction on scope change', async ({
@@ -1242,8 +1236,8 @@ test('fixture: catalog bookmark requires both grants and cancels an in-flight co
   });
   let calls = 0;
   await catalogFixture(page, async (route, query) => {
+    if (!query.has('criteria')) return route.fulfill({ json: { items: [] } });
     calls++;
-    expect(query.has('criteria')).toBe(true);
     await held;
     await route.fulfill({ json: { items: [matchingArticle] } }).catch(() => {});
   });
@@ -1256,7 +1250,8 @@ test('fixture: catalog bookmark requires both grants and cancels an in-flight co
   await openSession(page, true, true);
   await connectToBookmark(page);
   const endpoint = (url: string) =>
-    new URL(url).pathname === `${owner}${articleCatalogPath}`;
+    new URL(url).pathname === `${owner}${articleCatalogPath}` &&
+    new URL(url).searchParams.has('criteria');
   const requested = page.waitForRequest((request) => endpoint(request.url()));
   const aborted = page.waitForEvent('requestfailed', (request) =>
     endpoint(request.url()),
@@ -1302,6 +1297,7 @@ test('fixture: exact membership is a single scoped filter, distinguishes denial 
   await catalogFixture(
     page,
     async (route, query) => {
+      if (!query.has('criteria')) return route.fulfill({ json: { items: [] } });
       expect([...query]).toEqual([
         ['limit', '25'],
         [
@@ -1424,7 +1420,6 @@ test('fixture: catalog separates unavailable, denied, missing, incompatible and 
   const unavailable = page.getByText(
     'The article catalog is unavailable from Master Data.',
   );
-  await find.press('Enter');
   await expect(unavailable).toBeVisible();
   state = 'denied';
   await page

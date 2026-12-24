@@ -77,6 +77,16 @@ interface PageSelection {
   previous: (Cursor | null)[];
 }
 
+/** A class opens with all its articles. */
+const everything: PageSelection = {
+  filters: [],
+  query: '',
+  sort: 'relevance',
+  pim: null,
+  after: null,
+  previous: [],
+};
+
 function filterRow() {
   return new FormGroup({
     attribute: new FormControl('', { nonNullable: true }),
@@ -118,9 +128,6 @@ function filterRow() {
     }
     .order > .sort {
       flex: 0 1 16rem;
-    }
-    .order > small {
-      flex: 1 0 100%;
     }
     fieldset,
     .catalog-actions {
@@ -173,8 +180,6 @@ export class ClassifiedArticleCatalog {
   private readonly api = inject(ArticleApi);
   readonly reference = input.required<ClassificationReference>();
   readonly slots = input.required<ResolvedClass['slots']>();
-  readonly className = input.required<string>();
-  readonly scopeLabel = input.required<string>();
   protected readonly t = inject(Preferences).t;
   private readonly locale = inject(Preferences).locale;
   private readonly german = inject(Preferences).german;
@@ -247,7 +252,7 @@ export class ClassifiedArticleCatalog {
   }));
   protected readonly selection = linkedSignal({
     source: this.context,
-    computation: (): PageSelection | null => null,
+    computation: (): PageSelection | null => everything,
   });
   private readonly attempt = signal(0);
   protected readonly pageSize = signal<PageSize>(25);
@@ -298,9 +303,7 @@ export class ClassifiedArticleCatalog {
         return 'classifiedIncompatible';
       case 'ready':
         if (this.page()?.truncated) return 'catalogTruncated';
-        return this.page()?.items.length
-          ? 'classifiedPageLoaded'
-          : 'classifiedEmpty';
+        return this.page()?.items.length ? null : 'classifiedEmpty';
       default:
         return 'busy';
     }
@@ -525,6 +528,7 @@ export class ClassifiedArticleCatalog {
   protected resetFilters(form: HTMLFormElement) {
     while (this.filters.length > 1) this.filters.removeAt(1);
     this.form.reset({ query: this.form.controls.query.value });
+    this.search(form);
     this.focusAttribute(form, 0);
   }
 

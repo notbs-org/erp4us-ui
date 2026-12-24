@@ -196,9 +196,7 @@ export const classificationEn = {
   classifiedAdd: 'Add filter',
   classifiedRemove: 'Remove filter',
   classifiedReset: 'Reset filters',
-  classifiedScope: 'Applied scope:',
   classifiedFilterApplied: 'Matching all of these filters:',
-  classifiedSortHint: 'Sorts the results of a text search.',
   classifiedInterval: 'Match a range (inclusive)',
   classifiedMinimum: 'Minimum',
   classifiedMaximum: 'Maximum',
@@ -213,7 +211,6 @@ export const classificationEn = {
     'Enter or choose a valid exact value for this attribute.',
   classifiedGrantRequired:
     'Finding articles by classification also requires article read access in this scope.',
-  classifiedPageLoaded: 'Article catalog page loaded.',
   classifiedEmpty: 'No articles match this page and filter.',
   classifiedDenied: 'Article catalog access was denied.',
   classifiedUnavailable: 'The article catalog is unavailable from Master Data.',
@@ -490,9 +487,7 @@ export const classificationDe: typeof classificationEn = {
   classifiedAdd: 'Filter hinzufügen',
   classifiedRemove: 'Filter entfernen',
   classifiedReset: 'Filter zurücksetzen',
-  classifiedScope: 'Angewendeter Bereich:',
   classifiedFilterApplied: 'Alle folgenden Filter müssen übereinstimmen:',
-  classifiedSortHint: 'Sortiert die Treffer einer Textsuche.',
   classifiedInterval: 'Bereich einschließlich der Grenzen',
   classifiedMinimum: 'Minimum',
   classifiedMaximum: 'Maximum',
@@ -507,7 +502,6 @@ export const classificationDe: typeof classificationEn = {
     'Gib einen gültigen exakten Wert für dieses Attribut ein oder wähle ihn aus.',
   classifiedGrantRequired:
     'Für die Artikelsuche nach Klassifikation ist in diesem Bereich auch die Leseberechtigung für Artikel erforderlich.',
-  classifiedPageLoaded: 'Artikelkatalogseite geladen.',
   classifiedEmpty:
     'Auf dieser Seite gibt es keine Artikel, die dem Filter entsprechen.',
   classifiedDenied: 'Der Zugriff auf den Artikelkatalog wurde verweigert.',
