@@ -739,9 +739,15 @@ test('fixture: a proposal in whole purchase units shows both quantities and what
 }) => {
   const { state } = await serve(page, baseURL);
   state.packed = true;
+  state.saved = { ...order, delivery_date: '2027-01-12' };
   await visit(page, detail);
   const main = page.getByRole('main');
-  await main.getByRole('button', { name: 'Order the missing parts' }).click();
+  // With a date to deliver on, the missing parts are the order's next step.
+  const facts = main.getByRole('region', { name: /^Status/ });
+  await facts.getByRole('button', { name: 'Order the missing parts' }).click();
+  await expect(
+    facts.getByRole('button', { name: 'Check reservation' }),
+  ).toHaveCount(0);
   const proposal = main.getByRole('article', { name: 'Synthetic Drive Works' });
   await expect(proposal).toContainText('1 CASE (100 EA) × NM-1000');
   await expect(proposal).toContainText('2 EA needed');

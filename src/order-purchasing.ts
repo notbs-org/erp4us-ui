@@ -185,6 +185,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
           <div class="mt-3 flex flex-wrap items-center gap-2">
             <button
               hlmBtn
+              variant="outline"
               type="button"
               [attr.aria-expanded]="proposalOpen()"
               aria-controls="order-purchasing-proposal"
@@ -864,7 +865,7 @@ export class OrderPurchasing {
   protected readonly receipt = signal<PurchaseReceipt | null>(null);
   protected readonly availability = signal<Availability | null>(null);
   protected readonly readMessage = signal<Message | null>(null);
-  protected readonly proposalOpen = signal(false);
+  readonly proposalOpen = signal(false);
   protected readonly proposal = signal<Proposal | null>(null);
   protected readonly orders = signal<OrderPurchaseOrder[] | null>(null);
   // The purchase this order needs, as Procurement reports its orders.
