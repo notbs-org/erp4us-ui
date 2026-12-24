@@ -15,7 +15,7 @@ import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
-import { PageSearch } from './page-search';
+import { forgetClearedSearch, PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import { RecordLink } from './record-link';
 import {
@@ -169,6 +169,7 @@ export class ShelfOverview {
       search: (text) => this.query.set(text.trim()),
       clear: () => this.query.set(''),
     });
+    forgetClearedSearch(this.query);
     const link = toSignal(inject(ActivatedRoute).queryParamMap, {
       requireSync: true,
     });

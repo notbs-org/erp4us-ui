@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RequiredFields } from './required-fields';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
@@ -460,6 +460,13 @@ export class DeliveredUnitService {
   protected readonly versions = signal<{ id: string; label: string }[]>([]);
   protected readonly latestDay = signal(tomorrowUtc());
   private commandId = crypto.randomUUID();
+
+  constructor() {
+    // The acceptance was meant for the work chosen at that moment.
+    this.kind.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.accepted.setValue(false));
+  }
 
   protected readonly heading = computed(() => {
     const item = this.serviceCase();

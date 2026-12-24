@@ -376,4 +376,9 @@ test('The shelf overview lists every shelf with what lies on it', async ({
   await expect(
     main.getByText('No shelf or article on a shelf matches.'),
   ).toBeVisible();
+  // Cleared, the search is gone from the link too.
+  await expect(page).toHaveURL(/[?&]q=B-99/);
+  await main.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(main.getByRole('row', { name: /VR-KASSE/ })).toBeVisible();
+  await expect(page).not.toHaveURL(/[?&]q=/);
 });

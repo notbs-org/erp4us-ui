@@ -450,13 +450,15 @@ export class DeliveredUnits {
 
   protected remove(key: string) {
     if (key !== 'search') this.go({ [key]: null });
-    else this.query.set('');
+    else {
+      this.query.set('');
+      this.go({ q: null });
+    }
   }
 
   protected clear() {
     this.query.set('');
-    if (this.customer() || this.stage())
-      this.go({ customer: null, stage: null });
+    this.go({ q: null, customer: null, stage: null });
   }
 
   protected retry() {

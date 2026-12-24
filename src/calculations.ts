@@ -34,7 +34,7 @@ import {
 import { FilterBar, type ActiveFilter } from './filter-bar';
 import type { Message } from './messages';
 import { MasterDataGlossary } from './master-data-glossary';
-import { PageSearch } from './page-search';
+import { forgetClearedSearch, PageSearch } from './page-search';
 import { PageStepper, type PageSize } from './page-stepper';
 import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
@@ -460,6 +460,7 @@ export class Calculations {
       search: (text) => this.query.set(text.trim().slice(0, 80)),
       clear: () => this.clear(),
     });
+    forgetClearedSearch(this.query);
     const link = toSignal(inject(ActivatedRoute).queryParamMap, {
       requireSync: true,
     });
