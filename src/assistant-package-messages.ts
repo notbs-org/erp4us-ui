@@ -10,7 +10,7 @@ export const assistantPackageEn = {
   assistantDetailDueOn: 'Until',
   assistantProposalOpenPartner: 'Open partner',
   assistantProposalArticleEffect:
-    'Creates the article as a draft. A purchase price and supplier shown above are set on it; the file is attached.',
+    'Creates the article as a draft with everything shown here.',
   assistantProposalCompany: 'Prepared: change the company profile',
   assistantProposalTagging: 'Prepared: tag records',
   assistantProposalTaggingEffect:
@@ -152,7 +152,7 @@ export const assistantPackageDe: Record<
   assistantDetailDueOn: 'Bis',
   assistantProposalOpenPartner: 'Partner öffnen',
   assistantProposalArticleEffect:
-    'Legt den Artikel als Entwurf an. Einkaufspreis und Lieferant von oben kommen mit an den Artikel, die Datei wird angehängt.',
+    'Legt den Artikel mit allen Angaben von hier als Entwurf an.',
   assistantProposalCompany: 'Vorbereitet: Firmenprofil ändern',
   assistantProposalTagging: 'Vorbereitet: Datensätze taggen',
   assistantProposalTaggingEffect:
