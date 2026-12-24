@@ -9,17 +9,17 @@ export const classificationEn = {
   classReadSourceAgain: 'Read source revision again',
   classFindDefinitions: 'Add an attribute',
   classFindDefinitionsHint: 'Is the attribute missing?',
-  classNoDefinitions: 'No matching definition in this scope.',
-  classSelectDefinition: 'Choose a definition by its label and ID.',
+  classNoDefinitions: 'No matching attribute found.',
+  classSelectDefinition: 'Choose one of these attributes.',
   classDuplicateSlot: 'This definition is already in the class.',
-  classSlotLimit: 'A class revision can contain at most 16 slots.',
+  classSlotLimit: 'A class can have at most 16 attributes.',
   classFindPlaceholder: 'Name or synonym',
   classNameHint: 'What the articles have in common, for example Drive motor.',
   classTranslations: 'Translations',
   classAddSlot: 'Add definition',
   classSlotAdded: 'Definition added as optional.',
-  classRemoveSlot: 'Remove slot',
-  classSlots: 'Class slots',
+  classRemoveSlot: 'Remove attribute',
+  classSlots: 'Attributes of the class',
   classSlotsRequired: 'Add at least one attribute.',
   classApply: 'Publish class',
   classMatching: 'The class is published.',
@@ -33,54 +33,48 @@ export const classificationEn = {
   classCheckAgain: 'Check again',
   classOpenExact: 'Open class',
   classDraftCleared:
-    'The access context changed. The previous draft was cleared.',
+    'The company or your access changed, so the input was cleared.',
   articleClasses: 'Article classes',
   browseArticleClasses: 'Browse article classes',
-  classificationIntro:
-    'Choose a published class to review its exact revision and typed attribute slots.',
-  classifiedChooseClass:
-    'Choose a published class revision to find articles currently assigned to it.',
+  classificationIntro: 'Choose a class to see its attributes.',
+  classifiedChooseClass: 'Choose a class to find its articles.',
   attributeDefinitions: 'Reusable attribute definitions',
-  attributeDefinitionsIntro:
-    'Find immutable definitions that published classes can reuse.',
+  attributeDefinitionsIntro: 'Attributes that several classes can share.',
   attributeCreate: 'Create a reusable attribute',
   attributeCreateIntro:
     'An attribute describes one property, such as the rated voltage, and can be part of several classes. It cannot be changed later.',
-  attributeCreateSignIn:
-    'Sign in through Workspace access to create an attribute definition.',
+  attributeCreateSignIn: 'Sign in to create an attribute.',
   attributeDefineRequired:
-    'The selected scope does not grant permission to define classification attributes.',
+    'You are not allowed to create classes and attributes in this company.',
   attributeCanonicalName: 'Canonical name',
   attributeLocaleView:
-    'The label and synonyms are shown in the current Workspace language. Change the Workspace language to see the other locale.',
+    'Label and synonyms are shown in your language. Switch the language to see the others.',
   attributeLabel: 'Label (optional)',
   attributeSynonyms: 'Synonyms',
   attributeGerman: 'German (DE)',
   attributeEnglish: 'English (EN)',
   attributeUnitHint:
     'Enter an exact unit code already registered in this scope, for example KG. Master Data checks registration when you apply.',
-  attributeRangeOptional: 'Inclusive bounds (optional)',
+  attributeRangeOptional: 'Allowed range (optional)',
   attributeRangeMin: 'Lower bound',
   attributeRangeMax: 'Upper bound',
-  attributeBothBounds: 'Enter both bounds or leave both blank for no range.',
-  attributeIntegerBoundsHint:
-    'Use whole numbers from −2147483648 to 2147483647.',
+  attributeBothBounds: 'Fill in both bounds or neither.',
+  attributeIntegerBoundsHint: 'Whole numbers only.',
   attributeDecimalBoundsHint:
-    'Use nonnegative values in the definition’s unit, with up to 18 whole digits and 6 decimal places, without grouping.',
+    'Numbers from zero, with up to six decimal places.',
   attributeInvertedRange:
     'The lower bound must not be higher than the upper bound.',
   attributeUnregisteredUnit: 'This unit does not exist.',
-  attributeChoicesHint: 'Enter 1–16 distinct values, one per line.',
+  attributeChoicesHint: 'One value per line, up to 16.',
   attributeSynonymsHint:
-    'Optional: up to four distinct synonyms, one per line. A label is required if you enter synonyms.',
+    'Optional, one per line, up to four. Synonyms need a label.',
   attributeInvalidUnit:
     'Use 1–16 characters: start with A–Z, then use A–Z, digits or hyphens.',
   attributeInvalidChoices:
-    'Enter 1–16 distinct, nonblank values, with 1–120 characters per line and no control characters.',
-  attributeInvalidLabel:
-    'Enter a nonblank label with 1–120 characters and no control characters.',
+    'Enter 1 to 16 different values, one per line, each up to 120 characters.',
+  attributeInvalidLabel: 'Enter a label of up to 120 characters.',
   attributeInvalidSynonyms:
-    'Enter up to four distinct, nonblank synonyms different from the label, with 1–120 characters per line and no control characters.',
+    'Enter up to four synonyms, one per line, each different from the label and up to 120 characters long.',
   attributeSave: 'Create attribute',
   attributePayload: 'Technical details',
   attributeCheck: 'Check again',
@@ -94,32 +88,26 @@ export const classificationEn = {
   attributeRejected: 'These values were refused. Check them.',
   attributeOpenExact: 'Open attribute',
   attributeAnother: 'Create another attribute',
-  classificationDefinition: 'Immutable attribute definition',
-  classificationDefinitionIntro:
-    'Review the value type and allowed values for this definition.',
+  classificationDefinition: 'Attribute',
+  classificationDefinitionIntro: 'What values this attribute accepts.',
   classificationAttributeLoaded: 'Attribute definition loaded.',
-  classificationRevision: 'Published class revision',
-  classificationRevisionIntro:
-    'Required and optional slots describe this revision’s nominal specification.',
+  classificationRevision: 'Class revision',
+  classificationRevisionIntro: 'The attributes of this class and its articles.',
   classificationAttributeId: 'Attribute ID',
   classificationTermApplied: 'Searched for:',
-  classificationSearchPrompt:
-    'Enter an exact term to find candidates in this scope.',
-  classificationNoTerm: 'No candidates match this exact term in this scope.',
-  classificationUnique:
-    'One exact match. Open it to review the saved revision.',
-  classificationAmbiguous:
-    'The term is ambiguous. Two candidates are shown; more may match. Check their IDs and revisions before opening one.',
+  classificationSearchPrompt: 'Search by name or synonym.',
+  classificationNoTerm: 'Nothing has this name or synonym.',
+  classificationUnique: 'One match.',
+  classificationAmbiguous: 'Several entries have this name; two are shown.',
   classificationDiscoveryUnavailable:
-    'Exact term search is unavailable from Master Data. You can browse canonical names separately.',
+    'The search did not work. Clear the search text to see the whole list.',
   classificationLocalizedUnavailable:
-    'The localized read is unavailable for this record.',
+    'The translated names could not be loaded.',
   classificationCanonicalView: 'Names as recorded, without translations.',
   classificationReadCanonical: 'Show the names as recorded',
   classificationReadLocalized: 'Show translated names',
-  classificationInvalidName:
-    'Enter 1–120 characters without control characters.',
-  classificationEmpty: 'No entries match this page and filter.',
+  classificationInvalidName: 'Enter 1 to 120 characters.',
+  classificationEmpty: 'There is nothing here yet.',
   classificationPageLoaded: 'Page loaded.',
   classificationRevisionLoaded: 'Class revision loaded.',
   classificationPartial: 'Some attributes of this class could not be loaded.',
@@ -127,39 +115,35 @@ export const classificationEn = {
   classificationUnavailable: 'The class data could not be loaded.',
   classificationUnsupported:
     'This class contains attributes that cannot be shown here.',
-  classificationUnknown:
-    'This class revision was not found in the linked scope.',
+  classificationUnknown: 'This class was not found in this company.',
   classificationDenied: 'You do not have access to article classes.',
   classificationGrantRequired:
-    'The selected scope does not grant classification read access.',
-  classificationSignIn:
-    'Sign in through Workspace access to browse classifications.',
-  classificationInvalidLink:
-    'This link does not identify an exact classification record in a verified scope.',
-  classificationAuthoringInvalidLink:
-    'This classification authoring link is invalid.',
-  classificationUnknownAttribute: 'Definition not found in this scope.',
-  classificationUnavailableAttribute: 'Definition unavailable.',
+    'You do not have access to article classes in this company.',
+  classificationSignIn: 'Sign in to see article classes.',
+  classificationInvalidLink: 'This link is not valid.',
+  classificationAuthoringInvalidLink: 'This link is not valid.',
+  classificationUnknownAttribute: 'This attribute was not found.',
+  classificationUnavailableAttribute: 'This attribute could not be loaded.',
   classificationRequired: 'Required',
   classificationOptional: 'Optional',
-  classificationRequirement: 'Slot requirement',
+  classificationRequirement: 'Requirement',
   classificationType: 'Value type',
   classificationText: 'Text',
   classificationInteger: 'Integer',
   classificationDecimal: 'Decimal number',
-  classificationEnum: 'Enumeration',
-  classificationBoolean: 'Boolean',
-  classificationMultiSelect: 'Multi-select',
-  classificationChoiceIds: 'Allowed choice IDs',
+  classificationEnum: 'Choice',
+  classificationBoolean: 'Yes or no',
+  classificationMultiSelect: 'Multiple choice',
+  classificationChoiceIds: 'Options',
   classificationMaxSelections: 'Maximum selections',
   attributeChoiceIdsHint:
-    'Enter 1–16 distinct IDs, one per line. Start with a lowercase ASCII letter, then use lowercase ASCII letters, digits, hyphens or underscores (up to 32 characters total). IDs stay the same in every language.',
+    'One short name per line, up to 16. Use lowercase letters, digits, hyphens and underscores, starting with a letter. It stays the same in every language.',
   attributeMaxSelectionsHint:
-    'Enter a whole number from 1 to 8, no greater than the number of allowed IDs.',
+    'A number from 1 to 8, at most as many as there are options.',
   classificationTrue: 'Yes',
   classificationFalse: 'No',
   classificationUnit: 'Unit',
-  classificationRange: 'Inclusive bounds',
+  classificationRange: 'Allowed range',
   classificationChoices: 'Allowed values',
   findArticlesByClassification: 'Find articles by classification',
   classifiedIntro:
@@ -171,7 +155,7 @@ export const classificationEn = {
   classifiedValue: 'Exact value',
   classifiedMembershipValue: 'Exact choice ID',
   classifiedMembershipHint:
-    'To check a multi-select slot, use one choice ID as the only filter.',
+    'An attribute with several options can only be the only filter.',
   classifiedContains: 'contains',
   classifiedChooseValue: 'Choose a value',
   classifiedHint:
@@ -186,36 +170,32 @@ export const classificationEn = {
   classifiedMinimum: 'Minimum',
   classifiedMaximum: 'Maximum',
   classifiedInvalidInterval:
-    'Enter both endpoints in the attribute’s unit, with the minimum at or below the maximum.',
+    'Enter both numbers; the minimum must not be higher than the maximum.',
   classifiedTextMembership:
-    'Choice membership is available only without text search. Clear the search text or choose another attribute.',
+    'An attribute with several options cannot be combined with a text search. Clear the search text or choose another attribute.',
   classifiedTextUnsupported:
-    'This service does not offer text with these filters. Clear the text to use the classification filters alone.',
+    'A text search does not work together with these filters. Clear the search text.',
   classifiedDuplicate: 'Choose a different attribute for each filter.',
-  classifiedInvalidValue:
-    'Enter or choose a valid exact value for this attribute.',
+  classifiedInvalidValue: 'Enter or choose a valid value.',
   classifiedGrantRequired:
-    'Finding articles by classification also requires article read access in this scope.',
-  classifiedEmpty: 'No articles match this page and filter.',
-  classifiedDenied: 'Article catalog access was denied.',
-  classifiedUnavailable: 'The article catalog is unavailable from Master Data.',
-  classifiedUnsupported:
-    'Master Data does not support the requested article catalog filters.',
+    'You do not have access to the articles of this class.',
+  classifiedEmpty: 'No articles match these filters.',
+  classifiedDenied: 'You do not have access to these articles.',
+  classifiedUnavailable: 'The articles could not be loaded.',
+  classifiedUnsupported: 'These filters do not work here. Choose others.',
   classifiedIncompatible:
-    'Master Data rejected this attribute or value for the class revision. Choose another filter.',
-  classifiedRetry: 'Retry article catalog read',
+    'This filter does not fit this class. Choose another one.',
+  classifiedRetry: 'Load again',
   classifiedFacets: 'Attribute counts',
   classifiedFacetsIntro:
     '{count} Articles of this class revision match the attribute filters.',
   classifiedFacetsPartial:
-    'Text search and catalog filters are not part of these counts.',
+    'The counts ignore the text search, lifecycle and preferred part.',
   classifiedFacetsLoading: 'Loading attribute counts…',
-  classifiedFacetsUnsupported:
-    'Master Data does not provide attribute counts for this class.',
-  classifiedFacetsDenied: 'Master Data denied the attribute counts.',
-  classifiedFacetsUnavailable: 'Attribute counts are unavailable.',
-  classifiedFacetsMembership:
-    'Attribute counts are not available with a contains filter.',
+  classifiedFacetsUnsupported: 'There are no counts for this class.',
+  classifiedFacetsDenied: 'You do not have access to the counts.',
+  classifiedFacetsUnavailable: 'The counts could not be loaded.',
+  classifiedFacetsMembership: 'There are no counts with a “contains” filter.',
   classifiedFacetNoValues: 'No value recorded',
   classifiedFacetRecorded: 'With a value',
   classifiedFacetUnknown: 'Without a value',
@@ -278,8 +258,7 @@ export const classificationDe: typeof classificationEn = {
   classFindDefinitions: 'Attribut hinzufügen',
   classFindDefinitionsHint: 'Das Attribut fehlt noch?',
   classNoDefinitions: 'Kein passendes Attribut gefunden.',
-  classSelectDefinition:
-    'Wähle ein Attribut anhand von Bezeichnung und ID aus.',
+  classSelectDefinition: 'Wähle eines dieser Attribute.',
   classDuplicateSlot: 'Dieses Attribut gehört bereits zur Klasse.',
   classSlotLimit: 'Eine Klasse kann höchstens 16 Attribute enthalten.',
   classFindPlaceholder: 'Name oder Synonym',
@@ -303,55 +282,49 @@ export const classificationDe: typeof classificationEn = {
   classCheckAgain: 'Erneut prüfen',
   classOpenExact: 'Klasse öffnen',
   classDraftCleared:
-    'Der Zugriffskontext hat sich geändert. Der vorherige Entwurf wurde verworfen.',
+    'Die Firma oder dein Zugriff hat sich geändert, deshalb wurden die Eingaben verworfen.',
   articleClasses: 'Artikelklassen',
   browseArticleClasses: 'Artikelklassen durchsuchen',
-  classificationIntro:
-    'Wähle eine veröffentlichte Klasse aus, um ihre genaue Revision und ihre typisierten Attribute anzuzeigen.',
-  classifiedChooseClass:
-    'Wähle eine veröffentlichte Klassenrevision, um ihr aktuell zugeordnete Artikel zu finden.',
+  classificationIntro: 'Wähle eine Klasse, um ihre Attribute zu sehen.',
+  classifiedChooseClass: 'Wähle eine Klasse, um ihre Artikel zu finden.',
   attributeDefinitions: 'Wiederverwendbare Attributdefinitionen',
   attributeDefinitionsIntro:
-    'Suche unveränderliche Definitionen, die veröffentlichte Klassen wiederverwenden können.',
+    'Attribute, die mehrere Klassen gemeinsam nutzen können.',
   attributeCreate: 'Wiederverwendbares Attribut anlegen',
   attributeCreateIntro:
     'Ein Attribut beschreibt eine Eigenschaft, zum Beispiel die Nennspannung, und kann zu mehreren Klassen gehören. Es lässt sich später nicht mehr ändern.',
-  attributeCreateSignIn:
-    'Melde dich über den Arbeitsbereichszugang an, um eine Attributdefinition anzulegen.',
+  attributeCreateSignIn: 'Melde dich an, um ein Attribut anzulegen.',
   attributeDefineRequired:
-    'Im gewählten Bereich fehlt die Berechtigung, Klassifikationsattribute zu definieren.',
+    'Du darfst in dieser Firma keine Klassen und Attribute anlegen.',
   attributeCanonicalName: 'Name',
   attributeLocaleView:
-    'Bezeichnung und Synonyme werden in der aktuellen Arbeitsbereichssprache angezeigt. Wechsle die Sprache, um die andere Sprachfassung zu sehen.',
+    'Bezeichnung und Synonyme erscheinen in deiner Sprache. Wechsle die Sprache, um die anderen zu sehen.',
   attributeLabel: 'Bezeichnung (optional)',
   attributeSynonyms: 'Synonyme',
   attributeGerman: 'Deutsch (DE)',
   attributeEnglish: 'Englisch (EN)',
   attributeUnitHint:
     'Gib den exakten Code einer bereits in diesem Bereich registrierten Einheit ein, zum Beispiel KG. Die Stammdaten prüfen die Registrierung beim Übernehmen.',
-  attributeRangeOptional: 'Grenzen (optional)',
+  attributeRangeOptional: 'Erlaubter Bereich (optional)',
   attributeRangeMin: 'Untergrenze',
   attributeRangeMax: 'Obergrenze',
-  attributeBothBounds:
-    'Gib beide Grenzen ein oder lass beide Felder leer, wenn keine Grenzen gelten sollen.',
-  attributeIntegerBoundsHint:
-    'Verwende ganze Zahlen von −2147483648 bis 2147483647.',
+  attributeBothBounds: 'Fülle beide Grenzen aus oder keine.',
+  attributeIntegerBoundsHint: 'Nur ganze Zahlen.',
   attributeDecimalBoundsHint:
-    'Verwende nichtnegative Werte in der Einheit der Definition, mit bis zu 18 Vorkommastellen und 6 Nachkommastellen, ohne Tausendertrennzeichen.',
+    'Zahlen ab null, mit bis zu sechs Nachkommastellen.',
   attributeInvertedRange:
     'Die Untergrenze darf nicht über der Obergrenze liegen.',
   attributeUnregisteredUnit: 'Diese Einheit gibt es nicht.',
-  attributeChoicesHint: 'Gib 1–16 unterschiedliche Werte ein, einen pro Zeile.',
+  attributeChoicesHint: 'Ein Wert pro Zeile, höchstens 16.',
   attributeSynonymsHint:
-    'Optional: bis zu vier unterschiedliche Synonyme, eines pro Zeile. Wenn du Synonyme eingibst, ist eine Bezeichnung erforderlich.',
+    'Optional, eines pro Zeile, höchstens vier. Synonyme brauchen eine Bezeichnung.',
   attributeInvalidUnit:
     'Verwende 1–16 Zeichen: zuerst A–Z, danach A–Z, Ziffern oder Bindestriche.',
   attributeInvalidChoices:
-    'Gib 1–16 unterschiedliche, nicht leere Werte mit 1–120 Zeichen pro Zeile ohne Steuerzeichen ein.',
-  attributeInvalidLabel:
-    'Gib eine nicht leere Bezeichnung mit 1–120 Zeichen ohne Steuerzeichen ein.',
+    'Gib 1 bis 16 verschiedene Werte ein, einen pro Zeile, mit höchstens 120 Zeichen.',
+  attributeInvalidLabel: 'Gib eine Bezeichnung mit höchstens 120 Zeichen ein.',
   attributeInvalidSynonyms:
-    'Gib bis zu vier unterschiedliche, nicht leere Synonyme an, die von der Bezeichnung abweichen: 1–120 Zeichen pro Zeile ohne Steuerzeichen.',
+    'Gib bis zu vier Synonyme ein, eines pro Zeile, die von der Bezeichnung abweichen und höchstens 120 Zeichen haben.',
   attributeSave: 'Attribut anlegen',
   attributePayload: 'Technische Angaben',
   attributeCheck: 'Erneut prüfen',
@@ -365,33 +338,27 @@ export const classificationDe: typeof classificationEn = {
   attributeRejected: 'Diese Angaben wurden abgelehnt. Prüfe sie.',
   attributeOpenExact: 'Attribut öffnen',
   attributeAnother: 'Weiteres Attribut anlegen',
-  classificationDefinition: 'Unveränderliche Attributdefinition',
-  classificationDefinitionIntro:
-    'Prüfe den Werttyp und die zulässigen Werte dieser Definition.',
+  classificationDefinition: 'Attribut',
+  classificationDefinitionIntro: 'Welche Werte dieses Attribut annimmt.',
   classificationAttributeLoaded: 'Attributdefinition geladen.',
-  classificationRevision: 'Veröffentlichte Klassenrevision',
-  classificationRevisionIntro:
-    'Pflichtattribute und optionale Attribute beschreiben die Nennspezifikation dieser Revision.',
+  classificationRevision: 'Klassenrevision',
+  classificationRevisionIntro: 'Die Attribute dieser Klasse und ihre Artikel.',
   classificationAttributeId: 'Attribut-ID',
   classificationTermApplied: 'Gesucht nach:',
-  classificationSearchPrompt:
-    'Gib einen exakten Begriff ein, um Treffer in diesem Bereich zu finden.',
-  classificationNoTerm:
-    'Für diesen exakten Begriff gibt es in diesem Bereich keine Treffer.',
-  classificationUnique:
-    'Ein exakter Treffer. Öffne ihn, um die gespeicherte Revision zu prüfen.',
+  classificationSearchPrompt: 'Suche nach Name oder Synonym.',
+  classificationNoTerm: 'Nichts hat diesen Namen oder dieses Synonym.',
+  classificationUnique: 'Ein Treffer.',
   classificationAmbiguous:
-    'Der Begriff ist mehrdeutig. Zwei Treffer werden angezeigt; weitere sind möglich. Prüfe IDs und Revisionen, bevor du einen Treffer öffnest.',
+    'Mehrere Einträge heißen so; zwei davon werden angezeigt.',
   classificationDiscoveryUnavailable:
-    'Die exakte Begriffssuche ist bei den Stammdaten nicht verfügbar. Kanonische Namen kannst du separat durchsuchen.',
+    'Die Suche hat nicht funktioniert. Leere den Suchtext, um die ganze Liste zu sehen.',
   classificationLocalizedUnavailable:
-    'Für diesen Datensatz ist der lokalisierte Abruf nicht verfügbar.',
+    'Die übersetzten Namen konnten nicht geladen werden.',
   classificationCanonicalView: 'Namen wie erfasst, ohne Übersetzung.',
   classificationReadCanonical: 'Namen wie erfasst anzeigen',
   classificationReadLocalized: 'Übersetzte Namen anzeigen',
-  classificationInvalidName: 'Gib 1–120 Zeichen ohne Steuerzeichen ein.',
-  classificationEmpty:
-    'Für diese Seite und diesen Filter gibt es keine Einträge.',
+  classificationInvalidName: 'Gib 1 bis 120 Zeichen ein.',
+  classificationEmpty: 'Hier gibt es noch nichts.',
   classificationPageLoaded: 'Seite geladen.',
   classificationRevisionLoaded: 'Klassenrevision geladen.',
   classificationPartial:
@@ -400,20 +367,16 @@ export const classificationDe: typeof classificationEn = {
   classificationUnavailable: 'Die Klassendaten konnten nicht geladen werden.',
   classificationUnsupported:
     'Diese Klasse enthält Merkmale, die hier nicht angezeigt werden können.',
-  classificationUnknown:
-    'Diese Klassenrevision wurde im verlinkten Bereich nicht gefunden.',
+  classificationUnknown: 'Diese Klasse wurde in dieser Firma nicht gefunden.',
   classificationDenied: 'Du hast keinen Zugriff auf Artikelklassen.',
   classificationGrantRequired:
-    'Im gewählten Bereich fehlt die Leseberechtigung für Klassifikationsdaten.',
-  classificationSignIn:
-    'Melde dich über den Arbeitsbereichszugang an, um Klassifikationen anzuzeigen.',
-  classificationInvalidLink:
-    'Dieser Link bezeichnet keinen exakten Klassifikationsdatensatz mit verifiziertem Bereich.',
-  classificationAuthoringInvalidLink:
-    'Dieser Link zur Klassifikationsbearbeitung ist ungültig.',
-  classificationUnknownAttribute:
-    'Die Definition wurde in diesem Bereich nicht gefunden.',
-  classificationUnavailableAttribute: 'Die Definition ist nicht verfügbar.',
+    'Du hast in dieser Firma keinen Zugriff auf Artikelklassen.',
+  classificationSignIn: 'Melde dich an, um Artikelklassen zu sehen.',
+  classificationInvalidLink: 'Dieser Link ist ungültig.',
+  classificationAuthoringInvalidLink: 'Dieser Link ist ungültig.',
+  classificationUnknownAttribute: 'Dieses Attribut wurde nicht gefunden.',
+  classificationUnavailableAttribute:
+    'Dieses Attribut konnte nicht geladen werden.',
   classificationRequired: 'Pflichtattribut',
   classificationOptional: 'Optional',
   classificationRequirement: 'Verbindlichkeit',
@@ -421,19 +384,19 @@ export const classificationDe: typeof classificationEn = {
   classificationText: 'Text',
   classificationInteger: 'Ganzzahl',
   classificationDecimal: 'Dezimalzahl',
-  classificationEnum: 'Auswahlliste',
-  classificationBoolean: 'Ja/Nein',
+  classificationEnum: 'Auswahl',
+  classificationBoolean: 'Ja oder nein',
   classificationMultiSelect: 'Mehrfachauswahl',
-  classificationChoiceIds: 'Zulässige Auswahl-IDs',
+  classificationChoiceIds: 'Auswahlmöglichkeiten',
   classificationMaxSelections: 'Maximale Anzahl ausgewählter Werte',
   attributeChoiceIdsHint:
-    'Gib 1–16 unterschiedliche IDs ein, eine pro Zeile. Beginne mit einem ASCII-Kleinbuchstaben und verwende danach nur ASCII-Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche (insgesamt bis zu 32 Zeichen). IDs bleiben in allen Sprachen gleich.',
+    'Ein Kurzname pro Zeile, höchstens 16. Verwende Kleinbuchstaben ohne Umlaute, Ziffern, Bindestriche und Unterstriche, beginnend mit einem Buchstaben. Er bleibt in jeder Sprache gleich.',
   attributeMaxSelectionsHint:
-    'Gib eine ganze Zahl von 1 bis 8 ein, höchstens so viele wie zulässige IDs.',
+    'Eine Zahl von 1 bis 8, höchstens so viele wie Auswahlmöglichkeiten.',
   classificationTrue: 'Ja',
   classificationFalse: 'Nein',
   classificationUnit: 'Einheit',
-  classificationRange: 'Inklusive Grenzen',
+  classificationRange: 'Erlaubter Bereich',
   classificationChoices: 'Zulässige Werte',
   findArticlesByClassification: 'Artikel nach Klassifikation finden',
   classifiedIntro:
@@ -445,7 +408,7 @@ export const classificationDe: typeof classificationEn = {
   classifiedValue: 'Exakter Wert',
   classifiedMembershipValue: 'Exakte Auswahl-ID',
   classifiedMembershipHint:
-    'Für eine Mehrfachauswahl ist nur eine Auswahl-ID als einziger Filter zulässig.',
+    'Ein Attribut mit Mehrfachauswahl kann nur allein als Filter dienen.',
   classifiedContains: 'enthält',
   classifiedChooseValue: 'Wert auswählen',
   classifiedHint:
@@ -460,38 +423,33 @@ export const classificationDe: typeof classificationEn = {
   classifiedMinimum: 'Minimum',
   classifiedMaximum: 'Maximum',
   classifiedInvalidInterval:
-    'Gib beide Grenzen in der Einheit des Attributs ein. Das Minimum darf nicht über dem Maximum liegen.',
+    'Gib beide Zahlen ein; das Minimum darf nicht über dem Maximum liegen.',
   classifiedTextMembership:
-    'Auswahl-IDs lassen sich nur ohne Textsuche filtern. Lösche den Suchtext oder wähle ein anderes Attribut.',
+    'Ein Attribut mit Mehrfachauswahl lässt sich nicht mit einer Textsuche verbinden. Leere den Suchtext oder wähle ein anderes Attribut.',
   classifiedTextUnsupported:
-    'Dieser Dienst bietet keine Textsuche mit diesen Filtern. Lösche den Suchtext, um nur nach Klassifikation zu filtern.',
+    'Eine Textsuche funktioniert nicht zusammen mit diesen Filtern. Leere den Suchtext.',
   classifiedDuplicate: 'Wähle für jeden Filter ein anderes Attribut.',
-  classifiedInvalidValue:
-    'Gib einen gültigen exakten Wert für dieses Attribut ein oder wähle ihn aus.',
+  classifiedInvalidValue: 'Gib einen gültigen Wert ein oder wähle ihn aus.',
   classifiedGrantRequired:
-    'Für die Artikelsuche nach Klassifikation ist in diesem Bereich auch die Leseberechtigung für Artikel erforderlich.',
-  classifiedEmpty:
-    'Auf dieser Seite gibt es keine Artikel, die dem Filter entsprechen.',
-  classifiedDenied: 'Der Zugriff auf den Artikelkatalog wurde verweigert.',
-  classifiedUnavailable:
-    'Der Artikelkatalog ist bei den Stammdaten nicht verfügbar.',
-  classifiedUnsupported:
-    'Die Stammdaten unterstützen die angeforderten Filter für den Artikelkatalog nicht.',
+    'Du hast keinen Zugriff auf die Artikel dieser Klasse.',
+  classifiedEmpty: 'Keine Artikel passen zu diesen Filtern.',
+  classifiedDenied: 'Du hast keinen Zugriff auf diese Artikel.',
+  classifiedUnavailable: 'Die Artikel konnten nicht geladen werden.',
+  classifiedUnsupported: 'Diese Filter funktionieren hier nicht. Wähle andere.',
   classifiedIncompatible:
-    'Das Attribut oder der Wert für diese Klassenrevision wurde abgelehnt. Wähle einen anderen Filter.',
-  classifiedRetry: 'Artikelkatalog erneut abrufen',
+    'Dieser Filter passt nicht zu dieser Klasse. Wähle einen anderen.',
+  classifiedRetry: 'Erneut laden',
   classifiedFacets: 'Merkmalszählung',
   classifiedFacetsIntro:
     '{count} Artikel dieser Klassenrevision erfüllen die Merkmalsfilter.',
   classifiedFacetsPartial:
-    'Textsuche und Katalogfilter sind in dieser Zählung nicht enthalten.',
+    'Die Zählung berücksichtigt Textsuche, Lebenszyklus und Vorzugsteil nicht.',
   classifiedFacetsLoading: 'Merkmalszählung wird geladen …',
-  classifiedFacetsUnsupported:
-    'Die Stammdaten stellen für diese Klasse keine Merkmalszählung bereit.',
-  classifiedFacetsDenied: 'Die Stammdaten verweigern die Merkmalszählung.',
-  classifiedFacetsUnavailable: 'Die Merkmalszählung ist nicht verfügbar.',
+  classifiedFacetsUnsupported: 'Für diese Klasse gibt es keine Zählung.',
+  classifiedFacetsDenied: 'Du hast keinen Zugriff auf die Zählung.',
+  classifiedFacetsUnavailable: 'Die Zählung konnte nicht geladen werden.',
   classifiedFacetsMembership:
-    'Mit einem Enthält-Filter ist keine Merkmalszählung möglich.',
+    'Mit einem „enthält“-Filter gibt es keine Zählung.',
   classifiedFacetNoValues: 'Kein Wert erfasst',
   classifiedFacetRecorded: 'Mit Wert',
   classifiedFacetUnknown: 'Ohne Wert',

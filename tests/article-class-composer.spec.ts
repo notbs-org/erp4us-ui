@@ -240,7 +240,7 @@ for (const status of [404, 406]) {
     await expect(
       page.getByText(
         status === 404
-          ? /Definition not found/
+          ? /This attribute was not found/
           : /attributes that cannot be shown here/,
       ),
     ).toBeVisible();
@@ -312,7 +312,7 @@ test('a refused class keeps the input and a scope change clears it', async ({
   await expect(page.getByLabel('Canonical name')).toHaveValue('Motor');
   await chooseScope(page, { index: 1 });
   await expect(
-    page.getByText(/does not grant permission to define/),
+    page.getByText(/not allowed to create classes and attributes/),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish class' })).toHaveCount(
     0,
@@ -335,7 +335,7 @@ test('a reader cannot compose through a direct URL or an exact successor in anot
   });
   await signIn(page, `${classes}/new`, false);
   await expect(
-    page.getByText(/does not grant permission to define/),
+    page.getByText(/not allowed to create classes and attributes/),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish class' })).toHaveCount(
     0,
