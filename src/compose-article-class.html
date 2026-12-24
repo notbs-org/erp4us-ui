@@ -25,95 +25,29 @@
         {{ t()('classReadSourceAgain') }}
       </button>
     }
-  } @else if (review(); as reviewed) {
-    @let ref = reviewed.proposal.reference;
+  } @else if (saved(); as outcome) {
+    @let ref = outcome.proposal.reference;
     <div class="new-record">
       <div class="main-column">
-        <section hlmCard aria-labelledby="class-review">
+        <section hlmCard aria-labelledby="class-saved">
           <div hlmCardHeader>
-            <h2 #reviewHeading hlmCardTitle id="class-review" tabindex="-1">
-              {{ t()('classReview') }}
+            <h2 #savedHeading hlmCardTitle id="class-saved" tabindex="-1">
+              <bdi>{{ outcome.proposal.published.name }}</bdi>
             </h2>
           </div>
           <div hlmCardContent class="stack">
-            <p class="m-0 text-lg font-semibold">
-              <bdi>{{ reviewed.proposal.published.name }}</bdi>
-            </p>
-            @if (reviewed.write === 'conflict') {
-              <p class="m-0">{{ t()('classConflict') }}</p>
-            }
-            <nabs-feedback [message]="t()(feedback[reviewed.state])" />
-          </div>
-        </section>
-        <section hlmCard aria-labelledby="class-slots">
-          <div hlmCardHeader>
-            <h2 hlmCardTitle id="class-slots">{{ t()('classSlots') }}</h2>
-          </div>
-          <div hlmCardContent>
-            <ul class="slots">
-              @for (slot of slots(); track slot.id) {
-                <li>
-                  <div class="min-w-0">
-                    <ng-container
-                      *ngTemplateOutlet="slotText; context: { $implicit: slot }"
-                    />
-                  </div>
-                  <span>{{
-                    t()(
-                      slot.required
-                        ? 'classificationRequired'
-                        : 'classificationOptional'
-                    )
-                  }}</span>
-                </li>
-              }
-            </ul>
-          </div>
-        </section>
-      </div>
-      <div class="side-column">
-        <section hlmCard aria-labelledby="class-payload">
-          <div hlmCardHeader>
-            <h2 hlmCardTitle id="class-payload">
-              {{ t()('attributePayload') }}
-            </h2>
-          </div>
-          <div hlmCardContent class="stack text-sm">
-            <p class="m-0">{{ scopeLabel() }}</p>
-            <p class="m-0">
-              {{ t()('classificationClassId') }}: <code>{{ ref.id }}</code>
-            </p>
-            <p class="m-0">
-              {{ t()('revision') }}: <code>{{ ref.revision }}</code>
-            </p>
-            <pre>{{ reviewed.proposal.body }}</pre>
+            <nabs-feedback [message]="t()(feedback[outcome.state])" />
           </div>
         </section>
       </div>
       <div class="action-bar">
-        @if (reviewed.state === 'review') {
-          <button hlmBtn type="button" (click)="applyOrCheck()">
-            <nabs-action-icon action="publish" />
-            {{ t()('classApply') }}
-          </button>
-        }
-        @if (
-          reviewed.state === 'review' ||
-          reviewed.state === 'invalid' ||
-          reviewed.state === 'writeDenied'
-        ) {
-          <button hlmBtn variant="outline" type="button" (click)="edit()">
-            <nabs-action-icon action="back" />
-            {{ t()('assignmentBack') }}
-          </button>
-        }
-        @if (reviewed.state === 'unknown' || reviewed.state === 'readDenied') {
-          <button hlmBtn type="button" (click)="applyOrCheck()">
+        @if (outcome.state === 'unknown' || outcome.state === 'readDenied') {
+          <button hlmBtn type="button" (click)="check(outcome)">
             <nabs-action-icon action="review" />
             {{ t()('classCheckAgain') }}
           </button>
         }
-        @if (reviewed.state === 'matching' || reviewed.state === 'different') {
+        @if (outcome.state === 'matching' || outcome.state === 'different') {
           <a
             hlmBtn
             [routerLink]="[classesRoute, ref.id, 'revisions', ref.revision]"
@@ -131,7 +65,7 @@
       [formGroup]="form"
       autocomplete="off"
       novalidate
-      (ngSubmit)="prepare(formElement, slotsHeading)"
+      (ngSubmit)="publish(formElement, slotsHeading)"
     >
       <div class="main-column">
         <section hlmCard aria-labelledby="class-details">
@@ -336,8 +270,9 @@
       </div>
       <nabs-new-actions
         class="action-bar"
-        icon="review"
-        [label]="t()('classReview')"
+        icon="publish"
+        [label]="t()('classApply')"
+        [busy]="saving()"
         [message]="formError() ? t()(formError()!) : ''"
         [cancelRoute]="classesRoute"
       />

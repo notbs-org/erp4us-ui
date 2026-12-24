@@ -61,18 +61,10 @@ type Slot = {
   required: boolean;
 };
 
-interface Review {
+interface Saved {
   proposal: ClassProposal;
-  state:
-    | 'review'
-    | 'busy'
-    | 'matching'
-    | 'different'
-    | 'unknown'
-    | 'readDenied'
-    | 'writeDenied'
-    | 'invalid';
-  write?: 'accepted' | 'conflict' | 'uncertain';
+  state: 'busy' | 'matching' | 'different' | 'unknown' | 'readDenied';
+  acknowledged: boolean;
 }
 
 const field = () => new FormControl('', { nonNullable: true });
@@ -132,13 +124,8 @@ const translationFields = () =>
       padding-block: var(--space-2);
       border-block-end: 1px solid var(--edge);
     }
-    code,
-    pre {
+    code {
       overflow-wrap: anywhere;
-    }
-    pre {
-      margin: 0;
-      white-space: pre-wrap;
     }
   `,
 })
@@ -170,10 +157,6 @@ export class ComposeArticleClass {
     recordScopeQuery(this.grant()),
   );
   protected readonly linkedScopeLabel = this.access.linkedScopeLabel;
-  protected readonly scopeLabel = computed(() => {
-    const grant = this.grant();
-    return grant ? this.api.scopeLabel(grant) : '';
-  });
   protected readonly accessError = this.access.accessError;
   private readonly context = computed(() => ({
     scope: this.api.scopedContext(),
@@ -200,7 +183,8 @@ export class ComposeArticleClass {
     this.successor ? 'busy' : null,
   );
   protected readonly draftCleared = signal(false);
-  protected readonly review = signal<Review | null>(null);
+  protected readonly saved = signal<Saved | null>(null);
+  protected readonly saving = signal(false);
   protected readonly formError = signal<Message | null>(null);
   protected readonly typeLabel = {
     text: 'classificationText',
@@ -213,17 +197,17 @@ export class ComposeArticleClass {
   protected typeText(slot: Slot) {
     return this.typeLabel[slot.definition.constraint.type];
   }
-  private readonly reviewHeading =
-    viewChild<ElementRef<HTMLElement>>('reviewHeading');
+  private readonly savedHeading =
+    viewChild<ElementRef<HTMLElement>>('savedHeading');
   private readonly editorHeading =
     viewChild<ElementRef<HTMLElement>>('editorHeading');
-  private readonly focusTarget = signal<'editor' | 'review' | null>(null);
+  private readonly focusTarget = signal<'editor' | 'saved' | null>(null);
 
   // Reusable definitions are found through the central search.
   private readonly pageSearchContext: PageSearchContext = {
     label: 'classFindDefinitions',
     url: 'memory',
-    available: computed(() => !this.review() && !this.sourceError()),
+    available: computed(() => !this.saved() && !this.sourceError()),
     query: computed(() => this.searchedTerm()),
     search: (text) => {
       this.definitionSearch.controls.term.setValue(text.trim());
@@ -242,9 +226,7 @@ export class ComposeArticleClass {
       this.draftCleared.set(
         untracked(
           () =>
-            this.form.dirty ||
-            this.slots().length > 0 ||
-            this.review() !== null,
+            this.form.dirty || this.slots().length > 0 || this.saved() !== null,
         ),
       );
       this.form.reset();
@@ -255,7 +237,8 @@ export class ComposeArticleClass {
       this.discovery.set(null);
       this.discovering.set(false);
       this.formError.set(null);
-      this.review.set(null);
+      this.saved.set(null);
+      this.saving.set(false);
       this.focusTarget.set(null);
       this.sourceError.set(this.successor ? 'busy' : null);
       const controller = new AbortController();
@@ -267,7 +250,7 @@ export class ComposeArticleClass {
     effect(() => {
       const target = this.focusTarget();
       const heading =
-        target === 'review' ? this.reviewHeading() : this.editorHeading();
+        target === 'saved' ? this.savedHeading() : this.editorHeading();
       if (target && heading) {
         heading.nativeElement.focus();
         this.focusTarget.set(null);
@@ -329,7 +312,7 @@ export class ComposeArticleClass {
 
   protected async search() {
     const operation = this.operation();
-    if (!operation || this.discovering() || this.review()) return;
+    if (!operation || this.discovering() || this.saved()) return;
     this.found.set([]);
     const term = this.definitionSearch.controls.term.value;
     this.searchedTerm.set(term);
@@ -432,7 +415,7 @@ export class ComposeArticleClass {
 
   protected async add(candidate: ClassificationCandidate) {
     const operation = this.operation();
-    if (!operation || this.discovering() || this.review()) return;
+    if (!operation || this.discovering() || this.saved()) return;
     if (this.slots().some(({ id }) => id === candidate.id)) {
       this.discovery.set('classDuplicateSlot');
       return;
@@ -489,10 +472,15 @@ export class ComposeArticleClass {
     focus.focus();
   }
 
-  protected prepare(formElement: HTMLFormElement, slotsHeading: HTMLElement) {
+  protected async publish(
+    formElement: HTMLFormElement,
+    slotsHeading: HTMLElement,
+  ) {
+    const operation = this.operation();
     if (
-      !this.operation() ||
-      this.review() ||
+      !operation ||
+      this.saved() ||
+      this.saving() ||
       this.discovering() ||
       this.sourceError()
     )
@@ -535,82 +523,56 @@ export class ComposeArticleClass {
       return reject('assignmentTooLarge');
     const predecessor = this.predecessor();
     this.formError.set(null);
-    this.review.set({
-      state: 'review',
-      proposal: {
-        reference: predecessor
-          ? { id: predecessor.id, revision: predecessor.revision + 1 }
-          : { id: crypto.randomUUID(), revision: 1 },
-        body,
-        published: { name, slots },
-        hasMultiSelectSlot: this.slots().some(
-          ({ definition }) => definition.constraint.type === 'multi_select',
-        ),
-        localizations,
-      },
-    });
-    this.focusTarget.set('review');
-  }
-
-  protected edit() {
-    this.review.set(null);
-    this.focusTarget.set('editor');
-  }
-
-  protected async applyOrCheck() {
-    const review = this.review();
-    const operation = this.operation();
-    if (
-      !review ||
-      !operation ||
-      !['review', 'unknown', 'readDenied'].includes(review.state)
-    )
-      return;
+    this.saving.set(true);
+    const proposal: ClassProposal = {
+      reference: predecessor
+        ? { id: predecessor.id, revision: predecessor.revision + 1 }
+        : { id: crypto.randomUUID(), revision: 1 },
+      body,
+      published: { name, slots },
+      hasMultiSelectSlot: this.slots().some(
+        ({ definition }) => definition.constraint.type === 'multi_select',
+      ),
+      localizations,
+    };
     const { headers, signal, current } = operation;
-    let write = review.write;
-    this.review.set({ ...review, state: 'busy' });
-    this.focusTarget.set('review');
-    if (review.state === 'review') {
-      const result = await publishClassRevision(
-        headers,
-        signal,
-        review.proposal,
-      );
-      if (!current()) return;
-      if (result === 'denied' || result === 'invalid') {
-        this.review.set({
-          ...review,
-          state: result === 'denied' ? 'writeDenied' : 'invalid',
-        });
-        this.focusTarget.set('review');
-        return;
-      }
-      write = result;
-    }
+    const result = await publishClassRevision(headers, signal, proposal);
+    if (!current()) return;
+    this.saving.set(false);
+    if (result === 'denied') return reject('classificationDenied');
+    if (result === 'invalid') return reject('classRejected');
+    await this.check({
+      proposal,
+      state: 'busy',
+      acknowledged: result === 'accepted',
+    });
+  }
+
+  /** Reads the class back; a save without an answer may still have worked. */
+  protected async check({ proposal, acknowledged }: Saved) {
+    const operation = this.operation();
+    if (!operation) return;
+    const { headers, signal, current } = operation;
+    const update = (state: Saved['state']) => {
+      this.saved.set({ proposal, state, acknowledged });
+      this.focusTarget.set('saved');
+    };
+    update('busy');
     const result = await verifyClassProposal(
       headers,
       signal,
-      review.proposal,
-      write === 'accepted',
+      proposal,
+      acknowledged,
     );
-    if (!current()) return;
-    this.review.set({
-      ...review,
-      write,
-      state: result === 'denied' ? 'readDenied' : result,
-    });
-    this.focusTarget.set('review');
+    if (current()) update(result === 'denied' ? 'readDenied' : result);
   }
 
-  protected readonly feedback: Record<Review['state'], Message> = {
-    review: 'classReviewHint',
+  protected readonly feedback: Record<Saved['state'], Message> = {
     busy: 'busy',
     matching: 'classMatching',
     different: 'classDifferent',
     unknown: 'classUnknown',
     readDenied: 'classReadDenied',
-    writeDenied: 'classificationDenied',
-    invalid: 'classRejected',
   };
 
   private readError(

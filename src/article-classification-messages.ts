@@ -2,7 +2,7 @@ export const classificationEn = {
   classCompose: 'Compose an article class',
   classComposeNext: 'Compose the next class revision',
   classComposeIntro:
-    'A class says which attributes similar articles have. Once published, a revision never changes; existing article assignments keep their revision.',
+    'A class says which attributes similar articles have. A published class is not changed any more; for a change you publish its next revision. Articles keep the revision they were given.',
   classSourceRevision: 'Open source revision',
   classNoLabelInheritance:
     'Enter the labels and synonyms for this revision. Earlier translations do not carry over.',
@@ -20,24 +20,18 @@ export const classificationEn = {
   classSlotAdded: 'Definition added as optional.',
   classRemoveSlot: 'Remove slot',
   classSlots: 'Class slots',
-  classSlotsRequired: 'Add at least one definition to review the class.',
-  classReview: 'Review class revision',
-  classReviewHint:
-    'Check the scope, UUID, revision and complete slot set before publishing.',
-  classApply: 'Publish class revision',
-  classConflict:
-    'Master Data reported a revision conflict. The proposed revision was checked by exact read.',
-  classMatching: 'Master Data confirms the reviewed class revision.',
+  classSlotsRequired: 'Add at least one attribute.',
+  classApply: 'Publish class',
+  classMatching: 'The class is published.',
   classDifferent:
-    'The exact revision contains different details. Open it to review what was published.',
-  classUnknown:
-    'The reviewed revision could not be confirmed. Checking again only reads this exact revision.',
+    'The published class differs from what you entered. Open it to check.',
+  classUnknown: 'It is not certain that the class was published. Check again.',
   classReadDenied:
-    'Master Data denied readback. Publication could not be confirmed.',
+    'It is not certain that the class was published, because you do not have access to it.',
   classRejected:
-    'Master Data rejected the proposal. Check the name, definitions, constraints and translations.',
-  classCheckAgain: 'Check exact class revision again',
-  classOpenExact: 'Open exact class revision',
+    'The class was refused. Check its name, attributes and translations.',
+  classCheckAgain: 'Check again',
+  classOpenExact: 'Open class',
   classDraftCleared:
     'The access context changed. The previous draft was cleared.',
   articleClasses: 'Article classes',
@@ -107,7 +101,6 @@ export const classificationEn = {
   classificationRevision: 'Published class revision',
   classificationRevisionIntro:
     'Required and optional slots describe this revision’s nominal specification.',
-  classificationClassId: 'Class ID',
   classificationAttributeId: 'Attribute ID',
   classificationTermApplied: 'Searched for:',
   classificationSearchPrompt:
@@ -280,7 +273,7 @@ export const classificationDe: typeof classificationEn = {
   classCompose: 'Artikelklasse zusammenstellen',
   classComposeNext: 'Nächste Klassenrevision zusammenstellen',
   classComposeIntro:
-    'Eine Klasse legt fest, welche Attribute ähnliche Artikel haben. Eine veröffentlichte Revision ändert sich nicht mehr; bestehende Zuordnungen behalten ihre Revision.',
+    'Eine Klasse legt fest, welche Attribute ähnliche Artikel haben. Eine veröffentlichte Klasse wird nicht mehr geändert; für eine Änderung veröffentlichst du die nächste Revision. Artikel behalten die Revision, die ihnen zugeordnet ist.',
   classSourceRevision: 'Ausgangsrevision öffnen',
   classNoLabelInheritance:
     'Erfasse Bezeichnungen und Synonyme für diese Revision. Frühere Übersetzungen werden nicht übernommen.',
@@ -299,25 +292,19 @@ export const classificationDe: typeof classificationEn = {
   classSlotAdded: 'Attribut als optional hinzugefügt.',
   classRemoveSlot: 'Attribut entfernen',
   classSlots: 'Attribute der Klasse',
-  classSlotsRequired:
-    'Füge mindestens ein Attribut hinzu, um die Klasse zu prüfen.',
-  classReview: 'Klasse prüfen',
-  classReviewHint:
-    'Prüfe Name und Attribute vor der Veröffentlichung. Danach ist diese Revision unveränderlich.',
+  classSlotsRequired: 'Füge mindestens ein Attribut hinzu.',
   classApply: 'Klasse veröffentlichen',
-  classConflict:
-    'Die Klasse wurde inzwischen geändert. Die vorgeschlagene Revision wurde gezielt gelesen.',
-  classMatching: 'Die Klasse ist veröffentlicht und bestätigt.',
+  classMatching: 'Die Klasse ist veröffentlicht.',
   classDifferent:
-    'Die genaue Revision enthält andere Angaben. Öffne sie, um die veröffentlichten Angaben zu prüfen.',
+    'Die veröffentlichte Klasse weicht von deinen Angaben ab. Öffne sie, um sie zu prüfen.',
   classUnknown:
-    'Die geprüfte Revision konnte nicht bestätigt werden. Eine erneute Prüfung liest nur diese genaue Revision.',
+    'Es ist nicht sicher, ob die Klasse veröffentlicht wurde. Prüfe es erneut.',
   classReadDenied:
-    'Der Lesezugriff wurde verweigert. Die Veröffentlichung konnte nicht bestätigt werden.',
+    'Es ist nicht sicher, ob die Klasse veröffentlicht wurde, weil du keinen Zugriff darauf hast.',
   classRejected:
-    'Der Entwurf wurde abgelehnt. Prüfe Name, Definitionen, Einschränkungen und Übersetzungen.',
-  classCheckAgain: 'Genaue Klassenrevision erneut prüfen',
-  classOpenExact: 'Genaue Klassenrevision öffnen',
+    'Die Klasse wurde abgelehnt. Prüfe Name, Attribute und Übersetzungen.',
+  classCheckAgain: 'Erneut prüfen',
+  classOpenExact: 'Klasse öffnen',
   classDraftCleared:
     'Der Zugriffskontext hat sich geändert. Der vorherige Entwurf wurde verworfen.',
   articleClasses: 'Artikelklassen',
@@ -388,7 +375,6 @@ export const classificationDe: typeof classificationEn = {
   classificationRevision: 'Veröffentlichte Klassenrevision',
   classificationRevisionIntro:
     'Pflichtattribute und optionale Attribute beschreiben die Nennspezifikation dieser Revision.',
-  classificationClassId: 'Klassen-ID',
   classificationAttributeId: 'Attribut-ID',
   classificationTermApplied: 'Gesucht nach:',
   classificationSearchPrompt:

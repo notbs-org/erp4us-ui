@@ -5,7 +5,7 @@ export const classificationHelpEn = {
   classificationAuthorHelp:
     'Create a reusable definition when you need a new attribute. Choose its value type and allowed values, then create it. Once saved, that definition cannot be edited; create a new definition to change it.',
   classificationComposeHelp:
-    'To compose a class, select existing definitions, mark the required ones and give the class a name. Review shows your proposal. Publish saves a new class revision. When composing the next revision, enter its translated labels and synonyms again if you want them.',
+    'To compose a class, select existing definitions, mark the required ones and give the class a name. Publish saves a new class revision. When composing the next revision, enter its translated labels and synonyms again if you want them.',
   classificationFilterHelp:
     'To find articles, open a published class revision and use Find articles by classification. Leave the filter empty to find current assignments to that revision, or enter up to four exact values. An article must match every filter. Searching does not change any records.',
   classificationAssignmentHelp:
@@ -53,7 +53,7 @@ export const classificationHelpDe: typeof classificationHelpEn = {
   classificationAuthorHelp:
     'Lege für ein neues Merkmal eine wiederverwendbare Definition an. Wähle den Werttyp und die erlaubten Werte und lege die Definition an. Eine gespeicherte Definition lässt sich nicht bearbeiten. Lege für Änderungen eine neue Definition an.',
   classificationComposeHelp:
-    'Wähle für eine Klasse vorhandene Definitionen aus, markiere die Pflichtangaben und gib der Klasse einen Namen. Die Prüfung zeigt deinen Entwurf. Die Veröffentlichung speichert eine neue Klassenrevision. Gib gewünschte Übersetzungen und Synonyme für die nächste Revision erneut ein.',
+    'Wähle für eine Klasse vorhandene Definitionen aus, markiere die Pflichtangaben und gib der Klasse einen Namen. Die Veröffentlichung speichert eine neue Klassenrevision. Gib gewünschte Übersetzungen und Synonyme für die nächste Revision erneut ein.',
   classificationFilterHelp:
     'Öffne eine veröffentlichte Klassenrevision und wähle Artikel nach Klassifikation finden. Lass den Filter leer, um aktuelle Zuordnungen zu dieser Revision zu finden. Alternativ gibst du bis zu vier exakte Werte ein. Ein Artikel muss alle Filter erfüllen. Die Suche ändert keine Datensätze.',
   classificationAssignmentHelp:
