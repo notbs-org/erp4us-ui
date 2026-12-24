@@ -122,15 +122,14 @@ export const classificationEn = {
   classificationEmpty: 'No entries match this page and filter.',
   classificationPageLoaded: 'Page loaded.',
   classificationRevisionLoaded: 'Class revision loaded.',
-  classificationPartial: 'Some attribute definitions could not be resolved.',
-  classificationRetry: 'Retry classification read',
-  classificationUnavailable:
-    'Classification data is unavailable from Master Data.',
+  classificationPartial: 'Some attributes of this class could not be loaded.',
+  classificationRetry: 'Load again',
+  classificationUnavailable: 'The class data could not be loaded.',
   classificationUnsupported:
-    'Master Data does not support the requested classification types or constraints.',
+    'This class contains attributes that cannot be shown here.',
   classificationUnknown:
     'This class revision was not found in the linked scope.',
-  classificationDenied: 'Classification access was denied.',
+  classificationDenied: 'You do not have access to article classes.',
   classificationGrantRequired:
     'The selected scope does not grant classification read access.',
   classificationSignIn:
@@ -220,53 +219,51 @@ export const classificationEn = {
   classifiedFacetNoValues: 'No value recorded',
   classifiedFacetRecorded: 'With a value',
   classifiedFacetUnknown: 'Without a value',
-  classifiedAssignmentRevision: 'Assignment revision',
+  classifiedAssignmentRevision: 'Attributes version',
   attributesTitle: 'Attributes',
   attributesClass: 'Class',
   attributesEdit: 'Edit attributes',
   attributesSave: 'Save attributes',
   attributesAssign: 'Choose a class',
-  attributesNewerClass: 'Class revision',
+  attributesNewerClass: 'Class version',
   attributesChoices: 'Allowed values',
   attributesRequired: 'Enter a value; this attribute is required.',
   assignmentGoal: 'Assign article classification',
   assignmentFindArticle:
     'Find the existing article by article no. or exact name in the Workspace search, then open its details to assign nominal values.',
   assignmentNone: 'This article has no class and no attributes yet.',
-  assignmentRevisionMissing: 'This assignment revision was not found.',
-  assignmentInvalidLink:
-    'This link does not identify a scoped assignment revision.',
-  assignmentLink: 'Open exact assignment revision',
-  assignmentLatest: 'Back to current assignment',
+  assignmentRevisionMissing: 'This version of the attributes was not found.',
+  assignmentInvalidLink: 'This link is not valid.',
+  assignmentLink: 'Open this version',
+  assignmentLatest: 'Back to the current attributes',
   assignmentUnknownValue: 'Unknown',
-  assignmentKnownNone: 'Known none',
-  assignmentRecordSelection: 'Record a known selection',
+  assignmentKnownNone: 'None',
+  assignmentRecordSelection: 'The selection is known',
   assignmentSelectionRequired:
-    'Record a known selection for this required slot. Known none is allowed.',
-  assignmentSelectionLimit: 'Select no more IDs than this slot allows.',
+    'This attribute is required. Tick “The selection is known”; leaving all options empty then means none.',
+  assignmentSelectionLimit: 'Choose fewer options.',
   assignmentChooseClass: 'Choose a class',
-  assignmentNoClasses: 'No eligible class revisions on this page.',
+  assignmentNoClasses: 'There are no article classes to choose from.',
   assignmentDecimalHint:
     'Use up to 18 whole digits and 6 decimal places, without grouping.',
-  assignmentInvalid: 'Enter a valid value for this attribute.',
-  assignmentTooLarge: 'These values exceed the Master Data request size limit.',
+  assignmentInvalid: 'Enter a valid value.',
+  assignmentTooLarge:
+    'These values are too long to be saved. Shorten the texts.',
   assignmentBack: 'Back to editing',
   assignmentSaved: 'Attributes saved.',
-  assignmentMatching:
-    'Master Data has the reviewed values at the exact revision.',
+  assignmentMatching: 'Attributes saved.',
   assignmentDifferent:
-    'The exact revision contains different values. Read the current assignment before making another change.',
+    'Someone else changed the attributes in the meantime. Load the current values before you edit again.',
   assignmentUnconfirmed:
-    'The exact revision could not be verified. No repeat write was sent.',
+    'It is not certain that the attributes were saved. Check again.',
   assignmentConflictUnconfirmed:
-    'Master Data reported a conflict, but the exact revision could not be verified. No repeat write was sent.',
-  assignmentCheck: 'Check exact revision again',
-  assignmentReload: 'Read current assignment',
+    'Someone else changed the attributes in the meantime, and the current values could not be loaded. Check again.',
+  assignmentCheck: 'Check again',
+  assignmentReload: 'Load current values',
   assignmentRejected:
-    'Master Data rejected this assignment. Review the class and values before applying again.',
-  assignmentOutsideBounds:
-    'Master Data rejected this assignment: a nominal value is outside the definition bounds.',
-  assignmentLimit: 'The current assignment is already at the maximum revision.',
+    'These values were refused. Check the class and the values.',
+  assignmentOutsideBounds: 'This value is outside the allowed range.',
+  assignmentLimit: 'These attributes can no longer be changed.',
 };
 
 export const classificationDe: typeof classificationEn = {
@@ -398,16 +395,14 @@ export const classificationDe: typeof classificationEn = {
   classificationPageLoaded: 'Seite geladen.',
   classificationRevisionLoaded: 'Klassenrevision geladen.',
   classificationPartial:
-    'Einige Attributdefinitionen konnten nicht aufgelöst werden.',
-  classificationRetry: 'Klassifikationsdaten erneut abrufen',
-  classificationUnavailable:
-    'Die Klassifikationsdaten sind bei den Stammdaten nicht verfügbar.',
+    'Einige Merkmale dieser Klasse konnten nicht geladen werden.',
+  classificationRetry: 'Erneut laden',
+  classificationUnavailable: 'Die Klassendaten konnten nicht geladen werden.',
   classificationUnsupported:
-    'Die Stammdaten unterstützen die angeforderten Klassifikationstypen oder Einschränkungen nicht.',
+    'Diese Klasse enthält Merkmale, die hier nicht angezeigt werden können.',
   classificationUnknown:
     'Diese Klassenrevision wurde im verlinkten Bereich nicht gefunden.',
-  classificationDenied:
-    'Der Zugriff auf Klassifikationsdaten wurde verweigert.',
+  classificationDenied: 'Du hast keinen Zugriff auf Artikelklassen.',
   classificationGrantRequired:
     'Im gewählten Bereich fehlt die Leseberechtigung für Klassifikationsdaten.',
   classificationSignIn:
@@ -500,7 +495,7 @@ export const classificationDe: typeof classificationEn = {
   classifiedFacetNoValues: 'Kein Wert erfasst',
   classifiedFacetRecorded: 'Mit Wert',
   classifiedFacetUnknown: 'Ohne Wert',
-  classifiedAssignmentRevision: 'Zuordnungsrevision',
+  classifiedAssignmentRevision: 'Fassung der Merkmale',
   attributesTitle: 'Merkmale',
   attributesClass: 'Klasse',
   attributesEdit: 'Merkmale bearbeiten',
@@ -513,42 +508,37 @@ export const classificationDe: typeof classificationEn = {
   assignmentFindArticle:
     'Suche in der Arbeitsbereichssuche nach Artikelnummer oder genauem Namen. Öffne dann die Artikeldetails, um Nennwerte zuzuordnen.',
   assignmentNone: 'Der Artikel hat noch keine Klasse und keine Merkmale.',
-  assignmentRevisionMissing: 'Diese Zuordnungsrevision wurde nicht gefunden.',
-  assignmentInvalidLink:
-    'Dieser Link bezeichnet keine Zuordnungsrevision mit zugehörigem Bereich.',
-  assignmentLink: 'Genaue Zuordnungsrevision öffnen',
-  assignmentLatest: 'Zurück zur aktuellen Zuordnung',
+  assignmentRevisionMissing: 'Diese Fassung der Merkmale wurde nicht gefunden.',
+  assignmentInvalidLink: 'Dieser Link ist ungültig.',
+  assignmentLink: 'Diese Fassung öffnen',
+  assignmentLatest: 'Zurück zu den aktuellen Merkmalen',
   assignmentUnknownValue: 'Unbekannt',
-  assignmentKnownNone: 'Nachweislich keine Auswahl',
-  assignmentRecordSelection: 'Bekannte Auswahl erfassen',
+  assignmentKnownNone: 'Keine',
+  assignmentRecordSelection: 'Die Auswahl ist bekannt',
   assignmentSelectionRequired:
-    'Erfasse eine bekannte Auswahl für dieses Pflichtattribut. Eine ausdrücklich leere Auswahl ist zulässig.',
-  assignmentSelectionLimit:
-    'Wähle höchstens so viele IDs aus, wie für dieses Attribut zulässig sind.',
+    'Dieses Merkmal ist Pflicht. Setze den Haken bei „Die Auswahl ist bekannt“; ohne weitere Auswahl heißt das: keine.',
+  assignmentSelectionLimit: 'Wähle weniger Optionen.',
   assignmentChooseClass: 'Klasse wählen',
-  assignmentNoClasses:
-    'Auf dieser Seite gibt es keine passenden Klassenrevisionen.',
+  assignmentNoClasses: 'Es gibt keine Artikelklassen zur Auswahl.',
   assignmentDecimalHint:
     'Verwende bis zu 18 Vorkomma- und 6 Nachkommastellen ohne Gruppierung.',
-  assignmentInvalid: 'Gib einen gültigen Wert für dieses Attribut ein.',
+  assignmentInvalid: 'Gib einen gültigen Wert ein.',
   assignmentTooLarge:
-    'Diese Werte überschreiten die zulässige Anfragegröße der Stammdaten.',
+    'Diese Werte sind zu lang zum Speichern. Kürze die Texte.',
   assignmentBack: 'Zurück zur Bearbeitung',
   assignmentSaved: 'Merkmale gespeichert.',
-  assignmentMatching:
-    'Die Stammdaten enthalten die geprüften Werte in der genauen Revision.',
+  assignmentMatching: 'Merkmale gespeichert.',
   assignmentDifferent:
-    'Die genaue Revision enthält andere Werte. Rufe die aktuelle Zuordnung vor einer weiteren Änderung ab.',
+    'Jemand anderes hat die Merkmale inzwischen geändert. Lade die aktuellen Werte, bevor du sie erneut bearbeitest.',
   assignmentUnconfirmed:
-    'Die genaue Revision konnte nicht bestätigt werden. Es wurde kein weiterer Schreibvorgang gesendet.',
+    'Es ist nicht sicher, ob die Merkmale gespeichert wurden. Prüfe es erneut.',
   assignmentConflictUnconfirmed:
-    'Die Stammdaten haben einen Konflikt gemeldet, aber die genaue Revision konnte nicht bestätigt werden. Es wurde kein weiterer Schreibvorgang gesendet.',
-  assignmentCheck: 'Genaue Revision erneut prüfen',
-  assignmentReload: 'Aktuelle Zuordnung abrufen',
+    'Jemand anderes hat die Merkmale inzwischen geändert, und die aktuellen Werte konnten nicht geladen werden. Prüfe es erneut.',
+  assignmentCheck: 'Erneut prüfen',
+  assignmentReload: 'Aktuelle Werte laden',
   assignmentRejected:
-    'Die Zuordnung wurde abgelehnt. Prüfe Klasse und Werte vor dem erneuten Übernehmen.',
+    'Diese Werte wurden abgelehnt. Prüfe die Klasse und die Werte.',
   assignmentOutsideBounds:
-    'Die Zuordnung wurde abgelehnt: Ein Nennwert liegt außerhalb der Grenzen der Definition.',
-  assignmentLimit:
-    'Die aktuelle Zuordnung hat bereits die höchste Revisionsnummer.',
+    'Dieser Wert liegt außerhalb des erlaubten Bereichs.',
+  assignmentLimit: 'Diese Merkmale können nicht mehr geändert werden.',
 };

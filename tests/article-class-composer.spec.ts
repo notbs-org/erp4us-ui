@@ -241,7 +241,7 @@ for (const status of [404, 406]) {
       page.getByText(
         status === 404
           ? /Definition not found/
-          : /does not support the requested/,
+          : /attributes that cannot be shown here/,
       ),
     ).toBeVisible();
     await publish(page);

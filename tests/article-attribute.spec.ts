@@ -240,9 +240,7 @@ test('duplicate, malformed and oversized inputs are refused without a write', as
     ).join('\n'),
   );
   await review.press('Enter');
-  await expect(
-    page.getByText(/exceed the Master Data request size limit/),
-  ).toBeVisible();
+  await expect(page.getByText(/too long to be saved/)).toBeVisible();
   expect(requests).toEqual([]);
 });
 
