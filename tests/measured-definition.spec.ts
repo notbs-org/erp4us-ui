@@ -55,7 +55,7 @@ async function open(
     .getByRole('link', { name: 'Manufacturing', exact: true })
     .click();
   const measured = modules.getByRole('link', {
-    name: 'Measured material definitions',
+    name: 'Material needs by weight',
   });
   await expect(page).toHaveURL(/\/manufacturing\/boms(?:\?|$)/);
   if (permissions.includes('manufacturing.measured-run.read')) {
@@ -63,7 +63,7 @@ async function open(
     await expect(page).toHaveURL(/\/manufacturing\/measured(?:\?|$)/);
   } else await expect(measured).toHaveCount(0);
   return {
-    panel: page.getByRole('region', { name: 'Measured material definitions' }),
+    panel: page.getByRole('region', { name: 'Material needs by weight' }),
     unexpected,
   };
 }
@@ -106,33 +106,33 @@ test('fixture: a measured definition is read and previews its gross input withou
   );
   await searchPage(page, 'NM-GRANULATE R1');
   const table = panel.getByRole('table', {
-    name: 'Materials and frozen stock increments',
+    name: 'Materials',
   });
   await expect(table.getByRole('row')).toHaveCount(4);
   await expect(table.getByRole('row', { name: /NM-PELLETS/ })).toContainText(
     'Input',
   );
   await expect(table.getByRole('row', { name: /NM-PELLETS/ })).toContainText(
-    'unversioned',
+    'no revision',
   );
   await expect(table.getByRole('row', { name: /NM-FINES/ })).toContainText(
     '0.5 kg',
   );
 
-  const target = panel.getByLabel('Target good output (kg)');
+  const target = panel.getByLabel('Good quantity wanted (kg)');
   await target.fill('0');
-  await panel.getByRole('button', { name: 'Preview gross input' }).click();
-  await expect(panel).toContainText('Enter a positive KG quantity');
+  await panel.getByRole('button', { name: 'Calculate input' }).click();
+  await expect(panel).toContainText('Enter a quantity in kg above 0');
   expect(bodies).toEqual([]);
 
   await target.fill('70.5');
-  await panel.getByRole('button', { name: 'Preview gross input' }).click();
-  await expect(panel).toContainText('Manufacturing rejected the target');
+  await panel.getByRole('button', { name: 'Calculate input' }).click();
+  await expect(panel).toContainText('This quantity is not possible');
 
   await target.fill('71');
-  await panel.getByRole('button', { name: 'Preview gross input' }).click();
+  await panel.getByRole('button', { name: 'Calculate input' }).click();
   await expect(panel).toContainText('101.5 kg');
-  await expect(panel).toContainText('Rounded up to the next input increment');
+  await expect(panel).toContainText('Rounded up to the next possible step');
   await expect(panel).toContainText('70%');
   expect(bodies.at(-1)).toEqual({ target_output: { value: '71', unit: 'KG' } });
   expect(unexpected).toEqual([]);
@@ -161,17 +161,17 @@ test('fixture: missing, mismatched and yield-less measured definitions stay dist
   const texts = ['nm-granulate r1', 'NM-GRANULATE R1', 'nm-granulate R1'];
   const read = () => searchPage(page, texts.shift() ?? 'NM-granulate r1');
   await searchPage(page, 'NM-GRANULATE');
-  await expect(panel).toContainText('Search for the good output');
+  await expect(panel).toContainText('Search for the article no.');
   await read();
-  await expect(panel).toContainText('No released definition');
+  await expect(panel).toContainText('Nothing is released');
   await read();
-  await expect(panel).toContainText('does not match the request');
+  await expect(panel).toContainText('does not match the search');
   await expect(panel.getByRole('table')).toHaveCount(0);
   await read();
   await expect(panel.getByRole('table')).toBeVisible();
-  await panel.getByLabel('Target good output (kg)').fill('70');
-  await panel.getByRole('button', { name: 'Preview gross input' }).click();
-  await expect(panel).toContainText('has no planned yield');
+  await panel.getByLabel('Good quantity wanted (kg)').fill('70');
+  await panel.getByRole('button', { name: 'Calculate input' }).click();
+  await expect(panel).toContainText('No yield has been entered');
 });
 
 test('fixture: without the measured read grant the panel is absent', async ({
@@ -219,19 +219,19 @@ test('fixture: a missing planned yield is set explicitly once and then used by t
     },
   );
   await searchPage(page, 'NM-GRANULATE R1');
-  await panel.getByLabel('Target good output (kg)').fill('70');
-  const preview = panel.getByRole('button', { name: 'Preview gross input' });
+  await panel.getByLabel('Good quantity wanted (kg)').fill('70');
+  const preview = panel.getByRole('button', { name: 'Calculate input' });
   await preview.click();
-  await expect(panel).toContainText('has no planned yield');
+  await expect(panel).toContainText('No yield has been entered');
 
   const yieldInput = panel.getByLabel(/^Planned yield/);
   await expect(yieldInput).toHaveAccessibleDescription(
-    /permanent for this definition revision/,
+    /cannot be changed afterwards/,
   );
   await yieldInput.fill('70%');
-  const save = panel.getByRole('button', { name: 'Set planned yield' });
+  const save = panel.getByRole('button', { name: 'Save planned yield' });
   await save.click();
-  await expect(panel).toContainText('Enter a decimal greater than 0');
+  await expect(panel).toContainText('Enter a number above 0');
   expect(writes).toEqual([]);
 
   await yieldInput.fill('0.7');
@@ -244,7 +244,7 @@ test('fixture: a missing planned yield is set explicitly once and then used by t
 
   await preview.click();
   await expect(panel).toContainText('100 kg');
-  await expect(panel).toContainText('Exact multiple of the input increment.');
+  await expect(panel).toContainText('No rounding was needed.');
 });
 
 test('fixture: without the release grant no planned yield is offered', async ({
@@ -261,11 +261,11 @@ test('fixture: without the release grant no planned yield is offered', async ({
         : route.fulfill({ status: 409 }),
   );
   await searchPage(page, 'NM-GRANULATE R1');
-  await panel.getByLabel('Target good output (kg)').fill('70');
-  await panel.getByRole('button', { name: 'Preview gross input' }).click();
-  await expect(panel).toContainText('has no planned yield');
+  await panel.getByLabel('Good quantity wanted (kg)').fill('70');
+  await panel.getByRole('button', { name: 'Calculate input' }).click();
+  await expect(panel).toContainText('No yield has been entered');
   await expect(
-    panel.getByRole('button', { name: 'Set planned yield' }),
+    panel.getByRole('button', { name: 'Save planned yield' }),
   ).toHaveCount(0);
 });
 
@@ -311,26 +311,24 @@ test('fixture: a measured run records exact actuals once and reads back by run I
     },
   );
   await searchPage(page, 'NM-GRANULATE R1');
-  const run = panel.getByRole('form', { name: 'Record measured run' });
+  const run = panel.getByRole('form', { name: 'Record a finished run' });
   // The only warehouse is taken without asking.
   await expect(run.getByLabel('Warehouse for the run')).toHaveCount(0);
   await run.getByLabel(/NM-PELLETS/).fill('100.1');
   await run.getByLabel(/NM-GRANULATE/).fill('70');
   await run.getByLabel(/NM-FINES/).fill('25.5');
   // 100.1 is not a multiple of the 0.125 kg pellet increment.
-  await expect(run).toContainText('Not a multiple of the stock increment');
+  await expect(run).toContainText('Does not fit these steps');
   await run.getByLabel(/NM-PELLETS/).fill('100.125');
-  await expect(run).not.toContainText('Not a multiple');
-  await expect(run).toContainText('Unexplained variance: 4.625 kg');
+  await expect(run).not.toContainText('Does not fit these steps');
+  await expect(run).toContainText('Unexplained difference: 4.625 kg');
 
-  const record = run.getByRole('button', { name: 'Record measurements' });
+  const record = run.getByRole('button', { name: 'Save quantities' });
   await record.click();
-  await expect(run).toContainText('The outcome is unknown');
+  await expect(run).toContainText('It is not certain whether');
   await record.click();
   await expect(
-    panel
-      .getByRole('status')
-      .filter({ hasText: 'Measurements recorded for run' }),
+    panel.getByRole('status').filter({ hasText: 'Saved as run' }),
   ).toBeVisible();
   expect(posts).toHaveLength(2);
   expect(posts[0]?.path).toBe(posts[1]?.path);
@@ -353,7 +351,7 @@ test('fixture: a measured run records exact actuals once and reads back by run I
     ],
     unexplained_variance: { value: '4.625', unit: 'KG' },
   });
-  const actuals = panel.getByRole('table', { name: /Recorded measurements/ });
+  const actuals = panel.getByRole('table', { name: /Weighed quantities/ });
   await expect(actuals).toContainText('100.125');
   await expect(actuals).toContainText('4.625');
 
@@ -362,11 +360,13 @@ test('fixture: a measured run records exact actuals once and reads back by run I
   await expect(actuals).toHaveCount(0);
   const runId = posts[1]?.path.split('/')[4] ?? '';
   await panel.getByLabel('Run ID').fill(runId);
-  await panel.getByRole('button', { name: 'Read recorded run' }).click();
+  await panel.getByRole('button', { name: 'Open saved run' }).click();
   await expect(actuals).toContainText('25.5');
   await panel.getByLabel('Run ID').fill('not-a-run');
-  await panel.getByRole('button', { name: 'Read recorded run' }).click();
-  await expect(panel).toContainText('Enter the run ID as a UUID.');
+  await panel.getByRole('button', { name: 'Open saved run' }).click();
+  await expect(panel).toContainText(
+    'Enter the whole run ID, as shown after saving.',
+  );
 });
 
 test('fixture: without the completion grant no measured run is recorded', async ({
@@ -382,10 +382,10 @@ test('fixture: without the completion grant no measured run is recorded', async 
   await searchPage(page, 'NM-GRANULATE R1');
   await expect(panel.getByRole('table').first()).toBeVisible();
   await expect(
-    panel.getByRole('form', { name: 'Record measured run' }),
+    panel.getByRole('form', { name: 'Record a finished run' }),
   ).toHaveCount(0);
   await expect(
-    panel.getByRole('button', { name: 'Read recorded run' }),
+    panel.getByRole('button', { name: 'Open saved run' }),
   ).toBeVisible();
 });
 
@@ -510,42 +510,42 @@ test('fixture: a recorded run is posted to stock only on request and shows exact
   });
   await searchPage(page, 'NM-GRANULATE R1');
   await panel.getByLabel('Run ID').fill(runId);
-  await panel.getByRole('button', { name: 'Read recorded run' }).click();
+  await panel.getByRole('button', { name: 'Open saved run' }).click();
 
-  const posting = panel.getByRole('region', { name: 'Stock posting' });
-  await expect(posting).toContainText('not posted to stock yet');
+  const posting = panel.getByRole('region', { name: 'Stock booking' });
+  await expect(posting).toContainText('not booked into stock yet');
   const balances = posting.getByRole('table', {
-    name: 'Exact stock in the run warehouse',
+    name: 'Stock in the warehouse of the run',
   });
   await expect(balances.getByRole('row', { name: /NM-FINES/ })).toContainText(
-    'No exact balance',
+    'No stock',
   );
   await expect(balances.getByRole('row', { name: /NM-PELLETS/ })).toContainText(
     '240 kg',
   );
-  const post = posting.getByRole('button', { name: 'Post to stock' });
-  await expect(post).toHaveAccessibleDescription(/nothing is posted/);
+  const post = posting.getByRole('button', { name: 'Book stock' });
+  await expect(post).toHaveAccessibleDescription(/nothing is booked/);
   await post.click();
-  await expect(posting).toContainText('insufficient free stock');
+  await expect(posting).toContainText('not enough free stock');
   expect(posts).toEqual(['']);
 
-  await page.getByRole('button', { name: 'Read recorded run' }).click();
-  await expect(posting).toContainText('not posted to stock yet');
-  await posting.getByRole('button', { name: 'Post to stock' }).click();
-  await expect(posting).toContainText('Posted to stock at');
-  const movements = posting.getByRole('table', { name: 'Posted movements' });
+  await page.getByRole('button', { name: 'Open saved run' }).click();
+  await expect(posting).toContainText('not booked into stock yet');
+  await posting.getByRole('button', { name: 'Book stock' }).click();
+  await expect(posting).toContainText('Booked into stock on');
+  const movements = posting.getByRole('table', { name: 'Booked movements' });
   await expect(
     movements.getByRole('row', { name: /NM-PELLETS/ }),
-  ).toContainText('Debit');
+  ).toContainText('Out');
   await expect(movements.getByRole('row', { name: /NM-FINES/ })).toContainText(
-    'Credit',
+    'In',
   );
   await expect(balances.getByRole('row', { name: /NM-PELLETS/ })).toContainText(
     '140 kg',
   );
-  await expect(
-    posting.getByRole('button', { name: 'Post to stock' }),
-  ).toHaveCount(0);
+  await expect(posting.getByRole('button', { name: 'Book stock' })).toHaveCount(
+    0,
+  );
 });
 
 test('fixture: an absent definition is released explicitly with named materials', async ({
@@ -573,22 +573,22 @@ test('fixture: an absent definition is released explicitly with named materials'
     },
   );
   await searchPage(page, 'NM-GRANULATE R1');
-  await expect(panel).toContainText('No released definition');
-  const form = panel.getByRole('form', { name: /Release a new definition/ });
+  await expect(panel).toContainText('Nothing is released');
+  const form = panel.getByRole('form', { name: /Release this revision/ });
   await form.getByLabel('Input article no. 1').fill('NM-GRANULATE');
-  const submit = form.getByRole('button', { name: 'Release definition' });
+  const submit = form.getByRole('button', { name: 'Release revision' });
   await expect(submit).toHaveAccessibleDescription(/cannot be changed/);
   await submit.click();
   await expect(form).toContainText('each article no. only once');
   expect(puts).toEqual([]);
 
   await form.getByLabel('Input article no. 1').fill('NM-PELLETS');
-  await form.getByLabel(/Stockable residue article nos\./).fill('NM-FINES');
+  await form.getByLabel(/Residues kept in stock/).fill('NM-FINES');
   await submit.click();
-  await expect(form).toContainText('Manufacturing rejected the definition');
+  await expect(form).toContainText('This was refused');
   await submit.click();
   const table = panel.getByRole('table', {
-    name: 'Materials and frozen stock increments',
+    name: 'Materials',
   });
   await expect(table.getByRole('row')).toHaveCount(4);
   await expect(form).toHaveCount(0);
@@ -615,8 +615,8 @@ test('fixture: without the release grant an absent definition offers no release'
     (route) => route.fulfill({ status: 404 }),
   );
   await searchPage(page, 'NM-GRANULATE R1');
-  await expect(panel).toContainText('No released definition');
+  await expect(panel).toContainText('Nothing is released');
   await expect(
-    panel.getByRole('form', { name: /Release a new definition/ }),
+    panel.getByRole('form', { name: /Release this revision/ }),
   ).toHaveCount(0);
 });

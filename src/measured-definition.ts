@@ -78,8 +78,7 @@ const roles = {
     RecordCell,
   ],
   template: `
-    <section class="card" aria-labelledby="measured-title">
-      <h2 id="measured-title">{{ t()('measured') }}</h2>
+    <section class="card" [attr.aria-label]="t()('measured')">
       <p>{{ t()('measuredIntro') }}</p>
       <p>
         @if (searched()) {
@@ -289,6 +288,7 @@ export class MeasuredDefinitionPanel {
   // The central search reads a definition: good output SKU and revision.
   private readonly searchContext: PageSearchContext = {
     label: 'measured',
+    placeholder: 'measuredSearchPlaceholder',
     url: 'memory',
     query: this.searched.asReadonly(),
     search: (text) => this.search(text),
