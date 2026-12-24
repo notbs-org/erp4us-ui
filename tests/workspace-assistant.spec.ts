@@ -392,7 +392,7 @@ test('fixture: cancel keeps the question retryable and a company switch starts e
   );
   await ask(prompt, 'Which articles have motor in their description?');
   await sent;
-  await expect(status).toHaveText(/Checking for an answer/);
+  await expect(status).toHaveText(/Looking for an answer/);
   await panel.getByRole('button', { name: 'Cancel question' }).press('Enter');
   await expect(status).toHaveText('Question cancelled.');
   await expect(prompt).toBeFocused();

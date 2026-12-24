@@ -429,7 +429,9 @@ for (const viewport of [
     const trigger = workspaceSearchTrigger(page);
     await openWorkspaceSearch(page);
     await expect(
-      header.getByText('AI assistance is unavailable', { exact: false }),
+      header.getByText('The assistant is not available here.', {
+        exact: false,
+      }),
     ).toHaveCount(0);
     await closeWorkspaceSearch(page);
     await expect(trigger).toBeFocused();
@@ -486,7 +488,7 @@ for (const viewport of [
     ).toHaveCount(0);
     await expect(
       main.getByRole('region', { name: 'Article catalog' }).getByRole('status'),
-    ).toContainText('Access denied');
+    ).toContainText('You do not have permission');
     expect(calls).not.toContain('POST /v1/workspace/goals');
   });
 }

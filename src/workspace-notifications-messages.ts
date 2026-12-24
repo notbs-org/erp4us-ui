@@ -7,8 +7,8 @@ export const notificationsEn = {
   notificationsLimitedCount: '{count} unread (latest 1,000)',
   notificationsRefresh: 'Refresh notifications',
   notificationsLoadingPage: 'Loading notifications',
-  notificationsEmpty: 'No retained notifications in this scope.',
-  notificationsEmptyPage: 'No retained notifications on this page.',
+  notificationsEmpty: 'No notifications.',
+  notificationsEmptyPage: 'No notifications on this page.',
   notificationsUnread: 'Unread',
   notificationsRead: 'Read',
   notificationsAcknowledged: 'Acknowledged',
@@ -35,10 +35,8 @@ export const notificationsDe: typeof notificationsEn = {
   notificationsLimitedCount: '{count} ungelesen (letzte 1.000)',
   notificationsRefresh: 'Benachrichtigungen aktualisieren',
   notificationsLoadingPage: 'Benachrichtigungen werden geladen',
-  notificationsEmpty:
-    'Keine gespeicherten Benachrichtigungen in diesem Bereich.',
-  notificationsEmptyPage:
-    'Keine gespeicherten Benachrichtigungen auf dieser Seite.',
+  notificationsEmpty: 'Keine Benachrichtigungen.',
+  notificationsEmptyPage: 'Keine Benachrichtigungen auf dieser Seite.',
   notificationsUnread: 'Ungelesen',
   notificationsRead: 'Gelesen',
   notificationsAcknowledged: 'Quittiert',

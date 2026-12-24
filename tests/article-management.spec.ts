@@ -155,7 +155,7 @@ for (const viewport of [
       releasePolicy();
     }
     await expect(policyRegion).toContainText('Phase-out');
-    await expect(policyRegion).toContainText('Not preferred in this scope');
+    await expect(policyRegion).toContainText('Not preferred');
     await expect(policyRegion).toContainText('DIN 933');
     await expect(policyRegion).toContainText('Discouraged');
     const preview = main.getByRole('img', { name: 'Motor housing side view' });
@@ -256,7 +256,7 @@ for (const scenario of [
     await expect(
       main.getByRole('region', { name: 'Article images' }),
     ).toContainText(scenario.image);
-    await expect(main.getByText('Not preferred in this scope')).toHaveCount(0);
+    await expect(main.getByText('Not preferred')).toHaveCount(0);
     await expect(
       main.getByRole('heading', { name: article.name }),
     ).toBeVisible();

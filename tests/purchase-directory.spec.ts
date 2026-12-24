@@ -424,7 +424,7 @@ test('Purchase directory distinguishes missing, denied, unavailable and stale co
   await open('PO-00000009');
   await expect(
     page.getByText(
-      'No issued order matches this reference in the linked scope.',
+      'No issued purchase order with this number was found in this company.',
     ),
   ).toBeVisible();
   response = 403;

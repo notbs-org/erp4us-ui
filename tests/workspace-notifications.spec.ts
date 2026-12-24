@@ -325,9 +325,7 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(badge(page)).toHaveText('0 unread');
   await toggle(page).press('Enter');
-  await expect(
-    drawer(page).getByText('No retained notifications in this scope.'),
-  ).toBeVisible();
+  await expect(drawer(page).getByText('No notifications.')).toBeVisible();
   outage = true;
   const refresh = drawer(page).getByRole('button', {
     name: 'Refresh notifications',

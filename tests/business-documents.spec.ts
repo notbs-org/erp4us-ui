@@ -855,16 +855,16 @@ test('fixture: a 404 problem without detail is an unreachable route, not a missi
     }, `/documents/${id}?${query}`);
   await visit(missing);
   await expect(
-    page.getByText('The document or its record link is unavailable', {
+    page.getByText('This document or the record it belongs to was not found', {
       exact: false,
     }),
   ).toBeVisible();
   await visit(routeless);
   await expect(
-    page.getByText('Documents could not be read.', { exact: false }),
+    page.getByText('The documents could not be loaded.', { exact: false }),
   ).toBeVisible();
   await expect(
-    page.getByText('The document or its record link is unavailable', {
+    page.getByText('This document or the record it belongs to was not found', {
       exact: false,
     }),
   ).toHaveCount(0);

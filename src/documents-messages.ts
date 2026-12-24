@@ -4,9 +4,9 @@ export const documentsEn = {
   documentsDenied:
     'Document access was denied in this company and organization.',
   documentsMissing:
-    'The document or its record link is unavailable in this scope.',
+    'This document or the record it belongs to was not found in this company.',
   documentsUnavailable:
-    'Documents could not be read. The Documents service or a record owner may be unavailable.',
+    'The documents could not be loaded. Try again in a moment.',
   documentsKindUnavailable:
     'Documents are not yet available for this kind of record.',
   documentsScopeChanged:
@@ -39,18 +39,17 @@ export const documentsEn = {
   documentsActions: 'Actions',
   documentsHistory: 'Version history',
   documentsHistoryLimit:
-    'The owner returns the first 1,000 versions. The latest is shown separately when it is outside that range.',
+    'Only the first 1,000 versions and the latest one are listed.',
   documentsHistoryChanged:
     'A new version was added in the meantime. Refresh to see it.',
   documentsLatest: 'Latest',
   documentsReleasedAt: 'Published',
   documentsDownload: 'Download',
   documentsDownloadLatest: 'Download current version',
-  documentsDownloading: 'Retrieving and verifying the file…',
-  documentsDownloadFailed:
-    'The file could not be verified or downloaded. Try again to request a new download.',
+  documentsDownloading: 'Downloading the file…',
+  documentsDownloadFailed: 'The file could not be downloaded. Try again.',
   documentsPreview: 'Show preview',
-  documentsPreviewLoading: 'Retrieving and verifying the file for preview…',
+  documentsPreviewLoading: 'Loading the preview…',
   documentsPreviewUnavailable:
     'The preview could not be shown. Download the file instead.',
   documentsClosePreview: 'Close preview',
@@ -165,7 +164,7 @@ export const documentsEn = {
   documentsCheck: 'Check upload',
   documentsResume: 'Resume upload',
   documentsStaged:
-    'The owner has no confirmed bytes for this upload. Resume with the same file.',
+    'This upload did not finish. Continue it with the same file.',
   documentsExpired:
     'This upload expired. Refresh the document and start again.',
   documentsStale:
@@ -233,9 +232,9 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsDenied:
     'Der Dokumentenzugriff wurde in diesem Unternehmen und dieser Organisation verweigert.',
   documentsMissing:
-    'Das Dokument oder seine Verknüpfung ist in diesem Bereich nicht verfügbar.',
+    'Dieses Dokument oder der zugehörige Datensatz wurde in dieser Firma nicht gefunden.',
   documentsUnavailable:
-    'Dokumente konnten nicht gelesen werden. Versuch es gleich noch einmal.',
+    'Die Dokumente konnten nicht geladen werden. Versuch es gleich noch einmal.',
   documentsKindUnavailable:
     'Für diese Art von Datensatz sind Dokumente noch nicht verfügbar.',
   documentsScopeChanged:
@@ -268,18 +267,18 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsActions: 'Aktionen',
   documentsHistory: 'Versionsverlauf',
   documentsHistoryLimit:
-    'Der Dienst liefert die ersten 1.000 Versionen. Liegt die neueste Version außerhalb dieses Bereichs, wird sie zusätzlich angezeigt.',
+    'Aufgeführt sind nur die ersten 1.000 Versionen und die neueste.',
   documentsHistoryChanged:
     'Inzwischen kam eine neue Version hinzu. Aktualisiere, um sie zu sehen.',
   documentsLatest: 'Neueste',
   documentsReleasedAt: 'Veröffentlicht',
   documentsDownload: 'Herunterladen',
   documentsDownloadLatest: 'Aktuelle Version herunterladen',
-  documentsDownloading: 'Datei wird geladen und geprüft…',
+  documentsDownloading: 'Datei wird heruntergeladen…',
   documentsDownloadFailed:
-    'Die Datei konnte nicht geprüft oder heruntergeladen werden. Versuch es erneut, um einen neuen Download anzufordern.',
+    'Die Datei konnte nicht heruntergeladen werden. Versuch es erneut.',
   documentsPreview: 'Vorschau anzeigen',
-  documentsPreviewLoading: 'Datei wird für die Vorschau geladen und geprüft…',
+  documentsPreviewLoading: 'Vorschau wird geladen…',
   documentsPreviewUnavailable:
     'Die Vorschau kann nicht angezeigt werden. Lade die Datei stattdessen herunter.',
   documentsClosePreview: 'Vorschau schließen',
@@ -395,7 +394,7 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
   documentsCheck: 'Upload prüfen',
   documentsResume: 'Upload fortsetzen',
   documentsStaged:
-    'Für diesen Upload ist keine gespeicherte Datei bestätigt. Setze den Upload mit derselben Datei fort.',
+    'Dieser Upload wurde nicht fertig. Setze ihn mit derselben Datei fort.',
   documentsExpired:
     'Dieser Upload ist abgelaufen. Aktualisiere das Dokument und beginne erneut.',
   documentsStale:

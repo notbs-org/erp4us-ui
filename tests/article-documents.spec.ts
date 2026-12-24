@@ -287,7 +287,7 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
     .press('Enter');
   const preview = page.getByRole('dialog', { name: documentTitle });
   await expect(
-    preview.getByText('The file could not be verified or downloaded.', {
+    preview.getByText('The file could not be downloaded.', {
       exact: false,
     }),
   ).toBeVisible();
@@ -306,10 +306,9 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
   const downloads: string[] = [];
   page.on('download', (file) => downloads.push(file.suggestedFilename()));
   const button = page.getByRole('button', { name: /^Download · Version 1/ });
-  const failed = page.getByText(
-    'The file could not be verified or downloaded.',
-    { exact: false },
-  );
+  const failed = page.getByText('The file could not be downloaded.', {
+    exact: false,
+  });
   await button.press('Enter');
   await expect(failed).toBeVisible();
   expect(requests).not.toContain(`POST ${redeemPath}`);

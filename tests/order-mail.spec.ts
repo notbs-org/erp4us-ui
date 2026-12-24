@@ -319,7 +319,7 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation and
     main.getByText('No documents for this record yet.'),
   ).toBeVisible();
   await expect(main).not.toContainText(
-    'The document or its record link is unavailable',
+    'This document or the record it belongs to was not found',
   );
   expect(unexpected).toEqual([]);
 });

@@ -431,7 +431,7 @@ test('fixture: incomplete article goals ask for missing details in the same fiel
   await input.fill('Find article named');
   await input.press('Enter');
   await expect(notice).toContainText(
-    'not available in the selected access scope',
+    'You do not have permission for this in this company.',
   );
   expect(businessRequests).toEqual([]);
 });
@@ -564,7 +564,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await input.fill(prompt);
   await input.press('Enter');
   await expect(notice).toContainText(
-    'not available in the selected access scope',
+    'You do not have permission for this in this company.',
   );
   await expect(input).not.toHaveAttribute('aria-invalid', 'true');
   await expect(page).toHaveURL(/\/purchase-drafts$/);
@@ -578,7 +578,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await input.fill('Find article NM-1000');
   await input.press('Enter');
   await expect(notice).toContainText(
-    'not available in the selected access scope',
+    'You do not have permission for this in this company.',
   );
   await closeWorkspaceSearch(page);
   await chooseScope(page, { value: '0' });
