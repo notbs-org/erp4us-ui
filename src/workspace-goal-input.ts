@@ -1773,7 +1773,9 @@ export class WorkspaceGoalInput {
     effect(() => {
       const context = this.pageSearch();
       untracked(() => {
-        this.input.setValue(context?.query() ?? '');
+        // Words typed while the page was still loading stay.
+        if (this.dialogState() === 'closed' || !this.input.value)
+          this.input.setValue(context?.query() ?? '');
         const q = this.router.parseUrl(this.router.url).queryParams['q'];
         // Reopening a shared link replays its keyword once the page has rendered.
         if (
@@ -1815,6 +1817,8 @@ export class WorkspaceGoalInput {
         event instanceof NavigationEnd &&
         context === this.api.scopedContext()
       ) {
+        // The new page took the focus; whoever already searches keeps it.
+        if (this.dialogState() === 'open') this.focusInput();
         // Only a move to a known directory counts, never filters, anchors or record URLs.
         const area = this.destinations().find(
           ({ route }) => route === event.urlAfterRedirects,
