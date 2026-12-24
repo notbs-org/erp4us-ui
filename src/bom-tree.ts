@@ -109,16 +109,18 @@ function assemblies(nodes: readonly GrossNode[], depth: number): string[] {
     LucidePencilRuler,
   ],
   template: `
-    <div class="tools">
-      <button hlmBtn variant="outline" type="button" (click)="expandAll()">
-        <nabs-action-icon action="expand" />
-        {{ t()('bomTreeExpandAll') }}
-      </button>
-      <button hlmBtn variant="outline" type="button" (click)="collapseAll()">
-        <nabs-action-icon action="collapse" />
-        {{ t()('bomTreeCollapseAll') }}
-      </button>
-    </div>
+    @if (nested()) {
+      <div class="tools">
+        <button hlmBtn variant="outline" type="button" (click)="expandAll()">
+          <nabs-action-icon action="expand" />
+          {{ t()('bomTreeExpandAll') }}
+        </button>
+        <button hlmBtn variant="outline" type="button" (click)="collapseAll()">
+          <nabs-action-icon action="collapse" />
+          {{ t()('bomTreeCollapseAll') }}
+        </button>
+      </div>
+    }
     <div class="head" aria-hidden="true">
       <span>{{ t()('bomTreeArticle') }}</span>
       <span class="num">{{ t()('bomTreePerParent') }}</span>
@@ -478,6 +480,9 @@ export class BomTree {
     source: this.nodes,
     computation: (nodes) => this.remembered()?.focus || (nodes[0]?.path ?? ''),
   });
+  protected readonly nested = computed(
+    () => assemblies(this.nodes(), 1).length > 0,
+  );
   protected readonly rows = computed(() => {
     const open = this.open();
     const rows: Row[] = [];
