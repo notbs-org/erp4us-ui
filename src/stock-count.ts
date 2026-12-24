@@ -749,6 +749,8 @@ export class StockCountPanel {
   }
 
   protected async recordCount() {
+    // A second click must not replace the ID a repeat relies on.
+    if (this.busy()) return;
     const read = this.basis();
     const snapshot = read?.value.snapshot;
     const { observed, reason } = this.observation.getRawValue();

@@ -434,7 +434,6 @@ export type SupplierInvoicePage = {
   next: string | null;
 };
 
-/** One page of received supplier invoices, newest first. */
 // A credit note states what it gives back as a positive amount; in the list it
 // is negative, as in the open items.
 export const owed = ({ invoice }: SupplierInvoice) =>
@@ -442,6 +441,7 @@ export const owed = ({ invoice }: SupplierInvoice) =>
     ? `-${invoice.totals.gross.replace('-', '')}`
     : invoice.totals.gross;
 
+/** One page of received supplier invoices, newest first. */
 export function listSupplierInvoices(
   headers: Record<string, string>,
   signal: AbortSignal,

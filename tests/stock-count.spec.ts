@@ -230,7 +230,7 @@ async function countBin(section: ReturnType<Page['getByRole']>) {
   ).toBeVisible();
   await section.getByLabel('Counted quantity (whole pieces)').fill('10');
   await section.getByLabel('Reason').fill('Cycle count');
-  await section.getByRole('button', { name: 'Record count' }).click();
+  await section.getByRole('button', { name: 'Record count' }).dblclick();
 }
 
 test('fixture: count a bin, record it against the snapshot and post the reviewed adjustment', async ({

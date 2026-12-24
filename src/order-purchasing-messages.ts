@@ -96,7 +96,7 @@ export const orderPurchasingEn = {
   orderPurchasingCancelConfirm: 'Cancel this purchase order',
   orderPurchasingCancelReason: 'Reason',
   orderPurchasingCancelHelp:
-    'The quantities count as missing again. The reason is kept with the purchase order.',
+    'The quantities no longer count as on order. The reason is kept with the purchase order.',
   orderPurchasingReasonRequired:
     'Enter a reason of at most 500 characters without line breaks.',
   orderPurchasingStale:
@@ -285,7 +285,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingCancelConfirm: 'Diese Bestellung stornieren',
     orderPurchasingCancelReason: 'Grund',
     orderPurchasingCancelHelp:
-      'Die Mengen zählen wieder als fehlend. Der Grund bleibt an der Bestellung.',
+      'Die Mengen gelten nicht mehr als bestellt. Der Grund bleibt an der Bestellung.',
     orderPurchasingReasonRequired:
       'Gib einen Grund mit höchstens 500 Zeichen ohne Zeilenumbruch ein.',
     orderPurchasingStale:
