@@ -91,6 +91,11 @@ test('fixture: a purchase order for stock is drafted with an article and a text 
     .click();
   const main = page.getByRole('main');
   const create = main.getByRole('button', { name: 'Create draft' });
+  // The search fields for supplier and article count as well.
+  await main.getByRole('button', { name: '3 fields still missing' }).click();
+  await expect(
+    main.getByRole('combobox', { name: 'Supplier name or code' }),
+  ).toBeFocused();
   await create.click();
   await expect(main).toContainText('Choose a supplier and enter each line');
   expect(posts).toEqual([]);

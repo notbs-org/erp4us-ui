@@ -158,6 +158,10 @@
   border-color: var(--missing);
   background-color: color-mix(in srgb, var(--missing) 8%, transparent);
 }
+/* A search field draws its border around the input and its button. */
+[data-slot='input-group']:has(> .required-missing) {
+  border-color: var(--missing);
+}
 button.required-hint {
   all: unset;
   box-sizing: border-box;
