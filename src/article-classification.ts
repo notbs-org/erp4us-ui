@@ -35,6 +35,7 @@ import {
 } from './article-classification-api';
 import { ClassifiedArticleCatalog } from './classified-article-catalog';
 import type { Message } from './messages';
+import { localDecimal } from './classification-values';
 import { Preferences } from './preferences';
 import {
   recordLinkScope,
@@ -503,6 +504,11 @@ export class ArticleClassification {
     const { name, after, previous } = this.selection();
     if (next)
       this.selection.set({ name, after: next, previous: [...previous, after] });
+  }
+
+  /** A bound of the allowed range, "0,5" in German. */
+  protected bound(value: string | number) {
+    return localDecimal(this.preferences.locale(), String(value));
   }
 
   protected retry() {

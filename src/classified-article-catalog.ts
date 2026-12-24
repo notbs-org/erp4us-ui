@@ -34,7 +34,6 @@ import {
 } from './article-catalog-api';
 import {
   classificationInterval,
-  intervalLabel,
   listClassifiedArticles,
   maxClassificationFilters,
   nominalFromInput,
@@ -48,7 +47,11 @@ import {
   type ClassifiedArticle,
   type ResolvedClass,
 } from './article-classification-api';
-import { nominalLabel } from './article-classification-messages';
+import {
+  intervalLabel,
+  localDecimal,
+  nominalLabel,
+} from './classification-values';
 import { lifecycleLabels } from './article-pim';
 import {
   ArticlePimFilters,
@@ -62,6 +65,7 @@ import { PageStepper, type PageSize } from './page-stepper';
 import { Feedback } from './ui';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { UnitPipe } from './unit-pipe';
+import { unitName } from './values';
 
 type Cursor = string | ArticlePosition;
 interface PageSelection {
@@ -467,10 +471,17 @@ export class ClassifiedArticleCatalog {
       : facet.name;
   }
 
-  protected facetValue(value: string | number | boolean) {
-    return typeof value === 'boolean'
-      ? this.t()(value ? 'classificationTrue' : 'classificationFalse')
-      : value;
+  protected facetValue(
+    facet: ClassificationFacet,
+    value: string | number | boolean,
+  ) {
+    if (typeof value === 'boolean')
+      return this.t()(value ? 'classificationTrue' : 'classificationFalse');
+    if (facet.type !== 'integer' && facet.type !== 'decimal') return value;
+    const amount = localDecimal(this.locale(), String(value));
+    return facet.unit
+      ? `${amount} ${unitName(this.locale(), facet.unit)}`
+      : amount;
   }
 
   protected constraint(attribute: string) {
@@ -494,7 +505,7 @@ export class ClassifiedArticleCatalog {
       filter.type === 'integer_interval' ||
       filter.type === 'decimal_interval'
     )
-      return intervalLabel(filter);
+      return intervalLabel(filter, this.locale());
     return filter.type === 'multi_select'
       ? filter.value
       : nominalLabel(filter, this.t(), this.locale());

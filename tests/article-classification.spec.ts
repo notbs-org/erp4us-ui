@@ -926,7 +926,7 @@ test('fixture: attribute counts follow the applied filters, not paging, and malf
   ).toBeVisible();
   await expect(counts.getByText('Stainless steel: 3')).toBeVisible();
   await expect(counts.getByText('Brass: 0')).toBeVisible();
-  await expect(counts.getByText('0.004 – 0.012 KG')).toBeVisible();
+  await expect(counts.getByText('0.004 KG – 0.012 KG')).toBeVisible();
   await expect(
     counts.getByText('With a value: 2 · Without a value: 1'),
   ).toBeVisible();
@@ -1041,7 +1041,7 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
     catalogRegion.getByRole('link', { name: /NM-SCREW/ }),
   ).toBeVisible();
   await expect(
-    catalogRegion.getByText('9007199254740993,000001 KG', { exact: true }),
+    catalogRegion.getByText('9007199254740993,000001 kg', { exact: true }),
   ).toBeVisible();
   await expect(
     catalogRegion.locator('bdi').filter({ hasText: /^Nein$/ }),

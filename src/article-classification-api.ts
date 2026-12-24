@@ -144,20 +144,6 @@ export type ClassificationFilter =
       unit: string;
     };
 
-/** An interval as text; one bound is enough, the other side stays open. */
-export function intervalLabel(
-  filter: Extract<
-    ClassificationFilter,
-    { type: 'integer_interval' | 'decimal_interval' }
-  >,
-): string {
-  const unit = filter.type === 'decimal_interval' ? ` ${filter.unit}` : '';
-  if (filter.min === undefined) return `≤ ${filter.max}${unit}`;
-  if (filter.max === undefined) return `≥ ${filter.min}${unit}`;
-  if (filter.min === filter.max) return `${filter.min}${unit}`;
-  return `${filter.min} – ${filter.max}${unit}`;
-}
-
 export const maxClassificationFilters = 4;
 
 export interface ClassificationReference {
