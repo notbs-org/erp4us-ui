@@ -9,7 +9,12 @@ import {
 import { subjectLabel, subjectType } from './document-types';
 import type { DocumentSubject } from './documents-api';
 import { DocumentsContext } from './documents-context';
-import { Lookup, type LookupHit, type LookupSearch } from './lookup';
+import {
+  Lookup,
+  lookupMinimum,
+  type LookupHit,
+  type LookupSearch,
+} from './lookup';
 import {
   listOrderPurchaseOrders,
   readOrderPurchaseOrder,
@@ -108,6 +113,7 @@ const numbered = {
       [inputId]="fieldId()"
       [placeholder]="t()('documentsLinkFindHint')"
       [search]="search"
+      [minimum]="1"
       [empty]="t()('documentsLinkNone')"
       [disabled]="disabled()"
       [(value)]="hit"
@@ -149,18 +155,25 @@ export class DocumentTargetField {
     if (recordNumberQuery(text)) return this.byNumber(text, call);
     // Bare digits may be the end of any order number.
     const digits = /^[0-9]{1,8}$/.test(text);
+    if (text.length < lookupMinimum && !digits) return { note: '' };
+    if (text.length < lookupMinimum) return this.anyNumber(text, call);
     const found = await Promise.all([
-      ...(digits
-        ? ['SO', 'SQ', 'PO'].map((code) =>
-            this.byNumber(`${code}-${text}`, call),
-          )
-        : []),
+      digits ? this.anyNumber(text, call) : [],
       this.articles(text, call),
       this.partners(text, call),
       this.units(text, call),
     ]);
     return found.flat();
   };
+
+  private async anyNumber(digits: string, call: Call) {
+    const found = await Promise.all(
+      ['SO', 'SQ', 'PO'].map((code) =>
+        this.byNumber(`${code}-${digits}`, call),
+      ),
+    );
+    return found.flat();
+  }
 
   private async byNumber(text: string, { headers, signal }: Call) {
     const query = recordNumberQuery(text);

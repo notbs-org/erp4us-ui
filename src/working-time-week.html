@@ -31,7 +31,7 @@
         </button>
         <div class="blocks">
           @if (item.running; as now) {
-            <div class="block running" [style.--work]="color[now.subject.kind]">
+            <div class="entry running" [style.--work]="color[now.subject.kind]">
               <button type="button" class="face" (click)="change(now)">
                 <strong>{{ name(now.subject) }}</strong>
                 <span class="tabular-nums"
@@ -52,7 +52,7 @@
           }
           @for (entry of item.entries; track entry.id) {
             <div
-              class="block"
+              class="entry"
               cdkDrag
               [cdkDragData]="entry"
               [cdkDragDisabled]="!wide()"

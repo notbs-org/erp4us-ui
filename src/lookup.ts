@@ -104,6 +104,8 @@ export class Lookup<T = unknown> {
   /** Marked and counted by the form while the field is empty. */
   readonly required = input(false);
   readonly search = input.required<LookupSearch<T>>();
+  /** From how many characters on the search starts. */
+  readonly minimum = input(lookupMinimum);
   /** Shown when the owner found nothing; `{text}` is the typed text. */
   readonly empty = input('');
   /** Offers to create what is missing as the last entry: the words without a
@@ -144,7 +146,7 @@ export class Lookup<T = unknown> {
   ) => !!item && item.key === value?.key;
   protected readonly status = computed(() => {
     const text = this.typed().trim();
-    if (text.length < lookupMinimum) return null;
+    if (text.length < this.minimum()) return null;
     if (this.searching() || this.hits().length) return null;
     return this.note() ?? (this.empty() || null)?.replace('{text}', text);
   });
@@ -178,7 +180,7 @@ export class Lookup<T = unknown> {
     this.hits.set([]);
     this.note.set(null);
     // "Nothing found" only once the search has answered, not while it waits.
-    this.searching.set(text.trim().length >= lookupMinimum);
+    this.searching.set(text.trim().length >= this.minimum());
     if (!this.searching()) return;
     const request = new AbortController();
     this.request = request;

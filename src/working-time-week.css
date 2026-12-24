@@ -55,6 +55,7 @@ ul {
 .pick,
 .face {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.1rem;
   inline-size: 100%;
   padding: 0;
@@ -119,6 +120,7 @@ ul {
 }
 .head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 0;
   block-size: auto;
@@ -143,7 +145,7 @@ ul {
   gap: 0.4rem;
   align-content: start;
 }
-.block {
+.entry {
   display: grid;
   gap: 0.4rem;
   align-content: start;
@@ -152,14 +154,14 @@ ul {
   border-radius: var(--radius-md, 0.4rem);
   background: color-mix(in srgb, var(--work) 12%, var(--surface));
 }
-.block .face {
+.entry .face {
   block-size: 100%;
   align-content: start;
 }
-.block .about {
+.entry .about {
   color: var(--ink);
 }
-.block.open {
+.entry.open {
   outline: 2px dashed var(--warning);
   outline-offset: -2px;
 }
@@ -216,7 +218,7 @@ ul .slot {
     grid-column: 1 / -1;
     margin-block-start: 0.4rem;
   }
-  .block {
+  .entry {
     min-block-size: 0 !important;
   }
 }
