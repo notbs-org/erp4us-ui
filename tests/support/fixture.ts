@@ -22,6 +22,7 @@ interface FixtureProfile {
   settings: {
     workspaceArticleSearch?: true;
     workspaceAssistant?: true;
+    workspaceDemo?: true;
   };
 }
 

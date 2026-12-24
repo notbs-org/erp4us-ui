@@ -26,7 +26,9 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
+import { stepBy } from './actor-name';
 import { ArticleApi, isArticleId } from './article-api';
+import { focusField } from './entry-problem';
 import { DocumentTitle } from './document-title';
 import { FormattedText } from './formatted-text';
 import type { Message } from './messages';
@@ -373,27 +375,68 @@ const today = () => new Date().toISOString().slice(0, 10);
                   >{{ t()('invoicePaymentReferenceHint') }}</small
                 >
               </div>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  hlmBtn
-                  type="submit"
-                  aria-describedby="sales-invoice-payment-help"
-                  [disabled]="paymentBusy()"
+              @if (twin(); as same) {
+                <div
+                  #twinQuestion
+                  tabindex="-1"
+                  id="sales-invoice-payment-twin"
+                  role="group"
+                  aria-labelledby="sales-invoice-payment-twin-text"
+                  class="grid gap-3 rounded-md border border-warning p-3"
                 >
-                  <nabs-action-icon action="confirm" />
-                  {{ t()('invoicePaymentConfirm') }}
-                </button>
-                <button
-                  hlmBtn
-                  variant="outline"
-                  type="button"
-                  [disabled]="paymentBusy()"
-                  (click)="togglePayment()"
-                >
-                  <nabs-action-icon action="cancel" />
-                  {{ t()('cancel') }}
-                </button>
-              </div>
+                  <p class="m-0" id="sales-invoice-payment-twin-text">
+                    {{ twinText(same) }}
+                    @if (!exceeds(same.amount, item.remaining)) {
+                      <strong>{{ t()('invoicePaymentTwinAsk') }}</strong>
+                    }
+                  </p>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      hlmBtn
+                      type="button"
+                      [disabled]="paymentBusy()"
+                      (click)="showPayments()"
+                    >
+                      <nabs-action-icon action="payment" />
+                      {{ t()('invoicePaymentTwinShow') }}
+                    </button>
+                    @if (!exceeds(same.amount, item.remaining)) {
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        type="button"
+                        [disabled]="paymentBusy()"
+                        (click)="record(saved, item.remaining, true)"
+                      >
+                        <nabs-action-icon action="create" />
+                        {{ t()('invoicePaymentTwinRecord') }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              } @else {
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    hlmBtn
+                    type="submit"
+                    aria-describedby="sales-invoice-payment-help"
+                    [disabled]="paymentBusy()"
+                  >
+                    <nabs-action-icon action="confirm" />
+                    {{ t()('invoicePaymentConfirm') }}
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [disabled]="paymentBusy()"
+                    (click)="togglePayment()"
+                  >
+                    <nabs-action-icon action="cancel" />
+                    {{ t()('cancel') }}
+                  </button>
+                </div>
+              }
             </form>
           }
           <nabs-feedback
@@ -629,6 +672,7 @@ const today = () => new Date().toISOString().slice(0, 10);
           >
             <h2
               class="mt-0 mb-3 text-base font-semibold"
+              tabindex="-1"
               id="sales-invoice-payments-title"
             >
               {{ t()('invoicePayments') }}
@@ -980,6 +1024,27 @@ export class SalesInvoiceDetail {
     amount?: string;
     refusal?: Refusal | null;
   } | null>(null);
+  protected readonly exceeds = exceeds;
+  /** The payment with the same amount, date and reference recorded already,
+   * by someone else or in another window. */
+  protected readonly twin = signal<Payment | null>(null);
+  private readonly twinQuestion =
+    viewChild<ElementRef<HTMLElement>>('twinQuestion');
+  protected twinText(same: Payment) {
+    const at = this.format().instant(same.recordedAt);
+    const cut = at.lastIndexOf(', ');
+    const by = stepBy(
+      this.t(),
+      this.api.actorId(),
+      same.recordedBy,
+      same.recordedByName,
+    );
+    return this.t()('invoicePaymentTwin')
+      .replace('{amount}', this.format().money(same.amount))
+      .replace('{date}', at.slice(0, cut))
+      .replace('{time}', at.slice(cut + 2))
+      .replace('{by}', () => by ?? '');
+  }
   protected readonly paymentText = computed(() => {
     const notice = this.paymentNotice();
     if (!notice) return '';
@@ -1022,7 +1087,9 @@ export class SalesInvoiceDetail {
     )
       .pipe(takeUntilDestroyed())
       .subscribe(() => {
-        if (!this.paymentBusy()) this.paymentNotice.set(null);
+        if (this.paymentBusy()) return;
+        this.paymentNotice.set(null);
+        this.twin.set(null);
       });
     inject(AssistantPanel).about(() => {
       const number = this.invoice()?.number;
@@ -1047,6 +1114,7 @@ export class SalesInvoiceDetail {
       this.lifetime = new AbortController();
       this.paymentBusy.set(false);
       this.paymentNotice.set(null);
+      this.twin.set(null);
       this.cancelBusy.set(false);
       this.cancelNotice.set(null);
       this.cancelCommand = null;
@@ -1104,6 +1172,7 @@ export class SalesInvoiceDetail {
   }
 
   protected togglePayment() {
+    this.twin.set(null);
     if (this.paying()) {
       this.paying.set(false);
       this.paymentNotice.set(null);
@@ -1122,6 +1191,12 @@ export class SalesInvoiceDetail {
     afterNextRender(() => this.paymentHeading()?.nativeElement.focus(), {
       injector: this.injector,
     });
+  }
+
+  /** The normal way out: nothing is recorded, the payment there is shown. */
+  protected showPayments() {
+    this.togglePayment();
+    focusField('sales-invoice-payments-title');
   }
 
   protected toggleCancel() {
@@ -1172,7 +1247,7 @@ export class SalesInvoiceDetail {
     void this.readPayments(invoice.id, this.api.requestHeaders(), signal);
   }
 
-  protected async record(invoice: Invoice, remaining: string) {
+  protected async record(invoice: Invoice, remaining: string, second = false) {
     if (this.paymentBusy()) return;
     const amount = paymentAmount(this.amount.value, this.preferences.german());
     if (this.paymentDate.invalid) return;
@@ -1195,7 +1270,13 @@ export class SalesInvoiceDetail {
       });
       return;
     }
-    const input = { amount, paymentDate, reference };
+    const input = {
+      amount,
+      paymentDate,
+      reference,
+      ...(second ? { second } : {}),
+    };
+    if (!second) this.twin.set(null);
     // The same reviewed payment reuses its command; a lost answer replays.
     const key = JSON.stringify([invoice.id, input]);
     if (this.paymentCommand?.key !== key)
@@ -1211,20 +1292,42 @@ export class SalesInvoiceDetail {
       signal,
     );
     if (signal.aborted) return;
+    // A changed balance is read again before the person retries.
+    if (result.kind === 'conflict') {
+      await this.readPayments(invoice.id, this.api.requestHeaders(), signal);
+      if (signal.aborted) return;
+    }
     this.paymentBusy.set(false);
     if (result.kind !== 'ok') {
       if (result.kind !== 'unknown') this.paymentCommand = null;
+      const same =
+        result.kind === 'conflict' && !second
+          ? this.balance()
+              ?.payments.filter(
+                (payment) =>
+                  payment.amount === amount &&
+                  payment.paymentDate === paymentDate &&
+                  payment.reference === reference,
+              )
+              .at(-1)
+          : undefined;
+      if (same) {
+        this.paymentNotice.set(null);
+        this.twin.set(same);
+        afterNextRender(() => this.twinQuestion()?.nativeElement.focus(), {
+          injector: this.injector,
+        });
+        return;
+      }
       this.paymentNotice.set({
         key: paymentFailures[result.kind],
         tone: 'error',
         refusal: result.refusal,
       });
-      // A changed balance is read again before the person retries.
-      if (result.kind === 'conflict')
-        void this.readPayments(invoice.id, this.api.requestHeaders(), signal);
       return;
     }
     this.paymentCommand = null;
+    this.twin.set(null);
     this.paying.set(false);
     const left = result.value.remaining;
     this.paymentNotice.set(

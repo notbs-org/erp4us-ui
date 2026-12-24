@@ -6,6 +6,7 @@ import {
   isLineUnit,
   type LineUnit,
 } from './sales-api';
+import { actorName } from './actor-name';
 import { typedDecimal } from './typed-number';
 
 // Customer invoices and incoming payments (sales-v1.yaml, core#768). Sales
@@ -382,6 +383,7 @@ export type Payment = {
   paymentDate: string;
   reference: string;
   recordedBy: string;
+  recordedByName: string | null;
   recordedAt: string;
   remaining: string;
 };
@@ -404,6 +406,7 @@ function decodePayment(value: unknown): Payment | null {
         paymentDate: payment['payment_date'],
         reference: payment['reference'],
         recordedBy: value['recorded_by'],
+        recordedByName: actorName(value['recorded_by_name']),
         recordedAt: value['recorded_at'],
         remaining,
       }
@@ -527,6 +530,8 @@ export type PaymentInput = {
   amount: string;
   paymentDate: string;
   reference: string;
+  /** Confirmed: a payment just like this one is recorded already. */
+  second?: boolean;
 };
 
 /** Records a confirmed incoming payment; the same command replays. */
@@ -544,6 +549,7 @@ export function recordPayment(
       amount: { amount: input.amount, currency: 'EUR' },
       payment_date: input.paymentDate,
       reference: input.reference,
+      ...(input.second ? { second_payment: true } : {}),
     },
     call(headers, signal),
     decodePayment,

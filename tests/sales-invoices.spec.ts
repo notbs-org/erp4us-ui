@@ -227,6 +227,15 @@ async function serve(
         const paying = /^\/v1\/sales\/invoices\/([^/]+)\/payments$/.exec(path);
         const saved = invoices.find(({ id }) => id === paying?.[1]);
         if (!saved) return route.fulfill({ status: 404, json: {} });
+        const twin = payments.get(saved.id)?.some((entry) => {
+          const { payment } = entry as { payment: Record<string, unknown> };
+          return (
+            payment['reference'] === body['reference'] &&
+            JSON.stringify(payment['amount']) === JSON.stringify(body['amount'])
+          );
+        });
+        if (twin && !body['second_payment'])
+          return route.fulfill({ status: 409, json: {} });
         const before = item(saved).remaining.amount;
         const amount = (body['amount'] as { amount: string }).amount;
         const receipt = {
@@ -279,8 +288,66 @@ async function serve(
       return undefined;
     },
   );
-  return { posted, unexpected };
+  return { posted, payments, unexpected };
 }
+
+test('fixture: a payment someone else recorded is shown before a second one is', async ({
+  page,
+  baseURL,
+}) => {
+  const { posted, payments } = await serve(page, baseURL, [
+    'sales.invoice.read',
+    'sales.payment.record',
+  ]);
+  await visit(page, `/sales/invoices/${overdue.id}?${query}`);
+  const main = page.getByRole('main');
+  const fill = async () => {
+    await main.getByRole('button', { name: 'Record payment' }).click();
+    await main.getByLabel('Amount (EUR)').fill('15');
+    await main.getByLabel('Reference').fill('WP-Bank 2412-ABC');
+  };
+  await fill();
+  // Meanwhile a colleague records the same transfer.
+  const today = new Date().toISOString().slice(0, 10);
+  payments.get(overdue.id)?.push({
+    payment: {
+      command_id: '00000000-0000-4000-8000-000000000777',
+      amount: money('15.00'),
+      payment_date: today,
+      reference: 'WP-Bank 2412-ABC',
+    },
+    recorded_by: '00000000-0000-4000-8000-000000000902',
+    recorded_by_name: 'Synthetic Colleague',
+    recorded_at: '2026-12-18T09:48:00Z',
+    remaining: money('223.00'),
+  });
+  await main.getByRole('button', { name: 'Record this payment' }).click();
+  const question = main.getByRole('group', { name: /second transfer/ });
+  await expect(question).toContainText(
+    /EUR\s15\.00 with this reference was recorded on .* at .* by Synthetic Colleague\. Has a second transfer arrived\?/,
+  );
+  await question
+    .getByRole('button', { name: 'Show the recorded payment' })
+    .click();
+  await expect(question).toHaveCount(0);
+  await expect(main.getByRole('table', { name: 'Payments' })).toContainText(
+    'WP-Bank 2412-ABC',
+  );
+  expect(payments.get(overdue.id)).toHaveLength(1);
+
+  await fill();
+  await main.getByRole('button', { name: 'Record this payment' }).click();
+  await question.getByRole('button', { name: 'Record second payment' }).click();
+  await expect(main).toContainText('EUR 208.00 is still open.');
+  const [, refused, second] = posted.map(({ body }) => body);
+  expect(refused['second_payment']).toBeUndefined();
+  expect(second).toEqual({
+    ...refused,
+    command_id: second['command_id'],
+    second_payment: true,
+  });
+  expect(second['command_id']).not.toBe(refused['command_id']);
+});
 
 test('fixture: Today opens overdue invoices and a partial payment keeps the rest open', async ({
   page,

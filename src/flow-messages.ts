@@ -19,9 +19,14 @@ export const flowEn = {
   flowMore: 'More flows',
   flowSaves: 'It continues as soon as you have saved.',
   flowWorking: 'One moment …',
-  flowAway: 'This step is not on the page you see. Go back to it, or skip it.',
-  flowFailed:
-    'That did not work here. Do the marked step yourself, or skip it.',
+  flowAway: 'This step is not on the page you see.',
+  flowFailed: 'That did not work here. Do the marked step yourself.',
+  flowDoes: 'This carries out “{action}”: {record}, {company}.',
+  flowChoose: 'Choose something here first.',
+  flowElsewhere: 'This flow is waiting elsewhere',
+  flowElsewhereText: 'It belongs to {record}, {company}. Nothing is done here.',
+  flowReturn: 'Back to the flow',
+  flowOpen: 'Not finished yet',
   flowSkip: 'Skip',
   flowCalc: 'From calculation to quotation',
   flowCalcText: 'Add up what a job costs and turn it into a quotation.',
@@ -50,6 +55,8 @@ export const flowEn = {
     'Check it above under “Offer for the customer” and issue it. If the calculation changes, take the new prices over the same way.',
   flowReceipt: 'From delivery to shelf',
   flowReceiptText: 'Check what has arrived and book it onto the shelf.',
+  flowReceiptNothing:
+    'There is no open purchase order, so there is nothing to receive.',
   flowReceiptOrder: 'What is expected?',
   flowReceiptOrderText:
     'A delivery belongs to a purchase order. Compare the delivery note with what is still open here.',
@@ -127,10 +134,16 @@ export const flowDe: Record<keyof typeof flowEn, string> = {
   flowMore: 'Weitere Abläufe',
   flowSaves: 'Es geht weiter, sobald du gespeichert hast.',
   flowWorking: 'Einen Moment …',
-  flowAway:
-    'Dieser Schritt ist auf der angezeigten Seite nicht zu sehen. Geh dorthin zurück oder überspring ihn.',
+  flowAway: 'Dieser Schritt ist auf der angezeigten Seite nicht zu sehen.',
   flowFailed:
-    'Das hat hier nicht geklappt. Mach den markierten Schritt selbst oder überspring ihn.',
+    'Das hat hier nicht geklappt. Mach den markierten Schritt selbst.',
+  flowDoes: 'Ausgeführt wird „{action}“: {record}, {company}.',
+  flowChoose: 'Wähle hier zuerst etwas aus.',
+  flowElsewhere: 'Dieser Ablauf wartet woanders',
+  flowElsewhereText:
+    'Er gehört zu {record}, {company}. Hier wird nichts ausgeführt.',
+  flowReturn: 'Zurück zum Ablauf',
+  flowOpen: 'Noch nicht abgeschlossen',
   flowSkip: 'Überspringen',
   flowCalc: 'Von der Kalkulation zum Angebot',
   flowCalcText: 'Zusammenrechnen, was ein Auftrag kostet, und anbieten.',
@@ -159,6 +172,7 @@ export const flowDe: Record<keyof typeof flowEn, string> = {
     'Prüf es oben unter „Angebot für den Kunden“ und gib es aus. Ändert sich die Kalkulation, übernimmst du die neuen Preise genauso.',
   flowReceipt: 'Vom Wareneingang ins Regal',
   flowReceiptText: 'Prüfen, was angekommen ist, und ins Regal buchen.',
+  flowReceiptNothing: 'Es gibt keine offene Bestellung, also nichts zu buchen.',
   flowReceiptOrder: 'Was wird erwartet?',
   flowReceiptOrderText:
     'Eine Lieferung gehört zu einer Bestellung. Vergleiche den Lieferschein mit dem, was hier noch offen ist.',

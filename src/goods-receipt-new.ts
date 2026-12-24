@@ -15,11 +15,15 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import { entryProblem, focusField } from './entry-problem';
+import { FilterBar } from './filter-bar';
 import { readFailures } from './goods-receipt';
 import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import type { Message } from './messages';
@@ -31,6 +35,7 @@ import {
   type OrderPurchaseOrder,
   type ReceiptLine,
 } from './order-purchasing-api';
+import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { PurchaseDue } from './purchase-due';
 import { RecordLink } from './record-link';
@@ -44,10 +49,17 @@ import {
   shelfGrants,
   type Shelf,
 } from './shelf-api';
+import { typedDecimal } from './typed-number';
 import { Feedback, PageHeading, type Crumb } from './ui';
 import { Values } from './values';
 
-type Row = ReceiptLine & { name: string };
+type Row = ReceiptLine & {
+  name: string;
+  position: number;
+  supplierNumber: string | null;
+};
+// From here on the central search finds the line in the order.
+const searchFrom = 11;
 const rowForm = (pieces: string) =>
   new FormGroup({
     pieces: new FormControl(pieces, { nonNullable: true }),
@@ -59,8 +71,11 @@ const rowForm = (pieces: string) =>
  * it and splits it onto the waiting sales orders. */
 @Component({
   imports: [
+    ActionIcon,
     RecordLink,
     Feedback,
+    FilterBar,
+    HlmButton,
     HlmCardImports,
     HlmInput,
     HlmLabel,
@@ -97,11 +112,48 @@ const rowForm = (pieces: string) =>
           <div class="main-column">
             <section hlmCard aria-labelledby="receipt-new-lines">
               <div hlmCardHeader>
-                <h2 hlmCardTitle id="receipt-new-lines">
-                  {{ t()('receiptNewArrived') }}
-                </h2>
+                <div class="card-head">
+                  <h2 hlmCardTitle id="receipt-new-lines">
+                    {{ t()('receiptNewArrived') }}
+                  </h2>
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    [disabled]="busy()"
+                    [title]="partial() ? '' : t()('goodsReceiptPartialHelp')"
+                    (click)="setPartial(!partial())"
+                  >
+                    <nabs-action-icon [action]="partial() ? 'check' : 'edit'" />
+                    {{
+                      t()(
+                        partial()
+                          ? 'goodsReceiptEverything'
+                          : 'goodsReceiptPartial'
+                      )
+                    }}
+                  </button>
+                </div>
               </div>
               <div hlmCardContent class="stack">
+                @if (query()) {
+                  <div class="card-head">
+                    <nabs-filter-bar
+                      [chipsOnly]="true"
+                      [active]="[{ key: 'text', label: query() }]"
+                      (removed)="query.set('')"
+                      (cleared)="query.set('')"
+                    />
+                    <small>{{
+                      t()('goodsReceiptFound')
+                        .replace('{n}', shown().size.toString())
+                        .replace('{total}', rows().length.toString())
+                    }}</small>
+                  </div>
+                } @else if (searchable()) {
+                  <small>{{ t()('goodsReceiptSearchHint') }}</small>
+                }
                 <div class="lines" formArrayName="lines">
                   <div class="line-head" aria-hidden="true">
                     <span>{{ t()('goodsReceiptArticle') }}</span>
@@ -113,56 +165,61 @@ const rowForm = (pieces: string) =>
                   </div>
                   @for (row of rows(); track row.lineId; let i = $index) {
                     @let id = 'receipt-new-' + i;
-                    <fieldset class="line" [formGroupName]="i">
-                      <legend class="sr-only">{{ row.name }}</legend>
-                      <div class="min-w-0">
-                        <bdi class="block font-medium">{{ row.name }}</bdi>
-                        <bdi class="font-mono text-xs text-muted-foreground"
-                          ><nabs-record-link kind="article" [ref]="row.sku">{{
-                            row.sku
-                          }}</nabs-record-link></bdi
-                        >
-                      </div>
-                      <div class="tabular-nums">
-                        {{ format().quantity(row.open, 'EA') }}
-                      </div>
-                      <div class="field">
-                        <label hlmLabel [for]="id + '-pieces'">{{
-                          t()('goodsReceiptBookQuantity').replace(
-                            '{line}',
-                            row.name
-                          )
-                        }}</label>
-                        <input
-                          hlmInput
-                          [id]="id + '-pieces'"
-                          formControlName="pieces"
-                          inputmode="numeric"
-                          autocomplete="off"
-                        />
-                      </div>
-                      @if (shelves().length) {
-                        <div class="field">
-                          <label hlmLabel [for]="id + '-shelf'">{{
-                            t()('shelfLineInto').replace('{line}', row.name)
-                          }}</label>
-                          <hlm-native-select
-                            class="block w-full min-w-0"
-                            [selectId]="id + '-shelf'"
-                            formControlName="shelf"
+                    @if (shown().has(row)) {
+                      <fieldset class="line" [formGroupName]="i">
+                        <legend class="sr-only">{{ row.name }}</legend>
+                        <div class="min-w-0">
+                          <bdi class="block font-medium">{{ row.name }}</bdi>
+                          <bdi class="font-mono text-xs text-muted-foreground"
+                            ><nabs-record-link kind="article" [ref]="row.sku">{{
+                              row.sku
+                            }}</nabs-record-link></bdi
                           >
-                            <option hlmNativeSelectOption value="">
-                              {{ t()('shelfUnnamed') }}
-                            </option>
-                            @for (shelf of shelves(); track shelf.id) {
-                              <option hlmNativeSelectOption [value]="shelf.id">
-                                {{ shelf.code }} · {{ shelf.name }}
-                              </option>
-                            }
-                          </hlm-native-select>
                         </div>
-                      }
-                    </fieldset>
+                        <div class="tabular-nums">
+                          {{ format().quantity(row.open, 'EA') }}
+                        </div>
+                        <div class="field">
+                          <label hlmLabel [for]="id + '-pieces'">{{
+                            t()('goodsReceiptBookQuantity').replace(
+                              '{line}',
+                              row.name
+                            )
+                          }}</label>
+                          <input
+                            hlmInput
+                            [id]="id + '-pieces'"
+                            formControlName="pieces"
+                            inputmode="numeric"
+                            autocomplete="off"
+                          />
+                        </div>
+                        @if (shelves().length) {
+                          <div class="field">
+                            <label hlmLabel [for]="id + '-shelf'">{{
+                              t()('shelfLineInto').replace('{line}', row.name)
+                            }}</label>
+                            <hlm-native-select
+                              class="block w-full min-w-0"
+                              [selectId]="id + '-shelf'"
+                              formControlName="shelf"
+                            >
+                              <option hlmNativeSelectOption value="">
+                                {{ t()('shelfUnnamed') }}
+                              </option>
+                              @for (shelf of shelves(); track shelf.id) {
+                                <option
+                                  hlmNativeSelectOption
+                                  [value]="shelf.id"
+                                >
+                                  {{ shelf.code }} · {{ shelf.name }}
+                                </option>
+                              }
+                            </hlm-native-select>
+                          </div>
+                        }
+                      </fieldset>
+                    }
                   }
                 </div>
                 @if (shelves().length) {
@@ -206,7 +263,7 @@ const rowForm = (pieces: string) =>
           <nabs-new-actions
             class="action-bar"
             icon="receive"
-            [label]="t()('goodsReceiptBookSave')"
+            [label]="bookLabel()"
             [busy]="busy()"
             [message]="notice()"
             [cancelRoute]="receiptRoute()"
@@ -226,7 +283,8 @@ const rowForm = (pieces: string) =>
 export class GoodsReceiptNew {
   private readonly api = inject(ArticleApi);
   private readonly router = inject(Router);
-  readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  readonly t = this.preferences.t;
   protected readonly format = inject(Values).format;
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, {
     requireSync: true,
@@ -256,7 +314,11 @@ export class GoodsReceiptNew {
   readonly busy = signal(false);
   private readonly message = signal<Message | null>(null);
   private readonly refusal = signal<Refusal | null>(null);
+  /** Which line is wrong and what it may be. */
+  private readonly problem = signal<string | null>(null);
   protected readonly notice = computed(() => {
+    const problem = this.problem();
+    if (problem) return problem;
     const message = this.message();
     return message
       ? (refusalText(this.t(), this.refusal()) ?? this.t()(message))
@@ -264,14 +326,65 @@ export class GoodsReceiptNew {
   });
   protected readonly lines = new FormArray<ReturnType<typeof rowForm>>([]);
   protected readonly form = new FormGroup({ lines: this.lines });
+  private readonly typed = toSignal(this.form.valueChanges);
+  /** Only what was counted is entered; else all that is open is proposed. */
+  protected readonly partial = signal(false);
+  protected readonly query = signal('');
+  protected readonly searchable = computed(
+    () => this.rows().length >= searchFrom,
+  );
+  protected readonly shown = computed(() => {
+    const text = this.query().toLowerCase();
+    return new Set(
+      this.rows().filter((row) =>
+        [row.sku, row.name, row.supplierNumber].some((value) =>
+          value?.toLowerCase().includes(text),
+        ),
+      ),
+    );
+  });
+  // The central search narrows a long order to the lines wanted.
+  private readonly pageSearchContext: PageSearchContext = {
+    label: 'goodsReceiptBook',
+    placeholder: 'goodsReceiptSearch',
+    url: 'memory',
+    available: this.searchable,
+    query: this.query.asReadonly(),
+    search: (text) => this.query.set(text.trim()),
+    clear: () => this.query.set(''),
+  };
+  /** Says what the button books. */
+  protected readonly bookLabel = computed(() => {
+    this.typed();
+    const t = this.t();
+    const chosen = this.chosen();
+    if (!chosen.length) return t('goodsReceiptBookSave');
+    const total = this.rows().length;
+    const pieces = chosen.some(({ valid }) => !valid)
+      ? null
+      : chosen.reduce((sum, line) => sum + Number(line.pieces), 0);
+    return t(
+      pieces === null
+        ? 'goodsReceiptBookLinesOf'
+        : total === 1
+          ? 'goodsReceiptBookPieces'
+          : 'goodsReceiptBookPiecesOf',
+    )
+      .replace('{pieces}', this.format().quantity(String(pieces), 'EA'))
+      .replace('{n}', String(chosen.length))
+      .replace('{total}', String(total));
+  });
   private lifetime = new AbortController();
   // Reused only to repeat the same receipt after a lost answer.
   private retry: { key: string; id: string } | null = null;
 
   constructor() {
+    inject(PageSearch).register(this.pageSearchContext);
     // What was wrong is being corrected; booking checks it again.
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      if (!this.busy()) this.message.set(null);
+      if (this.busy()) return;
+      this.message.set(null);
+      this.problem.set(null);
     });
     effect((onCleanup) => {
       const reference = this.reference();
@@ -288,6 +401,9 @@ export class GoodsReceiptNew {
         this.lines.clear();
         this.busy.set(false);
         this.message.set(null);
+        this.problem.set(null);
+        this.partial.set(false);
+        this.query.set('');
         if (
           ![...goodsReceiptGrants, grants.receive].every((name) =>
             held.includes(name),
@@ -324,8 +440,8 @@ export class GoodsReceiptNew {
       );
       return;
     }
-    const names = new Map(
-      order.value.lines.map((line) => [line.lineId, line.name]),
+    const ordered = new Map(
+      order.value.lines.map((line) => [line.lineId, line]),
     );
     const open =
       order.value.state === 'issued' || order.value.state === 'partly_received'
@@ -335,7 +451,11 @@ export class GoodsReceiptNew {
     this.rows.set(
       open.map((line) => ({
         ...line,
-        name: names.get(line.lineId) ?? line.sku,
+        name: ordered.get(line.lineId)?.name ?? line.sku,
+        position:
+          order.value.lines.findIndex(({ lineId }) => lineId === line.lineId) +
+          1,
+        supplierNumber: ordered.get(line.lineId)?.supplierArticleNumber ?? null,
       })),
     );
     this.loadMessage.set(null);
@@ -362,26 +482,61 @@ export class GoodsReceiptNew {
     });
   }
 
+  /** Empties every quantity, or proposes all that is open again. */
+  protected setPartial(partial: boolean) {
+    this.partial.set(partial);
+    this.rows().forEach((row, index) =>
+      this.lines.at(index).controls.pieces.setValue(partial ? '' : row.open),
+    );
+    this.form.markAsDirty();
+  }
+
+  /** The lines with a quantity, as they would be booked. */
+  private chosen() {
+    const german = this.preferences.german();
+    const rows = this.rows();
+    return this.lines
+      .getRawValue()
+      .flatMap(({ pieces: typed, shelf }, index) => {
+        const row = rows[index];
+        const pieces = typedDecimal(typed, german, 0) ?? '';
+        if (!row || !typed.trim() || pieces === '0') return [];
+        const valid = pieces !== '' && +pieces <= +row.open;
+        return [{ row, index, typed, pieces, shelf: shelf || null, valid }];
+      });
+  }
+
   protected async save() {
     const order = this.order();
     if (this.busy() || !order) return;
-    const rows = this.rows();
-    const chosen = this.lines
-      .getRawValue()
-      .map(({ pieces, shelf }, index) => ({
-        row: rows[index],
-        pieces: pieces.trim(),
-        shelf: shelf || null,
-      }))
-      .filter(({ pieces }) => pieces !== '' && pieces !== '0');
+    const chosen = this.chosen();
     this.refusal.set(null);
-    if (
-      !chosen.length ||
-      chosen.some(
-        ({ row, pieces }) =>
-          !/^[1-9]\d{0,6}$/.test(pieces) || +pieces > +row.open,
-      )
-    ) {
+    this.problem.set(null);
+    const wrong = chosen.find(({ valid }) => !valid);
+    if (wrong) {
+      const { row, index, typed } = wrong;
+      const t = this.t();
+      // The line may be hidden by the search.
+      if (!this.shown().has(row)) this.query.set('');
+      this.problem.set(
+        entryProblem(
+          t,
+          this.preferences.german(),
+          this.format(),
+          `${t('entryLine').replace('{line}', String(row.position))} · ${row.name} (${row.sku})`,
+          row.open === '1'
+            ? t('entryPiece')
+            : t('entryPieces').replace(
+                '{max}',
+                this.format().quantity(row.open),
+              ),
+          typed,
+        ),
+      );
+      focusField(`receipt-new-${index}-pieces`);
+      return;
+    }
+    if (!chosen.length) {
       this.message.set('orderPurchasingReceiveInvalid');
       return;
     }
