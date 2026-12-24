@@ -408,6 +408,34 @@ test('fixture: cancel keeps the question retryable and a company switch starts e
   await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
 });
 
+test('fixture: Enter asks the assistant when the search finds nothing, and searches when it finds an article', async ({
+  page,
+}) => {
+  await intercept(page, (route) => route.fulfill({ json: answer }));
+  await page.route('**/v1/articles:catalog', (route) =>
+    route.fulfill({ status: 406 }),
+  );
+  await page.route('**/v1/articles:search-page', (route) => {
+    const { query } = route.request().postDataJSON() as { query?: string };
+    return route.fulfill({
+      json: {
+        items: query === 'Synthetic motor' ? [{ ...motor, revision: 1 }] : [],
+        next_after: null,
+        truncated: false,
+      },
+    });
+  });
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'Overdue invoices');
+  await expect(
+    panel.getByRole('heading', { name: 'Overdue invoices' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await ask(await openWorkspaceSearch(page), 'Synthetic motor');
+  await expect(page).toHaveURL(/\/search\/results/);
+});
+
 test('fixture: streamed steps show while it works and a result table follows', async ({
   page,
 }) => {
