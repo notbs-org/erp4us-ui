@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   formatDate,
+  formatInstantDay,
   formatMoney,
   formatPacks,
   formatQuantity,
@@ -24,6 +25,17 @@ test('exact decimal text keeps every digit in both languages', () => {
   expect(formatPacks('de', { ...packed, quantity: '1' })).toBe('1\u00a0Karton');
   // A unit the company registered keeps its code.
   expect(formatQuantity('de', '3', 'SYN-DRUM')).toBe('3\u00a0SYN-DRUM');
+});
+
+test('a recorded instant shows the day it was for the reader', () => {
+  const zone = process.env['TZ'];
+  process.env['TZ'] = 'Europe/Berlin';
+  try {
+    expect(formatInstantDay('en', '2026-12-04T23:30:00Z')).toBe('Dec 5, 2026');
+  } finally {
+    if (zone === undefined) delete process.env['TZ'];
+    else process.env['TZ'] = zone;
+  }
 });
 
 test('a unit price names its basis only when it is not one piece', () => {

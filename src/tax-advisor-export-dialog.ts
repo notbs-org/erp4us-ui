@@ -554,7 +554,7 @@ export class TaxAdvisorExportDialog {
           run.createdBy ? 'taxExportOverlapRun' : 'taxExportOverlapRunUnnamed',
         )
           .replace('{period}', exportPeriod(format, run))
-          .replace('{date}', format.date(run.createdAt.slice(0, 10)))
+          .replace('{date}', format.instantDay(run.createdAt))
           .replace('{person}', run.createdBy ?? ''),
       )
       .join('; ');

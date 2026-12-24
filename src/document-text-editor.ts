@@ -347,7 +347,7 @@ export class DocumentTextEditor {
           source: [
             item.number,
             item.party,
-            this.format().date(item.usedAt.slice(0, 10)),
+            this.format().instantDay(item.usedAt),
           ]
             .filter(Boolean)
             .join(' · '),

@@ -28,7 +28,12 @@ import {
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordScopeQuery } from './record-links';
 import { StatusLabel } from './ui';
-import { formatDate, formatPercent, formatUnitPrice } from './values';
+import {
+  formatDate,
+  formatInstantDay,
+  formatPercent,
+  formatUnitPrice,
+} from './values';
 
 const day = 86_400_000;
 const levels = {
@@ -197,7 +202,7 @@ const major = (version: string | null) => version?.match(/^v?(\d+)/)?.[1];
             @if (found.points[selected()]; as point) {
               <figcaption class="readout" data-testid="price-point">
                 <strong>{{ money(point) }}</strong>
-                <span>{{ date(point.issuedAt.slice(0, 10)) }}</span>
+                <span>{{ day(point.issuedAt) }}</span>
                 <span>{{ point.supplier.name }}</span>
                 <a
                   [routerLink]="[orderRoute, point.orderId]"
@@ -236,7 +241,7 @@ const major = (version: string | null) => version?.match(/^v?(\d+)/)?.[1];
                   <tbody hlmTBody>
                     @for (point of newest(); track $index) {
                       <tr hlmTr>
-                        <td hlmTd>{{ date(point.issuedAt.slice(0, 10)) }}</td>
+                        <td hlmTd>{{ day(point.issuedAt) }}</td>
                         <td hlmTd class="text-end tabular-nums">
                           {{ money(point) }}
                         </td>
@@ -546,5 +551,9 @@ export class PriceDevelopment {
 
   protected date(value: string) {
     return formatDate(this.locale(), value);
+  }
+
+  protected day(instant: string) {
+    return formatInstantDay(this.locale(), instant);
   }
 }
