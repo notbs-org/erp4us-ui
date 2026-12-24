@@ -544,3 +544,92 @@ test('fixture: an assembly order number answered late does not leave the next pa
   await page.waitForTimeout(300);
   await expect(page).toHaveURL(`/?${query}`);
 });
+
+test('fixture: the notice about missing parts goes once their purchase order is issued', async ({
+  page,
+  baseURL,
+}) => {
+  await serve(page, baseURL, { more: ['procurement.purchase-order.issue'] });
+  const each = (value: string) => ({ value, unit: 'EA' });
+  const amount = { amount: '12.00', currency: 'EUR' };
+  let purchase: Record<string, unknown> = {
+    purchase_order_id: '00000000-0000-4000-8000-000000028590',
+    purchase_order_number: null,
+    sales_order_id: assemblyOrderId,
+    revision: 1,
+    state: 'draft',
+    supplier: {
+      id: '00000000-0000-4000-8000-000000028591',
+      code: 'SUP-1',
+      name: 'Springs Supply GmbH',
+    },
+    currency: 'EUR',
+    total: amount,
+    expected_date: '2027-01-05',
+    due_date: '2027-01-05',
+    due_date_source: 'expected',
+    overdue: false,
+    lines: [
+      {
+        line_id: '00000000-0000-4000-8000-000000028592',
+        sku: 'SPR-2005',
+        product_revision: 'A',
+        name: 'Spring',
+        quantity: each('1'),
+        unit_price: { ...amount, per: each('1') },
+        net: amount,
+        lead_time_days: 5,
+      },
+    ],
+    created_at: '2026-12-15T09:30:00Z',
+    issued_at: null,
+    cancellation: null,
+  };
+  await page.route('**/v1/procurement/order-purchase-orders**', (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({ json: { items: [purchase], next_cursor: null } });
+    purchase = {
+      ...purchase,
+      purchase_order_number: 'PO-00000042',
+      revision: 2,
+      state: 'issued',
+      issued_at: '2026-12-16T08:00:00Z',
+      issued_by: actor,
+      issued_by_name: 'Sam Example',
+    };
+    return route.fulfill({ json: purchase });
+  });
+  await page.route('**/v1/sales/stage/sales-order/*', (route) => {
+    const blocked = purchase['state'] === 'draft';
+    return route.fulfill({
+      json: {
+        stages: [],
+        item: {
+          record: { kind: 'sales-order', id: assemblyOrderId },
+          title: 'Synthetic Customer',
+          stage: 'procurement',
+          severity: blocked ? 'blocked' : 'ok',
+          reasons: blocked
+            ? [
+                {
+                  severity: 'blocked',
+                  key: 'sales-order.reason.parts-missing',
+                  params: { missing_parts: '1' },
+                  text: '1 part is neither in stock nor ordered',
+                },
+              ]
+            : [],
+          file: `/v1/sales/orders/${assemblyOrderId}/file`,
+        },
+      },
+    });
+  });
+  await visit(page, orderPage);
+  const main = page.getByRole('main');
+  const notice = main.getByRole('region', { name: /^Blocked/ });
+  await expect(notice).toBeVisible();
+  await main.getByRole('button', { name: 'Issue', exact: true }).click();
+  await main.getByRole('button', { name: 'Issue this purchase order' }).click();
+  await expect(main).toContainText('PO-00000042');
+  await expect(notice).toBeHidden();
+});

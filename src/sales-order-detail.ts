@@ -847,6 +847,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
             [assemblable]="assemblableSkus()"
             [assembled]="assembledSkus()"
             (assemble)="assembleSku($event)"
+            (changed)="risk()?.reload()"
           />
         }
         @if (
@@ -1644,6 +1645,7 @@ export class SalesOrderDetail {
   });
   /** The order's card as Sales reports it: why it is at risk, if it is. */
   protected readonly stageItem = signal<RecordStage | null>(null);
+  protected readonly risk = viewChild(OrderRisk);
   /** A late part holds up one of the order's assembly orders. */
   private readonly assemblyAtRisk = computed(
     () =>

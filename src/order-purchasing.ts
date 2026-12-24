@@ -753,6 +753,8 @@ export class OrderPurchasing {
   readonly assembled = input<readonly string[]>([]);
   /** "Create assembly" for the order line of this SKU. */
   readonly assemble = output<string>();
+  /** A purchase order was drafted, issued, confirmed, cancelled or received. */
+  readonly changed = output<void>();
   protected readonly format = inject(Values).format;
   protected readonly orderedVersions = orderedVersions;
   protected readonly partKey = (part: AvailabilityPart) =>
@@ -1098,6 +1100,7 @@ export class OrderPurchasing {
       this.writeMessage.set(null);
       this.proposalOpen.set(false);
       this.proposal.set(null);
+      this.changed.emit();
       await this.refresh(id);
       return;
     }
@@ -1249,7 +1252,9 @@ export class OrderPurchasing {
         this.api.requestHeaders(),
         signal,
       ).then((orders) => {
-        if (!signal.aborted && orders.kind === 'ok' && !this.pending())
+        if (signal.aborted) return;
+        this.changed.emit();
+        if (orders.kind === 'ok' && !this.pending())
           this.orders.set(orders.value.items);
       });
     }, 2500);
@@ -1302,6 +1307,7 @@ export class OrderPurchasing {
     this.retry = null;
     this.pending.set(null);
     // Saved, stale or refused: read the owner's figures again.
+    this.changed.emit();
     await this.refresh(this.orderId());
     if (result.kind !== 'ok') {
       this.writeMessage.set(
