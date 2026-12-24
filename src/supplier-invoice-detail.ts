@@ -295,9 +295,9 @@ const marks: Record<string, readonly string[]> = {
                 {{ t()('siOrderNone') }}
               }
             </dd>
-            @if (bill.paymentTerms) {
+            @if (bill.paymentTerms; as terms) {
               <dt>{{ t()('siPaymentTerms') }}</dt>
-              <dd>{{ bill.paymentTerms }}</dd>
+              <dd>{{ termsText(terms) }}</dd>
             }
             <dt>{{ t()('siReceived') }}</dt>
             <dd>
@@ -875,6 +875,18 @@ export class SupplierInvoiceDetail {
     }),
   );
 
+  /** XRechnung writes a cash discount as `#SKONTO#TAGE=14#PROZENT=2.00#`. */
+  protected termsText(terms: string) {
+    return terms
+      .replace(
+        /#SKONTO#TAGE=(\d+)#PROZENT=(\d+(?:\.\d+)?)#(?:BASISBETRAG=[\d.]+#)?/g,
+        (_, days: string, percent: string) =>
+          `; ${this.t()('siTermsDiscount')
+            .replace('{percent}', this.format().percent(percent))
+            .replace('{days}', days)}`,
+      )
+      .replace(/^; /, '');
+  }
   protected readonly lineRows = computed((): LineRow[] => {
     const saved = this.invoice();
     if (!saved) return [];

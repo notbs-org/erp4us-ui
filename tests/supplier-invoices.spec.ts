@@ -37,7 +37,8 @@ const invoice = (
     type_code: '380',
     issue_date: '2026-12-17',
     due_date: '2027-01-16',
-    payment_terms: '#SKONTO#TAGE=14#PROZENT=2.00#',
+    payment_terms:
+      '30 days net#SKONTO#TAGE=14#PROZENT=2.00##SKONTO#TAGE=21#PROZENT=1.00#',
     cash_discount: { days: 14, percent: '2.00', until: '2026-12-31' },
     currency: 'EUR',
     order_reference: 'PO-00000801',
@@ -244,6 +245,9 @@ test('fixture: Today opens supplier invoices to check and a deviation is approve
     'Line 1: Price for NM-PLATE 19.00 instead of 18.50 as ordered',
   );
   await expect(main).toContainText('2% if paid by Dec 31, 2026');
+  await expect(main).toContainText(
+    '30 days net; 2% cash discount within 14 days; 1% cash discount within 21 days',
+  );
   await expect(
     main.getByRole('table', { name: 'Invoice lines' }),
   ).toContainText('Price differs');
