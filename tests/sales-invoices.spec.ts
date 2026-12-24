@@ -16,7 +16,7 @@ const customer = {
   revision: 1,
   code: 'CUS-ATLAS',
   name: 'Atlas Handling Technologies GmbH',
-  profile: { currency: 'EUR' },
+  profile: { currency: 'EUR', payment_days: 30 },
 };
 const orderId = '00000000-0000-4000-8000-000000000111';
 const lines = [
@@ -705,6 +705,9 @@ test('fixture: an invoice bills every unbilled delivery note without a choice', 
   await main.getByRole('button', { name: 'Create invoice' }).first().click();
   const form = main.locator('#order-invoicing-form');
   await expect(form.getByRole('checkbox')).toHaveCount(0);
+  await expect(
+    form.getByRole('textbox', { name: 'Payment terms in days' }),
+  ).toHaveAccessibleDescription(/30 days/);
   await form.getByRole('button', { name: 'Issue invoice' }).click();
   await expect(page).toHaveURL(/\/sales\/invoices\/[0-9a-f-]{36}\?/);
   expect(posted).toEqual([

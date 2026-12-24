@@ -434,10 +434,17 @@ function decodeOrder(value: unknown, listed?: string | null) {
       id: isDirectoryId(customer.id) ? customer.id : undefined,
       name: customer.name,
       code: customer.code,
+      paymentDays: paymentDays(customer['profile']),
     },
     lines: decoded,
     line,
   };
+}
+
+// The customer's payment terms as the order keeps them; an invoice uses them.
+function paymentDays(profile: unknown): number | undefined {
+  const days = isObject(profile) ? profile['payment_days'] : undefined;
+  return typeof days === 'number' ? days : undefined;
 }
 
 function sourceQuotation(value: unknown): string | null {

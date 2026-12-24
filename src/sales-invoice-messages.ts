@@ -132,6 +132,8 @@ export const salesInvoiceEn = {
   invoiceVatRates: 'VAT per line',
   invoicePaymentDaysInput: 'Payment terms in days',
   invoicePaymentDaysHint: 'Leave empty to use the customer’s payment terms.',
+  invoicePaymentDaysKnown:
+    'Leave empty to use the customer’s payment terms, {days} days.',
   invoiceIssueConfirm: 'Issue invoice',
   invoiceCustomerPays: 'The customer pays, incl. VAT',
   invoicePreviewing: 'Calculating the total…',
@@ -283,6 +285,8 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoiceVatRates: 'USt. je Position',
   invoicePaymentDaysInput: 'Zahlungsziel in Tagen',
   invoicePaymentDaysHint: 'Leer lassen für das Zahlungsziel des Kunden.',
+  invoicePaymentDaysKnown:
+    'Leer lassen für das Zahlungsziel des Kunden, {days} Tage.',
   invoiceIssueConfirm: 'Rechnung ausstellen',
   invoiceCustomerPays: 'Der Kunde zahlt inkl. USt.',
   invoicePreviewing: 'Summe wird berechnet…',
