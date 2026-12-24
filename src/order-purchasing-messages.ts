@@ -78,7 +78,7 @@ export const orderPurchasingEn = {
   orderPurchasingConflict:
     'Another command changed the purchase orders of this order. The proposal was read again; review it and create the drafts again.',
   orderPurchasingUnknown:
-    'Procurement did not confirm the result. Create the drafts again; the same command is not applied twice.',
+    'The result was not confirmed. Repeat the step; it is not applied twice.',
   orderPurchasingWriteDenied:
     'This organization does not let you create or change these purchase orders.',
   orderPurchasingInvalid: 'Procurement did not accept the command.',
@@ -96,7 +96,7 @@ export const orderPurchasingEn = {
   orderPurchasingCancelConfirm: 'Cancel this purchase order',
   orderPurchasingCancelReason: 'Reason',
   orderPurchasingCancelHelp:
-    'The quantities count as missing again. The reason is kept with the purchase order.',
+    'The quantities no longer count as on order. The reason is kept with the purchase order.',
   orderPurchasingReasonRequired:
     'Enter a reason of at most 500 characters without line breaks.',
   orderPurchasingStale:
@@ -267,7 +267,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingConflict:
       'Ein anderer Befehl hat die Bestellungen dieses Auftrags geändert. Der Vorschlag wurde neu gelesen; prüfe ihn und lege die Entwürfe erneut an.',
     orderPurchasingUnknown:
-      'Procurement hat das Ergebnis nicht bestätigt. Lege die Entwürfe erneut an; derselbe Befehl wird nicht doppelt ausgeführt.',
+      'Das Ergebnis wurde nicht bestätigt. Wiederhole den Schritt; er wird nicht doppelt ausgeführt.',
     orderPurchasingWriteDenied:
       'Diese Organisation erlaubt dir nicht, diese Bestellungen anzulegen oder zu ändern.',
     orderPurchasingInvalid: 'Procurement hat den Befehl nicht angenommen.',
@@ -285,7 +285,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingCancelConfirm: 'Diese Bestellung stornieren',
     orderPurchasingCancelReason: 'Grund',
     orderPurchasingCancelHelp:
-      'Die Mengen zählen wieder als fehlend. Der Grund bleibt an der Bestellung.',
+      'Die Mengen gelten nicht mehr als bestellt. Der Grund bleibt an der Bestellung.',
     orderPurchasingReasonRequired:
       'Gib einen Grund mit höchstens 500 Zeichen ohne Zeilenumbruch ein.',
     orderPurchasingStale:

@@ -434,18 +434,27 @@ export type SupplierInvoicePage = {
   next: string | null;
 };
 
+// A credit note states what it gives back as a positive amount; in the list it
+// is negative, as in the open items.
+export const owed = ({ invoice }: SupplierInvoice) =>
+  invoice.kind === 'credit_note'
+    ? `-${invoice.totals.gross.replace('-', '')}`
+    : invoice.totals.gross;
+
 /** One page of received supplier invoices, newest first. */
 export function listSupplierInvoices(
   headers: Record<string, string>,
   signal: AbortSignal,
   status: SupplierInvoiceStatus | null,
   after?: string,
+  purchaseOrderId?: string,
 ): Promise<OwnerRead<SupplierInvoicePage>> {
   const query = new URLSearchParams({
     limit: String(supplierInvoicePageSize),
   });
   if (status) query.set('status', status);
   if (after) query.set('after', after);
+  if (purchaseOrderId) query.set('purchase_order_id', purchaseOrderId);
   return ownerRead(`${root}?${query}`, call(headers, signal), (body) => {
     if (!object(body)) return null;
     const items = each(body['items'], decodeSupplierInvoice);

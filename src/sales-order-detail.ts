@@ -343,16 +343,22 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
           @let rest = remainder();
           @let mailer = orderMail();
           @let propose = dateOpen();
+          @let buy = nextTask() === 'reservation' && partsToOrder();
           @let reserve =
             nextTask() === 'reservation' &&
+            !buy &&
             (reservationTarget() || lineLinks()?.reservation);
-          @let editing = !!editor?.mode() || deliveryOpen();
+          @let editing =
+            !!editor?.mode() ||
+            deliveryOpen() ||
+            !!purchasing()?.proposalOpen();
           @let commands =
             [
               assemble() ? assembleCommand : null,
               openAssembly() ? assemblyCommand : null,
               invoiceable() ? invoice : null,
               shippable() ? ship : null,
+              buy ? parts : null,
               reserve ? reservation : null,
               propose && dateHelps() ? date : null,
               editor?.canChange() ? change : null,
@@ -421,6 +427,18 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
             >
               <nabs-action-icon action="invoice" />
               {{ t()('invoiceCreate') }}
+            </button>
+          </ng-template>
+          <ng-template #parts>
+            <button
+              hlmBtn
+              [variant]="primary === parts && !editing ? 'default' : 'outline'"
+              type="button"
+              aria-controls="order-purchasing"
+              (click)="purchasing()?.openProposal()"
+            >
+              <nabs-action-icon action="review" />
+              {{ t()('orderPurchasingPropose') }}
             </button>
           </ng-template>
           <ng-template #reservation>
@@ -1662,11 +1680,15 @@ export class SalesOrderDetail {
       ) ?? false,
   );
   protected readonly purchasing = viewChild(OrderPurchasing);
+  /** Parts are missing that this person can order. */
+  protected readonly partsToOrder = computed(
+    () => !!this.purchasing()?.canOrderParts(),
+  );
   /** Sales names ordering the missing parts as the next step. */
   protected readonly orderParts = computed(
     () =>
       this.stageItem()?.nextStep?.key === 'sales-order.next.order-part' &&
-      this.purchasing()?.canOrderParts(),
+      this.partsToOrder(),
   );
   protected readonly buildParts = computed(
     () =>
