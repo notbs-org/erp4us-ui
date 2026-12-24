@@ -1,7 +1,7 @@
 import { assemblyOrdersRoute } from './assembly-order-api';
 import { ownerRead, ownerWrite, type OwnerCall } from './owner-client';
 import { salesOrdersRoute } from './sales-api';
-import { serviceCaseNumber, serviceCasesRoute } from './service-case-api';
+import { serviceCasesRoute } from './service-case-api';
 
 // Working time (core#730): what somebody works on until they say something
 // else. One piece of work runs at a time; every entry can be corrected.
@@ -149,8 +149,9 @@ export const startWork = (
   call: OwnerCall,
 ) => ownerWrite(`${path}:start`, command, call, decodeLeft);
 
-export const stopWork = (call: OwnerCall) =>
-  ownerWrite(`${path}:stop`, {}, call, decodeLeft);
+/** Ends the work with this id, not something begun since. */
+export const stopWork = (id: string, call: OwnerCall) =>
+  ownerWrite(`${path}:stop`, { id }, call, decodeLeft);
 
 export const addWork = (
   command: {
@@ -198,18 +199,25 @@ export const readWorkOnRecord = (
         : null,
   );
 
-/** `SO-12` names an order, `AO-3` an assembly order, `SF-7` a service case;
- * everything else is the person's own words. */
+const numbered = [
+  [/^(?:so|auftrag|order)[\s-]*(\d{1,8})$/i, 'sales_order', 'SO'],
+  [
+    /^(?:ao|montageauftrag|assembly order)[\s-]*(\d{1,8})$/i,
+    'assembly_order',
+    'AO',
+  ],
+  [/^(?:sf|servicefall|service case)[\s-]*(\d{1,8})$/i, 'service_case', 'SF'],
+] as const;
+
+/** `SO-12` or "Auftrag 12" names an order, `AO-3` an assembly order, `SF-7` a
+ * service case; everything else is the person's own words. */
 export function workOn(said: string): WorkOn {
   const label = said.trim().replace(/\s+/g, ' ');
-  const [, prefix, digits] = /^(SO|AO)-?(\d{1,8})$/i.exec(label) ?? [];
-  if (prefix && digits)
-    return {
-      kind: prefix.toUpperCase() === 'SO' ? 'sales_order' : 'assembly_order',
-      number: `${prefix.toUpperCase()}-${digits.padStart(8, '0')}`,
-    };
-  const number = serviceCaseNumber(label);
-  return number ? { kind: 'service_case', number } : { kind: 'other', label };
+  for (const [shape, kind, prefix] of numbered) {
+    const digits = shape.exec(label)?.[1];
+    if (digits) return { kind, number: `${prefix}-${digits.padStart(8, '0')}` };
+  }
+  return { kind: 'other', label };
 }
 
 /** The same work again. */
@@ -220,6 +228,10 @@ export const workKey = ({ kind, id, label }: WorkSubject) =>
   id ? `${kind}:${id}` : `other:${label.toLowerCase()}`;
 
 export const workName = ({ number, label }: WorkSubject) => number ?? label;
+
+/** `SO-12`, where there is little room. */
+export const workNameShort = (subject: WorkSubject) =>
+  workName(subject).replace(/^([A-Z]{2}-)0+(?=\d+$)/, '$1');
 
 export function workLink({ kind, id }: WorkSubject): string[] | null {
   if (!id || kind === 'other') return null;
@@ -238,7 +250,8 @@ export const clock = (minutes: number) =>
   `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 
 /** Minutes from `1:30`, `1,5`, `1.5 h`, `2 Std`, `90 min`; null when it is
- * none of these or more than a day. A bare number means hours. */
+ * none of these or more than a day. A bare number means hours up to 12, and
+ * minutes beyond: nobody works 15 hours at a stretch. */
 export function parseMinutes(said: string): number | null {
   const value = said.trim().toLowerCase();
   const [, hours, rest] = /^(\d{1,2}):([0-5]\d)(?:\s*h)?$/.exec(value) ?? [];
@@ -249,6 +262,9 @@ export function parseMinutes(said: string): number | null {
     ) ?? [];
   if (!amount) return null;
   const figure = Number(amount.replace(',', '.'));
-  return checked(Math.round(unit?.startsWith('m') ? figure : figure * 60));
+  const inMinutes = unit
+    ? unit.startsWith('m')
+    : figure > 12 && Number.isInteger(figure);
+  return checked(Math.round(inMinutes ? figure : figure * 60));
 }
 const checked = (minutes: number) => (minutes <= 24 * 60 ? minutes : null);

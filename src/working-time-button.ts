@@ -45,7 +45,7 @@ import {
           [size]="size()"
           [disabled]="busy()"
           [title]="t()('workingTimeStopHint')"
-          (click)="send(work.stop())"
+          (click)="stop()"
         >
           <nabs-action-icon action="pause" />
           {{ t()('workingTimeStop') }} · {{ clock(work.minutes()) }}
@@ -57,7 +57,7 @@ import {
           variant="outline"
           [size]="size()"
           [disabled]="busy()"
-          (click)="send(work.start({ kind: kind(), id: record() }))"
+          (click)="start()"
         >
           <nabs-action-icon action="play" />
           {{ t()('workingTimeNow') }}
@@ -112,7 +112,15 @@ export class WorkingTimeButton {
     });
   }
 
-  protected async send(write: Promise<Message | null>) {
+  protected start() {
+    void this.send(this.work.start({ kind: this.kind(), id: this.record() }));
+  }
+
+  protected stop() {
+    void this.send(this.work.stop());
+  }
+
+  private async send(write: Promise<Message | null>) {
     this.busy.set(true);
     this.problem.set(await write);
     this.busy.set(false);

@@ -353,3 +353,46 @@ for (const [name, on, shown] of [
         .getByRole('link', { name: 'Bank statement', exact: true }),
     ).toHaveCount(shown ? 1 : 0);
   });
+
+test('fixture: a doubtful payment says why and waits for a person', async ({
+  page,
+  baseURL,
+}) => {
+  const doubt = (n: number, amount: string, why: string) =>
+    entry(n, amount, 'check', { doubt: why, invoices: [invoice(7, '500.00')] });
+  const sales = {
+    read: {
+      json: {
+        items: [
+          entry(1, '15.00', 'clear', { invoices: [invoice(7, '500.00')] }),
+          doubt(2, '15.00', 'repeated'),
+          doubt(3, '80.00', 'payer'),
+          doubt(4, '20.00', 'date'),
+          { ...entry(5, '25.00', 'unnamed'), doubt: 'total' },
+        ],
+      },
+    },
+  };
+  const { payments, main, row } = await serve(page, baseURL, sales);
+  await main.locator('input[type=file]').setInputFiles(file);
+  // Only what is clear is recorded with the one click.
+  await expect(
+    main.getByRole('button', { name: 'Record 1 clear payment' }),
+  ).toContainText('EUR 15.00');
+  await expect(row(2)).toContainText('in the statement twice');
+  await expect(
+    row(2).getByRole('button', { name: /^Record anyway/ }),
+  ).toBeEnabled();
+  await expect(row(4).getByRole('button', { name: /^Record/ })).toHaveCount(0);
+  await expect(row(5)).toContainText('do not add up');
+  // The invoice the text names is chosen, another one can be.
+  await expect(row(3)).toContainText('Somebody other than the customer');
+  await expect(row(3).getByRole('combobox')).toHaveValue('INV-00000007');
+  await row(3).getByRole('combobox').fill('trading 80');
+  await page.getByRole('option', { name: /INV-00000021/ }).click();
+  await row(3)
+    .getByRole('button', { name: /^Record/ })
+    .click();
+  await expect.poll(() => payments.length).toBe(1);
+  expect(payments[0].path).toContain(uuid(21));
+});

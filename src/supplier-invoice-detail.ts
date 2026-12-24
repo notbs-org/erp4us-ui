@@ -198,7 +198,7 @@ const marks: Record<string, readonly string[]> = {
           [label]="t()('recordTasks')"
           [tasks]="tasks()"
           [current]="currentTask()"
-          (act)="start($any($event), saved)"
+          (act)="act($any($event), saved)"
         >
           @if (disputeText(); as text) {
             <p class="m-0 text-muted-foreground">{{ text }}</p>
@@ -782,6 +782,7 @@ export class SupplierInvoiceDetail {
   protected readonly payable = computed(
     () => this.invoice()?.status === 'approved',
   );
+  private readonly mail = viewChild(MailConversation);
   /** The steps follow from the check and the recorded decision. */
   protected readonly tasks = computed((): WorkTask[] => {
     const saved = this.invoice();
@@ -792,6 +793,7 @@ export class SupplierInvoiceDetail {
       by: step.actorName ?? undefined,
     });
     const settled = ['approved', 'paid'].includes(saved.status);
+    const disputed = saved.status === 'disputed';
     const dispute = {
       id: 'dispute',
       label: t('siDispute'),
@@ -817,25 +819,30 @@ export class SupplierInvoiceDetail {
       },
       {
         id: 'decision',
-        label: t(
-          saved.status === 'disputed' ? 'siStepResolve' : 'siStepDecision',
-        ),
+        label: t(disputed ? 'siStepResolve' : 'siStepDecision'),
         icon: LucideUserCheck,
-        state: settled
-          ? 'done'
-          : saved.status === 'disputed'
-            ? 'blocked'
-            : 'open',
+        state: settled ? 'done' : disputed ? 'blocked' : 'open',
         done: settled && saved.decision ? by(saved.decision) : null,
         actions: may
           ? [
+              // First ask the supplier; approving all the same stays possible.
+              ...(disputed && this.mail()?.reachable()
+                ? [
+                    {
+                      id: 'write',
+                      label: t('siWrite'),
+                      symbol: 'mail' as const,
+                      primary: true,
+                    },
+                  ]
+                : []),
               ...(this.approvable()
                 ? [
                     {
                       id: 'approve',
-                      label: t('siApprove'),
+                      label: t(disputed ? 'siApproveAnyway' : 'siApprove'),
                       symbol: 'confirm' as const,
-                      primary: saved.status !== 'disputed',
+                      primary: !disputed,
                     },
                   ]
                 : []),
@@ -1105,7 +1112,15 @@ export class SupplierInvoiceDetail {
     this.attempt.update((value) => value + 1);
   }
 
-  protected start(decision: Decision, saved: SupplierInvoice) {
+  protected act(step: Decision | 'write', saved: SupplierInvoice) {
+    if (step === 'write')
+      this.mail()?.write(
+        this.t()('siWriteSubject').replace('{number}', saved.invoice.number),
+      );
+    else this.start(step, saved);
+  }
+
+  private start(decision: Decision, saved: SupplierInvoice) {
     this.decision.set(decision);
     this.deviations.set(
       decision === 'approve'

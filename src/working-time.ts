@@ -7,19 +7,23 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toast } from '@spartan-ng/brain/sonner';
 import { ArticleApi } from './article-api';
 import { CompanyFunctionsSetting } from './company-functions';
 import { isoDay } from './date-field';
 import type { Message } from './messages';
 import type { OwnerWrite } from './owner-client';
+import { Preferences } from './preferences';
 import {
   addWork,
+  clock,
   correctWork,
   readWork,
   startWork,
   stopWork,
   workingTimeGrants,
   workKey,
+  workName,
   type RunningWork,
   type WorkEntry,
   type WorkLeft,
@@ -35,6 +39,7 @@ const RECENT = 5;
 export class WorkingTime {
   private readonly api = inject(ArticleApi);
   private readonly functions = inject(CompanyFunctionsSetting);
+  private readonly t = inject(Preferences).t;
   private readonly granted = (permission: string) =>
     !!this.api.grant()?.permissions.includes(permission);
   /** The company records working time and the person may record theirs. */
@@ -72,6 +77,8 @@ export class WorkingTime {
       : 0;
   });
   private controller = new AbortController();
+  /** A second click shares the answer of the first. */
+  private pending: Promise<Message | null> | null = null;
 
   constructor() {
     const tick = setInterval(() => this.now.set(Date.now()), 15_000);
@@ -91,6 +98,7 @@ export class WorkingTime {
       untracked(() => {
         this.controller.abort();
         this.controller = new AbortController();
+        this.pending = null;
         this.running.set(null);
         this.entries.set([]);
         if (available) void this.read();
@@ -124,46 +132,83 @@ export class WorkingTime {
 
   /** Null when it worked, else what to tell the person. */
   start(subject: WorkOn) {
-    return this.done(
-      startWork(
-        { id: crypto.randomUUID(), subject, day: isoDay(new Date()) },
-        this.call(),
-      ),
+    return this.once(
+      () =>
+        startWork(
+          { id: crypto.randomUUID(), subject, day: isoDay(new Date()) },
+          this.call(),
+        ),
+      'workingTimeFailed',
+      true,
     );
   }
 
+  /** Ends what is shown here, not what another tab began since. */
   stop() {
-    return this.done(stopWork(this.call()));
+    const id = this.running()?.id;
+    return id
+      ? this.once(() => stopWork(id, this.call()), 'workingTimeOtherRuns', true)
+      : Promise.resolve(null);
   }
 
-  add(work: { subject: WorkOn; day: string; minutes: number; note?: string }) {
-    return this.done(
-      addWork({ id: crypto.randomUUID(), ...work }, this.call()),
+  /** With the same id, sending it again leaves one entry. */
+  add(work: Parameters<typeof addWork>[0]) {
+    return this.once(
+      () => addWork(work, this.call()),
+      'workingTimeAlreadyRecorded',
     );
   }
 
   correct(id: string, change: Parameters<typeof correctWork>[1]) {
-    return this.done(correctWork(id, change, this.call()));
+    return this.once(
+      () => correctWork(id, change, this.call()),
+      'workingTimeFailed',
+    );
+  }
+
+  private once(
+    write: () => Promise<OwnerWrite<WorkLeft>>,
+    conflict: Message,
+    ends = false,
+  ) {
+    if (this.pending) return this.pending;
+    const pending = this.done(write(), conflict, ends).finally(() => {
+      if (this.pending === pending) this.pending = null;
+    });
+    this.pending = pending;
+    return pending;
   }
 
   private async done(
     write: Promise<OwnerWrite<WorkLeft>>,
+    conflict: Message,
+    ends: boolean,
   ): Promise<Message | null> {
     const { signal } = this.controller;
     const result = await write;
     if (signal.aborted) return null;
     if (result.kind === 'ok') {
+      const { running, entry } = result.value;
       this.now.set(Date.now());
-      this.running.set(result.value.running);
+      this.running.set(running);
+      if (ends && entry?.minutes)
+        toast.success(
+          this.t()('workingTimeEnded')
+            .replace('{name}', workName(entry.subject))
+            .replace('{time}', clock(entry.minutes)),
+        );
       await this.refresh();
       return null;
     }
-    return result.kind === 'missing'
-      ? 'workingTimeUnknown'
-      : result.kind === 'denied'
-        ? 'workingTimeDenied'
-        : result.kind === 'invalid'
-          ? 'workingTimeInvalid'
-          : 'workingTimeFailed';
+    // It may be recorded all the same, or something else runs by now.
+    if (result.kind === 'unknown' || result.kind === 'conflict')
+      await this.refresh();
+    return {
+      missing: 'workingTimeUnknown',
+      denied: 'workingTimeDenied',
+      invalid: 'workingTimeInvalid',
+      conflict,
+      unknown: 'workingTimeNoAnswer',
+    }[result.kind] as Message;
   }
 }

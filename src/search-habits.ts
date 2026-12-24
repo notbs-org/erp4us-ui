@@ -43,19 +43,21 @@ const pageWords: Readonly<Record<string, Message>> = {
   'master-data-import': 'importWords',
   'stock-import': 'stockImportWords',
   'stock-correction': 'stockCorrectionWords',
+  'working-time': 'workingTimeWords',
 };
 
 /** Every page of the menu the person may open, with the words that find it. */
 export function menuPages(modules: readonly ModuleManifest[]) {
   return modules.flatMap((module) =>
-    module.groups
-      .flatMap((group) => group.entries)
-      .map(({ id, route, label }) => ({
-        route,
-        label,
-        area: module.label,
-        words: pageWords[id],
-      })),
+    (module.groups.length
+      ? module.groups.flatMap((group) => group.entries)
+      : [module]
+    ).map(({ id, route, label }) => ({
+      route,
+      label,
+      area: module.label,
+      words: pageWords[id],
+    })),
   );
 }
 

@@ -7,6 +7,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideChevronRight } from '@lucide/angular';
@@ -448,6 +449,7 @@ export class MailConversation {
       this.granted(mailWorkGrants.read) &&
       (!!this.reference() || !!this.number()),
   );
+  private readonly replyDialog = viewChild(MailReplyDialog);
   protected readonly canProcess = computed(() =>
     this.granted(mailWorkGrants.process),
   );
@@ -623,6 +625,28 @@ export class MailConversation {
   }
   protected label(ref: MailRef) {
     return mailRecordLabel(this.t(), ref);
+  }
+
+  /** The newest received mail that can be answered here. */
+  private readonly latest = computed(() =>
+    this.mails()
+      .filter((mail) => mail.direction === 'inbound' && this.actionable(mail))
+      .reduce<WorkMail | null>(
+        (last, mail) => (last && last.createdAt > mail.createdAt ? last : mail),
+        null,
+      ),
+  );
+  readonly reachable = computed(
+    () => (this.canSend() && !!this.latest()) || !!this.partnerInfo()?.contact,
+  );
+
+  /** Answers the partner's last mail, or else begins one in the mail program. */
+  write(subject: string) {
+    const mail = this.latest();
+    const partner = this.partnerInfo();
+    if (mail && this.canSend()) this.replyDialog()?.open(mail, partner);
+    else if (partner?.contact)
+      location.href = `mailto:${partner.contact}?subject=${encodeURIComponent(subject)}`;
   }
 
   protected actionable(mail: WorkMail) {

@@ -44,6 +44,15 @@ const paymentFailures = {
   unknown: 'invoicePaymentUnknown',
 } as const satisfies Record<OwnerFailure<OwnerWrite<unknown>>, Message>;
 
+const doubts = {
+  repeated: 'bankStatementRepeated',
+  total: 'bankStatementTotal',
+  reversal: 'bankStatementReversal',
+  date: 'bankStatementDate',
+  payer: 'bankStatementOtherPayer',
+  number: 'bankStatementUnknownNumber',
+} as const satisfies Record<NonNullable<BankEntry['doubt']>, Message>;
+
 const settled = (invoice: InvoiceItem) => invoice.remaining === '0.00';
 const pickLimit = 20;
 
@@ -103,6 +112,7 @@ const pickLimit = 20;
                     : 'bankStatementRecordAll'
                 ).replace('{count}', '' + entries.length)
               }}
+              · {{ sum(entries) }}
             </button>
           }
         }
@@ -187,7 +197,7 @@ const pickLimit = 20;
                       [value]="picked(entry)"
                       (valueChange)="pick(entry, $event)"
                     />
-                    @if (picked(entry); as hit) {
+                    @if (entry.state !== 'check' && picked(entry); as hit) {
                       <small class="text-muted-foreground">{{
                         hit.detail
                       }}</small>
@@ -295,6 +305,13 @@ export class BankStatement {
         );
     return hits;
   });
+  protected sum(entries: readonly BankEntry[]) {
+    const cents = entries.reduce(
+      (total, { amount }) => total + Math.round(Number(amount) * 100),
+      0,
+    );
+    return this.format().money((cents / 100).toFixed(2));
+  }
   protected readonly entryKey = (entry: BankEntry) => entry.commandId;
   protected readonly columns = computed((): RecordColumn<BankEntry>[] => {
     const t = this.t();
@@ -372,6 +389,8 @@ export class BankStatement {
         return { label: 'bankStatementProbablyRecorded', tone: 'warning' };
       case 'clear':
         return { label: 'bankStatementClear', tone: 'neutral' };
+      case 'check':
+        return { label: 'bankStatementCheck', tone: 'warning' };
       case 'exceeds':
         return {
           label: !entry.invoices.every(settled)
@@ -399,6 +418,7 @@ export class BankStatement {
 
   /** What to do about it. */
   protected hint(entry: BankEntry): Message | null {
+    if (entry.doubt) return doubts[entry.doubt];
     switch (entry.state) {
       case 'probably_recorded':
         return 'bankStatementProbablyRecordedHelp';
@@ -423,16 +443,19 @@ export class BankStatement {
   protected picks({ state, invoices }: BankEntry) {
     return (
       state === 'unnamed' ||
+      state === 'check' ||
       ((state === 'exceeds' || state === 'probably_recorded') &&
         invoices.every(settled))
     );
   }
 
-  protected picked({ commandId }: BankEntry): LookupHit<Target> | null {
-    const choice = this.choices().get(commandId);
-    return choice === undefined
-      ? (this.proposals().get(commandId) ?? null)
-      : choice;
+  protected picked(entry: BankEntry): LookupHit<Target> | null {
+    const choice = this.choices().get(entry.commandId);
+    if (choice !== undefined) return choice;
+    const [named] = entry.state === 'check' ? entry.invoices : [];
+    return named
+      ? this.hit(named.number, named)
+      : (this.proposals().get(entry.commandId) ?? null);
   }
 
   protected pick({ commandId }: BankEntry, hit: LookupHit<Target> | null) {
@@ -445,6 +468,7 @@ export class BankStatement {
   }
 
   protected recordable(entry: BankEntry) {
+    if (entry.doubt === 'date') return false;
     return (
       entry.state === 'clear' ||
       entry.state === 'probably_recorded' ||
@@ -457,8 +481,9 @@ export class BankStatement {
   }
 
   /** The invoice has such a payment: recording it means a second one came. */
-  protected again({ state, commandId }: BankEntry) {
+  protected again({ state, doubt, commandId }: BankEntry) {
     return (
+      doubt === 'repeated' ||
       state === 'probably_recorded' ||
       this.failures().get(commandId)?.refusal?.code === 'sales-payment-repeated'
     );
