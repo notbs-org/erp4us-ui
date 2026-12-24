@@ -136,6 +136,12 @@ import { TagChips } from './record-tags';
       display: block;
       overflow-wrap: anywhere;
     }
+    /* On a phone the list panel lays out filters and sort in one row. */
+    @container list-toolbar (width > 0) {
+      :host {
+        display: contents;
+      }
+    }
   `,
 })
 export class OrderPurchaseList {

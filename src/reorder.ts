@@ -193,8 +193,10 @@ export class Reorder {
     const figure = (
       key: keyof ReorderArticle & string,
       label: Message,
+      summary?: 'title' | 'figure',
     ): RecordColumn<ReorderArticle> => ({
       key,
+      summary,
       label: t(label),
       numeric: true,
       sort: (article) => Number(article[key]),
@@ -206,6 +208,7 @@ export class Reorder {
         label: t('reorderArticle'),
         header: true,
         wrap: true,
+        summary: 'reference',
         link: (article) => ({
           route: [articleBySkuRoute, article.sku],
           queryParams: this.scopeQuery(),
@@ -214,11 +217,11 @@ export class Reorder {
           `${article.sku}${article.revision ? ` / ${article.revision}` : ''} · ${article.name}`,
       },
       figure('minimum', 'reorderMinimum'),
-      figure('available', 'orderPurchasingAvailable'),
+      figure('available', 'orderPurchasingAvailable', 'title'),
       figure('onOrder', 'reorderOnOrder'),
       figure('drafted', 'orderPurchasingDrafted'),
       figure('waiting', 'reorderWaiting'),
-      figure('reorder', 'reorderQuantity'),
+      figure('reorder', 'reorderQuantity', 'figure'),
     ];
   });
   private lifetime = new AbortController();

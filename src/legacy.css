@@ -588,9 +588,10 @@ dd {
 @media (max-width: 640px) {
   /* Let the native sort share the filter row. Keep feedback, results and
      paging full width, and show the full selected order once applied. */
-  [nabsListPanel]:has(> .sr-only + nabs-filter-bar.faceted):has(
-      > nabs-record-list.with-summary > .sort-control:not(.sorted)
-    ) {
+  [nabsListPanel]:has(
+      > nabs-filter-bar.faceted,
+      > .sr-only + div > nabs-filter-bar.faceted
+    ):has(nabs-record-list.with-summary > .sort-control:not(.sorted)) {
     --record-list-phone: 1;
     --section-gap: var(--space-1);
     container: list-toolbar / inline-size;
@@ -601,13 +602,34 @@ dd {
     > nabs-record-list > * {
       grid-column: 1 / -1;
     }
-    > nabs-filter-bar.faceted {
-      grid-area: 1 / 1;
+    /* These two step aside themselves: their children sit in this grid. */
+    > :is(nabs-document-table, nabs-order-purchase-list) {
+      > *,
+      > nabs-record-list > :not(.sort-control) {
+        grid-column: 1 / -1;
+      }
     }
-    > nabs-record-list > .sort-control {
-      grid-area: 1 / 2;
+    /* Whatever stands above the filters keeps its own row. */
+    > nabs-filter-bar.faceted,
+    > .sr-only + div:has(> nabs-filter-bar.faceted) {
+      grid-column: 1;
+    }
+    nabs-record-list > .sort-control {
+      grid-column: 2;
       position: relative;
       align-self: start;
+    }
+    /* Filters at the top of the list: the sort control joins their row, even
+       with a notice or a search field in between. */
+    &:has(
+      > .sr-only + nabs-filter-bar.faceted,
+      > .sr-only + div > nabs-filter-bar.faceted
+    ) {
+      > nabs-filter-bar.faceted,
+      > .sr-only + div,
+      nabs-record-list > .sort-control {
+        grid-row: 1;
+      }
     }
   }
 }

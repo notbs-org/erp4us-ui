@@ -151,6 +151,13 @@
   .compact-rows [data-summary='title'] {
     grid-area: title;
   }
+  .compact-rows .numeric[data-summary='title'] {
+    text-align: start;
+  }
+  .compact-rows .numeric[data-summary='title']::before {
+    content: attr(data-label) ' ';
+    color: var(--muted);
+  }
   .compact-rows tr:not(:has([data-summary='figure'])) [data-summary='title'],
   .compact-rows
     tr:not(:has([data-summary='status']))

@@ -63,6 +63,7 @@ export interface DocumentLink {
           variant="outline"
           size="icon-sm"
           type="button"
+          class="max-[640px]:hidden!"
           [hlmTooltip]="t()('documentsDownload')"
           [attr.aria-disabled]="busy() !== null"
           [attr.aria-label]="
@@ -80,6 +81,12 @@ export interface DocumentLink {
     :host {
       display: block;
       min-inline-size: 0;
+    }
+    /* On a phone the list panel lays out filters and sort in one row. */
+    @container list-toolbar (width > 0) {
+      :host {
+        display: contents;
+      }
     }
 
     .document-title {
