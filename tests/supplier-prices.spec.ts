@@ -131,7 +131,7 @@ async function connect(
       },
     });
   });
-  await connectStockReader(page, 'synthetic-price-reader', undefined, {
+  await connectStockReader(page, 'synthetic-price-reader', {
     supplierPricePreview,
   });
 }

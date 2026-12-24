@@ -13,11 +13,6 @@ const exchange = `${issuer}/protocol/openid-connect/token`;
 export async function stubWorkspaceSignIn(
   page: Page,
   token: string,
-  warehouse?: {
-    tenant_id: string;
-    organization_id: string;
-    warehouse_id: string;
-  },
   {
     workspaceArticleSearch = false,
     workspaceIntentFixture = false,
@@ -43,7 +38,6 @@ export async function stubWorkspaceSignIn(
       json: {
         issuer,
         clientId: 'nabs-workspace',
-        ...(warehouse ? { stockThresholdWarehouse: warehouse } : {}),
         ...(workspaceArticleSearch ? { workspaceArticleSearch } : {}),
         ...(workspaceIntentFixture ? { workspaceIntentFixture } : {}),
         ...(workspaceIntentGateway ? { workspaceIntentGateway } : {}),

@@ -746,20 +746,12 @@ test('fixture: older Inventory catalog is explicitly unavailable', async ({
 }) => {
   await page.route(`**${root}?**`, (route) => route.fulfill({ status: 404 }));
   await page.goto('/warehouses');
-  await connect(page, [
-    ...reader,
-    'inventory.warehouse.write',
-    'inventory.stock-threshold.read',
-  ]);
+  await connect(page, [...reader, 'inventory.warehouse.write']);
   await page
     .getByRole('link', { name: 'Return to the requested view' })
     .click();
   const main = page.getByRole('main');
   await expect(main.getByText('No warehouses to show.')).toBeVisible();
-  // The page needs a warehouse in the public configuration; there is none.
-  await expect(
-    main.getByRole('link', { name: 'Check stock below a threshold' }),
-  ).toHaveCount(0);
   await expect(
     main.getByRole('button', { name: 'Create or adopt warehouse' }),
   ).toHaveCount(0);

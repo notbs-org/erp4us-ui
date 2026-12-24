@@ -140,8 +140,6 @@ test('only offers a missing field for a whole, incomplete read-only phrase', () 
     ['Finde Artikel', 'article-sku'],
     ['Find article named ""', 'article-name'],
     ['Zeige Artikel namens', 'article-name'],
-    ['Which items have fewer than?', 'stock-threshold'],
-    ['Welche Artikel haben weniger als Stück auf Lager?', 'stock-threshold'],
   ] as const) {
     expect(parseWorkspaceGoal(text), text).toBeNull();
     expect(missingWorkspaceField(text), text).toBe(field);
@@ -198,7 +196,7 @@ async function openWorkspace(page: Page, workspaceArticleSearch = false) {
     }),
   );
   if (workspaceArticleSearch) {
-    await connectStockReader(page, 'synthetic-workspace-buyer', undefined, {
+    await connectStockReader(page, 'synthetic-workspace-buyer', {
       workspaceArticleSearch,
     });
   } else {

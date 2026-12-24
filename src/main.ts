@@ -155,7 +155,6 @@ import {
   PurchaseDirectoryGuide,
   ReorderGuide,
   SalesListGuide,
-  StockGuide,
   SupplierPricesGuide,
   WarehouseGuide,
 } from './workspace-guides';
@@ -168,8 +167,6 @@ import {
   assignmentSearchRoute,
 } from './workspace-goal-navigation';
 import { extendedSearchRoute } from './workspace-search-state';
-import { StockThreshold } from './stock-threshold';
-import { stockThresholdRoute } from './stock-threshold-api';
 import { warehouseReaders, warehouseRoute } from './warehouse-api';
 import { shelfGrants } from './shelf-api';
 import { stockAgeGrants, stockAgeRoute } from './stock-age-api';
@@ -696,7 +693,6 @@ const registration: ShellRegistration = {
       title: 'salesListGuide',
       component: SalesListGuide,
     },
-    { id: 'stock-guide', title: 'stockGuide', component: StockGuide },
     {
       id: 'supplier-prices-guide',
       title: 'supplierPricesGuide',
@@ -970,11 +966,6 @@ const routes: Routes = [
     path: `${warehouseRoute.slice(1)}/:id/reservations/:reservation`,
     loadComponent: loadWarehouse,
     data: { module: 'inventory', panel: 'warehouse-guide' },
-  },
-  {
-    path: stockThresholdRoute.slice(1),
-    component: StockThreshold,
-    data: { module: 'workspace', panel: 'stock-guide' },
   },
   {
     path: articleSearchRoute.slice(1),

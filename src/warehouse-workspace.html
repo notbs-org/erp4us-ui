@@ -147,13 +147,6 @@
       } @else {
         <p>{{ t()('warehouseNoCatalogGrant') }}</p>
       }
-      @if (goalNavigation.hasDestination('stock')) {
-        <p>
-          <a [routerLink]="stockThresholdRoute">{{
-            t()('stockThresholdTitle')
-          }}</a>
-        </p>
-      }
       @if (editor()?.kind === 'create') {
         <ng-container [ngTemplateOutlet]="layoutEditor" />
       }

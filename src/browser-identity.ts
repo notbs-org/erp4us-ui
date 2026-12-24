@@ -7,10 +7,6 @@ import {
   loopbackPreviewOrigin,
 } from './loopback-profile';
 import { recordReturnTarget } from './record-links';
-import {
-  decodeStockWarehouse,
-  type StockWarehouse,
-} from './stock-threshold-api';
 
 interface Settings {
   issuer: string;
@@ -22,7 +18,6 @@ interface Settings {
   supplierQuoteModelAssistance: boolean;
   supplierPricePreview: boolean;
   workspaceArticleSearch: boolean;
-  stockThresholdWarehouse: StockWarehouse | null;
   workspaceIntentFixture: boolean;
   workspaceIntentGateway: boolean;
   workspaceAssistant: boolean;
@@ -245,11 +240,6 @@ export class BrowserIdentity {
         workspaceAttention: attentionFlag === true,
         workspaceDemo:
           'workspaceDemo' in config && config.workspaceDemo === true,
-        stockThresholdWarehouse: decodeStockWarehouse(
-          'stockThresholdWarehouse' in config
-            ? config.stockThresholdWarehouse
-            : null,
-        ),
       };
     } catch {
       return null;

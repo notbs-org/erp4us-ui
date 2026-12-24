@@ -20,7 +20,7 @@ const scope = {
 const destination = '/administration/users';
 
 async function stubProvider(page: Page, prompts: (string | null)[]) {
-  await stubWorkspaceSignIn(page, 'synthetic-session-restore', undefined, {
+  await stubWorkspaceSignIn(page, 'synthetic-session-restore', {
     providerSession: true,
   });
   await page.route('**/v1/session', (route) =>

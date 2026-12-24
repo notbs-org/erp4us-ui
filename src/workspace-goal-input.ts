@@ -95,7 +95,6 @@ import {
   type RecordHit,
 } from './record-number-search';
 import { quotationGrants } from './sales-quotation-api';
-import { stockThresholdRoute } from './stock-threshold-api';
 import { RecordIcon } from './record-icon';
 import { WorkspaceAttentionFeed } from './workspace-attention';
 import { invoiceGrants } from './sales-invoice-api';
@@ -145,10 +144,6 @@ const clarifications = {
   'article-sku': { kind: 'article', message: 'workspaceGoalMissingSku' },
   'article-name': { kind: 'article', message: 'workspaceGoalMissingName' },
   'partner-query': { kind: 'partners', message: 'partnerSearchInvalid' },
-  'stock-threshold': {
-    kind: 'stock',
-    message: 'workspaceGoalMissingThreshold',
-  },
 } as const satisfies Record<
   MissingWorkspaceField,
   {
@@ -523,11 +518,6 @@ function requestedArticleTerm(text: string) {
                     [info]="navigation.searchInfo(attempt.query)"
                   >
                     {{ t()('showAllSearchResults') }}
-                  </a>
-                }
-                @if (clarification()?.kind === 'stock') {
-                  <a hlmBtn variant="outline" [routerLink]="stockRoute">
-                    {{ t()('workspaceGoalStockForm') }}
                   </a>
                 }
                 <div
@@ -1607,7 +1597,6 @@ export class WorkspaceGoalInput {
     this.closeCenter();
     this.panel.attach(file, typed);
   }
-  protected readonly stockRoute = stockThresholdRoute;
   protected readonly searchRoute = extendedSearchRoute;
   protected readonly nameSearch = this.navigation.onArticleNameSearch;
   protected readonly articleSearchAvailable = computed(() =>

@@ -39,7 +39,6 @@ import {
   recordReturnTarget,
   recordScopeQuery,
 } from './record-links';
-import { stockThresholdRoute } from './stock-threshold-api';
 import { PageStepper, type PageSize } from './page-stepper';
 import { type Crumb, Feedback, ListPanel, PageHeading } from './ui';
 import {
@@ -212,7 +211,6 @@ export class WarehouseWorkspace {
   private lifetime = new AbortController();
   protected readonly t = inject(Preferences).t;
   protected readonly warehouseRoute = warehouseRoute;
-  protected readonly stockThresholdRoute = stockThresholdRoute;
   protected readonly goalNavigation = inject(WorkspaceGoalNavigation);
   protected readonly stockCorrectionRoute = stockCorrectionRoute;
   protected readonly canCorrect = computed(

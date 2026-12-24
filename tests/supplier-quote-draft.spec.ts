@@ -182,7 +182,7 @@ async function openQuote(
       },
     }),
   );
-  await connectStockReader(page, token, undefined, {
+  await connectStockReader(page, token, {
     supplierQuoteDrafts: options.enabled,
     supplierQuoteReviewedSave: options.reviewedSave,
     supplierQuoteConfiguredUnits: options.configuredUnits,
