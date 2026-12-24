@@ -165,15 +165,17 @@ test('fixture: recover a lost declaration, upload and publication without duplic
   ).toBeVisible();
   await uploadDatasheet(page, 'A', documentTitle);
   await expect(
-    page.getByText('The upload request was not confirmed.', { exact: false }),
+    page.getByText('It is unclear whether the upload started.', {
+      exact: false,
+    }),
   ).toBeVisible();
   expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([]);
   // The explicit retry repeats the same declaration and continues the upload.
-  await page
-    .getByRole('button', { name: 'Retry the same upload request' })
-    .press('Enter');
+  await page.getByRole('button', { name: 'Try again' }).press('Enter');
   await expect(
-    page.getByText('The last action was not confirmed.', { exact: false }),
+    page.getByText('It is unclear whether the last step worked.', {
+      exact: false,
+    }),
   ).toBeVisible();
   expect(calls.filter((call) => call.startsWith('PUT'))).toEqual([
     `PUT ${uploadPath}/content`,
@@ -182,24 +184,20 @@ test('fixture: recover a lost declaration, upload and publication without duplic
     page.getByRole('button', { name: 'Publish version' }),
   ).toHaveCount(0);
   // A status check only reads; publication stays an explicit step.
-  await page
-    .getByRole('button', { name: 'Check upload status' })
-    .press('Enter');
-  await expect(page.getByText('File stored.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Check upload' }).press('Enter');
+  await expect(
+    page.getByText('File uploaded.', { exact: false }),
+  ).toBeVisible();
   expect(calls.filter((call) => call.endsWith('/finalize'))).toEqual([]);
   await page.getByRole('button', { name: 'Publish version' }).press('Enter');
   await expect(
-    page.getByText('The last action was not confirmed.', { exact: false }),
+    page.getByText('It is unclear whether the last step worked.', {
+      exact: false,
+    }),
   ).toBeVisible();
-  await expect(
-    page.getByText('Documents confirmed the publication.'),
-  ).toHaveCount(0);
-  await page
-    .getByRole('button', { name: 'Check upload status' })
-    .press('Enter');
-  await expect(
-    page.getByText('Documents confirmed the publication.'),
-  ).toBeVisible();
+  await expect(page.getByText('Document published.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Check upload' }).press('Enter');
+  await expect(page.getByText('Document published.')).toBeVisible();
   // The files list reloads after the publication.
   await expect
     .poll(() => calls.filter((call) => call === `GET ${root}`).length)
@@ -279,7 +277,7 @@ test('fixture: a reader follows an empty page cursor; unsafe or corrupt download
   );
   await openArticleDocuments(page, article);
   await expect(
-    page.getByText('No readable documents on this page.', { exact: false }),
+    page.getByText('Nothing to show on this page.', { exact: false }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Next documents' }).press('Enter');
   // The card preview takes the first grant; its foreign redeem path is
@@ -431,11 +429,9 @@ test('fixture: a competing release closes the stale upload and refreshes the his
     page.getByRole('heading', { name: documentTitle }),
   ).toBeFocused();
   await uploadDatasheet(page, 'B');
-  await page
-    .getByRole('button', { name: 'Check upload status' })
-    .press('Enter');
+  await page.getByRole('button', { name: 'Check upload' }).press('Enter');
   await expect(
-    page.getByText('This upload was rejected after a conflict.', {
+    page.getByText('The upload was not published because', {
       exact: false,
     }),
   ).toBeVisible();
@@ -453,9 +449,7 @@ test('fixture: a competing release closes the stale upload and refreshes the his
   await expect(
     page.getByRole('button', { name: `Download · Version 1 · ${name}` }),
   ).toBeVisible();
-  await expect(
-    page.getByText('Documents confirmed the new version.'),
-  ).toHaveCount(0);
+  await expect(page.getByText('New version published.')).toHaveCount(0);
   expect(finalizationCount).toBe(1);
   expect(unexpected).toEqual([]);
 });

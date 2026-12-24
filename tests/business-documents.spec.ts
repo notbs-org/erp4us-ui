@@ -173,6 +173,9 @@ test('fixture: the central overview finds readable documents with owner-supporte
   });
   await expect(table.getByRole('row')).toHaveCount(3);
   await expect(
+    page.getByRole('button', { name: /Search documents/ }),
+  ).toBeVisible();
+  await expect(
     table.getByRole('row', { name: /Winding test log/ }),
   ).toContainText('Test report');
   await expect(
@@ -357,7 +360,7 @@ test('fixture: an editor changes details after a conflict and links the same fil
   await page.getByRole('button', { name: 'Edit details' }).click();
   await page.getByLabel('Description (optional)').fill('Rated at 48 V.');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Documents saved the details.')).toBeVisible();
+  await expect(page.getByText('Details saved.')).toBeVisible();
   expect(writes).toEqual([
     { expected_revision: 1, description: 'Rated at 48 V.' },
     { expected_revision: 2, description: 'Rated at 48 V.' },
@@ -367,7 +370,7 @@ test('fixture: an editor changes details after a conflict and links the same fil
   await page.getByRole('combobox', { name: 'Belongs to' }).fill('dri');
   await page.getByRole('option', { name: new RegExp(drive.sku) }).click();
   await page.getByRole('button', { name: `Link to ${drive.sku}` }).click();
-  await expect(page.getByText('Documents linked the record.')).toBeVisible();
+  await expect(page.getByText('Record linked.')).toBeVisible();
   expect(writes.at(-1)).toEqual({
     expected_revision: 3,
     reference: { kind: 'article', id: drive.id },
@@ -512,9 +515,7 @@ test('fixture: several dropped files upload one by one; oversized Outlook mail a
   // On an article the kind is asked up front.
   await page.getByLabel('Kind', { exact: true }).selectOption('test-report');
   await page.getByRole('button', { name: 'Upload and publish all' }).click();
-  await expect(
-    page.getByText('Documents confirmed the publications.'),
-  ).toBeVisible();
+  await expect(page.getByText('Documents published.')).toBeVisible();
   expect(staged).toEqual([
     expect.objectContaining({
       file_name: pdf.name,
