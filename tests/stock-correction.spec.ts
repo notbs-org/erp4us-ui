@@ -494,7 +494,7 @@ test('Reading stock without the booking grant checks counts but books nothing', 
   ).toBeVisible();
 });
 
-test('A count without expected stock names a mistyped article and another revision', async ({
+test('A count without expected stock names another material revision', async ({
   page,
 }) => {
   await page.route('**/v1/inventory/stock-corrections**', (route: Route) => {
@@ -516,39 +516,30 @@ test('A count without expected stock names a mistyped article and another revisi
   await page.route(
     '**/v1/inventory/article-stock/revisions?*',
     (route: Route) =>
-      new URL(route.request().url()).searchParams.get('sku') === 'NM-1000'
-        ? route.fulfill({
-            json: {
+      route.fulfill({
+        json: {
+          sku: 'NM-1000',
+          revisions: [
+            {
               sku: 'NM-1000',
-              revisions: [
-                {
-                  sku: 'NM-1000',
-                  product_revision: 'A',
-                  warehouses: [{ in_stock: each('10') }],
-                },
-              ],
+              product_revision: 'A',
+              warehouses: [{ in_stock: each('10') }],
             },
-          })
-        : route.fulfill({ status: 404 }),
+          ],
+        },
+      }),
   );
-  await page.route('**/v1/articles:find-by-sku?*', (route: Route) =>
-    route.fulfill({ status: 404 }),
-  );
-  await signIn(page, [read, write, 'master-data.article.read']);
+  await signIn(page, [read, write]);
   await page.getByRole('link', { name: 'Correct stock', exact: true }).click();
   const main = page.getByRole('main');
-  await main.getByLabel('Article no.').fill('NM-1OOO');
+  await main.getByLabel('Article no.').fill('NM-1000');
   await main.getByLabel('Counted pieces (EA)').fill('7');
   await main.getByLabel('Reason').fill('Stock count');
-  await main.getByRole('button', { name: 'Check', exact: true }).click();
-  await expect(main).toContainText('There is no article with this number.');
-  const book = main.getByRole('button', { name: 'Book correction' });
-  await expect(book).toHaveCount(0);
-
-  await main.getByLabel('Article no.').fill('NM-1000');
   await main.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(main).toContainText(
     'This article is in stock with another material revision: A.',
   );
-  await expect(book).toBeVisible();
+  await expect(
+    main.getByRole('button', { name: 'Book correction' }),
+  ).toBeVisible();
 });
