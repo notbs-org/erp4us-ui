@@ -264,8 +264,7 @@ export const mailWorkEn = {
   mbRefusedSide: '{side}: {error}',
   mbConflict: 'The mailboxes cannot be changed here: {detail}',
   mbUnavailable: 'The mailboxes could not be loaded. Try again.',
-  mbInvalid:
-    'Fill in server, port, user and sender address, and choose at least one purpose.',
+  mbPurposeMissing: 'Choose at least one purpose.',
   inboxWork: 'Work',
   inboxUnassigned: 'not assigned',
   inboxAll: 'All',
@@ -552,8 +551,7 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mbConflict: 'Die Postfächer lassen sich hier nicht ändern: {detail}',
   mbUnavailable:
     'Die Postfächer konnten nicht geladen werden. Versuch es erneut.',
-  mbInvalid:
-    'Fülle Server, Port, Benutzer und Absenderadresse aus und wähle mindestens einen Zweck.',
+  mbPurposeMissing: 'Wähle mindestens einen Zweck.',
   inboxWork: 'Bearbeitung',
   inboxUnassigned: 'nicht zugeordnet',
   inboxAll: 'Alle',

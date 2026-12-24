@@ -58,8 +58,11 @@ test('fixture: an administrator tests, switches off and adds mailboxes', async (
 
   await main.getByRole('button', { name: 'Add mailbox' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add mailbox' });
+  // The form counts what is missing and names what is wrong.
+  const save = dialog.getByRole('button', { name: 'Save mailbox' });
+  await save.click();
+  await expect(dialog).toContainText('7 fields still missing');
   await dialog.getByLabel('Name').fill('Service');
-  await dialog.getByRole('checkbox', { name: 'Service' }).click();
   const inbox = dialog.getByRole('group', { name: 'Receiving (IMAP)' });
   const outbox = dialog.getByRole('group', { name: 'Sending (SMTP)' });
   await inbox.getByLabel('Server').fill('imap.example.com');
@@ -68,11 +71,17 @@ test('fixture: an administrator tests, switches off and adds mailboxes', async (
   await outbox.getByLabel('Server').fill('smtp.example.com');
   await outbox.getByLabel('User').fill('service@novamotion.example');
   await outbox.getByLabel('Password').fill('synthetic-secret');
+  await outbox.getByLabel('Sender address').fill('service');
+  await save.click();
+  await expect(dialog).toContainText('Choose at least one purpose.');
+  await dialog.getByRole('checkbox', { name: 'Service' }).click();
+  await save.click();
+  await expect(dialog).toContainText('Enter the sender as an email address');
   await outbox.getByLabel('Sender address').fill('service@novamotion.example');
-  await dialog.getByRole('button', { name: 'Save mailbox' }).click();
+  await save.click();
   await expect(dialog).toContainText('Not saved: Receiving (IMAP)');
   await inbox.getByLabel('Password').fill('synthetic-secret');
-  await dialog.getByRole('button', { name: 'Save mailbox' }).click();
+  await save.click();
   await expect(dialog).toHaveCount(0);
   await expect(main).toContainText('The mailbox was saved.');
   await expect(

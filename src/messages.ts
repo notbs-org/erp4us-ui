@@ -185,7 +185,6 @@ const en = {
     'The answer was lost. Check whether the BOM was saved before you save it again.',
   bomReadMissing: 'There is no BOM for this article no. and revision.',
   bomDenied: 'You may not see or change these BOMs, or your session expired.',
-  ...quoteEn,
   quoteCurrency: 'Currency',
   quoteBasis: 'Price basis (per)',
   priceBasisMeaning:
@@ -1150,7 +1149,6 @@ const de: typeof en = {
     'Zu dieser Artikelnummer und Revision gibt es keine Stückliste.',
   bomDenied:
     'Du darfst diese Stücklisten nicht sehen oder ändern, oder deine Sitzung ist abgelaufen.',
-  ...quoteDe,
   quoteCurrency: 'Währung',
   quoteBasis: 'Preisbasis (je)',
   priceBasisMeaning:
