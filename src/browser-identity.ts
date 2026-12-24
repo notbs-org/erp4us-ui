@@ -11,7 +11,6 @@ import { recordReturnTarget } from './record-links';
 interface Settings {
   issuer: string;
   workspaceOrigin: string;
-  quantityPriceFixture: boolean;
   workspaceAssistant: boolean;
   workspaceAttention: boolean;
   /** A throwaway demo: a guided flow may fill in and save by itself. */
@@ -195,9 +194,6 @@ export class BrowserIdentity {
       return {
         issuer,
         workspaceOrigin,
-        quantityPriceFixture:
-          'quantityPriceFixture' in config &&
-          config.quantityPriceFixture === true,
         workspaceAssistant:
           (httpsMetadata || isLoopback()) && assistantFlag === true,
         workspaceAttention: attentionFlag === true,

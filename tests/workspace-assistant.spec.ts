@@ -262,7 +262,7 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
   await ask(prompt, question);
   const status = panel.getByRole('status');
   await expect(status).toHaveText(
-    'The workspace gateway route is unavailable.',
+    'The assistant is not set up here. Your administrator can set it up.',
   );
   const turns = panel.getByRole('heading', { name: question, exact: true });
   await expect(turns).toHaveCount(1);
@@ -294,9 +294,9 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     return route.fulfill(response);
   });
   const notices = [
-    /denied/i,
-    'Model assistance is disabled in this scope.',
-    'Model assistance is unavailable.',
+    /Access was refused/,
+    'No AI model is switched on here. Your administrator can switch one on.',
+    'The assistant cannot be reached right now. Please ask again later.',
     'The AI budget for this month is used up. Questions about one record still work.',
   ];
   for (const [index, text] of notices.entries()) {
@@ -639,7 +639,7 @@ test('fixture: a model answer from the typed article search is shown', async ({
     panel.getByText('NM-1000 is Synthetic motor.', { exact: true }),
   ).toBeVisible();
   await expect(
-    panel.getByText('The assistant did not return a usable answer.'),
+    panel.getByText('The assistant gave no usable answer. Please ask again.'),
   ).toHaveCount(0);
 });
 
@@ -933,7 +933,7 @@ test('fixture: a slow answer keeps working, says so after 10 s and stops after 7
   await expect(panel.getByText('Working on your question')).toBeVisible();
   await page.clock.fastForward(5_000);
   await expect(panel.getByRole('status')).toHaveText(
-    'The workspace pilot request timed out.',
+    'The answer took too long. Please ask again.',
   );
   await expect(panel.getByText('Taking a little longer …')).toHaveCount(0);
 });
@@ -1136,7 +1136,7 @@ test('fixture: a reader cannot act on a user proposal returned without the manag
   const { prompt, panel } = await open(page);
   await ask(prompt, 'Grant buyer to pat@example.test');
   await expect(panel).toContainText(
-    'The assistant did not return a usable answer.',
+    'The assistant gave no usable answer. Please ask again.',
   );
   await expect(panel.locator('nabs-workspace-proposal')).toHaveCount(0);
 });
@@ -1351,7 +1351,7 @@ test('fixture: compare a supplier confirmation before accepting the changes', as
   );
   await ask(prompt, 'Check supplier confirmation for PO-00000042');
   await expect(panel).toContainText(
-    'The assistant did not return a usable answer.',
+    'The assistant gave no usable answer. Please ask again.',
   );
   await expect(
     panel.getByRole('button', { name: 'Apply', exact: true }),

@@ -872,15 +872,26 @@ const en = {
   assistantCopied: 'Copied.',
   assistantCopyFailed: 'Copying did not work. Select the text instead.',
   assistantExamples: 'You can ask or say instead:',
-  assistantInputInvalid: 'Enter a question of at most 600 UTF-8 bytes.',
+  assistantInputInvalid: 'Please ask in at most about 500 characters.',
   assistantUnsupported:
     'I cannot help with this yet. Ask it differently or use the search.',
-  assistantLimit: 'The answer exceeded the assistant’s processing limits.',
+  assistantArticleFilter: 'Please name the exact article number.',
+  assistantDenied:
+    'Access was refused. Sign in again or ask your administrator for the permission.',
+  assistantMissing:
+    'The assistant is not set up here. Your administrator can set it up.',
+  assistantModelOff:
+    'No AI model is switched on here. Your administrator can switch one on.',
+  assistantUnavailable:
+    'The assistant cannot be reached right now. Please ask again later.',
+  assistantTimeout: 'The answer took too long. Please ask again.',
+  assistantLimit:
+    'That is too much for one answer. Please ask for less at once.',
   assistantBudget:
     'The AI budget for this month is used up. Questions about one record still work.',
   assistantBusy:
     'Many questions at once right now. Please ask again in a minute.',
-  assistantInvalid: 'The assistant did not return a usable answer.',
+  assistantInvalid: 'The assistant gave no usable answer. Please ask again.',
   streamInterrupted: 'The answer was interrupted. Please ask again.',
   assistantWithheld:
     'No answer could be confirmed from the data. Check the sources below.',
@@ -950,18 +961,6 @@ const en = {
   workspaceGoalEmpty: 'Enter a goal.',
   workspaceGoalMissingSku: 'Add the exact article no.',
   workspaceGoalMissingName: 'Add the exact article name.',
-  pilotArticleFilter: 'Specify an exact article no. in the Workspace input.',
-  pilotDenied: 'The workspace pilot denied access in the selected scope.',
-  pilotFixtureRouteUnavailable: 'The workspace fixture route is unavailable.',
-  pilotRouteUnavailable: 'The workspace gateway route is unavailable.',
-  pilotUnavailable: 'The workspace pilot or its data is unavailable.',
-  pilotTimeout: 'The workspace pilot request timed out.',
-  pilotBusy:
-    'The workspace pilot is at capacity. Try the classic path with Continue.',
-  pilotModelDisabled: 'Model assistance is disabled in this scope.',
-  pilotModelUnavailable: 'Model assistance is unavailable.',
-  pilotModelTimeout: 'Model assistance timed out.',
-  pilotInvalidEvidence: 'The pilot returned invalid or mismatched evidence.',
   stockUnit: 'Unit',
   stockRevision: 'Material revision',
   stockNoRevision: 'Unrevisioned',
@@ -1867,16 +1866,28 @@ const de: typeof en = {
   assistantCopyFailed:
     'Das Kopieren hat nicht geklappt. Markiere den Text stattdessen.',
   assistantExamples: 'Das kannst du stattdessen fragen oder sagen:',
-  assistantInputInvalid: 'Gib eine Frage mit höchstens 600 UTF-8-Bytes ein.',
+  assistantInputInvalid: 'Bitte frag mit höchstens etwa 500 Zeichen.',
   assistantUnsupported:
     'Damit kann ich noch nicht helfen. Frag es anders oder nutze die Suche.',
+  assistantArticleFilter: 'Bitte nenne die genaue Artikelnummer.',
+  assistantDenied:
+    'Der Zugriff wurde abgelehnt. Melde dich neu an oder bitte die Administration um die Berechtigung.',
+  assistantMissing:
+    'Der Assistent ist hier nicht eingerichtet. Die Administration kann ihn einrichten.',
+  assistantModelOff:
+    'Hier ist kein KI-Modell eingeschaltet. Die Administration kann eines einschalten.',
+  assistantUnavailable:
+    'Der Assistent ist gerade nicht erreichbar. Bitte frag später noch einmal.',
+  assistantTimeout:
+    'Die Antwort hat zu lange gedauert. Bitte frag noch einmal.',
   assistantLimit:
-    'Die Antwort hat die Verarbeitungsgrenzen der Assistenz überschritten.',
+    'Das ist zu viel für eine Antwort. Bitte frag nach weniger auf einmal.',
   assistantBudget:
     'Das KI-Budget für diesen Monat ist aufgebraucht. Fragen zu einem einzelnen Beleg gehen weiterhin.',
   assistantBusy:
     'Gerade kommen viele Fragen auf einmal. Bitte frag in einer Minute noch einmal.',
-  assistantInvalid: 'Die Assistenz hat keine verwendbare Antwort geliefert.',
+  assistantInvalid:
+    'Der Assistent hat keine brauchbare Antwort gegeben. Bitte frag noch einmal.',
   streamInterrupted: 'Die Antwort wurde unterbrochen. Bitte frag noch einmal.',
   assistantWithheld:
     'Aus den Daten ließ sich keine Antwort bestätigen. Prüfe unten die Quellen.',
@@ -1950,21 +1961,6 @@ const de: typeof en = {
   workspaceGoalEmpty: 'Gib ein Ziel ein.',
   workspaceGoalMissingSku: 'Ergänze die genaue Artikelnummer.',
   workspaceGoalMissingName: 'Ergänze die genaue Artikelbezeichnung.',
-  pilotArticleFilter: 'Gib eine genaue Artikelnummer im Arbeitsbereich ein.',
-  pilotDenied:
-    'Der Workspace-Pilot hat den Zugriff im gewählten Bereich verweigert.',
-  pilotFixtureRouteUnavailable: 'Die Workspace-Testroute ist nicht verfügbar.',
-  pilotRouteUnavailable: 'Die Workspace-Gateway-Route ist nicht verfügbar.',
-  pilotUnavailable:
-    'Der Workspace-Pilot oder seine Quelldaten sind nicht verfügbar.',
-  pilotTimeout: 'Die Anfrage an den Workspace-Piloten hat zu lange gedauert.',
-  pilotBusy:
-    'Der Workspace-Pilot ist ausgelastet. Nutze den klassischen Weg über „Weiter“.',
-  pilotModelDisabled: 'Die Modellassistenz ist in diesem Bereich deaktiviert.',
-  pilotModelUnavailable: 'Die Modellassistenz ist nicht verfügbar.',
-  pilotModelTimeout: 'Die Modellassistenz hat zu lange gedauert.',
-  pilotInvalidEvidence:
-    'Der Pilot hat ungültige oder unpassende Quelldaten geliefert.',
   stockUnit: 'Einheit',
   stockRevision: 'Materialrevision',
   stockNoRevision: 'Ohne Revision',

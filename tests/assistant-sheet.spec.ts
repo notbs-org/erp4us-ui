@@ -266,7 +266,7 @@ test('a result table it cannot show keeps the answer text; the technical key is 
     'Diese Tabelle hat zu viele Spalten.',
   );
   await expect(conversation(page)).not.toContainText(
-    'The assistant did not return a usable answer.',
+    'The assistant gave no usable answer. Please ask again.',
   );
 });
 

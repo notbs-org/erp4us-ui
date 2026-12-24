@@ -18,7 +18,6 @@ export async function stubWorkspaceSignIn(
     workspaceAttention = false,
     costForecastFixture = false,
     capacityFixture = false,
-    quantityPriceFixture = false,
     providerSession = false,
   } = {},
 ) {
@@ -34,7 +33,6 @@ export async function stubWorkspaceSignIn(
         ...(workspaceAttention ? { workspaceAttention } : {}),
         ...(costForecastFixture ? { costForecastFixture } : {}),
         ...(capacityFixture ? { capacityFixture } : {}),
-        ...(quantityPriceFixture ? { quantityPriceFixture } : {}),
       },
     }),
   );
