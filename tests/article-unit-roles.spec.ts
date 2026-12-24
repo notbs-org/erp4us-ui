@@ -15,11 +15,6 @@ const article_id = '30c9748a-99e0-4b79-a841-72168b19cc1f';
 const articlePath = `/v1/articles/${article_id}`;
 const rolesPath = `**${articlePath}/unit-roles`;
 const packPath = `**${articlePath}/purchase-pack-rule`;
-const ea = '00000000-0000-4000-8000-000000000001';
-const kg = '00000000-0000-4000-8000-000000000002';
-const hour = '00000000-0000-4000-8000-000000000003';
-const bag = '00000000-0000-4000-8000-000000000004';
-const foreign = '00000000-0000-4000-8000-000000000005';
 const read = 'master-data.article-unit-roles.read';
 const permissions = [
   read,
@@ -101,26 +96,17 @@ async function setup(
       },
     });
   });
-  await page.route('**/v1/units/*', (route) => {
-    assertScope(route);
-    const id = route.request().url().split('/').at(-1) ?? '';
-    const code = new Map([
-      [ea, 'EA'],
-      [kg, 'KG'],
-      [hour, 'H'],
-      [bag, 'BAG'],
-    ]).get(id);
-    if (!code && id !== foreign) return missing(route, 'Unit not found');
-    return route.fulfill({
+  await page.route('**/v1/units', (route) =>
+    route.fulfill({
       json: {
-        ...scope,
-        id,
-        schema_version: 1,
-        code: code ?? 'FOREIGN',
-        organization_id: id === foreign ? other : organization_id,
+        units: ['EA', 'KG', 'H', 'BAG'].map((code) => ({
+          code,
+          name: code,
+          standard: true,
+        })),
       },
-    });
-  });
+    }),
+  );
   await page.route(packPath, (route) => {
     assertScope(route);
     expect(route.request().method()).toBe('GET');
@@ -159,22 +145,6 @@ async function setup(
   await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
-async function openTechnicalIds(page: Page) {
-  const ids = page.getByText('Technical IDs', { exact: true });
-  if (!(await page.getByLabel('Unit record ID').isVisible())) await ids.click();
-}
-
-async function lookupUnit(page: Page, id: string, code: string) {
-  await openTechnicalIds(page);
-  await page.getByLabel('Unit record ID').fill(id);
-  await page
-    .getByRole('button', { name: 'Find registered unit' })
-    .press('Enter');
-  await expect(
-    page.getByText(`Unit verified and available to select: ${code}`),
-  ).toBeVisible();
-}
-
 test('the article page makes no unit-role requests without the read grant', async ({
   page,
 }) => {
@@ -209,7 +179,7 @@ test('a service-only article stays unconfigured until a steward explicitly saves
   });
   await setup(page, permissions, true, 'Field service');
   await expect(
-    page.getByText('No unit configuration is recorded for this article.'),
+    page.getByText('No units are set for this article.'),
   ).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Field service' }),
@@ -234,31 +204,19 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
     return route.fulfill({ status: 201, json: packed });
   });
   await setup(page);
-  const articleUnits = page.getByRole('region', { name: 'Article units' });
   await page.getByRole('button', { name: 'Edit article units' }).press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Edit article units' }),
   ).toBeFocused();
-  await page.keyboard.press('Tab');
-  // The unit lookup by record ID stays collapsed under Technical IDs.
-  await expect(page.getByText('Technical IDs', { exact: true })).toBeFocused();
-  await lookupUnit(page, ea, 'EA');
   await expect(page.getByLabel('Stock unit', { exact: true })).toHaveValue('');
   await page.getByLabel('Stock unit', { exact: true }).selectOption('EA');
   await page.getByLabel('Stock increment').fill('1');
   await expect(page.getByText(/1 CASE = 12 EA/)).toBeVisible();
   await page.getByLabel('Purchasing default').selectOption('current');
   await page.getByLabel('Quantity increment', { exact: true }).fill('1');
-  await expect(
-    articleUnits.getByText(/2 CASE correspond to 24 EA/),
-  ).toBeVisible();
   expect(writes).toBe(0);
-  await page
-    .getByRole('button', { name: 'Save unit configuration' })
-    .press('Enter');
-  await expect(
-    page.getByText(/saved the new unit configuration revision/),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Save units' }).press('Enter');
+  await expect(page.getByText('The units are saved.')).toBeVisible();
   await expect(
     page.getByRole('definition').filter({ hasText: /1 CASE = 12 EA/ }),
   ).toBeVisible();
@@ -267,7 +225,7 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
   await page.setViewportSize({ width: 360, height: 800 });
   await setWorkspaceLanguage(page, 'de');
   await expect(
-    page.getByText('Festgeschriebene Einkaufs-Packregelrevision'),
+    page.getByText('Einkaufseinheit', { exact: true }),
   ).toBeVisible();
   await page.route(packPath, (route) =>
     route.fulfill({
@@ -281,11 +239,6 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
   await page
     .getByRole('button', { name: 'Artikeleinheiten bearbeiten' })
     .press('Enter');
-  await expect(
-    page
-      .getByRole('region', { name: 'Artikeleinheiten' })
-      .getByText(/2 CASE genau 24 EA/),
-  ).toBeVisible();
   await expect(page.getByText(/1 Karton = 10 Stück/)).toBeVisible();
   await expect(page.getByLabel('Standardeinheit für den Einkauf')).toHaveValue(
     'pinned',
@@ -305,9 +258,9 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
   ).toBeVisible();
 });
 
-for (const [id, code, increment, sales] of [
-  [kg, 'KG', '0.001', { unit: 'BAG', increment: '1', stock_per_unit: '0.125' }],
-  [hour, 'H', '0.01', null],
+for (const [code, increment, sales] of [
+  ['KG', '0.001', { unit: 'BAG', increment: '1', stock_per_unit: '0.125' }],
+  ['H', '0.01', null],
 ] as const) {
   test(`submits exact ${code} increment ${increment} with ${sales ? 'a sales override' : 'inherited trade roles'}`, async ({
     page,
@@ -340,16 +293,14 @@ for (const [id, code, increment, sales] of [
     );
     await page.getByRole('button', { name: 'Edit article units' }).click();
     await expect(
-      page.getByText(/must first record a purchase pack rule/),
+      page.getByText(/has no pack size for purchasing/),
     ).toBeVisible();
     await expect(
       page.getByLabel('Purchasing default').locator('option'),
     ).toHaveCount(1);
-    await lookupUnit(page, id, code);
     await page.getByLabel('Stock unit', { exact: true }).selectOption(code);
     await page.getByLabel('Stock increment').fill(increment);
     if (sales) {
-      await lookupUnit(page, bag, 'BAG');
       await page.getByLabel('Choose a different sales unit').click();
       await expect(
         page.getByLabel('Choose a different sales unit'),
@@ -364,7 +315,7 @@ for (const [id, code, increment, sales] of [
         .getByLabel('Stock quantity per one sales unit')
         .fill(sales.stock_per_unit);
     }
-    await page.getByRole('button', { name: 'Save unit configuration' }).click();
+    await page.getByRole('button', { name: 'Save units' }).click();
     await expect(
       page.getByRole('definition').filter({ hasText: `${increment} ${code}` }),
     ).toBeVisible();
@@ -377,7 +328,7 @@ for (const [id, code, increment, sales] of [
   });
 }
 
-test('foreign unit evidence is discarded, and the owner can reject an exact but nonrepresentable ratio', async ({
+test('units that do not fit together are refused and stay in the form', async ({
   page,
 }) => {
   await page.route(rolesPath, (route) => {
@@ -393,25 +344,13 @@ test('foreign unit evidence is discarded, and the owner can reject an exact but 
   });
   await setup(page);
   await page.getByRole('button', { name: 'Edit article units' }).click();
-  await openTechnicalIds(page);
-  await page.getByLabel('Unit record ID').fill(foreign);
-  await page.getByRole('button', { name: 'Find registered unit' }).click();
-  await expect(
-    page.getByText('Master Data could not verify that unit.'),
-  ).toBeVisible();
-  await expect(
-    page.getByLabel('Stock unit', { exact: true }).locator('option'),
-  ).toHaveCount(2);
-  await lookupUnit(page, bag, 'BAG');
   await page.getByLabel('Choose a different sales unit').click();
   await expect(page.getByLabel('Choose a different sales unit')).toBeChecked();
   await page.getByLabel('Sales unit', { exact: true }).selectOption('BAG');
   await page.getByLabel('Quantity increment', { exact: true }).last().fill('1');
   await page.getByLabel('Stock quantity per one sales unit').fill('0.5');
-  await page.getByRole('button', { name: 'Save unit configuration' }).click();
-  await expect(
-    page.getByText(/Master Data rejected these settings/),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Save units' }).click();
+  await expect(page.getByText(/These units do not fit together/)).toBeVisible();
   await expect(
     page.getByLabel('Stock quantity per one sales unit'),
   ).toHaveValue('0.5');
@@ -431,7 +370,9 @@ test('a reader can see the recorded pin without editor or ancillary reads', asyn
       extraRequests.push(request.url());
   });
   await setup(page, [read]);
-  await expect(page.getByText('Pinned purchase pack revision')).toBeVisible();
+  await expect(
+    page.getByRole('definition').filter({ hasText: /1 CASE = 12 EA/ }),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Edit article units' }),
   ).toHaveCount(0);
@@ -446,21 +387,13 @@ test('unverified endpoint absence and denial have distinct non-editable states',
     route.fulfill({ status: ++reads === 1 ? 404 : 403 }),
   );
   await setup(page);
-  await expect(
-    page.getByText(
-      'Master Data could not verify the article unit configuration.',
-    ),
-  ).toBeVisible();
+  await expect(page.getByText('The units could not be loaded.')).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Edit article units' }),
   ).toHaveCount(0);
-  await page
-    .getByRole('button', { name: 'Read current unit configuration' })
-    .click();
+  await page.getByRole('button', { name: 'Load again' }).click();
   await expect(
-    page.getByText(
-      /You do not have access to this article’s unit configuration/,
-    ),
+    page.getByText('You do not have access to the units of this article.'),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Edit article units' }),
@@ -490,32 +423,25 @@ for (const { response, matches } of [
     });
     await setup(page);
     await page.getByRole('button', { name: 'Edit article units' }).click();
-    await page.getByRole('button', { name: 'Save unit configuration' }).click();
+    await page.getByRole('button', { name: 'Save units' }).click();
     await expect(
       page.getByRole('button', { name: 'Edit article units' }),
     ).toHaveCount(0);
     await expect(
       page.getByText(
         response === 409
-          ? /unit configuration revision changed/
-          : /save could not be verified/,
+          ? /Someone else changed the units/
+          : /not certain that the units were saved/,
       ),
     ).toBeVisible();
-    await page
-      .getByRole('button', { name: 'Read current unit configuration' })
-      .click();
+    await page.getByRole('button', { name: 'Load again' }).click();
     await expect(
-      page
-        .getByRole('region', { name: 'Article units' })
-        .getByRole('definition')
-        .first(),
-    ).toHaveText(matches ? '2' : '3');
+      page.getByRole('button', { name: 'Edit article units' }),
+    ).toBeVisible();
     if (response === 503)
       await expect(
         page.getByText(
-          matches
-            ? /current revision and settings match/
-            : /current revision or settings differ/,
+          matches ? /Your change was saved/ : /differ from your change/,
         ),
       ).toBeVisible();
     expect(writes).toBe(1);
@@ -540,9 +466,7 @@ test('a scope change discards an open editor and its late pack response', async 
     await route.fulfill({ status: 503 }).catch(() => undefined);
   });
   await page.getByRole('button', { name: 'Edit article units' }).click();
-  await expect(
-    page.getByText(/Looking up the current purchase pack rule/),
-  ).toBeVisible();
+  await expect(page.getByText('Loading the pack size…')).toBeVisible();
   await chooseScope(page, { index: 1 });
   await expect(page.getByRole('region', { name: 'Article units' })).toHaveCount(
     0,
@@ -561,7 +485,5 @@ test('a scope change discards an open editor and its late pack response', async 
   await expect(page.getByRole('region', { name: 'Article units' })).toHaveCount(
     0,
   );
-  await expect(
-    page.getByRole('button', { name: 'Save unit configuration' }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save units' })).toHaveCount(0);
 });

@@ -1,8 +1,6 @@
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { LucideChevronRight } from '@lucide/angular';
-import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
@@ -18,7 +16,7 @@ import {
   type OnInit,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ArticleApi, isArticleId } from './article-api';
+import { ArticleApi } from './article-api';
 import {
   ArticleUnitRolesApi,
   isPositiveUnitDecimal,
@@ -50,8 +48,6 @@ const field = () => new FormControl('', { nonNullable: true });
     HlmInput,
     HlmButton,
     UnitPipe,
-    LucideChevronRight,
-    HlmCollapsibleImports,
     HlmNativeSelectImports,
     HlmCheckbox,
     ActionIcon,
@@ -110,13 +106,31 @@ export class ArticleUnitRolesSection implements OnInit {
   readonly saving = signal(false);
   readonly notice = signal<Message | null>(null);
   readonly pack = signal<PackState>({ kind: 'loading' });
-  readonly lookup = signal<Message | null>(null);
-  readonly foundUnit = signal('');
-  readonly unitOptions = signal<{ id: string; code: string; name?: string }[]>(
-    [],
-  );
+  /** The pack size changed since these units were saved. */
+  readonly newPack = computed(() => {
+    const pack = this.pack();
+    return (
+      pack.kind === 'ready' &&
+      pack.value.revision !== this.roles()?.purchase_pack_rule?.revision
+    );
+  });
   readonly units = inject(UnitCatalog);
-  readonly unitId = field();
+  /** The units of the company, then any other unit this article already uses. */
+  readonly unitOptions = computed(() => {
+    const listed = (this.units.units() ?? []).map(({ code, name }) => ({
+      id: code,
+      code,
+      ...(name !== code && { name }),
+    }));
+    const roles = this.roles();
+    const used = roles ? [roles.stock.unit, roles.sales.unit] : [];
+    return [
+      ...listed,
+      ...Array.from(new Set(used))
+        .filter((code) => !listed.some((unit) => unit.code === code))
+        .map((code) => ({ id: code, code })),
+    ];
+  });
   readonly form = new FormGroup({
     stockUnit: field(),
     stockIncrement: field(),
@@ -214,24 +228,6 @@ export class ArticleUnitRolesSection implements OnInit {
     if (!this.canEdit() || !this.current() || this.editing()) return;
     const roles = this.roles();
     const salesOverride = !!roles && roles.sales.unit !== roles.stock.unit;
-    const units = roles
-      ? Array.from(new Set([roles.stock.unit, roles.sales.unit]))
-      : [];
-    // The standard and registered units of the company, then any other
-    // unit this article already uses.
-    const listed = (this.units.units() ?? []).map(({ code, name }) => ({
-      id: code,
-      code,
-      ...(name !== code && { name }),
-    }));
-    this.unitOptions.set([
-      ...listed,
-      ...units
-        .filter((code) => !listed.some((unit) => unit.code === code))
-        .map((code) => ({ id: code, code })),
-    ]);
-    this.unitId.reset('');
-    this.lookup.set(null);
     this.notice.set(null);
     this.form.reset({
       stockUnit: roles?.stock.unit ?? '',
@@ -264,41 +260,6 @@ export class ArticleUnitRolesSection implements OnInit {
     this.pack.set({ kind: 'loading' });
     const result = await this.api.pack(this.articleId(), signal);
     if (this.current(signal)) this.pack.set(result);
-  }
-
-  async findUnit() {
-    const signal = this.draft?.signal;
-    if (
-      !signal ||
-      !this.current(signal) ||
-      this.saving() ||
-      this.lookup() === 'unitLookupPending'
-    )
-      return;
-    const id = this.unitId.value.trim();
-    if (!isArticleId(id)) {
-      this.lookup.set('unitLookupInvalid');
-      return;
-    }
-    this.lookup.set('unitLookupPending');
-    const result = await this.api.unit(id, signal);
-    if (!this.current(signal)) return;
-    if (result.kind === 'ready') {
-      const code = result.value;
-      if (!this.hasUnit(code))
-        this.unitOptions.update((units) => [...units, { id: code, code }]);
-      this.foundUnit.set(code);
-      this.lookup.set('unitLookupVerified');
-    } else {
-      const failures = {
-        denied: 'unitLookupDenied',
-        missing: 'unitLookupMissing',
-        unavailable: 'unitLookupUnavailable',
-        invalid: 'unitLookupInvalid',
-        conflict: 'unitLookupUnavailable',
-      } as const;
-      this.lookup.set(failures[result.kind]);
-    }
   }
 
   async save() {
