@@ -45,7 +45,7 @@ test('fixture: an administrator tests, switches off and adds mailboxes', async (
   await expect(buying).toContainText('Incoming invoices');
   await expect(buying).toContainText('did not answer');
   await expect(main).toContainText(
-    'their mail goes through the general mailbox: Service.',
+    'No active mailbox has these purposes: Service.',
   );
   await expect(main).not.toContainText('password');
 

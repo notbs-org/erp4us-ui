@@ -145,6 +145,19 @@ async function serve(
             },
           },
         });
+      if (method === 'GET' && path === '/v1/documents/mailbox')
+        return route.fulfill({
+          json: {
+            configured: true,
+            mailboxes: ['purchasing', 'sales'].map((purpose) => ({
+              id: purpose,
+              purposes: [purpose],
+              enabled: true,
+              smtp: { from: `${purpose}@novamotion.example` },
+            })),
+            fallback_purposes: [],
+          },
+        });
       if (method === 'GET' && path === '/v1/documents/mail') {
         conversation.push(url.search);
         return route.fulfill({ json: { items: [] } });
@@ -260,6 +273,7 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation and
     name: 'Send order confirmation SO-00000002',
   });
   await expect(dialog).toContainText('mara.lind@atlas.example');
+  await expect(dialog).toContainText('Fromsales@novamotion.example');
   await expect(dialog.getByLabel('Subject')).toHaveValue(
     'Auftragsbestätigung SO-00000002',
   );

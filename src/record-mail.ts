@@ -23,6 +23,7 @@ import {
   listMail,
   mailAddress,
   mailGrants,
+  mailsSent,
   mailTemplate,
   sendRecordMail,
   type Mail,
@@ -33,6 +34,7 @@ import {
   type MailReference,
 } from './mail-api';
 import { mailErrorText } from './mail-errors';
+import { readMailboxStatus, type MailboxPurpose } from './mail-work-api';
 import type { Message } from './messages';
 import { openPdfBlob, readOwnerPdf, type OwnerPdf } from './owner-pdf';
 import { readPartner } from './partner-api';
@@ -126,6 +128,12 @@ export type DeliveryNoteMail = {
             <dl
               class="m-0 grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 gap-y-1 [&_dt]:text-muted-foreground"
             >
+              @if (mail.from) {
+                <dt>{{ t()('mailFrom') }}</dt>
+                <dd class="m-0">
+                  <bdi>{{ mail.from }}</bdi>
+                </dd>
+              }
               <dt>{{ t()('mailTo') }}</dt>
               <dd class="m-0">
                 <bdi>{{ mail.to }}</bdi>
@@ -334,6 +342,8 @@ export class RecordMail {
   );
   private readonly dialog = viewChild<HlmDialog>('mailDialog');
   protected readonly draft = signal<{
+    /** The address it leaves from, where answers go; null: not readable. */
+    from: string | null;
     to: string;
     files: { document_id: string; version: number }[];
     /** off: no e-invoice is offered; missing: Sales cannot render it. */
@@ -422,6 +432,28 @@ export class RecordMail {
     if (this.notice()?.tone === 'error') this.notice.set(null);
   }
 
+  /** The mailbox Documents sends from: the one for the purpose, else the
+   * general one; false when there is none. */
+  private async sender(signal: AbortSignal): Promise<string | null | false> {
+    if (!this.permissions().includes(mailGrants.read)) return null;
+    const read = await readMailboxStatus(this.api.requestHeaders(), signal);
+    if (read.kind !== 'ok') return null;
+    const kind = this.record().kind;
+    const wanted: MailboxPurpose =
+      this.purpose() ??
+      (kind === 'order-purchase-order'
+        ? 'purchasing'
+        : kind === 'sales-invoice'
+          ? 'invoices_out'
+          : 'sales');
+    const of = (purpose: MailboxPurpose) =>
+      read.value.mailboxes.find(
+        (mailbox) => mailbox.enabled && mailbox.purposes.includes(purpose),
+      );
+    const mailbox = of(wanted) ?? of('general');
+    return mailbox ? mailbox.address : false;
+  }
+
   async prepare() {
     if (!this.canSend() || this.busy()) return;
     const signal = this.lifetime.signal;
@@ -460,7 +492,13 @@ export class RecordMail {
       if (signal.aborted) return;
       xml = probe.kind === 'ready' ? 'ready' : 'missing';
     }
+    const from = await this.sender(signal);
+    if (signal.aborted) return;
     this.busy.set(false);
+    if (from === false) {
+      this.notice.set({ key: 'mailSendNoMailbox', tone: 'error' });
+      return;
+    }
     const { partner } = result;
     const to = partner.profile ? mailAddress(partner.profile.contact) : null;
     if (!to) {
@@ -477,7 +515,7 @@ export class RecordMail {
     this.text.setValue(template.text);
     this.notice.set(null);
     this.withXml.set(xml === 'ready');
-    this.draft.set({ to, files, xml });
+    this.draft.set({ from, to, files, xml });
     this.dialog()?.open();
   }
 
@@ -584,6 +622,7 @@ export class RecordMail {
         values: { to: mail.to.join(', ') },
       });
     }
+    mailsSent.update((count) => count + 1);
     this.history.update((list) =>
       [mail, ...list.filter((entry) => entry.id !== mail.id)].slice(0, 3),
     );

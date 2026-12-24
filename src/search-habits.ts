@@ -37,6 +37,28 @@ export function searchDestinations(modules: readonly ModuleManifest[]) {
   });
 }
 
+/** Other words people type for a page. */
+const pageWords: Readonly<Record<string, Message>> = {
+  'company-setup': 'setupWords',
+  'master-data-import': 'importWords',
+  'stock-import': 'stockImportWords',
+  'stock-correction': 'stockCorrectionWords',
+};
+
+/** Every page of the menu the person may open, with the words that find it. */
+export function menuPages(modules: readonly ModuleManifest[]) {
+  return modules.flatMap((module) =>
+    module.groups
+      .flatMap((group) => group.entries)
+      .map(({ id, route, label }) => ({
+        route,
+        label,
+        area: module.label,
+        words: pageWords[id],
+      })),
+  );
+}
+
 function readAreas(key: string | null): string[] {
   if (!key) return [];
   try {

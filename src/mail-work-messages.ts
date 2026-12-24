@@ -208,7 +208,9 @@ export const mailWorkEn = {
   mbTrashFailuresHelp: 'Deleted mails whose move to the trash folder failed',
   mbNone: 'No mailbox is set up for this company yet.',
   mbFallback:
-    'No mailbox carries these purposes, so their mail goes through the general mailbox: {purposes}.',
+    'No active mailbox has these purposes: {purposes}. Their mail leaves through the general mailbox; without one it is not sent.',
+  mbErrorLeftOver:
+    'Another mailbox would be left without a purpose. Give it another one or delete it first.',
   mbFallbackNone: 'Every purpose has its own mailbox.',
   mbCombineTitle: 'One mailbox for everything',
   mbCombineHelp:
@@ -493,7 +495,9 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
     'Gelöschte Mails, deren Verschieben in den Papierkorb fehlschlug',
   mbNone: 'Für diese Firma ist noch kein Postfach eingerichtet.',
   mbFallback:
-    'Kein Postfach hat diese Zwecke, ihre Mails laufen daher über das allgemeine Postfach: {purposes}.',
+    'Kein aktives Postfach hat diese Zwecke: {purposes}. Ihre Mails gehen über das allgemeine Postfach raus, ohne eines werden sie nicht gesendet.',
+  mbErrorLeftOver:
+    'Ein anderes Postfach hätte dann keinen Zweck mehr. Gib ihm einen anderen oder lösche es zuerst.',
   mbFallbackNone: 'Jeder Zweck hat sein eigenes Postfach.',
   mbCombineTitle: 'Ein Postfach für alles',
   mbCombineHelp:

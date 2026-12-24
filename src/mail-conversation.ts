@@ -42,7 +42,7 @@ import {
   mailThreads,
   type MailThread,
 } from './mail-work-links';
-import { mailAddress } from './mail-api';
+import { mailAddress, mailsSent } from './mail-api';
 import { MailPrepare } from './mail-prepare';
 import { mailErrorText } from './mail-errors';
 import type { Message } from './messages';
@@ -492,6 +492,7 @@ export class MailConversation {
       const also = this.also();
       const number = this.number();
       this.reloads();
+      mailsSent();
       this.api.scopedContext();
       if (!this.allowed()) return;
       untracked(

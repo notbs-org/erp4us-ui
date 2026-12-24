@@ -53,6 +53,8 @@ const errors: Record<string, Message> = {
     'mbErrorSender',
   'The assistant and the system account are separate: choose no other purpose with them':
     'mbErrorSeparate',
+  'Another mailbox would be left without a purpose; give it another one or delete it first':
+    'mbErrorLeftOver',
   'Enter a name of at most 80 characters on one line': 'mbErrorName',
 };
 

@@ -4,12 +4,17 @@ import {
   apiAccessRoute,
   companiesRoute,
   rolesRoute,
+  setupRoute,
   systemRoute,
   usersRoute,
 } from './administration-routes';
 import { usersManageGrant } from './access-api';
 import { aiProgramsRoute, mcpManageGrant } from './mcp-api';
-import { companyProfileRead, companyProfileRoute } from './company-profile-api';
+import {
+  companyProfileRead,
+  companyProfileRoute,
+  companyProfileWrite,
+} from './company-profile-api';
 import {
   importGrants,
   importRoute,
@@ -566,6 +571,12 @@ const registration: ShellRegistration = {
           id: 'administration-tools',
           label: 'administration',
           entries: [
+            {
+              id: 'company-setup',
+              label: 'setupArea',
+              route: setupRoute,
+              permissions: [companyProfileWrite],
+            },
             {
               id: 'admin-users',
               label: 'adminUsers',
@@ -1326,6 +1337,12 @@ const routes: Routes = [
     path: flowsRoute.slice(1),
     loadComponent: () => import('./flows-page').then((page) => page.FlowsPage),
     data: { module: 'workspace' },
+  },
+  {
+    path: setupRoute.slice(1),
+    loadComponent: () =>
+      import('./company-setup').then((page) => page.CompanySetupPage),
+    data: { module: 'administration', panel: 'administration-guide' },
   },
   {
     path: companyProfileRoute.slice(1),

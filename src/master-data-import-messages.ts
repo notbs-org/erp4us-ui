@@ -69,6 +69,13 @@ export const masterDataImportEn = {
   importChangeSupplier: 'supplier',
   importChangeSupplierNumber: 'supplier article number',
   importChangeMinimumStock: 'minimum stock',
+  importChangeVat: 'VAT rate',
+  importErrorVat: 'VAT rate: 19, 7 or 0 percent.',
+  importErrorHeader:
+    'no sheet names the template columns, such as sku and name for articles or code and name for partners',
+  importErrorEmpty: 'the file has no rows',
+  importWords: 'upload spreadsheet Excel CSV articles customers suppliers',
+  importStockHint: 'This file brings no stock. For opening stock use:',
   importChangeCleared: '{field} cleared',
   importColumnCode: 'Customer/supplier number',
   importColumnName: 'Name',
@@ -207,6 +214,14 @@ export const masterDataImportDe: typeof masterDataImportEn = {
   importChangeSupplier: 'Lieferant',
   importChangeSupplierNumber: 'Lieferantenartikelnummer',
   importChangeMinimumStock: 'Mindestbestand',
+  importChangeVat: 'Umsatzsteuersatz',
+  importErrorVat: 'Umsatzsteuer: 19, 7 oder 0 Prozent.',
+  importErrorHeader:
+    'auf keinem Blatt stehen die Spalten der Vorlage, zum Beispiel sku und name für Artikel oder code und name für Geschäftspartner',
+  importErrorEmpty: 'die Datei enthält keine Zeilen',
+  importWords: 'einlesen Tabelle Excel CSV Artikel Kunden Lieferanten',
+  importStockHint:
+    'Bestände kommen hier nicht mit. Den Anfangsbestand liest du hier ein:',
   importChangeCleared: '{field} geleert',
   importColumnCode: 'Kunden-/Lieferantennummer',
   importColumnName: 'Name',

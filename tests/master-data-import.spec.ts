@@ -206,6 +206,7 @@ test('An article file sets a minimum stock and clears a price', async ({
         'sales_price: cleared',
         'supplier_article_number',
         'minimum_stock',
+        'vat_percent',
       ],
     },
     {
@@ -214,6 +215,7 @@ test('An article file sets a minimum stock and clears a price', async ({
       status: 'error',
       errors: [
         'minimum_stock: whole pieces from 1 to 1000000, or - to clear it',
+        'vat_percent: 19, 7 or 0, or - for the standard rate',
       ],
     },
   ];
@@ -240,10 +242,13 @@ test('An article file sets a minimum stock and clears a price', async ({
   });
   const table = main.getByRole('table');
   await expect(table.getByRole('row', { name: /NM-1000/ })).toContainText(
-    'sales price cleared, supplier article number, minimum stock',
+    'sales price cleared, supplier article number, minimum stock, VAT rate',
   );
   await expect(table.getByRole('row', { name: /NM-2000/ })).toContainText(
     'Minimum stock: whole pieces from 1 to 1000000',
+  );
+  await expect(table.getByRole('row', { name: /NM-2000/ })).toContainText(
+    'VAT rate: 19, 7 or 0 percent.',
   );
   await expect(
     main.getByRole('button', { name: 'Import 1 row', exact: true }),
@@ -279,9 +284,7 @@ test('An unreadable file shows the reason and checking alone cannot import', asy
     buffer: Buffer.from('code,name,roles\n'),
   });
   await expect(
-    main.getByText(
-      'The file could not be read: The file has no rows below the header',
-    ),
+    main.getByText('The file could not be read: the file has no rows'),
   ).toBeVisible();
   await file.setInputFiles({
     name: 'notes.txt',

@@ -1,3 +1,4 @@
+import { signal as counter } from '@angular/core';
 import { ownerRead, ownerRequest, ownerWrite } from './owner-client';
 import { readBoundedJson } from './bounded-json';
 
@@ -10,6 +11,8 @@ export const mailGrants = {
   configure: 'documents.mail.configure',
 } as const;
 export const mailRoute = '/administration/mail';
+/** Counts the mails sent here, so that a record's conversation reads again. */
+export const mailsSent = counter(0);
 
 const root = '/v1/documents';
 const object = (value: unknown): value is Record<string, unknown> =>

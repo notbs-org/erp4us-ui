@@ -55,6 +55,7 @@ export const importTemplates = {
     'lead_time_days',
     'supplier_article_number',
     'minimum_stock',
+    'vat_percent',
   ],
   stock: ['sku', 'quantity', 'product_revision', 'reason'],
 } as const;
@@ -85,6 +86,7 @@ export const changeFields = [
   'preferred_supplier',
   'supplier_article_number',
   'minimum_stock',
+  'vat_percent',
 ] as const;
 export type ChangeField = (typeof changeFields)[number];
 /** A changed field, or one the row clears (`sales_price: cleared`). */

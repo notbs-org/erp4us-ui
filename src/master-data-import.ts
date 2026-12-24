@@ -34,6 +34,7 @@ import {
   templateColumns,
   readImport,
   stockCorrectionGrants,
+  stockImportRoute,
   templateHref,
   type ChangeField,
   type ImportKind,
@@ -45,7 +46,7 @@ import {
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
-import { rowError } from './import-row-errors';
+import { fileError, rowError } from './import-row-errors';
 import { RecordLayout } from './record-layout';
 import { salesOrdersRoute } from './sales-api';
 import { readOrderLabels } from './sales-order-labels';
@@ -84,6 +85,7 @@ const changeText: Record<ChangeField, Message> = {
   preferred_supplier: 'importChangeSupplier',
   supplier_article_number: 'importChangeSupplierNumber',
   minimum_stock: 'importChangeMinimumStock',
+  vat_percent: 'importChangeVat',
 };
 const kindText: Record<ImportKind, Message> = {
   partners: 'importKindPartners',
@@ -282,6 +284,14 @@ const shownRows = 200;
               <p class="mt-3 mb-0 text-sm text-muted-foreground">
                 {{ t()(config.hint) }}
               </p>
+              @if (canImportStock()) {
+                <p class="mt-3 mb-0 text-sm">
+                  {{ t()('importStockHint') }}
+                  <a [routerLink]="stockImportRoute">{{
+                    t()('stockImportTitle')
+                  }}</a>
+                </p>
+              }
             </div>
           </section>
         }
@@ -302,10 +312,12 @@ const shownRows = 200;
             <div hlmCardContent class="@container [overflow-wrap:anywhere]">
               <p class="mt-0 mb-3 text-sm text-muted-foreground">
                 {{ stamp(item) }}
-                @if (item.ignored_columns.length) {
-                  · {{ ignored(item.ignored_columns) }}
-                }
               </p>
+              @if (item.ignored_columns.length) {
+                <p class="mt-0 mb-3 font-medium">
+                  {{ ignored(item.ignored_columns) }}
+                </p>
+              }
               <div
                 class="mb-3 flex flex-wrap gap-2"
                 role="group"
@@ -569,6 +581,13 @@ export class MasterDataImportPage {
   private controller?: AbortController;
   private fresh: string | null = null;
 
+  protected readonly stockImportRoute = stockImportRoute;
+  /** Master data bring no stock; who may count it finds the way here. */
+  protected readonly canImportStock = computed(
+    () =>
+      this.source === 'master' &&
+      this.permissions().includes(stockCorrectionGrants.write),
+  );
   private readonly permissions = computed(
     () => this.api.grant()?.permissions ?? [],
   );
@@ -664,7 +683,10 @@ export class MasterDataImportPage {
     const t = this.t();
     const error = this.uploadError();
     if (error === 'importUnreadable')
-      return t(error).replace('{detail}', this.unreadable());
+      return t(error).replace(
+        '{detail}',
+        fileError(this.unreadable(), t).replace(/\.$/, ''),
+      );
     if (error) return t(error);
     const name = this.uploading();
     return name ? t('importChecking').replace('{name}', name) : '';

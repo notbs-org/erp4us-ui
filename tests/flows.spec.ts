@@ -235,4 +235,11 @@ test('A new company sees what to set up until it is hidden', async ({
   await visit(page, '/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(setup).toHaveCount(0);
+  // Its page in Administration still shows it, also what cannot be checked.
+  await page.route('**/v1/inventory/warehouses?*', (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  await visit(page, '/administration/setup');
+  await expect(setup).toContainText('Could not be checked just now.');
+  await expect(setup.getByRole('button', { name: 'Hide' })).toHaveCount(0);
 });

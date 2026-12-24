@@ -109,7 +109,9 @@ const rules: Rule[] = [
   ],
   [/^Set the kind to import prices/, say('importErrorNeedsKind')],
   [/^Master Data (could not save|refused)/, say('importErrorNotSaved')],
+  [/^vat_percent: /, say('importErrorVat')],
   // Inventory stock rows.
+  [/^A service has no stock$/, say('stockErrorService')],
   [/^The SKU is missing$/, say('stockErrorSkuMissing')],
   [/^(.+) is not a valid SKU$/, say('stockErrorSku', ([, sku]) => ({ sku }))],
   [/^No article has the number/, say('stockErrorUnknownArticle')],
@@ -142,4 +144,17 @@ export function rowError(
     if (match) return text(match, t);
   }
   return error;
+}
+
+const files: Record<string, Message> = {
+  'The header row must name the columns sku and quantity': 'stockErrorHeader',
+  'The header row must name the template columns: code, name, roles, … for partners or sku, name, kind, … for Articles':
+    'importErrorHeader',
+  'The file has no header row': 'importErrorEmpty',
+  'The file has no rows below the header': 'importErrorEmpty',
+};
+
+/** Why the owner could not read the file at all, in the person's words. */
+export function fileError(error: string, t: Translate): string {
+  return Object.hasOwn(files, error) ? t(files[error]) : error;
 }

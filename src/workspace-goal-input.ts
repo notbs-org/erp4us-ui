@@ -77,7 +77,8 @@ import {
 } from './article-classification-api';
 import { PageSearch } from './page-search';
 import type { ModuleManifest } from './navigation';
-import { SearchHabits, searchDestinations } from './search-habits';
+import { flowsRoute } from './flows';
+import { menuPages, SearchHabits, searchDestinations } from './search-habits';
 import { SearchRanking } from './search-ranking';
 import { Values } from './values';
 import { Preferences } from './preferences';
@@ -1478,9 +1479,23 @@ export class WorkspaceGoalInput {
       add(
         'actions',
         t('searchActions'),
-        this.matchingCommands()
-          .slice(0, 4)
-          .map(([, message]) => ({ kind: 'action', title: t(message) })),
+        [
+          ...this.matchingPages().map(
+            ({ label, area, route }): Omit<SearchItem, 'index'> => ({
+              kind: 'action',
+              title: t(label),
+              detail: area === label ? undefined : t(area),
+              route: [route],
+              query: scope,
+            }),
+          ),
+          ...this.matchingCommands().map(
+            ([, message]): Omit<SearchItem, 'index'> => ({
+              kind: 'action',
+              title: t(message),
+            }),
+          ),
+        ].slice(0, 5),
       );
     }
     const askable =
@@ -1677,27 +1692,47 @@ export class WorkspaceGoalInput {
       this.clarification() !== null
     );
   });
-  private readonly matchingCommands = computed(() => {
-    const t = this.t();
-    const allowed = commands.filter(
-      ([kind]) =>
-        this.navigation.allowsGoal(kind) &&
-        (kind !== 'article-classes' ||
-          !this.navigation.allowsGoal('classified-articles')),
-    );
-    // A generic verb alone must not match unrelated commands once the
-    // user has also supplied a subject.
+  // A generic verb alone must not match unrelated commands once the
+  // user has also supplied a subject.
+  private readonly matches = computed(() => {
     const words = this.question()
       .toLocaleLowerCase()
       .split(/[^\p{L}\d]+/u)
       .filter((word) => word.length >= 3);
-    if (!words.length) return [];
-    return allowed.filter(([, message]) => {
-      const label = t(message).toLocaleLowerCase();
-      return words.every(
-        (word) => label.includes(word) || label.includes(word.slice(0, 5)),
+    return (text: string) => {
+      const label = text.toLocaleLowerCase();
+      return (
+        words.length > 0 &&
+        words.every(
+          (word) => label.includes(word) || label.includes(word.slice(0, 5)),
+        )
       );
-    });
+    };
+  });
+  private readonly matchingCommands = computed(() => {
+    const t = this.t();
+    return commands.filter(
+      ([kind, message]) =>
+        this.navigation.allowsGoal(kind) &&
+        (kind !== 'article-classes' ||
+          !this.navigation.allowsGoal('classified-articles')) &&
+        this.matches()(t(message)),
+    );
+  });
+  /** Pages of the menu by their name or another word for them. */
+  private readonly matchingPages = computed(() => {
+    const t = this.t();
+    return [
+      ...menuPages(this.modules()),
+      {
+        route: flowsRoute,
+        label: 'flows',
+        area: 'workspace',
+        words: 'flowsWords',
+      } as const,
+    ].filter(({ label, words }) =>
+      this.matches()(words ? `${t(label)} ${t(words)}` : t(label)),
+    );
   });
 
   constructor() {
