@@ -14,7 +14,6 @@ import { LucideArrowRight } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { ActionIcon } from './action-icon';
-import { assemblyGrants } from './assembly-order-api';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import {
   documentGrants,
@@ -449,14 +448,9 @@ export class SalesOrderFile {
         )
       : [];
   });
-  /** Assembly orders someone may not read are not missing for them. */
   protected readonly incomplete = computed(() => {
     const file = this.timeline();
-    if (typeof file !== 'object') return [];
-    const held = this.api.grant()?.permissions ?? [];
-    return file.incomplete.filter(
-      (part) => part !== 'manufacturing' || held.includes(assemblyGrants.read),
-    );
+    return typeof file === 'object' ? file.incomplete : [];
   });
   protected readonly links = computed((): FileLink[] => {
     const file = this.timeline();

@@ -153,7 +153,7 @@ const file = {
       timeline: `/v1/procurement/timeline/order-purchase-order/${purchase.id}`,
     },
   ],
-  incomplete: ['documents'],
+  incomplete: ['documents', 'sales-quotation'],
 };
 
 async function serve(
@@ -165,7 +165,7 @@ async function serve(
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
-    ['sales.order.read'],
+    ['sales.order.read', 'documents.mail.read'],
     (route, url) => {
       if (route.request().method() !== 'GET') return undefined;
       const path = url.pathname;
@@ -258,7 +258,7 @@ test('fixture: the order board shows the owner columns and opens the order file'
   await expect(timeline).toContainText('Imported fact');
   await expect(timeline).toContainText('Source: Source not recorded');
   await expect(timeline).toContainText(
-    'Some parts could not be read (Documents)',
+    'Some parts could not be read (Documents)', // no right to read quotations
   );
   await expect(main).toContainText(
     'Purchase order PO-00000007 arrives on Jan 10, 2027, after the delivery date Jan 5, 2027.',
