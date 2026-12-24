@@ -5,6 +5,7 @@ import { assistantSheetDe, assistantSheetEn } from './assistant-sheet-messages';
 import { bomExplorerDe, bomExplorerEn } from './bom-explorer-messages';
 import { refusalDe, refusalEn } from './refusal-messages';
 import { stockRunDe, stockRunEn } from './stock-run-messages';
+import { workingTimeDe, workingTimeEn } from './working-time-messages';
 import { mcpDe, mcpEn } from './mcp-messages';
 import { assemblyDe, assemblyEn } from './assembly-order-messages';
 import { pimDe, pimEn } from './article-pim-messages';
@@ -118,6 +119,7 @@ const en = {
   ...stockRunEn,
   ...assemblyEn,
   ...mcpEn,
+  ...workingTimeEn,
   ...aiModelsEn,
   ...companyProfileEn,
   ...tagsEn,
@@ -1123,6 +1125,7 @@ const de: typeof en = {
   ...stockRunDe,
   ...assemblyDe,
   ...mcpDe,
+  ...workingTimeDe,
   ...aiModelsDe,
   ...companyProfileDe,
   ...tagsDe,

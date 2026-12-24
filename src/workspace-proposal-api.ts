@@ -10,6 +10,7 @@ import { assemblyOrdersRoute } from './assembly-order-api';
 import { stockCorrectionRoute, stockSku } from './stock-correction-api';
 import { calendarDate } from './calendar-date';
 import type { Message } from './messages';
+import { workingTimeRoute } from './working-time-api';
 
 const supplierConfirmationWrite =
   'procurement.purchase-order.confirmation.write';
@@ -39,6 +40,7 @@ export type ProposalCommand =
   | 'assembly_order'
   | 'assembly_completion'
   | 'service_case'
+  | 'working_time'
   | 'article_registration'
   | 'partner_registration'
   | 'record_tagging'
@@ -168,7 +170,7 @@ export type ProposalOutcome = {
   // What a registration could not take over after the record was created.
   incomplete?: ('commercial' | 'tags' | 'document')[];
   text: string | null;
-  link: readonly [string, string] | null;
+  link: readonly [string, ...string[]] | null;
   // Why a confirmed mail was not sent; empty when the owner names no reason.
   mailError?: string;
 };
@@ -209,6 +211,7 @@ const commands: readonly ProposalCommand[] = [
   'assembly_order',
   'assembly_completion',
   'service_case',
+  'working_time',
   'article_registration',
   'partner_registration',
   'record_tagging',
@@ -806,6 +809,8 @@ function outcome(command: ProposalCommand, body: unknown): ProposalOutcome {
         text: text(value['assembly_order_number'], 64),
         link: page(assemblyOrdersRoute, value['id']),
       };
+    case 'working_time':
+      return { text: null, link: [workingTimeRoute] };
     case 'service_case':
       return {
         text: text(value['number'], 64),

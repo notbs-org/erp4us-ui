@@ -121,6 +121,8 @@ export interface SpreadsheetImport {
   kind: ImportKind;
   created_at: string;
   ignored_columns: string[];
+  // Stock: rows without a quantity, which count nothing.
+  uncounted: number;
   check: ImportReport;
   // Stock: the orders that give reserved pieces back when it is applied.
   withdrawals: Withdrawal[];
@@ -236,6 +238,7 @@ export function decodeImport(
 ): SpreadsheetImport | null {
   if (!record(value)) return null;
   const { id, kind, created_at, ignored_columns, result } = value;
+  const { uncounted_rows: uncounted = 0 } = value;
   const check = decodeReport(value['check'], checkStatuses[source]);
   const withdrawals =
     source === 'stock' && record(value['check'])
@@ -249,6 +252,7 @@ export function decodeImport(
       : kind !== 'stock') ||
     !instant(created_at) ||
     !strings(ignored_columns) ||
+    !count(uncounted) ||
     !check ||
     !withdrawals
   )
@@ -265,6 +269,7 @@ export function decodeImport(
     kind: kind as ImportKind,
     created_at,
     ignored_columns,
+    uncounted,
     check,
     withdrawals,
     result: applied,
@@ -279,6 +284,15 @@ const call = (headers: Record<string, string>, signal: AbortSignal) => ({
   headers,
   signal,
 });
+
+/** A heading Inventory reads as the stock, as its stock import does. */
+const stockHeading = (heading: string) =>
+  ['quantity', 'counted', 'menge', 'bestand', 'anzahl'].includes(
+    heading.trim().toLowerCase(),
+  );
+/** The columns nobody reads when stock is taken from the same file. */
+export const withoutStock = (columns: readonly string[]) =>
+  columns.filter((heading) => !stockHeading(heading));
 
 /** The media type the owners read for this file, or null. */
 export function importType(file: File) {
@@ -360,17 +374,30 @@ export function applyImport(
   );
 }
 
-/** A download link to the template: a CSV with its header row. */
-/** The columns of a template; without purchase prices for someone who may not
- * set them, as Master Data refuses a row that names one. */
-export function templateColumns(kind: ImportKind, purchasePrices: boolean) {
-  return importTemplates[kind].filter(
-    (column) => purchasePrices || column !== 'purchase_price',
-  );
+/** What the person may bring along with articles. */
+export interface TemplateRights {
+  purchasePrices: boolean;
+  stock: boolean;
 }
 
-export function templateHref(kind: ImportKind, purchasePrices: boolean) {
+/** The columns of a template; without purchase prices for someone who may not
+ * set them, as Master Data refuses a row that names one, and with the opening
+ * stock for someone who may book it. */
+export function templateColumns(
+  kind: ImportKind,
+  { purchasePrices, stock }: TemplateRights,
+): string[] {
+  return [
+    ...importTemplates[kind].filter(
+      (column) => purchasePrices || column !== 'purchase_price',
+    ),
+    ...(kind === 'articles' && stock ? ['quantity'] : []),
+  ];
+}
+
+/** A download link to the template: a CSV with its header row. */
+export function templateHref(kind: ImportKind, rights: TemplateRights) {
   return `data:text/csv;charset=utf-8,${encodeURIComponent(
-    `${templateColumns(kind, purchasePrices).join(',')}\r\n`,
+    `${templateColumns(kind, rights).join(',')}\r\n`,
   )}`;
 }

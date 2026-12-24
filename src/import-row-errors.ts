@@ -152,6 +152,7 @@ const files: Record<string, Message> = {
     'importErrorHeader',
   'The file has no header row': 'importErrorEmpty',
   'The file has no rows below the header': 'importErrorEmpty',
+  'No row has a quantity': 'importErrorNoQuantity',
 };
 
 /** Why the owner could not read the file at all, in the person's words. */

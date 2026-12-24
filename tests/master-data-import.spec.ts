@@ -255,6 +255,96 @@ test('An article file sets a minimum stock and clears a price', async ({
   ).toBeVisible();
 });
 
+test('An article file brings its opening stock along as a second step', async ({
+  page,
+}) => {
+  const stockId = '33333333-4444-4555-8666-777777777777';
+  const rows = [
+    { row: 2, key: 'NM-1000', status: 'new' },
+    { row: 3, key: 'NM-SERVICE', status: 'new' },
+  ];
+  const articles = {
+    ...checked,
+    kind: 'articles',
+    ignored_columns: ['Bestand', 'Note'],
+    check: { counts: counts({ new: 2 }), rows },
+  };
+  let applied = false;
+  const stockUploads: string[] = [];
+  await page.route('**/v1/imports**', (route: Route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/apply')) applied = true;
+    return route.fulfill({
+      status: path === '/v1/imports' ? 201 : 200,
+      json: applied
+        ? {
+            ...articles,
+            status: 'applied',
+            result: {
+              applied_at: '2026-12-15T09:05:00Z',
+              applied_by: actor,
+              counts: counts({ created: 2 }),
+              rows: rows.map((row) => ({ ...row, status: 'created' })),
+            },
+          }
+        : articles,
+    });
+  });
+  await page.route('**/v1/inventory/stock-imports**', (route: Route) => {
+    if (route.request().method() === 'POST') {
+      // The articles must exist before their stock is checked.
+      expect(applied).toBe(true);
+      stockUploads.push(route.request().postData() ?? '');
+    }
+    return route.fulfill({
+      status: route.request().method() === 'POST' ? 201 : 200,
+      json: {
+        id: stockId,
+        kind: 'stock',
+        status: 'checked',
+        created_at: '2026-12-15T09:05:01Z',
+        created_by: actor,
+        ignored_columns: ['Bezeichnung', 'Note'],
+        uncounted_rows: 1,
+        check: {
+          counts: { new: 1, changed: 0, unchanged: 0, error: 0 },
+          withdrawals: [],
+          rows: [
+            { row: 2, key: 'NM-1000', status: 'new', expected: 0, counted: 7 },
+          ],
+        },
+        result: null,
+      },
+    });
+  });
+  await signIn(page, [check, apply, 'inventory.stock-correction.write']);
+  const main = page.getByRole('main');
+  await expect(main.getByText(/lead_time_days/)).toContainText('quantity');
+  const file =
+    'Artikelnummer;Bezeichnung;Bestand;Note\nNM-1000;Seal;7;\nNM-SERVICE;Repair;;\n';
+  await main.getByLabel('Choose file').setInputFiles({
+    name: 'articles.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(file),
+  });
+  // The stock is not named as lost, it follows.
+  await expect(main.getByText('Ignored columns: Note')).toBeVisible();
+  await main.getByRole('button', { name: 'Import 2 rows' }).click();
+  await expect(
+    main.getByText('The file also names the stock of 1 article.'),
+  ).toBeVisible();
+  expect(stockUploads).toEqual([file]);
+  await main.getByRole('link', { name: 'Review and book stock' }).click();
+  await expect(page).toHaveURL(new RegExp(`/stock/import\\?.*${stockId}`));
+  await expect(main.getByRole('row', { name: /NM-1000/ })).toContainText(
+    '0 → 7',
+  );
+  await expect(
+    main.getByText('1 row without a quantity is left out.'),
+  ).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Book 1 row' })).toBeVisible();
+});
+
 test('An unreadable file shows the reason and checking alone cannot import', async ({
   page,
 }) => {

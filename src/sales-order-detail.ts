@@ -47,6 +47,7 @@ import {
 } from './order-assembly';
 import { assemblyOrdersRoute } from './assembly-order-api';
 import { Preferences } from './preferences';
+import { WorkingTimeButton } from './working-time-button';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { status, Values } from './values';
 import { partnerRead, partnersRoute } from './partner-api';
@@ -106,6 +107,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
 
 @Component({
   imports: [
+    WorkingTimeButton,
     RecordLink,
     LinePicture,
     RecordTags,
@@ -159,6 +161,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
           <svg lucideFolderOpen aria-hidden="true"></svg>
           {{ t()('salesOrderFileOpen') }}
         </a>
+        <nabs-working-time-button kind="sales_order" [record]="saved.id" />
       }
     </nabs-page-heading>
     <nabs-process-strip

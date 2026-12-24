@@ -52,6 +52,52 @@ export const openItemsEn = {
     'Not Another Business System keeps no accounting: the amounts come straight from the invoices and the payments recorded on them. Your tax advisor does the bookkeeping with the export.',
   openItemsGuideAging:
     'The chips group the open amount by days past the due date. Choose one to list only those invoices; open an invoice to record a payment or mark it paid.',
+  bankStatementTitle: 'Bank statement',
+  bankStatementChoose: 'Open bank statement',
+  bankStatementHelp:
+    'Export the statement from your online banking in the format CAMT.053 (XML) and open it here. You see the incoming payments with the invoice each one is for. Nothing is recorded until you confirm it, and the file is not kept.',
+  bankStatementPayments: 'Incoming payments',
+  bankStatementPayer: 'From',
+  bankStatementState: 'Match',
+  bankStatementAction: 'Record',
+  bankStatementRecord: 'Record',
+  bankStatementRecordAnyway: 'Record anyway',
+  bankStatementRecordAll: 'Record {count} clear payments',
+  bankStatementRecordOne: 'Record 1 clear payment',
+  bankStatementOpen: '{amount} open',
+  bankStatementRecorded: 'Recorded',
+  bankStatementProbablyRecorded: 'Probably recorded',
+  bankStatementProbablyRecordedHelp:
+    'A payment of this amount is already on this invoice. Record it only if a second one came in.',
+  bankStatementClear: 'Clear',
+  bankStatementExceeds: 'More than is open',
+  bankStatementExceedsHelp:
+    'Record what is open on the invoice, and ask the customer about the rest.',
+  bankStatementSettled: 'Already paid',
+  bankStatementSettledHelp:
+    'Nothing is open on this invoice. Choose another one or ask the customer.',
+  bankStatementSeveral: 'Several invoices',
+  bankStatementSeveralHelp:
+    'Open the invoices and record on each one its part of the payment.',
+  bankStatementUnnamed: 'No invoice named',
+  bankStatementAmountMatches: 'Amount matches',
+  bankStatementCustomerMatches: 'Customer matches',
+  bankStatementBothMatch: 'Amount and customer match',
+  bankStatementProposal: 'Only a proposal: please check it.',
+  bankStatementPick: 'Choose the invoice',
+  bankStatementPickHint: 'Customer or amount',
+  bankStatementPickNone: 'No open invoice matches “{text}”.',
+  bankStatementSaved: 'Payment recorded.',
+  bankStatementSavedAll: '{count} payments recorded.',
+  bankStatementSavedSome:
+    '{done} of {count} payments recorded. The reason is in the list.',
+  bankStatementEmpty: 'The statement has no incoming payments.',
+  bankStatementOff:
+    'Bank statements are switched off for this company. An administrator can switch them on under Administration, Companies.',
+  bankStatementDenied:
+    'Your role does not include recording incoming payments in this organization.',
+  bankStatementUnavailable:
+    'The bank statement could not be read right now. Nothing was recorded.',
   taxExportTitle: 'Export for the tax advisor',
   taxExportGuide: 'Export for the tax advisor',
   taxExportCreate: 'Create new export',
@@ -181,6 +227,52 @@ export const openItemsDe = {
     'Not Another Business System führt keine Buchhaltung: Die Beträge kommen direkt aus den Rechnungen und den daran erfassten Zahlungen. Die Buchführung macht dein Steuerberater mit dem Export.',
   openItemsGuideAging:
     'Die Kacheln fassen den offenen Betrag nach Tagen über Fälligkeit zusammen. Wähle eine, um nur diese Rechnungen zu sehen; öffne eine Rechnung, um eine Zahlung zu erfassen oder sie als bezahlt zu markieren.',
+  bankStatementTitle: 'Kontoauszug',
+  bankStatementChoose: 'Kontoauszug öffnen',
+  bankStatementHelp:
+    'Exportiere den Auszug aus deinem Online-Banking im Format CAMT.053 (XML) und öffne ihn hier. Du siehst die Zahlungseingänge mit der Rechnung, zu der sie gehören. Gebucht wird erst, was du bestätigst, und die Datei wird nicht aufbewahrt.',
+  bankStatementPayments: 'Zahlungseingänge',
+  bankStatementPayer: 'Von',
+  bankStatementState: 'Zuordnung',
+  bankStatementAction: 'Buchen',
+  bankStatementRecord: 'Buchen',
+  bankStatementRecordAnyway: 'Trotzdem buchen',
+  bankStatementRecordAll: '{count} eindeutige Zahlungen buchen',
+  bankStatementRecordOne: '1 eindeutige Zahlung buchen',
+  bankStatementOpen: '{amount} offen',
+  bankStatementRecorded: 'Gebucht',
+  bankStatementProbablyRecorded: 'Wohl schon gebucht',
+  bankStatementProbablyRecordedHelp:
+    'Auf dieser Rechnung steht schon eine Zahlung über diesen Betrag. Buche nur, wenn eine zweite eingegangen ist.',
+  bankStatementClear: 'Eindeutig',
+  bankStatementExceeds: 'Mehr als offen ist',
+  bankStatementExceedsHelp:
+    'Erfasse auf der Rechnung, was offen ist, und kläre den Rest mit dem Kunden.',
+  bankStatementSettled: 'Schon bezahlt',
+  bankStatementSettledHelp:
+    'Auf dieser Rechnung ist nichts mehr offen. Wähle eine andere oder frag beim Kunden nach.',
+  bankStatementSeveral: 'Mehrere Rechnungen',
+  bankStatementSeveralHelp:
+    'Öffne die Rechnungen und erfasse auf jeder ihren Teil der Zahlung.',
+  bankStatementUnnamed: 'Keine Rechnung genannt',
+  bankStatementAmountMatches: 'Betrag passt',
+  bankStatementCustomerMatches: 'Kunde passt',
+  bankStatementBothMatch: 'Betrag und Kunde passen',
+  bankStatementProposal: 'Nur ein Vorschlag: bitte prüfen.',
+  bankStatementPick: 'Rechnung wählen',
+  bankStatementPickHint: 'Kunde oder Betrag',
+  bankStatementPickNone: 'Keine offene Rechnung passt zu „{text}“.',
+  bankStatementSaved: 'Zahlung gebucht.',
+  bankStatementSavedAll: '{count} Zahlungen gebucht.',
+  bankStatementSavedSome:
+    '{done} von {count} Zahlungen gebucht. Der Grund steht in der Liste.',
+  bankStatementEmpty: 'Der Auszug enthält keine Zahlungseingänge.',
+  bankStatementOff:
+    'Der Kontoauszug ist für diese Firma ausgeschaltet. Wer sie verwaltet, kann ihn unter Administration, Firmen einschalten.',
+  bankStatementDenied:
+    'Deine Rolle darf in dieser Organisation keine Zahlungseingänge erfassen.',
+  bankStatementUnavailable:
+    'Der Kontoauszug konnte gerade nicht gelesen werden. Es wurde nichts erfasst.',
   taxExportTitle: 'Export für den Steuerberater',
   taxExportGuide: 'Export für den Steuerberater',
   taxExportCreate: 'Neuen Export erstellen',
