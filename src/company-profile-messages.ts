@@ -49,6 +49,14 @@ export const companyProfileEn = {
     'The letterhead was not accepted with this logo. In an SVG, convert text to outlines and leave out embedded pictures, or use a PNG.',
   companyProfileLogoRemoved: 'The logo is removed when you save.',
   companyProfileSave: 'Save letterhead',
+  signInTextTitle: 'Sign-in page',
+  signInText: 'Text on the sign-in page',
+  signInTextHint:
+    'For example the company name. Everyone who opens the page can read it, so nothing confidential.',
+  signInTextSave: 'Save text',
+  signInTextSaved: 'Saved. The sign-in page shows this text.',
+  signInTextNotSaved: 'The text was not saved. Please try again.',
+  signInTextUnavailable: 'The text could not be read. Reload the page.',
   companyProfileSaving: 'Saving…',
   companyProfileSaved: 'Saved. New documents print this letterhead.',
   companyProfileConflict:
@@ -121,6 +129,16 @@ export const companyProfileDe: typeof companyProfileEn = {
     'Mit diesem Logo wurde der Briefkopf nicht angenommen. Wandle Text im SVG in Pfade um und lass eingebettete Bilder weg, oder verwende ein PNG.',
   companyProfileLogoRemoved: 'Das Logo wird beim Speichern entfernt.',
   companyProfileSave: 'Briefkopf speichern',
+  signInTextTitle: 'Anmeldeseite',
+  signInText: 'Text auf der Anmeldeseite',
+  signInTextHint:
+    'Zum Beispiel der Firmenname. Jeder, der die Seite öffnet, kann ihn lesen, also nichts Vertrauliches.',
+  signInTextSave: 'Text speichern',
+  signInTextSaved: 'Gespeichert. Die Anmeldeseite zeigt diesen Text.',
+  signInTextNotSaved:
+    'Der Text wurde nicht gespeichert. Versuche es noch einmal.',
+  signInTextUnavailable:
+    'Der Text konnte nicht gelesen werden. Lade die Seite neu.',
   companyProfileSaving: 'Wird gespeichert…',
   companyProfileSaved: 'Gespeichert. Neue Belege drucken diesen Briefkopf.',
   companyProfileConflict:

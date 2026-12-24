@@ -47,6 +47,7 @@ import {
 import { CompanyPrices } from './company-prices';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { SignInText } from './sign-in-text';
 import { Feedback, PageHeading } from './ui';
 import { formatInstant } from './values';
 
@@ -156,6 +157,7 @@ const countryCodes: readonly string[] = [
     HlmTextareaImports,
     PageHeading,
     ReactiveFormsModule,
+    SignInText,
   ],
   template: `
     <nabs-page-heading
@@ -773,6 +775,7 @@ const countryCodes: readonly string[] = [
         </section>
       </div>
     }
+    <nabs-sign-in-text class="mt-(--section-gap) block" />
   `,
   styleUrl: './record-new.css',
 })

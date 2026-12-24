@@ -9,6 +9,7 @@ import { isPurchaseOrderNumber } from './purchase-directory-api';
 import { assemblyOrdersRoute } from './assembly-order-api';
 import { stockCorrectionRoute, stockSku } from './stock-correction-api';
 import { calendarDate } from './calendar-date';
+import type { Message } from './messages';
 
 const supplierConfirmationWrite =
   'procurement.purchase-order.confirmation.write';
@@ -84,6 +85,12 @@ export type ProposalSource = {
   id: string;
   label: string;
 };
+/** How a proposal ended; none of these can be applied again. */
+export type ProposalDecision =
+  | { kind: 'confirmed'; replayed: boolean; outcome: ProposalOutcome }
+  | { kind: 'cancelled' }
+  | { kind: 'refused'; title: string | null; detail: string | null }
+  | { kind: 'closed'; notice: Message };
 export type ProposalLine = { fact: ProposalFact; value: string }[];
 type SupplierTerms = {
   date: string;
@@ -127,6 +134,8 @@ export type Proposal = {
   program: string | null;
   // What "Edit" puts into the create page, for a new article or partner.
   draft: ProposalDraft | null;
+  /** Kept with the conversation once the person has decided. */
+  decision?: ProposalDecision;
 };
 export type ProposalDraft =
   | {

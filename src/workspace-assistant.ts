@@ -44,7 +44,11 @@ import {
   type AssistantStep,
 } from './workspace-assistant-api';
 import { AssistantTable, moreRows } from './workspace-assistant-table';
-import type { ProposalCandidate } from './workspace-proposal-api';
+import type {
+  Proposal,
+  ProposalCandidate,
+  ProposalDecision,
+} from './workspace-proposal-api';
 import { RecordIcon } from './record-icon';
 import type { AssistantAbout } from './search-center';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
@@ -254,6 +258,19 @@ export class WorkspaceConversation {
         turn,
       ].slice(-keptTurns),
     });
+  }
+
+  /** Keeps how a proposal of this conversation ended, so that it is not
+   * offered again. An invitation link is shown once and never kept. */
+  decide(proposal: Proposal, decision: ProposalDecision) {
+    proposal.decision =
+      decision.kind === 'confirmed'
+        ? {
+            ...decision,
+            outcome: { ...decision.outcome, invitation: undefined },
+          }
+        : decision;
+    this.transcript.update((transcript) => transcript && { ...transcript });
   }
 
   reset() {
@@ -489,6 +506,7 @@ class AssistantSteps {
                           <nabs-workspace-proposal
                             [proposal]="proposal"
                             [answer]="result.answer"
+                            (decided)="conversation.decide(proposal, $event)"
                           />
                         }
                         @if (result.candidates.length) {
@@ -776,7 +794,7 @@ export class WorkspaceAssistant {
   // A question for the prompt; the person reviews and sends it.
   readonly draft = output<string>();
 
-  private readonly conversation = inject(WorkspaceConversation);
+  protected readonly conversation = inject(WorkspaceConversation);
   protected readonly context = this.conversation.context;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.context().grant),

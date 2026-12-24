@@ -1860,6 +1860,13 @@ test('fixture: the rest of an order is cancelled from the assistant only after C
     `/sales/orders/${orderId}?tenant=${tenant}&organization=${organization}`,
   );
   expect(calls).toEqual([`POST ${confirmation}`]);
+
+  // The decision stays with the conversation: it is not offered again.
+  await page.keyboard.press('Escape');
+  await expect(proposal).toBeHidden();
+  await page.getByRole('button', { name: 'Ask the assistant' }).click();
+  await expect(proposal.getByRole('status')).toHaveText('Applied and saved.');
+  await expect(proposal.getByRole('button', { name: 'Keep' })).toHaveCount(0);
 });
 
 test('fixture: a prepared shipment names what has shipped before and what is ready', async ({

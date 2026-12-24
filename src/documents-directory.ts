@@ -199,7 +199,6 @@ export class DocumentsDirectory {
       ? [
           {
             label: 'documentsDirectory',
-            placeholder: 'searchPlaceholderDocuments',
             route: documentsRoute,
             queryParams: this.scopeQuery(),
           },
@@ -269,6 +268,7 @@ export class DocumentsDirectory {
     // readable; a denied or signed-out page keeps the global search.
     inject(PageSearch).register({
       label: 'documentsDirectory',
+      placeholder: 'searchPlaceholderDocuments',
       // The page keeps text, scope and filters in its own link.
       url: 'page',
       available: computed(

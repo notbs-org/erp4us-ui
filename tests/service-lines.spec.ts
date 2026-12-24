@@ -195,6 +195,10 @@ test('fixture: an order of services only shows no reservation or shipping', asyn
   const tasks = main.getByRole('navigation', { name: 'Tasks' });
   await expect(tasks.getByRole('link', { name: 'Reservation' })).toHaveCount(0);
   await expect(tasks.getByRole('link', { name: 'Delivery' })).toHaveCount(0);
+  // It ends with an invoice all the same.
+  await expect(
+    main.getByRole('navigation', { name: 'Sales order navigation' }),
+  ).toContainText(/Quotation.*Order.*Invoice/s);
   // Without the grant there is nothing to mark.
   await expect(main.getByRole('button', { name: /Mark done/ })).toHaveCount(0);
   expect(done).toEqual([]);

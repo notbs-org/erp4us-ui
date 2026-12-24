@@ -5,7 +5,7 @@ export const stockCountEn = {
     'Count what is physically in one bin and compare it with the stock Inventory expects. Recording a count posts no stock; a discrepancy is adjusted in a separate, reviewed step.',
   stockCountsLoading: 'Loading recorded counts…',
   stockCountsEmpty: 'No counts are recorded for this warehouse yet.',
-  stockCountsCaption: 'Recorded counts, oldest first',
+  stockCountsCaption: 'Recorded counts, newest first',
   stockCountsNext: 'Next counts',
   stockCountsFirst: 'First counts',
   stockCountsDenied: 'Inventory denied access to stock counts in this scope.',
@@ -77,7 +77,7 @@ export const stockCountDe: Record<keyof typeof stockCountEn, string> = {
     'Zähle, was physisch auf einem Lagerplatz liegt, und vergleiche es mit dem Bestand, den das Lager erwartet. Eine Zählung bucht keinen Bestand; eine Abweichung wird in einem eigenen, geprüften Schritt ausgeglichen.',
   stockCountsLoading: 'Erfasste Zählungen werden geladen …',
   stockCountsEmpty: 'Für dieses Lager sind noch keine Zählungen erfasst.',
-  stockCountsCaption: 'Erfasste Zählungen, älteste zuerst',
+  stockCountsCaption: 'Erfasste Zählungen, neueste zuerst',
   stockCountsNext: 'Weitere Zählungen',
   stockCountsFirst: 'Erste Zählungen',
   stockCountsDenied:

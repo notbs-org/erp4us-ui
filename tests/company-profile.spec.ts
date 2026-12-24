@@ -431,3 +431,35 @@ test('Another company can be edited after switching while a letterhead is being 
     page.getByText('Saved. New documents print this letterhead.'),
   ).toBeVisible();
 });
+
+test('fixture: the text on the sign-in page is read and saved', async ({
+  page,
+}) => {
+  let text = 'Synthetic Drives';
+  const sent: string[] = [];
+  await page.route('**/v1/company-profile', (route) =>
+    route.fulfill({ json: saved }),
+  );
+  await page.route('**/v1/registry/sign-in-text', (route) => {
+    if (route.request().method() === 'PUT') {
+      text = route.request().postDataJSON().text;
+      sent.push(text);
+      if (sent.length === 1) return route.fulfill({ status: 503 });
+    }
+    return route.fulfill({ json: { text } });
+  });
+  await signIn(page, [read, write, 'registry.users.manage']);
+  await openCompany(page);
+  const field = page.getByLabel('Text on the sign-in page');
+  await expect(field).toHaveValue('Synthetic Drives');
+  await field.fill('Synthetic Drives GmbH\nPlant North');
+  const save = page.getByRole('button', { name: 'Save text' });
+  await save.click();
+  await expect(page.getByText('The text was not saved.')).toBeVisible();
+  await expect(field).toHaveValue('Synthetic Drives GmbH\nPlant North');
+  await save.click();
+  await expect(
+    page.getByText('Saved. The sign-in page shows this text.'),
+  ).toBeVisible();
+  expect(sent).toEqual(Array(2).fill('Synthetic Drives GmbH\nPlant North'));
+});

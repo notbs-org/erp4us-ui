@@ -843,7 +843,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
             (changed)="serviceDone($event)"
           />
         }
-        @if (saved.status !== 'draft' && canReadPurchasing()) {
+        @if (saved.status !== 'draft' && hasGoods() && canReadPurchasing()) {
           <nabs-order-purchasing
             [orderId]="saved.id"
             [cancelled]="saved.status === 'cancelled'"
@@ -1867,10 +1867,7 @@ export class SalesOrderDetail {
     );
     return goods
       ? stages
-      : stages.filter(
-          ({ id }) =>
-            id !== 'reservation' && id !== 'shipment' && id !== 'invoice',
-        );
+      : stages.filter(({ id }) => id !== 'reservation' && id !== 'shipment');
   });
   // The assembly order of the line, when there is exactly one.
   private assemblyStageLink() {

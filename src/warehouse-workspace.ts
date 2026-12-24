@@ -417,7 +417,6 @@ export class WarehouseWorkspace {
   protected readonly stockForm = new FormGroup({
     sku: field(),
     revision: field(),
-    location: field(),
   });
   private stockQuery: StockQuery | null = null;
   // The warehouse's stock, one row per article and bin; the central search
@@ -781,13 +780,12 @@ export class WarehouseWorkspace {
   protected async readStock() {
     if (this.command() || this.busy()) return;
     this.acknowledgment.set(null);
-    const { sku, revision, location } = this.stockForm.getRawValue();
+    const { sku, revision } = this.stockForm.getRawValue();
     if (
       !warehouseSku.test(sku) ||
       // Owners accept at most 32 SKU characters (core#645).
       sku.length > 32 ||
-      (revision && !warehouseItemRevision.test(revision)) ||
-      (location && !this.locationsById().has(location))
+      (revision && !warehouseItemRevision.test(revision))
     ) {
       this.moveNotice.set('warehouseInvalid');
       return;
@@ -798,7 +796,8 @@ export class WarehouseWorkspace {
       await this.loadStock(signal, {
         sku,
         revision: revision || null,
-        location_id: location || null,
+        // Moving needs the balances of every location.
+        location_id: null,
       });
     });
   }
@@ -809,7 +808,11 @@ export class WarehouseWorkspace {
     this.stockForm.reset({
       sku: row.sku,
       revision: row.revision ?? '',
-      location: row.locationId ?? '',
+    });
+    const onLocation = this.can('transfer') ? 'transfer' : 'return_to_pool';
+    this.moveForm.reset({
+      mode: row.locationId ? onLocation : 'put_away',
+      source: row.locationId ?? '',
     });
     this.stockHeading()?.nativeElement.focus();
     void this.readStock();
@@ -1172,7 +1175,6 @@ export class WarehouseWorkspace {
       this.stockForm.setValue({
         sku: query.sku,
         revision: query.revision ?? '',
-        location: '',
       });
       await this.loadStock(signal, query);
     });

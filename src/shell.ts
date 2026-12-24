@@ -34,7 +34,6 @@ import {
   LucidePanelRightOpen,
   LucideSettings,
   LucideListTree,
-  LucideSearch,
   LucideShoppingCart,
   LucideTag,
 } from '@lucide/angular';
@@ -113,7 +112,6 @@ const narrowScreen = '(max-width: 760px)';
     LucidePanelRightOpen,
     LucideSettings,
     LucideListTree,
-    LucideSearch,
     LucideShoppingCart,
     LucideTag,
     TableExportButton,

@@ -623,6 +623,11 @@ test('fixture: a service done is invoiced without a delivery note', async ({
   );
   const main = page.getByRole('main');
   await visit(page, `/sales/orders/${orderId}?${query}`);
+  await expect(
+    main
+      .getByRole('navigation', { name: 'Tasks' })
+      .getByRole('link', { name: 'Invoice' }),
+  ).toBeVisible();
   await main.getByRole('button', { name: 'Create invoice' }).first().click();
   await main.getByRole('button', { name: 'Issue invoice' }).click();
   await expect(page).toHaveURL(/\/sales\/invoices\/[0-9a-f-]{36}\?/);
