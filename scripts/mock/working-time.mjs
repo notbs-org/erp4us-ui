@@ -12,6 +12,7 @@ export function workingTime(records = [], person = null) {
   const functions = { revision: 1, working_time: true, bank_statement: true };
   let running = null;
   let entries = [];
+  let favourites = [];
   const minutesOf = (work) =>
     Math.round((Date.now() - Date.parse(work.started_at)) / 60000);
   const view = (work) => work && { ...work, minutes: minutesOf(work) };
@@ -106,6 +107,7 @@ export function workingTime(records = [], person = null) {
           status: 200,
           json: {
             running: view(running),
+            favourites,
             items: query.get('person')
               ? items.map((row) => ({ ...row, person }))
               : items,
@@ -120,6 +122,13 @@ export function workingTime(records = [], person = null) {
           : left(end());
       const subject = body?.subject && named(body.subject);
       if (body?.subject && !subject) return { status: 404 };
+      if (requested === `${path}:favourite`) {
+        favourites = favourites.filter(
+          ({ id, label }) => id !== subject.id || label !== subject.label,
+        );
+        if (body.favourite) favourites.push(subject);
+        return { status: 200, json: { favourites } };
+      }
       if (requested === `${path}:start`) {
         const entry = end();
         begin(subject, body.minutes);

@@ -159,7 +159,6 @@ const en = {
   ...priceDevelopmentEn,
   ...deliveredUnitEn,
   printLabel: 'Label',
-  printLabels: 'All labels',
   printLabelDenied: 'You may not print this label.',
   printLabelFailed: 'The label could not be loaded. Try again.',
   ...orderShippingEn,
@@ -179,8 +178,6 @@ const en = {
   ...articleStructureEn,
   bomReadGrant:
     'The selected scope requires manufacturing.plan.read to read and preview BOM revisions.',
-  bomSkuInvalid:
-    'Enter the exact article no. (1–32 uppercase letters, digits or hyphens).',
   bomComponentInvalid:
     'Choose a leaf or enter an exact assembly revision. Enter 1–1,000,000 whole pieces.',
   bomDuplicate:
@@ -1165,7 +1162,6 @@ const de: typeof en = {
   ...priceDevelopmentDe,
   ...deliveredUnitDe,
   printLabel: 'Etikett',
-  printLabels: 'Alle Etiketten',
   printLabelDenied: 'Du darfst dieses Etikett nicht drucken.',
   printLabelFailed:
     'Das Etikett konnte nicht geladen werden. Versuche es noch einmal.',
@@ -1186,8 +1182,6 @@ const de: typeof en = {
   ...articleStructureDe,
   bomReadGrant:
     'Zum Lesen und Prüfen von Stücklistenrevisionen ist im gewählten Bereich manufacturing.plan.read erforderlich.',
-  bomSkuInvalid:
-    'Die genaue Artikelnummer eingeben (1–32 Großbuchstaben, Ziffern oder Bindestriche).',
   bomComponentInvalid:
     'Einzelteil wählen oder die exakte Baugruppenrevision eingeben. 1–1.000.000 ganze Stück eingeben.',
   bomDuplicate:

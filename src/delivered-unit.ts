@@ -47,7 +47,6 @@ import {
 import type { Message } from './messages';
 import { orderShippingGrants, readOrderShipments } from './order-shipping-api';
 import { partnersRoute, readPartner } from './partner-api';
-import { PrintLabel } from './print-label';
 import { Preferences } from './preferences';
 import { WorkingTimeButton } from './working-time-button';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
@@ -148,7 +147,6 @@ const localDay = (at: string) => {
     HlmButton,
     ListPanel,
     PageHeading,
-    PrintLabel,
     RecordCell,
     RecordList,
     RouterLink,
@@ -172,9 +170,6 @@ const localDay = (at: string) => {
         }
       </span>
       @if (state.kind === 'unit') {
-        <nabs-print-label
-          [path]="'/v1/inventory/instances/' + state.unit.id + '/label'"
-        />
         @if (canRecord()) {
           <button hlmBtn type="button" size="sm" (click)="openCase(state.unit)">
             <nabs-action-icon action="create" />

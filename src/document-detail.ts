@@ -25,10 +25,15 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ArticleApi, type Article } from './article-api';
-import { BomArticlePicker } from './bom-article-picker';
+import { ArticleApi } from './article-api';
 import { DocumentPreview } from './document-preview';
 import { previewKind } from './document-preview-content';
+import {
+  DocumentTargetField,
+  documentTargetName,
+  type DocumentTarget,
+} from './document-target';
+import type { LookupHit } from './lookup';
 import { documentFormat, subjectLabel, subjectType } from './document-types';
 import { DocumentUpload, type PublishedDocument } from './document-upload';
 import {
@@ -52,7 +57,6 @@ import {
   type DocumentSubject,
   type DocumentVersion,
   type MetadataChange,
-  findLinkArticle,
 } from './documents-api';
 import { documentFailure, DocumentsContext } from './documents-context';
 import type { Message } from './messages';
@@ -106,8 +110,8 @@ const auditOutcomes: Record<string, Message> = {
     RequiredFields,
     ActionIcon,
     ActionGroup,
-    BomArticlePicker,
     DocumentPreview,
+    DocumentTargetField,
     DocumentUpload,
     Feedback,
     ReactiveFormsModule,
@@ -228,7 +232,7 @@ export class DocumentDetail {
   });
   protected readonly linkCandidate = linkedSignal({
     source: this.mode,
-    computation: (): Article | null => null,
+    computation: (): LookupHit<DocumentTarget> | null => null,
   });
   protected readonly confirmUnlink = linkedSignal({
     source: this.view,
@@ -278,12 +282,8 @@ export class DocumentDetail {
       view.document.references.every((entry) => this.canAttach(entry.kind))
     );
   });
-  protected readonly canLinkArticle = computed(
-    () =>
-      this.canLink() &&
-      this.canAttach('article') &&
-      this.view().kind === 'ready' &&
-      this.linked().length < documentReferenceLimit,
+  protected readonly canLinkMore = computed(
+    () => this.canLink() && this.linked().length < documentReferenceLimit,
   );
   private readonly status =
     viewChild.required<ElementRef<HTMLElement>>('status');
@@ -327,16 +327,6 @@ export class DocumentDetail {
     const message = Object.hasOwn(labels, code) ? labels[code] : undefined;
     return message ? this.t()(message) : code;
   }
-
-  protected readonly findArticle = findLinkArticle;
-  protected readonly articleOwner = (signal: AbortSignal) => {
-    const context = this.documents.context();
-    return {
-      headers: this.documents.headers(),
-      signal,
-      current: () => !signal.aborted && this.documents.current(context),
-    };
-  };
 
   private current(
     selection: ReturnType<DocumentDetail['selection']>,
@@ -417,17 +407,15 @@ export class DocumentDetail {
     document: DocumentRecord,
   ) {
     const names = await Promise.all(
-      document.references.map(async (entry) => {
-        if (
-          entry.kind !== 'article' ||
-          !this.documents.can('master-data.article.read')
-        )
-          return null;
-        const result = await this.api.get(entry.id, signal);
-        return 'article' in result
-          ? `${result.article.sku} · ${result.article.name}`
-          : null;
-      }),
+      document.references.map((entry) =>
+        this.documents.can(...(subjectType(entry.kind)?.read ?? []))
+          ? documentTargetName(
+              entry,
+              { headers: this.documents.headers(), signal },
+              this.api,
+            ).catch(() => null)
+          : null,
+      ),
     );
     if (!this.current(selection, signal)) return;
     this.linked.update((entries) =>
@@ -516,12 +504,10 @@ export class DocumentDetail {
     );
   }
 
-  protected chooseArticle(article: Article | null) {
-    this.linkCandidate.set(article);
-  }
-
-  protected async link(document: DocumentRecord, article: Article) {
-    const target = { kind: 'article', id: article.id.toLowerCase() };
+  protected async link(
+    document: DocumentRecord,
+    { subject: target }: DocumentTarget,
+  ) {
     if (document.references.some((entry) => sameSubject(entry, target))) {
       this.notice.set({ message: 'documentsAlreadyLinked', tone: 'neutral' });
       return;

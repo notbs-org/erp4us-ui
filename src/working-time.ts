@@ -18,6 +18,7 @@ import {
   addWork,
   clock,
   correctWork,
+  markWork,
   readWork,
   startWork,
   stopWork,
@@ -29,9 +30,12 @@ import {
   type WorkLeft,
   type WorkOn,
   type WorkSubject,
+  sameWork,
 } from './working-time-api';
 
 const RECENT = 5;
+/** How far back "lately" goes: longer than a holiday. */
+const RECENT_DAYS = 60;
 
 /** What the signed-in person works on right now, for the header, the records
  * and the page of their times. */
@@ -52,18 +56,28 @@ export class WorkingTime {
   );
   readonly running = signal<RunningWork | null>(null);
   private readonly entries = signal<readonly WorkEntry[]>([]);
-  /** What the person worked on lately, to go on with a click. */
-  readonly recent = computed((): WorkSubject[] => {
+  /** What the person marked, to record it with a click. */
+  readonly favourites = signal<readonly WorkSubject[]>([]);
+  /** The times were read at least once. */
+  readonly read = signal(false);
+  /** What the person worked on lately, the newest first. */
+  readonly known = computed((): WorkSubject[] => {
     const running = this.running();
-    const seen = new Set(running ? [workKey(running.subject)] : []);
-    return this.entries()
-      .map(({ subject }) => subject)
-      .filter((subject) => {
-        const key = workKey(subject);
-        return !seen.has(key) && !!seen.add(key);
-      })
-      .slice(0, RECENT);
+    const seen = new Set<string>();
+    return [
+      ...(running ? [running.subject] : []),
+      ...this.entries().map(({ subject }) => subject),
+    ].filter((subject) => {
+      const key = workKey(subject);
+      return !seen.has(key) && !!seen.add(key);
+    });
   });
+  /** What to go on with instead of what runs now. */
+  readonly recent = computed(() =>
+    this.known()
+      .slice(this.running() ? 1 : 0)
+      .slice(0, RECENT),
+  );
   /** Counts up with every change, so lists and sums read again. */
   readonly changed = signal(0);
   private readonly now = signal(Date.now());
@@ -85,7 +99,7 @@ export class WorkingTime {
     // Another tab or the phone may have started something else.
     const back = () => {
       if (document.visibilityState === 'visible' && this.available())
-        void this.read();
+        void this.load();
     };
     document.addEventListener('visibilitychange', back);
     inject(DestroyRef).onDestroy(() => {
@@ -101,7 +115,9 @@ export class WorkingTime {
         this.pending = null;
         this.running.set(null);
         this.entries.set([]);
-        if (available) void this.read();
+        this.favourites.set([]);
+        this.read.set(false);
+        if (available) void this.load();
       });
     });
   }
@@ -113,20 +129,24 @@ export class WorkingTime {
     };
   }
 
-  private async read() {
+  private async load() {
     if (!this.api.credentialStillCurrent()) return;
     const call = this.call();
-    const found = await readWork({}, call);
+    const since = new Date();
+    since.setDate(since.getDate() - RECENT_DAYS);
+    const found = await readWork({ from: isoDay(since) }, call);
     if (call.signal.aborted || found.kind !== 'ok') return;
     this.now.set(Date.now());
     this.running.set(found.value.running);
     this.entries.set(found.value.items);
+    this.favourites.set(found.value.favourites);
+    this.read.set(true);
   }
 
   /** Something changed elsewhere, e.g. through the assistant. */
   async refresh() {
     if (!this.available()) return;
-    await this.read();
+    await this.load();
     this.changed.update((value) => value + 1);
   }
 
@@ -164,6 +184,20 @@ export class WorkingTime {
       () => correctWork(id, change, this.call()),
       'workingTimeFailed',
     );
+  }
+
+  /** Keeps work among the favourites, or no longer. */
+  async mark(subject: WorkSubject, favourite: boolean) {
+    const call = this.call();
+    const result = await markWork(sameWork(subject), favourite, call);
+    if (call.signal.aborted) return null;
+    if (result.kind === 'ok') {
+      this.favourites.set(result.value);
+      return null;
+    }
+    return result.kind === 'missing'
+      ? ('workingTimeUnknown' as const)
+      : ('workingTimeFailed' as const);
   }
 
   private once(

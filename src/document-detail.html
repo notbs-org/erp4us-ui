@@ -368,27 +368,24 @@
       </li>
     }
   </ul>
-  @if (canLinkArticle()) {
+  @if (canLinkMore()) {
     @if (mode() === 'link') {
       <div class="form-width">
-        <p>{{ t()('documentsLinkHelp') }}</p>
-        <nabs-bom-article-picker
-          fieldId="document-link-article"
-          [connect]="articleOwner"
-          [read]="findArticle"
+        <nabs-document-target
+          fieldId="document-link-target"
           [disabled]="working()"
-          (selected)="chooseArticle($event)"
+          [(hit)]="linkCandidate"
         />
         <div class="actions">
-          @if (linkCandidate(); as article) {
+          @if (linkCandidate(); as target) {
             <button
               hlmBtn
               type="button"
               [disabled]="working()"
-              (click)="link(document, article)"
+              (click)="link(document, target.value)"
             >
               <nabs-action-icon action="link" /> {{ t()('documentsLinkTo') }}
-              {{ article.sku }}
+              {{ target.label }}
             </button>
           }
           <button
@@ -412,7 +409,7 @@
           (click)="mode.set('link')"
         >
           <nabs-action-icon action="link" />
-          {{ t()('documentsLinkArticle') }}
+          {{ t()('documentsLinkMore') }}
         </button>
       </div>
     }

@@ -3,12 +3,10 @@ import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
-import type { Message } from './messages';
 import { openPdfBlob, readOwnerPdf } from './owner-pdf';
 import { Preferences } from './preferences';
 
-/** Opens a label its owner prints as PDF: a parcel, an article, shelves or a
- * serial number. */
+/** Opens the label for a parcel as PDF. */
 @Component({
   selector: 'nabs-print-label',
   host: { class: 'contents' },
@@ -17,26 +15,20 @@ import { Preferences } from './preferences';
     hlmBtn
     variant="outline"
     type="button"
-    [size]="compact() ? 'icon-sm' : 'sm'"
+    size="sm"
     [disabled]="busy()"
     [attr.aria-label]="name()"
-    [attr.title]="compact() ? name() : null"
     (click)="open()"
   >
     <nabs-action-icon action="print" />
-    @if (!compact()) {
-      {{ t()(text()) }}
-    }
+    {{ t()('printLabel') }}
   </button>`,
 })
 export class PrintLabel {
   /** The owner's path of the label. */
   readonly path = input.required<string>();
-  readonly text = input<Message>('printLabel');
   /** What the label is for, when a page shows several. */
   readonly of = input('');
-  /** Only the symbol, for table rows. */
-  readonly compact = input(false);
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   protected readonly busy = signal(false);
@@ -47,7 +39,7 @@ export class PrintLabel {
   }
 
   protected name() {
-    const text = this.t()(this.text());
+    const text = this.t()('printLabel');
     return this.of() ? `${text}: ${this.of()}` : text;
   }
 

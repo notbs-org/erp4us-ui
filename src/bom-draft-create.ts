@@ -34,7 +34,6 @@ import { Feedback } from './ui';
     } @else {
       <nabs-bom-article-picker
         fieldId="draft-output"
-        [byName]="true"
         [article]="article()"
         [connect]="connect()"
         [disabled]="busy()"

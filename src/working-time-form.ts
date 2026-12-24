@@ -6,7 +6,7 @@ import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
-import { DateField, isoDay } from './date-field';
+import { DateField } from './date-field';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
@@ -28,7 +28,7 @@ export interface WorkToCorrect {
   note: string | null;
 }
 
-/** Adds time spent earlier, or corrects what was recorded. */
+/** Corrects what was recorded, or the work that runs now. */
 @Component({
   selector: 'nabs-working-time-form',
   imports: [
@@ -50,7 +50,7 @@ export interface WorkToCorrect {
       >
         <hlm-dialog-header>
           <h2 hlmDialogTitle>
-            {{ t()(item() ? 'workingTimeEdit' : 'workingTimeAdd') }}
+            {{ t()('workingTimeEdit') }}
           </h2>
           @if (item() && item()?.minutes === null) {
             <p hlmDialogDescription>{{ t()('workingTimeOpenHint') }}</p>
@@ -127,19 +127,17 @@ export interface WorkToCorrect {
           <nabs-feedback tone="error" [message]="t()(text)" />
         }
         <hlm-dialog-footer>
-          @if (item()) {
-            <button
-              hlmBtn
-              type="button"
-              variant="outline"
-              class="sm:me-auto"
-              [disabled]="busy()"
-              (click)="remove()"
-            >
-              <nabs-action-icon action="delete" />
-              {{ t()('workingTimeRemove') }}
-            </button>
-          }
+          <button
+            hlmBtn
+            type="button"
+            variant="outline"
+            class="sm:me-auto"
+            [disabled]="busy()"
+            (click)="remove()"
+          >
+            <nabs-action-icon action="delete" />
+            {{ t()('workingTimeRemove') }}
+          </button>
           <button
             hlmBtn
             type="submit"
@@ -170,18 +168,14 @@ export class WorkingTimeForm {
     initialValue: '',
   });
   protected readonly read = computed(() => parseMinutes(this.said()));
-  /** Of the entry to add, kept while its outcome is open. */
-  private id = crypto.randomUUID();
 
-  /** Opens for an entry to correct, or empty for time to add. */
-  open(item: WorkToCorrect | null = null, day = isoDay(new Date())) {
-    this.id = crypto.randomUUID();
+  open(item: WorkToCorrect) {
     this.item.set(item);
     this.problem.set(null);
-    this.what.setValue(item ? workName(item.subject) : '');
-    this.duration.setValue(item?.minutes ? clock(item.minutes) : '');
-    this.day.setValue(item?.day ?? day);
-    this.note.setValue(item?.note ?? '');
+    this.what.setValue(workName(item.subject));
+    this.duration.setValue(item.minutes ? clock(item.minutes) : '');
+    this.day.setValue(item.day);
+    this.note.setValue(item.note ?? '');
     this.dialog().open();
   }
 
@@ -192,18 +186,8 @@ export class WorkingTimeForm {
     const what = this.what.value.trim();
     const day = this.day.value;
     const note = this.note.value.trim();
-    if (!minutes || !what || !day || this.day.invalid)
+    if (!item || !minutes || !what || !day || this.day.invalid)
       return this.problem.set('workingTimeInvalid');
-    if (!item)
-      return void this.send(
-        this.work.add({
-          id: this.id,
-          subject: workOn(what),
-          day,
-          minutes,
-          ...(note ? { note } : {}),
-        }),
-      );
     const change = {
       ...(what === workName(item.subject) ? {} : { subject: workOn(what) }),
       ...(day === item.day ? {} : { day }),

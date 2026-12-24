@@ -9,6 +9,8 @@ import {
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
+import { LucideCalendarDays } from '@lucide/angular';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import { CompanyFunctionsSetting } from './company-functions';
@@ -28,7 +30,7 @@ import {
   type WorkEntry,
   type WorkList,
 } from './working-time-api';
-import { WorkingTimeSwitch } from './working-time-switch';
+import { WorkingTimeWeek } from './working-time-week';
 
 type Loaded = { kind: 'busy' | 'failed' } | { kind: 'ok'; list: WorkList };
 
@@ -46,37 +48,21 @@ const monday = (day: Date) => plus(day, -((day.getDay() + 6) % 7));
     HlmButton,
     HlmCheckbox,
     HlmLabel,
+    HlmToggleGroupImports,
+    LucideCalendarDays,
     ListPanel,
     PageHeading,
     RecordCell,
     RecordList,
     WorkingTimeForm,
-    WorkingTimeSwitch,
+    WorkingTimeWeek,
   ],
   template: `
     <nabs-page-heading
       [title]="t()('workingTime')"
       [description]="t()('workingTimeGuide')"
-    >
-      @if (work.available()) {
-        <button hlmBtn type="button" variant="outline" (click)="add()">
-          <nabs-action-icon action="create" />
-          {{ t()('workingTimeAdd') }}
-        </button>
-      }
-    </nabs-page-heading>
+    />
     @if (work.available()) {
-      <section
-        nabsListPanel
-        headingId="working-time-running"
-        aria-labelledby="working-time-running"
-        [title]="t()('workingTimeCurrent')"
-      >
-        <nabs-working-time-switch
-          class="max-w-xl"
-          inputId="working-time-page"
-        />
-      </section>
       <section
         nabsListPanel
         headingId="working-time-week"
@@ -117,8 +103,27 @@ const monday = (day: Date) => plus(day, -((day.getDay() + 6) % 7));
               t()('workingTimeSum').replace('{time}', clock(state.list.minutes))
             }}</strong>
           }
+          <hlm-toggle-group
+            type="single"
+            variant="outline"
+            size="sm"
+            class="ms-auto"
+            [nullable]="false"
+            [value]="list() ? 'list' : 'week'"
+            [attr.aria-label]="t()('workingTimeView')"
+            (valueChange)="show($event === 'list')"
+          >
+            <button hlmToggleGroupItem value="week">
+              <svg lucideCalendarDays aria-hidden="true"></svg>
+              {{ t()('workingTimeAsWeek') }}
+            </button>
+            <button hlmToggleGroupItem value="list">
+              <nabs-action-icon action="list" />
+              {{ t()('workingTimeAsList') }}
+            </button>
+          </hlm-toggle-group>
           @if (work.everybody()) {
-            <label hlmLabel class="ms-auto flex items-center gap-2">
+            <label hlmLabel class="flex items-center gap-2">
               <hlm-checkbox
                 [checked]="all()"
                 (checkedChange)="all.set($event)"
@@ -148,41 +153,49 @@ const monday = (day: Date) => plus(day, -((day.getDay() + 6) % 7));
           @if (state.list.truncated) {
             <nabs-feedback [message]="t()('workingTimeTruncated')" />
           }
-          <nabs-record-list
-            listId="working-time"
-            [caption]="week()"
-            [hideCaption]="true"
-            [columns]="columns()"
-            [rows]="state.list.items"
-            [emptyText]="t()('workingTimeNone')"
-            key="id"
-          >
-            <ng-template
-              [nabsCellOf]="state.list.items"
-              nabsCell="actions"
-              let-item
+          @if (list()) {
+            <nabs-record-list
+              listId="working-time"
+              [caption]="week()"
+              [hideCaption]="true"
+              [columns]="columns()"
+              [rows]="state.list.items"
+              [emptyText]="t()('workingTimeNone')"
+              key="id"
             >
-              @if (!item.person) {
-                <button
-                  hlmBtn
-                  type="button"
-                  size="sm"
-                  [variant]="item.minutes === null ? 'default' : 'ghost'"
-                  [attr.aria-label]="editLabel(item)"
-                  (click)="form().open(item)"
-                >
-                  <nabs-action-icon action="edit" />
-                  {{
-                    t()(
-                      item.minutes === null
-                        ? 'workingTimeOpen'
-                        : 'workingTimeEdit'
-                    )
-                  }}
-                </button>
-              }
-            </ng-template>
-          </nabs-record-list>
+              <ng-template
+                [nabsCellOf]="state.list.items"
+                nabsCell="actions"
+                let-item
+              >
+                @if (!item.person) {
+                  <button
+                    hlmBtn
+                    type="button"
+                    size="sm"
+                    [variant]="item.minutes === null ? 'default' : 'ghost'"
+                    [attr.aria-label]="editLabel(item)"
+                    (click)="form().open(item)"
+                  >
+                    <nabs-action-icon action="edit" />
+                    {{
+                      t()(
+                        item.minutes === null
+                          ? 'workingTimeOpen'
+                          : 'workingTimeEdit'
+                      )
+                    }}
+                  </button>
+                }
+              </ng-template>
+            </nabs-record-list>
+          } @else {
+            <nabs-working-time-week
+              [from]="from()"
+              [entries]="state.list.items"
+              (correct)="form().open($event)"
+            />
+          }
         }
       </section>
     }
@@ -220,6 +233,9 @@ export class WorkingTimePage {
   protected readonly form = viewChild.required(WorkingTimeForm);
   private readonly start = signal(monday(new Date()));
   protected readonly all = signal(false);
+  private readonly asList = signal(false);
+  protected readonly list = computed(() => this.asList() || this.all());
+  protected readonly from = computed(() => this.range().from);
   protected readonly attempt = signal(0);
   protected readonly loaded = signal<Loaded>({ kind: 'busy' });
   private readonly range = computed(() => ({
@@ -337,9 +353,10 @@ export class WorkingTimePage {
     });
   }
 
-  /** In another week the person chooses the day. */
-  protected add() {
-    this.form().open(null, this.latest() ? undefined : '');
+  /** Everybody's times are a list; one's own week has none of them. */
+  protected show(list: boolean) {
+    this.asList.set(list);
+    if (!list) this.all.set(false);
   }
 
   protected move(days: number) {

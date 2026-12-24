@@ -49,6 +49,8 @@ export interface WorkLeft {
 }
 export interface WorkList {
   running: RunningWork | null;
+  /** What the person marked, in that order. */
+  favourites: WorkSubject[];
   items: WorkEntry[];
   minutes: number;
   truncated: boolean;
@@ -115,6 +117,12 @@ function decodeLeft(value: unknown): WorkLeft | null {
     : { running, entry };
 }
 
+function decodeFavourites(value: unknown): WorkSubject[] | null {
+  if (!object(value) || !Array.isArray(value['favourites'])) return null;
+  const subjects = value['favourites'].map(decodeSubject);
+  return subjects.includes(null) ? null : (subjects as WorkSubject[]);
+}
+
 function decodeList(value: unknown): WorkList | null {
   if (
     !object(value) ||
@@ -124,9 +132,12 @@ function decodeList(value: unknown): WorkList | null {
     return null;
   const items = value['items'].map(decodeEntry);
   const running = decodeRunning(value['running']);
-  if (items.includes(null) || (value['running'] && !running)) return null;
+  const favourites = decodeFavourites(value);
+  if (!favourites || items.includes(null) || (value['running'] && !running))
+    return null;
   return {
     running,
+    favourites,
     items: items.filter((item): item is WorkEntry => item !== null),
     minutes: value['minutes'],
     truncated: value['truncated'] === true,
@@ -163,6 +174,19 @@ export const addWork = (
   },
   call: OwnerCall,
 ) => ownerWrite(path, command, call, decodeLeft);
+
+/** Keeps work at hand, or no longer. */
+export const markWork = (
+  subject: WorkOn,
+  favourite: boolean,
+  call: OwnerCall,
+) =>
+  ownerWrite(
+    `${path}:favourite`,
+    { subject, favourite },
+    call,
+    decodeFavourites,
+  );
 
 /** Only what is given changes; 0 minutes remove the entry. */
 export const correctWork = (
@@ -221,11 +245,15 @@ export function workOn(said: string): WorkOn {
 }
 
 /** The same work again. */
-export const sameWork = ({ kind, id, label }: WorkSubject): WorkOn =>
-  kind === 'other' || !id ? { kind: 'other', label } : { kind, id };
+export function sameWork({ kind, id, number, label }: WorkSubject): WorkOn {
+  if (kind !== 'other' && id) return { kind, id };
+  return kind !== 'other' && number
+    ? { kind, number }
+    : { kind: 'other', label };
+}
 
-export const workKey = ({ kind, id, label }: WorkSubject) =>
-  id ? `${kind}:${id}` : `other:${label.toLowerCase()}`;
+export const workKey = ({ kind, id, number, label }: WorkSubject) =>
+  `${kind}:${id ?? number ?? label.toLowerCase()}`;
 
 export const workName = ({ number, label }: WorkSubject) => number ?? label;
 

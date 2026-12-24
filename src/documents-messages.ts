@@ -76,9 +76,10 @@ export const documentsEn = {
     'The change was not confirmed. Refresh the document to see whether it was applied.',
   documentsLinkedRecords: 'Linked records',
   documentsLinkedAt: 'linked',
-  documentsLinkArticle: 'Link to another article',
-  documentsLinkHelp:
-    'The same document, without another upload. Both records must allow you to attach documents.',
+  documentsLinkMore: 'Link to another record',
+  documentsLinkFind: 'Belongs to',
+  documentsLinkFindHint: 'Order, article, customer, supplier, …',
+  documentsLinkNone: 'Nothing found.',
   documentsLinkTo: 'Link to',
   documentsAlreadyLinked: 'The document is already linked to this record.',
   documentsLinked: 'Documents linked the record.',
@@ -304,9 +305,10 @@ export const documentsDe: Record<keyof typeof documentsEn, string> = {
     'Die Änderung wurde nicht bestätigt. Aktualisiere das Dokument, um zu prüfen, ob sie übernommen wurde.',
   documentsLinkedRecords: 'Verknüpfte Datensätze',
   documentsLinkedAt: 'verknüpft',
-  documentsLinkArticle: 'Mit weiterem Artikel verknüpfen',
-  documentsLinkHelp:
-    'Dasselbe Dokument, ohne erneuten Upload. Beide Datensätze müssen dir das Anhängen von Dokumenten erlauben.',
+  documentsLinkMore: 'Weitere Verknüpfung',
+  documentsLinkFind: 'Gehört zu',
+  documentsLinkFindHint: 'Auftrag, Artikel, Kunde, Lieferant …',
+  documentsLinkNone: 'Nichts gefunden.',
   documentsLinkTo: 'Verknüpfen mit',
   documentsAlreadyLinked:
     'Das Dokument ist bereits mit diesem Datensatz verknüpft.',

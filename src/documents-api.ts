@@ -1017,37 +1017,3 @@ export function documentCriteria(
     sort: matchedSort,
   };
 }
-
-// Reads one Article by exact SKU from its owner, to link a document to it.
-export async function findLinkArticle(
-  owner: {
-    headers: Record<string, string>;
-    signal: AbortSignal;
-  },
-  sku: string,
-): Promise<{ value: Article } | { message: Message }> {
-  const filter = { kind: 'sku', value: sku } as const;
-  try {
-    const response = await fetch(
-      articleSearchEvidence(filter),
-      pimRequest(owner.headers, owner.signal),
-    );
-    if (response.status === 401 || response.status === 403)
-      return { message: 'denied' };
-    if (response.status === 404) return { message: 'articleSearchEmpty' };
-    if (response.status !== 200) return { message: 'unavailable' };
-    const value = await readBoundedJson(response, 16 * 1024);
-    const row =
-      value && typeof value === 'object'
-        ? (value as Record<string, unknown>)
-        : null;
-    const match =
-      row?.['tenant_id'] === owner.headers['X-Nabs-Tenant'] &&
-      row?.['organization_id'] === owner.headers['X-Nabs-Organization']
-        ? decodeArticleMatches(value, filter)?.matches[0]
-        : undefined;
-    return match ? { value: match } : { message: 'unavailable' };
-  } catch {
-    return { message: 'unavailable' };
-  }
-}

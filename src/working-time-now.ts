@@ -43,11 +43,12 @@ import { WorkingTimeSwitch } from './working-time-switch';
           class="tabular-nums"
           [variant]="work.running() ? 'secondary' : 'ghost'"
           [size]="work.running() ? 'sm' : 'icon-sm'"
-          [attr.aria-label]="label()"
+          [attr.aria-label]="work.running() ? null : label()"
           [title]="label()"
         >
           <svg lucideTimer aria-hidden="true"></svg>
           @if (work.running(); as now) {
+            <span class="sr-only">{{ t()('workingTimeChip') }}</span>
             <span class="max-w-16 truncate md:max-w-32">{{
               name(now.subject)
             }}</span>
@@ -91,9 +92,7 @@ export class WorkingTimeNow {
   protected readonly label = computed(() => {
     const running = this.work.running();
     return running
-      ? this.t()('workingTimeChip')
-          .replace('{name}', workName(running.subject))
-          .replace('{time}', clock(this.work.minutes()))
+      ? `${this.t()('workingTimeChip')} ${workName(running.subject)}, ${clock(this.work.minutes())} h`
       : this.t()('workingTimeIdle');
   });
 

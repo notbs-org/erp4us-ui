@@ -259,9 +259,8 @@ test('fixture: an editor changes details after a conflict and links the same fil
       const key = `${request.method()} ${url.pathname}`;
       const path = `${root}/${datasheet.document_id}`;
       switch (key) {
-        case 'GET /v1/articles:find-by-sku':
-          expect(url.searchParams.get('sku')).toBe(drive.sku);
-          return route.fulfill({ json: { ...drive, ...scope } });
+        case 'POST /v1/articles:search':
+          return route.fulfill({ json: { matches: [drive] } });
         case `GET /v1/articles/${motor.id}`:
           return route.fulfill({ json: motor });
         case `GET /v1/articles/${drive.id}`:
@@ -364,8 +363,8 @@ test('fixture: an editor changes details after a conflict and links the same fil
     { expected_revision: 2, description: 'Rated at 48 V.' },
   ]);
 
-  await page.getByRole('button', { name: 'Link to another article' }).click();
-  await page.getByRole('combobox', { name: 'Choose article' }).fill(drive.sku);
+  await page.getByRole('button', { name: 'Link to another record' }).click();
+  await page.getByRole('combobox', { name: 'Belongs to' }).fill('dri');
   await page.getByRole('option', { name: new RegExp(drive.sku) }).click();
   await page.getByRole('button', { name: `Link to ${drive.sku}` }).click();
   await expect(page.getByText('Documents linked the record.')).toBeVisible();

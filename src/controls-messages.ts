@@ -6,7 +6,7 @@ export const controlsEn = {
   datePreviousMonth: 'Previous month',
   dateNextMonth: 'Next month',
   dateInvalid:
-    'Write the date as 2027-01-31 (year-month-day) or pick it in the calendar.',
+    'Write the date as 2027-01-31 or 270131 (year, month, day), or pick it in the calendar.',
   exportTable: 'Export',
   exportXlsx: 'Excel (XLSX)',
   exportCsv: 'CSV',
@@ -33,7 +33,8 @@ export const controlsDe: Record<keyof typeof controlsEn, string> = {
   datePlaceholder: 'TT.MM.JJJJ',
   datePreviousMonth: 'Vorheriger Monat',
   dateNextMonth: 'Nächster Monat',
-  dateInvalid: 'Schreib das Datum wie 31.01.2027 oder wähle es im Kalender.',
+  dateInvalid:
+    'Schreib das Datum wie 31.01.2027 oder 310127, oder wähle es im Kalender.',
   exportTable: 'Exportieren',
   exportXlsx: 'Excel (XLSX)',
   exportCsv: 'CSV',

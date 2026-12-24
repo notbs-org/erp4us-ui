@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { workingTime } from '../scripts/mock/working-time.mjs';
 import { twoLineOrder } from '../scripts/mock/two-line-order.mjs';
 import { openFixtureWorkspace, scope } from './support/fixture';
@@ -84,6 +84,8 @@ test('fixture: times are added, corrected and removed on one page', async ({
     .click();
   const main = page.getByRole('main');
   await expect(main).toContainText('Total 1:30 h');
+  // The other view of the same times, with a link to every record.
+  await main.getByRole('button', { name: 'List', exact: true }).click();
   await expect(main.getByRole('link', { name: 'SO-00000012' })).toHaveAttribute(
     'href',
     new RegExp(`^/sales/orders/${order.id}`),
@@ -103,13 +105,15 @@ test('fixture: times are added, corrected and removed on one page', async ({
   await expect(form).toHaveCount(0);
   await expect(main).toContainText('Total 2:15 h');
 
-  await main.getByRole('button', { name: 'Add time' }).click();
-  await form.getByLabel('Work', { exact: true }).fill('SO-12');
-  await form.getByLabel('Duration').fill('1,5');
-  await form.getByRole('button', { name: 'Save' }).click();
+  // Beside the week: found by its number, recorded with other minutes.
+  await main.getByRole('button', { name: 'Week', exact: true }).click();
+  await main.getByLabel('What did you work on?').fill('SO-12');
+  await page.keyboard.press('Enter');
+  await form.getByLabel(/^Other duration/).fill('1,5');
+  await form.getByRole('button', { name: '1:30 h' }).click();
   await expect(main).toContainText('Total 3:45 h');
 
-  await main.getByRole('button', { name: /^Correct Workshop on/ }).click();
+  await main.getByRole('button', { name: /^Workshop.*Correct$/ }).click();
   await form.getByRole('button', { name: 'Remove' }).click();
   await expect(main).toContainText('Total 3:00 h');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -152,11 +156,10 @@ test('fixture: a lost answer and a second tab change nothing twice', async ({
     .getByRole('link', { name: 'Working time' })
     .click();
   const main = page.getByRole('main');
-  await main.getByRole('button', { name: 'Add time' }).click();
+  await main.getByLabel('What did you work on?').fill('Auftrag 12');
+  await page.keyboard.press('Enter');
   const form = page.getByRole('dialog');
-  await form.getByLabel('Work', { exact: true }).fill('Auftrag 12');
-  await form.getByLabel('Duration').fill('15');
-  await expect(form).toContainText('0:15 h');
+  await form.getByLabel(/^Other duration/).fill('15');
   // The first request arrives, its answer does not.
   const path = '**/v1/workspace/working-time';
   await page.route(
@@ -173,21 +176,99 @@ test('fixture: a lost answer and a second tab change nothing twice', async ({
     },
     { times: 1 },
   );
-  await form.getByRole('button', { name: 'Save' }).click();
+  await form.getByRole('button', { name: '0:15 h' }).click();
   await expect(form).toContainText('nothing is recorded twice');
-  await form.getByRole('button', { name: 'Save' }).dblclick();
+  await form.getByRole('button', { name: '0:15 h' }).dblclick();
   await expect(form).toHaveCount(0);
   await expect(main).toContainText('Total 0:15 h');
 
   // Another tab went on with something else: this one stops nothing.
-  await main.getByLabel('What are you working on?').fill('SO-12');
-  await page.keyboard.press('Enter');
+  await main.getByRole('button', { name: /^SO-12.*Record on/ }).click();
+  await form.getByRole('button', { name: /^I am working on it/ }).click();
   const stop = main.getByRole('button', { name: 'Stop' });
   await expect(stop).toBeVisible();
   work.begin({ kind: 'other', label: 'Phone call' });
   await stop.click();
-  await expect(main).toContainText('Nothing was stopped');
+  await expect(page.getByText('Nothing was stopped')).toBeVisible();
   await expect(main).toContainText('Phone call');
+});
+
+test('fixture: work is dragged onto a day and kept as a favourite', async ({
+  page,
+  baseURL,
+}) => {
+  // A Wednesday: Monday is over, Friday is still to come.
+  await page.clock.install({ time: new Date('2026-12-16T09:00:00Z') });
+  const work = workingTime([order]);
+  work.begin(order);
+  await open(page, baseURL, [record], work);
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Working time' })
+    .click();
+  const main = page.getByRole('main');
+  const cards = main.getByRole('complementary', { name: 'Work' });
+  const card = cards.getByRole('button', { name: /^SO-12.*Record on/ });
+  const star = cards.getByRole('button', { name: 'Favourite: SO-00000012' });
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    cards.getByRole('heading', { name: 'Favourites' }),
+  ).toBeVisible();
+
+  const drag = async (from: Locator, day: RegExp) => {
+    const start = await from.boundingBox();
+    const end = await main.getByRole('button', { name: day }).boundingBox();
+    if (!start || !end) throw new Error('Nothing to drag');
+    await page.mouse.move(start.x + 20, start.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 40, start.y + 20, { steps: 3 });
+    await page.mouse.move(end.x + 40, end.y + 90, { steps: 10 });
+    await page.mouse.up();
+  };
+  await drag(card, /^Mon/);
+  const box = page.getByRole('dialog');
+  await expect(box).toContainText('Monday');
+  await box.getByRole('button', { name: '4 h' }).click();
+  await expect(box).toHaveCount(0);
+  const block = main.getByRole('button', { name: /^SO-12.*Correct$/ });
+  await expect(main.getByRole('button', { name: /^Mon.*4:00/ })).toBeVisible();
+
+  // What is recorded moves to another day the same way, but not into the future.
+  await drag(block, /^Tue/);
+  await expect(main.getByRole('button', { name: /^Tue.*4:00/ })).toBeVisible();
+  await drag(block, /^Fri/);
+  await expect(main.getByRole('button', { name: /^Tue.*4:00/ })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // A day is typed with digits alone; what is left out is this month or year.
+  await block.click();
+  const day = box.getByLabel('Day', { exact: true });
+  for (const [typed, meant] of [
+    ['14', '2026-12-14'],
+    ['1215', '2026-12-15'],
+    ['261214', '2026-12-14'],
+    ['20261215', '2026-12-15'],
+  ]) {
+    await day.fill(typed);
+    await day.press('Tab');
+    await expect(day).toHaveValue(meant);
+  }
+  await day.fill('1331');
+  await day.press('Tab');
+  await expect(box).toContainText('Write the date as');
+  await page.keyboard.press('Escape');
+
+  // On a phone: choose the day, tap the work.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await main.getByRole('button', { name: /^Mon/ }).click();
+  await card.click();
+  await box.getByRole('button', { name: '2 h' }).click();
+  await expect(main.getByRole('button', { name: /^Mon.*2:00/ })).toBeVisible();
+  await star.click();
+  await expect(cards.getByRole('heading', { name: 'Favourites' })).toHaveCount(
+    0,
+  );
 });
 
 test('fixture: the name of a customer finds the order', async ({
