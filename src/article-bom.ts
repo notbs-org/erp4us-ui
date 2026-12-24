@@ -261,7 +261,7 @@ const maxWays = 4;
               [link]="link()"
               [memory]="memory(shown.value.root.identifier)"
             />
-            @if (needs.needs()) {
+            @if (covered()) {
               <p class="note">{{ t()('bomTreeStockNote') }}</p>
             }
           }
@@ -378,6 +378,10 @@ export class ArticleBom {
       ? withNetStatus(this.facts(), shown.value.tree, this.needs.needs())
       : this.facts();
   });
+  /** Whether a position shows the status that the note explains. */
+  protected readonly covered = computed(() =>
+    [...this.netFacts().values()].some(({ status }) => status === 'covered'),
+  );
 
   /** A subassembly opens its tree in the revision this one pins, and takes
    * the way down with it; a bought part opens its article. */

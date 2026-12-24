@@ -346,6 +346,7 @@ test('fixture: finished subassemblies let the final assembly start', async ({
   await expect(
     bom.locator(`[data-path="${drivePath}>REF-MOTOR"]`),
   ).toContainText('Already built in');
+  await expect(page.getByText('Net: “Already built in” means')).toBeVisible();
   await expect(bom.getByText('Short')).toHaveCount(0);
 });
 
@@ -355,6 +356,7 @@ test('fixture: stock that cannot be read is unknown, not missing', async ({
 }) => {
   await openArticle(page, baseURL, 'REF-STATION', { stock: null });
   await expect(page.getByText('Stock unknown')).toBeVisible();
+  await expect(page.getByText('Net: “Already built in” means')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
   await expect(page.getByRole('tree').getByText('Short')).toHaveCount(0);
 });
