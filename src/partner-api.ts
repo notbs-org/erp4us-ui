@@ -1,6 +1,7 @@
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import { decodeTags, tagQuery } from './tag-values';
+import type { Message } from './messages';
 
 export const partnersRoute = '/partners';
 export const partnerRead = 'master-data.partner.read';
@@ -540,6 +541,22 @@ const wireAddress = (address: Address) => ({
   city: address.city.trim(),
   country: address.country.trim().toUpperCase(),
 });
+
+/** Which of the typed terms is wrong; empty ones take the company default. */
+export function wrongPartnerTerm(terms: {
+  paymentDays: string;
+  currency: string;
+  language: string;
+}): Message | null {
+  const days = terms.paymentDays.trim();
+  if (days && !(/^\d{1,3}$/.test(days) && Number(days) <= 365))
+    return 'partnerPaymentDaysInvalid';
+  if (!/^([a-z]{3})?$/i.test(terms.currency.trim()))
+    return 'partnerCurrencyInvalid';
+  if (!/^([a-z]{2})?$/i.test(terms.language.trim()))
+    return 'partnerLanguageInvalid';
+  return null;
+}
 
 export function validAddress(address: Address) {
   const wire = wireAddress(address);

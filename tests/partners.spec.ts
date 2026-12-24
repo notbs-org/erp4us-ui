@@ -177,14 +177,24 @@ test('fixture: a new customer keeps its address and terms, and Create and next s
   await name.fill(created.name);
   const code = main.getByRole('textbox', { name: 'Partner code', exact: true });
   await expect(code).toHaveValue(/^SYNTHETIC/);
+  // Each wrong value is named on its own.
+  const next = main.getByRole('button', { name: 'Create and next' });
+  await code.fill('NM/1');
+  await next.click();
+  await expect(main).toContainText('may hold only A–Z, digits and hyphens');
   await code.fill(created.code);
   await expect(main.getByRole('checkbox', { name: 'Customer' })).toBeChecked();
   await main.getByLabel('Street and number').fill(address.street);
+  await next.click();
+  await expect(main).toContainText('Complete the billing address');
   await main.getByLabel('Postal code').fill(address.postal_code);
   await main.getByLabel('City').fill(address.city);
   await main.getByLabel('Country code').fill('de');
+  await main.getByLabel('Payment term in days').fill('400');
+  await next.click();
+  await expect(main).toContainText('whole days from 0 to 365');
   await main.getByLabel('Payment term in days').fill('30');
-  await main.getByRole('button', { name: 'Create and next' }).click();
+  await next.click();
   await expect(page.getByText(`${created.code} created.`)).toBeVisible();
   expect(posted).toEqual([
     {
@@ -527,7 +537,7 @@ test('fixture: record addresses and add a missing role at the reviewed revision'
   await main.getByLabel('Country code').fill('d');
   await main.getByRole('button', { name: 'Save addresses' }).click();
   await expect(
-    main.getByText('two-letter country code', { exact: false }),
+    main.getByText('Enter the country as a two-letter code', { exact: false }),
   ).toBeVisible();
   expect(commands).toEqual([]);
   await main.getByLabel('Country code').fill('de');
