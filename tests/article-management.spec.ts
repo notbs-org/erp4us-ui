@@ -265,7 +265,7 @@ for (const scenario of [
   });
 }
 
-test('fixture: gallery changes require confirmation and readback after an outage or conflict', async ({
+test('fixture: gallery changes are read back after an outage or conflict', async ({
   page,
   baseURL,
 }) => {
@@ -345,16 +345,13 @@ test('fixture: gallery changes require confirmation and readback after an outage
       buffer: motorImage,
     });
     await gallery.getByLabel('Alternative text').fill(image.alt_text);
-    await gallery.getByRole('button', { name: 'Review change' }).press('Enter');
-    await expect(
-      gallery.getByRole('heading', { name: 'Upload image' }),
-    ).toBeFocused();
   };
   await prepareUpload();
   await gallery.getByRole('button', { name: 'Cancel' }).press('Enter');
   expect(writes).toBe(0);
   await prepareUpload();
-  await gallery.getByRole('button', { name: 'Confirm change' }).press('Enter');
+  await expect(gallery).toContainText('Image file, maximum 5.2 MB');
+  await gallery.getByRole('button', { name: 'Upload image' }).press('Enter');
   await expect(gallery).toContainText(
     'Change saved and confirmed by Master Data.',
   );

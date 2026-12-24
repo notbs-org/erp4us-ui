@@ -33,8 +33,10 @@ import {
   readArticleImage,
   readArticleImages,
   type ArticleImage,
+  type ArticleImages,
 } from './article-management-api';
-import { pimEditor } from './article-pim-editor';
+import { formatBytes } from './administration-format';
+import { pimEditor, type PimChange } from './article-pim-editor';
 import { ArticlePimReview } from './article-pim-review';
 import { Preferences } from './preferences';
 import { Feedback, StatusLabel } from './ui';
@@ -110,6 +112,7 @@ export class ArticleGallery {
   /** The primary image's ID, for the picture next to the key facts. */
   readonly primary = output<string | null>();
   protected readonly t = inject(Preferences).t;
+  private readonly locale = inject(Preferences).locale;
   private readonly api = inject(ArticleApi);
   private readonly injector = inject(Injector);
   private readonly editField =
@@ -267,7 +270,14 @@ export class ArticleGallery {
     this.file.set(input.files?.[0] ?? null);
   }
 
-  protected async reviewForm() {
+  protected fileLabel(bytes: number) {
+    return this.t()('pimImageFile').replace(
+      '{size}',
+      formatBytes(this.locale(), bytes).split(' (')[0],
+    );
+  }
+
+  protected async submit(heading: HTMLElement) {
     const gallery = this.editor.value();
     const mode = this.editing();
     if (!gallery || !mode || !this.editor.canWrite()) return;
@@ -281,18 +291,10 @@ export class ArticleGallery {
       return;
     }
     const expected_images_revision = gallery.revision;
-    const details = [
-      this.article().sku,
-      `${this.t()('revision')}: ${gallery.revision}`,
-      shown,
-      note,
-    ].filter(Boolean);
     if (mode === 'describe') {
       const image = this.selected();
       if (!image) return;
-      this.editor.draft.set({
-        label: 'pimDescribeImage',
-        details: [image.alt, ...details],
+      this.apply(heading, {
         method: 'PUT',
         suffix: `/images/${image.id}`,
         json: {
@@ -309,126 +311,85 @@ export class ArticleGallery {
               item.description === note,
           ),
       });
-    } else {
-      const file = this.file();
-      if (
-        !file ||
-        !gallery.configured ||
-        gallery.items.length >= gallery.maxImages ||
-        !file.size ||
-        file.size > gallery.maxBytes ||
-        !gallery.acceptedTypes.includes(file.type)
-      ) {
-        this.invalid.set(true);
-        return;
-      }
-      const params = new URLSearchParams({
-        expected_images_revision: String(gallery.revision),
-        ...(alt_text && { alt_text }),
-        description: note,
-        primary: String(primary),
-      });
-      let hash: string;
-      try {
-        const digest = await crypto.subtle.digest(
-          'SHA-256',
-          await file.arrayBuffer(),
-        );
-        hash = Array.from(new Uint8Array(digest), (byte) =>
-          byte.toString(16).padStart(2, '0'),
-        ).join('');
-      } catch {
-        if (this.editor.value() === gallery && this.file() === file)
-          this.invalid.set(true);
-        return;
-      }
-      const current = this.form.getRawValue();
-      if (
-        this.editor.value() !== gallery ||
-        this.editing() !== mode ||
-        this.file() !== file ||
-        !this.editor.canWrite() ||
-        this.editor.draft() ||
-        current.alt !== alt ||
-        current.description !== description ||
-        current.primary !== primary
-      )
-        return;
-      this.editor.draft.set({
-        label: 'pimUploadImage',
-        details: [
-          file.name,
-          ...details,
-          ...(primary || !gallery.items.length
-            ? [this.t()('pimPrimaryImage')]
-            : []),
-        ],
-        method: 'POST',
-        suffix: `/images?${params}`,
-        file,
-        matches: (value) =>
-          value.revision === gallery.revision + 1 &&
-          value.items.some(
-            (item, index) =>
-              !gallery.items.some(({ id }) => id === item.id) &&
-              item.sha256 === hash &&
-              item.alt === shown &&
-              item.description === note &&
-              (!(primary || !gallery.items.length) || index === 0),
-          ),
-      });
+      return;
     }
-    this.invalid.set(false);
+    const file = this.file();
+    if (
+      !file ||
+      !gallery.configured ||
+      gallery.items.length >= gallery.maxImages ||
+      !file.size ||
+      file.size > gallery.maxBytes ||
+      !gallery.acceptedTypes.includes(file.type)
+    ) {
+      this.invalid.set(true);
+      return;
+    }
+    let hash: string;
+    try {
+      const digest = await crypto.subtle.digest(
+        'SHA-256',
+        await file.arrayBuffer(),
+      );
+      hash = Array.from(new Uint8Array(digest), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('');
+    } catch {
+      if (this.editor.value() === gallery && this.file() === file)
+        this.invalid.set(true);
+      return;
+    }
+    if (
+      this.editor.value() !== gallery ||
+      this.editing() !== mode ||
+      this.file() !== file
+    )
+      return;
+    const first = primary || !gallery.items.length;
+    const params = new URLSearchParams({
+      expected_images_revision: String(gallery.revision),
+      ...(alt_text && { alt_text }),
+      description: note,
+      primary: String(primary),
+    });
+    this.apply(heading, {
+      method: 'POST',
+      suffix: `/images?${params}`,
+      file,
+      matches: (value) =>
+        value.revision === gallery.revision + 1 &&
+        value.items.some(
+          (item, index) =>
+            !gallery.items.some(({ id }) => id === item.id) &&
+            item.sha256 === hash &&
+            item.alt === shown &&
+            item.description === note &&
+            (!first || index === 0),
+        ),
+    });
   }
 
-  protected reviewAction(
-    action: 'primary' | 'remove' | 'up' | 'down',
-    image: ArticleImage,
-  ) {
+  /** One place earlier (-1) or later (1), or to the front (0). */
+  protected move(by: -1 | 0 | 1, image: ArticleImage, heading: HTMLElement) {
     const gallery = this.editor.value();
-    if (!gallery || !this.editor.canWrite()) return;
-    const index = gallery.items.indexOf(image);
-    if (index < 0) return;
+    const index = gallery?.items.indexOf(image) ?? -1;
+    if (!gallery || index < 0) return;
     const expected_images_revision = gallery.revision;
-    const details = [
-      this.article().sku,
-      `${this.t()('revision')}: ${gallery.revision}`,
-      image.alt,
-    ];
-    if (action === 'remove' || action === 'primary') {
-      const remove = action === 'remove';
-      const nextPrimary = remove && index === 0 ? gallery.items[1] : undefined;
-      this.editor.draft.set({
-        label: remove ? 'pimRemoveImage' : 'pimMakePrimary',
-        details: nextPrimary
-          ? [...details, `${this.t()('pimPrimaryImage')}: ${nextPrimary.alt}`]
-          : details,
-        method: remove ? 'DELETE' : 'POST',
-        suffix: `/images/${image.id}${remove ? `?expected_images_revision=${gallery.revision}` : '/make-primary'}`,
-        json: remove ? undefined : { expected_images_revision },
+    if (!by) {
+      this.apply(heading, {
+        method: 'POST',
+        suffix: `/images/${image.id}/make-primary`,
+        json: { expected_images_revision },
         matches: (value) =>
           value.revision === gallery.revision + 1 &&
-          (remove
-            ? !value.items.some(({ id }) => id === image.id)
-            : value.items[0]?.id === image.id),
+          value.items[0]?.id === image.id,
       });
       return;
     }
-    const next = index + (action === 'up' ? -1 : 1);
-    if (next < 0 || next >= gallery.items.length) return;
-    const ordered = [...gallery.items];
-    [ordered[index], ordered[next]] = [ordered[next], ordered[index]];
-    const image_ids = ordered.map(({ id }) => id);
-    this.editor.draft.set({
-      label: 'pimReorderImages',
-      details: [
-        ...details.slice(0, 2),
-        ...ordered.map(({ alt }, i) =>
-          i === 0
-            ? `${this.t()('pimPrimaryImage')}: ${alt}`
-            : `${i + 1}. ${alt}`,
-        ),
-      ],
+    const image_ids = gallery.items.map(({ id }) => id);
+    image_ids.splice(index, 1);
+    image_ids.splice(index + by, 0, image.id);
+    this.apply(heading, {
       method: 'POST',
       suffix: '/images:reorder',
       json: { expected_images_revision, image_ids },
@@ -437,6 +398,34 @@ export class ArticleGallery {
         value.items.length === image_ids.length &&
         value.items.every(({ id }, i) => id === image_ids[i]),
     });
+  }
+
+  /** The only change that asks first: a removed image is gone. */
+  protected remove(image: ArticleImage) {
+    const gallery = this.editor.value();
+    if (!gallery || !this.editor.canWrite()) return;
+    const next = gallery.items[0] === image ? gallery.items[1] : undefined;
+    this.editor.draft.set({
+      label: 'pimRemoveImage',
+      details: [
+        image.alt,
+        ...(next ? [`${this.t()('pimPrimaryImage')}: ${next.alt}`] : []),
+      ],
+      method: 'DELETE',
+      suffix: `/images/${image.id}?expected_images_revision=${gallery.revision}`,
+      matches: (value) =>
+        value.revision === gallery.revision + 1 &&
+        !value.items.some(({ id }) => id === image.id),
+    });
+  }
+
+  private apply(
+    heading: HTMLElement,
+    change: Omit<PimChange<ArticleImages>, 'label' | 'details'>,
+  ) {
+    this.invalid.set(false);
+    this.editor.draft.set({ label: 'pimGallery', details: [], ...change });
+    this.save(heading);
   }
 
   protected cancel(heading: HTMLElement) {
