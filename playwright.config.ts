@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: './tests',
   // One retry on CI; Playwright still reports a retried pass as flaky.
   retries: process.env.CI ? 1 : 0,
+  // On CI a reload with its sign-in takes close to the default 5 seconds.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   reporter: process.env.CI ? 'line' : 'list',
   use: {
     baseURL: url,

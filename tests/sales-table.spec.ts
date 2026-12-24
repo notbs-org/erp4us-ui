@@ -573,7 +573,7 @@ test('fixture: a saved result opens the exact live status through history and si
   await page.reload();
   await expect(main).toContainText('Sign in through Workspace access');
   await expect(main).not.toContainText(writes[0]);
-  await openWorkspaceAccess(page, { keyboard: true });
+  await openWorkspaceAccess(page, { keyboard: true, returning: true });
   expect(new URL(page.url()).searchParams.get('returnTo')).toBe(target);
   await page.getByLabel('Demo token').fill('synthetic-walkthrough');
   await page
