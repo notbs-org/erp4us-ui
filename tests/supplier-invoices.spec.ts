@@ -464,3 +464,25 @@ test('fixture: a line without an ordered quantity is not called OK', async ({
     main.getByRole('table', { name: 'Invoice lines' }).getByRole('row').last(),
   ).not.toContainText('OK');
 });
+
+test('fixture: a discount on an invoice line stands below its price', async ({
+  page,
+  baseURL,
+}) => {
+  const { invoices } = await serve(page, baseURL, [
+    'procurement.supplier-invoice.read',
+  ]);
+  Object.assign(invoices[0].invoice.lines[0], {
+    adjustment: '-15.00',
+    net: '175.00',
+  });
+  const main = page.getByRole('main');
+  await main
+    .getByRole('region', { name: 'At a glance' })
+    .getByRole('link', { name: /2\s*Supplier invoices to check/ })
+    .click();
+  await main.getByRole('link', { name: 'SUP-2' }).click();
+  await expect(
+    main.getByRole('table', { name: 'Invoice lines' }).getByRole('row').last(),
+  ).toContainText('Allowances EUR -15.00');
+});

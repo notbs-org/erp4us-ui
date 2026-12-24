@@ -106,6 +106,8 @@ export type InvoiceLine = {
   unit: string;
   unitPrice: string;
   priceBasis: string;
+  /** Charges of the line, or its discounts as a negative amount. */
+  adjustment: string | undefined;
   net: string;
   vatPercent?: string;
 };
@@ -188,6 +190,7 @@ function decodeLine(value: unknown): InvoiceLine | null {
     !text(value['unit']) ||
     !decimal(value['unit_price']) ||
     !decimal(value['price_basis']) ||
+    !optionalDecimal(value['adjustment']) ||
     !decimal(value['net']) ||
     !optionalDecimal(value['vat_percent'])
   )
@@ -201,6 +204,7 @@ function decodeLine(value: unknown): InvoiceLine | null {
     unit: value['unit'],
     unitPrice: value['unit_price'],
     priceBasis: value['price_basis'],
+    adjustment: maybe(value['adjustment'], decimal),
     net: value['net'],
     vatPercent: maybe(value['vat_percent'], decimal),
   };

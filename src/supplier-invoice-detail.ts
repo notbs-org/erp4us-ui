@@ -83,6 +83,7 @@ type LineRow = {
   unit: string;
   unitPrice: string;
   priceBasis: string;
+  adjustment: string | undefined;
   net: string;
   check: CheckLine | undefined;
   deviations: Deviation[];
@@ -472,6 +473,14 @@ const marks: Record<string, readonly string[]> = {
                   currency
                 )
               }}</span>
+              @if (row.adjustment; as amount) {
+                <span class="block text-sm text-muted-foreground"
+                  >{{
+                    t()(amount.startsWith('-') ? 'siAllowances' : 'siCharges')
+                  }}
+                  {{ format().money(amount, currency) }}</span
+                >
+              }
             </ng-template>
             <ng-template [nabsCellOf]="rows" nabsCell="orderedPrice" let-row>
               <span [class]="mark(row, 'orderedPrice')">{{
@@ -879,6 +888,7 @@ export class SupplierInvoiceDetail {
       unit: pieceUnit(line.unit),
       unitPrice: line.unitPrice,
       priceBasis: line.priceBasis,
+      adjustment: line.adjustment,
       net: line.net,
       check: saved.check.lines.find((entry) => entry.line === line.id),
       deviations: saved.check.deviations.filter(
