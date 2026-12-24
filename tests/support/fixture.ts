@@ -95,6 +95,11 @@ export async function openFixtureWorkspace(
             return route.fulfill({ status: 404 });
           const response = respond(route, url);
           if (response) return response;
+          // No article found, unless the fixture says so.
+          if (method === 'POST' && url.pathname === '/v1/articles:catalog')
+            return route.fulfill({
+              json: { items: [], next_after: null, truncated: false },
+            });
           // Articles without a bill of materials, unless the fixture says so.
           if (
             method === 'GET' &&
