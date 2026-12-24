@@ -248,7 +248,7 @@ test('BOM navigation respects scope and shows incomplete usage separately from a
     .press('Enter');
   await expect(
     page.getByText(
-      'Manufacturing stopped at a search limit. These results are incomplete.',
+      'There are more results than can be shown. This list is incomplete.',
     ),
   ).toBeVisible();
   await expect(

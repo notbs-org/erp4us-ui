@@ -174,20 +174,18 @@ const en = {
   ...documentsEn,
   ...documentsInboxEn,
   ...articleStructureEn,
-  bomReadGrant:
-    'The selected scope requires manufacturing.plan.read to read and preview BOM revisions.',
+  bomReadGrant: 'You may not see BOMs in this company.',
   bomComponentInvalid:
-    'Choose a leaf or enter an exact assembly revision. Enter 1–1,000,000 whole pieces.',
+    'Choose a single part, or enter the revision of an assembly. Enter 1–1,000,000 whole pieces.',
   bomDuplicate:
-    'That article no. and revision are already in use. The existing definition was not changed.',
+    'That article no. and revision are already in use. Nothing was changed.',
   bomRejected:
-    'Manufacturing rejected the definition. Check the articles, exact pins, quantities and any circular references.',
+    'The BOM was not saved. Check articles, revisions and quantities, and that no assembly contains itself.',
   bomUnknown:
-    'The save outcome is unknown. Check the exact article no. and revision before attempting another save.',
-  bomReadMissing:
-    'Manufacturing has no authored definition for that exact article no. and revision in this scope.',
-  bomDenied:
-    'Manufacturing workflow access was denied or your session expired.',
+    'The answer was lost. Check whether the BOM was saved before you save it again.',
+  bomReadMissing: 'There is no BOM for this article no. and revision.',
+  bomDenied: 'You may not see or change these BOMs, or your session expired.',
+  ...quoteEn,
   quoteCurrency: 'Currency',
   quoteBasis: 'Price basis (per)',
   priceBasisMeaning:
@@ -1145,20 +1143,20 @@ const de: typeof en = {
   ...documentsDe,
   ...documentsInboxDe,
   ...articleStructureDe,
-  bomReadGrant:
-    'Zum Lesen und Prüfen von Stücklistenrevisionen ist im gewählten Bereich manufacturing.plan.read erforderlich.',
+  bomReadGrant: 'Du darfst in dieser Firma keine Stücklisten sehen.',
   bomComponentInvalid:
-    'Einzelteil wählen oder die exakte Baugruppenrevision eingeben. 1–1.000.000 ganze Stück eingeben.',
+    'Wähle ein Einzelteil oder gib die Revision einer Baugruppe ein. Gib 1–1.000.000 ganze Stück ein.',
   bomDuplicate:
-    'Artikelnummer und Revision sind bereits belegt. Die bestehende Definition wurde nicht verändert.',
+    'Artikelnummer und Revision sind schon belegt. Es wurde nichts geändert.',
   bomRejected:
-    'Die Definition wurde abgelehnt. Artikel, exakte Revisionen, Mengen und mögliche Zyklen prüfen.',
+    'Die Stückliste wurde nicht gespeichert. Prüfe Artikel, Revisionen und Mengen und dass keine Baugruppe sich selbst enthält.',
   bomUnknown:
-    'Das Speicherergebnis ist unbekannt. Vor einem weiteren Speicherversuch die exakte Artikelnummer und Revision prüfen.',
+    'Die Antwort ging verloren. Prüfe, ob die Stückliste gespeichert wurde, bevor du sie erneut speicherst.',
   bomReadMissing:
-    'Für diese exakte Artikelnummer und Revision ist im gewählten Bereich keine angelegte Definition vorhanden.',
+    'Zu dieser Artikelnummer und Revision gibt es keine Stückliste.',
   bomDenied:
-    'Der Zugriff auf den Fertigungsablauf wurde verweigert oder die Sitzung ist abgelaufen.',
+    'Du darfst diese Stücklisten nicht sehen oder ändern, oder deine Sitzung ist abgelaufen.',
+  ...quoteDe,
   quoteCurrency: 'Währung',
   quoteBasis: 'Preisbasis (je)',
   priceBasisMeaning:

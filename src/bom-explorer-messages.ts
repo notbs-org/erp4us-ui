@@ -2,12 +2,11 @@ export const bomExplorerEn = {
   bomExplorer: 'BOM Explorer',
   bomExplorerIntro:
     'Find the design structure, revision and materials required for an assembly.',
-  bomExplorerSignIn:
-    'Sign in to browse BOMs in your verified company and organization.',
+  bomExplorerSignIn: 'Sign in to browse BOMs of your company.',
   bomDirectory: 'BOM directory',
   bomFindGoal: 'Find BOMs',
   bomSearchApplied: 'BOM search',
-  bomOwnerUnavailable: 'Manufacturing could not provide BOM Explorer evidence.',
+  bomOwnerUnavailable: 'The BOM could not be loaded. Try again.',
   bomNoRevisions: 'No BOM revisions match these criteria.',
   bomStatusFilter: 'Revision status',
   bomReleasedStatus: 'Released',
@@ -23,7 +22,7 @@ export const bomExplorerEn = {
   bomTopLevel: 'Top level',
   bomSubassembly: 'Subassembly',
   bomStale:
-    'The draft version changed. Read the current revision before preparing another change.',
+    'Someone else changed this draft. Reload it before you change it again.',
   bomDesignBasis:
     'The parts that go into one piece. Stock and orders are not included.',
   bomReadAgain: 'Try again',
@@ -81,16 +80,15 @@ export const bomExplorerEn = {
   bomGrossStructure: 'Gross structure',
   bomWhereUsed: 'Where used',
   bomUsageMode: 'Usage view',
-  bomUsagePaths: 'Transitive paths',
+  bomUsagePaths: 'All levels',
   bomUsageDirect: 'Direct',
   bomUsageIndirect: 'Indirect',
   bomReadUsage: 'Find usage',
   bomCalculateGross: 'Calculate gross requirements',
   bomPiecesRange: 'Enter a whole quantity from 1 to 1,000,000 EA.',
-  bomAmbiguous:
-    'More than one released revision applies. Choose an exact revision.',
+  bomAmbiguous: 'More than one released revision applies. Choose one.',
   bomUsageIncomplete:
-    'Manufacturing stopped at a search limit. These results are incomplete.',
+    'There are more results than can be shown. This list is incomplete.',
   bomUsageEmpty: 'Not used anywhere in this selection.',
   bomUsageDrafts: 'In drafts',
   bomPath: 'Design path',
@@ -106,28 +104,27 @@ export const bomExplorerEn = {
   bomRemoveLine: 'Remove line',
   bomSaveProperties: 'Save dates and note',
   bomValidateDraft: 'Validate draft',
-  bomValidationPassed:
-    'Manufacturing found no blocking issues at this draft version.',
+  bomValidationPassed: 'The draft has no errors.',
   bomValidationBlocked:
-    'Manufacturing found blocking issues. Review them before release.',
+    'The draft has errors. Correct them before you release it.',
   bomRelease: 'Release revision',
   bomReviewRelease: 'Review release',
   bomConfirmRelease:
     'Once released, this revision cannot be changed and is used for material planning.',
   bomReviewDiscard: 'Review discard',
   bomDiscard: 'Discard draft',
-  bomConfirmDiscard: 'Discard removes this draft revision from Manufacturing.',
+  bomConfirmDiscard: 'This deletes the draft.',
   bomErrorIssue: 'Blocking issue',
   bomWarningIssue: 'Warning',
-  bomNewDraftRevision: 'New BOM revision code',
+  bomNewDraftRevision: 'New BOM revision',
   bomPieces: 'Whole pieces per output (EA)',
-  bomComponentRevision: 'Component BOM revision code (optional)',
-  bomMissingRevision: 'Manufacturing found no BOM revision for this selection.',
+  bomComponentRevision: 'BOM revision of the component (optional)',
+  bomMissingRevision: 'There is no such BOM revision.',
   bomInvalidNewDraft:
-    'Choose an output article and enter a valid new revision code.',
+    'Choose the article this BOM makes and enter a name for the new revision.',
   bomGrossAssemblies: 'Gross assembly totals',
   bomValidationUnavailable:
-    'Manufacturing could not return a validation report. The draft was not changed by validation.',
+    'The draft could not be checked. Nothing was changed.',
   bwStructure: 'Structure',
   bwCompare: 'Compare',
   bwAnalysis: 'Analysis',
@@ -256,13 +253,12 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomExplorer: 'Stücklisten-Explorer',
   bomExplorerIntro:
     'Finde Aufbau, Revision und Materialbedarf einer Baugruppe.',
-  bomExplorerSignIn:
-    'Melde dich an, um Stücklisten im bestätigten Unternehmen und in der bestätigten Organisation zu durchsuchen.',
+  bomExplorerSignIn: 'Melde dich an, um die Stücklisten deiner Firma zu sehen.',
   bomDirectory: 'Stücklistenverzeichnis',
   bomFindGoal: 'Stücklisten finden',
   bomSearchApplied: 'Stücklistensuche',
   bomOwnerUnavailable:
-    'Die Fertigung konnte keine Stücklistendaten bereitstellen.',
+    'Die Stückliste konnte nicht geladen werden. Versuche es erneut.',
   bomNoRevisions: 'Keine Stücklistenrevision entspricht diesen Kriterien.',
   bomStatusFilter: 'Revisionsstatus',
   bomReleasedStatus: 'Freigegeben',
@@ -278,7 +274,7 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomTopLevel: 'Oberste Ebene',
   bomSubassembly: 'Unterbaugruppe',
   bomStale:
-    'Die Entwurfsversion wurde geändert. Rufe die aktuelle Revision ab, bevor du eine weitere Änderung vorbereitest.',
+    'Jemand anderes hat diesen Entwurf geändert. Lade ihn neu, bevor du ihn weiter änderst.',
   bomDesignBasis:
     'Die Teile, die in ein Stück eingehen. Bestand und Aufträge sind nicht enthalten.',
   bomReadAgain: 'Erneut versuchen',
@@ -336,16 +332,15 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomGrossStructure: 'Bruttostruktur',
   bomWhereUsed: 'Verwendungsnachweis',
   bomUsageMode: 'Verwendungsansicht',
-  bomUsagePaths: 'Mehrstufige Pfade',
+  bomUsagePaths: 'Alle Ebenen',
   bomUsageDirect: 'Direkt',
   bomUsageIndirect: 'Indirekt',
   bomReadUsage: 'Verwendung suchen',
   bomCalculateGross: 'Bruttobedarf berechnen',
   bomPiecesRange: 'Gib eine ganze Menge zwischen 1 und 1.000.000 Stück ein.',
-  bomAmbiguous:
-    'Mehrere freigegebene Revisionen sind gültig. Wähle eine genaue Revision.',
+  bomAmbiguous: 'Mehrere freigegebene Revisionen sind gültig. Wähle eine aus.',
   bomUsageIncomplete:
-    'Die Fertigung hat eine Suchgrenze erreicht. Diese Ergebnisse sind unvollständig.',
+    'Es gibt mehr Treffer, als angezeigt werden können. Diese Liste ist unvollständig.',
   bomUsageEmpty: 'In dieser Auswahl nirgends verwendet.',
   bomUsageDrafts: 'In Entwürfen',
   bomPath: 'Konstruktionspfad',
@@ -361,30 +356,26 @@ export const bomExplorerDe: typeof bomExplorerEn = {
   bomRemoveLine: 'Position entfernen',
   bomSaveProperties: 'Daten und Notiz speichern',
   bomValidateDraft: 'Entwurf validieren',
-  bomValidationPassed:
-    'Die Fertigung hat für diese Entwurfsversion keine blockierenden Probleme gefunden.',
-  bomValidationBlocked:
-    'Die Fertigung hat blockierende Probleme gefunden. Prüfe diese vor der Freigabe.',
+  bomValidationPassed: 'Der Entwurf hat keine Fehler.',
+  bomValidationBlocked: 'Der Entwurf hat Fehler. Behebe sie vor der Freigabe.',
   bomRelease: 'Revision freigeben',
   bomReviewRelease: 'Freigabe prüfen',
   bomConfirmRelease:
     'Nach der Freigabe kann diese Revision nicht mehr geändert werden und wird für die Materialplanung verwendet.',
   bomReviewDiscard: 'Verwerfen prüfen',
   bomDiscard: 'Entwurf verwerfen',
-  bomConfirmDiscard:
-    'Durch Verwerfen wird dieser Revisionsentwurf aus der Fertigung entfernt.',
+  bomConfirmDiscard: 'Damit wird der Entwurf gelöscht.',
   bomErrorIssue: 'Blockierendes Problem',
   bomWarningIssue: 'Warnung',
-  bomNewDraftRevision: 'Neuer Stücklistenrevisionscode',
+  bomNewDraftRevision: 'Neue Stücklistenrevision',
   bomPieces: 'Ganze Stück pro Ausgabe',
-  bomComponentRevision: 'Stücklistenrevisionscode der Komponente (optional)',
-  bomMissingRevision:
-    'Die Fertigung hat keine Stücklistenrevision für diese Auswahl gefunden.',
+  bomComponentRevision: 'Stücklistenrevision der Komponente (optional)',
+  bomMissingRevision: 'Diese Stücklistenrevision gibt es nicht.',
   bomInvalidNewDraft:
-    'Wähle einen Ausgabeartikel und gib einen gültigen neuen Revisionscode ein.',
+    'Wähle den Artikel, den diese Stückliste ergibt, und gib einen Namen für die neue Revision ein.',
   bomGrossAssemblies: 'Bruttobedarf an Baugruppen',
   bomValidationUnavailable:
-    'Die Fertigung konnte keinen Validierungsbericht liefern. Die Validierung hat den Entwurf nicht geändert.',
+    'Der Entwurf konnte nicht geprüft werden. Es wurde nichts geändert.',
   bwStructure: 'Struktur',
   bwCompare: 'Vergleich',
   bwAnalysis: 'Analyse',
