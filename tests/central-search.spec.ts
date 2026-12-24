@@ -307,6 +307,39 @@ test('fixture: searching warehouses by name from the header keeps the scoped lin
   expect(unexpected).toEqual([]);
 });
 
+test('fixture: words typed while the next page loads stay in the search', async ({
+  page,
+  baseURL,
+}) => {
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['inventory.warehouse.read'],
+    (route, url) =>
+      url.pathname === '/v1/inventory/warehouses'
+        ? route.fulfill({ json: { rows: [warehouse], next_after: null } })
+        : undefined,
+  );
+  // The code of the next page takes its time.
+  let load: () => void = () => undefined;
+  const loaded = new Promise<void>((resolve) => (load = resolve));
+  await page.route(/\.js(\?|$)/, async (route) => {
+    await loaded;
+    await route.fallback();
+  });
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Warehouses' })
+    .click();
+  const goal = await openWorkspaceSearch(page);
+  await goal.fill('Main');
+  load();
+  await expect(page).toHaveURL(/\/warehouses/);
+  await expect(page.getByText(warehouse.name).first()).toBeAttached();
+  await expect(goal).toHaveValue('Main');
+  await expect(goal).toBeFocused();
+});
+
 test('fixture: a reference finds the received mail that names it', async ({
   page,
   baseURL,
