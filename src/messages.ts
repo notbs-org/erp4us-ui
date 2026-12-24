@@ -33,7 +33,6 @@ import {
 } from './purchase-directory-messages';
 import { goodsReceiptDe, goodsReceiptEn } from './goods-receipt-messages';
 import { shelfDe, shelfEn } from './shelf-messages';
-import { quoteDe, quoteEn } from './quote-messages';
 import { aiModelsDe, aiModelsEn } from './workspace-models-messages';
 import { companyProfileDe, companyProfileEn } from './company-profile-messages';
 import { tagsDe, tagsEn } from './tags-messages';
@@ -189,27 +188,20 @@ const en = {
     'Manufacturing has no authored definition for that exact article no. and revision in this scope.',
   bomDenied:
     'Manufacturing workflow access was denied or your session expired.',
-  ...quoteEn,
-  supplierQuoteGuide: 'Supplier quote guide',
-  quoteGuideReview:
-    'A supplier quote describes what the supplier offers. A preview checks the entered terms and shows any supported conversion to the stock unit without saving a draft.',
-  quoteGuideSave:
-    'Where saving is available, a separate confirmation records the reviewed quote as a non-binding draft. Reading a saved quote shows its original evidence. Neither action approves spending, issues a purchase order or changes stock.',
+  quoteCurrency: 'Currency',
+  quoteBasis: 'Price basis (per)',
   priceBasisMeaning:
     'The price basis is how many of the price unit the quoted amount pays for. It can differ from the quantity you want to buy.',
   priceBasisExample:
     'Example: For EUR 45 per 100 pieces, enter 45 as the price amount, EUR as the currency, 100 as the basis and EA as the price unit.',
   quoteCurrencyMeaning:
-    'Use the currency of the supplier’s quote. The quote review does not exchange currencies.',
+    'Use the currency of the supplier’s quote. Currencies are not converted.',
   quoteCurrencyExample: 'Example: EUR means euros; USD means US dollars.',
   manualPurchaseGuide: 'Manual purchase draft guide',
   manualPurchaseGuidePreview:
     'Preview checks the requested whole-piece quantity and, where available, looks up the article. A description without an article stays unverified. Preview creates no draft.',
   manualPurchaseGuideSave:
     'Save draft records an internal purchase request for review. It does not record a supplier quote, approve spending, place an order or receive stock. Reopen reads the saved draft in the same scope.',
-  quoteQuantityUnitHint: 'Use the supplier’s quoted unit, for example CASE.',
-  quoteReferenceHint:
-    'Enter the reference from the supplier’s quote, not the saved draft ID.',
   manualPurchasePiecesHint:
     'Pieces (EA), a whole number up to 999,999. Empty means 1.',
   supplierConfirmationSameDay: 'Same day',
@@ -983,7 +975,6 @@ const en = {
   stockOwnerUnavailable:
     'Inventory could not verify a fresh, consistent snapshot. Check again later.',
   stockLoading: 'Checking Inventory…',
-  technicalIdsEntry: 'Enter technical IDs',
   workspaceGoalClarify:
     'This request did not match a supported goal. Check the guidance below or use the navigation.',
   workspaceGoalDenied:
@@ -1171,28 +1162,20 @@ const de: typeof en = {
     'Für diese exakte Artikelnummer und Revision ist im gewählten Bereich keine angelegte Definition vorhanden.',
   bomDenied:
     'Der Zugriff auf den Fertigungsablauf wurde verweigert oder die Sitzung ist abgelaufen.',
-  ...quoteDe,
-  supplierQuoteGuide: 'Hilfe zum Lieferantenangebot',
-  quoteGuideReview:
-    'Ein Lieferantenangebot beschreibt, was der Lieferant anbietet. Die Vorschau prüft die eingegebenen Konditionen und zeigt eine unterstützte Umrechnung in die Lagereinheit. Sie speichert keinen Entwurf.',
-  quoteGuideSave:
-    'Wenn Speichern verfügbar ist, erfasst eine separate Bestätigung das geprüfte Angebot als unverbindlichen Entwurf. Beim Lesen eines gespeicherten Angebots siehst du die ursprünglichen Belege. Keine dieser Aktionen gibt Ausgaben frei, erstellt eine Bestellung oder ändert den Bestand.',
+  quoteCurrency: 'Währung',
+  quoteBasis: 'Preisbasis (je)',
   priceBasisMeaning:
     'Die Preisbasis gibt an, für wie viele Einheiten der angegebene Preis gilt. Diese Anzahl kann von der Einkaufsmenge abweichen.',
   priceBasisExample:
     'Beispiel: Bei 45 EUR je 100 Stück gibst du 45 als Preisbetrag, EUR als Währung, 100 als Preisbasis und EA als Preiseinheit ein.',
   quoteCurrencyMeaning:
-    'Verwende die Währung des Lieferantenangebots. Bei der Angebotsprüfung werden keine Währungen umgerechnet.',
+    'Verwende die Währung des Lieferantenangebots. Währungen werden nicht umgerechnet.',
   quoteCurrencyExample: 'Beispiel: EUR steht für Euro, USD für US-Dollar.',
   manualPurchaseGuide: 'Hilfe zum manuellen Einkaufsentwurf',
   manualPurchaseGuidePreview:
     'Die Vorschau prüft die gewünschte Menge in ganzen Stück und sucht, sofern verfügbar, den Artikel. Eine Beschreibung ohne Artikel bleibt ungeprüft. Die Vorschau erstellt keinen Entwurf.',
   manualPurchaseGuideSave:
     'Entwurf speichern erfasst einen internen Einkaufsbedarf zur Prüfung. Dabei wird kein Lieferantenangebot erfasst, keine Ausgabe freigegeben, keine Bestellung ausgelöst und kein Bestand gebucht. Beim erneuten Öffnen wird der Entwurf im selben Geltungsbereich gelesen.',
-  quoteQuantityUnitHint:
-    'Verwende die Einheit aus dem Lieferantenangebot, zum Beispiel CASE für Karton.',
-  quoteReferenceHint:
-    'Gib die Referenz aus dem Lieferantenangebot ein. Die gespeicherte Entwurfs-ID ist davon unabhängig.',
   manualPurchasePiecesHint: 'Ganze Stück bis 999.999. Leer heißt 1.',
   supplierConfirmationSameDay: 'Am selben Tag',
   supplierConfirmationOneDayLater: '1 Tag später',
@@ -1998,7 +1981,6 @@ const de: typeof en = {
   stockOwnerUnavailable:
     'Die Bestandsführung konnte keinen aktuellen, konsistenten Stand bestätigen. Versuch es später erneut.',
   stockLoading: 'Bestand wird geprüft…',
-  technicalIdsEntry: 'Technische IDs eingeben',
   workspaceGoalClarify:
     'Diese Eingabe entspricht keinem unterstützten Ziel. Beachte den Hinweis unten oder nutze die Navigation.',
   workspaceGoalDenied:

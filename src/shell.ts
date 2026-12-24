@@ -29,7 +29,6 @@ import {
 } from '@angular/router';
 import {
   LucideChartLine,
-  LucideFileCheck,
   LucideCircleHelp,
   LucideColumns3Cog,
   LucidePanelRightClose,
@@ -56,12 +55,6 @@ import { ArticleApi } from './article-api';
 import { classificationRoute } from './article-classification-api';
 import { authCallbackPath, BrowserIdentity } from './browser-identity';
 import { manualDraftRoute } from './manual-purchase-api';
-import {
-  configuredSupplierQuoteWrite,
-  supplierQuoteRead,
-  supplierQuoteRoute,
-  supplierQuoteWrite,
-} from './supplier-quote-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
 import { AssistantSheet } from './assistant-sheet';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
@@ -105,7 +98,6 @@ const narrowScreen = '(max-width: 760px)';
     NgComponentOutlet,
     NgTemplateOutlet,
     LucideChartLine,
-    LucideFileCheck,
     LucideCircleHelp,
     LucideColumns3Cog,
     LucidePanelRightClose,
@@ -148,21 +140,6 @@ export class Shell {
   readonly goalNavigation = inject(WorkspaceGoalNavigation);
   readonly classificationRoute = classificationRoute;
   readonly manualDraftRoute = manualDraftRoute;
-  readonly supplierQuoteRoute = supplierQuoteRoute;
-  // Opt-in quote review needs its read grant or a complete write grant.
-  readonly supplierQuotesEnabled = computed(() => {
-    const permissions = this.api.grant()?.permissions ?? [];
-    const config = this.identity.available();
-    const all = (required: readonly string[]) =>
-      required.every((permission) => permissions.includes(permission));
-    return (
-      config?.supplierQuoteDrafts === true &&
-      (permissions.includes(supplierQuoteRead) ||
-        all(supplierQuoteWrite) ||
-        (config.supplierQuoteConfiguredUnits &&
-          all(configuredSupplierQuoteWrite)))
-    );
-  });
   private readonly access = computed(() => ({
     ...this.registration.access,
     permissions: new Set([

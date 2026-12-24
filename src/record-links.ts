@@ -29,7 +29,6 @@ import {
 } from './sales-api';
 import { salesInvoicesRoute } from './sales-invoice-api';
 import { supplierInvoicesRoute } from './supplier-invoice-api';
-import { supplierQuoteId, supplierQuoteRoute } from './supplier-quote-api';
 import { warehousePrefixParam, warehouseRoute } from './warehouse-api';
 import { kanbanRoute } from './kanban-api';
 import { stockRunsRoute } from './stock-run-api';
@@ -349,10 +348,6 @@ export function recordReturnTarget(value: unknown): string | null {
     segments.length === 3 &&
     path.startsWith(`${manualDraftRoute}/`) &&
     isManualDraftId(segments[2]);
-  const supplierQuote =
-    segments.length === 3 &&
-    path.startsWith(`${supplierQuoteRoute}/`) &&
-    supplierQuoteId(segments[2]);
   const purchaseDirectory = path === purchaseDirectoryRoute;
   const purchaseOrder =
     segments.length === 3 &&
@@ -381,7 +376,6 @@ export function recordReturnTarget(value: unknown): string | null {
     !classificationRecord &&
     !classSuccessor &&
     !manualDraft &&
-    !supplierQuote &&
     !purchaseDirectory &&
     !purchaseOrder
   )
@@ -389,7 +383,6 @@ export function recordReturnTarget(value: unknown): string | null {
   if (query === undefined)
     return articleDocument ||
       articleBySku ||
-      supplierQuote ||
       purchaseOrder ||
       salesOrder ||
       classificationRecord ||

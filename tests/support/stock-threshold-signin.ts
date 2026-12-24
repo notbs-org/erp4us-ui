@@ -14,17 +14,11 @@ export async function stubWorkspaceSignIn(
   page: Page,
   token: string,
   {
-    workspaceIntentFixture = false,
-    workspaceIntentGateway = false,
     workspaceAssistant = false,
     workspaceAttention = false,
     costForecastFixture = false,
     capacityFixture = false,
     quantityPriceFixture = false,
-    supplierQuoteDrafts = false,
-    supplierQuoteReviewedSave = false,
-    supplierQuoteConfiguredUnits = false,
-    supplierQuoteModelAssistance = false,
     providerSession = false,
   } = {},
 ) {
@@ -36,21 +30,11 @@ export async function stubWorkspaceSignIn(
       json: {
         issuer,
         clientId: 'nabs-workspace',
-        ...(workspaceIntentFixture ? { workspaceIntentFixture } : {}),
-        ...(workspaceIntentGateway ? { workspaceIntentGateway } : {}),
         ...(workspaceAssistant ? { workspaceAssistant } : {}),
         ...(workspaceAttention ? { workspaceAttention } : {}),
         ...(costForecastFixture ? { costForecastFixture } : {}),
         ...(capacityFixture ? { capacityFixture } : {}),
         ...(quantityPriceFixture ? { quantityPriceFixture } : {}),
-        ...(supplierQuoteDrafts ? { supplierQuoteDrafts } : {}),
-        ...(supplierQuoteReviewedSave ? { supplierQuoteReviewedSave } : {}),
-        ...(supplierQuoteConfiguredUnits
-          ? { supplierQuoteConfiguredUnits }
-          : {}),
-        ...(supplierQuoteModelAssistance
-          ? { supplierQuoteModelAssistance }
-          : {}),
       },
     }),
   );
