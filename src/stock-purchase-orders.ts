@@ -11,13 +11,17 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { PurchaseDue } from './purchase-due';
+import { PurchaseOrderStep } from './purchase-order-step';
+import { stepBy } from './actor-name';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
   issueOrderPurchaseOrder,
   orderPurchasePdfPath,
   orderPurchasingGrants as grants,
+  readOrderPurchaseOrder,
   type OrderPurchaseOrder,
+  type PurchasingWrite,
   orderedVersions,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
@@ -26,7 +30,7 @@ import { Feedback, StatusLabel } from './ui';
 import { RecordMail } from './record-mail';
 import { statuses, Values } from './values';
 
-// Purchase orders with their facts, lines and the explicit Issue command:
+// Purchase orders with their facts, lines and the steps on them:
 // the purchase-order detail, and the drafts just made for stock or a reorder.
 // Every figure is Procurement's answer.
 @Component({
@@ -39,6 +43,7 @@ import { statuses, Values } from './values';
     Feedback,
     PriceBreakNote,
     PurchaseDue,
+    PurchaseOrderStep,
     RecordMail,
     StatusLabel,
   ],
@@ -76,10 +81,22 @@ import { statuses, Values } from './values';
               }}</nabs-status-label>
             }
           </dd>
-          <dt>{{ t()('orderPurchasingExpected') }}</dt>
-          <dd>
-            <nabs-purchase-due [order]="order" />
-          </dd>
+          @if (order.cancellation; as cancellation) {
+            <dt>{{ t()('orderPurchasingCancelledState') }}</dt>
+            <dd>
+              {{ format().instant(cancellation.cancelledAt) }}
+              @if (by(cancellation); as actor) {
+                · {{ actor }}
+              }
+            </dd>
+            <dt>{{ t()('orderPurchasingCancelReason') }}</dt>
+            <dd>{{ cancellation.reason }}</dd>
+          } @else {
+            <dt>{{ t()('orderPurchasingExpected') }}</dt>
+            <dd>
+              <nabs-purchase-due [order]="order" />
+            </dd>
+          }
           @if (order.confirmation?.supplierReference; as reference) {
             <dt>{{ t()('orderPurchasingSupplierReference') }}</dt>
             <dd>
@@ -169,19 +186,54 @@ import { statuses, Values } from './values';
             </tbody>
           </table>
         </div>
-        @if (order.state === 'draft' && canIssue()) {
+        @let arriving =
+          order.state === 'issued' || order.state === 'partly_received';
+        @if (order.state === 'draft' || arriving) {
           <p class="m-0 flex flex-wrap items-center gap-2">
-            <button
-              hlmBtn
-              type="button"
-              aria-describedby="stock-orders-issue-help"
-              [disabled]="busy()"
-              (click)="issue(order)"
-            >
-              <nabs-action-icon action="publish" />
-              {{ t()('orderPurchasingIssue') }}
-            </button>
+            @if (order.state === 'draft' && canIssue()) {
+              <button
+                hlmBtn
+                type="button"
+                aria-describedby="stock-orders-issue-help"
+                [disabled]="busy()"
+                (click)="issue(order)"
+              >
+                <nabs-action-icon action="publish" />
+                {{ t()('orderPurchasingIssue') }}
+              </button>
+            }
+            @if (arriving && canConfirm()) {
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [attr.aria-expanded]="isOpen(order, 'confirm')"
+                (click)="toggle(order, 'confirm')"
+              >
+                <nabs-action-icon action="confirm" />
+                {{ t()('orderPurchasingConfirm') }}
+              </button>
+            }
+            @if (canIssue()) {
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                [attr.aria-expanded]="isOpen(order, 'cancel')"
+                (click)="toggle(order, 'cancel')"
+              >
+                <nabs-action-icon action="stop" />
+                {{ t()('orderPurchasingCancel') }}
+              </button>
+            }
           </p>
+          @if (open()?.id === order.id) {
+            <nabs-purchase-order-step
+              [order]="order"
+              [step]="open()!.step"
+              (answered)="finish(order, $event)"
+            />
+          }
         }
         @if (order.number && order.state !== 'draft') {
           <nabs-record-mail
@@ -228,10 +280,13 @@ export class StockPurchaseOrders {
   readonly orders = model.required<OrderPurchaseOrder[]>();
   protected readonly busy = signal(false);
   protected readonly message = signal<Message | null>(null);
-  protected readonly canIssue = computed(() => {
-    const held = this.api.grant()?.permissions ?? [];
-    return held.includes(grants.read) && held.includes(grants.issue);
-  });
+  protected readonly canIssue = computed(() => this.may(grants.issue));
+  protected readonly canConfirm = computed(() => this.may(grants.confirm));
+  /** The step whose form is open. */
+  protected readonly open = signal<{
+    id: string;
+    step: 'confirm' | 'cancel';
+  } | null>(null);
   protected readonly hasDraft = computed(() =>
     this.orders().some((order) => order.state === 'draft'),
   );
@@ -241,6 +296,22 @@ export class StockPurchaseOrders {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+  }
+
+  private may(grant: string) {
+    const held = this.api.grant()?.permissions ?? [];
+    return held.includes(grants.read) && held.includes(grant);
+  }
+  protected by(step: { by: string | null; byName: string | null }) {
+    return stepBy(this.t(), this.api.actorId(), step.by, step.byName);
+  }
+  protected isOpen(order: OrderPurchaseOrder, step: 'confirm' | 'cancel') {
+    const open = this.open();
+    return open?.id === order.id && open.step === step;
+  }
+  protected toggle(order: OrderPurchaseOrder, step: 'confirm' | 'cancel') {
+    this.message.set(null);
+    this.open.set(this.isOpen(order, step) ? null : { id: order.id, step });
   }
 
   protected async issue(order: OrderPurchaseOrder) {
@@ -258,23 +329,45 @@ export class StockPurchaseOrders {
     );
     if (signal.aborted) return;
     this.busy.set(false);
-    if (result.kind === 'ok') {
-      this.retry = null;
-      this.orders.update((list) =>
-        list.map((entry) => (entry.id === order.id ? result.value : entry)),
-      );
-      this.message.set('stockOrderIssued');
+    if (result.kind === 'unknown') {
+      this.message.set('orderPurchasingUnknown');
       return;
     }
-    if (result.kind !== 'unknown') this.retry = null;
+    this.retry = null;
+    await this.finish(order, result);
+    if (result.kind === 'ok') this.message.set('stockOrderIssued');
+  }
+
+  /** A step was answered: shows the saved order, or reads the one that
+   * changed in the meantime. */
+  protected async finish(
+    order: OrderPurchaseOrder,
+    result: PurchasingWrite<OrderPurchaseOrder>,
+  ) {
+    this.open.set(null);
+    // Answers to a command carry no tags.
+    if (result.kind === 'ok')
+      return this.replace({ ...result.value, tags: order.tags });
     this.message.set(
       result.kind === 'conflict'
         ? 'orderPurchasingStale'
         : result.kind === 'denied'
           ? 'orderPurchasingWriteDenied'
-          : result.kind === 'unknown'
-            ? 'orderPurchasingUnknown'
-            : 'orderPurchasingInvalid',
+          : 'orderPurchasingInvalid',
+    );
+    if (result.kind !== 'conflict') return;
+    const signal = this.lifetime.signal;
+    const read = await readOrderPurchaseOrder(
+      order.id,
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (!signal.aborted && read.kind === 'ok') this.replace(read.value);
+  }
+
+  private replace(saved: OrderPurchaseOrder) {
+    this.orders.update((list) =>
+      list.map((entry) => (entry.id === saved.id ? saved : entry)),
     );
   }
 }

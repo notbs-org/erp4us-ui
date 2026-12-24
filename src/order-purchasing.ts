@@ -1,5 +1,5 @@
-import { DateField } from './date-field';
 import { PurchaseDue } from './purchase-due';
+import { PurchaseOrderStep } from './purchase-order-step';
 import { PriceBreakNote } from './price-break-note';
 import { ActionIcon } from './action-icon';
 import {
@@ -26,8 +26,6 @@ import type { Message } from './messages';
 import { RecordLink } from './record-link';
 import { refusalText, type Refusal } from './refusal';
 import {
-  cancelOrderPurchaseOrder,
-  confirmOrderPurchaseOrder,
   createDrafts,
   issueOrderPurchaseOrder,
   listOrderPurchaseOrders,
@@ -81,7 +79,6 @@ const readFailures = {
   Exclude<PurchasingRead<unknown>['kind'], 'ok'>,
   Message
 >;
-const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 
 // What a confirmed Sales order is missing, the purchase proposal per
 // preferred supplier and the purchase orders raised for it. Every figure is
@@ -91,10 +88,10 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
   host: { '[hidden]': 'settled()' },
   imports: [
     RecordLink,
-    DateField,
     ActionIcon,
     PriceBreakNote,
     PurchaseDue,
+    PurchaseOrderStep,
     HlmInputImports,
     HlmLabelImports,
     HlmButtonImports,
@@ -488,39 +485,14 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 </span>
               }
               @if (pending()?.order === order) {
-                @if (pending()?.mode === 'confirm') {
-                  <div class="confirm">
-                    <p id="order-purchasing-confirm-help">
-                      {{ t()('orderPurchasingConfirmHelp') }}
-                    </p>
-                    <label hlmLabel class="block">
-                      {{ t()('orderPurchasingConfirmedDate') }}
-                      <nabs-date-field
-                        class="mt-1"
-                        [formControl]="deliveryDate"
-                      />
-                    </label>
-                    <label hlmLabel class="block">
-                      {{ t()('orderPurchasingSupplierReference') }}
-                      <input
-                        class="mt-1"
-                        hlmInput
-                        [formControl]="supplierReference"
-                        maxlength="64"
-                      />
-                    </label>
-                    <button
-                      hlmBtn
-                      type="button"
-                      aria-describedby="order-purchasing-confirm-help"
-                      [disabled]="busy()"
-                      (click)="confirm(order)"
-                    >
-                      <nabs-action-icon action="save" />
-                      {{ t()('orderPurchasingConfirmSave') }}
-                    </button>
-                  </div>
-                } @else if (pending()?.mode === 'receive') {
+                @let mode = pending()?.mode;
+                @if (mode === 'confirm' || mode === 'cancel') {
+                  <nabs-purchase-order-step
+                    [order]="order"
+                    [step]="mode"
+                    (answered)="finish($event)"
+                  />
+                } @else if (mode === 'receive') {
                   <div class="confirm">
                     <p id="order-purchasing-receive-help">
                       {{ t()('orderPurchasingReceiveHelp') }}
@@ -564,7 +536,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       }
                     }
                   </div>
-                } @else if (pending()?.mode === 'issue') {
+                } @else {
                   <div class="confirm">
                     <p id="order-purchasing-issue-help">
                       {{ t()('orderPurchasingIssueHelp') }}
@@ -578,32 +550,6 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     >
                       <nabs-action-icon action="confirm" />
                       {{ t()('orderPurchasingIssueConfirm') }}
-                    </button>
-                  </div>
-                } @else {
-                  <div class="confirm">
-                    <p id="order-purchasing-cancel-help">
-                      {{ t()('orderPurchasingCancelHelp') }}
-                    </p>
-                    <label hlmLabel class="block">
-                      {{ t()('orderPurchasingCancelReason') }}
-                      <input
-                        class="mt-1"
-                        hlmInput
-                        [formControl]="reason"
-                        maxlength="500"
-                      />
-                    </label>
-                    <button
-                      hlmBtn
-                      variant="destructive"
-                      type="button"
-                      aria-describedby="order-purchasing-cancel-help"
-                      [disabled]="busy()"
-                      (click)="cancel(order)"
-                    >
-                      <nabs-action-icon action="stop" />
-                      {{ t()('orderPurchasingCancelConfirm') }}
                     </button>
                   </div>
                 }
@@ -855,10 +801,6 @@ export class OrderPurchasing {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
-  protected readonly deliveryDate = new FormControl('', { nonNullable: true });
-  protected readonly supplierReference = new FormControl('', {
-    nonNullable: true,
-  });
   protected readonly receiptLines = signal<
     (ReceiptLine & { control: FormControl<string> })[] | null
   >(null);
@@ -925,7 +867,6 @@ export class OrderPurchasing {
     order: OrderPurchaseOrder;
     mode: 'issue' | 'cancel' | 'confirm' | 'receive';
   } | null>(null);
-  protected readonly reason = new FormControl('', { nonNullable: true });
   protected readonly missing = computed(
     () =>
       this.availability()?.parts.filter((part) => part.missing !== '0') ?? [],
@@ -1128,13 +1069,6 @@ export class OrderPurchasing {
     const closing = current?.order === order && current.mode === mode;
     this.writeMessage.set(null);
     this.receipt.set(null);
-    this.reason.setValue('');
-    this.deliveryDate.setValue(
-      order.confirmation?.deliveryDate ?? order.expectedDate,
-    );
-    this.supplierReference.setValue(
-      order.confirmation?.supplierReference ?? '',
-    );
     this.receiptLines.set(null);
     this.pending.set(closing ? null : { order, mode });
     if (!closing && mode === 'receive') void this.loadReceipts(order);
@@ -1164,32 +1098,6 @@ export class OrderPurchasing {
           ...line,
           control: new FormControl(line.open, { nonNullable: true }),
         })),
-    );
-  }
-
-  protected confirm(order: OrderPurchaseOrder) {
-    if (this.deliveryDate.invalid) return;
-    const deliveryDate = this.deliveryDate.value;
-    const supplierReference = this.supplierReference.value.trim() || null;
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate) ||
-      (supplierReference !== null &&
-        (!reasonPattern.test(supplierReference) ||
-          supplierReference.length > 64))
-    ) {
-      this.writeMessage.set('orderPurchasingConfirmInvalid');
-      return;
-    }
-    return this.command(
-      `confirm:${order.id}:${order.revision}:${deliveryDate}:${supplierReference}`,
-      (commandId, headers, signal) =>
-        confirmOrderPurchaseOrder(
-          order,
-          commandId,
-          { deliveryDate, supplierReference },
-          headers,
-          signal,
-        ),
     );
   }
 
@@ -1265,41 +1173,14 @@ export class OrderPurchasing {
     }, 2500);
   }
 
-  protected issue(order: OrderPurchaseOrder) {
-    return this.command(
-      `issue:${order.id}:${order.revision}`,
-      (commandId, headers, signal) =>
-        issueOrderPurchaseOrder(order, commandId, headers, signal),
-    );
-  }
-
-  protected cancel(order: OrderPurchaseOrder) {
-    const reason = this.reason.value.trim();
-    if (!reasonPattern.test(reason) || reason.length > 500) {
-      this.writeMessage.set('orderPurchasingReasonRequired');
-      return;
-    }
-    return this.command(
-      `cancel:${order.id}:${order.revision}:${reason}`,
-      (commandId, headers, signal) =>
-        cancelOrderPurchaseOrder(order, commandId, reason, headers, signal),
-    );
-  }
-
-  private async command(
-    key: string,
-    send: (
-      commandId: string,
-      headers: Record<string, string>,
-      signal: AbortSignal,
-    ) => Promise<PurchasingWrite<OrderPurchaseOrder>>,
-  ) {
+  protected async issue(order: OrderPurchaseOrder) {
     if (this.busy()) return;
     const signal = this.lifetime.signal;
     this.busy.set(true);
     this.writeMessage.set(null);
-    const result = await send(
-      this.commandId(key),
+    const result = await issueOrderPurchaseOrder(
+      order,
+      this.commandId(`issue:${order.id}:${order.revision}`),
       this.api.requestHeaders(),
       signal,
     );
@@ -1310,6 +1191,11 @@ export class OrderPurchasing {
       return;
     }
     this.retry = null;
+    await this.finish(result);
+  }
+
+  /** A step on a purchase order was answered. */
+  protected async finish(result: PurchasingWrite<OrderPurchaseOrder>) {
     this.pending.set(null);
     // Saved, stale or refused: read the owner's figures again.
     this.changed.emit();

@@ -396,7 +396,7 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   });
   state.answers.push((route) => route.fulfill({ status: 503 }));
   await create.click();
-  await expect(main).toContainText('Procurement did not confirm the result.');
+  await expect(main).toContainText('The result was not confirmed.');
   state.answers.push((route) => {
     state.drafted = true;
     state.orders = [draft];
@@ -1427,6 +1427,98 @@ test('fixture: an order of text lines only is received once issued', async ({
   await expect(main).not.toContainText('did not confirm the result');
   await expect(main.getByRole('link', { name: 'Goods receipt' })).toHaveCount(
     0,
+  );
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a purchase order for stock is confirmed and cancelled on its page', async ({
+  page,
+  baseURL,
+}) => {
+  const posts: { path: string; body: Record<string, unknown> }[] = [];
+  let saved: Record<string, unknown> = {
+    ...issued,
+    sales_order_id: null,
+    lines: issued.lines.map((line) => ({ ...line, received: ea('0') })),
+    confirmation: null,
+  };
+  const path = `/v1/procurement/order-purchase-orders/${draft.purchase_order_id}`;
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      'procurement.purchase-order.read',
+      'procurement.purchase-order.issue',
+      'procurement.purchase-order.confirmation.write',
+    ],
+    (route, url) => {
+      if (!url.pathname.startsWith(path)) return undefined;
+      if (route.request().method() === 'POST') {
+        const body = route.request().postDataJSON();
+        posts.push({ path: url.pathname.slice(path.length), body });
+        const next = { ...saved, revision: Number(saved['revision']) + 1 };
+        saved = url.pathname.endsWith('/cancellation')
+          ? {
+              ...next,
+              state: 'cancelled',
+              overdue: false,
+              cancellation: {
+                reason: body.reason,
+                cancelled_by: issued.issued_by,
+                cancelled_by_name: 'Alex Example',
+                cancelled_at: '2026-12-17T10:00:00Z',
+              },
+            }
+          : {
+              ...next,
+              overdue: false,
+              due_date: body.delivery_date,
+              due_date_source: 'confirmed',
+              confirmation: {
+                delivery_date: body.delivery_date,
+                supplier_reference: body.supplier_reference,
+                lines: [],
+                confirmed_at: '2026-12-17T09:00:00Z',
+              },
+            };
+      }
+      return route.fulfill({ json: saved });
+    },
+  );
+  await visit(
+    page,
+    `/purchase-orders/${draft.purchase_order_id}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`,
+  );
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Supplier confirmation' }).click();
+  await main.getByLabel('Supplier reference').fill('AB-7781');
+  await main
+    .getByRole('button', { name: 'Save supplier confirmation' })
+    .click();
+  await expect(main).toContainText('Jan 6, 2027 (confirmed by the supplier)');
+  await expect(main).toContainText('AB-7781');
+
+  await main.getByRole('button', { name: 'Cancel', exact: true }).click();
+  const submit = main.getByRole('button', {
+    name: 'Cancel this purchase order',
+  });
+  await submit.click();
+  await expect(main).toContainText('Enter a reason');
+  await main.getByLabel('Reason').fill('Ordered twice');
+  const audit = await new AxeBuilder({ page }).include('main').analyze();
+  expect(audit.violations).toEqual([]);
+  await submit.click();
+  await expect(main).toContainText('Ordered twice');
+  await expect(main).toContainText('by Alex Example');
+  await expect(submit).toHaveCount(0);
+  await expect(
+    main.getByRole('button', { name: 'Supplier confirmation' }),
+  ).toHaveCount(0);
+  expect(posts.map(({ path, body }) => [path, body.expected_revision])).toEqual(
+    [
+      ['/supplier-confirmation', 2],
+      ['/cancellation', 3],
+    ],
   );
   expect(unexpected).toEqual([]);
 });
