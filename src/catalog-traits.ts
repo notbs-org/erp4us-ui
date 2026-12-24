@@ -16,18 +16,18 @@ import {
   type ClassificationReference,
   type FacetValue,
   classificationInterval,
-  intervalLabel,
   listClassification,
   maxClassificationFilters,
   readAssignment,
   readClassificationFacets,
 } from './article-classification-api';
-import { nominalLabel } from './article-classification-messages';
+import { intervalLabel, nominalLabel } from './classification-values';
 import { pooled } from './article-insights-api';
 import type { ActiveFilter, ListFacet } from './filter-bar';
 import { Preferences } from './preferences';
 import { listColumns } from './list-columns';
 import { shownAmount } from './typed-number';
+import { unitName } from './values';
 
 export type Category = ClassificationReference & {
   name: string;
@@ -110,7 +110,7 @@ export class CatalogTraits {
       { key: 'category', label: category.name },
       ...this.choices().map(({ filter, name }) => ({
         key: filter.attributeId,
-        label: `${name}: ${filter.type === 'integer_interval' || filter.type === 'decimal_interval' ? intervalLabel(filter) : nominalLabel(filter, this.t(), this.locale())}`,
+        label: `${name}: ${filter.type === 'integer_interval' || filter.type === 'decimal_interval' ? intervalLabel(filter, this.locale()) : nominalLabel(filter, this.t(), this.locale())}`,
       })),
     ];
   });
@@ -288,7 +288,9 @@ export class CatalogTraits {
       return this.t()(value ? 'classificationTrue' : 'classificationFalse');
     if (facet.type === 'integer' || facet.type === 'decimal') {
       const amount = shownAmount(String(value), this.german());
-      return facet.unit ? `${amount} ${facet.unit}` : amount;
+      return facet.unit
+        ? `${amount} ${unitName(this.locale(), facet.unit)}`
+        : amount;
     }
     return String(value);
   }
@@ -366,7 +368,7 @@ export class CatalogTraits {
         facets.push({
           key,
           label: attribute.unit
-            ? `${attribute.name} (${attribute.unit})`
+            ? `${attribute.name} (${unitName(this.locale(), attribute.unit)})`
             : attribute.name,
           options: [],
           range: {

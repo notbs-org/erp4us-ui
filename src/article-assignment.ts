@@ -34,7 +34,7 @@ import {
   type ResolvedClass,
   type SavedAssignment,
 } from './article-classification-api';
-import { nominalLabel } from './article-classification-messages';
+import { nominalLabel } from './classification-values';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordLinkScope, recordScopeQuery } from './record-links';

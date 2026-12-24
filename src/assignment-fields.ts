@@ -11,7 +11,7 @@ import {
   type Nominal,
   type ResolvedClass,
 } from './article-classification-api';
-import { localDecimal } from './article-classification-messages';
+import { localDecimal } from './classification-values';
 import { Preferences } from './preferences';
 import { UnitPipe } from './unit-pipe';
 

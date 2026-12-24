@@ -227,7 +227,7 @@
             @if (constraint.type === 'decimal') {
               <small>
                 {{ t()('classificationUnit') }}:
-                <code>{{ constraint.unit | nabsUnit }}</code></small
+                {{ constraint.unit | nabsUnit }}</small
               >
             } @else if (
               constraint.type === 'enum' || constraint.type === 'multi_select'
@@ -265,9 +265,8 @@
             ) {
               @if (constraint.range; as range) {
                 <small>
-                  {{ t()('classificationRange') }}:
-                  <code>{{ range.min }}</code> –
-                  <code>{{ range.max }}</code>
+                  {{ t()('classificationRange') }}: {{ bound(range.min) }} –
+                  {{ bound(range.max) }}
                 </small>
               }
             }

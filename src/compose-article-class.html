@@ -358,8 +358,8 @@
         constraint.range;
       as range
     ) {
-      · {{ t()('attributeRangeMin') }}: <bdi>{{ range.min }}</bdi>,
-      {{ t()('attributeRangeMax') }}: <bdi>{{ range.max }}</bdi>
+      · {{ t()('attributeRangeMin') }}: {{ bound(range.min) }},
+      {{ t()('attributeRangeMax') }}: {{ bound(range.max) }}
     }
     @if (constraint.type === 'enum' || constraint.type === 'multi_select') {
       ·

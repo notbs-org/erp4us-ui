@@ -48,6 +48,7 @@ import {
 import { classificationAuthoringAccess } from './classification-authoring-access';
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
+import { localDecimal } from './classification-values';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { Feedback, PageHeading } from './ui';
@@ -476,6 +477,11 @@ export class ComposeArticleClass {
     this.slots.update((slots) =>
       slots.map((slot) => (slot.id === id ? { ...slot, required } : slot)),
     );
+  }
+
+  /** A bound of the allowed range, "0,5" in German. */
+  protected bound(value: string | number) {
+    return localDecimal(this.preferences.locale(), String(value));
   }
 
   protected remove(id: string, focus: HTMLElement) {

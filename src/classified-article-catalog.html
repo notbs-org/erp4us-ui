@@ -380,16 +380,20 @@
                   <ul>
                     @for (choice of facet.values; track choice.value) {
                       <li>
-                        <bdi>{{ facetValue(choice.value) }}</bdi>:
+                        <bdi>{{ facetValue(facet, choice.value) }}</bdi>:
                         {{ choice.count }}
                       </li>
                     }
                   </ul>
                 } @else if (facet.range; as range) {
                   <p>
-                    <bdi class="exact-value">{{ range.min }}</bdi> –
-                    <bdi class="exact-value">{{ range.max }}</bdi>
-                    {{ facet.unit ?? '' }}
+                    <bdi class="exact-value">{{
+                      facetValue(facet, range.min)
+                    }}</bdi>
+                    –
+                    <bdi class="exact-value">{{
+                      facetValue(facet, range.max)
+                    }}</bdi>
                   </p>
                 } @else if (facet.type !== 'text') {
                   <p>{{ t()('classifiedFacetNoValues') }}</p>

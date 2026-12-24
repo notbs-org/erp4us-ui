@@ -1,33 +1,3 @@
-import type { Nominal } from './article-classification-api';
-
-/** Exact decimal text with the reader's decimal mark and no grouping, as it
- * is shown and typed: "7,1" in German. */
-export function localDecimal(locale: string, value: string): string {
-  const mark = new Intl.NumberFormat(locale).format(1.5).charAt(1);
-  return value.replace('.', mark);
-}
-
-export function nominalLabel(
-  nominal: Nominal,
-  translate: (
-    key: 'classificationTrue' | 'classificationFalse' | 'assignmentKnownNone',
-  ) => string,
-  locale: string,
-): string {
-  if (nominal.type === 'boolean')
-    return translate(
-      nominal.value ? 'classificationTrue' : 'classificationFalse',
-    );
-  // "7,1 KG" in German: the number in the reader's format, the unit as recorded.
-  if (nominal.type === 'decimal')
-    return `${localDecimal(locale, nominal.value)} ${nominal.unit}`;
-  if (nominal.type === 'multi_select')
-    return nominal.values.length
-      ? nominal.values.join(', ')
-      : translate('assignmentKnownNone');
-  return String(nominal.value);
-}
-
 export const classificationEn = {
   classCompose: 'Compose an article class',
   classComposeNext: 'Compose the next class revision',
