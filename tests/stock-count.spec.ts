@@ -219,18 +219,18 @@ function fixture(): Fixture {
 }
 
 async function countBin(section: ReturnType<Page['getByRole']>) {
-  await section.getByText('Count a bin').click();
+  await section.getByText('Count a location').click();
   await section
-    .getByLabel('Bin to count')
+    .getByLabel('Location to count')
     .selectOption({ label: 'RACK-01 · Ferrule rack' });
   await section.getByLabel('Article number').fill('NM-FERRULE');
-  await section.getByRole('button', { name: 'Read expected stock' }).click();
+  await section.getByRole('button', { name: 'Show expected stock' }).click();
   await expect(
-    section.getByText('Inventory expects 12 EA physically at this bin, 2 EA'),
+    section.getByText('12 pieces should lie here, 2 of them reserved'),
   ).toBeVisible();
-  await section.getByLabel('Counted quantity (whole EA)').fill('10');
+  await section.getByLabel('Counted quantity (whole pieces)').fill('10');
   await section.getByLabel('Reason').fill('Cycle count');
-  await section.getByRole('button', { name: 'Review count' }).click();
+  await section.getByRole('button', { name: 'Record count' }).click();
 }
 
 test('fixture: count a bin, record it against the snapshot and post the reviewed adjustment', async ({
@@ -244,16 +244,7 @@ test('fixture: count a bin, record it against the snapshot and post the reviewed
   ).toContainText('Matches');
 
   await countBin(section);
-  await expect(
-    section.getByRole('heading', {
-      name: 'Review the count before recording it',
-    }),
-  ).toBeFocused();
-  expect(state.posts).toHaveLength(0);
-  await section.getByRole('button', { name: 'Record count' }).click();
-  await expect(
-    section.getByText('Inventory recorded the count.'),
-  ).toBeVisible();
+  await expect(section.getByText('The count is recorded.')).toBeVisible();
   expect(state.posts).toHaveLength(1);
   expect(state.posts[0]).toEqual({
     count_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -269,29 +260,27 @@ test('fixture: count a bin, record it against the snapshot and post the reviewed
   await expect(result).toContainText('-2 EA');
   await expect(result).toContainText('Discrepancy');
 
-  // Recording posted no stock; adjusting is a separate reviewed write.
+  // Recording changes no stock; adjusting is a second step.
   expect(state.puts).toHaveLength(0);
   await section.getByRole('button', { name: 'Adjust stock' }).first().click();
   await expect(
     section.getByRole('heading', { name: 'Adjust stock for this count' }),
   ).toBeFocused();
   await expect(
-    section.getByText('Inventory posts one adjustment of -2 EA'),
+    section.getByText('The stock on this location changes by -2 pieces'),
   ).toBeVisible();
   await section
     .locator('#stock-count-adjust-reason')
     .fill('Cycle count difference');
   await section.getByRole('button', { name: 'Post adjustment' }).click();
-  await expect(
-    section.getByText('Inventory posted the adjustment.'),
-  ).toBeVisible();
+  await expect(section.getByText('The stock is adjusted.')).toBeVisible();
   expect(state.puts).toEqual([
     {
       movement_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       reason: 'Cycle count difference',
     },
   ]);
-  await expect(section.getByText('Physical after')).toBeVisible();
+  await expect(section.getByText('Stock after')).toBeVisible();
   await expect(
     section.getByRole('table', { name: 'Recorded counts, newest first' }),
   ).toContainText('Adjusted');
@@ -308,24 +297,23 @@ test('fixture: an uncertain count retries identically and a stale snapshot asks 
   await serve(page, state);
   const section = await connect(page, counter);
   await countBin(section);
-  await section.getByRole('button', { name: 'Record count' }).click();
   await expect(
-    section.getByText('The outcome is unknown. Retry the identical count'),
+    section.getByText('It is not confirmed whether this was saved.'),
   ).toBeVisible();
-  await section
-    .getByRole('button', { name: 'Retry the identical count' })
-    .click();
+  await section.getByRole('button', { name: 'Try again' }).click();
   await expect(
-    section.getByText('Stock at this bin changed since it was read.'),
+    section.getByText(
+      'The stock on this location has changed in the meantime.',
+    ),
   ).toBeVisible();
   expect(state.posts).toHaveLength(2);
   expect(state.posts[1]).toEqual(state.posts[0]);
   // The stale read is gone; a new count starts from a fresh stock read.
-  await expect(section.getByLabel('Counted quantity (whole EA)')).toHaveCount(
-    0,
-  );
   await expect(
-    section.getByRole('button', { name: 'Read expected stock' }),
+    section.getByLabel('Counted quantity (whole pieces)'),
+  ).toHaveCount(0);
+  await expect(
+    section.getByRole('button', { name: 'Show expected stock' }),
   ).toBeVisible();
 });
 
@@ -346,7 +334,7 @@ test('fixture: reading counts alone offers no count and no adjustment', async ({
     'inventory.warehouse-stock.count.read',
   ]);
   await expect(section.getByRole('table')).toContainText('Discrepancy');
-  await expect(section.getByText('Count a bin')).toHaveCount(0);
+  await expect(section.getByText('Count a location')).toHaveCount(0);
   await expect(
     section.getByRole('button', { name: 'Adjust stock' }),
   ).toHaveCount(0);
@@ -360,7 +348,7 @@ test('fixture: Inventory denying count reads is shown as denied, not as no count
   await serve(page, state);
   const section = await connect(page, counter);
   await expect(
-    section.getByText('Inventory denied access to stock counts in this scope.'),
+    section.getByText('Your role cannot see the stock counts.'),
   ).toBeVisible();
   await expect(
     section.getByText('No counts are recorded for this warehouse yet.'),

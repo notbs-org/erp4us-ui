@@ -137,8 +137,10 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               ><nabs-record-link kind="article" [ref]="row.sku"
                 ><bdi>{{ row.sku }}</bdi></nabs-record-link
               >
-              · {{ row.revision ?? t()('stockNoRevision') }}</ng-template
-            >
+              @if (row.revision) {
+                · {{ row.revision }}
+              }
+            </ng-template>
             <ng-template
               [nabsCellOf]="result.value.rows"
               [sortValue]="(row) => +row.expected_physical"
@@ -240,7 +242,9 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
         </h3>
         <p>
           <bdi>{{ adjust.count.sku }}</bdi> ·
-          {{ adjust.count.revision ?? t()('stockNoRevision') }} ·
+          @if (adjust.count.revision) {
+            {{ adjust.count.revision }} ·
+          }
           {{ binName(adjust.count.location_id) }}
         </p>
         <p>
@@ -260,10 +264,6 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
             <dd>{{ signed(posted.warehouse_delta) }} {{ 'EA' | nabsUnit }}</dd>
             <dt>{{ t()('stockCountAfter') }}</dt>
             <dd>{{ posted.after.physical }} {{ 'EA' | nabsUnit }}</dd>
-            <dt>{{ t()('stockCountMovement') }}</dt>
-            <dd>
-              <code>{{ posted.movement_id }}</code>
-            </dd>
           </dl>
           <div class="warehouse-toolbar">
             <button
@@ -304,9 +304,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               <nabs-action-icon action="confirm" />
               {{
                 t()(
-                  adjust.body
-                    ? 'stockCountRetryAdjustment'
-                    : 'stockCountPostAdjustment'
+                  adjust.body ? 'stockCountRetry' : 'stockCountPostAdjustment'
                 )
               }}
             </button>
@@ -345,8 +343,10 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               <dd>{{ binName(recorded.location_id) }}</dd>
               <dt>{{ t()('stockCountItem') }}</dt>
               <dd>
-                <bdi>{{ recorded.sku }}</bdi> ·
-                {{ recorded.revision ?? t()('stockNoRevision') }}
+                <bdi>{{ recorded.sku }}</bdi>
+                @if (recorded.revision) {
+                  · {{ recorded.revision }}
+                }
               </dd>
               <dt>{{ t()('stockCountExpected') }}</dt>
               <dd>{{ recorded.expected_physical }} {{ 'EA' | nabsUnit }}</dd>
@@ -380,39 +380,31 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 {{ t()('stockCountStart') }}
               </button>
             </div>
-          } @else if (command(); as body) {
+          } @else if (uncertain() && command(); as body) {
             <section
               class="warehouse-review"
-              aria-labelledby="stock-count-review"
+              aria-labelledby="stock-count-unconfirmed"
             >
-              <h3 id="stock-count-review" tabindex="-1" #reviewHeading>
-                {{ t()('stockCountReviewHeading') }}
+              <h3
+                id="stock-count-unconfirmed"
+                tabindex="-1"
+                #unconfirmedHeading
+              >
+                {{ binName(body.location_id) }} · <bdi>{{ body.sku }}</bdi>
               </h3>
-              <dl class="entity-details">
-                <dt>{{ t()('stockCountBin') }}</dt>
-                <dd>{{ binName(body.location_id) }}</dd>
-                <dt>{{ t()('stockCountItem') }}</dt>
-                <dd>
-                  <bdi>{{ body.sku }}</bdi> ·
-                  {{ body.revision ?? t()('stockNoRevision') }}
-                </dd>
-                <dt>{{ t()('stockCountObserved') }}</dt>
-                <dd>{{ body.observed_physical }} {{ 'EA' | nabsUnit }}</dd>
-                <dt>{{ t()('stockCountReason') }}</dt>
-                <dd>{{ body.reason }}</dd>
-              </dl>
-              <p>{{ t()('stockCountReviewNote') }}</p>
+              <p>
+                {{ t()('stockCountObserved') }}: {{ body.observed_physical }}
+                {{ 'EA' | nabsUnit }} · {{ body.reason }}
+              </p>
               <div class="warehouse-toolbar">
                 <button
                   hlmBtn
                   type="button"
                   [disabled]="busy()"
-                  (click)="recordCount()"
+                  (click)="sendCount()"
                 >
-                  <nabs-action-icon action="save" />
-                  {{
-                    t()(uncertain() ? 'stockCountRetry' : 'stockCountRecord')
-                  }}
+                  <nabs-action-icon action="retry" />
+                  {{ t()('stockCountRetry') }}
                 </button>
                 <button
                   hlmBtn
@@ -492,7 +484,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 <form
                   class="count-form"
                   [formGroup]="observation"
-                  (ngSubmit)="review()"
+                  (ngSubmit)="recordCount()"
                 >
                   <div class="warehouse-fields">
                     <label hlmLabel class="block"
@@ -504,11 +496,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                         inputmode="numeric"
                         autocomplete="off"
                         required
-                        aria-describedby="stock-count-observed-help"
                       />
-                      <small id="stock-count-observed-help">{{
-                        t()('stockCountObservedHelp')
-                      }}</small>
                     </label>
                     <label hlmLabel class="block"
                       >{{ t()('stockCountReason')
@@ -528,8 +516,8 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                   </div>
                   <div class="warehouse-toolbar">
                     <button hlmBtn type="submit" [disabled]="busy()">
-                      <nabs-action-icon action="review" />
-                      {{ t()('stockCountReview') }}
+                      <nabs-action-icon action="save" />
+                      {{ t()('stockCountRecord') }}
                     </button>
                   </div>
                 </form>
@@ -612,8 +600,8 @@ export class StockCountPanel {
   protected readonly adjustment = signal<CountAdjustment | null>(null);
   protected readonly adjustReason = field();
 
-  private readonly reviewHeading =
-    viewChild<ElementRef<HTMLElement>>('reviewHeading');
+  private readonly unconfirmedHeading =
+    viewChild<ElementRef<HTMLElement>>('unconfirmedHeading');
   private readonly resultHeading =
     viewChild<ElementRef<HTMLElement>>('resultHeading');
   private readonly adjustHeading =
@@ -624,7 +612,7 @@ export class StockCountPanel {
       const context = this.context();
       untracked(() => this.enter(context));
     });
-    effect(() => this.reviewHeading()?.nativeElement.focus());
+    effect(() => this.unconfirmedHeading()?.nativeElement.focus());
     effect(() => this.resultHeading()?.nativeElement.focus());
     effect(() => this.adjustHeading()?.nativeElement.focus());
     this.selection.valueChanges
@@ -760,7 +748,7 @@ export class StockCountPanel {
     });
   }
 
-  protected review() {
+  protected async recordCount() {
     const read = this.basis();
     const snapshot = read?.value.snapshot;
     const { observed, reason } = this.observation.getRawValue();
@@ -771,7 +759,7 @@ export class StockCountPanel {
       this.notice.set(null);
       return;
     }
-    if (!isCountQuantity(count) || !warehouseText(reason)) {
+    if (!isCountQuantity(count) || !warehouseText(reason.trim())) {
       this.notice.set({ message: 'stockCountInvalid', tone: 'error' });
       return;
     }
@@ -785,8 +773,9 @@ export class StockCountPanel {
       unit: 'EA',
       snapshot,
       observed_physical: count,
-      reason,
+      reason: reason.trim(),
     });
+    await this.sendCount();
   }
 
   protected toggled(open: boolean) {
@@ -819,7 +808,7 @@ export class StockCountPanel {
           : 'stockCountUncertain';
   }
 
-  protected async recordCount() {
+  protected async sendCount() {
     const body = this.command();
     if (!body || !this.canRecord()) return;
     await this.run(async (signal) => {
@@ -875,10 +864,10 @@ export class StockCountPanel {
     if (!adjust || !this.canReconcile()) return;
     const body = adjust.body ?? {
       movement_id: crypto.randomUUID(),
-      reason: this.adjustReason.value,
+      reason: this.adjustReason.value.trim(),
     };
     if (!warehouseText(body.reason)) {
-      this.notice.set({ message: 'stockCountInvalid', tone: 'error' });
+      this.notice.set({ message: 'stockCountReasonMissing', tone: 'error' });
       return;
     }
     await this.run(async (signal) => {
