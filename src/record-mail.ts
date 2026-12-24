@@ -1,5 +1,5 @@
 import { ActionIcon } from './action-icon';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import {
   Component,
   computed,
@@ -43,8 +43,6 @@ import { versionAttachments } from './article-versions-api';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
 import { Values } from './values';
-
-const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 
 /** The delivery note of an order's shipment. Documents prints it from
  * Sales for the mail (documents-v1 1.10); the dialog reads it to preview. */
@@ -198,6 +196,7 @@ export type DeliveryNoteMail = {
                 [id]="id('subject')"
                 [formControl]="subject"
                 maxlength="200"
+                required
               />
             </div>
             <div class="grid gap-1.5">
@@ -208,6 +207,7 @@ export type DeliveryNoteMail = {
                 class="min-h-48"
                 [formControl]="text"
                 maxlength="20000"
+                required
               ></textarea>
             </div>
             <nabs-feedback [tone]="tone()" [message]="dialogMessage()" />
@@ -524,10 +524,9 @@ export class RecordMail {
     const subject = this.subject.value.trim();
     const text = this.text.value;
     if (!draft || this.busy()) return;
-    if (!subjectPattern.test(subject) || !text.trim()) {
-      this.notice.set({ key: 'mailSendInvalid', tone: 'error' });
-      return;
-    }
+    this.notice.set(null);
+    // Empty fields are marked and counted by the form.
+    if (blank(subject) || blank(text)) return;
     const record = this.record();
     const signal = this.lifetime.signal;
     this.busy.set(true);

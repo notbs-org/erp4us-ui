@@ -31,7 +31,6 @@ export const mailEn = {
   mailNoRecipient:
     'The partner’s contact has no mail address. Add one to the business partner first.',
   mailPartnerUnavailable: 'The partner could not be read. Try again.',
-  mailSendInvalid: 'Enter a subject and a text.',
   mailSendRefused:
     'The mail was not accepted: check the address, subject and text, or the attachment is too large.',
   mailSendConflict:
@@ -95,7 +94,6 @@ export const mailDe: Record<keyof typeof mailEn, string> = {
     'Der Kontakt des Partners enthält keine Mailadresse. Trage zuerst eine beim Geschäftspartner ein.',
   mailPartnerUnavailable:
     'Der Partner konnte nicht gelesen werden. Versuch es erneut.',
-  mailSendInvalid: 'Gib einen Betreff und einen Text ein.',
   mailSendRefused:
     'Die Mail wurde nicht angenommen: Prüfe Adresse, Betreff und Text, oder der Anhang ist zu groß.',
   mailSendConflict:

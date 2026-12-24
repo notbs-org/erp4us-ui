@@ -52,7 +52,8 @@ export const mailWorkEn = {
   mwReplySubject: 'Subject',
   mwReplyText: 'Text',
   mwReplySend: 'Send reply',
-  mwReplyInvalid: 'Enter a recipient address, a subject and a text.',
+  mwReplyInvalid:
+    'Enter the recipient as an email address such as office@example.com.',
   mwReplySent: 'Reply sent to {to}.',
   mwReplyFailed: 'The reply could not be sent: {error}',
   mwReplyUnknown:
@@ -331,7 +332,7 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mwReplyText: 'Text',
   mwReplySend: 'Antwort senden',
   mwReplyInvalid:
-    'Gib eine Empfängeradresse, einen Betreff und einen Text ein.',
+    'Gib den Empfänger als E-Mail-Adresse ein, zum Beispiel office@example.com.',
   mwReplySent: 'Antwort an {to} gesendet.',
   mwReplyFailed: 'Die Antwort konnte nicht gesendet werden: {error}',
   mwReplyUnknown:
