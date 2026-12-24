@@ -88,7 +88,8 @@ export const salesInvoiceEn = {
   invoicePaymentConfirm: 'Record this payment',
   invoicePaymentAmountInvalid:
     'Enter an amount above 0 with at most two decimals and no more than the open balance.',
-  invoicePaymentDateInvalid: 'Choose a payment date no later than today.',
+  invoicePaymentDateInvalid:
+    'Choose a payment date up to today, at most five years back.',
   invoicePaymentReferenceInvalid: 'Enter the payment reference.',
   invoicePaymentSaved: 'Payment recorded. {amount} is still open.',
   invoicePaymentSettled: 'Payment recorded. The invoice is paid.',
@@ -238,7 +239,8 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoicePaymentConfirm: 'Diese Zahlung erfassen',
   invoicePaymentAmountInvalid:
     'Gib einen Betrag über 0 mit höchstens zwei Nachkommastellen ein, nicht mehr als offen ist.',
-  invoicePaymentDateInvalid: 'Wähle ein Zahlungsdatum bis heute.',
+  invoicePaymentDateInvalid:
+    'Wähle ein Zahlungsdatum bis heute, höchstens fünf Jahre zurück.',
   invoicePaymentReferenceInvalid: 'Gib den Verwendungszweck ein.',
   invoicePaymentSaved: 'Zahlung erfasst. {amount} sind noch offen.',
   invoicePaymentSettled: 'Zahlung erfasst. Die Rechnung ist bezahlt.',

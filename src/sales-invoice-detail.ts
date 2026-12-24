@@ -93,6 +93,12 @@ const cancelFailures = {
   Message
 >;
 const today = () => new Date().toISOString().slice(0, 10);
+// Sales refuses older payments: a year typed wrongly.
+const earliest = () => {
+  const day = new Date();
+  day.setUTCFullYear(day.getUTCFullYear() - 5);
+  return day.toISOString().slice(0, 10);
+};
 
 // One issued invoice (core#768): what was billed, what is still open and
 // the payments received. Sales owns every figure and the status; recording a
@@ -352,6 +358,7 @@ const today = () => new Date().toISOString().slice(0, 10);
                   }}</label>
                   <nabs-date-field
                     inputId="sales-invoice-payment-date"
+                    [min]="earliest()"
                     [max]="today()"
                     [formControl]="paymentDate"
                   />
@@ -719,6 +726,7 @@ export class SalesInvoiceDetail {
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly partnersRoute = partnersRoute;
   protected readonly today = today;
+  protected readonly earliest = earliest;
   protected readonly invoiceStatus = (state: string) =>
     status('invoice', state);
   private readonly path = toSignal(this.route.url, { requireSync: true });
@@ -1256,7 +1264,9 @@ export class SalesInvoiceDetail {
     const wrong: Message | null =
       !amount || exceeds(amount, remaining)
         ? 'invoicePaymentAmountInvalid'
-        : !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate) || paymentDate > today()
+        : !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate) ||
+            paymentDate > today() ||
+            paymentDate < earliest()
           ? 'invoicePaymentDateInvalid'
           : !reference ||
               reference.length > 140 ||

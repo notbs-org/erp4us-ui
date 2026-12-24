@@ -1,11 +1,13 @@
 import {
   DestroyRef,
+  effect,
   inject,
   Injectable,
   signal,
   type Signal,
   type TemplateRef,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import type { Message } from './messages';
 
 // A list page lends the central Workspace search its own query and variables.
@@ -45,4 +47,20 @@ export class PageSearch {
   claim(context: PageSearchContext) {
     this.active.set(context);
   }
+}
+
+/** Takes `q` out of the link once the search is cleared, so that a reload does
+ * not bring it back. */
+export function forgetClearedSearch(query: Signal<string>) {
+  const router = inject(Router);
+  let searched = false;
+  effect(() => {
+    const cleared = searched && !query();
+    searched = !!query();
+    if (!cleared) return;
+    const link = router.parseUrl(router.url);
+    if (!('q' in link.queryParams)) return;
+    delete link.queryParams['q'];
+    void router.navigateByUrl(link, { replaceUrl: true });
+  });
 }
