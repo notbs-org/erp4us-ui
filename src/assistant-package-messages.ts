@@ -76,6 +76,8 @@ export const assistantPackageEn = {
   assistantSendersInvalid:
     'Enter a mail address and choose a person for each sender.',
   assistantSendersFailed: 'The senders could not be saved. Try again.',
+  assistantMailFailed:
+    'The senders and the log could not be loaded completely.',
   assistantSendersEmpty: 'No sender yet: the assistant ignores all mail.',
   assistantRequestLog: 'Log',
   mwPurpose_assistant: 'Assistant (separate account)',
@@ -222,6 +224,8 @@ export const assistantPackageDe: Record<
     'Gib für jeden Absender eine Mailadresse ein und wähle eine Person.',
   assistantSendersFailed:
     'Die Absender konnten nicht gespeichert werden. Versuch es noch einmal.',
+  assistantMailFailed:
+    'Die Absender und das Protokoll konnten nicht vollständig geladen werden.',
   assistantSendersEmpty:
     'Noch kein Absender: Der Assistent ignoriert alle Mails.',
   assistantRequestLog: 'Protokoll',

@@ -600,113 +600,123 @@ type SenderRow = { address: string; person: LookupHit<string> | null };
             : 'error'
       "
     />
-    <nabs-section [title]="t()('assistantSenders')">
-      <p class="note">{{ t()('assistantSendersLead') }}</p>
-      @for (row of rows(); track $index; let index = $index) {
-        <div class="sender">
-          <label hlmLabel class="block">
-            <span>{{ t()('assistantSenderAddress') }}</span>
-            <input
-              class="mt-1"
-              hlmInput
-              type="email"
-              autocomplete="off"
-              [value]="row.address"
-              (input)="address(index, $any($event.target).value)"
-            />
-          </label>
-          <div class="person">
-            <label
-              hlmLabel
-              class="mt-3 mb-1 first:mt-0"
-              [for]="'assistant-sender-' + index"
-              >{{ t()('assistantSenderPerson') }}</label
+    @if (notice() === 'assistantMailFailed') {
+      <button hlmBtn variant="outline" type="button" (click)="reload()">
+        <nabs-action-icon action="retry" />
+        {{ t()('duplicatesRetry') }}
+      </button>
+    }
+    @if (rows(); as senders) {
+      <nabs-section [title]="t()('assistantSenders')">
+        <p class="note">{{ t()('assistantSendersLead') }}</p>
+        @for (row of senders; track $index; let index = $index) {
+          <div class="sender">
+            <label hlmLabel class="block">
+              <span>{{ t()('assistantSenderAddress') }}</span>
+              <input
+                class="mt-1"
+                hlmInput
+                type="email"
+                autocomplete="off"
+                [value]="row.address"
+                (input)="address(index, $any($event.target).value)"
+              />
+            </label>
+            <div class="person">
+              <label
+                hlmLabel
+                class="mt-3 mb-1 first:mt-0"
+                [for]="'assistant-sender-' + index"
+                >{{ t()('assistantSenderPerson') }}</label
+              >
+              <nabs-lookup
+                [inputId]="'assistant-sender-' + index"
+                [search]="people"
+                [value]="row.person"
+                (valueChange)="person(index, $event)"
+              />
+            </div>
+            <button
+              hlmBtn
+              variant="outline"
+              size="icon-sm"
+              type="button"
+              [hlmTooltip]="t()('assistantSenderRemove')"
+              [attr.aria-label]="t()('assistantSenderRemove')"
+              (click)="remove(index)"
             >
-            <nabs-lookup
-              [inputId]="'assistant-sender-' + index"
-              [search]="people"
-              [value]="row.person"
-              (valueChange)="person(index, $event)"
-            />
+              <nabs-action-icon action="delete" />
+            </button>
           </div>
-          <button
-            hlmBtn
-            variant="outline"
-            size="icon-sm"
-            type="button"
-            [hlmTooltip]="t()('assistantSenderRemove')"
-            [attr.aria-label]="t()('assistantSenderRemove')"
-            (click)="remove(index)"
-          >
-            <nabs-action-icon action="delete" />
+        } @empty {
+          <p>{{ t()('assistantSendersEmpty') }}</p>
+        }
+        <div class="actions">
+          <button hlmBtn type="button" [disabled]="saving()" (click)="save()">
+            <nabs-action-icon action="save" />
+            {{ t()('assistantSendersSave') }}
+          </button>
+          <button hlmBtn variant="outline" type="button" (click)="add()">
+            <nabs-action-icon action="create" />
+            {{ t()('assistantSenderAdd') }}
           </button>
         </div>
-      } @empty {
-        <p>{{ t()('assistantSendersEmpty') }}</p>
-      }
-      <div class="actions">
-        <button hlmBtn type="button" [disabled]="saving()" (click)="save()">
-          <nabs-action-icon action="save" />
-          {{ t()('assistantSendersSave') }}
-        </button>
-        <button hlmBtn variant="outline" type="button" (click)="add()">
-          <nabs-action-icon action="create" />
-          {{ t()('assistantSenderAdd') }}
-        </button>
-      </div>
-    </nabs-section>
-    <nabs-section [title]="t()('assistantRequestLog')">
-      <div class="overflow-x-auto">
-        <table hlmTable>
-          <thead hlmTHead>
-            <tr hlmTr>
-              <th hlmTh scope="col">{{ t()('assistantRequestReceived') }}</th>
-              <th hlmTh scope="col">{{ t()('assistantRequestFrom') }}</th>
-              <th hlmTh scope="col">{{ t()('mailSubject') }}</th>
-              <th hlmTh scope="col">{{ t()('assistantRequestState') }}</th>
-              <th hlmTh scope="col">{{ t()('assistantRequestPerson') }}</th>
-              <th hlmTh scope="col">{{ t()('assistantRequestReply') }}</th>
-            </tr>
-          </thead>
-          <tbody hlmTBody>
-            @for (request of requests(); track request.id) {
+      </nabs-section>
+    }
+    @if (requests(); as log) {
+      <nabs-section [title]="t()('assistantRequestLog')">
+        <div class="overflow-x-auto">
+          <table hlmTable>
+            <thead hlmTHead>
               <tr hlmTr>
-                <td hlmTd>{{ format().instant(request.receivedAt) }}</td>
-                <td hlmTd>
-                  <bdi>{{ request.from }}</bdi>
-                </td>
-                <td hlmTd class="whitespace-normal">
-                  <bdi>{{ request.subject }}</bdi>
-                </td>
-                <td
-                  hlmTd
-                  class="whitespace-normal"
-                  [title]="request.reason ?? ''"
-                >
-                  {{ t()(states[request.state]) }}
-                </td>
-                <td hlmTd>{{ request.userName ?? '—' }}</td>
-                <td hlmTd>
-                  {{
-                    request.reply === null
-                      ? '—'
-                      : t()(
-                          request.reply === 'sent'
-                            ? 'assistantRequestSent'
-                            : 'assistantRequestNotSent'
-                        )
-                  }}
-                </td>
+                <th hlmTh scope="col">{{ t()('assistantRequestReceived') }}</th>
+                <th hlmTh scope="col">{{ t()('assistantRequestFrom') }}</th>
+                <th hlmTh scope="col">{{ t()('mailSubject') }}</th>
+                <th hlmTh scope="col">{{ t()('assistantRequestState') }}</th>
+                <th hlmTh scope="col">{{ t()('assistantRequestPerson') }}</th>
+                <th hlmTh scope="col">{{ t()('assistantRequestReply') }}</th>
               </tr>
-            } @empty {
-              <tr hlmTr>
-                <td hlmTd colspan="6">{{ t()('assistantRequestsEmpty') }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </nabs-section>
+            </thead>
+            <tbody hlmTBody>
+              @for (request of log; track request.id) {
+                <tr hlmTr>
+                  <td hlmTd>{{ format().instant(request.receivedAt) }}</td>
+                  <td hlmTd>
+                    <bdi>{{ request.from }}</bdi>
+                  </td>
+                  <td hlmTd class="whitespace-normal">
+                    <bdi>{{ request.subject }}</bdi>
+                  </td>
+                  <td
+                    hlmTd
+                    class="whitespace-normal"
+                    [title]="request.reason ?? ''"
+                  >
+                    {{ t()(states[request.state]) }}
+                  </td>
+                  <td hlmTd>{{ request.userName ?? '—' }}</td>
+                  <td hlmTd>
+                    {{
+                      request.reply === null
+                        ? '—'
+                        : t()(
+                            request.reply === 'sent'
+                              ? 'assistantRequestSent'
+                              : 'assistantRequestNotSent'
+                          )
+                    }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr hlmTr>
+                  <td hlmTd colspan="6">{{ t()('assistantRequestsEmpty') }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </nabs-section>
+    }
   `,
   styles: `
     :host {
@@ -736,8 +746,9 @@ type SenderRow = { address: string; person: LookupHit<string> | null };
   `,
 })
 export class AssistantMailPage extends ScopedPage {
-  protected readonly rows = signal<SenderRow[]>([]);
-  protected readonly requests = signal<AssistantRequest[]>([]);
+  /** Null until read: saving replaces the whole list. */
+  protected readonly rows = signal<SenderRow[] | null>(null);
+  protected readonly requests = signal<AssistantRequest[] | null>(null);
   protected readonly notice = signal<Message | null>(null);
   protected readonly saving = signal(false);
   protected readonly states = requestStates;
@@ -757,6 +768,8 @@ export class AssistantMailPage extends ScopedPage {
 
   protected async load() {
     this.notice.set('busy');
+    this.rows.set(null);
+    this.requests.set(null);
     const signal = this.lifetime.signal;
     if (!this.may(assistantMailGrant)) {
       this.notice.set('denied');
@@ -797,33 +810,40 @@ export class AssistantMailPage extends ScopedPage {
     this.notice.set(
       senders.kind === 'ok' && requests.kind === 'ok'
         ? null
-        : 'assistantRequestFailed',
+        : 'assistantMailFailed',
     );
   }
 
   protected add() {
-    this.rows.update((rows) => [...rows, { address: '', person: null }]);
+    this.rows.update((rows) => [
+      ...(rows ?? []),
+      { address: '', person: null },
+    ]);
   }
 
   protected remove(index: number) {
-    this.rows.update((rows) => rows.filter((_, at) => at !== index));
+    this.rows.update((rows) => rows?.filter((_, at) => at !== index) ?? null);
   }
 
   protected address(index: number, value: string) {
-    this.rows.update((rows) =>
-      rows.map((row, at) => (at === index ? { ...row, address: value } : row)),
-    );
+    this.change(index, { address: value });
   }
 
   protected person(index: number, value: LookupHit<string> | null) {
-    this.rows.update((rows) =>
-      rows.map((row, at) => (at === index ? { ...row, person: value } : row)),
+    this.change(index, { person: value });
+  }
+
+  private change(index: number, change: Partial<SenderRow>) {
+    this.rows.update(
+      (rows) =>
+        rows?.map((row, at) => (at === index ? { ...row, ...change } : row)) ??
+        null,
     );
   }
 
   protected async save() {
     const items: AssistantSender[] = [];
-    for (const { address, person } of this.rows()) {
+    for (const { address, person } of this.rows() ?? []) {
       if (!address.includes('@') || !person) {
         this.notice.set('assistantSendersInvalid');
         return;
