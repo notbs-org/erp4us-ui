@@ -13,6 +13,10 @@ export const supplyEn = {
   supplyReservedPieces: 'Reserved in stock',
   supplyOutstanding: 'Still missing',
   supplyOpenLine: 'Open line status: plan, purchasing and receipts',
+  supplyChangeHeld:
+    'The warehouse still has the order as it was before the last change, because work on it had already begun there. Talk to the warehouse. The next change you save here passes on the whole order.',
+  supplyCancellationHeld:
+    'The warehouse has not cancelled this order yet, because work on it had already begun there. Talk to the warehouse, so that nothing ships.',
 } satisfies Record<string, string>;
 
 export const supplyDe: Record<keyof typeof supplyEn, string> = {
@@ -31,4 +35,8 @@ export const supplyDe: Record<keyof typeof supplyEn, string> = {
   supplyReservedPieces: 'Im Lager reserviert',
   supplyOutstanding: 'Fehlt noch',
   supplyOpenLine: 'Positionsstatus öffnen: Plan, Einkauf und Wareneingang',
+  supplyChangeHeld:
+    'Das Lager hat den Auftrag noch im Stand vor der letzten Änderung, weil es daran schon gearbeitet hat. Sprich mit dem Lager. Die nächste Änderung, die du hier speicherst, übergibt wieder den ganzen Auftrag.',
+  supplyCancellationHeld:
+    'Das Lager hat diesen Auftrag noch nicht storniert, weil es daran schon gearbeitet hat. Sprich mit dem Lager, damit nichts versendet wird.',
 };

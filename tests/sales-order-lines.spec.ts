@@ -694,3 +694,50 @@ test('fixture: an article in an order opens its page by its number, and Back ret
   await page.goBack();
   await expect(lines.getByRole('link', { name: 'NM-2000 / A' })).toBeVisible();
 });
+
+for (const scenario of [
+  { entry: entries[0], notice: 'as it was before the last change' },
+  { entry: entries[1], notice: 'has not cancelled this order yet' },
+])
+  test(`fixture: the order says when the warehouse could not follow: ${scenario.notice}`, async ({
+    page,
+    baseURL,
+  }) => {
+    const { id } = scenario.entry.order;
+    let blocked = true;
+    await openFixtureWorkspace(
+      page,
+      baseURL,
+      ['sales.order.read', 'inventory.reservation.read'],
+      (route, url) => {
+        if (url.pathname === '/v1/sales/order-directory')
+          return route.fulfill({
+            json: { items: [scenario.entry], next_after: null },
+          });
+        if (url.pathname === `/v1/inventory/sales-orders/${id}/stock-coverage`)
+          return route.fulfill({
+            json: {
+              order_id: id,
+              state: 'active',
+              sales_revision: 2,
+              blocked,
+              delivery_date: null,
+              lines: [],
+            },
+          });
+        return undefined;
+      },
+    );
+    await visit(page, detail(id));
+    const notice = page.getByText(scenario.notice);
+    await expect(notice).toBeVisible();
+    blocked = false;
+    await visit(page, '/');
+    const read = page.waitForResponse(/stock-coverage$/);
+    await visit(page, detail(id));
+    await read;
+    await expect(page.getByRole('main')).toContainText(
+      scenario.entry.order_number,
+    );
+    await expect(notice).toHaveCount(0);
+  });

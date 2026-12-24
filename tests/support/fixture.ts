@@ -108,7 +108,7 @@ export async function openFixtureWorkspace(
           // Nothing known about shipments, unless the fixture says so.
           if (
             method === 'GET' &&
-            /^\/v1\/inventory\/sales-orders\/[^/]+\/shipments$/.test(
+            /^\/v1\/inventory\/sales-orders\/[^/]+\/(?:shipments|stock-coverage)$/.test(
               url.pathname,
             )
           )
