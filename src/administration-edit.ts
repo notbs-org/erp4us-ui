@@ -33,12 +33,12 @@ import {
   type AccessFailure,
   type AccessRole,
   type AccessUser,
+  type Invitation,
 } from './access-api';
 import { ActionIcon } from './action-icon';
 import {
   accessContext,
   failureText,
-  FirstPassword,
   reloadLater,
   roleKind,
   signInTime,
@@ -60,6 +60,7 @@ import { ArticleApi } from './article-api';
 import { ConfirmDialog } from './confirm-dialog';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { InvitationLink } from './invitation-link';
 import { NewRecordActions } from './record-new-actions';
 import { RequiredFields } from './required-fields';
 import { Feedback, PageHeading, StatusLabel, type Crumb } from './ui';
@@ -85,7 +86,7 @@ const steps = {
     ActionIcon,
     ConfirmDialog,
     Feedback,
-    FirstPassword,
+    InvitationLink,
     HlmButton,
     HlmCardImports,
     NewRecordActions,
@@ -162,10 +163,11 @@ const steps = {
               @if (notice(); as note) {
                 <nabs-feedback [tone]="note.tone" [message]="note.text" />
               }
-              @if (password(); as secret) {
-                <nabs-first-password
-                  [password]="secret"
-                  [label]="t()('accessNewPassword')"
+              @if (invitation(); as link) {
+                <nabs-invitation-link
+                  [invitation]="link"
+                  [email]="user()?.email ?? null"
+                  [label]="t()('invitationNew')"
                 />
               }
             </div>
@@ -244,7 +246,7 @@ export class UserEdit {
   protected readonly loadError = signal<string | null>(null);
   protected readonly message = signal('');
   protected readonly notice = signal<Notice | null>(null);
-  protected readonly password = signal<string | null>(null);
+  protected readonly invitation = signal<Invitation | null>(null);
   readonly busy = signal(false);
   protected readonly name = computed(() => {
     const user = this.user();
@@ -272,7 +274,7 @@ export class UserEdit {
         this.loadError.set(null);
         this.message.set('');
         this.notice.set(null);
-        this.password.set(null);
+        this.invitation.set(null);
         if (granted && id) void this.load(id);
       });
     });
@@ -360,7 +362,7 @@ export class UserEdit {
     if (!user || this.busy()) return;
     this.busy.set(true);
     this.notice.set(null);
-    this.password.set(null);
+    this.invitation.set(null);
     const request = this.request();
     const result =
       step === 'reset'
@@ -383,7 +385,7 @@ export class UserEdit {
       return;
     }
     if (step === 'reset') {
-      this.password.set(result.value as string);
+      this.invitation.set(result.value as Invitation);
       this.notice.set({ tone: 'success', text: this.t()('accessResetDone') });
       return;
     }

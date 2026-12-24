@@ -14,7 +14,7 @@ import { partnersRoute } from './partner-api';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { PurchaseOrderChanges } from './purchase-order-changes';
 import { SupplierTermsTable } from './supplier-terms-table';
-import { FirstPassword } from './administration-access';
+import { InvitationLink } from './invitation-link';
 import {
   purchaseProcess,
   salesProcess,
@@ -188,7 +188,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
   selector: 'nabs-workspace-proposal',
   imports: [
     ActionIcon,
-    FirstPassword,
+    InvitationLink,
     HlmButton,
     ProcessStrip,
     RouterLink,
@@ -353,10 +353,11 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               {{ missingText(missing) }}
             </p>
           }
-          @if (current.outcome.firstPassword; as password) {
-            <nabs-first-password
-              [password]="password"
-              [label]="t()('accessNewPassword')"
+          @if (current.outcome.invitation; as invitation) {
+            <nabs-invitation-link
+              [invitation]="invitation"
+              [email]="current.outcome.email ?? null"
+              [label]="t()('invitationNew')"
             />
           }
           @if (current.outcome.link; as link) {

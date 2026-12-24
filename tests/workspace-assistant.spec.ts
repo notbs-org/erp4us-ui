@@ -1108,7 +1108,10 @@ test('fixture: account confirmation shows the first password only on the origina
         result: {
           service: 'registry',
           status: 201,
-          body: { first_password: 'synthetic-once' },
+          body: {
+            invitation: { token: 'synthetic-once' },
+            user: { email: 'pat@example.test' },
+          },
         },
       },
     }),
@@ -1118,10 +1121,10 @@ test('fixture: account confirmation shows the first password only on the origina
   await ask(prompt, question);
   const confirm = panel.getByRole('button', { name: 'Apply', exact: true });
   await expect(panel).toContainText('Purchasing');
-  await expect(panel.locator('nabs-first-password')).toHaveCount(0);
+  await expect(panel.locator('nabs-invitation-link')).toHaveCount(0);
   expect(calls).toHaveLength(0);
   await confirm.click();
-  await expect(panel.locator('nabs-first-password')).toContainText(
+  await expect(panel.locator('nabs-invitation-link')).toContainText(
     'synthetic-once',
   );
   await ask(prompt, question);
@@ -1129,7 +1132,7 @@ test('fixture: account confirmation shows the first password only on the origina
   await expect(
     panel.getByText('Already confirmed', { exact: false }),
   ).toBeVisible();
-  await expect(panel.locator('nabs-first-password')).toHaveCount(1);
+  await expect(panel.locator('nabs-invitation-link')).toHaveCount(1);
 });
 
 test('fixture: compare a supplier confirmation before accepting the changes', async ({

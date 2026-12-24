@@ -33,14 +33,10 @@ import {
   type AccessFailure,
   type AccessRole,
   type ApiSecret,
+  type Invitation,
 } from './access-api';
 import { ActionIcon } from './action-icon';
-import {
-  accessContext,
-  failureText,
-  FirstPassword,
-  userName,
-} from './administration-access';
+import { accessContext, failureText, userName } from './administration-access';
 import { ApiSecretView } from './administration-api-access';
 import {
   PermissionChoices,
@@ -56,6 +52,7 @@ import {
 } from './administration-routes';
 import { ArticleApi } from './article-api';
 import { Preferences } from './preferences';
+import { InvitationLink } from './invitation-link';
 import { NewRecordActions } from './record-new-actions';
 import { onlyMissing, RequiredFields } from './required-fields';
 import { Feedback, PageHeading, type Crumb } from './ui';
@@ -65,12 +62,12 @@ const administration: Crumb = {
   route: administrationRoute,
 };
 
-/** Adds a person to the company and shows their first password once. */
+/** Adds a person to the company and shows the link for their password. */
 @Component({
   imports: [
     ActionIcon,
     Feedback,
-    FirstPassword,
+    InvitationLink,
     HlmButton,
     HlmCardImports,
     HlmInput,
@@ -101,12 +98,18 @@ const administration: Crumb = {
         </div>
         <div hlmCardContent class="stack">
           <nabs-feedback tone="success" [message]="result.text" />
-          <nabs-first-password
-            [password]="result.password"
-            [label]="t()('accessFirstPasswordFor') + ' ' + result.name"
+          <nabs-invitation-link
+            [invitation]="result.invitation"
+            [email]="result.email"
+            [label]="t()('invitationFor') + ' ' + result.name"
           />
           <div class="flex flex-wrap items-center gap-2">
-            <button hlmBtn type="button" (click)="created.set(null)">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="created.set(null)"
+            >
               <nabs-action-icon action="create" />
               {{ t()('userNewAnother') }}
             </button>
@@ -212,7 +215,8 @@ export class UserNew {
   readonly busy = signal(false);
   protected readonly created = signal<{
     name: string;
-    password: string;
+    invitation: Invitation;
+    email: string | null;
     text: string;
   } | null>(null);
   private readonly createdHeading =
@@ -316,11 +320,12 @@ export class UserNew {
       );
       return;
     }
-    const { user, password, seconds } = result.value;
+    const { user, invitation, seconds } = result.value;
     this.clear();
     this.created.set({
       name: userName(user),
-      password,
+      invitation,
+      email: user.email,
       text: [
         this.t()('accessAdded'),
         seconds

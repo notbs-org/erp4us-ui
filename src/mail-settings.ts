@@ -366,7 +366,7 @@ export class MailSettings {
       return {
         id,
         name: entry?.name ?? poll?.name ?? id,
-        address: entry?.smtp.from ?? entry?.imap.user ?? poll?.address ?? null,
+        address: entry?.smtp.from ?? entry?.imap?.user ?? poll?.address ?? null,
         purposes: entry?.purposes ?? poll?.purposes ?? [],
         enabled: entry?.enabled ?? poll?.enabled ?? true,
         lastPoll: poll?.lastPollAt ?? null,
@@ -389,7 +389,7 @@ export class MailSettings {
   );
   /** One editable mailbox that does not carry every purpose yet. */
   protected readonly combinable = computed(() => {
-    const rows = this.rows();
+    const rows = this.rows().filter((row) => !row.purposes.includes('system'));
     const entry = rows.length === 1 ? rows[0].entry : null;
     return this.editable() &&
       entry &&
@@ -537,6 +537,8 @@ export class MailSettings {
 
   /** The one mailbox takes every purpose; its passwords stay as stored. */
   protected combine(entry: MailboxEntry) {
+    const { imap } = entry;
+    if (!imap) return;
     void this.run(
       (signal) =>
         saveMailbox(
@@ -546,12 +548,12 @@ export class MailSettings {
             purposes: [...mailPurposes],
             enabled: entry.enabled,
             imap: {
-              host: entry.imap.host,
-              port: entry.imap.port,
-              tls: entry.imap.tls,
-              user: entry.imap.user,
-              folder: entry.imap.folder ?? 'INBOX',
-              trash_folder: entry.imap.trashFolder ?? 'Trash',
+              host: imap.host,
+              port: imap.port,
+              tls: imap.tls,
+              user: imap.user,
+              folder: imap.folder ?? 'INBOX',
+              trash_folder: imap.trashFolder ?? 'Trash',
             },
             smtp: {
               host: entry.smtp.host,
@@ -592,14 +594,15 @@ export class MailSettings {
             '{error}',
             mailErrorText(check.error ?? '', t),
           );
-    const failed = !result.value.imap.ok || !result.value.smtp.ok;
+    const { imap, smtp } = result.value;
+    const failed = imap?.ok === false || !smtp.ok;
     this.notice.set({
-      key: 'mbTestResult',
+      key: imap ? 'mbTestResult' : 'mbTestSending',
       tone: failed ? 'error' : 'neutral',
       values: {
         name: row.name,
-        imap: side(result.value.imap),
-        smtp: side(result.value.smtp),
+        ...(imap && { imap: side(imap) }),
+        smtp: side(smtp),
       },
     });
   }

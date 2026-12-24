@@ -248,6 +248,12 @@ export const mailWorkEn = {
   mbTrashFolderHelp:
     'Mail deleted in Not Another Business System is moved here.',
   mbFrom: 'Sender address',
+  mwPurpose_system: 'System mail (invitations)',
+  mbErrorSeparate:
+    'The assistant and system mail each have their own account, without other purposes.',
+  mbSystemHelp:
+    'The account with which the system itself sends, for example invitations. It needs no inbox. Without it, the general mailbox sends.',
+  mbTestSending: '{name} – sending: {smtp}.',
   mbPurposesHelp: 'At least one purpose.',
   mbSave: 'Save mailbox',
   mbSaved: 'The mailbox was saved.',
@@ -527,6 +533,12 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mbTrashFolderHelp:
     'In Not Another Business System gelöschte Mails werden hierher verschoben.',
   mbFrom: 'Absenderadresse',
+  mwPurpose_system: 'Systemmails (Einladungen)',
+  mbErrorSeparate:
+    'Assistent und Systemmails haben je ein eigenes Konto, ohne weitere Zwecke.',
+  mbSystemHelp:
+    'Das Konto, mit dem das System selbst schreibt, zum Beispiel Einladungen. Es braucht kein Postfach zum Empfangen. Ohne dieses Konto sendet das allgemeine Postfach.',
+  mbTestSending: '{name} – Versand: {smtp}.',
   mbPurposesHelp: 'Mindestens ein Zweck.',
   mbSave: 'Postfach speichern',
   mbSaved: 'Das Postfach wurde gespeichert.',
