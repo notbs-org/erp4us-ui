@@ -932,8 +932,6 @@ const en = {
   searchInvalidLink: 'This search link is invalid. Start a new search above.',
   searchLocalOnly:
     'This phrase stays in the current search view and cannot be reopened from its link.',
-  searchPartial:
-    'Results may be partial. Check each result type for its availability and limits.',
   catalogInvalid:
     'This search does not work with these filters. Change or clear them.',
   catalogTruncated:
@@ -1929,8 +1927,6 @@ const de: typeof en = {
     'Dieser Suchlink ist ungültig. Starte oben eine neue Suche.',
   searchLocalOnly:
     'Dieser Suchtext bleibt in der aktuellen Ansicht und kann über den Link nicht erneut geöffnet werden.',
-  searchPartial:
-    'Die Ergebnisse können unvollständig sein. Prüfe Verfügbarkeit und Einschränkungen je Objekttyp.',
   catalogInvalid:
     'Diese Suche geht mit diesen Filtern nicht. Ändere oder lösche sie.',
   catalogTruncated:

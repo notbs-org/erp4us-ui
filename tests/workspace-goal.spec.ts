@@ -250,8 +250,11 @@ test('fixture: Extended Search opens by Enter, restores a safe bookmark and keep
   await input.press('Enter');
   await expect(heading).toBeVisible();
   await expect(main.getByRole('link', { name: motor.sku })).toBeVisible();
-  await expect(main).toContainText('Results may be partial.');
-  await main.getByRole('link', { name: 'Articles', exact: true }).click();
+  // Without partner rights there is nothing to choose between.
+  await expect(main).not.toContainText('Business partners');
+  await expect(
+    main.getByRole('navigation', { name: 'Filter by object type' }),
+  ).toHaveCount(0);
   await main.getByLabel('Lifecycle', { exact: true }).selectOption('active');
   await main.getByRole('button', { name: 'Apply filters' }).click();
   const none = main.getByText(/No (?:matching )?articles/);
