@@ -104,6 +104,7 @@ const sources = {
     hint: 'importTemplateHint',
     apply: 'importStepApply',
     applyLabel: 'importApply',
+    applyOneLabel: 'importApplyOne',
     applyIcon: LucideDatabase,
     appliedOn: 'importAppliedOn',
     dropHint: 'importDropHint',
@@ -119,6 +120,7 @@ const sources = {
     hint: 'stockImportHint',
     apply: 'stockStepBook',
     applyLabel: 'stockImportApply',
+    applyOneLabel: 'stockImportApplyOne',
     applyIcon: LucidePackageCheck,
     appliedOn: 'stockBookedOn',
     dropHint: 'stockImportDropHint',
@@ -139,6 +141,7 @@ const sources = {
     hint: Message;
     apply: Message;
     applyLabel: Message;
+    applyOneLabel: Message;
     applyIcon: unknown;
     appliedOn: Message;
     dropHint: Message;
@@ -471,8 +474,6 @@ const shownRows = 200;
                       (click)="apply(item)"
                     >
                       <nabs-action-icon action="confirm" />
-                      @if (source === 'stock') {
-                      } @else {}
                       {{ applyLabel(item) }}
                     </button>
                   }
@@ -824,10 +825,10 @@ export class MasterDataImportPage {
   }
 
   protected applyLabel(item: SpreadsheetImport) {
-    return this.t()(this.config.applyLabel).replace(
-      '{count}',
-      `${this.writable(item)}`,
-    );
+    const rows = this.writable(item);
+    return this.t()(
+      rows === 1 ? this.config.applyOneLabel : this.config.applyLabel,
+    ).replace('{count}', `${rows}`);
   }
 
   // New stock rows set the opening stock.

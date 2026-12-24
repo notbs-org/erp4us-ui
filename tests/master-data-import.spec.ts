@@ -245,6 +245,9 @@ test('An article file sets a minimum stock and clears a price', async ({
   await expect(table.getByRole('row', { name: /NM-2000/ })).toContainText(
     'Minimum stock: whole pieces from 1 to 1000000',
   );
+  await expect(
+    main.getByRole('button', { name: 'Import 1 row', exact: true }),
+  ).toBeVisible();
 });
 
 test('An unreadable file shows the reason and checking alone cannot import', async ({
