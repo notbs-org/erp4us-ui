@@ -811,7 +811,8 @@ export class DeliveredUnitPage {
       });
     }
     const recorded = this.recorded();
-    for (const change of recorded?.changes ?? []) {
+    // Newest first, so work of the same day stays in that order.
+    for (const change of [...(recorded?.changes ?? [])].reverse()) {
       const item = change.caseId ? done.get(change.caseId) : undefined;
       entries.push({
         id: `work-${change.revision}`,
