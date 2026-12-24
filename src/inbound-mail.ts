@@ -43,7 +43,7 @@ import {
 } from './mail-work-api';
 import { MailPrepare } from './mail-prepare';
 import { MailAssignDialog } from './mail-dialogs';
-import { mailRecordLabel } from './mail-work-links';
+import { mailRecordLabel, mailRecordLink } from './mail-work-links';
 import { saveBlob } from './sales-invoice-api';
 import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import {
@@ -576,6 +576,18 @@ type Row = MailAttachment & { index: number };
             <dd>{{ current.to.join(', ') }}</dd>
             <dt>{{ t()('inboxReceived') }}</dt>
             <dd>{{ format().instant(current.createdAt) }}</dd>
+            @if (records().length) {
+              <dt>{{ t()('mwBelongsTo') }}</dt>
+              <dd class="flex flex-wrap gap-x-3">
+                @for (record of records(); track record.route[1]) {
+                  <a
+                    [routerLink]="record.route"
+                    [queryParams]="record.queryParams"
+                    >{{ record.label }}</a
+                  >
+                }
+              </dd>
+            }
             @if (current.size !== null) {
               <dt>{{ t()('inboxSize') }}</dt>
               <dd>{{ size(current.size) }}</dd>
@@ -715,6 +727,13 @@ export class InboundMailDetail {
     source: this.access,
     computation: () => null,
   });
+  /** The records the mail belongs to, each a link. */
+  protected readonly records = computed(() =>
+    (this.work()?.references ?? []).flatMap((ref) => {
+      const link = mailRecordLink(ref, recordScopeQuery(this.api.grant()));
+      return link ? [{ ...link, label: mailRecordLabel(this.t(), ref) }] : [];
+    }),
+  );
   /** Received mail still to work on can be assigned here, as in its list. */
   protected readonly assignable = computed(() => {
     const work = this.work();

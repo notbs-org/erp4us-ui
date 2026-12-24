@@ -50,6 +50,7 @@ export const assemblyEn = {
   assemblyDone: 'Finished',
   assemblyOrderOpen: 'Open assembly order',
   assemblyStepParts: 'Parts available',
+  assemblyStepPartsLate: 'Parts to follow',
   assemblyStepPartsMissing: 'Parts missing · {count} of {open} can be built',
   assemblyStepFinish: 'Build and report',
   assemblyStepDelivery: 'Delivery',
@@ -69,7 +70,7 @@ export const assemblyEn = {
   assemblyFinish: 'Report finished',
   assemblyFinishTitle: 'Report {number} finished',
   assemblyFinishHelp:
-    'Inventory books the components out and the finished pieces in, reserved for the order and ready to ship.',
+    'Inventory books the components out and the finished pieces in. What the order needs is reserved for it and ready to ship.',
   assemblyFinishQuantity: 'Finished pieces',
   assemblyFinishAllowed: 'The reserved components allow {count} of {open}.',
   assemblySerials: 'Serial numbers',
@@ -80,7 +81,12 @@ export const assemblyEn = {
   assemblyFinishInvalid: 'Enter whole pieces from 1 to {open}.',
   assemblySerialsCount:
     'Enter one serial number per piece, or keep "automatic".',
-  assemblyShort: 'Missing: {list}.',
+  assemblyShort:
+    'Missing: {list}. If everything is finished anyway, report it; the parts are fitted later.',
+  assemblyFinishAnyway: 'Finish anyway',
+  assemblyLate: 'To be fitted later: {list}.',
+  assemblyLateFit: 'Parts fitted',
+  assemblyLateFitted: 'Fitted and booked out.',
   assemblyOverCompletion:
     'Only {open} pieces are left to finish. The order was read again.',
   assemblyRefused: 'Not saved: {detail}',
@@ -89,7 +95,7 @@ export const assemblyEn = {
     'The answer was lost. Try again; nothing is booked twice.',
   assemblyCompletions: 'Finished pieces',
   assemblyNothingOpen:
-    'Everything is finished; the pieces are reserved for the order and ready to ship.',
+    'Everything is finished; what the order needs is reserved for it and ready to ship.',
   assemblyCreate: 'Create assembly',
   assemblyCreateHelp:
     'Assemble {article} for order {order}. Inventory reserves the components; what is missing shows under "What is missing".',
@@ -167,6 +173,7 @@ export const assemblyDe: Record<keyof typeof assemblyEn, string> = {
   assemblyDone: 'Fertig',
   assemblyOrderOpen: 'Montageauftrag öffnen',
   assemblyStepParts: 'Teile verfügbar',
+  assemblyStepPartsLate: 'Teile folgen',
   assemblyStepPartsMissing: 'Teile fehlen · {count} von {open} baubar',
   assemblyStepFinish: 'Bauen und fertigmelden',
   assemblyStepDelivery: 'Lieferung',
@@ -186,7 +193,7 @@ export const assemblyDe: Record<keyof typeof assemblyEn, string> = {
   assemblyFinish: 'Fertig melden',
   assemblyFinishTitle: '{number} fertig melden',
   assemblyFinishHelp:
-    'Das Lager bucht die Komponenten ab und die fertigen Stücke zu, reserviert für den Auftrag und versandbereit.',
+    'Das Lager bucht die Komponenten ab und die fertigen Stücke zu. Was der Auftrag braucht, ist für ihn reserviert und versandbereit.',
   assemblyFinishQuantity: 'Fertige Stück',
   assemblyFinishAllowed:
     'Die reservierten Komponenten reichen für {count} von {open}.',
@@ -198,7 +205,12 @@ export const assemblyDe: Record<keyof typeof assemblyEn, string> = {
   assemblyFinishInvalid: 'Gib ganze Stück von 1 bis {open} ein.',
   assemblySerialsCount:
     'Trage je Stück eine Seriennummer ein oder lass „automatisch“ stehen.',
-  assemblyShort: 'Es fehlt {list}.',
+  assemblyShort:
+    'Es fehlen: {list}. Ist trotzdem alles fertig, melde es fertig; die Teile werden nachgereicht.',
+  assemblyFinishAnyway: 'Trotzdem fertig melden',
+  assemblyLate: 'Wird nachgereicht: {list}.',
+  assemblyLateFit: 'Teile nachgereicht',
+  assemblyLateFitted: 'Nachgereicht und ausgebucht.',
   assemblyOverCompletion:
     'Nur noch {open} Stück sind offen. Der Auftrag wurde neu gelesen.',
   assemblyRefused: 'Nicht gespeichert: {detail}',
@@ -207,7 +219,7 @@ export const assemblyDe: Record<keyof typeof assemblyEn, string> = {
     'Die Antwort ging verloren. Versuche es erneut; nichts wird doppelt gebucht.',
   assemblyCompletions: 'Fertigmeldungen',
   assemblyNothingOpen:
-    'Alles fertig; die Stücke sind für den Auftrag reserviert und versandbereit.',
+    'Alles fertig; was der Auftrag braucht, ist für ihn reserviert und versandbereit.',
   assemblyCreate: 'Montage anlegen',
   assemblyCreateHelp:
     '{article} für Auftrag {order} montieren. Das Lager reserviert die Komponenten; was fehlt, steht unter „Was fehlt“.',

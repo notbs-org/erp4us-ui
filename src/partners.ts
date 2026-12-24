@@ -513,10 +513,7 @@ export class Partners implements OnInit {
     if (!page) return 'busy';
     if (page.kind === 'denied') return 'partnerGrantRequired';
     if (page.kind === 'failed') return 'partnerUnavailable';
-    if (page.kind === 'unsupported')
-      return this.localPhrase() && !this.view().role
-        ? 'searchPartnerLocalOnly'
-        : 'partnerCatalogUnsupported';
+    if (page.kind === 'unsupported') return 'partnerCatalogUnsupported';
     if ('truncated' in page) {
       if (page.truncated) return 'partnerSearchTruncated';
       return page.items.length ? 'partnerSearchFound' : 'partnerSearchEmpty';
@@ -556,7 +553,7 @@ export class Partners implements OnInit {
       const headers = this.api.requestHeaders();
       const view = request.view;
       // The directory puts its query in a URL. For a local-only search use
-      // only the existing bounded POST lookup, which requires a selected role.
+      // only the bounded POST lookup.
       const read: Promise<PartnerPage> = this.localPhrase()
         ? Promise.resolve({ kind: 'unsupported' })
         : listPartners(
@@ -569,7 +566,7 @@ export class Partners implements OnInit {
       void read.then(async (result) => {
         const page =
           result.kind === 'unsupported' &&
-          view.role &&
+          (view.role || this.localPhrase()) &&
           view.text &&
           view.sort === 'code' &&
           !view.after &&
@@ -579,7 +576,7 @@ export class Partners implements OnInit {
             ? await searchPartners(
                 headers,
                 controller.signal,
-                view.role,
+                view.role || null,
                 view.text,
               )
             : result;

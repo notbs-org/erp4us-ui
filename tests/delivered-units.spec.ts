@@ -478,7 +478,7 @@ test('fixture: a mail becomes a service case, and recording the work closes it',
   ).toBeVisible();
   await expect(form).not.toContainText('does not mention');
   await expect(form.getByLabel('What is wrong?')).toHaveValue(
-    'Packstation: Tür schließt nicht mehr richtig',
+    'Packstation: Tür schließt nicht mehr richtig\nan unserer Packstation PS-2026-0012 schließt die Schutztür seit gestern nicht mehr richtig.',
   );
   await expect(form.getByLabel('Reported by')).toHaveValue('Kim Muster');
   await form.getByLabel('Who takes care?').fill('Lars Lager');
@@ -490,6 +490,12 @@ test('fixture: a mail becomes a service case, and recording the work closes it',
   await expect(entry).toContainText('Lars Lager');
   // The mail itself now belongs to the product.
   await expect(life).toContainText('Mail from Kim Muster');
+  // And the mail leads to its case.
+  await visit(`/documents/mail/${id(7241)}`);
+  await expect(
+    main.getByRole('link', { name: 'Service case SF-00000005' }).first(),
+  ).toBeVisible();
+  await visit('/delivered-units/PS-2026-0012');
 
   await entry.getByRole('button', { name: 'Record work and close' }).click();
   const work = page.getByRole('dialog');

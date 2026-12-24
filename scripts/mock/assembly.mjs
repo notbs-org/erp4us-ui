@@ -38,6 +38,8 @@ const orderPath = new RegExp(`^${ordersPath}/([0-9a-f-]{36})$`);
 const completionPath = new RegExp(
   `^${ordersPath}/([0-9a-f-]{36})/completions$`,
 );
+const latePartsPath =
+  /^\/v1\/inventory\/assembly-orders\/([0-9a-f-]{36})\/late-parts$/;
 const stockPath = /^\/v1\/inventory\/assembly-orders\/([0-9a-f-]{36})$/;
 const shipmentsPath = `/v1/inventory/sales-orders/${assemblyOrderId}/shipments`;
 const availabilityPath = `/v1/procurement/sales-orders/${assemblyOrderId}/availability`;
@@ -60,7 +62,7 @@ export function assemblyPermission(method, path, query) {
       ? ['manufacturing.assembly-order.create']
       : ['manufacturing.assembly-order.read'];
   if (orderPath.test(path)) return ['manufacturing.assembly-order.read'];
-  if (completionPath.test(path))
+  if (completionPath.test(path) || latePartsPath.test(path))
     return ['manufacturing.assembly-order.complete'];
   if (stockPath.test(path)) return ['inventory.reservation.read'];
   if (path === shipmentsPath)
@@ -168,6 +170,7 @@ export function createAssemblyScenario(
         ['SPR-2005', 4],
       ]),
       consumed: new Map(components.map((part) => [part.sku, 0])),
+      late: new Map(components.map((part) => [part.sku, 0])),
       createdAt: `${day(-3)}T09:30:00Z`,
     });
   }
@@ -217,7 +220,8 @@ export function createAssemblyScenario(
       completed: ea(assembly.completed),
       open: ea(open),
       components: components.map((part, index) => {
-        const needed = part.per * open;
+        const late = assembly.late.get(part.sku);
+        const needed = part.per * open + late;
         const reserved = assembly.reserved.get(part.sku);
         return {
           line_id: id(28600 + assemblies.indexOf(assembly) * 10 + index),
@@ -228,6 +232,7 @@ export function createAssemblyScenario(
           reserved: ea(reserved),
           outstanding: ea(needed - reserved),
           consumed: ea(assembly.consumed.get(part.sku)),
+          late: ea(late),
         };
       }),
       completions: assembly.completions,
@@ -290,6 +295,7 @@ export function createAssemblyScenario(
       completions: [],
       reserved: new Map(),
       consumed: new Map(components.map((part) => [part.sku, 0])),
+      late: new Map(components.map((part) => [part.sku, 0])),
       createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
     };
     // Inventory takes free stock now; the rest waits for goods receipt.
@@ -309,7 +315,8 @@ export function createAssemblyScenario(
     for (const assembly of assemblies) {
       const part = components.find((item) => item.sku === sku);
       const open = assembly.quantity - assembly.completed;
-      const short = part.per * open - assembly.reserved.get(sku);
+      const short =
+        part.per * open + assembly.late.get(sku) - assembly.reserved.get(sku);
       const take = Math.min(short, left);
       if (take > 0) {
         assembly.reserved.set(sku, assembly.reserved.get(sku) + take);
@@ -317,6 +324,22 @@ export function createAssemblyScenario(
       }
     }
     free.set(sku, free.get(sku) + left);
+  };
+
+  const take = (assembly, sku, used) => {
+    assembly.reserved.set(sku, assembly.reserved.get(sku) - used);
+    assembly.consumed.set(sku, assembly.consumed.get(sku) + used);
+  };
+
+  /** The parts of pieces finished without them are fitted. */
+  const fitLate = (assembly) => {
+    for (const { sku } of components) {
+      const late = assembly.late.get(sku);
+      const used = Math.min(late, assembly.reserved.get(sku));
+      take(assembly, sku, used);
+      assembly.late.set(sku, late - used);
+    }
+    return { status: 200, json: stock(assembly) };
   };
 
   const complete = (assembly, body) => {
@@ -366,7 +389,7 @@ export function createAssemblyScenario(
       .map((part) => [part, part.per * count - assembly.reserved.get(part.sku)])
       .filter(([, short]) => short > 0)
       .map(([part, short]) => ({ sku: part.sku, quantity: ea(short) }));
-    if (missing.length)
+    if (missing.length && !body.parts_later)
       return {
         status: 409,
         problem: true,
@@ -384,13 +407,11 @@ export function createAssemblyScenario(
           () => `${machine.sku}-${String((serial += 1)).padStart(6, '0')}`,
         );
     for (const part of components) {
-      assembly.reserved.set(
+      const used = Math.min(part.per * count, assembly.reserved.get(part.sku));
+      take(assembly, part.sku, used);
+      assembly.late.set(
         part.sku,
-        assembly.reserved.get(part.sku) - part.per * count,
-      );
-      assembly.consumed.set(
-        part.sku,
-        assembly.consumed.get(part.sku) + part.per * count,
+        assembly.late.get(part.sku) + part.per * count - used,
       );
     }
     assembly.completed += count;
@@ -576,6 +597,11 @@ export function createAssemblyScenario(
       return found
         ? complete(found, body)
         : problem(404, 'not_found', 'No such assembly order');
+    }
+    const fitted = latePartsPath.exec(path);
+    if (fitted && method === 'POST') {
+      const found = assemblies.find((a) => a.id === fitted[1]);
+      return found ? fitLate(found) : { status: 404, json: {} };
     }
     const held = stockPath.exec(path);
     if (held && method === 'GET') {

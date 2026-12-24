@@ -313,6 +313,37 @@ test('fixture: a partial completion names the missing part, then reports what th
   await expect(main).toContainText('NM-FILLER-000001');
 });
 
+test('fixture: a machine is finished without its last part, which is fitted later', async ({
+  page,
+  baseURL,
+}) => {
+  const { scenario } = await serve(page, baseURL);
+  await createAssembly(page);
+  await page.getByRole('link', { name: 'AO-00000001' }).first().click();
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Report finished' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Finished pieces').fill('2');
+  await dialog.getByRole('button', { name: 'Report finished' }).click();
+  await expect(dialog).toContainText('Missing: 1 × SPR-2005.');
+  await dialog.getByRole('button', { name: 'Finish anyway' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(main).toContainText('2 of 2 finished');
+  await expect(main).toContainText('To be fitted later: 1 × SPR-2005.');
+  await expect(main).toContainText('Parts to follow');
+  await expect(main.getByRole('link', { name: 'Deliver…' })).toBeVisible();
+  const fit = main.getByRole('button', { name: 'Parts fitted' });
+  await expect(fit).toHaveCount(0);
+
+  scenario.receive('SPR-2005', 1);
+  await visit(page, orderPage);
+  await page.getByRole('link', { name: 'AO-00000001' }).first().click();
+  await fit.click();
+  await expect(main).toContainText('Fitted and booked out.');
+  await expect(main).not.toContainText('To be fitted later');
+  await expect(fit).toHaveCount(0);
+});
+
 test('fixture: once the spring arrives the rest is reported finished', async ({
   page,
   baseURL,
@@ -332,7 +363,7 @@ test('fixture: once the spring arrives the rest is reported finished', async ({
   await reportFinished(page);
   await expect(main).toContainText('2 of 2 finished');
   await expect(main).toContainText(
-    'Everything is finished; the pieces are reserved for the order and ready to ship.',
+    'Everything is finished; what the order needs is reserved for it and ready to ship.',
   );
   await expect(
     main.getByRole('button', { name: 'Report finished' }),

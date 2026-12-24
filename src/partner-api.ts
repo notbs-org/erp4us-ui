@@ -77,7 +77,8 @@ export type PartnerSearchResult =
 export async function searchPartners(
   headers: Record<string, string>,
   signal: AbortSignal,
-  role: PartnerRole,
+  /** Without a role customers and suppliers alike. */
+  role: PartnerRole | null,
   text: string,
 ): Promise<PartnerSearchResult> {
   const query = partnerSearchQuery(text);
@@ -86,7 +87,11 @@ export async function searchPartners(
     const response = await fetch('/v1/partners:search', {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, role, limit: searchLimit }),
+      body: JSON.stringify({
+        query,
+        ...(role ? { role } : {}),
+        limit: searchLimit,
+      }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
       cache: 'no-store',
       redirect: 'error',
@@ -104,7 +109,8 @@ export async function searchPartners(
     for (const raw of result['matches']) {
       const partner = decodeReference(raw);
       if (
-        !partner?.roles.includes(role) ||
+        !partner ||
+        (role && !partner.roles.includes(role)) ||
         items.some(({ id, code }) => id === partner.id || code === partner.code)
       )
         return { kind: 'failed' };

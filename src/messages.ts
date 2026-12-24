@@ -946,8 +946,6 @@ const en = {
   searchInvalidLink: 'This search link is invalid. Start a new search above.',
   searchLocalOnly:
     'This phrase stays in the current search view and cannot be reopened from its link.',
-  searchPartnerLocalOnly:
-    'Choose Customer or Supplier to search this phrase with the bounded partner lookup.',
   searchPartial:
     'Results may be partial. Check each result type for its availability and limits.',
   catalogInvalid:
@@ -2015,8 +2013,6 @@ const de: typeof en = {
     'Dieser Suchlink ist ungültig. Starte oben eine neue Suche.',
   searchLocalOnly:
     'Dieser Suchtext bleibt in der aktuellen Ansicht und kann über den Link nicht erneut geöffnet werden.',
-  searchPartnerLocalOnly:
-    'Wähle Kunde oder Lieferant, um diesen Suchtext mit der begrenzten Partnersuche zu suchen.',
   searchPartial:
     'Die Ergebnisse können unvollständig sein. Prüfe Verfügbarkeit und Einschränkungen je Objekttyp.',
   catalogInvalid: 'Diese Suche oder Filterkombination wurde nicht akzeptiert.',
