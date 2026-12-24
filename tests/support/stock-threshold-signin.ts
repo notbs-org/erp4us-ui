@@ -14,7 +14,6 @@ export async function stubWorkspaceSignIn(
   page: Page,
   token: string,
   {
-    workspaceArticleSearch = false,
     workspaceIntentFixture = false,
     workspaceIntentGateway = false,
     workspaceAssistant = false,
@@ -38,7 +37,6 @@ export async function stubWorkspaceSignIn(
       json: {
         issuer,
         clientId: 'nabs-workspace',
-        ...(workspaceArticleSearch ? { workspaceArticleSearch } : {}),
         ...(workspaceIntentFixture ? { workspaceIntentFixture } : {}),
         ...(workspaceIntentGateway ? { workspaceIntentGateway } : {}),
         ...(workspaceAssistant ? { workspaceAssistant } : {}),

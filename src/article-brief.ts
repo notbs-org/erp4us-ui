@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { ArticleApi, classificationRead } from './article-api';
-import { readPimCatalog, type CatalogArticle } from './article-catalog-api';
+import { readArticleCatalog, type CatalogArticle } from './article-catalog-api';
 import {
   readAssignment,
   readClassificationRevision,
@@ -39,14 +39,12 @@ export class ArticleBriefs {
   /** Its name, picture and tags. */
   article(sku: string): Promise<CatalogArticle | null> {
     return this.once(`article ${sku}`, async (headers, signal) => {
-      const read = await readPimCatalog(
-        sku,
-        {},
+      const read = await readArticleCatalog(
+        { query: sku },
         null,
         'relevance',
         headers,
         signal,
-        undefined,
         5,
       );
       if ('error' in read) throw new Error(read.error);

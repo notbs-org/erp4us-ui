@@ -20,7 +20,6 @@ export const automationScope = {
 interface FixtureProfile {
   selectedScope?: typeof scope;
   settings: {
-    workspaceArticleSearch?: true;
     workspaceAssistant?: true;
     workspaceDemo?: true;
   };

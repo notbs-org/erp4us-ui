@@ -282,12 +282,6 @@ const en = {
   articleSearchEmpty: 'No matching articles in this organization.',
   articleSearchDenied: 'Article search requires a verified read permission.',
   articleSearchUnavailable: 'Article search unavailable. Try again.',
-  articleSearchInvalid:
-    'Enter an article no. or name with up to 120 characters and eight terms.',
-  articleSearchLiteralHint: 'Try part of an article no. or name.',
-  articleSearchQuery: 'Article search text',
-  articleSearchIncomplete:
-    'Search results may be incomplete. Narrow your search by article no. or name.',
   articleSearchStale:
     'Access changed. Search again in the current organization.',
   articleSearchFilter: 'Interpreted filter',
@@ -922,7 +916,6 @@ const en = {
   activeFilters: 'Active filters',
   removeFilter: 'Remove filter',
   extendedSearch: 'Extended Search',
-  showAllSearchResults: 'Show all results',
   requiredField: 'Required',
   requiredMissingOne: '1 field still missing',
   requiredMissingMany: '{count} fields still missing',
@@ -1012,8 +1005,6 @@ const en = {
     'Select a category to filter by its characteristics. In list settings, select the characteristics to show as columns for that category.',
   guideArticleSearchLimit:
     'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact article no. to identify the article.',
-  guideArticleApproximateSearch:
-    'Article no. and name searches show up to 20 matches, with no next page. If the results are incomplete, enter more of the article no. or name to narrow the search.',
   guideRegister:
     'Enter an internal article no. and a name people can recognize. Save article creates the article in Master Data; it does not set units or post inventory.',
   glossary: 'Glossary',
@@ -1279,13 +1270,6 @@ const de: typeof en = {
   articleSearchDenied:
     'Die Artikelsuche erfordert eine verifizierte Leseberechtigung.',
   articleSearchUnavailable: 'Artikelsuche nicht verfügbar. Versuche es erneut.',
-  articleSearchInvalid:
-    'Gib eine Artikelnummer oder -bezeichnung mit bis zu 120 Zeichen und acht Suchbegriffen ein.',
-  articleSearchLiteralHint:
-    'Gib einen Teil der Artikelnummer oder der Bezeichnung ein.',
-  articleSearchQuery: 'Suchtext für Artikel',
-  articleSearchIncomplete:
-    'Die Suchergebnisse können unvollständig sein. Grenze die Suche nach Artikelnummer oder Bezeichnung ein.',
   articleSearchStale:
     'Der Zugriff hat sich geändert. Suche erneut in der aktuellen Organisation.',
   articleSearchFilter: 'Interpretierter Filter',
@@ -1942,7 +1926,6 @@ const de: typeof en = {
   activeFilters: 'Aktive Filter',
   removeFilter: 'Filter entfernen',
   extendedSearch: 'Erweiterte Suche',
-  showAllSearchResults: 'Alle Ergebnisse anzeigen',
   requiredField: 'Pflichtangabe',
   requiredMissingOne: 'Noch 1 Angabe fehlt',
   requiredMissingMany: 'Noch {count} Angaben fehlen',
@@ -2039,8 +2022,6 @@ const de: typeof en = {
     'Wähle eine Kategorie, um nach ihren Merkmalen zu filtern. In den Listeneinstellungen legst du fest, welche Merkmale für diese Kategorie als Spalten erscheinen.',
   guideArticleSearchLimit:
     'Die Suche nach der genauen Bezeichnung zeigt bis zu 5 Treffer und hat keine Folgeseite. Gibt es weitere Treffer, suche mit der genauen Artikelnummer nach dem Artikel.',
-  guideArticleApproximateSearch:
-    'Die Suche nach einem Teil der Artikelnummer oder einer ähnlichen Bezeichnung zeigt bis zu 20 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit mehr Zeichen aus der Artikelnummer oder Bezeichnung ein.',
   guideRegister:
     'Gib eine interne Artikelnummer und eine verständliche Bezeichnung ein. „Artikel speichern“ legt den Artikel in den Stammdaten an. Dabei werden keine Einheiten festgelegt und keine Bestände gebucht.',
   glossary: 'Glossar',
