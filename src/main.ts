@@ -426,6 +426,7 @@ const registration: ShellRegistration = {
               label: 'bankStatementTitle',
               route: bankStatementRoute,
               permissions: [invoiceGrants.read, invoiceGrants.payment],
+              feature: 'bank-statement',
             },
             {
               id: 'tax-advisor-export',

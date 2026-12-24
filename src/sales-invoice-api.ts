@@ -562,35 +562,72 @@ export function recordPayment(
   );
 }
 
+export const bankEntryStates = [
+  'recorded',
+  'probably_recorded',
+  'clear',
+  'exceeds',
+  'several',
+  'unnamed',
+] as const;
+export type BankEntryState = (typeof bankEntryStates)[number];
+
 /** Money that came in according to the bank, ready to be recorded. */
 export type BankEntry = PaymentInput & {
   commandId: string;
   payer: string | null;
-  /** The invoice the payment is recorded on, else the one its text names. */
-  invoice: InvoiceItem | null;
-  recorded: boolean;
+  state: BankEntryState;
+  /** The invoices the state is about: recorded on, else named by the text. */
+  invoices: InvoiceItem[];
+  /** The one open invoice that fits best when the text names none. */
+  proposal: {
+    invoice: InvoiceItem;
+    amountMatches: boolean;
+    customerMatches: boolean;
+  } | null;
 };
 
+function decodeProposal(value: unknown): BankEntry['proposal'] {
+  if (!object(value)) return null;
+  const invoice = decodeItem(value['invoice']);
+  return (
+    invoice && {
+      invoice,
+      amountMatches: value['amount_matches'] === true,
+      customerMatches: value['customer_matches'] === true,
+    }
+  );
+}
+
 function decodeBankEntry(value: unknown): BankEntry | null {
-  if (!object(value) || !object(value['payment'])) return null;
+  if (
+    !object(value) ||
+    !object(value['payment']) ||
+    !Array.isArray(value['invoices'])
+  )
+    return null;
   const payment = value['payment'];
   const amount = money(payment['amount']);
-  const invoice =
-    value['invoice'] === undefined ? null : decodeItem(value['invoice']);
+  const state = bankEntryStates.find((known) => known === value['state']);
+  const invoices = value['invoices'].map(decodeItem);
+  const complete = invoices.filter((invoice) => invoice !== null);
   return isDirectoryId(payment['command_id']) &&
     amount !== null &&
     date(payment['payment_date']) &&
     text(payment['reference'], 140) &&
-    typeof value['recorded'] === 'boolean' &&
-    (value['invoice'] === undefined || invoice)
+    state !== undefined &&
+    complete.length === invoices.length &&
+    complete.length > 0 === (state !== 'unnamed')
     ? {
         commandId: payment['command_id'],
         amount,
         paymentDate: payment['payment_date'],
         reference: payment['reference'],
+        ...(payment['second_payment'] === true ? { second: true } : {}),
         payer: typeof value['payer'] === 'string' ? value['payer'] : null,
-        invoice,
-        recorded: value['recorded'],
+        state,
+        invoices: complete,
+        proposal: decodeProposal(value['proposal']),
       }
     : null;
 }

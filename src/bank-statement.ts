@@ -1,30 +1,33 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import { CompanyFunctionsSetting } from './company-functions';
+import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import type { Message } from './messages';
-import type { OwnerFailure, OwnerWrite } from './owner-client';
+import { listOpenItems, type OpenItems } from './open-items-api';
+import type { OwnerFailure, OwnerRead, OwnerWrite } from './owner-client';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { refusalText, type Refusal } from './refusal';
 import {
-  exceeds,
   invoiceGrants,
   readBankStatement,
   recordPayment,
   salesInvoicesRoute,
   type BankEntry,
+  type InvoiceItem,
 } from './sales-invoice-api';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { Values } from './values';
 
-type Notice = {
-  message: Message;
-  tone: 'neutral' | 'success' | 'error';
-  refusal?: Refusal;
-};
+/** An invoice a payment can be recorded on. */
+type Target = Pick<InvoiceItem, 'id' | 'customer' | 'remaining'>;
+type Failure = { message: Message; refusal?: Refusal };
 
 const readFailures = {
   denied: 'bankStatementDenied',
@@ -41,15 +44,21 @@ const paymentFailures = {
   unknown: 'invoicePaymentUnknown',
 } as const satisfies Record<OwnerFailure<OwnerWrite<unknown>>, Message>;
 
-// The incoming payments of a bank statement next to the invoices they name.
-// Sales reads the file and keeps nothing of it; each payment is recorded when
-// a person confirms it, and the same entry is never recorded twice.
+const settled = (invoice: InvoiceItem) => invoice.remaining === '0.00';
+const pickLimit = 20;
+
+// The incoming payments of a bank statement next to the invoices they are for.
+// Sales reads the file, says which invoice each payment names or may be for,
+// and keeps nothing of it. A person confirms what is recorded; afterwards Sales
+// reads the same file again, so the list always shows what is recorded now.
 @Component({
   imports: [
     ActionIcon,
     Feedback,
     HlmButton,
+    HlmLabel,
     ListPanel,
+    Lookup,
     PageHeading,
     RecordCell,
     RecordList,
@@ -58,7 +67,7 @@ const paymentFailures = {
   ],
   template: `
     <nabs-page-heading [title]="t()('bankStatementTitle')">
-      @if (allowed()) {
+      @if (ready()) {
         <input
           #file
           type="file"
@@ -68,10 +77,35 @@ const paymentFailures = {
           aria-hidden="true"
           (change)="chosen(file)"
         />
-        <button hlmBtn type="button" [disabled]="busy()" (click)="file.click()">
+        <button
+          hlmBtn
+          type="button"
+          [variant]="clear().length ? 'outline' : 'default'"
+          [disabled]="busy()"
+          (click)="file.click()"
+        >
           <nabs-action-icon action="upload" />
           {{ t()('bankStatementChoose') }}
         </button>
+        @if (clear(); as entries) {
+          @if (entries.length) {
+            <button
+              hlmBtn
+              type="button"
+              [disabled]="busy()"
+              (click)="record(entries)"
+            >
+              <nabs-action-icon action="payment" />
+              {{
+                t()(
+                  entries.length === 1
+                    ? 'bankStatementRecordOne'
+                    : 'bankStatementRecordAll'
+                ).replace('{count}', '' + entries.length)
+              }}
+            </button>
+          }
+        }
       }
     </nabs-page-heading>
     @if (!allowed()) {
@@ -81,10 +115,14 @@ const paymentFailures = {
         "
       />
       <a routerLink="/local-access">{{ t()('access') }}</a>
+    } @else if (!ready()) {
+      <nabs-feedback
+        [message]="t()(functions.settings() ? 'bankStatementOff' : 'busy')"
+      />
     } @else {
       <nabs-feedback
-        [tone]="notice()?.tone ?? 'neutral'"
-        [message]="noticeText()"
+        [tone]="notice() ? 'error' : 'neutral'"
+        [message]="notice() ?? (busy() ? t()('busy') : '')"
       />
       @if (entries(); as rows) {
         @if (rows.length) {
@@ -100,57 +138,98 @@ const paymentFailures = {
               [rows]="rows"
               [key]="entryKey"
             >
+              <ng-template [nabsCellOf]="rows" nabsCell="payer" let-entry>
+                <span class="grid max-w-xs min-w-0 gap-0.5 whitespace-normal">
+                  <bdi>{{ entry.payer ?? '–' }}</bdi>
+                  @if (entry.reference !== entry.payer) {
+                    <bdi
+                      class="text-xs font-normal wrap-anywhere text-muted-foreground"
+                      >{{ entry.reference }}</bdi
+                    >
+                  }
+                </span>
+              </ng-template>
+              <ng-template [nabsCellOf]="rows" nabsCell="state" let-entry>
+                @let state = shown(entry);
+                <nabs-status-label [tone]="state.tone">{{
+                  t()(state.label)
+                }}</nabs-status-label>
+              </ng-template>
               <ng-template [nabsCellOf]="rows" nabsCell="invoice" let-entry>
-                @if (entry.invoice; as invoice) {
-                  <a
-                    class="whitespace-nowrap"
-                    [routerLink]="[invoicesRoute, invoice.id]"
-                    [queryParams]="scopeQuery()"
-                    >{{ invoice.number }}</a
-                  >
-                  <small class="block text-muted-foreground">{{
-                    invoice.status === 'cancelled'
-                      ? t()('invoiceStatusCancelled')
-                      : invoice.remaining === '0.00'
-                        ? t()('invoiceStatusPaid')
-                        : t()('bankStatementOpen').replace(
-                            '{amount}',
-                            format().money(invoice.remaining)
-                          )
-                  }}</small>
-                } @else {
-                  <span class="text-muted-foreground">{{
-                    t()('bankStatementNoInvoice')
-                  }}</span>
-                }
+                <div
+                  class="grid w-full max-w-sm min-w-0 gap-1 py-1 whitespace-normal"
+                >
+                  @for (invoice of entry.invoices; track invoice.id) {
+                    <span
+                      ><a
+                        class="whitespace-nowrap"
+                        [routerLink]="[invoicesRoute, invoice.id]"
+                        [queryParams]="scopeQuery()"
+                        >{{ invoice.number }}</a
+                      >
+                      <small class="text-muted-foreground">
+                        {{ invoice.customer }} · {{ balance(invoice) }}</small
+                      ></span
+                    >
+                  }
+                  @if (picks(entry)) {
+                    @let id = 'bank-statement-invoice-' + entry.commandId;
+                    <label hlmLabel class="sr-only" [for]="id"
+                      >{{ t()('bankStatementPick') }}:
+                      {{ entry.payer ?? entry.reference }}</label
+                    >
+                    <nabs-lookup
+                      [inputId]="id"
+                      [placeholder]="t()('bankStatementPickHint')"
+                      [search]="findInvoice"
+                      [empty]="t()('bankStatementPickNone')"
+                      [disabled]="busy()"
+                      [value]="picked(entry)"
+                      (valueChange)="pick(entry, $event)"
+                    />
+                    @if (picked(entry); as hit) {
+                      <small class="text-muted-foreground">{{
+                        hit.detail
+                      }}</small>
+                    }
+                  }
+                  @if (hint(entry); as text) {
+                    <small class="text-muted-foreground">{{ t()(text) }}</small>
+                  }
+                  @if (failed(entry); as text) {
+                    <small role="status" class="text-destructive">{{
+                      text
+                    }}</small>
+                  }
+                </div>
               </ng-template>
               <ng-template [nabsCellOf]="rows" nabsCell="action" let-entry>
-                @if (entry.recorded) {
-                  <nabs-status-label tone="success">{{
-                    t()('bankStatementRecorded')
-                  }}</nabs-status-label>
-                } @else if (entry.invoice; as invoice) {
-                  @if (fits(entry)) {
-                    <button
-                      hlmBtn
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      class="whitespace-nowrap"
-                      [disabled]="busy()"
-                      [attr.aria-label]="
-                        t()('invoiceRecordPayment') + ': ' + invoice.number
-                      "
-                      (click)="record(entry)"
-                    >
-                      <nabs-action-icon action="payment" />
-                      {{ t()('invoiceRecordPayment') }}
-                    </button>
-                  } @else {
-                    <span class="text-sm text-muted-foreground">{{
-                      t()('bankStatementTooMuch')
-                    }}</span>
-                  }
+                @if (recordable(entry)) {
+                  @let label =
+                    t()(
+                      again(entry)
+                        ? 'bankStatementRecordAnyway'
+                        : 'bankStatementRecord'
+                    );
+                  <button
+                    hlmBtn
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="whitespace-nowrap"
+                    [disabled]="busy() || !target(entry)"
+                    [attr.aria-label]="
+                      label +
+                      ': ' +
+                      (entry.payer ?? entry.reference) +
+                      ', ' +
+                      format().money(entry.amount)
+                    "
+                    (click)="record([entry])"
+                  >
+                    <nabs-action-icon action="payment" />
+                    {{ label }}
+                  </button>
                 }
               </ng-template>
             </nabs-record-list>
@@ -166,6 +245,7 @@ const paymentFailures = {
 })
 export class BankStatement {
   protected readonly api = inject(ArticleApi);
+  protected readonly functions = inject(CompanyFunctionsSetting);
   protected readonly t = inject(Preferences).t;
   protected readonly format = inject(Values).format;
   protected readonly invoicesRoute = salesInvoicesRoute;
@@ -177,37 +257,52 @@ export class BankStatement {
       permissions.includes(grant),
     );
   });
+  protected readonly ready = computed(
+    () => this.allowed() && this.functions.bankStatement(),
+  );
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
   // Another company or person starts without a statement.
-  protected readonly entries = linkedSignal<unknown, BankEntry[] | null>({
-    source: this.api.scopedContext,
-    computation: () => null,
-  });
-  protected readonly notice = linkedSignal<unknown, Notice | null>({
-    source: this.api.scopedContext,
-    computation: () => null,
-  });
-  protected readonly busy = linkedSignal<unknown, boolean>({
-    source: this.api.scopedContext,
-    computation: () => false,
-  });
-  protected readonly noticeText = computed(() => {
-    const notice = this.notice();
-    return notice
-      ? (refusalText(this.t(), notice.refusal) ?? this.t()(notice.message))
-      : '';
+  private perScope<T>(empty: () => T) {
+    return linkedSignal<unknown, T>({
+      source: this.api.scopedContext,
+      computation: empty,
+    });
+  }
+  protected readonly entries = this.perScope<BankEntry[] | null>(() => null);
+  protected readonly notice = this.perScope<string | null>(() => null);
+  protected readonly busy = this.perScope(() => false);
+  /** Why a payment was not recorded, per entry. */
+  private readonly failures = this.perScope(() => new Map<string, Failure>());
+  /** The invoice a person chose, per entry; null after they cleared it. */
+  private readonly choices = this.perScope(
+    () => new Map<string, LookupHit<Target> | null>(),
+  );
+  private statement?: Blob;
+  private openItems?: Promise<OwnerRead<OpenItems>>;
+
+  protected readonly clear = computed(
+    () => this.entries()?.filter((entry) => entry.state === 'clear') ?? [],
+  );
+  private readonly proposals = computed(() => {
+    const hits = new Map<string, LookupHit<Target>>();
+    for (const { commandId, proposal } of this.entries() ?? [])
+      if (proposal)
+        hits.set(
+          commandId,
+          this.hit(proposal.invoice.number, proposal.invoice),
+        );
+    return hits;
   });
   protected readonly entryKey = (entry: BankEntry) => entry.commandId;
-  protected readonly fits = ({ amount, invoice }: BankEntry) =>
-    !!invoice && !exceeds(amount, invoice.remaining);
   protected readonly columns = computed((): RecordColumn<BankEntry>[] => {
     const t = this.t();
     const format = this.format();
     return [
       {
         key: 'date',
+        summary: 'reference',
         label: t('invoicePaymentDate'),
         value: (entry) => format.date(entry.paymentDate),
         sort: (entry) => entry.paymentDate,
@@ -216,14 +311,9 @@ export class BankStatement {
         key: 'payer',
         summary: 'title',
         header: true,
+        wrap: true,
         label: t('bankStatementPayer'),
-        value: (entry) => entry.payer ?? '–',
         sort: (entry) => entry.payer ?? '',
-      },
-      {
-        key: 'reference',
-        label: t('invoicePaymentReference'),
-        value: (entry) => entry.reference,
       },
       {
         key: 'amount',
@@ -234,73 +324,266 @@ export class BankStatement {
         sort: (entry) => Number(entry.amount),
       },
       {
-        key: 'invoice',
-        label: t('invoice'),
-        sort: (entry) => entry.invoice?.number ?? '',
+        key: 'state',
+        summary: 'status',
+        label: t('bankStatementState'),
+        sort: (entry) => t(this.shown(entry).label),
       },
+      { key: 'invoice', label: t('invoice') },
       { key: 'action', label: t('bankStatementAction'), hiddenLabel: true },
     ];
   });
 
-  protected async chosen(element: HTMLInputElement) {
-    const file = element.files?.[0];
-    element.value = '';
-    if (!file || this.busy()) return;
-    const context = this.api.scopedContext();
-    this.busy.set(true);
-    this.notice.set({ message: 'busy', tone: 'neutral' });
-    const read = await readBankStatement(file, this.api.requestHeaders());
-    if (this.api.scopedContext() !== context) return;
-    this.busy.set(false);
-    this.entries.set(read.kind === 'ok' ? read.value : null);
-    this.notice.set(
-      read.kind === 'ok'
-        ? null
-        : {
-            message: readFailures[read.kind],
-            refusal: read.refusal,
-            tone: 'error',
-          },
+  private hit(
+    number: string,
+    { id, customer, remaining }: Target,
+  ): LookupHit<Target> {
+    return {
+      key: id,
+      label: number,
+      detail: `${customer} · ${this.openText(remaining)}`,
+      value: { id, customer, remaining },
+    };
+  }
+
+  private openText(amount: string) {
+    return this.t()('bankStatementOpen').replace(
+      '{amount}',
+      this.format().money(amount),
     );
   }
 
-  protected async record(entry: BankEntry) {
-    const { invoice } = entry;
-    if (!invoice || this.busy()) return;
-    const context = this.api.scopedContext();
-    this.busy.set(true);
-    this.notice.set({ message: 'busy', tone: 'neutral' });
-    const saved = await recordPayment(
-      invoice.id,
-      entry.commandId,
-      entry,
+  protected balance(invoice: InvoiceItem) {
+    return invoice.status === 'cancelled'
+      ? this.t()('invoiceStatusCancelled')
+      : settled(invoice)
+        ? this.t()('invoiceStatusPaid')
+        : this.openText(invoice.remaining);
+  }
+
+  protected shown(entry: BankEntry): {
+    label: Message;
+    tone: 'neutral' | 'success' | 'warning';
+  } {
+    switch (entry.state) {
+      case 'recorded':
+        return { label: 'bankStatementRecorded', tone: 'success' };
+      case 'probably_recorded':
+        return { label: 'bankStatementProbablyRecorded', tone: 'warning' };
+      case 'clear':
+        return { label: 'bankStatementClear', tone: 'neutral' };
+      case 'exceeds':
+        return {
+          label: !entry.invoices.every(settled)
+            ? 'bankStatementExceeds'
+            : entry.invoices[0].status === 'cancelled'
+              ? 'invoiceStatusCancelled'
+              : 'bankStatementSettled',
+          tone: 'warning',
+        };
+      case 'several':
+        return { label: 'bankStatementSeveral', tone: 'warning' };
+      case 'unnamed': {
+        const { proposal } = entry;
+        const label = !proposal
+          ? 'bankStatementUnnamed'
+          : proposal.amountMatches && proposal.customerMatches
+            ? 'bankStatementBothMatch'
+            : proposal.amountMatches
+              ? 'bankStatementAmountMatches'
+              : 'bankStatementCustomerMatches';
+        return { label, tone: 'neutral' };
+      }
+    }
+  }
+
+  /** What to do about it. */
+  protected hint(entry: BankEntry): Message | null {
+    switch (entry.state) {
+      case 'probably_recorded':
+        return 'bankStatementProbablyRecordedHelp';
+      case 'exceeds':
+        return entry.invoices.every(settled)
+          ? 'bankStatementSettledHelp'
+          : 'bankStatementExceedsHelp';
+      case 'several':
+        return 'bankStatementSeveralHelp';
+      case 'unnamed': {
+        const proposed = this.proposals().get(entry.commandId);
+        return proposed && this.picked(entry)?.key === proposed.key
+          ? 'bankStatementProposal'
+          : null;
+      }
+      default:
+        return null;
+    }
+  }
+
+  /** The payment does not lead to an invoice with a balance: a person chooses. */
+  protected picks({ state, invoices }: BankEntry) {
+    return (
+      state === 'unnamed' ||
+      ((state === 'exceeds' || state === 'probably_recorded') &&
+        invoices.every(settled))
+    );
+  }
+
+  protected picked({ commandId }: BankEntry): LookupHit<Target> | null {
+    const choice = this.choices().get(commandId);
+    return choice === undefined
+      ? (this.proposals().get(commandId) ?? null)
+      : choice;
+  }
+
+  protected pick({ commandId }: BankEntry, hit: LookupHit<Target> | null) {
+    this.choices.update((all) => new Map(all).set(commandId, hit));
+    this.failures.update((all) => {
+      const left = new Map(all);
+      left.delete(commandId);
+      return left;
+    });
+  }
+
+  protected recordable(entry: BankEntry) {
+    return (
+      entry.state === 'clear' ||
+      entry.state === 'probably_recorded' ||
+      this.picks(entry)
+    );
+  }
+
+  protected target(entry: BankEntry): Target | undefined {
+    return this.picks(entry) ? this.picked(entry)?.value : entry.invoices[0];
+  }
+
+  /** The invoice has such a payment: recording it means a second one came. */
+  protected again({ state, commandId }: BankEntry) {
+    return (
+      state === 'probably_recorded' ||
+      this.failures().get(commandId)?.refusal?.code === 'sales-payment-repeated'
+    );
+  }
+
+  protected failed({ state, commandId }: BankEntry) {
+    const failure = this.failures().get(commandId);
+    return failure && state !== 'recorded'
+      ? (refusalText(this.t(), failure.refusal) ?? this.t()(failure.message))
+      : null;
+  }
+
+  /** The open invoices whose number, customer or amount has every word. */
+  protected readonly findInvoice: LookupSearch<Target> = async (text) => {
+    this.openItems ??= listOpenItems(
+      'receivable',
+      {},
       this.api.requestHeaders(),
       new AbortController().signal,
     );
+    const read = await this.openItems;
+    if (read.kind !== 'ok') {
+      this.openItems = undefined;
+      return { note: this.t()('openItemsUnavailable') };
+    }
+    const words = text.toLowerCase().split(/\s+/u);
+    return read.value.items
+      .filter(({ number, partner, open }) => {
+        const all =
+          `${number} ${partner} ${open.amount} ${this.format().money(open.amount)}`.toLowerCase();
+        return words.every((word) => all.includes(word));
+      })
+      .slice(0, pickLimit)
+      .map(({ invoiceId, number, partner, open }) =>
+        this.hit(number, {
+          id: invoiceId,
+          customer: partner,
+          remaining: open.amount,
+        }),
+      );
+  };
+
+  private read(statement: Blob) {
+    this.openItems = undefined;
+    return readBankStatement(statement, this.api.requestHeaders());
+  }
+
+  protected async chosen(element: HTMLInputElement) {
+    const file = element.files?.[0];
+    if (!file || this.busy()) return;
+    const context = this.api.scopedContext();
+    this.busy.set(true);
+    this.notice.set(null);
+    this.failures.set(new Map());
+    this.choices.set(new Map());
+    // Kept in this page only, to read it again after recording.
+    const statement = new Blob([await file.arrayBuffer().catch(() => '')]);
+    element.value = '';
+    const read = await this.read(statement);
     if (this.api.scopedContext() !== context) return;
+    this.statement = statement;
     this.busy.set(false);
-    if (saved.kind !== 'ok') {
-      this.notice.set({
+    this.entries.set(read.kind === 'ok' ? read.value : null);
+    if (read.kind !== 'ok')
+      this.notice.set(
+        refusalText(this.t(), read.refusal) ??
+          this.t()(readFailures[read.kind]),
+      );
+  }
+
+  /** Records what the person confirmed, one after the other. */
+  protected async record(entries: readonly BankEntry[]) {
+    if (this.busy() || !this.statement) return;
+    const context = this.api.scopedContext();
+    this.busy.set(true);
+    this.notice.set(null);
+    const failures = new Map(this.failures());
+    const recorded = new Map<string, Partial<BankEntry>>();
+    for (const entry of entries) {
+      const target = this.target(entry);
+      if (!target) continue;
+      const saved = await recordPayment(
+        target.id,
+        entry.commandId,
+        { ...entry, second: entry.second || this.again(entry) },
+        this.api.requestHeaders(),
+        new AbortController().signal,
+      );
+      if (this.api.scopedContext() !== context) return;
+      if (saved.kind === 'ok') {
+        failures.delete(entry.commandId);
+        recorded.set(entry.commandId, { state: 'recorded' });
+        continue;
+      }
+      failures.set(entry.commandId, {
         message: paymentFailures[saved.kind],
         refusal: saved.refusal,
-        tone: 'error',
       });
-      return;
+      // The next ones would fail or wait just the same.
+      if (saved.kind === 'denied' || saved.kind === 'unknown') break;
     }
-    this.notice.set({ message: 'bankStatementSaved', tone: 'success' });
-    const { remaining } = saved.value;
-    // Further payments of the statement may be for the same invoice.
-    this.entries.update(
-      (entries) =>
-        entries?.map((other) =>
-          other.invoice?.id === invoice.id
-            ? {
-                ...other,
-                recorded: other.recorded || other === entry,
-                invoice: { ...other.invoice, remaining },
-              }
-            : other,
-        ) ?? null,
-    );
+    const read = await this.read(this.statement);
+    if (this.api.scopedContext() !== context) return;
+    const now =
+      read.kind === 'ok'
+        ? read.value
+        : (this.entries() ?? []).map((entry) => ({
+            ...entry,
+            ...recorded.get(entry.commandId),
+          }));
+    this.entries.set(now);
+    this.failures.set(failures);
+    this.busy.set(false);
+    const wanted = new Set(entries.map((entry) => entry.commandId));
+    const done = now.filter(
+      (entry) => entry.state === 'recorded' && wanted.has(entry.commandId),
+    ).length;
+    const text = (key: Message) =>
+      this.t()(key)
+        .replace('{done}', String(done))
+        .replace('{count}', String(wanted.size));
+    if (done === wanted.size)
+      toast.success(
+        text(done === 1 ? 'bankStatementSaved' : 'bankStatementSavedAll'),
+      );
+    else if (wanted.size > 1) this.notice.set(text('bankStatementSavedSome'));
   }
 }

@@ -20,7 +20,7 @@ const invoice = (n: number, remaining: string, status = 'open') => ({
   remaining: eur(remaining),
   status,
 });
-const entry = (n: number, amount: string, more = {}) => ({
+const entry = (n: number, amount: string, state: string, more = {}) => ({
   payment: {
     command_id: uuid(n + 500),
     amount: eur(amount),
@@ -28,8 +28,15 @@ const entry = (n: number, amount: string, more = {}) => ({
     reference: `Synthetic text ${n}`,
   },
   payer: `Example Payer ${n}`,
-  recorded: false,
+  state,
+  invoices: [] as unknown[],
   ...more,
+});
+const recorded = (own: ReturnType<typeof entry>, on: unknown) => ({
+  payment: own.payment,
+  payer: own.payer,
+  state: 'recorded',
+  invoices: [on],
 });
 const grants = ['sales.invoice.read', 'sales.payment.record'];
 const file = {
@@ -37,26 +44,74 @@ const file = {
   mimeType: 'text/xml',
   buffer: Buffer.from('<Document/>'),
 };
+const functions = { revision: 1, working_time: false, bank_statement: true };
+const problem = (code: string) => ({
+  status: 409,
+  contentType: 'application/problem+json',
+  body: JSON.stringify({ type: `https://notbs.org/problems/${code}` }),
+});
 
+type Sent = {
+  path: string;
+  body: { command_id: string; second_payment?: true };
+};
+
+/** `read` is what Sales answers next; `pay` may refuse a payment. */
 async function serve(
   page: Page,
   baseURL: string | undefined,
-  permissions: string[],
-  read: { status?: number; json: unknown },
+  sales: {
+    read: { status?: number; contentType?: string; json: unknown };
+    pay?: (sent: Sent) => ReturnType<typeof problem> | undefined;
+  },
+  { permissions = grants, on = functions as object | null } = {},
 ) {
-  const recorded: { path: string; body: unknown }[] = [];
+  const payments: Sent[] = [];
   await openFixtureWorkspace(page, baseURL, permissions, (route, url) => {
+    if (url.pathname === '/v1/registry/functions')
+      return route.fulfill(on ? { json: on } : { status: 404 });
+    if (url.pathname === '/v1/sales/invoices/open-items')
+      return route.fulfill({
+        json: {
+          as_of: '2026-12-15',
+          items: [
+            [20, 'Beispiel Bau GmbH', '119.00'],
+            [21, 'Example Trading GmbH', '80.00'],
+          ].map(([n, customer, open]) => ({
+            invoice_id: uuid(Number(n)),
+            direction: 'receivable',
+            document_number: `INV-000000${n}`,
+            partner_name: customer,
+            invoice_date: '2026-12-01',
+            due_date: '2026-12-31',
+            overdue_days: 0,
+            total: eur('500.00'),
+            open_amount: eur(String(open)),
+            status: 'open',
+            order_id: uuid(99),
+            order_number: 'SO-00000099',
+          })),
+          totals: [],
+          truncated: false,
+        },
+      });
     if (route.request().method() !== 'POST') return undefined;
     if (url.pathname === '/v1/sales/bank-statements:read') {
       expect(route.request().headers()['content-type']).toBe('application/xml');
-      return route.fulfill(read);
+      expect(route.request().postData()).toBe('<Document/>');
+      return route.fulfill(sales.read);
     }
     if (/\/v1\/sales\/invoices\/[^/]+\/payments$/.test(url.pathname)) {
-      const body: unknown = route.request().postDataJSON();
-      recorded.push({ path: url.pathname, body });
+      const sent = {
+        path: url.pathname,
+        body: route.request().postDataJSON() as Sent['body'],
+      };
+      payments.push(sent);
+      const refused = sales.pay?.(sent);
+      if (refused) return route.fulfill(refused);
       return route.fulfill({
         json: {
-          payment: body,
+          payment: sent.body,
           recorded_by: uuid(901),
           recorded_at: '2026-12-15T09:00:00Z',
           remaining: eur('200.00'),
@@ -69,69 +124,184 @@ async function serve(
     history.pushState(null, '', target);
     dispatchEvent(new PopStateEvent('popstate'));
   }, `/finance/bank-statement?${query}`);
-  return recorded;
+  const main = page.getByRole('main');
+  const table = main.getByRole('table', { name: 'Incoming payments' });
+  const row = (n: number) =>
+    table.getByRole('row', { name: new RegExp(`Example Payer ${n}\\b`) });
+  return { payments, main, table, row };
 }
 
-test('fixture: a payment of the bank statement is recorded on the invoice it names', async ({
+test('fixture: all payments that name their invoice are recorded with one click', async ({
   page,
   baseURL,
 }) => {
-  const recorded = await serve(page, baseURL, grants, {
-    json: {
-      items: [
-        entry(1, '300.00', { invoice: invoice(7, '500.00') }),
-        entry(2, '250.00', { invoice: invoice(7, '500.00') }),
-        entry(3, '80.00', {
-          invoice: invoice(8, '0.00', 'paid'),
-          recorded: true,
-        }),
-        entry(4, '12.00'),
-      ],
-    },
+  const first = entry(1, '300.00', 'clear', {
+    invoices: [invoice(7, '500.00')],
   });
-  const main = page.getByRole('main');
+  const second = entry(2, '250.00', 'clear', {
+    invoices: [invoice(7, '500.00')],
+  });
+  const third = entry(3, '40.00', 'clear', { invoices: [invoice(9, '40.00')] });
+  const others = [
+    entry(4, '80.00', 'recorded', { invoices: [invoice(8, '0.00', 'paid')] }),
+    entry(5, '90.00', 'several', {
+      invoices: [invoice(10, '50.00'), invoice(11, '40.00')],
+    }),
+    entry(6, '600.00', 'exceeds', { invoices: [invoice(12, '500.00')] }),
+    entry(7, '12.00', 'unnamed'),
+  ];
+  const sales: Parameters<typeof serve>[2] = {
+    read: { json: { items: [first, second, third, ...others] } },
+    pay: ({ body }) => {
+      if (body.command_id !== second.payment.command_id) return undefined;
+      sales.read = {
+        json: {
+          items: [
+            recorded(first, invoice(7, '200.00', 'partly_paid')),
+            { ...second, state: 'exceeds', invoices: [invoice(7, '200.00')] },
+            recorded(third, invoice(9, '0.00', 'paid')),
+            ...others,
+          ],
+        },
+      };
+      return problem('sales-payment-exceeds-balance');
+    },
+  };
+  const { payments, main, table, row } = await serve(page, baseURL, sales);
   await expect(main).toContainText('the file is not kept');
   await main.locator('input[type=file]').setInputFiles(file);
-  const table = main.getByRole('table', { name: 'Incoming payments' });
-  await expect(table.getByRole('row')).toHaveCount(5);
-  const row = (n: number) =>
-    table.getByRole('row', { name: new RegExp(`Example Payer ${n}`) });
+  await expect(table.getByRole('row')).toHaveCount(8);
   await expect(row(1)).toContainText('EUR 500.00 open');
-  await expect(row(3)).toContainText('Recorded');
-  await expect(row(4)).toContainText('Names no single invoice');
-  await expect(row(4).getByRole('button')).toHaveCount(0);
+  await expect(row(4)).toContainText('Recorded');
+  await expect(row(5)).toContainText('Several invoices');
+  await expect(row(5)).toContainText('record on each one its part');
+  await expect(row(5).getByRole('link')).toHaveCount(2);
+  await expect(row(6)).toContainText('More than is open');
+  await expect(row(6)).toContainText('ask the customer about the rest');
+  await expect(row(7)).toContainText('No invoice named');
+  for (const n of [4, 5, 6])
+    await expect(row(n).getByRole('button')).toHaveCount(0);
+  await expect(row(7).getByRole('button', { name: /^Record/ })).toBeDisabled();
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
 
-  await row(1)
-    .getByRole('button', { name: 'Record payment: INV-00000007' })
-    .click();
-  await expect(row(1)).toContainText('Recorded');
-  expect(recorded).toEqual([
-    {
-      path: `/v1/sales/invoices/${uuid(7)}/payments`,
-      body: entry(1, '300.00').payment,
-    },
+  await main.getByRole('button', { name: 'Record 3 clear payments' }).click();
+  await expect(main).toContainText('2 of 3 payments recorded.');
+  expect(payments).toEqual([
+    { path: `/v1/sales/invoices/${uuid(7)}/payments`, body: first.payment },
+    { path: `/v1/sales/invoices/${uuid(7)}/payments`, body: second.payment },
+    { path: `/v1/sales/invoices/${uuid(9)}/payments`, body: third.payment },
   ]);
-  // The second payment for the same invoice is now more than what is open.
-  await expect(row(2)).toContainText('EUR 200.00 open');
-  await expect(row(2)).toContainText('More than is open');
-  await expect(row(2).getByRole('button')).toHaveCount(0);
+  await expect(row(1)).toContainText('Recorded');
+  await expect(row(2)).toContainText('The payment is more than the open');
+  await expect(row(3)).toContainText('Recorded');
+  await expect(main.getByRole('button', { name: /clear payment/ })).toHaveCount(
+    0,
+  );
+});
+
+test('fixture: a payment without a number shows a proposal, and another invoice can be chosen', async ({
+  page,
+  baseURL,
+}) => {
+  const proposed = entry(1, '119.00', 'unnamed', {
+    proposal: {
+      invoice: invoice(20, '119.00'),
+      amount_matches: true,
+      customer_matches: false,
+    },
+  });
+  const bare = entry(2, '80.00', 'unnamed');
+  const sales: Parameters<typeof serve>[2] = {
+    read: { json: { items: [proposed, bare] } },
+    pay: ({ body }) =>
+      body.second_payment ? undefined : problem('sales-payment-repeated'),
+  };
+  const { payments, main, row } = await serve(page, baseURL, sales);
+  await main.locator('input[type=file]').setInputFiles(file);
+  await expect(row(1)).toContainText('Amount matches');
+  await expect(row(1)).toContainText('Only a proposal');
+  await expect(row(1).getByRole('combobox')).toHaveValue('INV-00000020');
+  // A proposal is never among the clear ones.
+  await expect(main.getByRole('button', { name: /clear payment/ })).toHaveCount(
+    0,
+  );
+  const record = row(2).getByRole('button', { name: /^Record/ });
+  await expect(record).toBeDisabled();
+  await row(2).getByRole('combobox').fill('trading 80');
+  await page.getByRole('option', { name: /INV-00000021/ }).click();
+  await expect(row(2)).toContainText('Example Trading GmbH · EUR 80.00 open');
+  await record.click();
+  await expect(row(2)).toContainText('is already on the invoice');
+  sales.read = {
+    json: {
+      items: [proposed, recorded(bare, invoice(21, '0.00', 'paid'))],
+    },
+  };
+  await row(2)
+    .getByRole('button', { name: /^Record anyway/ })
+    .click();
+  await expect(row(2)).toContainText('Recorded');
+  await expect(row(2).getByRole('link')).toHaveText('INV-00000021');
+  await expect(page.getByText('Payment recorded.')).toBeVisible();
+  const path = `/v1/sales/invoices/${uuid(21)}/payments`;
+  expect(payments).toEqual([
+    { path, body: bare.payment },
+    { path, body: { ...bare.payment, second_payment: true } },
+  ]);
+});
+
+test('fixture: a payment typed in by hand before is not recorded with the clear ones', async ({
+  page,
+  baseURL,
+}) => {
+  const typed = entry(1, '300.00', 'probably_recorded', {
+    invoices: [invoice(7, '200.00', 'partly_paid')],
+  });
+  const { payments, main, row } = await serve(page, baseURL, {
+    read: {
+      json: {
+        items: [
+          typed,
+          entry(2, '80.00', 'probably_recorded', {
+            invoices: [invoice(8, '0.00', 'paid')],
+          }),
+        ],
+      },
+    },
+  });
+  await main.locator('input[type=file]').setInputFiles(file);
+  await expect(row(1)).toContainText('Probably recorded');
+  await expect(main.getByRole('button', { name: /clear payment/ })).toHaveCount(
+    0,
+  );
+  // Nothing is open on the paid one: a second payment needs another invoice.
+  await expect(
+    row(2).getByRole('button', { name: /^Record anyway/ }),
+  ).toBeDisabled();
+  await expect(row(2).getByRole('combobox')).toBeVisible();
+  await row(1)
+    .getByRole('button', { name: /^Record anyway/ })
+    .click();
+  await expect.poll(() => payments.length).toBe(1);
+  expect(payments[0].body).toEqual({ ...typed.payment, second_payment: true });
 });
 
 test('fixture: a file that is no bank statement says which file is needed', async ({
   page,
   baseURL,
 }) => {
-  await serve(page, baseURL, grants, {
-    status: 422,
-    json: {
-      type: 'https://notbs.org/problems/sales-bank-statement-unreadable',
-      detail: 'The file is not a CAMT.053 bank statement.',
+  const { main } = await serve(page, baseURL, {
+    read: {
+      status: 422,
+      contentType: 'application/problem+json',
+      json: {
+        type: 'https://notbs.org/problems/sales-bank-statement-unreadable',
+        detail: 'The file is not a CAMT.053 bank statement.',
+      },
     },
   });
-  const main = page.getByRole('main');
   await main.locator('input[type=file]').setInputFiles(file);
   await expect(main).toContainText(
     'in the format CAMT.053 (XML), for an account in EUR',
@@ -142,11 +312,44 @@ test('fixture: reading a bank statement needs the permission to record payments'
   page,
   baseURL,
 }) => {
-  await serve(page, baseURL, ['sales.invoice.read'], { json: { items: [] } });
-  await expect(page.getByRole('main')).toContainText(
+  const { main } = await serve(
+    page,
+    baseURL,
+    { read: { json: { items: [] } } },
+    { permissions: ['sales.invoice.read'] },
+  );
+  await expect(main).toContainText(
     'Your role does not include recording incoming payments',
   );
   await expect(
     page.getByRole('button', { name: 'Open bank statement' }),
   ).toHaveCount(0);
 });
+
+for (const [name, on, shown] of [
+  ['switched on', functions, true],
+  ['switched off', { ...functions, bank_statement: false }, false],
+  ['without an answer', null, false],
+] as const)
+  test(`fixture: the bank statement is in the menu only when switched on: ${name}`, async ({
+    page,
+    baseURL,
+  }) => {
+    const { main } = await serve(
+      page,
+      baseURL,
+      { read: { json: { items: [] } } },
+      { on },
+    );
+    await expect(
+      main.getByRole('button', { name: 'Open bank statement' }),
+    ).toHaveCount(shown ? 1 : 0);
+    if (!shown)
+      await expect(main).toContainText('switched off for this company');
+    await expect(page.getByRole('link', { name: 'Open items' })).toBeVisible();
+    await expect(
+      page
+        .getByRole('navigation')
+        .getByRole('link', { name: 'Bank statement', exact: true }),
+    ).toHaveCount(shown ? 1 : 0);
+  });
