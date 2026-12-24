@@ -7,6 +7,7 @@ import {
   inject,
   input,
   linkedSignal,
+  output,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AssistantPanel } from './assistant-panel';
@@ -35,6 +36,7 @@ import {
   confirmProposal,
   type ConfirmResult,
   type Proposal,
+  type ProposalDecision,
   type ProposalDetail,
   type ProposalFact,
   type ProposalOutcome,
@@ -46,10 +48,7 @@ const articleNewRoute = ['/products/new'];
 type State =
   | { kind: 'open'; notice: Message | null }
   | { kind: 'working'; action: 'confirm' | 'cancel' }
-  | { kind: 'confirmed'; replayed: boolean; outcome: ProposalOutcome }
-  | { kind: 'cancelled' }
-  | { kind: 'refused'; title: string | null; detail: string | null }
-  | { kind: 'closed'; notice: Message };
+  | ProposalDecision;
 
 const facts: Readonly<Record<ProposalFact, Message>> = {
   sku: 'assistantFactSku',
@@ -533,6 +532,7 @@ export class WorkspaceProposal {
   readonly proposal = input.required<Proposal>();
   // The answer usually is the summary; it is then not repeated.
   readonly answer = input<string | null>(null);
+  readonly decided = output<ProposalDecision>();
   protected readonly headingId = `workspace-proposal-${WorkspaceProposal.next++}`;
   protected readonly facts = facts;
   protected readonly format = inject(Values).format;
@@ -567,11 +567,19 @@ export class WorkspaceProposal {
   protected readonly decisions = decisionLabels;
   protected readonly outcomeLinks = outcomeLinks;
   // A proposal kept from an earlier visit may have expired meanwhile.
-  protected readonly state = linkedSignal<State>(() =>
-    Date.now() >= this.proposal().expiresAt
+  protected readonly state = linkedSignal<State>(() => {
+    const { decision, status, expiresAt } = this.proposal();
+    if (decision) return decision;
+    if (status === 'confirmed')
+      return {
+        kind: 'confirmed',
+        replayed: true,
+        outcome: { text: null, link: null },
+      };
+    return Date.now() >= expiresAt
       ? { kind: 'closed', notice: 'assistantProposalExpired' }
-      : { kind: 'open', notice: null },
-  );
+      : { kind: 'open', notice: null };
+  });
   private readonly grant = this.api.grant();
   private readonly purchases = inject(PurchaseOrderChanges);
   protected readonly scopeQuery = computed(() => recordScopeQuery(this.grant));
@@ -701,7 +709,13 @@ export class WorkspaceProposal {
       result.proposal.command === 'supplier_confirmation'
     )
       this.purchases.refresh();
-    this.state.set(this.settle(result));
+    this.settled(this.settle(result));
+  }
+
+  private settled(state: State) {
+    this.state.set(state);
+    if (state.kind !== 'open' && state.kind !== 'working')
+      this.decided.emit(state);
   }
 
   private settle(result: ConfirmResult): State {
@@ -757,7 +771,7 @@ export class WorkspaceProposal {
       this.abort.signal,
     );
     if (this.abort.signal.aborted) return;
-    this.state.set(
+    this.settled(
       status === 204
         ? { kind: 'cancelled' }
         : status === 404
