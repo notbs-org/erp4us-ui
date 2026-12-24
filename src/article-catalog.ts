@@ -31,6 +31,7 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { ArticleKindIcon } from './article-kind';
 import { ArticleApi } from './article-api';
 import {
   type ArticlePosition,
@@ -98,6 +99,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 @Component({
   selector: 'nabs-article-catalog',
   imports: [
+    ArticleKindIcon,
     ArticleCatalogue,
     HlmTooltip,
     HlmButtonImports,

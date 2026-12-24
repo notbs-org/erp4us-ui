@@ -25,6 +25,7 @@ import {
   deliveredUnitChange,
   deliveredUnitRead,
   deliveredUnitsRoute,
+  detailText,
   listDeliveredUnits,
   readDeliveredUnit,
   readDeliveredUnits,
@@ -34,6 +35,7 @@ import {
   type UnitHistory,
   type UnitPart,
 } from './delivered-unit-api';
+import { DeliveredUnitDetails } from './delivered-unit-details';
 import { DeliveredUnitService, unitKindLabel } from './delivered-unit-service';
 import { documentGrants, documentsRoute } from './documents-api';
 import { FigureTiles, type FigureTile } from './figure-tiles';
@@ -82,6 +84,10 @@ interface PartRow {
   version: string | null;
   serial: string;
   quantity: string;
+  details: string;
+  part: UnitPart;
+  /** Where the part is: `2`, or `2.0` inside a numbered part. */
+  place: string;
   /** A part inside the numbered part above it. */
   inner: boolean;
   /** Inner parts sort with their numbered part and stay below it. */
@@ -141,6 +147,7 @@ const localDay = (at: string) => {
     WorkingTimeButton,
     ActionIcon,
     BusinessDocuments,
+    DeliveredUnitDetails,
     DeliveredUnitService,
     Feedback,
     FigureTiles,
@@ -366,7 +373,7 @@ const localDay = (at: string) => {
                   class="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-sm"
                 >
                   @for (row of now().slice(0, shortParts); track row.key) {
-                    <dt class="min-w-0">
+                    <dt class="min-w-0 [overflow-wrap:anywhere]">
                       @if (canOpenArticles()) {
                         <a
                           [routerLink]="['/products', row.articleId]"
@@ -376,9 +383,37 @@ const localDay = (at: string) => {
                       } @else {
                         {{ row.name }}
                       }
+                      @if (row.serial) {
+                        <span class="block text-muted-foreground">{{
+                          serialText(row.serial)
+                        }}</span>
+                      }
+                      @if (row.details) {
+                        <span class="block text-muted-foreground">{{
+                          row.details
+                        }}</span>
+                      }
                     </dt>
-                    <dd class="m-0 text-end tabular-nums">
-                      {{ row.serial ? serialText(row.serial) : row.quantity }}
+                    <dd
+                      class="m-0 flex items-start justify-end gap-1 text-end tabular-nums"
+                    >
+                      @if (!row.serial) {
+                        {{ row.quantity }}
+                      }
+                      @if (canRecord()) {
+                        <button
+                          hlmBtn
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          class="-my-1.5"
+                          [attr.aria-label]="describeLabel(row)"
+                          [title]="t()('unitDescribe')"
+                          (click)="describePart(row)"
+                        >
+                          <nabs-action-icon action="edit" />
+                        </button>
+                      }
                     </dd>
                   }
                 </dl>
@@ -401,6 +436,51 @@ const localDay = (at: string) => {
                 <p class="m-0 text-sm text-muted-foreground">
                   {{ t()('unitNoParts') }}
                 </p>
+              }
+            </section>
+          }
+          @if (record?.kind === 'ok') {
+            <section
+              class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground"
+              aria-labelledby="unit-details"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <h2 id="unit-details" class="m-0 text-base font-semibold">
+                  {{ t()('unitDetails') }}
+                </h2>
+                @if (canRecord()) {
+                  <button
+                    hlmBtn
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    [attr.aria-label]="t()('unitDescribeUnit')"
+                    [title]="t()('unitDescribe')"
+                    (click)="describeUnit()"
+                  >
+                    <nabs-action-icon action="edit" />
+                  </button>
+                }
+              </div>
+              @if (recorded()?.details; as details) {
+                @if (details.length) {
+                  <dl
+                    class="m-0 mt-2 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm [overflow-wrap:anywhere]"
+                  >
+                    @for (detail of details; track detail.name) {
+                      <dt [class.col-span-2]="!detail.value">
+                        {{ detail.name }}
+                      </dt>
+                      @if (detail.value) {
+                        <dd class="m-0">{{ detail.value }}</dd>
+                      }
+                    }
+                  </dl>
+                } @else {
+                  <p class="mt-1 mb-0 text-sm text-muted-foreground">
+                    {{ t()('unitDetailsNone') }}
+                  </p>
+                }
               }
             </section>
           }
@@ -480,7 +560,7 @@ const localDay = (at: string) => {
               [caption]="t()('unitAllInstalledNow')"
               [hideCaption]="true"
               [rows]="now()"
-              [columns]="partColumns()"
+              [columns]="nowColumns()"
               [phoneSort]="false"
               key="key"
             >
@@ -494,6 +574,19 @@ const localDay = (at: string) => {
                   {{ partReference(row) }}</span
                 ></ng-template
               >
+              <ng-template [nabsCellOf]="now()" nabsCell="describe" let-row>
+                <button
+                  hlmBtn
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  [attr.aria-label]="describeLabel(row)"
+                  [title]="t()('unitDescribe')"
+                  (click)="describePart(row)"
+                >
+                  <nabs-action-icon action="edit" />
+                </button>
+              </ng-template>
             </nabs-record-list>
           </section>
           <section
@@ -540,6 +633,14 @@ const localDay = (at: string) => {
           [parts]="installed()"
           [text]="partText"
           [skuOf]="skuOf"
+          (changed)="reload($event)"
+        />
+      }
+      @if (canRecord() && record?.kind === 'ok') {
+        <nabs-delivered-unit-details
+          [unitId]="unit.id"
+          [revision]="revision()"
+          [parts]="installed()"
           (changed)="reload($event)"
         />
       }
@@ -713,7 +814,7 @@ export class DeliveredUnitPage {
   protected readonly warrantyForm = viewChild(WarrantyForm);
   private readonly workForm = viewChild(DeliveredUnitService);
   private readonly mail = signal<WorkMail | null>(null);
-  private readonly recorded = computed(() => {
+  protected readonly recorded = computed(() => {
     const history = this.history();
     return history?.kind === 'ok' ? history.value : null;
   });
@@ -747,7 +848,9 @@ export class DeliveredUnitPage {
     const state = this.load();
     if (state.kind !== 'unit') return [];
     const t = this.t();
-    const changes = this.recorded()?.changes;
+    const changes = this.recorded()?.changes.filter(
+      ({ kind }) => kind !== 'details',
+    );
     const last = (changes ?? [])
       .map((change) => change.performedOn ?? localDay(change.changedAt))
       .sort()
@@ -827,7 +930,7 @@ export class DeliveredUnitPage {
           ? new Date(`${change.performedOn}T23:59:59`).toISOString()
           : change.changedAt,
         day: change.performedOn ?? localDay(change.changedAt),
-        icon: 'service',
+        icon: change.kind === 'details' ? 'edit' : 'service',
         title: change.reason,
         context: [
           t(change.kind ? unitKindLabel(change.kind) : 'unitKindNone'),
@@ -837,7 +940,10 @@ export class DeliveredUnitPage {
           .filter(Boolean)
           .join(' · '),
         ...(item ? { state: item.state, caseId: item.id } : {}),
-        parts: recorded ? this.partLines(change, recorded) : [],
+        parts:
+          recorded && change.kind !== 'details'
+            ? this.partLines(change, recorded)
+            : [],
         links: [],
       });
     }
@@ -1005,6 +1111,31 @@ export class DeliveredUnitPage {
       },
     ],
   );
+
+  protected readonly nowColumns = computed<readonly RecordColumn<PartRow>[]>(
+    () => [
+      ...this.partColumns(),
+      ...(this.now().some(({ details }) => details)
+        ? [
+            {
+              key: 'details',
+              label: this.t()('unitDetails'),
+              value: (row: PartRow) => row.details,
+            },
+          ]
+        : []),
+      ...(this.canRecord()
+        ? [
+            {
+              key: 'describe',
+              label: this.t()('unitDescribe'),
+              value: () => '',
+            },
+          ]
+        : []),
+    ],
+  );
+  private readonly detailsForm = viewChild(DeliveredUnitDetails);
 
   private readonly fragment = toSignal(this.route.fragment);
   /** The service case a link names: shown and marked in the history. */
@@ -1281,6 +1412,28 @@ export class DeliveredUnitPage {
       this.load.set({ kind: 'unit', unit: read.value });
   }
 
+  protected describeLabel(row: PartRow) {
+    return this.t()('unitDescribePart').replace(
+      '{name}',
+      row.serial ? `${row.name} ${this.serialText(row.serial)}` : row.name,
+    );
+  }
+
+  protected describePart({ name, part, place }: PartRow) {
+    this.detailsForm()?.open({
+      title: name,
+      details: part.details,
+      part: { key: place, part },
+    });
+  }
+
+  protected describeUnit() {
+    this.detailsForm()?.open({
+      title: this.title(),
+      details: this.recorded()?.details ?? [],
+    });
+  }
+
   protected recordWork(item: ServiceCase | null) {
     this.workForm()?.open(item);
   }
@@ -1377,10 +1530,17 @@ export class DeliveredUnitPage {
   }
 
   protected partRows(parts: readonly UnitPart[], list: string): PartRow[] {
-    const row = (part: UnitPart, key: string, top: PartRow | null): PartRow => {
+    const row = (
+      part: UnitPart,
+      place: string,
+      top: PartRow | null,
+    ): PartRow => {
       const { sku, name, version } = this.partLabel(part);
       return {
-        key,
+        key: `${list}-${place}`,
+        place,
+        part,
+        details: part.details.map(detailText).join(', '),
         articleId: part.articleId,
         sku: sku ?? '–',
         name: name ?? this.t()('unitPartUnread'),
@@ -1395,11 +1555,11 @@ export class DeliveredUnitPage {
       };
     };
     return parts.flatMap((part, index) => {
-      const outer = row(part, `${list}-${index}`, null);
+      const outer = row(part, `${index}`, null);
       return [
         outer,
         ...part.components.map((inner, at) =>
-          row(inner, `${list}-${index}-${at}`, outer),
+          row(inner, `${index}.${at}`, outer),
         ),
       ];
     });
@@ -1488,13 +1648,19 @@ export class DeliveredUnitPage {
   }
 
   /** After an entry (or a refused stale one) read the unit again. */
-  protected async reload(why: 'recorded' | 'stale' = 'stale') {
+  protected async reload(why: 'recorded' | 'described' | 'stale' = 'stale') {
     const state = this.load();
     if (state.kind !== 'unit') return;
     const context = this.access().context;
     const controller = new AbortController();
     this.notice.set(
-      why === 'recorded' ? 'unitServiceRecorded' : 'unitServiceStale',
+      (
+        {
+          recorded: 'unitServiceRecorded',
+          described: 'unitDetailsSaved',
+          stale: 'unitServiceStale',
+        } as const
+      )[why],
     );
     void this.readCases(state.unit.id, context, controller.signal);
     const history = await readWholeUnitHistory(state.unit.id, {

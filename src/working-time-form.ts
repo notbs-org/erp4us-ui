@@ -7,6 +7,7 @@ import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
 import { DateField } from './date-field';
+import { Lookup, type LookupHit } from './lookup';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
@@ -14,10 +15,19 @@ import { WorkingTime } from './working-time';
 import {
   clock,
   parseMinutes,
+  sameWork,
+  workKey,
   workName,
-  workOn,
   type WorkSubject,
 } from './working-time-api';
+import { WorkFinder } from './working-time-orders';
+
+const hit = (value: WorkSubject): LookupHit<WorkSubject> => ({
+  key: workKey(value),
+  label: workName(value),
+  detail: value.number ? value.label : '',
+  value,
+});
 
 /** What is corrected: an entry, or the work that runs now. */
 export interface WorkToCorrect {
@@ -39,6 +49,7 @@ export interface WorkToCorrect {
     HlmDialogImports,
     HlmInput,
     HlmLabel,
+    Lookup,
     ReactiveFormsModule,
   ],
   template: `
@@ -65,18 +76,14 @@ export interface WorkToCorrect {
             <label hlmLabel for="working-time-what">{{
               t()('workingTimeOn')
             }}</label>
-            <input
-              hlmInput
-              id="working-time-what"
-              autocomplete="off"
-              maxlength="200"
-              required
-              aria-describedby="working-time-what-hint"
-              [formControl]="what"
+            <nabs-lookup
+              inputId="working-time-what"
+              [placeholder]="t()('workingTimeWhatHint')"
+              [required]="true"
+              [search]="search"
+              [empty]="t()('workingTimeNothing')"
+              [(value)]="what"
             />
-            <small id="working-time-what-hint" class="text-muted-foreground">{{
-              t()('workingTimeWhatPlain')
-            }}</small>
           </div>
           <div class="grid gap-3 sm:grid-cols-2">
             <div class="grid content-start gap-1.5">
@@ -160,7 +167,10 @@ export class WorkingTimeForm {
   protected readonly item = signal<WorkToCorrect | null>(null);
   protected readonly busy = signal(false);
   protected readonly problem = signal<Message | null>(null);
-  protected readonly what = new FormControl('', { nonNullable: true });
+  protected readonly what = signal<LookupHit<WorkSubject> | null>(null);
+  private readonly finder = inject(WorkFinder);
+  protected readonly search = async (text: string, signal: AbortSignal) =>
+    (await this.finder.find(text, signal)).map(hit);
   protected readonly duration = new FormControl('', { nonNullable: true });
   protected readonly day = new FormControl('', { nonNullable: true });
   protected readonly note = new FormControl('', { nonNullable: true });
@@ -172,7 +182,7 @@ export class WorkingTimeForm {
   open(item: WorkToCorrect) {
     this.item.set(item);
     this.problem.set(null);
-    this.what.setValue(workName(item.subject));
+    this.what.set(hit(item.subject));
     this.duration.setValue(item.minutes ? clock(item.minutes) : '');
     this.day.setValue(item.day);
     this.note.setValue(item.note ?? '');
@@ -183,13 +193,14 @@ export class WorkingTimeForm {
     if (this.busy()) return;
     const item = this.item();
     const minutes = this.read();
-    const what = this.what.value.trim();
+    const what = this.what()?.value;
     const day = this.day.value;
     const note = this.note.value.trim();
     if (!item || !minutes || !what || !day || this.day.invalid)
       return this.problem.set('workingTimeInvalid');
+    const subject = what === item.subject ? null : sameWork(what);
     const change = {
-      ...(what === workName(item.subject) ? {} : { subject: workOn(what) }),
+      ...(subject ? { subject } : {}),
       ...(day === item.day ? {} : { day }),
       ...(minutes === item.minutes ? {} : { minutes }),
       ...(note === (item.note ?? '') ? {} : { note }),

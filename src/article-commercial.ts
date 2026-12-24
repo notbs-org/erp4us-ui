@@ -28,6 +28,7 @@ import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ArticleApi, type Article } from './article-api';
 import {
+  articleKindLabels,
   articleCommercialWrite,
   articleKinds,
   eurPerEach,
@@ -80,14 +81,6 @@ const breakDetails: Record<string, Message> = {
     'articleBreaksSameUnit',
   'Price breaks start above one unit and ascend': 'articleBreaksAscend',
 };
-const kindLabels: Record<ArticleKind, Message> = {
-  goods: 'articleKindGoods',
-  machine: 'articleKindMachine',
-  spare_part: 'articleKindSparePart',
-  bought_in_part: 'articleKindBoughtInPart',
-  service: 'articleKindService',
-};
-
 // Shows the Article's commercial facts as Master Data reports them and lets
 // an actor with the commercial write grant replace them at the reviewed
 // revision. Nothing is derived: prices and supplier come from the owner.
@@ -643,7 +636,7 @@ export class ArticleCommercialFacts {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly kinds = articleKinds;
-  protected readonly kindLabels = kindLabels;
+  protected readonly kindLabels = articleKindLabels;
   protected readonly partnersRoute = partnersRoute;
   protected readonly format = inject(Values).format;
   private readonly prices = inject(CompanyPrices);

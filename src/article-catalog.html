@@ -150,6 +150,9 @@
         </ng-template>
         <ng-template [nabsCellOf]="result.items" nabsCell="sku" let-article>
           <span class="reference">
+            @if (article.kind; as kind) {
+              <nabs-article-kind [kind]="kind" />
+            }
             <a
               [routerLink]="['/products', article.id]"
               [queryParams]="scope()"

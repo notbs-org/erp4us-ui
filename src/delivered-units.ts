@@ -237,6 +237,13 @@ export class DeliveredUnits {
       ? Math.max(1, Math.ceil(state.total / this.pageSize))
       : 1;
   });
+  /** The search found some by a part inside or a detail. */
+  private readonly found = computed(() => {
+    const state = this.loaded();
+    return (
+      state.kind === 'products' && state.items.some(({ foundBy }) => foundBy)
+    );
+  });
   private readonly names = new UnitNames();
   protected readonly filtered = computed(
     () => !!this.query() || !!this.customer() || !!this.stage(),
@@ -311,6 +318,15 @@ export class DeliveredUnits {
         value: (row) => row.serial,
         link: (row) => this.fileOf(row.serial, row.id),
       },
+      ...(this.found()
+        ? [
+            {
+              key: 'found',
+              label: t('unitFoundBy'),
+              value: (row: DeliveredUnit) => row.foundBy ?? '–',
+            },
+          ]
+        : []),
       {
         key: 'article',
         label: t('unitArticle'),

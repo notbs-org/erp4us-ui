@@ -15,6 +15,7 @@ import {
   readClassificationRevision,
   type Nominal,
 } from './article-classification-api';
+import { ArticleKindIcon } from './article-kind';
 import { ArticlePicture } from './article-picture';
 import { nominalLabel } from './classification-values';
 import { readSalesText } from './document-text-api';
@@ -117,7 +118,7 @@ export class ArticleBriefs {
  * its picture, a little text, the first characteristics and its tags. */
 @Component({
   selector: 'nabs-article-brief',
-  imports: [ArticlePicture, HlmBadge, RecordLink, TagChips],
+  imports: [ArticleKindIcon, ArticlePicture, HlmBadge, RecordLink, TagChips],
   host: { class: 'block min-w-0' },
   template: `
     @if (full()) {
@@ -136,7 +137,14 @@ export class ArticleBriefs {
             <nabs-record-link kind="article" [ref]="sku()">{{
               article()?.name ?? name() ?? sku()
             }}</nabs-record-link>
-            <span class="block text-xs text-muted-foreground">{{ sku() }}</span>
+            <span
+              class="flex items-center gap-1.5 text-xs text-muted-foreground"
+            >
+              @if (article()?.kind; as kind) {
+                <nabs-article-kind [kind]="kind" />
+              }
+              {{ sku() }}</span
+            >
           </div>
           @if (details()?.text ?? text(); as words) {
             <p

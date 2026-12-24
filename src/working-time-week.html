@@ -94,12 +94,13 @@
         id="working-time-find"
         autocomplete="off"
         maxlength="200"
-        [placeholder]="
-          t()(byCustomer() ? 'workingTimeWhatHint' : 'workingTimeWhatPlain')
-        "
+        [placeholder]="t()('workingTimeWhatHint')"
         [formControl]="what"
       />
     </form>
+    @if (nothing()) {
+      <p class="hint" role="status">{{ t()('workingTimeNothing') }}</p>
+    }
     @for (group of groups(); track group.title) {
       <section>
         <h2>

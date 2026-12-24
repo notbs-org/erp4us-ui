@@ -24,6 +24,7 @@ import { readVersions } from './article-versions-api';
 import {
   recordServiceEntry,
   serviceKinds,
+  type EntryKind,
   type ServiceKind,
   type UnitPart,
 } from './delivered-unit-api';
@@ -91,6 +92,8 @@ export function replacement(
   const part = top.components[inner];
   const left = part ? take(part) : null;
   if (!part || left === null) return null;
+  const alike = (item: UnitPart) =>
+    JSON.stringify(item.details) === JSON.stringify(installed.details);
   const components = top.components.flatMap((item, index) =>
     index !== inner
       ? [item]
@@ -103,6 +106,7 @@ export function replacement(
       !item.serial &&
       !item.unitId &&
       !installed.serial &&
+      alike(item) &&
       item.articleId === installed.articleId &&
       item.versionId === installed.versionId &&
       item.quantity.unit === installed.quantity.unit,
@@ -118,7 +122,8 @@ export function replacement(
         ),
       },
     };
-  else components.push(installed);
+  // It stands where the old one was.
+  else components.splice(inner, 0, installed);
   return {
     removed: [{ ...top, components: [] }],
     installed: [{ ...top, components }],
@@ -649,6 +654,7 @@ export class DeliveredUnitService {
         unitId: null,
         serial: serial || null,
         components: [],
+        details: [],
       });
       if (!change) return this.fail('unitServiceNeedRemoveQuantity');
       ({ removed, installed } = change);
@@ -699,7 +705,7 @@ export class DeliveredUnitService {
   }
 }
 
-export function unitKindLabel(kind: ServiceKind): Message {
+export function unitKindLabel(kind: EntryKind): Message {
   return (
     {
       maintenance: 'unitKindMaintenance',
@@ -708,6 +714,7 @@ export function unitKindLabel(kind: ServiceKind): Message {
       retrofit: 'unitKindRetrofit',
       inspection: 'unitKindInspection',
       commissioning: 'unitKindCommissioning',
+      details: 'unitDetails',
     } as const
   )[kind];
 }

@@ -35,6 +35,7 @@ const kinds = [
   'retrofit',
   'inspection',
   'commissioning',
+  'details',
 ];
 
 export const deliveredUnitPermission = (method, path) =>
@@ -65,9 +66,12 @@ const text = (value) => String(value / 1e6);
 /** The parts after one entry, or a status the owner would answer. */
 function apply(parts, command) {
   const next = structuredClone(parts);
+  // What comes in stands where the first part went out.
+  let place = -1;
   for (const remove of command.removed ?? []) {
     let left = amount(remove.quantity?.value);
     if (!(left > 0)) return 422;
+    if (place < 0) place = next.findIndex((item) => same(item, remove));
     for (const part of next.filter((item) => same(item, remove))) {
       const take = Math.min(left, amount(part.quantity.value));
       left -= take;
@@ -93,13 +97,19 @@ function apply(parts, command) {
           part.article_id === add.article_id,
       );
     if (taken) return 409;
-    const found = next.find((part) => same(part, add));
+    const found = next.find(
+      (part) =>
+        same(part, add) &&
+        JSON.stringify(part.details ?? []) ===
+          JSON.stringify(add.details ?? []),
+    );
     if (found)
       found.quantity = {
         ...found.quantity,
         value: text(amount(found.quantity.value) + amount(add.quantity.value)),
       };
-    else next.push(structuredClone(add));
+    else if (place < 0) next.push(structuredClone(add));
+    else next.splice(place++, 0, structuredClone(add));
   }
   return next;
 }
@@ -331,6 +341,25 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
     }
     return parts;
   };
+  const kept = (serial) =>
+    (changes.get(serial) ?? []).reduce(
+      (known, { command }) => command.details ?? known,
+      [],
+    );
+  const foundBy = (serial, text) => {
+    const parts = current(serial).flatMap((item) => [
+      item,
+      ...(item.components ?? []),
+    ]);
+    const starts = (value) => value?.toUpperCase().startsWith(text);
+    const number = parts.find((item) => starts(item.serial_number));
+    if (number) return number.serial_number;
+    const detail = [
+      ...kept(serial),
+      ...parts.flatMap(({ details }) => details ?? []),
+    ].find(({ name, value }) => starts(name) || starts(value));
+    return detail && [detail.name, detail.value].filter(Boolean).join(': ');
+  };
   const contains = (parts, articleId, versionId) =>
     parts
       .flatMap((item) => [item, ...(item.components ?? [])])
@@ -361,7 +390,14 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
         .filter((unit) => !state || unit.state === state)
         .filter(
           (unit) =>
-            unit.serial_number.startsWith(text) || unit.sku.startsWith(text),
+            unit.serial_number.startsWith(text) ||
+            unit.sku.startsWith(text) ||
+            foundBy(unit.serial_number, text),
+        )
+        .map((unit) =>
+          unit.serial_number.startsWith(text) || unit.sku.startsWith(text)
+            ? unit
+            : { ...unit, found_by: foundBy(unit.serial_number, text) },
         )
         .sort((a, b) => b.shipped_at.localeCompare(a.shipped_at));
       return {
@@ -559,6 +595,7 @@ export function createDeliveredUnitScenario(shipments, release, actor) {
         revision: entries.length,
         delivered_components: delivered.get(serial) ?? [],
         current_components: current(serial),
+        details: kept(serial),
         items: entries.filter((item) => item.revision > after).slice(0, 25),
         next_after_revision: null,
       },

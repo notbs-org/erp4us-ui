@@ -9,10 +9,17 @@ import {
 } from '@angular/core';
 import { ArticleApi } from './article-api';
 import { readPimCatalog } from './article-catalog-api';
+import type { ArticleKind } from './article-commercial-api';
+import { ArticleKindIcon } from './article-kind';
 import { articleImageRead } from './article-management-api';
 import { ArticlePicture } from './article-picture';
 
-type Found = { article: string; image: string; alt: string } | null;
+interface Found {
+  article: string;
+  /** Null without a picture; the symbol of its kind stands there instead. */
+  image: { id: string; alt: string } | null;
+  kind: ArticleKind | null;
+}
 
 /** The primary picture of each SKU, read once per company and organization
  * from the article catalog: a document with ten lines of one article asks
@@ -20,9 +27,9 @@ type Found = { article: string; image: string; alt: string } | null;
 @Injectable({ providedIn: 'root' })
 export class LinePictures {
   private readonly api = inject(ArticleApi);
-  private readonly found = new Map<string, Promise<Found>>();
+  private readonly found = new Map<string, Promise<Found | null>>();
 
-  read(sku: string): Promise<Found> {
+  read(sku: string): Promise<Found | null> {
     const headers = this.api.requestHeaders();
     const key = [
       headers['X-Nabs-Tenant'],
@@ -41,7 +48,7 @@ export class LinePictures {
   private async lookup(
     sku: string,
     headers: Record<string, string>,
-  ): Promise<Found> {
+  ): Promise<Found | null> {
     const read = await readPimCatalog(
       sku,
       {},
@@ -54,42 +61,50 @@ export class LinePictures {
     );
     if ('error' in read) throw new Error(read.error);
     const article = read.page.items.find((item) => item.sku === sku);
-    return article?.picture
+    return article
       ? {
           article: article.id,
-          image: article.picture.id,
-          alt: article.picture.alt,
+          image: article.picture ?? null,
+          kind: article.kind ?? null,
         }
       : null;
   }
 }
 
-/** A small picture of a document line's article, when it has one. */
+/** A small picture of a document line's article, or the symbol of its kind. */
 @Component({
   selector: 'nabs-line-picture',
-  imports: [ArticlePicture],
+  imports: [ArticleKindIcon, ArticlePicture],
   host: { style: 'display: contents' },
   template: `@if (picture(); as found) {
-    <nabs-article-picture
-      [articleId]="found.article"
-      [imageId]="found.image"
-      [alt]="found.alt"
-      [label]="sku()"
-    />
+    @if (pictures() && found.image; as image) {
+      <nabs-article-picture
+        [articleId]="found.article"
+        [imageId]="image.id"
+        [alt]="image.alt"
+        [label]="sku()"
+      />
+    } @else if (found.kind) {
+      <span class="inline-grid size-10 flex-none place-items-center">
+        <nabs-article-kind
+          [kind]="found.kind"
+          style="--action-icon-size: 1.5rem"
+        />
+      </span>
+    }
   }`,
 })
 export class LinePicture {
   readonly sku = input.required<string>();
   private readonly api = inject(ArticleApi);
-  private readonly pictures = inject(LinePictures);
-  protected readonly picture = signal<Found>(null);
-  private readonly allowed = computed(() => {
-    const permissions = this.api.grant()?.permissions ?? [];
-    return (
-      permissions.includes(articleImageRead) &&
-      permissions.includes('master-data.article.read')
-    );
-  });
+  private readonly lines = inject(LinePictures);
+  protected readonly picture = signal<Found | null>(null);
+  private readonly has = (permission: string) =>
+    !!this.api.grant()?.permissions.includes(permission);
+  protected readonly pictures = computed(() => this.has(articleImageRead));
+  private readonly allowed = computed(() =>
+    this.has('master-data.article.read'),
+  );
 
   constructor() {
     effect((onCleanup) => {
@@ -100,7 +115,7 @@ export class LinePicture {
       if (!sku || !this.allowed() || !this.api.credentialStillCurrent()) return;
       let current = true;
       onCleanup(() => (current = false));
-      this.pictures.read(sku).then(
+      this.lines.read(sku).then(
         (found) => current && this.picture.set(found),
         () => undefined,
       );

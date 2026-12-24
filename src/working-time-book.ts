@@ -21,7 +21,6 @@ import { WorkingTime } from './working-time';
 import {
   clock,
   parseMinutes,
-  sameWork,
   workName,
   type WorkSubject,
 } from './working-time-api';
@@ -169,7 +168,7 @@ export class WorkingTimeBook {
     void this.send(
       this.work.add({
         id: this.id,
-        subject: sameWork(subject),
+        subject: subject,
         day: this.day(),
         minutes,
       }),
@@ -178,8 +177,7 @@ export class WorkingTimeBook {
 
   protected start() {
     const subject = this.subject();
-    if (subject && !this.busy())
-      void this.send(this.work.start(sameWork(subject)));
+    if (subject && !this.busy()) void this.send(this.work.start(subject));
   }
 
   private async send(write: Promise<Message | null>) {

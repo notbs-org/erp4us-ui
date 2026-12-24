@@ -41,6 +41,7 @@ import {
   type ClassificationReference,
 } from './article-classification-api';
 import {
+  articleKindLabels,
   articleCommercialWrite,
   articleKinds,
   eurPerEach,
@@ -122,14 +123,6 @@ export function suggestedSku(name: string): string {
   }
   return sku;
 }
-
-const kindLabels: Record<ArticleKind, Message> = {
-  goods: 'articleKindGoods',
-  machine: 'articleKindMachine',
-  spare_part: 'articleKindSparePart',
-  bought_in_part: 'articleKindBoughtInPart',
-  service: 'articleKindService',
-};
 
 const crumbs = [
   { label: 'products', route: '/products' },
@@ -963,7 +956,7 @@ export class ProductRegistration {
   private readonly searchCenter = inject(SearchCenter);
   private readonly vocabulary = inject(TagVocabulary);
   protected readonly kinds = articleKinds;
-  protected readonly kindLabels = kindLabels;
+  protected readonly kindLabels = articleKindLabels;
   protected readonly uploadAccept = uploadAccept;
   protected readonly imageAccept = imageTypes.join(',');
   protected skuTyped = false;

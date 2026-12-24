@@ -118,7 +118,9 @@ export class WorkingTimeButton {
   }
 
   protected start() {
-    void this.send(this.work.start({ kind: this.kind(), id: this.record() }));
+    void this.send(
+      this.work.start({ kind: this.kind(), id: this.record(), number: null }),
+    );
   }
 
   protected stop() {
