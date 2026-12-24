@@ -114,9 +114,25 @@ const codeLabels = {
   siCode_supplier: true,
   siCode_currency: true,
 } as const satisfies Partial<Record<Message, true>>;
-// UN/ECE piece codes read as pieces.
-const pieceUnit = (unit: string) =>
-  ['H87', 'C62', 'EA', 'XPP'].includes(unit) ? 'EA' : unit;
+// The UN/ECE codes of an e-invoice for the units the Workspace names.
+const invoiceUnits: Record<string, string> = {
+  H87: 'EA',
+  C62: 'EA',
+  XPP: 'EA',
+  PR: 'PAIR',
+  GRM: 'G',
+  KGM: 'KG',
+  TNE: 'T',
+  MMT: 'MM',
+  CMT: 'CM',
+  MTR: 'M',
+  MTK: 'M2',
+  MTQ: 'M3',
+  MLT: 'ML',
+  LTR: 'L',
+  HUR: 'H',
+  KWH: 'kWh',
+};
 // Which figures a deviation is about, to mark them in the line.
 const marks: Record<string, readonly string[]> = {
   price: ['price', 'orderedPrice'],
@@ -897,7 +913,7 @@ export class SupplierInvoiceDetail {
       sku: line.buyerItemId,
       article: line.buyerItemId ?? line.sellerItemId ?? '',
       quantity: line.quantity,
-      unit: pieceUnit(line.unit),
+      unit: invoiceUnits[line.unit] ?? line.unit,
       unitPrice: line.unitPrice,
       priceBasis: line.priceBasis,
       adjustment: line.adjustment,
