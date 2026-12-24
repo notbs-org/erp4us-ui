@@ -372,3 +372,79 @@ test('fixture: gallery changes are read back after an outage or conflict', async
   await expect(gallery).toContainText('No primary image is recorded');
   expect(writes).toBe(3);
 });
+
+test('fixture: a policy change is saved at once, obsolete asks first', async ({
+  page,
+  baseURL,
+}) => {
+  let facts = {
+    ...policy,
+    lifecycle: 'active',
+    lifecycle_reason: undefined as string | undefined,
+    new_document_use: 'allowed',
+    standard_kind: 'regular',
+    standard_references: [] as string[],
+  };
+  const writes: string[] = [];
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      read,
+      'master-data.article-policy.write',
+      'master-data.article-lifecycle.write',
+    ],
+    (route, url) => {
+      const request = route.request();
+      if (request.method() === 'POST') {
+        const { reason, expected_revision, ...change } = request.postDataJSON();
+        writes.push(url.pathname);
+        expect(expected_revision).toBe(facts.article_revision);
+        facts = {
+          ...facts,
+          ...change,
+          lifecycle_reason: reason,
+          article_revision: expected_revision + 1,
+        };
+        return route.fulfill({ json: {} });
+      }
+      const current = { ...article, revision: facts.article_revision };
+      switch (url.pathname) {
+        case '/v1/articles':
+          return route.fulfill({
+            json: { items: [current], next_after: null },
+          });
+        case articlePath:
+          return route.fulfill({ json: current });
+        case `${articlePath}/management`:
+          return route.fulfill({ json: facts });
+        default:
+          return undefined;
+      }
+    },
+  );
+  await openProductsPage(page);
+  await page.getByRole('link', { name: article.sku }).click();
+  await page
+    .getByText('Lifecycle, standard part and successors', { exact: true })
+    .click();
+  const region = page.getByRole('region', {
+    name: 'Lifecycle and company policy',
+  });
+  await region.getByRole('button', { name: 'Edit company policy' }).click();
+  await region.getByLabel('Part standard').selectOption('standard_part');
+  await region.getByLabel('Standard references').fill('DIN 912');
+  await region.getByRole('button', { name: 'Save' }).click();
+  await expect(region).toContainText('DIN 912');
+  expect(writes).toEqual([`${articlePath}/set-policy`]);
+
+  await region.getByRole('button', { name: 'Change lifecycle' }).click();
+  await region.getByLabel('Lifecycle').selectOption('obsolete');
+  await region.getByLabel('Reason').fill('No longer made');
+  await region.getByRole('button', { name: 'Save' }).click();
+  await expect(region).toContainText('Obsolete is permanent.');
+  expect(writes).toHaveLength(1);
+  await region.getByRole('button', { name: 'Confirm change' }).click();
+  await expect(region.getByText('Obsolete', { exact: true })).toBeVisible();
+  expect(writes).toHaveLength(2);
+});
