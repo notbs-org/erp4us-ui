@@ -368,7 +368,7 @@ function requestedArticleTerm(text: string) {
               <form
                 role="search"
                 [attr.aria-label]="t()('shellWorkspaceGoal')"
-                (submit)="$event.preventDefault(); enter()"
+                (submit)="$event.preventDefault(); void enter()"
               >
                 <label class="sr-only" for="workspace-goal">{{
                   t()('workspaceGoalLabel')
@@ -1940,16 +1940,39 @@ export class WorkspaceGoalInput {
     }
   }
 
-  protected enter() {
+  protected async enter() {
     const item = this.items()[this.active()];
-    if (item) void this.run(item);
+    if (item) {
+      void this.run(item);
+      return;
+    }
+    // A scanner sends Enter right after the number: look it up first.
+    // On a list page Enter filters the list.
+    const text = this.input.value.trim();
+    if (
+      !this.busy() &&
+      !(this.pageSearch() && this.pageScoped()) &&
+      (recordNumberQuery(text) || this.serialTerm(text)) &&
+      this.live()?.query !== text
+    ) {
+      this.stopLive();
+      await this.readLive(text);
+      if (this.live()?.query !== text || this.input.value.trim() !== text)
+        return;
+    }
     // A record or serial number opens its record; among several the first is marked.
-    else if (this.namesRecord() && !this.busy()) {
+    if (this.namesRecord() && !this.busy()) {
       const records = this.items().filter(({ kind }) => kind === 'record');
       if (records.length === 1) void this.run(records[0]);
       else if (records.length) this.active.set(records[0].index);
       else void this.submit();
     } else void this.submit();
+  }
+
+  private serialTerm(text: string) {
+    return this.api.grant()?.permissions.includes(deliveredUnitRead)
+      ? serialSearchTerm(text)
+      : null;
   }
 
   private namesRecord() {
@@ -2175,9 +2198,7 @@ export class WorkspaceGoalInput {
       return;
     }
     const caseNumber = serviceCaseNumber(query);
-    const serial = this.api.grant()?.permissions.includes(deliveredUnitRead)
-      ? serialSearchTerm(query)
-      : null;
+    const serial = this.serialTerm(query);
     const [articles, partners, classes, listed, units, cases, mails] =
       await Promise.all([
         this.api.canSearchArticles()

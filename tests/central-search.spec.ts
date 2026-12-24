@@ -234,7 +234,8 @@ test('fixture: a delivery note number opens the order it was shipped for', async
         json: {
           items: [
             {
-              order_number: 'SO-00000012',
+              order_number:
+                note === 'DN-00000008' ? 'SO-00000013' : 'SO-00000012',
               order: {
                 id: '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e50',
                 customer: { name: 'Synthetic Bakery' },
@@ -246,7 +247,7 @@ test('fixture: a delivery note number opens the order it was shipped for', async
       });
     },
   );
-  const goal = await openWorkspaceSearch(page);
+  let goal = await openWorkspaceSearch(page);
   await goal.fill('dn-7');
   const hit = workspaceSearchDialog(page)
     .getByRole('group', { name: 'Delivery notes' })
@@ -257,6 +258,11 @@ test('fixture: a delivery note number opens the order it was shipped for', async
   // The only record of this number opens without choosing it first.
   await goal.press('Enter');
   await expect(page).toHaveURL(/\/sales\/orders\/SO-00000012/);
+  // A scanner sends Enter before any suggestion is there.
+  goal = await openWorkspaceSearch(page);
+  await goal.fill('DN-00000008');
+  await goal.press('Enter');
+  await expect(page).toHaveURL(/\/sales\/orders\/SO-00000013/);
 });
 
 test('fixture: searching warehouses by name from the header keeps the scoped link', async ({
