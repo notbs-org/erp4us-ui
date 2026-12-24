@@ -2,10 +2,11 @@
 
 The Angular workspace of [Not Another Business System](https://notbs.org), including navigation, user-facing business workflows, design system, localization and browser tests. Business data, authorization and business rules remain owned by backend services; the browser consumes their published contracts and must not invent domain behavior.
 
-For current navigation, start with the [quick start](README.md) and
-[Workspace patterns](docs/design/README.md). This reference retains the
-feature notes and opt-in profiles. Use synthetic data and a disposable local
-environment.
+Start with the [quick start](README.md) and the
+[Workspace patterns](docs/design/README.md). What the screens do is described in
+[Using Not Another Business System](https://notbs.org/docs/using-nabs/), what a
+service offers in its contract in [core](https://github.com/notbs-org/core). Use
+synthetic data and a disposable local environment.
 
 ## Repository map
 
@@ -141,558 +142,44 @@ For sign-in, add [the OIDC overlay](runtime/compose.oidc.yaml) and set `NABS_UI_
 
 **Every green `main` commit is published.** After **UI CI** succeeds for a push to `main`, [Publish workspace UI image](.github/workflows/publish-workspace-ui.yml) builds that exact commit, scans it for fixable HIGH and CRITICAL findings and pushes `ghcr.io/notbs-org/workspace-ui:<commit SHA>` with a build provenance attestation. The job summary and the `workspace-ui-image-<SHA>` artifact (`images.lock`, `images.json`) record the digest and the passing CI run. Pull requests and failed runs never publish. Platform pins the digest in its `images.lock` and runs its own stack test before merging.
 
-## Article retrieval recovery
-
-On the Article detail page, retry an unavailable read without entering the ID again. Denial and a missing record remain distinct. If the access context changes, the previous result is cleared. Older Article URLs without scope use the current context and require an explicit retry after a context change. This ports the contribution in [core#138](https://github.com/notbs-org/core/pull/138); the original PR remains preserved until this standalone port is verified.
-
-Article result links and **Check reservation** links include the record ID and the verified company and organization IDs. Reopen the link or refresh and sign in from **Workspace access** to return to the same record. If the link's scope is available to you but a different one is selected, choose the named scope in the header. Each view reads again from its owner; opening the link does not register an Article or plan materials. Search phrases and search results are not restored from the URL.
-
-### Article catalog and management
-
-Select the verified company and organization. Search for `motor` in the Workspace header, open **Show all results** when the preview is enabled, and select **Articles**. The result list and **Products** directory use the same structured lifecycle and preferred-part filters. The same filters work with an exact published class revision and its existing typed equality and numeric range filters. Keep multi-select membership in the existing class-only path. Use the global search for SKU or name lookup; the Article directory has no text search. Pages use the owner's cursor and sort. If the owner cannot serve the combination, Workspace reports it and keeps the selected criteria.
-
-Open the exact Article and expand **Article management and image**. With the appropriate scoped grants, review and confirm a lifecycle or policy change, upload and describe images, set the primary image, reorder or remove images, and approve, revise or withdraw a directed replacement. Find a replacement by exact SKU. Master Data owns eligibility, validity and recommendations. On conflict or an unconfirmed response, inspect the latest owner read before reviewing another change. Cancel discards the review; opening a link or selecting a filter never writes.
-
-The [owner OpenAPI](https://github.com/notbs-org/core/blob/08811e72c56f73c3037f2bd8bd8cb2f7cf596532/contracts/openapi/master-data-v1.yaml#L1015-L1460) defines independent lifecycle, policy, image and substitution grants and revisions. The gallery requires private S3-compatible storage configured at Master Data. The owner exposes upload and removal as separate operations; replacing bytes in place is unavailable. Replacement history has no cursor: Workspace shows the incoming truncation flag and indicates when outgoing history reaches the owner's 100-row response limit. PIM edits leave established documents and BOMs unchanged.
-
-It collects browser screenshots in `article-catalog-browser-*`. For a PIM-capable static installation, coordinate the matching Master Data artifact, private store and scoped identity grants with Platform; joined HTTPS/OIDC with these PIM grants needs its own evidence. To roll back the UI, retain the compatible owner and store for persisted records and media.
-
-### Business documents
-
-`nabs-business-documents` is one component for every business record that the
-Documents owner can reference. The host passes only the record's kind, its ID
-and the verified company and organization; the component reads, publishes,
-versions and links through the owner. A kind is enabled in
-[`src/document-types.ts`](src/document-types.ts) only when both the Documents
-contract and the record's owner authorize it. Documents 1.2.0 (Backend
-[#622](https://github.com/notbs-org/core/pull/622)) names these kinds, and
-the Workspace shows the section on the page that reads the same record:
-
-| Kind                                               | Workspace page                               | Read / attach grant of the owner                                       |
-| -------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
-| `article`                                          | Products → Article → **Documents** tab       | `master-data.article.read` / `master-data.article.rename`              |
-| `partner` (customer or supplier)                   | Partner detail                               | `master-data.partner.read` / `master-data.partner.details.write`       |
-| `sales-order` (single-line orders)                 | Sales order detail                           | `sales.order.read` / `sales.order.draft.create`                        |
-| `supplier-quotation`                               | Saved supplier quote draft                   | `procurement.supplier-quote-draft.read` / `…write`                     |
-| `purchase-order` (v1 issued orders)                | Purchase orders → order                      | `procurement.purchase-order.read` / `procurement.purchase-order.issue` |
-| `stock-run-completion` (completed standalone runs) | Stockable production run with its completion | `manufacturing.stock-run.read` / `manufacturing.stock-run.complete`    |
-| `sales-quotation`, `configured-supplier-quotation` | none yet; shown as linked records only       | `sales.quotation.read` / `sales.quotation.draft.write`; supplier quote |
-
-Partial Sales orders, exact-v2 purchase orders and measured runs have no
-Documents mapping, so their pages show no section. Manufacturing orders,
-delivery notes, invoices and service orders have no Documents reference kind
-and stay `no-owner`. Kinds are registered once; host pages add the same tag.
-
-**Record tab.** A compact table shows title (with file-type icon and file
-name), type, category, size, current version, change date and download. No
-technical IDs are shown. Drop one or several files on the zone or choose them;
-each file gets a title (default: its file name) and the batch shares an
-optional category and description. Files publish one after another with
-progress. Each file reports its own failure. **Retry**, **Check upload
-status**, **Continue upload** and **Publish stored file** reuse the
-original command after an unconfirmed step instead of writing again.
-Documents verifies size, checksum and format; the UI accepts PDF, PNG, JPEG,
-text, CSV, JSON and e-mail (`.eml`, `.msg` up to 4 MiB). Other types stay in
-the selection with a reason and are never sent.
-
-**Detail.** Select a document to open its bookmark (`#document-<id>`) with
-details, the immutable version history, linked records and on-demand activity.
-Download the current or any version; the UI verifies size and SHA-256 before
-saving. **Show preview** renders only inert content: PNG/JPEG as an image and
-UTF-8 text, CSV or JSON as plain text, up to 2 MiB. PDFs and other files are
-downloaded, never executed or embedded. **Add new version** pins the displayed
-version, so a competing release closes the upload instead of overwriting.
-Published versions are never changed. **Edit details** sends the owner's
-revision; after a conflict the UI reloads the document. **Link to another
-Article** adds a reference to the same file without a new upload; **Remove link**
-is offered only while another record remains linked. Activity shows the owner's
-audit actions and outcomes with "you" or "another user", because Workspace has
-no identity directory for other actors.
-
-**Central overview.** **Documents** in the sidebar (or the goal
-`Find documents [text]` / `Dokumente finden [Text]`) lists every document of the
-verified scope that the user may read. The shared header search matches word
-prefixes in titles and current file names. Filters offer category, file type and
-order; the URL keeps them as a bookmark (`/documents?tenant=…&organization=…&q=…&category=…&type=…&sort=…`)
-and the access page returns to it after sign-in. The owner offers no filter by
-record type alone and no date filter, so the UI does not show them; full text,
-OCR and semantic search are future owner capabilities.
-
-**Inbox.** **Documents → Inbox** (`/documents/inbox`) lists the files that
-belong to no record yet (Documents 1.19 `GET /v1/documents/inbox`): uploads
-without a reference, files given to the assistant with the paperclip and
-attachments of accepted assistant mail. Each row offers **Assign** (sales
-quotation, sales order, purchase order, customer/supplier or article; adds
-the reference with `documents.link.write`), **Create article from it**
-(asks the assistant with the `document_id`) and **Delete**
-(`DELETE /v1/documents/{id}`, only while unfiled). Owners see their own
-files; `documents.inbox.manage` sees everyone's.
-
-**E-mail.** `.eml` (`message/rfc822`) and `.msg` (`application/vnd.ms-outlook`,
-at most 4 MiB) are stored as evidence. The UI offers them only as downloads and
-never renders their body or HTML; it shows sender, recipients or subject only
-after an owner returns them. The owner's plain-text mail evidence for purchase
-orders (#623) is not used by the Workspace yet.
-
-The [Documents 1.2.0 OpenAPI](https://github.com/notbs-org/core/blob/284061c/contracts/openapi/documents-v1.yaml)
-requires the record's read grant from the table above and
-`documents.document.read` for the record section, `documents.version.read`
-for download and preview, and `documents.upload` plus the owner's attach
-decision (read and attach grant) for publication. The CI backend pin still
-names Documents 1.0.0 (Article and no mail); the other kinds and mail need a
-backend at or after `284061c`. The central
-overview additionally requires `documents.directory.read`; details need
-`documents.metadata.write`, links `documents.link.write` plus the attach
-decision of every linked record, and activity `documents.audit.read`.
-Documents checks all current references with their owners; the UI hides
-actions without the grant but never treats hiding as authorization.
-
-The frozen static compatibility path is separate. For a joined installation, **Platform ingress** must route these same-origin
-paths to Documents ahead of the generic `/v1` Master Data upstream:
-
-| Method | Path                                                                                                                                                                                                                       |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/documents`, `/v1/documents/inbox`, `/v1/documents/categories`, `/v1/documents/{id}`, `/v1/documents/{id}/versions`, `/v1/documents/{id}/versions/{version}`, `/v1/documents/{id}/audit`, `/v1/documents/uploads/{id}` |
-| POST   | `/v1/documents/uploads`, `/v1/documents/uploads/{id}/finalize`, `/v1/documents/{id}/links`, `/v1/documents/{id}/versions/{version}/download-grants`, `/v1/documents/downloads/{id}`                                        |
-| PUT    | `/v1/documents/uploads/{id}/content`                                                                                                                                                                                       |
-| PATCH  | `/v1/documents/{id}`                                                                                                                                                                                                       |
-| DELETE | `/v1/documents/{id}`, `/v1/documents/{id}/links/{kind}/{entity}`                                                                                                                                                           |
-
-Preserve the query, bearer and scope headers, and binary request/response
-bodies with the owner's limits and checksum header. Keep the
-[owner attachment route and private store](https://github.com/notbs-org/core/blob/26952a23262d92d67656ea38068caabd3ad3fc39/docs/development/documents.md)
-behind their service boundary. The deployed ingress and successful HTTPS/OIDC
-author, reader and foreign-scope journeys need joined Platform evidence.
-Retain the Documents metadata and private objects together when rolling back.
-
-### BOM Explorer
-
-Open **Manufacturing → BOM Explorer**, or enter `Find BOMs MACHINE-A` in
-Workspace (`Stücklisten finden MACHINE-A` in German). Search by SKU, Article
-name or revision in the shared goal. Compare released or authorized draft
-revisions by status and validity date. The directory uses Manufacturing's
-cursor, and the scoped revision bookmark rereads the same pin. From Products,
-open the matching BOM directory or **Where used** for the selected Article.
-Exact Article links from a BOM resolve the SKU again with Master Data.
-
-On a released revision, **Gross structure** displays the owner's exact
-quantities for the requested whole-EA output. Expand assemblies and inspect a
-path to see its per-parent and extended quantities. The unpinned effectivity
-lookup asks for a revision choice when several released revisions apply.
-**Where used** shows direct parents, maximal transitive paths or grouped
-top-level usage and reports the owner's pagination and incomplete search
-separately. These are design and gross planning reads. For standalone measured
-actuals, start from an eligible released revision as described below. The
-Sales-linked production workflow retains its existing routes and references.
-
-With the scoped draft and Article grants, create a draft from an Article or
-copy the lines of an exact released revision into a new draft. Edit validity,
-note and component lines against the displayed owner version. Validate the
-draft, then review and explicitly release with the additional release grant.
-After a version conflict or uncertain result, read the current revision before
-making another change. The classic Manufacturing planner and opt-in immutable
-revision form remain available on their existing paths.
-
-Its `bom-explorer-browser-*` artifact
-records the running UI revision, backend SHA, locale, viewport and route
-alongside the screenshots.
-
-### Standalone stockable production runs
-
-Open **Manufacturing → Stockable production runs** and choose a released,
-authored revision in **BOM Explorer**. You can also find it by SKU or name in
-the shared Workspace goal. **Record production actuals** opens the exact BOM
-revision. Choose an active warehouse bin, enter the planned batch, measured
-consumption, measured good output and the unexplained shortfall (including
-zero), then review and record the completion. All counts are whole EA. Every
-input must match the pinned batch requirements; Manufacturing verifies and
-freezes the Articles' explicit EA stock-unit configuration with increment 1.
-The shortfall has no stock movement or disposition.
-
-Share the scoped run link with the stock poster. **Recorded by Manufacturing**
-means the measurements are saved. **Posted by Inventory** means Inventory
-debited free stock and credited the good output in the chosen bin. Review and
-confirm posting separately. The detail shows the immutable posting, fresh
-bin balances and matching movement IDs from up to 250 recent warehouse journal
-entries. Older entries can be inspected via the full journal link. The
-pinned owners expose exact run reads by UUID; keep the run link to reopen it.
-
-After an uncertain write, check the exact run evidence before proceeding.
-A missing or denied read does not resolve an uncertain write. An explicit
-retry from the same open review reuses the run ID, request, actor and scope.
-Reviews are in memory; reopening a link only reads. After an Inventory
-conflict, refresh before reviewing another post.
-
-Recording uses `manufacturing.stock-run.read`, `manufacturing.stock-run.complete`,
-`manufacturing.plan.read`, `master-data.article-unit-roles.read` and warehouse
-layout read. Posting uses `inventory.stock-run.read`, `inventory.stock-run.post`
-and Manufacturing run read. Bin balances and journal readback use the existing
-Inventory warehouse-stock read and journal grants. Configure the trusted
-Manufacturing peer and preserve both owner histories with the stock ledger
-as described in the [pinned Backend #605 owner guide](https://github.com/notbs-org/core/blob/96a72d3513296801d413fc08d0e83414b1d00db9/docs/development/standalone-stock-runs.md).
-
-### Sales order links
-
-On **Sales orders**, use **Open saved order** after saving, **Open confirmed order** after confirmation, or the order reference in the list. The bookmark carries the verified tenant and organization and reads the saved snapshot from Sales with `sales.order.read`. **View help** explains the saved fields and status. Confirmation and reservation remain separate actions.
-
-Sales orders hold 1–50 lines since [Backend #657](https://github.com/notbs-org/core/pull/657).
-
-- **Order page:** shows every line with its discount and net, the subtotal, the document discount, the total, the requested delivery date and, for cancelled orders, the reason. **Open order confirmation** reads the owner PDF of a confirmed or cancelled order.
-- **Per-line work:** reservation opens per line from the lines table. Allocation stays limited to single-line orders.
-- **Change and cancel:** with `sales.order.change`, **Change order** sends the delivery date, the quantities and removed lines. With `sales.order.cancel`, **Cancel order** sends a reason. Both use the loaded revision and a command ID that only a retry of the same command reuses; the page then reads the order again.
-- **Mock sandbox:** the `normal` scenario adds the synthetic orders `SO-00000002` (several lines) and `SO-00000003` (cancelled).
-- **What is missing:** with `procurement.purchase-order.read` and `inventory.reservation.read`, a confirmed order shows Procurement's availability per part ([Backend #660](https://github.com/notbs-org/core/pull/660)).
-  - **Order the missing parts** reads the proposal per preferred supplier and lists unresolved parts with their reason.
-  - **Create draft purchase orders** saves it by command ID.
-  - The order's purchase orders can be issued or cancelled on their revision.
-  - **Purchase orders** lists the purchase orders raised for Sales orders, with **Overdue only**.
-  - The mock scenario `order-purchasing` adds the draft and issue grants and walks `SO-00000002` through the flow; other scenarios show it read-only.
-
-The [combined Sales directory contract from Backend #597](https://github.com/notbs-org/core/blob/23f001dcd93d58f73486540f0842e2a88fd8648f/contracts/sales-order-directory-v1.md) supports one exact reference at a time: order number, captured customer code, customer ID, line SKU or technical order ID. Browse both order kinds and continue with the owner's cursor. With `master-data.partner.read`, use **Find customer** and choose a current catalog match by code and name. The resulting order search uses that customer's exact ID; the orders still show their saved customer and product snapshots. The same discovery works when choosing a customer for a draft. Enter the exact number `SO-00000001` or the explicit goal `Find sales orders SO-00000001` (`Kundenaufträge finden` in German) in Workspace to open that same search. If Sales reports an ambiguous number, no record is selected; refine by another known reference or browse and open the intended order. Browser Back from a result rereads the same criteria and page in the unchanged session and scope.
-
-Sales assigns the `SO-` number at confirmation. Both kinds share the same series within the issuing company and organization. A combined result link pins the order kind alongside the technical ID and scope, so a shared UUID cannot open the other kind. Drafts are awaiting a number; previously confirmed orders that the directory explicitly reports as unnumbered keep that status. When the combined route is unsupported, the existing single-line directory remains available and the UI reports its limited coverage. On owners without either directory, classic browsing and exact UUID bookmarks still work; exact directory search and order-number readback are unavailable. Its `article-catalog-browser-*` artifact collects browser screenshots and metadata.
-
-#### Order flow and order file
-
-**Sales → Order flow** (`/sales/order-board`) reads `GET /v1/sales/board/sales-order` and shows each open order in the stage Sales reports; the columns, their order and counts come from Sales (record-stage-v1), empty ones collapse. **At risk** and **blocked** narrow the board, **List** shows the same orders as a table, and a card's hover card reads its latest three timeline entries when it opens. A card opens the order file (`/sales/orders/:id/file`): `GET /v1/sales/orders/{id}/file` (the merged timeline, record-timeline-v1), `GET /v1/sales/stage/sales-order/{id}` (process bar, reasons) and the saved order (facts, lines). The order page links to its file and back. Owner keys are translated in `src/record-texts.ts`; an unknown key or source shows the owner's text.
-
-The building blocks are generic: `nabs-board` (`src/record-board.ts`), `nabs-timeline` (`src/record-timeline.ts`) and `nabs-record-file` (`src/record-file.ts`) with the contract decoders in `src/record-file-api.ts`. Another area (production, purchase orders, quotations, complaints, service orders, article files) adds an adapter like `src/sales-order-flow.ts` and its keys, not new components. In the mock sandbox, **Order flow** shows twelve synthetic orders of a company with its own production; `SO-00000142` is blocked and `SO-00000144` and `SO-00000147` are at risk.
-
-#### Partial delivery and backorders
-
-Find the confirmed partial-delivery order by its `SO-` number, or open its
-scoped bookmark. Partial orders are included when the
-[isolated owner reference](https://github.com/notbs-org/core/blob/23f001dcd93d58f73486540f0842e2a88fd8648f/contracts/partial-fulfillment-reference.md)
-is enabled at Sales. With the earlier single-line directory and partial-detail
-API, find a partial order by its exact **Order ID** or use its existing
-bookmark. The classic creation and confirmation flow still uses its single-line
-contract.
-
-The order detail shows requested pieces from Sales and current allocated,
-dispatched, remaining and backordered pieces from Inventory. Choose a line and
-shipping warehouse to review an initial allocation. Review a dispatch only
-after Inventory records held pieces. For a backorder, **Receive from another
-warehouse** uses the existing internal stock transfer. Confirm its receipt,
-return to the same line, explicitly allocate available stock, then review and
-post a separate dispatch. The receipt changes warehouse stock; it does not
-allocate or dispatch anything. Other lines retain their own holds.
-
-Reading the position and fulfillment journal requires
-`inventory.reservation.read` in addition to the scoped `sales.order.read`.
-Allocation and dispatch have separate Inventory reserve and settle grants.
-The receipt also requires warehouse layout, stock, transfer and journal grants.
-After a conflict, refresh evidence before preparing another command. If the
-outcome is uncertain, check the exact journal first or retry the reviewed
-request with its original ID, actor and scope. Bookmark posting links while
-they are visible: Inventory provides exact fulfillment entries by command ID,
-without an order-wide journal list. Journal bookmarks reread historical
-evidence; they do not replay writes.
-
-Keep the legacy automatic reservation
-worker off the reference scope so it cannot claim the same line.
-
-### Managed Kanban replenishment
-
-Open **Warehouses → Kanban replenishment** or enter **Open Kanban
-replenishment** in the shared Workspace goal (**Kanban-Nachschub öffnen** in
-German). With `inventory.kanban.read`, browse outstanding and completed
-requests in the selected company and organization. Apply the status and optional
-point filters before selecting a row. A request links to its current point and
-shows the terms frozen at the original signal. Inventory has no point directory;
-keep a scoped point bookmark when setting up a point with no requests.
-
-With layout read and `inventory.kanban.setup`, choose two distinct active bins,
-the exact SKU and material revision, and the whole-EA container size. Review
-before saving. Later edits and pauses use the saved point revision; they do not
-replace the item, bins or quantity on existing requests. `inventory.kanban.signal`
-records a single empty-container occurrence without affecting stock. Keep the
-original scoped request link if a reply is lost. Checking it only reads;
-explicit retry from the open review uses the same request ID, body, actor and
-scope. A missing or denied read does not resolve an uncertain write.
-
-Fulfillment needs `inventory.kanban.fulfill` and layout and stock read access.
-Select both current bin snapshots for the frozen request, then review and post
-one full refill. Inventory checks current layout and stock revisions, preserves
-other holds, and commits the transfer with completion. The current stock shown
-afterward is a fresh read. Journal access additionally requires
-`inventory.warehouse-stock.journal.read`. The UI reads the exact cross-warehouse
-posting; inside one warehouse it checks up to 250 recent journal entries and
-links to the full warehouse journal. A refill does not record consumption or
-make any claim about withdrawals.
-
-The [owner guide and rollout notes](https://github.com/notbs-org/core/blob/944cc33be3d5e45296bea782d0167e95354b8818/services/inventory/warehouses-v1.md#managed-kanban-from-warehouse-stock)
-describe provisioning (`provision-warehouse`), older owners and rollback.
-
-### Purchase orders
-
-With `procurement.purchase-order.read` in the selected company and organization, open **Purchase orders** from the module rail. The list shows the purchase orders raised for Sales orders and for stock, exceptions first; **Show** switches to the overdue or unconfirmed ones. In the search, a PO number opens that order, an article number lists the orders for that article and `#tag` lists tagged orders. Pages follow the Procurement cursor. The detail shows lines, receipts, supplier mail and linked documents; the supplier file lists a supplier's orders.
-
-`npm run test:e2e -- tests/purchase-directory.spec.ts` uses browser fixtures.
-
-### Published Article classifications
-
-Open **Browse Article classes** from Products or Workspace, or enter that goal in the existing Workspace input (**Artikelklassen durchsuchen** in German). With `master-data.classification.read` in the selected company and organization, search current published classes or open **Reusable attribute definitions** to search immutable definitions. Try **Elektromotor** or **Gewinde** in German, and **Drive motor** or **Thread size** in English, where those terms have been published. The [localized owner contract from Backend #489](https://github.com/notbs-org/core/blob/e4df180847574f05348bf5f802f89974fc12e2d0/docs/development/article-classification.md#find-definitions-and-classes-by-localized-terms) matches labels, synonyms and canonical names exactly, including case and spaces, and returns at most two candidates. Two candidates indicate ambiguity; choose explicitly. Links retain the verified company and organization, UUID and exact revision. Master Data supplies localized labels for the exact class and its required or optional attributes; without a translation for the current language, it returns the canonical name.
-
-**Browse canonical names** opens the separate [Backend #466 catalog](https://github.com/notbs-org/core/blob/c44aeec01f86e0657695c3eef0bc6f535b07c8fc/docs/development/article-classification.md). Both lists read 25 records at a time with an optional exact canonical-name filter. If the localized route is missing, a bookmarked revision offers a separate canonical read. Unavailable localized searches are reported as unavailable.
-
-From the classification workspace, choose **Create a reusable attribute** with verified `master-data.classification.define` and `master-data.classification.read` in the selected scope. Define text, integer, exact decimal with a registered unit code, enumeration, or boolean. Optionally add a German or English label with up to four synonyms per locale. **Review definition** shows the scope, fresh UUID and exact JSON. **Apply definition** separately sends the reviewed body to the [immutable scoped Master Data PUT](https://github.com/notbs-org/core/blob/7269a058bfb1c5b594832034c6e101782b6b02d4/contracts/openapi/master-data-v1.yaml). To change a definition, create a new UUID.
-
-With the [bounded definition owner from Backend #492](https://github.com/notbs-org/core/blob/7269a058bfb1c5b594832034c6e101782b6b02d4/docs/development/article-classification.md), enter both inclusive endpoints or leave both blank for no range. For example, motor pole pairs can use integer `1`–`12`; timber moisture can use exact decimal `0`–`100` if `PCT` is registered in the scope. Decimal bounds accept a point or comma without grouping and are sent as canonical strings in the same unit, without rounding or conversion. Zero is a bound; a blank pair is not. Workspace opts in to `numeric-range` for bounded writes and definition discovery and reads. Master Data rejects inverted bounds and unregistered units at Apply and rejects out-of-range nominal values when applying an assignment. A blank optional nominal value remains unknown. The catalog still matches exact values only.
-
-After Apply, Workspace compares both exact localized reads against the proposal, including its bounds. This also handles a conflict or lost acknowledgement; a missing or denied read does not resolve an unknown outcome. **Check exact definition again** only reads. Bookmark **Open exact attribute definition** to reopen the immutable result; switch the Workspace language to see its other label and synonyms. Reviews stay in memory and are cleared on scope or session change. Readers can use the bookmark without the define grant. Withdraw define permission to stop writes while retaining reads. Run `npm run test:e2e -- tests/article-attribute.spec.ts` for fixtures. Joined HTTPS/OIDC acceptance for bounded authoring is separate.
-
-Choose **Compose an Article class** from **Browse Article classes**, or enter the same goal in Workspace (**Artikelklasse zusammenstellen**). A steward needs both classification read and define grants in the verified company and organization. Search for reusable definitions by exact localized term, choose the saved definition by label and ID, and mark each slot required or optional. For a motor class, for example, use a bounded integer for pole pairs and an exact decimal with its registered unit for rated power. Enter a canonical class name and optional German and English labels and synonyms.
-
-**Review class revision** shows the scope, proposed UUID and revision, selected slots and exact JSON. **Publish class revision** sends that proposal once to the [existing immutable Master Data PUT](https://github.com/notbs-org/core/blob/7269a058bfb1c5b594832034c6e101782b6b02d4/contracts/openapi/master-data-v1.yaml#L113-L160). After a conflict or an unconfirmed response, Workspace compares both exact localized reads; **Check exact class revision again** only reads. Bookmark **Open exact class revision** to return with read permission. From a published revision, **Compose the next class revision** starts with its slots and canonical name, advances the same UUID by one revision, and asks for that revision's translations. If the proposed revision already exists, open it and inspect it before composing from it. Existing Article assignments retain their original class and constraint revisions.
-
-The authoring links for a reusable attribute, a new class and a successor retain the verified tenant and organization through Workspace sign-in, reload and browser history. A successor link also pins its published source revision, which is read again. If another scope is selected, select the linked company and organization in the header; the linked scope must grant classification read and define access. Navigation never submits a write or restores a draft or review. Returning to an editor through a full-page browser history restore requires sign-in again, as on reload. Extra query fields and malformed selectors are rejected.
-
-`npm run test:e2e -- tests/article-class-composer.spec.ts tests/classification-authoring-links.spec.ts` exercises browser fixtures. See [Backend #435](https://github.com/notbs-org/core/issues/435).
-
-Enter **Find Articles by classification** (**Artikel nach Klassifikation finden**) in Workspace, or open a published class revision from Products. With both `master-data.classification.read` and `master-data.article.read`, find Articles whose current assignment uses that exact revision. Browse all assignments, or filter by up to four distinct attributes on the same assignment. Values can be text, enumeration, signed integer, exact decimal in the displayed definition unit, or Yes/No. **Find Articles** explicitly applies the filters and shows their scope. Case and spaces are preserved for text and enumeration. Decimal input accepts an ungrouped point or comma and is sent as a canonical string without rounding or unit conversion. Unknown optional values match no exact filter, including zero and No. Each page is a new Master Data read with the same applied filters. Editing a filter discards the page and its cursors. Article results link to the existing detail in the verified company and organization. The bookmarked class revision reopens the form; filters and cursors stay in memory.
-
-The [owner guide at Backend #487](https://github.com/notbs-org/core/blob/1b8d92d977f31997f973711c8fbf87d939632349/docs/development/article-classification.md#find-catalog-articles-by-exact-classification) includes the [exact numeric contract from #483](https://github.com/notbs-org/core/blob/f7fae39d8178dd1fa33a4115258dfdb1aa3a0247/contracts/openapi/master-data-v1.yaml). A single text/enum filter still uses the legacy query parameters; a single numeric/boolean filter or any combination uses the typed `criteria` array. The classification client opts in to boolean representations on definition and assignment reads, on filters that use a boolean, and when saving an assignment for a class with a boolean slot. The header grants no additional access. Unsupported criteria or a 406 response are shown explicitly; Workspace does not retry with fewer filters or report a successful empty result. The Alpha.3 Master Data pin still serves class-only and single text/enum queries.
-
-On a published class revision, combine optional SKU/name text with exact typed filters or inclusive numeric ranges in the definition's unit. With text, sort by relevance, name or SKU across all pages; an eligible exact SKU always leads. Without text, the existing UUID-ordered class and facet list still works, including single-choice membership for multi-select attributes. That membership filter cannot be combined with text on this contract. The UI does not drop criteria when an older owner cannot serve the request.
-
-Run `npm run test:e2e -- tests/article-classification.spec.ts` for browser fixtures. Once a scope has bounded definitions, retain a range-aware Master Data owner even when rolling back the UI.
-
-On an existing Article’s details, **Nominal classification** shows its saved values with `master-data.article.read` and `master-data.classification.read` in the selected scope. Open **Assign Article classification** (**Artikelklassifikation zuordnen**) in Workspace to find the Article and reach the same details. With `master-data.classification.assign`, choose a published class revision and enter the full nominal specification. For a boolean slot, Yes and No are both recorded values; leave an optional selection at Unknown to omit the value.
-
-**Review assignment** shows the values and revision before **Apply assignment** appends the full set using the [existing Master Data PUT](https://github.com/notbs-org/core/blob/055232bd5b61233cbdbd6fb28663cc501fa0fc9f/contracts/openapi/master-data-v1.yaml#L248-L284). Corrections keep the class and use the same or a newer published class revision. The scoped exact assignment link reopens the saved values and their original schema. After a conflict or an unconfirmed save, Workspace reads and compares the attempted revision; checking again only reads. Withdrawing the assign grant leaves the reader available.
-
-`npm run test:e2e -- tests/article-assignment.spec.ts` checks the browser fixtures. The test creates its own class and comparison Articles for exact write, readback and combined-filter checks. Joined HTTPS/OIDC evidence for numeric and boolean types follows Platform.
-
-#### Multi-select attributes
-
-With the [multi-select owner from Backend #505](https://github.com/notbs-org/core/blob/c6d313cff7727544f7d05cd9dc130c56de3d5d61/docs/development/article-classification.md#multi-select-definitions-and-exact-membership), define a **Multi-select** attribute with 1–16 canonical choice IDs, such as `oiled`, `sanded` and `sealed`, and a maximum of 1–8 choices per assignment, at most the number of IDs. Translated labels and synonyms describe the attribute. Choice IDs stay the same in both languages. Master Data returns IDs in ascending order. To change the vocabulary or limit, create a new definition and publish a new class revision; saved assignments still open their original revision.
-
-In the assignment editor, check **Record a known selection** and select zero or more IDs within the displayed limit. A checked box with no IDs records **Known none**, which satisfies a required slot. Leave an optional slot unchecked for **Unknown**. In the exact class catalog, choose the attribute and one **Exact choice ID**. This filter matches current assignments that contain the ID in that slot, including assignments with additional IDs. It does not match Unknown, Known none, another slot, or a different class revision. Use the membership filter by itself. The UI sends the independent `X-Nabs-Classification-Multi-Select: true` opt-in on definition discovery and reads, assignment reads, applicable writes, and membership queries. The header changes no grants.
-
-The browser fixtures cover the localized editor, explicit empty and omitted values, exact filter transport, owner denial and cancellation on scope change. The proof creates only disposable data. Joined multi-select acceptance through real HTTPS/OIDC remains separate. Once a scope uses the type, retain a multi-select-aware Master Data owner when rolling back the UI.
-
-### Article units
-
-Open an existing Article under **Products** to read its stock increment and effective purchasing and sales defaults. **View help** explains the fields and gives exact quantity examples in English and German. Unconfigured Articles, including service-only Articles, can stay unconfigured. An owner-confirmed absence, access denial and unavailable evidence appear separately.
-
-The [Master Data contract from Backend #376](https://github.com/notbs-org/core/blob/0748f19acaea2e0f930661012eb521088afca86f/docs/development/article-unit-roles.md) requires `master-data.article-unit-roles.read` in the selected scope. A steward also needs `master-data.article-unit-roles.write` to edit and explicitly save against the displayed configuration revision. Units are chosen from the owner's unit list (`GET /v1/units` under `master-data.unit.read`): the standard units with German or English names, then the units the organization registered. The section shows whenever the scope grants `master-data.article-unit-roles.read`.
-
-The new article page sets the stock unit (default Stück, Stunde for a service) and, optionally, a purchase or sales unit with its conversion, e.g. 1 Karton = 12 Stück. Master Data writes them with the registration; this needs `master-data.article-unit-roles.write`, and `master-data.article-pack-rule.write` for a purchase unit.
-
-Purchasing inherits stock unless the steward explicitly chooses a pack override. With `master-data.article-pack-rule.read`, the owner exposes the current rule for that Article for selection. A recorded pin can be kept even if a newer rule exists. Discovering any other historical revision would require an authorized historical lookup from Master Data. Pack revisions are evidence for the unit configuration; saving it does not revise the legacy pack rule, the Article's general fields, quotes or inventory. After a conflict or uncertain save, read the current configuration before editing again. For an uncertain save, the UI compares that read with the submitted revision and settings.
-
-`npm run test:e2e -- tests/article-unit-roles.spec.ts` uses browser fixtures.
-
-## Workspace shell
-
-The sidebar, header, search, breadcrumb and side panel follow the
-[Workspace patterns](docs/design/README.md) and the fixed rules in [AGENTS.md](AGENTS.md).
-`GET /v1/session` supplies the companies, permissions and the display name.
-
-### Scoped notification inbox
-
-Open **Notifications** to see what Registry derives for the selected company and organization from the open work of your areas and the owners' logs, such as a blocked Sales order or an overdue purchase order. The footer reads Registry's personal unread count on scope changes, when opening or refreshing the inbox, and after a state action. The inbox follows Registry's cursor. Use **Mark as read** or **Acknowledge** to advance your own state; **Open** opens the record without changing it. Unverified access, denied access, unavailable owner data and an empty result are shown separately. Browser fixtures (`npm run test:e2e -- tests/workspace-notifications.spec.ts`) cover UI behavior.
-
-## Administration
-
-See [Administration](docs/administration-workspace.md). The screens show what the services report;
-an area without an answer says so and shows no placeholder values.
-
-## Global workspace input
-
-With a verified organization grant, use **What do you want to do?** in the shared header to search or open a supported goal from any Workspace page. Examples appear while you interact with the search. Open **Workspace conversation** to see available assistance, workflow shortcuts, and recent requests for the selected scope. The module navigation remains available.
-
-Enter a classic catalog term such as `motor`. In profiles with the Article preview enabled, Enter shows direct Article results and **Show all results**; select that link or press Enter again in the header to open **Extended Search**. Other profiles open the full view directly for catalog terms. Extended Search uses the existing SKU/name and partner code/name reads, with separate owner-backed object types, filters, sorts, and cursors. It does not fan out an arbitrary term to transaction directories. Explicit classic goals such as `Find sales orders SO-00000001` and exact Article lookups still open their existing workflows. No model is needed.
-
-Compact keywords and SKU-shaped references, active filters, sort and object type can be reopened in that verified scope after sign-in. Choose the linked company and organization if a different one is selected. Longer or free-form searches stay in the current view and must be entered again if reopened. For those phrases, partner search needs a selected Customer or Supplier role and uses the existing bounded POST lookup; an older owner may also require a role and code order. Owner cursors stay in memory and reopened links start at the first page.
-
-| Goal                    | Example and next step                                                                                                                                                                                    |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Article lookup          | `motor` searches the Article catalog by SKU or name. `Find article NM-1000`, `Finde Artikel NM-1000`, and `Find article named "Input socket"` open exact lookup. Results link to scoped Article records. |
-| Business partners       | `Browse customers`, `Browse suppliers`, `Kunden durchsuchen` or `Lieferanten durchsuchen` opens the same catalog as **Master data → Business partners**, with the requested role selected.               |
-| Manual purchase draft   | `Order 20 input sockets` or `Bestelle 20 Eingangsbuchsen` prefills an exact Article name and whole-piece quantity for preview. The full machine phrases below are also supported.                        |
-| Supplier prices         | `Preview supplier prices` or `Lieferantenpreise prüfen` opens the scoped supplier and CSV form when the preview is enabled.                                                                              |
-| Stock below a threshold | `Which items have fewer than 10 pieces available?` or `Welche Artikel haben weniger als 10 Stück auf Lager?` prefills an exclusive threshold for an explicit warehouse selection.                        |
-
-Focus the search field to see examples for the selected grant and enabled modules. Choosing an example fills and focuses the field. Submit it separately with **Continue**. An incomplete Article request keeps your text and asks for the missing SKU or name below the field. An incomplete stock request can also link to the authorized warehouse form; opening it does not select a warehouse or run a search. Escape closes the conversation and returns focus to its toggle. Closing the conversation cancels pending assistance; changing scope also clears the question and its session history. Routing keeps prefills in memory and clears them when the access scope changes. A purchase preview, draft save and confirmation apply are separate actions in their existing forms.
-
-### Business partner catalog
-
-With `master-data.partner.read` in the selected company and organization, browse or search 25 records at a time, sorted across the results by code or name. Choose **Customer** or **Supplier** to narrow the results. The Workspace goals `Find customer NovaMotion` and `Find supplier NM-SUP` (`Finde Kunde NovaMotion` and `Finde Lieferant NM-SUP`) run that same search in the catalog. Select a partner code to read the current profile, including recorded addresses and payment terms when available. A bookmarked detail verifies its company and organization before reading again.
-
-Scoped catalog links keep the selected role. Browser history and the profile breadcrumb return to that scoped catalog; it starts on the first page without replaying a search. Search phrases and pagination cursors stay in memory. If another scope is selected, the linked catalog waits for the company and organization in the link.
-
-The [Master Data partner contract at Backend #525](https://github.com/notbs-org/core/blob/8b5351a7900d542a41fc4c6503615ba8a8aa1f6e/services/master-data/partner-catalog.md) defines the list and cursor. When an older owner rejects the new query, the catalog can use its bounded lookup in **Partner code** order with a single selected role. The UI labels legacy results and uses the order supplied by that lookup. **Back to browsing** clears the text and keeps the selected role. No Registry or model is required.
-
-With `master-data.partner.register`, register a code, name and at least one role, then open the saved record. With `master-data.partner.details.write`, edit the name and, if already present, the profile's contact, currency, language and payment term. The owner checks the last read revision. After a successful write, a conflict or an uncertain response, Workspace reads the current record before another edit. Address and role changes are separate owner operations.
-
-### Warehouse, stock and movements
-
-Select the verified company and organization in the header, then open **Warehouses**. Inventory browses by code prefix and its own cursor; filter the current page by name or code. A known warehouse UUID also opens the exact scoped stock and journal views for readers without catalog access. Links carry the company, organization and warehouse UUID. A link to a different verified scope asks you to select that scope in the header. If the owner has no warehouse catalog, the existing **Check stock below a threshold** remains a separate read where enabled.
-
-With the layout write and read grants, **Create or adopt warehouse** starts a layout with an empty `GENERAL` root. Enter the existing scoped Inventory UUID to adopt that warehouse without moving its stock. Add or edit locations and choose their parent; Inventory guards deactivation and checks the latest warehouse revision for every layout write. The UI refreshes after conflicts and unconfirmed results. Inspect readback before preparing another change.
-
-Read stock for an exact SKU and optional revision, across the warehouse or at one location. Missing balance evidence and unknown physical or held quantities remain distinct from zero and from the **unlocated warehouse pool**. Only free pool stock is eligible for the existing allocation path; warehouse totals include located stock. The separate journal pages posted movements and recorded business references without reconstructing commitments.
-
-With Article catalog read access, find an Article by name, partial text or SKU and choose it explicitly. Use it for **Recorded stock** and movements, or choose an active bin and read its physical, held and free quantities. With `inventory.warehouse-stock.reserve`, review the exact whole-EA request, business reference and layout revision before submitting. Inventory records the allocation and shortage even when the bin can supply nothing. The reference is audit text; this decision does not post to Sales or Manufacturing.
-
-With `inventory.warehouse-stock.reservation.read`, **Open scoped commitment** bookmarks the warehouse and reservation in the verified company and organization. The link reads the immutable allocation and any recorded settlement. With `inventory.warehouse-stock.settle`, review and submit either release (free the hold) or consumption (remove the allocated physical stock); a zero allocation can only be released. If a submission is unconfirmed, read the commitment or explicitly replay the exact reviewed decision; the original request is kept in the current review. Save the scoped link before leaving if you need to check the outcome later. If an older owner does not expose reservations, **Recorded stock** and the journal remain available where granted.
-
-With the relevant Inventory grants, review and explicitly post a putaway, return or same-warehouse transfer. To correct a transfer, choose **Prepare full reversal** on that journal posting and supply a reason. The preview shows the verified scope, layout revision, endpoints, observed free stock and immutable movement ID. An uncertain posting retains the exact request for a separate replay during the current review. On conflict, inspect refreshed Inventory state before preparing a new movement. A confirmed posting refreshes stock and the journal where granted.
-
-The [owner OpenAPI](https://github.com/notbs-org/core/blob/a3a42bb3d672fad46011e527a50b197c449217df/contracts/openapi/inventory-v1.yaml) and [warehouse guide](https://github.com/notbs-org/core/blob/a3a42bb3d672fad46011e527a50b197c449217df/services/inventory/warehouses-v1.md#reserve-release-and-consume-stock-at-an-explicit-location) include Inventory #531. When the journey passes, its `article-catalog-browser-*` artifact includes actual desktop stock and allocation, mobile journal and mobile commitment screenshots. `npm run test:e2e -- tests/warehouse.spec.ts` uses browser fixtures. Follow the owner's rollback procedure for open commitments and located stock before rolling back Inventory.
-
-### Allocate a confirmed Sales line
-
-Open an eligible confirmed line from **Sales orders**, then choose **Allocate confirmed line in a warehouse**. Select an active warehouse by code and name and review the exact Sales order and Inventory warehouse revisions before submitting. Read the original bin commitments and shortage on the scoped bookmark. These are historical quantities: an allocation holds stock without reducing physical stock. The linked warehouse shows current stock where permitted.
-
-The [Inventory #535 contract](https://github.com/notbs-org/core/blob/96678f4781ea083cb949204e1f2794a987fdbb50/services/inventory/README.md#admit-a-confirmed-sales-line-to-located-stock) requires scoped `sales.order.read` and `inventory.reservation.read` for this workspace. The UI also requires `inventory.warehouse.read` to select and review the destination and `inventory.warehouse-stock.reserve` to submit an allocation.
-
-On the same scoped bookmark, **Settle the warehouse commitment** reads the open or terminal Inventory decision. With `inventory.warehouse-stock.settle`, enter a reason and review either release (free the hold) or consumption (remove the held physical stock). The review binds the original per-bin commitments and Sales confirmation to the current warehouse revision. It shows physical, held and free changes and preserves the original shortage. A zero hold can only be released. Submit separately and check Inventory's terminal readback, including the recorded actor and time. Settlement does not cancel the order, post a Sales shipment or record Manufacturing actuals.
-
-If either write is uncertain, read again or explicitly replay the exact reviewed request in the same scope and session. The bookmarked view only reads after reload. A missing lifecycle read on an older owner leaves the current hold status unknown and settlement unavailable. If a legacy reservation already owns the line, follow the scoped link to its original workflow. Keep the compatible Inventory owner for terminal readback and follow its rollback guidance before rolling back owner state.
-
-`npm run test:e2e -- tests/order-admission.spec.ts` uses browser fixtures. Its `article-catalog-browser-*` artifact collects desktop review and mobile terminal readback screenshots from the live journey. See [#126](https://github.com/notbs-org/ui/issues/126) for scoped deep links.
-
-### Master Data contextual help
-
-Open **View help** from Article lookup, search, registration or details, or the Business partners catalog or profile. The shared English/German help explains how the selected company and organization affect records, which searches have limited results, and how to narrow them. The glossary distinguishes SKU from the technical Article ID and explains stock and purchasing units, partner roles, payment terms and revisions. Press Escape within the panel to close it and return focus to **View help**. Other pages and workflows remain tracked under [contextual help #127](https://github.com/notbs-org/ui/issues/127).
-
-The same entry explains how to browse and compose Article classes, define reusable attributes, and find or assign Articles by classification. The shared glossary distinguishes class templates from an individual Article’s saved specification, explains what each revision preserves, and gives examples for required and optional values, unknown versus zero or No, and exact bounds and units.
-
-### Purchasing and receiving contextual help
-
-Open **View help** on the supplier quote or manual purchase draft page. The English/German guides explain which actions read, save a non-binding draft or issue an order. The quote guide shares the stock and purchasing unit glossary and explains how to enter a price per 100. Field descriptions in the existing forms cover the price basis. The same help is available when Workspace leads to these pages; existing profile and permission checks still govern every business action.
-
-### Article catalog and Workspace search
-
-Open **Products** to browse the selected company's Articles without entering an ID. With `master-data.article.read`, browse by global SKU or name order and combine the SKU prefix and exact, case-sensitive name filters. Text search such as `motor` uses [Master Data `POST /v1/articles:search-page`](https://github.com/notbs-org/core/blob/a1530dae840a4179a56f95d75068d1a50d22074a/docs/development/article-classification.md#page-through-article-text-and-facets). Navigate both directions through the owner-ordered pages; exact SKU leads in any sort. Pages are live and do not report a total. A failed page can be retried at the same cursor. An older owner can still serve SKU browsing and a labeled bounded text lookup. To combine text and typed facets, open a published class revision under **Browse Article classes**.
-
-The header accepts those same terms and routes them into the catalog. Explicit goals such as **Find article NM-1000** still open their scoped workflow. The isolated loopback `workspaceArticleSearch: true` preview shows the first page in the header and links to the full catalog search when more results exist. **Workspace conversation** keeps a short in-memory history in the selected scope and displays assistance availability separately. Only the explicit assistance action can contact the optional gateway.
-
-Open a SKU link for the scoped detail URL. An actor with `master-data.article.register` can create an Article. With `master-data.article.rename`, edit its name explicitly; Master Data checks the current revision, then Workspace reads the record back. A conflict or unverifiable change requires retrieving the current record before editing again. The header uses the verified session display name when supplied. For scope labels it accepts optional `tenant_name` and `organization_name` on the matching verified grant; the current owner pins omit these fields and use the existing NovaMotion label or abbreviated scope IDs.
-
-`npm run test:e2e -- tests/article-catalog.spec.ts tests/workspace-goal.spec.ts tests/partners.spec.ts` uses browser fixtures.
-
-### Supplier quote values — exact arithmetic
-
-The synthetic Workspace quote panel was removed with the single Workspace input ([core#191](https://github.com/notbs-org/core/issues/191)). Its exact value preview remains part of the supplier quote review below.
-
-Enter ungrouped decimals using the current Workspace language (point in English, comma in German). Changing an entry or the language invalidates the displayed preview. The fixture follows the [approved ADR 0009 value semantics](https://github.com/notbs-org/core/issues/354#issuecomment-7520124079) and the contextual examples in [SDK #108](https://github.com/notbs-org/sdk/pull/108): 18 integer and 6 fractional digits, with whole `EA` and `CASE`, up to 3 decimal places for `KG`, and up to 2 for `H` in quantity and basis. EUR, USD, CHF, GBP and CNY use two currency decimals. Nonterminating values appear as exact ratios. The separate synthetic net result rounds the exact line once using `half-even-v1`; an out-of-range Money result leaves the rounded amount unknown. For example, 2 CASE of 12 EA at EUR 0.45 per 100 EA yields EUR 0.108 exact and EUR 0.11 in the rounding preview. The fixture has no measured receipt, tax, FX or posting; the posted amount stays unknown.
-
-The rounding version does not establish scoped owner policy or a wire contract.
-
-Run `npm run test:e2e -- tests/quote-values.spec.ts` for the exact-arithmetic checks.
-
-### Review a supplier quote — isolated owner-backed opt-in
-
-Open **Review a supplier quote** in the Workspace goal entry or directly at `/supplier-quote-drafts`. An isolated synthetic profile with [Backend #373 at `5ccf7b9dd5d452053f2d5f6f2e94e1bd11783cf0`](https://github.com/notbs-org/core/blob/5ccf7b9dd5d452053f2d5f6f2e94e1bd11783cf0/contracts/openapi/procurement-v1.yaml) may set `supplierQuoteDrafts: true` in its existing public `demo-oidc.json`. The flag changes no grants. The previews and saves need `procurement.supplier-quote-draft.write`, `master-data.article-pack-rule.read` and `master-data.partner.read` in the selected verified scope. Exact readback with either reader needs `procurement.supplier-quote-draft.read`.
-
-Find the Article by SKU or exact name with `master-data.article.read`, and the supplier by code or exact name with `master-data.partner.read`. Choose the exact result before entering the quote reference and original terms. Master Data exposes [exact Article reads and a scoped partner list](https://github.com/notbs-org/core/blob/bf745346b0f934144d8b7a3a5d35c067872cc558/contracts/openapi/master-data-v1.yaml). The partner list has no server-side code or name filter; **Check the next supplier page** continues the search when the list is incomplete. An Article name search returns at most five matches; use the SKU to narrow a truncated result. Known IDs remain usable manually, including for a quote buyer without Article lookup permission. Pending lookups and selections clear on scope or session change. [Backend #366](https://github.com/notbs-org/core/pull/366) confirms the synthetic NovaMotion buyer already has both lookup grants.
-
-**Preview with Procurement** shows the scoped pack-rule revision, converted stock quantity and exact and rounded amounts from the owner. **Save non-binding draft** separately submits the reviewed terms and rule revision. Editing terms or changing scope invalidates the review; a conflict requires a new owner preview. If save acknowledgement is uncertain, retry the same draft ID and command in the original verified session, or check the exact ID with read permission. A missing read does not resolve an uncertain save. The pending command is in memory; keep the displayed ID for readback after a reload or sign-in. Saved readback shows the original pack evidence even after the current rule changes. Model-assisted interpretation, when available, supplies terms for the same explicit preview and save; this profile has no provider or model tool for quotes. The joined real HTTPS/OIDC browser proof is tracked in [Platform #118](https://github.com/notbs-org/platform/issues/118).
-
-By default **Preview with policy revision 2** is read-only. Choose **Review with rounding revision 2**: Procurement returns the half-up result (exact EUR 1.005 → EUR 1.01) and binds it to the displayed draft ID. Choose **Save non-binding draft with revision 2** to send the same terms with the opaque review token. Editing the terms, switching scope or losing authentication discards the review. A conflict requires another review and explicit confirmation. An uncertain save can be retried with the same ID and body while the original scope and verified session remain selected. After scope change, reload or sign-in, keep the displayed ID for readback in the original scope; a missing read does not resolve an uncertain save.
-
-**Read with recorded policy** reopens the exact draft with its original revision 1 / half-even or revision 2 / half-up evidence. Revision 1 still shows EUR 1.00 for the same midpoint after a pack-rule change. Removing `supplierQuoteReviewedSave` restores the read-only revision 2 preview and retains the recorded-policy reader. To disable first revision 2 saves at the owner, remove its review-key configuration and keep the compatible owner and reader for historical readback and authorized replay. Alpha.2 and the standard revision 1 preview/save keep their existing defaults.
-
-The browser fixture suite (`npm run test:e2e -- tests/supplier-quote-draft.spec.ts`) uses the legacy, recorded-policy and [reviewed-save](https://github.com/notbs-org/core/blob/5ccf7b9dd5d452053f2d5f6f2e94e1bd11783cf0/contracts/examples/procurement/supplier-quote-reviewed-save.json) owner wire examples. It uses synthetic identity with actual owner HTTP responses. The joined real HTTPS/OIDC revision 2 proof is tracked in [Platform #120](https://github.com/notbs-org/platform/issues/120); [Backend #368](https://github.com/notbs-org/core/issues/368) can hand off proposed terms to the same explicit buyer review. The script generates a disposable review key and removes it and the Compose project and volumes on exit.
-
-With the same read grant, choose **Open saved supplier quote** from a saved revision 1 or 2 result. The link carries the draft, company and organization IDs and reads the frozen draft from Procurement. After a reload, sign in through **Local demo access** and select the scope named on the page if needed. Opening the link does not preview, save or issue a purchase. Configured-unit drafts continue to use their separate reader below.
-
-#### Model-assisted terms — isolated opt-in
-
-The [Registry contract from Backend #374](https://github.com/notbs-org/core/blob/8c466f3b1dd9404a335325d3f212e1ebe513dfea/docs/development/workspace-intent-pilot.md#supplier-quote-review-handoff-368) is additive to the existing Workspace pilot. In a reviewed isolated profile with that Registry capability and the reviewed Procurement writer, set `supplierQuoteModelAssistance: true` alongside `workspaceIntentGateway`, `supplierQuoteDrafts` and `supplierQuoteReviewedSave`. The pilot fixture flag must be off. The existing [exact ingress marker and scoped goal route](#optional-intent-pilot--off-by-default) apply. The model path also requires the same three scoped grants as a manual preview. Removing the model-assistance flag restores manual entry without changing the owner or the reviewed writer.
-
-Enter `Review supplier quote: 2 cases of 12, EUR .45 per 100 pieces` in the workspace goal and choose **Suggest quote terms with model assistance**. The browser sends the goal text only as business input. The proposal shows the reported pack size and missing fields; `per 100` leaves the price unit unknown. **Use suggested terms in buyer review** fills editable commercial fields in the existing form. Select exact Article and supplier records, enter the supplier quote reference, and explicitly complete any missing terms. **Review with rounding revision 2** then asks Procurement for a fresh draft-specific review. If its scoped pack rule confirms 12 EA per CASE, the example yields 24 EA and an exact EUR 0.108 / rounded EUR 0.11. A pack mismatch blocks confirmation. Only **Save non-binding draft with revision 2** sends the owner-issued token back to Procurement. Reloading or switching scope discards the proposal.
-
-The assisted cases in `tests/supplier-quote-draft.spec.ts` exercise the handoff with synthetic browser responses. The joined real HTTPS/OIDC Registry-to-buyer handoff remains to be verified under [Backend #368](https://github.com/notbs-org/core/issues/368). No shipped profile opts in.
-
-#### Configured Article units — isolated opt-in
-
-In the existing disposable `http://127.0.0.1:4200` profile, set `supplierQuoteConfiguredUnits: true` alongside `supplierQuoteDrafts: true`. Use compatible Master Data and Procurement from [Backend #378](https://github.com/notbs-org/core/pull/378) at `58e301dfca007695fffb9bdbe111b713d25c1765` and its [documented review-key setup](https://github.com/notbs-org/core/blob/58e301dfca007695fffb9bdbe111b713d25c1765/docs/development/supplier-quote-policies.md#opt-in-to-configured-article-units). The new path uses the existing Procurement write and Master Data partner-read grants plus `master-data.article-unit-roles.read` in the verified scope. The historical reader needs only the existing Procurement draft-read grant. The older paths still use their own grants and flags, including the legacy pack-rule read required by Registry for model suggestions.
-
-In the existing buyer form, enter complete terms manually or transfer and complete a model suggestion. That handoff uses the Registry opt-in above; `supplierQuoteReviewedSave` is only needed for saving through the older policy-versioned route. Choose **Review with configured Article units**. Procurement checks the exact increments and returns the Article role revision, the inherited unit or pinned pack rule, the exact converted stock quantity and quoted price basis, and the half-up net. If the reported pack size differs, compare the ratio with the original quote and correct the terms or the reported size, then review again. Review performs no write. Only **Save non-binding draft with configured units** submits the unchanged reviewed terms and token. A stale review requires a fresh review and confirmation. Retry an uncertain save in the original verified context with the same ID and body; keep the displayed ID for readback after changing scope, reloading or signing in again. A missing read leaves the outcome unconfirmed.
-
-Use **Read draft with configured units** to reopen a known ID in the original scope. The reader returns frozen evidence even after role or rule changes; the two older readers address separate records. Removing the flag disables the configured actions without migrating any draft. To stop new reviews and first saves while retaining readback and authorized retry, keep the compatible owner and remove its review-key configuration; the switch also disables first policy-versioned saves.
-
-`npm run test:e2e -- tests/supplier-quote-draft.spec.ts` exercises the browser using synthetic responses based on the [configured draft wire example](https://github.com/notbs-org/core/blob/58e301dfca007695fffb9bdbe111b713d25c1765/contracts/examples/procurement/supplier-quote-configured-units.json). [Platform #124](https://github.com/notbs-org/platform/issues/124) tracks the joined runtime proof with real OIDC and both owners. No shipped profile enables the new flag.
-
-### Supplier price-list preview — off by default
-
-The workspace link and `/supplier-prices` require existing `master-data.partner.read` and `master-data.supplier-catalog.read` in the selected verified organization. Choose a supplier from the scoped list, paste CSV and select **Preview CSV**. Only this explicit action sends the CSV to the same-origin Master Data owner. The [reviewed contract from Backend #308](https://github.com/notbs-org/core/blob/5d5e6da6b279a0f1139c7a63ed7f67a5575ab375/contracts/openapi/master-data-v1.yaml) preserves original source lines and exact proposed values and distinguishes unknown current price, missing mapping, duplicates, conflicts, invalid rows and unavailable lookups. A mapping does not establish a current catalogue price. There is no approval or write.
-
-Browser evidence in `tests/supplier-prices.spec.ts` uses synthetic responses. For isolated loopback qualification with a compatible Master Data build and synthetic data, opt in with `supplierPricePreview: true` in the profile's existing public `demo-oidc.json`. Remove the flag to disable the preview. No shipped profile enables it.
-
-### Optional intent pilot — off by default
-
-The client follows the [merged Registry pilot contract at `0852182c`](https://github.com/notbs-org/core/blob/0852182cdfa7a87557be545a01f1a8eaa343d5ec/docs/development/workspace-intent-pilot.md) ([core#295](https://github.com/notbs-org/core/pull/295)). The separate pilot panel was removed with the single Workspace input ([core#191](https://github.com/notbs-org/core/issues/191)); questions now go to the Workspace assistant below. The `read-v1` route remains a prerequisite for the supplier quote review handoff. Exact reads use `allow_model: false`; supported paraphrases such as `Could you pull up SKU NM-1000 for me?` and `Bitte zeig den Lagerbestand unter 10 Stück.` use `allow_model: true`. Stock requires an explicit selection of the configured in-scope warehouse; only then is its UUID included as `warehouse_id`.
-
-The client checks the response variant, interpretation source, and exact relative evidence path against the requested filter. It decodes the unchanged owner data: SKU answers carry both verified scope IDs; exact-name matches (`matches`/`hasMore`) and stock snapshots (`warehouse_id`, `unit`, `threshold`, `observed_at`, `rows`) are owner-scoped and need not repeat those IDs. Any contradictory scope, wrong filter or malformed result is rejected. An empty recorded stock snapshot, missing stock evidence, and stale stock evidence have separate outcomes. Evidence drill-down checks the current browser credential and scope; the destination still performs its own authorized read.
-
-**Isolated Platform handoff** ([Platform #68](https://github.com/notbs-org/platform/issues/68), [restricted profile #72](https://github.com/notbs-org/platform/issues/72)): default nginx, the development proxy and Compose have no Registry pilot route. The optional [Registry image candidate](https://github.com/notbs-org/core/blob/21b1b57d5a4d6fa2bff66930161309b688ffc884/docs/development/registry-runtime-candidate.md) is separate from the seven business images. Its isolated image smoke uses HTTP fixtures. The remaining prerequisite is a reviewed profile that connects private ingress to Registry's loopback listener and makes both real owner APIs reachable at literal, nonzero loopback sockets **inside Registry's network namespace**. Compose bridge DNS names cannot satisfy that contract. Before opting in:
-
-1. Select the Registry artifact by source SHA, successful canonical CI run and attempt, artifact ID and digest. Supply the verified issuer JWKS, identity policy, observer approval and Registry MongoDB configuration. Mount the actual owner socket configuration read-only through `NABS_WORKSPACE_INTENT_CONFIG`. Use synthetic data and existing scoped grants in an isolated no-egress profile; omit `model` for the deterministic proof. Any separate model proof uses the documented no-upstream loopback fixture. Keep Registry, owner and model listeners private.
-2. At the trusted UI ingress, handle only the exact `/v1/workspace/goals` route: pass `POST` to that Registry preserving method, body, bearer, scope headers and response status/`Cache-Control: no-store`; do not log the question or identity headers. Registry implements `POST`, so the ingress must separately answer an unauthenticated `HEAD` with `204`, `Cache-Control: no-store`, and `X-Nabs-Workspace-Intent-Contract: read-v1` only while the matching Registry route is wired in that profile. Do not attach this marker to catch-all or default routes. The marker identifies route wiring; access and owner/model availability are determined by the actual POST response.
-3. Qualify through the browser on the existing reviewed loopback UI/OIDC origin, including exact and assisted DE/EN reads, denial/foreign scope, explicit warehouse, classic fallback and evidence drill-down. Set `workspaceIntentGateway: true` in that profile's public `demo-oidc.json` only for isolated qualification/opt-in. The browser probes the exact same-origin path per send without question, bearer, scope, cookies or referrer, rejects redirects for both methods, and requires the versioned marker before POST. Remove the flag and ingress wiring to roll back; Registry can remove the pilot entirely by dropping `NABS_WORKSPACE_INTENT_CONFIG` and restarting.
-
-The independent browser fixture path still requires `workspaceIntentFixture: true` and `X-Nabs-Workspace-Intent-Fixture: 1` on `HEAD`. The flags are mutually exclusive. The backend's `tests/integration/workspace_intent.py` exercises the Registry HTTP handler, actual scoped owner reads and a disposable loopback provider. A browser read through Registry still needs the Platform profile above.
-
-### Workspace assistant — optional read-only chat
-
-Select a verified company and organization and enter `motor` in the compact Workspace field to search the catalog. Open the central search (Ctrl K or `/`) and type a question; choose **Ask Workspace** in the results, or press Enter for a question that matches no known goal, and the conversation opens in the same dialog. Pressing Enter on a search term still runs classic search or opens a known goal. The assistant shows a plain-text model response (or states that it was withheld) and separately shows owner evidence. Scoped Article and partner links read the current record again under the destination's permissions. **Browse Articles without AI** stays available with the Article read grant. Registry recognizes exact queries such as `Find article NM-1000` without a model, including on an AI-off Registry. This chat does not provide the warehouse or material-plan selectors; their direct workflows remain available.
-
-The last ten turns stay in memory while the same identity and scope are selected, including when the panel is collapsed. Closing cancels pending browser work; Back or Escape leaves the conversation, then closes the dialog and returns focus to the search trigger. **Cancel question** keeps the question available for an explicit retry. **Clear conversation**, credential changes and company/organization switches discard prior turns as applicable. Registry accepts one question per call. The browser sends no transcript or model session ID and uses the gateway's default scoped budget bucket; clearing the panel does not reset the backend budget. A budget or provider failure is shown from the current request, apart from permission denial or a missing route.
-
-The **off-by-default** `workspaceAssistant: true` flag selects chat in the existing panel. The [Registry #545 contract and loopback profile](https://github.com/notbs-org/core/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516) and its implemented [request/result types and router](https://github.com/notbs-org/core/blob/c0bc426ca01952733c1ad91529abfbee16a58698/services/registry/src/workspace.rs) define the wire behavior. A trusted same-origin ingress must route exact `POST /v1/workspace/goals` to private Registry and serve `HEAD` on that path with `204` and `X-Nabs-Workspace-Assistant-Contract: assistant-v1` only when the matching Registry route is enabled. The older `read-v1` pilot and all fixture opt-ins remain loopback-only. The Angular loopback development proxy enables the assistant route only with `NABS_WORKSPACE_REGISTRY_PORT` set to the compatible local Registry port. Remove the flag and route wiring to roll back.
-
-The mock derives its answer from the returned record. `npm run test:e2e -- tests/workspace-assistant.spec.ts tests/workspace-models.spec.ts` uses browser fixtures. Screenshot JSON identifies each setup and records the UI SHA and viewport.
-
-### Administration → AI & Models
-
-Where the Registry host opts in to editable routing, **Assistant routing**
-shows saved and active profiles separately. With the additional scoped
-`registry.workspace-model.policy.write` grant, choose among the host's eligible
-mock profiles for the Workspace assistant and optional deep reasoning. Use
-**Save routing** to send the observed revision and the full selection. A
-disabled policy can retain profiles for later reactivation. Reopen
-`/administration/ai-models` to read the current policy in the verified scope.
-After a conflict or unconfirmed save, **Read current routing** reads Registry
-without resending the edit. Review is required when the loaded host
-configuration changes or a saved choice is no longer eligible.
-
-See the [Registry v1.1 contract](https://github.com/notbs-org/core/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/contracts/openapi/registry-workspace-models-v1.yaml),
-[reviewed request and readback](https://github.com/notbs-org/core/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/contracts/examples/registry/workspace-model-policy-v1.json)
-and [host opt-in](https://github.com/notbs-org/core/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/docs/development/workspace-intent-pilot.md#editable-assistant-routing). This mode leaves fast unrouted. Endpoints, credentials, prices
-and budget stay host-managed. Classic Workspace search works with routing off.
-
-With `registry.workspace-model.admin` in the selected company and organization, open **Administration → AI & Models** (`/administration/ai-models`). The scoped Registry [#556 status API](https://github.com/notbs-org/core/blob/1bbfa3b51f650940fdb31ddf307943171c64f6a9/contracts/openapi/registry-workspace-models-v1.yaml) supplies the four effective role selections, local usability, whether the host file changed, and the shared EUR ledger. **Consumed**, **Reserved** and **Remaining** are exact Registry amounts. When accounting is unknown, the page displays the owner's reason and leaves balances unset. The warning comes from Registry's threshold over consumed and reserved amounts.
-
-The host file becomes effective on Registry restart. The UI shows only the redacted credential-reference kind when the owner supplies one. **Test mock connection** appears only for eligible profiles and requires an explicit action. Registry sends a fixed synthetic probe to its configured loopback mock. The probe changes neither configuration nor budget. Older or unavailable owners show unavailable status, and a missing grant or incompatible selected model scope is denied. The separate `platform.health.read` diagnostics status remains available under its existing permission.
-
-## Article search preview
-
-The direct `/search` form also accepts a bare SKU. It shows the interpreted filter, selected organization and links to matching records. No AI or external provider is used.
-
-From **Products**, choose **Find Articles by name** and enter the stored name as-is, with no search phrase. Both entry paths use the same scoped owner read and result view.
-
-When an exact-name answer shows several Articles, choose one of the displayed SKUs or enter `Only SKU NM-1000` / `Nur SKU NM-1000` in the answer's follow-up field. The original filter stays visible. Master Data rechecks access and the exact Article ID; the answer narrows only if the SKU, name and revision still match. Clear the context explicitly or with Escape in the follow-up controls. Editing the original query, changing access context, navigating away or reaching two minutes also discards it.
-
-## Stock below a threshold
-
-The global question and **Check stock below a threshold** (`/stock-threshold`) use the same form. Select the configured warehouse, review the exclusive whole-piece threshold, then check available stock. The answer displays the Inventory snapshot time and exact SKU/material revision. Zero available is a recorded value; physical and held values appear only when supplied together. No recorded balances, recorded balances that do not match, access denial, too many balances, and stale evidence have separate outcomes. Inventory's `503` combines stale, inconsistent and unavailable snapshots, so it cannot identify which one occurred. Where the selected scope also permits Article search, **Find Article by SKU** opens the existing authorized lookup. Any name or record link comes from Master Data; its Article record revision is distinct from the Inventory material revision.
-
-The feature is off by default. In a disposable, reviewed opt-in runtime only, configure the [Inventory owner at the reviewed backend main revision](https://github.com/notbs-org/core/tree/df0bfa1d991e2208ded5bb0c14be016b715d23e5/services/inventory#proposed-stock-threshold-answer), provision its stock-threshold index, and assign `inventory.stock-threshold.read` in the verified scope. The existing loopback `demo-oidc.json` may then supply `stockThresholdWarehouse` with the exact canonical `tenant_id`, `organization_id`, and `warehouse_id` from that owner configuration. The browser only offers the warehouse if the selected verified grant matches both scope IDs. The existing same-origin Inventory proxy serves the read. Remove the configuration field or revoke the grant to disable it. `tests/stock-threshold.spec.ts` uses browser fixtures; the pinned backend's `tests/integration/inventory.py` contains real MongoDB/HTTP authorization and negative tests.
-
-In the isolated stack at that same backend revision, seed `NM-1000/A` with zero available and physical pieces, `NM-EXACT` with ten pieces in scope, and `NM-FOREIGN` with zero pieces in another organization. Use an otherwise unused `127.0.0.1:4200`, point `NABS_PORT` and `NABS_INVENTORY_PORT` at the local owners, and supply a valid synthetic bearer and scope IDs via `NABS_STOCK_THRESHOLD_TEST_TOKEN`, `NABS_STOCK_THRESHOLD_TEST_TENANT`, `NABS_STOCK_THRESHOLD_TEST_ORGANIZATION`, and `NABS_STOCK_THRESHOLD_TEST_WAREHOUSE`. The test supplies opt-in metadata and a synthetic sign-in provider. The session and stock responses come from the backend.
-
-## Manual purchase draft preview
-
-Buyers with `procurement.manual-draft.write` can open **Prepare a purchase draft** below the workspace goal or at `/purchase-drafts`. With `master-data.article.read`, try “Order 20 new input sockets for the machine” or “Bestelle 20 neue Eingangsbuchsen für die Maschine”, using the exact Article name in the selected organization. Procurement interprets the request, resolves Article evidence and returns a preview. An explicit unverified description is also available for purchases without an Article.
-
-Review the line and unresolved supplier and price before choosing **Save draft**. The preview creates no record, and saving creates a non-binding draft. **Open saved draft** links to the draft ID and the verified company and organization. Reopen or refresh the URL, or return via browser history, to read the same draft from Procurement. Sign in through Workspace access to return to the link. If you have `procurement.manual-draft.read` in the linked scope but another scope is selected, select the linked company and organization in the header. A scope without permission is denied. Older links without scope use the current verified selection; switching scope requires an explicit retry. Opening the link never previews, saves or issues a purchase.
-
-`tests/manual-purchase.spec.ts` uses browser fixtures, including the sign-in callback with a synthetic provider.
+## Building blocks for records
+
+- **Documents:** `nabs-business-documents` is the documents section of every
+  record. The page passes the record's kind and ID; the component reads,
+  uploads, versions and links through Documents. A kind is registered once in
+  [`src/document-types.ts`](src/document-types.ts), with the grants its owner
+  asks for. Files are verified by size and SHA-256; only pictures and plain
+  text are shown, everything else is a download.
+- **Order flow and record files:** `nabs-board` (`src/record-board.ts`),
+  `nabs-timeline` (`src/record-timeline.ts`) and `nabs-record-file`
+  (`src/record-file.ts`) show the stages, timeline and facts the owning service
+  reports; `src/record-file-api.ts` holds the decoders. Another area adds an
+  adapter like `src/sales-order-flow.ts` and its keys in `src/record-texts.ts`,
+  not new components.
+- **Administration:** see [Administration](docs/administration-workspace.md).
+  The screens show what the services report; an area without an answer says so
+  and shows no placeholder values.
+- **Writes:** every write carries a command ID and the revision the user saw. A
+  retry after a lost answer reuses both, so nothing is applied twice; a
+  conflict reads the record again.
+
+## Settings in `demo-oidc.json`
+
+The public sign-in file is served at `/demo-oidc.json`. Besides `issuer`,
+`clientId` and `workspaceOrigin`, an installation can set:
+
+| Setting              | Effect                                                              |
+| -------------------- | ------------------------------------------------------------------- |
+| `workspaceAssistant` | The assistant answers questions and prepares work                   |
+| `workspaceAttention` | Purchase orders without a confirmation have their own view and link |
+| `workspaceDemo`      | Demo flows may fill in and save by themselves                       |
+
+These work only on the local development address `http://127.0.0.1:4200`; an
+HTTPS installation with one of them offers no sign-in:
+
+| Setting                                                                                                            | Effect                                                                    |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `supplierQuoteDrafts`, `supplierQuoteReviewedSave`, `supplierQuoteConfiguredUnits`, `supplierQuoteModelAssistance` | Review a supplier quote and save it as a draft (`/supplier-quote-drafts`) |
 
 ## UI patterns
 
@@ -703,18 +190,16 @@ Follow [Spartan first](docs/design/README.md#spartan-first) for new and changed 
 | Page frame                     | `/products`                        | Use `nabs-page-heading` with translated title, summary and typed breadcrumb keys (shown in the breadcrumb bar). Project toolbar links and buttons.                                                                                                  |
 | Buttons, controls and fields   | `/sales/quotations`                | Use `hlmBtn` on native buttons and action links, default for the primary action and `variant="outline"` for secondary actions. Use Helm fields with labels, required state and error descriptions. Hide decorative icons from assistive technology. |
 | Forms and sections             | `/products/new`                    | Use typed Reactive Forms, explicit fieldsets and legends. `nabs-feedback` provides a text status; return focus to the invalid field and preserve form data on service errors.                                                                       |
-| Lookup, empty and error states | `/products` and `/products/:id`    | Use `nabs-section` and `nabs-feedback`. Treat unsupported lists differently from real empty results. `ListQuery` and `ListPage` are extension contracts, not an implemented data grid.                                                              |
+| Lookup, empty and error states | `/products` and `/products/:id`    | Use `nabs-section` and `nabs-feedback`. Treat unsupported lists differently from real empty results.                                                                                                                                                |
 | Dense tables                   | `/sales/orders`                    | Use `nabs-record-list` with Helm Table, named column headers, sorting and responsive rows. For special table structures use Helm Table in `nabs-table-scroll` with an accessible name and row and column headers.                                   |
 | Entity details                 | `/products/:id`                    | Use the page frame and an `nabs-section` with a definition list for read-only properties. Keep revision separate from the business identifier. Do not invent lifecycle or tabs when no service data supports them.                                  |
-| Contextual panel               | **View help** in the Products area | Register an ID, localized title and approved component; choose it through route metadata. Add permission requirements when the service/session interface exists. The panel stacks instead of overlaying small screens.                              |
+| Contextual panel               | **View help** in the Products area | Register an ID, localized title and approved component; choose it through route metadata. The panel stacks instead of overlaying small screens.                                                                                                     |
 
 ## Design and locale
 
 Canonical assets and tokens live in [`public/brand`](public/brand). Inter and JetBrains Mono (SIL Open Font License) are bundled locally for the initial Latin locales. Site CSS may use the system fallback. Use `--ink`/`--muted` on surfaces, `--on-accent` on a primary fill, and `--edge-strong` for control boundaries. Don't use the decorative `--edge` as the only control boundary. The adjusted light primary and muted text improve contrast; semantic colors always accompany text or an accessible label. Breakpoints are 760px for navigation and 1080px for the contextual panel, expressed in media queries because CSS custom properties cannot be used there. Use logical properties and test long strings.
 
-Keep new strings in `src/messages.ts`; English is the source and fallback and German must provide the same keys. For new business formats pass the locale to `Intl`, with explicit currency and time zone where relevant; money and quantities are exact strings on the wire. Share only public resources with optional localization tooling. No translation or AI provider is used at runtime.
-
-Storybook can help validate interactive component variants independently once a second module needs shared complex controls. For now the runnable routes and Playwright fixtures cover actual use without a second build pipeline. Defer autocomplete, dates/decimal/currency widgets, tabs, dialogs, grids, timelines and other complex patterns until they have an API-backed consumer. Prefer native controls or CDK primitives when they arrive.
+Keep new strings in the message file of their area (`src/*-messages.ts`); English is the source and fallback and German must provide the same keys. For new business formats pass the locale to `Intl`, with explicit currency and time zone where relevant; money and quantities are exact strings on the wire. Share only public resources with optional localization tooling. No translation or AI provider is used at runtime.
 
 ## Accessibility and layout tests
 
