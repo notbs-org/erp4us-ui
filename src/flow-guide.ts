@@ -541,7 +541,10 @@ export class FlowGuide {
     if (this.away()) this.away.set(false);
     if (target !== this.marked) {
       this.marked = target;
-      target.scrollIntoView({ block: 'center' });
+      // In the middle, unless the card then has no room above or below it.
+      const room = (window.innerHeight - target.offsetHeight) / 2;
+      const needed = (this.card()?.nativeElement.offsetHeight ?? 0) + 40;
+      target.scrollIntoView({ block: room < needed ? 'start' : 'center' });
     }
     this.flows.at(path, heading(path));
     this.action.set(command(target)?.innerText.trim() ?? '');

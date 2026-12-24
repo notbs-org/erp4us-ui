@@ -561,3 +561,38 @@ test('fixture: a discount on an invoice line stands below its price', async ({
     main.getByRole('table', { name: 'Invoice lines' }).getByRole('row').last(),
   ).toContainText('Allowances EUR -15.00');
 });
+
+test('fixture: a disputed invoice first offers to write to the supplier', async ({
+  page,
+  baseURL,
+}) => {
+  const { invoices } = await serve(page, baseURL, [
+    'procurement.supplier-invoice.read',
+    'procurement.supplier-invoice.approve',
+    'documents.mail.read',
+    'documents.mail.send',
+  ]);
+  Object.assign(invoices[0], {
+    status: 'disputed',
+    decision: {
+      at: '2026-12-18T09:00:00Z',
+      ...actor,
+      status: 'disputed',
+      reason: 'Credit note requested',
+      accepted_deviations: [],
+    },
+  });
+  await page.evaluate((target) => {
+    history.pushState(null, '', target);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/purchasing/supplier-invoices/SUP-2?${query}`);
+  const steps = page.locator('#supplier-invoice-tasks');
+  await expect(steps).toContainText('Disputed: Credit note requested');
+  await expect(
+    steps.getByRole('button', { name: 'Approve anyway' }),
+  ).toBeVisible();
+  await steps.getByRole('button', { name: 'Write to the supplier' }).click();
+  await expect(page.getByRole('dialog')).toContainText(
+    'billing@supplier.example',
+  );
+});
