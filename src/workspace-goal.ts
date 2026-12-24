@@ -11,7 +11,6 @@ import { partnerSearchQuery, type PartnerRole } from './partner-api';
 import { isPurchaseOrderNumber } from './purchase-directory-api';
 import { validSalesFilter } from './sales-api';
 import { isQuotationNumber } from './sales-quotation-api';
-import { stockThresholdValue } from './stock-threshold-api';
 import { warehouseCode } from './warehouse-api';
 import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
@@ -28,7 +27,6 @@ export type WorkspaceGoal =
   | { kind: 'sales-quotations'; number?: string }
   | { kind: 'purchase'; text: string }
   | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
-  | { kind: 'stock'; threshold: string }
   | { kind: 'kanban' }
   | { kind: 'warehouses'; prefix?: string }
   | { kind: 'supplier-prices' }
@@ -36,7 +34,7 @@ export type WorkspaceGoal =
   | { kind: 'documents'; query?: string };
 
 export type MissingWorkspaceField =
-  'article-sku' | 'article-name' | 'partner-query' | 'stock-threshold';
+  'article-sku' | 'article-name' | 'partner-query';
 
 const customerLookup = /^(?:Find customer|Finde Kunde)(?: +(.+))?$/iu;
 const supplierLookup = /^(?:Find supplier|Finde Lieferant)(?: +(.+))?$/iu;
@@ -52,13 +50,6 @@ export function missingWorkspaceField(
   if (articleField) return `article-${articleField}`;
   if (customerLookup.test(text) || supplierLookup.test(text))
     return 'partner-query';
-  if (
-    /^Which (?:items|articles) have fewer than(?: pieces (?:available|in stock))?\??$/iu.test(
-      text,
-    ) ||
-    /^Welche Artikel haben weniger als(?: Stück auf Lager)?\??$/iu.test(text)
-  )
-    return 'stock-threshold';
   return null;
 }
 
@@ -162,14 +153,6 @@ export function parseWorkspaceGoal(
       ? { kind: 'partners', role: customer ? 'customer' : 'supplier', query }
       : null;
   }
-  const threshold =
-    /^Which (?:items|articles) have fewer than ([0-9]{1,7}) pieces (?:available|in stock)\??$/iu.exec(
-      text,
-    )?.[1] ??
-    /^Welche Artikel haben weniger als ([0-9]{1,7}) Stück auf Lager\??$/iu.exec(
-      text,
-    )?.[1];
-  if (stockThresholdValue(threshold)) return { kind: 'stock', threshold };
   if (/^(?:preview supplier prices|lieferantenpreise prüfen)\.?$/iu.test(text))
     return { kind: 'supplier-prices' };
   // Recognize the documented long forms by their envelope. Procurement still

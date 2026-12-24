@@ -53,12 +53,6 @@
                 >{{ t()('browseArticleClasses') }}
               </a>
             }
-            @if (goalNavigation.hasDestination('stock')) {
-              <a hlmBtn variant="outline" [routerLink]="stockThresholdRoute">
-                <svg lucideSearch aria-hidden="true"></svg
-                >{{ t()('stockThresholdTitle') }}
-              </a>
-            }
             @if (supplierQuotesEnabled()) {
               <a hlmBtn variant="outline" [routerLink]="supplierQuoteRoute">
                 <svg lucideFileCheck aria-hidden="true"></svg

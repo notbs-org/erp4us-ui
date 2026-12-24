@@ -258,7 +258,6 @@ const assignmentPath = new RegExp(
 const classifiedSearchPath = new RegExp(
   `^/v1/classification/classes/(${uuid})/revisions/([0-9]+)/articles:search$`,
 );
-const stockPath = `/v1/inventory/warehouses/${warehouse}/stock-threshold`;
 // Who registered a Master Data record and when (article-v1, partner-v1).
 const recordFacts = {
   created_by: '77ced91e-b988-4121-a4ed-f77055df87f5',
@@ -681,11 +680,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         workspaceAssistant: true,
         workspaceArticleSearch: true,
         workspaceAttention: true,
-        stockThresholdWarehouse: {
-          tenant_id: tenant,
-          organization_id: organization,
-          warehouse_id: warehouse,
-        },
       });
     if (get && path === `${authPath}/auth`) {
       const challenge = query.get('code_challenge');
@@ -1913,27 +1907,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                     available,
                   })),
           next_after: null,
-        });
-      });
-    if (get && path === stockPath)
-      return scoped(['inventory.stock-threshold.read'], () => {
-        const threshold = query.get('threshold');
-        if (
-          query.get('unit') !== 'EA' ||
-          !/^(?:[1-9]\d{0,5}|1000000)$/.test(threshold ?? '')
-        )
-          return reject(400, 'invalid_stock_query');
-        return reply({
-          warehouse_id: warehouse,
-          unit: 'EA',
-          threshold,
-          observed_at: new Date(Math.floor(Date.now() / 1000) * 1000)
-            .toISOString()
-            .replace('.000Z', 'Z'),
-          rows:
-            activeMode === 'empty'
-              ? []
-              : stock.filter(({ available }) => +available < +threshold),
         });
       });
     // Orders by business number carry their number in the body (core#855).

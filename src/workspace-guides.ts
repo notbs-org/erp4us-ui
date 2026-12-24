@@ -88,10 +88,6 @@ export class SalesListGuide {
     <nabs-master-data-glossary [entries]="['location', 'stockUnit']" />
   `,
 })
-export class StockGuide {
-  protected readonly t = inject(Preferences).t;
-}
-
 @Component({
   selector: 'nabs-supplier-prices-guide',
   imports: [MasterDataGlossary],

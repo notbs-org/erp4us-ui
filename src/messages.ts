@@ -737,7 +737,6 @@ const en = {
   bomGuide: 'About BOMs',
   purchaseDirectoryGuide: 'About purchase orders',
   salesListGuide: 'About sales orders',
-  stockGuide: 'About stock checks',
   supplierPricesGuide: 'About supplier prices',
   accountAccessView: 'View',
   accountAccessChange: 'View and change',
@@ -981,9 +980,6 @@ const en = {
   workspaceGoalEmpty: 'Enter a goal.',
   workspaceGoalMissingSku: 'Add the exact article no.',
   workspaceGoalMissingName: 'Add the exact article name.',
-  workspaceGoalMissingThreshold:
-    'Specify the threshold in whole pieces or open the stock form to set the threshold and choose a warehouse.',
-  workspaceGoalStockForm: 'Open stock threshold form',
   pilotArticleFilter: 'Specify an exact article no. in the Workspace input.',
   pilotDenied: 'The workspace pilot denied access in the selected scope.',
   pilotFixtureRouteUnavailable: 'The workspace fixture route is unavailable.',
@@ -996,45 +992,17 @@ const en = {
   pilotModelUnavailable: 'Model assistance is unavailable.',
   pilotModelTimeout: 'Model assistance timed out.',
   pilotInvalidEvidence: 'The pilot returned invalid or mismatched evidence.',
-  stockThresholdTitle: 'Check stock below a threshold',
-  stockThresholdIntro:
-    'See recorded available stock for a selected warehouse. Items without a recorded balance are not counted as zero.',
-  stockFilters: 'Stock filters',
-  stockWarehouse: 'Warehouse',
-  stockChooseWarehouse: 'Select the configured warehouse.',
-  stockExclusiveThreshold: 'Available pieces strictly below',
-  stockThresholdHint:
-    'Enter a whole number from 1 to 1,000,000 without separators.',
-  stockRead: 'Check available stock',
-  stockAnswer: 'Inventory evidence',
   stockUnit: 'Unit',
-  stockPieces: 'Pieces (EA)',
-  stockObservedAt: 'Observed at (UTC)',
   stockRevision: 'Material revision',
   stockNoRevision: 'Unrevisioned',
-  stockAvailable: 'Available',
   stockPhysical: 'Physical',
   stockHeld: 'Held',
   stockNotEvidenced: 'Not evidenced',
-  stockLookUp: 'Find an article by article no.',
-  stockMatches: 'Inventory found recorded balances below this threshold.',
-  stockEmpty:
-    'Inventory checked recorded balances. None are below this threshold.',
-  stockMissing:
-    'Inventory has no recorded catalog balance evidence for this warehouse and unit.',
   stockDenied:
     'Inventory denied access to the selected warehouse in this organization.',
-  stockFailed:
-    'A complete Inventory answer was unavailable. Check available stock again.',
-  stockOversize:
-    'Inventory could not check this warehouse because it has more than 256 balances in this unit. No partial answer is available.',
-  stockStale:
-    'This Inventory snapshot is no longer current. Check available stock again.',
   stockOwnerUnavailable:
     'Inventory could not verify a fresh, consistent snapshot. Check again later.',
   stockLoading: 'Checking Inventory…',
-  stockNotEnabled:
-    'Stock checking requires a configured warehouse and a verified Inventory grant in the selected organization.',
   technicalIdsEntry: 'Enter technical IDs',
   workspaceGoalClarify:
     'This request did not match a supported goal. Check the guidance below or use the navigation.',
@@ -1797,7 +1765,6 @@ const de: typeof en = {
   bomGuide: 'Über Stücklisten',
   purchaseDirectoryGuide: 'Über Bestellungen',
   salesListGuide: 'Über Kundenaufträge',
-  stockGuide: 'Über Bestandsprüfungen',
   supplierPricesGuide: 'Über Lieferantenpreise',
   accountAccessView: 'Ansehen',
   accountAccessChange: 'Ansehen und ändern',
@@ -2050,9 +2017,6 @@ const de: typeof en = {
   workspaceGoalEmpty: 'Gib ein Ziel ein.',
   workspaceGoalMissingSku: 'Ergänze die genaue Artikelnummer.',
   workspaceGoalMissingName: 'Ergänze die genaue Artikelbezeichnung.',
-  workspaceGoalMissingThreshold:
-    'Gib die Grenze in ganzen Stückzahlen an oder öffne das Bestandsformular, um die Grenze festzulegen und ein Lager auszuwählen.',
-  workspaceGoalStockForm: 'Formular zur Bestandsprüfung öffnen',
   pilotArticleFilter: 'Gib eine genaue Artikelnummer im Arbeitsbereich ein.',
   pilotDenied:
     'Der Workspace-Pilot hat den Zugriff im gewählten Bereich verweigert.',
@@ -2068,46 +2032,17 @@ const de: typeof en = {
   pilotModelTimeout: 'Die Modellassistenz hat zu lange gedauert.',
   pilotInvalidEvidence:
     'Der Pilot hat ungültige oder unpassende Quelldaten geliefert.',
-  stockThresholdTitle: 'Bestand unter einer Grenze prüfen',
-  stockThresholdIntro:
-    'Zeigt den erfassten verfügbaren Bestand für ein ausgewähltes Lager. Artikel ohne erfassten Bestand zählen nicht als null.',
-  stockFilters: 'Bestandsfilter',
-  stockWarehouse: 'Lager',
-  stockChooseWarehouse: 'Wähle das konfigurierte Lager aus.',
-  stockExclusiveThreshold: 'Verfügbare Stückzahl kleiner als',
-  stockThresholdHint:
-    'Gib eine ganze Zahl von 1 bis 1.000.000 ohne Trennzeichen ein.',
-  stockRead: 'Verfügbaren Bestand prüfen',
-  stockAnswer: 'Bestandsnachweis',
   stockUnit: 'Einheit',
-  stockPieces: 'Stück',
-  stockObservedAt: 'Erfasst am (UTC)',
   stockRevision: 'Materialrevision',
   stockNoRevision: 'Ohne Revision',
-  stockAvailable: 'Verfügbar',
   stockPhysical: 'Physisch',
   stockHeld: 'Gebunden',
   stockNotEvidenced: 'Nicht belegt',
-  stockLookUp: 'Artikel nach Artikelnummer suchen',
-  stockMatches:
-    'Die Bestandsführung hat erfasste Bestände unter dieser Grenze gefunden.',
-  stockEmpty:
-    'Die erfassten Bestände wurden geprüft. Keiner liegt unter dieser Grenze.',
-  stockMissing:
-    'Für dieses Lager und diese Einheit liegen keine erfassten Artikelbestände vor.',
   stockDenied:
     'Die Bestandsführung hat den Zugriff auf das gewählte Lager in dieser Organisation verweigert.',
-  stockFailed:
-    'Es liegt keine vollständige Antwort der Bestandsführung vor. Prüfe den verfügbaren Bestand erneut.',
-  stockOversize:
-    'Die Prüfung war nicht möglich, weil das Lager mehr als 256 Bestände in dieser Einheit hat. Es gibt kein Teilergebnis.',
-  stockStale:
-    'Dieser Bestandsnachweis ist nicht mehr aktuell. Prüfe den verfügbaren Bestand erneut.',
   stockOwnerUnavailable:
     'Die Bestandsführung konnte keinen aktuellen, konsistenten Stand bestätigen. Versuch es später erneut.',
   stockLoading: 'Bestand wird geprüft…',
-  stockNotEnabled:
-    'Die Bestandsprüfung erfordert ein konfiguriertes Lager und eine bestätigte Bestandsberechtigung in der ausgewählten Organisation.',
   technicalIdsEntry: 'Technische IDs eingeben',
   workspaceGoalClarify:
     'Diese Eingabe entspricht keinem unterstützten Ziel. Beachte den Hinweis unten oder nutze die Navigation.',

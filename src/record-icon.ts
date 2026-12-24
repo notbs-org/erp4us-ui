@@ -66,7 +66,6 @@ const aliases: Readonly<Record<string, RecordKind>> = {
   'sales-order-availability': 'sales-order',
   'delivery-date-proposal': 'sales-order',
   'article-stock': 'article',
-  'stock-threshold': 'article',
   customer: 'partner',
   supplier: 'partner',
 };

@@ -134,7 +134,7 @@ test('fixture: opens the record and changes only the signed-in actor’s notific
   }
   await ownerFixture(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await connectStockReader(page, token, undefined);
+  await connectStockReader(page, token);
   await expect(badge(page)).toHaveText('1 unread');
   await toggle(page).focus();
   await page.keyboard.press('Enter');
@@ -181,7 +181,7 @@ test('fixture: opens the record and changes only the signed-in actor’s notific
   try {
     const secondPage = await second.newPage();
     await ownerFixture(secondPage);
-    await connectStockReader(secondPage, alternateToken, undefined);
+    await connectStockReader(secondPage, alternateToken);
     await expect(badge(secondPage)).toHaveText('1 unread');
     await toggle(secondPage).press('Enter');
     await expect(
@@ -236,7 +236,7 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
     });
   });
   await page.setViewportSize({ width: 360, height: 780 });
-  await connectStockReader(page, token, undefined);
+  await connectStockReader(page, token);
   await setWorkspaceLanguage(page, 'de');
   await choosePreference(page, /^Farbschema/, 'Dunkles Design');
   await closeDrawer(page);

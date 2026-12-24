@@ -63,7 +63,6 @@ import {
   supplierQuoteRoute,
   supplierQuoteWrite,
 } from './supplier-quote-api';
-import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
 import { AssistantSheet } from './assistant-sheet';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
@@ -166,7 +165,6 @@ export class Shell {
           all(configuredSupplierQuoteWrite)))
     );
   });
-  readonly stockThresholdRoute = stockThresholdRoute;
   private readonly access = computed(() => ({
     ...this.registration.access,
     permissions: new Set([

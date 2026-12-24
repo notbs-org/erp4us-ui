@@ -160,7 +160,7 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
     `**/v1/procurement/order-purchase-orders/by-number/${number}`,
     (route) => route.fulfill({ json: order }),
   );
-  await connectStockReader(page, 'synthetic-today', undefined, {
+  await connectStockReader(page, 'synthetic-today', {
     workspaceAttention: true,
   });
   await selectCompanyScope(page, tenant, organization);

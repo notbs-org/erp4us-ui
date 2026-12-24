@@ -25,10 +25,6 @@ import {
   supplierPricePermission,
   supplierPricesRoute,
 } from './supplier-prices-api';
-import {
-  stockThresholdPermission,
-  stockThresholdRoute,
-} from './stock-threshold-api';
 import type { WorkspaceGoal } from './workspace-goal';
 import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import { documentGrants, documentsRoute } from './documents-api';
@@ -58,7 +54,6 @@ const destinations = {
   'supplier-prices': { module: 'master-data', route: supplierPricesRoute },
   'bom-explorer': { module: 'manufacturing', route: bomExplorerRoute },
   documents: { module: 'documents', route: documentsRoute },
-  stock: { module: 'workspace', route: stockThresholdRoute },
   kanban: { module: 'inventory', route: kanbanRoute },
   warehouses: { module: 'inventory', route: warehouseRoute },
 } as const;
@@ -83,16 +78,6 @@ export class WorkspaceGoalNavigation {
     goal: WorkspaceGoal;
     scope: ReturnType<ArticleApi['scopedContext']>;
   };
-
-  readonly stockWarehouse = computed(() => {
-    const configured = this.identity.available()?.stockThresholdWarehouse;
-    const grant = this.api.grant();
-    return configured &&
-      grant?.tenant_id === configured.tenant_id &&
-      grant.organization_id === configured.organization_id
-      ? configured.warehouse_id
-      : null;
-  });
 
   readonly onArticleNameSearch = toSignal(
     this.router.events.pipe(
@@ -226,11 +211,6 @@ export class WorkspaceGoalNavigation {
         permissions.includes(documentGrants.directory)
       );
     }
-    if (kind === 'stock')
-      return Boolean(
-        this.stockWarehouse() &&
-        this.api.grant()?.permissions.includes(stockThresholdPermission),
-      );
     if (kind === 'warehouses')
       return (
         this.api.grant()?.permissions.includes(warehouseGrants.layout) ?? false

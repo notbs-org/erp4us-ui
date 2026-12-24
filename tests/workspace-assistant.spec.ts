@@ -55,7 +55,7 @@ async function open(page: Page, extra: string[] = []) {
       },
     }),
   );
-  await connectStockReader(page, token, undefined, {
+  await connectStockReader(page, token, {
     workspaceAssistant: true,
   });
   return { prompt: await openWorkspaceSearch(page), panel: conversation(page) };
@@ -165,6 +165,21 @@ test('fixture: Ctrl+Enter in the central search asks the assistant directly', as
   await prompt.press('Control+Enter');
   await expect(panel.getByText(answer.answer, { exact: true })).toBeVisible();
   expect(asked).toEqual(['motor']);
+});
+
+test('fixture: a question about low stock goes to the assistant', async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  await intercept(page, (route) => {
+    asked.push((route.request().postDataJSON() as { text: string }).text);
+    return route.fulfill({ json: answer });
+  });
+  const { prompt, panel } = await open(page);
+  const question = 'Which items have fewer than 10 pieces available?';
+  await ask(prompt, question);
+  await expect(panel.getByText(answer.answer, { exact: true })).toBeVisible();
+  expect(asked).toEqual([question]);
 });
 
 test('fixture: a question in the central search opens scoped owner evidence by keyboard', async ({

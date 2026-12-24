@@ -2,7 +2,6 @@ import { readEventStream } from './event-stream';
 import type { ArticleQuery } from './article-query';
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
-import { stockThresholdValue } from './stock-threshold-api';
 import { missingWorkspaceField, parseWorkspaceGoal } from './workspace-goal';
 
 const path = '/v1/workspace/goals';
@@ -11,8 +10,7 @@ export const assistantDeadlineMs = 75_000;
 export type PilotMode = 'fixture' | 'gateway';
 type Source = 'deterministic' | 'model';
 type ArticleRead = { kind: 'article'; filter: ArticleQuery };
-type StockRead = { kind: 'stock'; threshold: string };
-export type PilotRead = (ArticleRead | StockRead) & { source: Source };
+export type PilotRead = ArticleRead & { source: Source };
 export type WorkspaceIntentScope = {
   tenant_id: string;
   organization_id: string;
@@ -43,10 +41,7 @@ export function pilotRead(text: string): PilotRead | null {
     return classic.filter.kind === 'name' || usableSku(classic.filter.value)
       ? { ...classic, source: 'deterministic' }
       : null;
-  if (classic)
-    return classic.kind === 'stock'
-      ? { ...classic, source: 'deterministic' }
-      : null;
+  if (classic) return null;
 
   const question = text.trim();
   const literalSku =
@@ -63,16 +58,7 @@ export function pilotRead(text: string): PilotRead | null {
       source: 'model',
     };
 
-  const threshold =
-    /^List stock below ([0-9]{1,7}) pieces(?: for me)?[.?]?$/iu.exec(
-      question,
-    )?.[1] ??
-    /^(?:Bitte zeig den )?Lagerbestand unter ([0-9]{1,7}) Stück(?: anzeigen)?[.?]?$/iu.exec(
-      question,
-    )?.[1];
-  return stockThresholdValue(threshold)
-    ? { kind: 'stock', threshold, source: 'model' }
-    : null;
+  return null;
 }
 
 function usableSku(value: string): boolean {
