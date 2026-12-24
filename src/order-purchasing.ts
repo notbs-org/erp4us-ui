@@ -116,12 +116,15 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
       <h2 class="mt-0 mb-3 text-base font-semibold" id="order-purchasing">
         {{ t()('orderPurchasing') }}
       </h2>
-      <nabs-process-strip
-        [label]="t()('purchaseFlow')"
-        [stages]="stages()"
-        current="need"
-        [sticky]="false"
-      />
+      <!-- Everything in stock: there is nothing to buy and no such flow. -->
+      @if (missing().length || orders()?.length) {
+        <nabs-process-strip
+          [label]="t()('purchaseFlow')"
+          [stages]="stages()"
+          current="need"
+          [sticky]="false"
+        />
+      }
       @if (availability(); as current) {
         @if (current.blocked) {
           <p class="notice" role="status">
@@ -869,10 +872,11 @@ export class OrderPurchasing {
     const live = (this.orders() ?? []).filter(
       (order) => order.state !== 'cancelled' && order.state !== 'draft',
     );
+    const drafts = this.orders()?.some((order) => order.state === 'draft');
     const scope = this.scopeQuery();
     const first = live[0];
     return purchaseProcess(this.t(), {
-      need: { state: live.length ? 'done' : 'current' },
+      need: { state: this.missing().length ? 'current' : 'done' },
       'purchase-order': {
         link:
           first && scope && this.api.canReadPurchaseOrders()
@@ -881,7 +885,7 @@ export class OrderPurchasing {
                 queryParams: scope,
               }
             : null,
-        state: live.length ? 'done' : undefined,
+        state: drafts ? 'current' : live.length ? 'done' : undefined,
       },
       confirmation: {
         state: !live.length
@@ -921,7 +925,7 @@ export class OrderPurchasing {
     mode: 'issue' | 'cancel' | 'confirm' | 'receive';
   } | null>(null);
   protected readonly reason = new FormControl('', { nonNullable: true });
-  private readonly missing = computed(
+  protected readonly missing = computed(
     () =>
       this.availability()?.parts.filter((part) => part.missing !== '0') ?? [],
   );
