@@ -403,7 +403,6 @@ export class WarehouseWorkspace {
     code: field(),
     name: field(),
     parent: field(),
-    adopt: field(),
     active: new FormControl(true, { nonNullable: true }),
   });
   protected readonly stockForm = new FormGroup({
@@ -952,7 +951,6 @@ export class WarehouseWorkspace {
       code: row?.code ?? '',
       name: row?.name ?? '',
       parent: location?.parent_id ?? '',
-      adopt: '',
       active: row?.active ?? true,
     });
   }
@@ -961,26 +959,33 @@ export class WarehouseWorkspace {
     const edit = this.editor();
     if (!edit || !this.can('edit') || !this.can('layout')) return;
     const input = this.layoutForm.getRawValue();
-    const code =
-      edit.kind === 'create' ? input.code : (edit.row?.code ?? input.code);
+    input.name = input.name.trim();
+    const existing = edit.kind === 'create' ? undefined : edit.row?.code;
+    const code = existing ?? input.code.trim().toUpperCase();
     // Empty required fields are marked and counted by the form.
     if (blank(code) || blank(input.name)) {
       this.notice.set(null);
       return;
     }
-    if (
-      !warehouseCode.test(code) ||
-      !warehouseText(input.name) ||
-      (input.capacity && !validCapacity(input.capacity)) ||
-      (input.adopt && !receiptId(input.adopt)) ||
-      (input.parent && !this.locationsById().has(input.parent))
-    ) {
-      this.notice.set('warehouseInvalid');
+    const wrong = !warehouseCode.test(code)
+      ? 'warehouseCodeInvalid'
+      : input.capacity && !validCapacity(input.capacity)
+        ? 'warehouseCapacityInvalid'
+        : !warehouseText(input.name) ||
+            (input.parent && !this.locationsById().has(input.parent))
+          ? 'warehouseInvalid'
+          : edit.kind === 'location' &&
+              !existing &&
+              this.locations().some((location) => location.code === code)
+            ? 'warehouseCodeUsed'
+            : null;
+    if (wrong) {
+      this.notice.set(wrong);
       return;
     }
     await this.run(async (signal) => {
       this.notice.set(null);
-      this.editor.set(null);
+      if (edit.kind !== 'create') this.editor.set(null);
       if (edit.kind === 'location') {
         await this.saveLocation(signal, edit, { ...input, code });
       } else {
@@ -992,14 +997,14 @@ export class WarehouseWorkspace {
   private async saveWarehouse(
     signal: AbortSignal,
     edit: Extract<Editor, { kind: 'warehouse' | 'create' }>,
-    input: { code: string; name: string; active: boolean; adopt: string },
+    input: { code: string; name: string; active: boolean },
   ) {
     const creating = edit.kind === 'create';
     const body = creating
       ? {
           code: input.code,
           name: input.name,
-          adopt_warehouse_id: input.adopt || null,
+          adopt_warehouse_id: null,
         }
       : {
           expected_revision: edit.row.revision,
@@ -1014,6 +1019,12 @@ export class WarehouseWorkspace {
       { method: creating ? 'POST' : 'PUT', body },
     );
     if (!this.valid(signal)) return;
+    // The entries stay, only the code has to change.
+    if (creating && result.kind === 'conflict') {
+      this.notice.set('warehouseCodeUsed');
+      return;
+    }
+    this.editor.set(null);
     if (!creating) {
       await this.loadLayout(signal);
       if (!this.valid(signal)) return;
@@ -1050,9 +1061,7 @@ export class WarehouseWorkspace {
       row.id === result.value.id &&
       row.revision === 1 &&
       row.name === input.name &&
-      row.active &&
-      row.linked_existing === !!input.adopt &&
-      (!input.adopt || row.id === input.adopt);
+      row.active;
     this.recentWarehouse.set(confirmed ? row : undefined);
     this.finishLayout(result, !!confirmed);
   }

@@ -758,7 +758,7 @@ test('fixture: older Inventory catalog is explicitly unavailable', async ({
   const main = page.getByRole('main');
   await expect(main.getByText('No warehouses to show.')).toBeVisible();
   await expect(
-    main.getByRole('button', { name: 'Create or adopt warehouse' }),
+    main.getByRole('button', { name: 'Create warehouse' }),
   ).toHaveCount(0);
   await expect(
     main.getByText('No warehouse layouts in this selection.'),
@@ -798,8 +798,8 @@ test('fixture: the warehouse form saves a new name at the read revision', async 
   }, bookmark);
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Edit warehouse' }).click();
-  await main.getByLabel('Name', { exact: true }).fill('Synthetic store');
-  await main.getByRole('button', { name: 'Save layout change' }).click();
+  await main.getByLabel('Name', { exact: true }).fill(' Synthetic store ');
+  await main.getByRole('button', { name: 'Save' }).click();
   await expect(
     main.getByRole('heading', { name: 'Synthetic store' }),
   ).toBeVisible();
@@ -909,4 +909,48 @@ test('fixture: stock moves in one step, and a lost answer is sent again unchange
     quantity: '2',
     business_reference: 'SYNTHETIC',
   });
+});
+
+test('fixture: a warehouse code may be typed in lower case, and a used one keeps the entries', async ({
+  page,
+}) => {
+  const commands: Record<string, unknown>[] = [];
+  await page.route(`**${root}**`, (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({ json: { rows: [row], next_after: null } });
+    const command = route.request().postDataJSON();
+    commands.push(command);
+    return commands.length === 1
+      ? route.fulfill({ status: 409 })
+      : route.fulfill({
+          status: 201,
+          json: { ...row, id: location, ...command, linked_existing: false },
+        });
+  });
+  await page.goto('/warehouses');
+  await connect(page, [
+    'inventory.warehouse.read',
+    'inventory.warehouse.write',
+  ]);
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Create warehouse' }).click();
+  await main.getByLabel('Code').fill('north 1');
+  await main.getByLabel('Name', { exact: true }).fill('North');
+  const save = main.getByRole('button', { name: 'Save' });
+  await save.click();
+  await expect(main.getByText(/Use only letters, digits/)).toBeVisible();
+  await main.getByLabel('Code').fill('a-main');
+  await save.click();
+  await expect(main.getByText(/This code is already used/)).toBeVisible();
+  await expect(main.getByLabel('Name', { exact: true })).toHaveValue('North');
+  await main.getByLabel('Code').fill('north ');
+  await save.click();
+  await expect(save).toHaveCount(0);
+  expect(commands.map((command) => command['code'])).toEqual([
+    'A-MAIN',
+    'NORTH',
+  ]);
 });

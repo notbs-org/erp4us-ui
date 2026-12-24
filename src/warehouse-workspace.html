@@ -45,7 +45,7 @@
     }
   </div>
   <div class="warehouse-notice" role="status">
-    @if (notice(); as message) {
+    @if (!editor() && notice(); as message) {
       <p>{{ t()(message) }}</p>
     }
   </div>
@@ -919,12 +919,6 @@
           }
         }
       </h3>
-      @if (edit.kind !== 'create') {
-        <p>
-          {{ t()('warehouseLayoutRevision') }}
-          {{ edit.kind === 'warehouse' ? edit.row.revision : edit.revision }}
-        </p>
-      }
       <div class="warehouse-fields">
         @if (edit.kind === 'create' || !edit.row) {
           <label hlmLabel class="block"
@@ -946,24 +940,6 @@
             maxlength="240"
             required
         /></label>
-        @if (edit.kind === 'create') {
-          <div hlmCollapsible class="wide">
-            <button hlmCollapsibleTrigger type="button" class="fold-trigger">
-              <svg lucideChevronRight aria-hidden="true"></svg
-              >{{ t()('warehouseAdoptExisting') }}
-            </button>
-            <hlm-collapsible-content>
-              <label hlmLabel class="block"
-                >{{ t()('warehouseAdoptId')
-                }}<input
-                  class="mt-1"
-                  hlmInput
-                  formControlName="adopt"
-                  maxlength="36"
-              /></label>
-            </hlm-collapsible-content>
-          </div>
-        }
         @if (edit.kind === 'location') {
           <label hlmLabel class="block"
             >{{ t()('warehouseCapacityPieces') }}
@@ -999,6 +975,9 @@
           >
         }
       </div>
+      @if (notice(); as message) {
+        <nabs-feedback tone="error" [message]="t()(message)" />
+      }
       <div class="warehouse-toolbar">
         <button hlmBtn size="sm" type="submit" [disabled]="busy()">
           <nabs-action-icon action="save" />
@@ -1016,9 +995,6 @@
           {{ t()('warehouseCancel') }}
         </button>
       </div>
-      @if (edit.kind === 'create') {
-        <p>{{ t()('warehouseAdoptHint') }}</p>
-      }
     </form>
   }
 </ng-template>
