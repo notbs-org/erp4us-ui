@@ -36,10 +36,12 @@ import {
   stockCorrectionGrants,
   stockImportRoute,
   templateHref,
+  withoutStock,
   type ChangeField,
   type ImportKind,
   type ImportRow,
   type ImportSource,
+  type ImportUpload,
   type RowStatus,
   type SpreadsheetImport,
 } from './master-data-import-api';
@@ -163,6 +165,12 @@ const badge: Record<RowStatus, string> = {
   updated: 'border-warning/50 bg-warning/10',
   booked: 'border-primary/40 bg-primary/10 text-primary',
 };
+// What Inventory answers when an article file says nothing about stock.
+const noStock = [
+  'The header row must name the columns sku and quantity',
+  'The file has no rows below the header',
+  'No row has a quantity',
+];
 // Large files show this many rows until the person asks for all.
 const shownRows = 200;
 
@@ -313,10 +321,11 @@ const shownRows = 200;
               <p class="mt-0 mb-3 text-sm text-muted-foreground">
                 {{ stamp(item) }}
               </p>
-              @if (item.ignored_columns.length) {
-                <p class="mt-0 mb-3 font-medium">
-                  {{ ignored(item.ignored_columns) }}
-                </p>
+              @if (unread(item); as columns) {
+                <p class="mt-0 mb-3 font-medium">{{ columns }}</p>
+              }
+              @if (item.uncounted) {
+                <p class="mt-0 mb-3 text-sm">{{ uncounted(item) }}</p>
               }
               <div
                 class="mb-3 flex flex-wrap gap-2"
@@ -458,6 +467,46 @@ const shownRows = 200;
               </div>
             </section>
           }
+          @if (stock(); as next) {
+            <section hlmCard aria-labelledby="import-stock">
+              <div hlmCardHeader>
+                <h2 hlmCardTitle id="import-stock">
+                  {{ t()('importStockHeading') }}
+                </h2>
+              </div>
+              <div hlmCardContent class="@container [overflow-wrap:anywhere]">
+                @if (next.kind === 'ok') {
+                  <p class="mt-0 mb-3 text-sm">{{ stockFound(next.value) }}</p>
+                  <a
+                    hlmBtn
+                    class="no-underline"
+                    [routerLink]="stockImportRoute"
+                    [queryParams]="{ import: next.value.id }"
+                    queryParamsHandling="merge"
+                  >
+                    <nabs-action-icon action="next" />
+                    {{ t()('importStockOpen') }}
+                  </a>
+                } @else {
+                  <nabs-feedback
+                    [tone]="next.kind === 'checking' ? 'neutral' : 'error'"
+                    [message]="stockNote(next)"
+                  />
+                  @if (next.kind !== 'checking') {
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      (click)="checkStock()"
+                    >
+                      <nabs-action-icon action="retry" />
+                      {{ t()('importRetry') }}
+                    </button>
+                  }
+                }
+              </div>
+            </section>
+          }
           @if (!item.result) {
             <section hlmCard aria-labelledby="import-apply">
               <div hlmCardContent class="@container [overflow-wrap:anywhere]">
@@ -554,10 +603,10 @@ export class MasterDataImportPage {
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly accept = importAccept;
   protected template(kind: ImportKind) {
-    return templateHref(kind, this.api.canSeePurchasePrices());
+    return templateHref(kind, this.rights());
   }
   protected columns(kind: ImportKind) {
-    return templateColumns(kind, this.api.canSeePurchasePrices()).join(', ');
+    return templateColumns(kind, this.rights()).join(', ');
   }
   protected readonly templateText = templateText;
   protected readonly kindText = kindText;
@@ -587,6 +636,15 @@ export class MasterDataImportPage {
     () =>
       this.source === 'master' &&
       this.permissions().includes(stockCorrectionGrants.write),
+  );
+  private readonly rights = computed(() => ({
+    purchasePrices: this.api.canSeePurchasePrices(),
+    stock: this.canImportStock(),
+  }));
+  /** The uploaded articles, kept until their stock is checked too. */
+  private file: { id: string; file: File } | null = null;
+  protected readonly stock = signal<ImportUpload | { kind: 'checking' } | null>(
+    null,
   );
   private readonly permissions = computed(
     () => this.api.grant()?.permissions ?? [],
@@ -712,6 +770,8 @@ export class MasterDataImportPage {
         this.uploadError.set(null);
         this.filter.set('all');
         this.all.set(false);
+        this.stock.set(null);
+        if (this.file?.id !== id) this.file = null;
         this.orderLabels.set(new Map());
         if (!canCheck || !this.api.credentialStillCurrent()) {
           this.controller?.abort();
@@ -800,6 +860,7 @@ export class MasterDataImportPage {
     this.loaded.set(result);
     this.label(result.value, controller);
     this.fresh = result.value.id;
+    this.file = { id: result.value.id, file };
     await this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { import: result.value.id },
@@ -807,6 +868,8 @@ export class MasterDataImportPage {
     });
     this.busy.set(false);
     this.focusReport();
+    // Nothing to import first: the articles exist already.
+    if (!this.writable(result.value)) void this.checkStock();
   }
 
   protected async apply(item: SpreadsheetImport) {
@@ -827,6 +890,7 @@ export class MasterDataImportPage {
       this.all.set(false);
       this.loaded.set(result);
       this.focusReport();
+      void this.checkStock();
       return;
     }
     this.applyError.set(
@@ -840,6 +904,60 @@ export class MasterDataImportPage {
             ? 'importMissing'
             : 'importApplyFailed',
     );
+  }
+
+  /** Articles may bring their stock: now that they exist, the same file is
+   * checked for it. Booking it stays a step of its own. */
+  protected async checkStock() {
+    const controller = this.controller;
+    const file = this.file?.file;
+    if (!controller || !file || !this.canImportStock()) return;
+    if (this.current()?.kind !== 'articles') return;
+    this.stock.set({ kind: 'checking' });
+    const result = await checkImport(
+      file,
+      this.api.requestHeaders(),
+      controller.signal,
+      'stock',
+    );
+    if (controller.signal.aborted) return;
+    const nothing =
+      result.kind === 'ok'
+        ? !this.writable(result.value) && !result.value.check.counts.error
+        : result.kind === 'unreadable' && noStock.includes(result.detail);
+    this.stock.set(nothing ? null : result);
+  }
+
+  protected stockFound(item: SpreadsheetImport) {
+    const t = this.t();
+    const rows = this.writable(item);
+    const errors = item.check.counts.error ?? 0;
+    return [
+      rows === 1
+        ? t('importStockFoundOne')
+        : t('importStockFound').replace('{count}', `${rows}`),
+      ...(errors
+        ? [t('importStockErrors').replace('{count}', `${errors}`)]
+        : []),
+    ].join(' ');
+  }
+
+  protected stockNote(
+    state: Exclude<ImportUpload, { kind: 'ok' }> | { kind: 'checking' },
+  ) {
+    const t = this.t();
+    return state.kind === 'checking'
+      ? t('importStockChecking')
+      : state.kind === 'unreadable'
+        ? t('importUnreadable').replace(
+            '{detail}',
+            fileError(state.detail, t).replace(/\.$/, ''),
+          )
+        : t(
+            state.kind === 'conflict'
+              ? 'stockNoWarehouse'
+              : 'importUploadFailed',
+          );
   }
 
   protected writable(item: SpreadsheetImport) {
@@ -888,8 +1006,22 @@ export class MasterDataImportPage {
         );
   }
 
-  protected ignored(columns: string[]) {
-    return this.t()('importIgnored').replace('{columns}', columns.join(', '));
+  protected unread(item: SpreadsheetImport) {
+    const columns =
+      item.kind === 'articles' && this.canImportStock()
+        ? withoutStock(item.ignored_columns)
+        : item.ignored_columns;
+    return columns.length
+      ? this.t()(
+          item.kind === 'stock' ? 'stockImportIgnored' : 'importIgnored',
+        ).replace('{columns}', columns.join(', '))
+      : '';
+  }
+
+  protected uncounted({ uncounted }: SpreadsheetImport) {
+    return uncounted === 1
+      ? this.t()('stockImportUncountedOne')
+      : this.t()('stockImportUncounted').replace('{count}', `${uncounted}`);
   }
 
   protected errorText(error: string, row: ImportRow) {
