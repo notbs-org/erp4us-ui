@@ -284,6 +284,20 @@ export function acceptInvitation(token: string, password: string) {
   });
 }
 
+const signInText = (body: unknown) =>
+  object(body) && typeof body['text'] === 'string' ? body['text'] : null;
+
+/** What everyone reads on the sign-in page; empty without a text. */
+export function readSignInText(request: AccessCall) {
+  return call('/v1/registry/sign-in-text', request, signInText);
+}
+
+export function changeSignInText(text: string, request: AccessCall) {
+  return call('/v1/registry/sign-in-text', request, signInText, 'PUT', {
+    text,
+  });
+}
+
 export function addAccessUser(person: NewUser, request: AccessCall) {
   return call(
     '/v1/admin/users',
