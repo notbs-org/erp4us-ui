@@ -495,6 +495,13 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
     change.getByLabel('Pieces · Modular handling system'),
   ).not.toHaveAttribute('aria-invalid');
   expect(commands).toHaveLength(0);
+  // Cancel leaves the form and forgets what was typed.
+  await change.getByRole('button', { name: 'Cancel' }).click();
+  await expect(change).toHaveCount(0);
+  const open = main.getByRole('button', { name: 'Change order' });
+  await expect(open).toBeFocused();
+  await open.press('Enter');
+  await expect(gripper).toHaveValue('1500');
 
   await gripper.fill('1000');
   await expect(gripper).not.toHaveAttribute('aria-invalid');
