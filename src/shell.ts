@@ -37,7 +37,6 @@ import {
   LucideSettings,
   LucideListTree,
   LucideShoppingCart,
-  LucideTag,
 } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmSeparator } from '@spartan-ng/helm/separator';
@@ -57,7 +56,6 @@ import { ArticleApi } from './article-api';
 import { classificationRoute } from './article-classification-api';
 import { authCallbackPath, BrowserIdentity } from './browser-identity';
 import { manualDraftRoute } from './manual-purchase-api';
-import { supplierPricesRoute } from './supplier-prices-api';
 import {
   configuredSupplierQuoteWrite,
   supplierQuoteRead,
@@ -115,7 +113,6 @@ const narrowScreen = '(max-width: 760px)';
     LucideSettings,
     LucideListTree,
     LucideShoppingCart,
-    LucideTag,
     TableExportButton,
     BreadcrumbBar,
     ShellSidebar,
@@ -151,7 +148,6 @@ export class Shell {
   readonly goalNavigation = inject(WorkspaceGoalNavigation);
   readonly classificationRoute = classificationRoute;
   readonly manualDraftRoute = manualDraftRoute;
-  readonly supplierPricesRoute = supplierPricesRoute;
   readonly supplierQuoteRoute = supplierQuoteRoute;
   // Opt-in quote review needs its read grant or a complete write grant.
   readonly supplierQuotesEnabled = computed(() => {

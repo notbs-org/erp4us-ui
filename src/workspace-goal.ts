@@ -29,7 +29,6 @@ export type WorkspaceGoal =
   | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'kanban' }
   | { kind: 'warehouses'; prefix?: string }
-  | { kind: 'supplier-prices' }
   | { kind: 'bom-explorer'; query?: string }
   | { kind: 'documents'; query?: string };
 
@@ -153,8 +152,6 @@ export function parseWorkspaceGoal(
       ? { kind: 'partners', role: customer ? 'customer' : 'supplier', query }
       : null;
   }
-  if (/^(?:preview supplier prices|lieferantenpreise prüfen)\.?$/iu.test(text))
-    return { kind: 'supplier-prices' };
   // Recognize the documented long forms by their envelope. Procurement still
   // parses the text and validates quantity, article and scope at preview time.
   const purchaseName =

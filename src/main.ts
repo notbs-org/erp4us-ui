@@ -55,7 +55,6 @@ import { Shell } from './shell';
 import { Workspace, WorkspaceAccess } from './workspace';
 import { ArticleSearch } from './article-search';
 import { ManualPurchase } from './manual-purchase';
-import { supplierPricesRoute } from './supplier-prices-api';
 import { bomExplorerRoute } from './bom-explorer-api';
 import {
   measuredMaterialsRoute,
@@ -162,7 +161,6 @@ import {
   PurchaseDirectoryGuide,
   ReorderGuide,
   SalesListGuide,
-  SupplierPricesGuide,
   WarehouseGuide,
 } from './workspace-guides';
 import { OrderReservation } from './order-reservation';
@@ -729,11 +727,6 @@ const registration: ShellRegistration = {
       component: SalesListGuide,
     },
     {
-      id: 'supplier-prices-guide',
-      title: 'supplierPricesGuide',
-      component: SupplierPricesGuide,
-    },
-    {
       id: 'calculations-guide',
       title: 'calculations',
       component: CalculationsGuide,
@@ -1044,12 +1037,6 @@ const routes: Routes = [
         (page) => page.SupplierQuoteDetail,
       ),
     data: { module: 'workspace', panel: 'supplier-quote-guide' },
-  },
-  {
-    path: supplierPricesRoute.slice(1),
-    loadComponent: () =>
-      import('./supplier-prices').then((page) => page.SupplierPrices),
-    data: { module: 'workspace', panel: 'supplier-prices-guide' },
   },
   {
     path: 'products',

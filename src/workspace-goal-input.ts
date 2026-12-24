@@ -135,7 +135,6 @@ const commands = [
   ['partners', 'partnerGoal'],
   ['sales-orders', 'salesWorkspaceGoal'],
   ['sales-quotations', 'quotationWorkspaceGoal'],
-  ['supplier-prices', 'supplierPricesGoal'],
   ['bom-explorer', 'bomFindGoal'],
   ['documents', 'documentsGoal'],
   ['kanban', 'kanbanGoal'],

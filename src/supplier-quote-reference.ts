@@ -234,7 +234,7 @@ export class SupplierQuoteReference {
         matches.slice(0, maxCandidates),
         matches.length > maxCandidates,
         matches.length > maxCandidates ? null : result.next,
-        result.empty ? 'supplierPricesEmpty' : 'quoteLookupUnknown',
+        result.empty ? 'quoteSuppliersEmpty' : 'quoteLookupUnknown',
       );
     }
   }

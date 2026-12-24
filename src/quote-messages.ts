@@ -72,6 +72,7 @@ export const quoteEn = {
   quoteLookupInvalid:
     'Enter the exact name or a valid article no. or supplier code.',
   quoteLookupDenied: 'Reference lookup is denied in the selected scope.',
+  quoteSuppliersEmpty: 'No suppliers on this page.',
   quoteLookupUnknown: 'Unknown: no matching reference in the selected scope.',
   quoteLookupFailed: 'Reference lookup is unavailable.',
   quoteLookupPartial:
@@ -251,6 +252,7 @@ export const quoteDe: Record<keyof typeof quoteEn, string> = {
     'Den genauen Namen, eine gültige Artikelnummer oder einen gültigen Lieferantencode eingeben.',
   quoteLookupDenied:
     'Die Suche nach Referenzen ist im gewählten Geltungsbereich nicht erlaubt.',
+  quoteSuppliersEmpty: 'Auf dieser Seite sind keine Lieferanten vorhanden.',
   quoteLookupUnknown:
     'Unbekannt: Im gewählten Geltungsbereich passt keine Referenz.',
   quoteLookupFailed: 'Die Suche nach Referenzen ist nicht verfügbar.',

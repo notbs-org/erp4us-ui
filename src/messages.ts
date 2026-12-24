@@ -47,7 +47,6 @@ import {
   notificationsDe,
   notificationsEn,
 } from './workspace-notifications-messages';
-import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 import { warehouseDe, warehouseEn } from './warehouse-messages';
 import { pagePatternsDe, pagePatternsEn } from './page-patterns-messages';
@@ -213,7 +212,11 @@ const en = {
     'Enter the reference from the supplier’s quote, not the saved draft ID.',
   manualPurchasePiecesHint:
     'Pieces (EA), a whole number up to 999,999. Empty means 1.',
-  ...supplierPricesEn,
+  supplierConfirmationSameDay: 'Same day',
+  supplierConfirmationOneDayLater: '1 day later',
+  supplierConfirmationOneDayEarlier: '1 day earlier',
+  supplierConfirmationDaysLater: '{days} days later',
+  supplierConfirmationDaysEarlier: '{days} days earlier',
   manualPurchaseTitle: 'Prepare a purchase draft',
   manualPurchaseIntro:
     'Write down what you need and check the preview. Supplier and price follow later.',
@@ -715,16 +718,11 @@ const en = {
     'Use the central search to find an order by customer, order number or article no. Open a confirmed order to check reservations for each line.',
   stockGuidePurpose:
     'Check which articles in a warehouse are below a quantity you choose. Articles without a recorded balance are not counted as zero.',
-  supplierPricesGuidePurpose:
-    'Preview a supplier price list before taking it into account.',
-  supplierPricesGuideWork:
-    'The preview does not save or approve prices; it only shows what would change.',
   warehouseGuide: 'About warehouses',
   kanbanGuide: 'About Kanban',
   bomGuide: 'About BOMs',
   purchaseDirectoryGuide: 'About purchase orders',
   salesListGuide: 'About sales orders',
-  supplierPricesGuide: 'About supplier prices',
   accountAccessView: 'View',
   accountAccessChange: 'View and change',
   shellMenu: 'Menu',
@@ -1196,7 +1194,11 @@ const de: typeof en = {
   quoteReferenceHint:
     'Gib die Referenz aus dem Lieferantenangebot ein. Die gespeicherte Entwurfs-ID ist davon unabhängig.',
   manualPurchasePiecesHint: 'Ganze Stück bis 999.999. Leer heißt 1.',
-  ...supplierPricesDe,
+  supplierConfirmationSameDay: 'Am selben Tag',
+  supplierConfirmationOneDayLater: '1 Tag später',
+  supplierConfirmationOneDayEarlier: '1 Tag früher',
+  supplierConfirmationDaysLater: '{days} Tage später',
+  supplierConfirmationDaysEarlier: '{days} Tage früher',
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',
   manualPurchaseIntro:
     'Schreib auf, was du brauchst, und sieh dir die Vorschau an. Lieferant und Preis kommen später dazu.',
@@ -1719,16 +1721,11 @@ const de: typeof en = {
     'Suche oben nach Kunde, Auftragsnummer oder Artikelnummer. Öffne einen bestätigten Auftrag, um die Reservierungen je Position zu prüfen.',
   stockGuidePurpose:
     'Prüfe, welche Artikel eines Lagers unter einer gewählten Menge liegen. Artikel ohne erfassten Bestand zählen nicht als null.',
-  supplierPricesGuidePurpose:
-    'Prüfe eine Preisliste eines Lieferanten, bevor sie berücksichtigt wird.',
-  supplierPricesGuideWork:
-    'Die Vorschau speichert oder genehmigt keine Preise; sie zeigt nur, was sich ändern würde.',
   warehouseGuide: 'Über Lager',
   kanbanGuide: 'Über Kanban',
   bomGuide: 'Über Stücklisten',
   purchaseDirectoryGuide: 'Über Bestellungen',
   salesListGuide: 'Über Kundenaufträge',
-  supplierPricesGuide: 'Über Lieferantenpreise',
   accountAccessView: 'Ansehen',
   accountAccessChange: 'Ansehen und ändern',
   shellMenu: 'Menü',

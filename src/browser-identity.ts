@@ -16,7 +16,6 @@ interface Settings {
   supplierQuoteReviewedSave: boolean;
   supplierQuoteConfiguredUnits: boolean;
   supplierQuoteModelAssistance: boolean;
-  supplierPricePreview: boolean;
   workspaceIntentFixture: boolean;
   workspaceIntentGateway: boolean;
   workspaceAssistant: boolean;
@@ -221,9 +220,6 @@ export class BrowserIdentity {
         supplierQuoteModelAssistance:
           'supplierQuoteModelAssistance' in config &&
           config.supplierQuoteModelAssistance === true,
-        supplierPricePreview:
-          'supplierPricePreview' in config &&
-          config.supplierPricePreview === true,
         workspaceIntentFixture:
           'workspaceIntentFixture' in config &&
           config.workspaceIntentFixture === true,

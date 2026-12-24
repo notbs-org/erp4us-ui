@@ -4,7 +4,7 @@ import {
 } from './article-search-api';
 import type { ArticleQuery } from './article-query';
 import { readBoundedJson } from './bounded-json';
-import { readPriceSuppliers } from './supplier-prices-api';
+import { listPartners } from './partner-api';
 
 export async function lookupQuoteArticle(
   filter: ArticleQuery,
@@ -49,17 +49,22 @@ export async function lookupQuoteSuppliers(
   signal: AbortSignal,
   after: string | null,
 ) {
-  const page = await readPriceSuppliers(headers, signal, after);
+  const page = await listPartners(
+    headers,
+    signal,
+    { role: 'supplier', text: '', sort: 'code' },
+    after ? { code: after, name: '' } : null,
+  );
+  if (page.kind === 'unsupported') return { kind: 'failed' } as const;
   if (page.kind !== 'ready') return page;
   const matches = page.items.filter(
     (item) => item[filter.kind] === filter.value,
   );
   // The list is ordered lexically by code; no later page can match once
   // the cursor has reached the requested code.
+  const code = page.next?.code ?? null;
   const next =
-    filter.kind === 'code' && page.next && page.next >= filter.value
-      ? null
-      : page.next;
+    filter.kind === 'code' && code && code >= filter.value ? null : code;
   return {
     kind: 'ready' as const,
     matches,
