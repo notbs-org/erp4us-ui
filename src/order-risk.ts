@@ -169,10 +169,17 @@ export class OrderRisk {
   protected readonly id = `order-risk-${Math.random().toString(36).slice(2, 8)}`;
   private readonly item = signal<RecordStage | null>(null);
 
+  private readonly reads = signal(0);
+  /** Reads the card again after something it depends on was changed. */
+  reload() {
+    this.reads.update((count) => count + 1);
+  }
+
   constructor() {
     effect((onCleanup) => {
       const orderId = this.orderId();
       this.revision();
+      this.reads();
       const permissions = this.api.grant()?.permissions ?? [];
       this.item.set(null);
       if (
