@@ -339,6 +339,25 @@ test('fixture: without a model every fixed command sentence is offered', async (
   await expect(prompt).toHaveValue('Ship order 42');
 });
 
+test('fixture: a command naming a record by its number goes to the assistant, an article to the search', async ({
+  page,
+}) => {
+  await intercept(page, (route) => route.fulfill({ json: answer }));
+  const { panel } = await open(page);
+  for (const command of [
+    'Ship order 42',
+    'Wandle Angebot 12 in einen Auftrag um',
+    'Create a quotation for K-10001: 5 x NM-1000',
+  ]) {
+    await ask(await openWorkspaceSearch(page), command);
+    await expect(panel.getByRole('heading', { name: command })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+  }
+  await ask(await openWorkspaceSearch(page), 'Montageplatte 200 mm');
+  await expect(page).toHaveURL(/\/search\/results/);
+});
+
 test('fixture: cancel keeps the question retryable and a company switch starts empty', async ({
   page,
 }) => {

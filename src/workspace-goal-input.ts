@@ -198,10 +198,17 @@ const goalPrefix =
 // A sentence about one Sales order ("The customer no longer wants the rest of
 // order SO-00000043") is for the assistant, not a catalog search.
 const orderSentence = /^(?=.*\bSO-\d{8}\b)(?:\S+\s+){3,}\S+$/iu;
-// The assistant's assembly commands name a bare order or assembly number
-// ("Montage für Auftrag 42 anlegen", "Complete assembly 7", core#854).
-const assemblySentence =
-  /^(?=.*\b(?:montage\w*|assembl\w*)\b)(?=.*\d)(?:\S+\s+){2,}\S+$/iu;
+// The assistant's commands name a record by its bare number ("Ship order 42",
+// "Montage 7 fertigmelden", core#854) or give the lines of a quotation
+// ("Angebot Kunde K-10001: 2x NM-1000"). The record alone is a search.
+const numberedRecord =
+  /(?<!\p{L})(?:(?:sales|purchase|assembly) )?(?:auftrag|order|angebot|quotation|bestellung|wareneingang|rechnung|invoice|montage(?:auftrag)?|assembly) (?:nr\. ?)?(?:[a-z]{2,3}-)?\d+(?![\p{L}\d-])/iu;
+const quotationLines =
+  /(?<!\p{L})(?:quotation|quote|angebot)(?!\p{L}).*\d ?[x×] ?\S/iu;
+const assistantCommand = (text: string) =>
+  (numberedRecord.test(text) &&
+    /\p{L}{2}/u.test(text.replace(numberedRecord, ''))) ||
+  quotationLines.test(text);
 // "Exportiere alle offenen Aufträge", "Give me the missing parts for X as CSV".
 const exportSentence =
   /^(?:(?:bitte |please )?export(?:iere)?\s+\S|\S.*\s(?:als|as|nach|to)\s(?:an? )?(?:excel|xlsx|csv)\b)/iu;
@@ -2417,7 +2424,7 @@ export class WorkspaceGoalInput {
         !missingWorkspaceField(trimmed) &&
         !goalPrefix.test(trimmed) &&
         !accountChange.test(trimmed) &&
-        !assemblySentence.test(trimmed) &&
+        !assistantCommand(trimmed) &&
         !trimmed.endsWith('?') &&
         trimmed.split(/\s+/u).length <= 4)
     );
@@ -2435,7 +2442,7 @@ export class WorkspaceGoalInput {
     return (
       !goalPrefix.test(text.trim()) &&
       !orderSentence.test(text.trim()) &&
-      !assemblySentence.test(text.trim()) &&
+      !assistantCommand(text.trim()) &&
       !exportSentence.test(text.trim()) &&
       !faultSentence.test(text.trim()) &&
       !accountChange.test(text.trim()) &&
