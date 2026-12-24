@@ -51,6 +51,8 @@ const errors: Record<string, Message> = {
     'mbErrorTrash',
   'Enter the sender as an email address such as office@example.com':
     'mbErrorSender',
+  'The assistant and the system account are separate: choose no other purpose with them':
+    'mbErrorSeparate',
   'Enter a name of at most 80 characters on one line': 'mbErrorName',
 };
 

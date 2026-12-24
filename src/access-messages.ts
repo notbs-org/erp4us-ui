@@ -25,17 +25,40 @@ export const accessEn = {
   accessConfirmEnable:
     'Enable this account? The person can sign in again with their roles.',
   accessConfirmReset:
-    'Set a new first password? The person is signed out and chooses their own password at the next sign-in.',
+    'End the current password? The person is signed out. You get a link with which they set a new one.',
   accessConfirmRemove:
     'Remove this person? Their account and their roles in every company are deleted.',
   accessDisabledNow: 'Disabled. Their sessions have ended.',
   accessEnabledNow: 'Enabled.',
-  accessResetDone: 'New first password set. Their sessions have ended.',
+  accessResetDone: 'The old password and their sessions have ended.',
   accessRemoved: '{name} was removed.',
-  accessNewPassword: 'New first password',
-  accessFirstPasswordFor: 'First password for',
-  accessPasswordOnce:
-    'Shown only this once. Pass it on securely; a new password is chosen at the first sign-in.',
+  invitationNew: 'Link to set the password',
+  invitationFor: 'Link for',
+  invitationCopy: 'Copy link',
+  invitationCopyFailed: 'Copying failed. Select the link and copy it.',
+  invitationSend: 'Send by e-mail',
+  invitationSent: 'Sent to {email}.',
+  invitationNoMailbox:
+    'No mailbox is set up for sending. Copy the link and pass it on yourself.',
+  invitationNotSent:
+    'The e-mail could not be sent. Copy the link and pass it on yourself.',
+  invitationTitle: 'Set your password',
+  invitationUser: 'You sign in with',
+  invitationPassword: 'New password',
+  invitationRule: 'At least 12 characters.',
+  invitationRepeat: 'Repeat the password',
+  invitationSave: 'Set password',
+  invitationDiffers: 'The two passwords differ.',
+  invitationRefused:
+    'Choose a password with at least 12 characters that is not your e-mail address.',
+  invitationOver:
+    'This link was already used, replaced or has expired. Ask your administrator for a new one.',
+  invitationUnavailable: 'That did not work right now. Try again shortly.',
+  invitationDone: 'Your password is set',
+  invitationSignIn: 'Go to sign-in',
+  invitationSignInWith: 'Now sign in with this e-mail address:',
+  invitationHint:
+    'The person opens the link and sets their own password. It works once, for seven days.',
   accessCopy: 'Copy',
   accessCopied: 'Copied',
   accessAddUser: 'Add a person',
@@ -154,18 +177,43 @@ export const accessDe: typeof accessEn = {
   accessConfirmEnable:
     'Dieses Konto entsperren? Die Person kann sich mit ihren Rollen wieder anmelden.',
   accessConfirmReset:
-    'Ein neues Erstpasswort setzen? Die Person wird abgemeldet und wählt bei der nächsten Anmeldung ein eigenes Passwort.',
+    'Das bisherige Passwort beenden? Die Person wird abgemeldet. Du bekommst einen Link, mit dem sie ein neues festlegt.',
   accessConfirmRemove:
     'Diese Person entfernen? Ihr Konto und ihre Rollen in allen Firmen werden gelöscht.',
   accessDisabledNow: 'Gesperrt. Die Person ist überall abgemeldet.',
   accessEnabledNow: 'Entsperrt.',
   accessResetDone:
-    'Neues Erstpasswort gesetzt. Die Person ist überall abgemeldet.',
+    'Das alte Passwort gilt nicht mehr. Die Person ist überall abgemeldet.',
   accessRemoved: '{name} wurde entfernt.',
-  accessNewPassword: 'Neues Erstpasswort',
-  accessFirstPasswordFor: 'Erstpasswort für',
-  accessPasswordOnce:
-    'Wird nur dieses eine Mal angezeigt. Sicher weitergeben; bei der ersten Anmeldung wird ein neues Passwort gewählt.',
+  invitationNew: 'Link zum Festlegen des Passworts',
+  invitationFor: 'Link für',
+  invitationCopy: 'Link kopieren',
+  invitationCopyFailed:
+    'Kopieren ging nicht. Markiere den Link und kopiere ihn.',
+  invitationSend: 'Per E-Mail schicken',
+  invitationSent: 'An {email} geschickt.',
+  invitationNoMailbox:
+    'Zum Senden ist kein Postfach eingerichtet. Kopiere den Link und gib ihn selbst weiter.',
+  invitationNotSent:
+    'Die E-Mail ging nicht raus. Kopiere den Link und gib ihn selbst weiter.',
+  invitationTitle: 'Passwort festlegen',
+  invitationUser: 'Du meldest dich an mit',
+  invitationPassword: 'Neues Passwort',
+  invitationRule: 'Mindestens 12 Zeichen.',
+  invitationRepeat: 'Passwort wiederholen',
+  invitationSave: 'Passwort festlegen',
+  invitationDiffers: 'Die beiden Passwörter sind verschieden.',
+  invitationRefused:
+    'Wähle ein Passwort mit mindestens 12 Zeichen, das nicht deine E-Mail-Adresse ist.',
+  invitationOver:
+    'Dieser Link wurde schon benutzt, ersetzt oder ist abgelaufen. Frag deinen Administrator nach einem neuen.',
+  invitationUnavailable:
+    'Das ging gerade nicht. Versuch es gleich noch einmal.',
+  invitationDone: 'Dein Passwort ist festgelegt',
+  invitationSignIn: 'Zur Anmeldung',
+  invitationSignInWith: 'Melde dich jetzt mit dieser E-Mail-Adresse an:',
+  invitationHint:
+    'Die Person öffnet den Link und legt ihr Passwort selbst fest. Er gilt einmal und sieben Tage lang.',
   accessCopy: 'Kopieren',
   accessCopied: 'Kopiert',
   accessAddUser: 'Person hinzufügen',

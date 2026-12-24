@@ -1465,21 +1465,29 @@ const routes: Routes = [
 const missingPageFile =
   /dynamically imported module|importing a module script failed/i;
 
-bootstrapApplication(Shell, {
-  providers: [
-    provideRouter(
-      routes,
-      // After an update an open tab asks for page files of the earlier release:
-      // open the page from the new one.
-      withNavigationErrorHandler(({ error, url }) => {
-        if (inject(Router).navigated && missingPageFile.test(String(error)))
-          location.assign(url);
-      }),
-    ),
-    provideBrnButtonConfig({ size: 'sm' }),
-    // The phone breakpoint of the shell (760px) opens the sidebar as a sheet.
-    provideHlmSidebarConfig({ mobileBreakpoint: '760px' }),
-    { provide: TitleStrategy, useClass: PageTitleStrategy },
-    { provide: SHELL_REGISTRATION, useValue: registration },
-  ],
-}).catch(() => console.error('Workspace startup failed.'));
+const startupFailed = () => console.error('Workspace startup failed.');
+
+// An invited person has no sign-in yet: the page stands without the Shell.
+if (location.pathname === '/invitation')
+  import('./invitation')
+    .then((page) => bootstrapApplication(page.InvitationPage))
+    .catch(startupFailed);
+else
+  bootstrapApplication(Shell, {
+    providers: [
+      provideRouter(
+        routes,
+        // After an update an open tab asks for page files of the earlier release:
+        // open the page from the new one.
+        withNavigationErrorHandler(({ error, url }) => {
+          if (inject(Router).navigated && missingPageFile.test(String(error)))
+            location.assign(url);
+        }),
+      ),
+      provideBrnButtonConfig({ size: 'sm' }),
+      // The phone breakpoint of the shell (760px) opens the sidebar as a sheet.
+      provideHlmSidebarConfig({ mobileBreakpoint: '760px' }),
+      { provide: TitleStrategy, useClass: PageTitleStrategy },
+      { provide: SHELL_REGISTRATION, useValue: registration },
+    ],
+  }).catch(startupFailed);

@@ -240,7 +240,7 @@ const areas = [
   },
 ];
 
-test('fixture: users get roles, a one-time first password and plain conflicts', async ({
+test('fixture: users get roles, a link for their password and plain conflicts', async ({
   page,
 }) => {
   const bodies: unknown[] = [];
@@ -252,6 +252,8 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
     email: 'kim@example.com',
     roles: ['sales'],
   };
+  const expires = '2027-01-01T00:00:00Z';
+  const mailed: unknown[] = [];
   let added = false;
   let saved = accessUsers;
   await serve(
@@ -279,7 +281,7 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
             status: 201,
             json: {
               user: kim,
-              first_password: 'Synthetic-First-42',
+              invitation: { token: 'ab'.repeat(32), expires_at: expires },
               takes_effect_within_seconds: 30,
             },
           });
@@ -292,7 +294,9 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
           });
         if (method === 'POST' && path.endsWith('/password-reset'))
           return route.fulfill({
-            json: { first_password: 'Synthetic-Reset-43' },
+            json: {
+              invitation: { token: 'cd'.repeat(32), expires_at: expires },
+            },
           });
         if (method === 'PUT' && path === `/v1/admin/users/${robin}/roles`) {
           const changed = {
@@ -343,12 +347,12 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
       .getByRole('button', { name: 'Reset password' })
       .click();
     await expect(
-      account.getByRole('group', { name: 'New first password' }),
-    ).toContainText('Synthetic-Reset-43');
+      account.getByRole('group', { name: 'Link to set the password' }),
+    ).toContainText('/invitation#' + 'cd'.repeat(32));
     await page.getByRole('link', { name: 'Cancel' }).click();
   });
 
-  await test.step('a new person gets the first password once', async () => {
+  await test.step('a new person gets a link, copied or mailed', async () => {
     await page.getByRole('link', { name: 'Add a person' }).click();
     const form = page.getByRole('main');
     await form.getByLabel('First name').fill('Kim');
@@ -364,9 +368,22 @@ test('fixture: users get roles, a one-time first password and plain conflicts', 
     await form.getByLabel('E-mail').fill('kim@example.com');
     await form.getByRole('button', { name: 'Add person' }).click();
     const secret = form.getByRole('group', {
-      name: 'First password for Kim New',
+      name: 'Link for Kim New',
     });
-    await expect(secret).toContainText('Synthetic-First-42');
+    await expect(secret).toContainText('/invitation#' + 'ab'.repeat(32));
+    await page.route('**/v1/documents/mail/invitation', async (route) => {
+      mailed.push(route.request().postDataJSON());
+      await route.fulfill({ status: mailed.length === 1 ? 409 : 204 });
+    });
+    const send = secret.getByRole('button', { name: 'Send by e-mail' });
+    await send.click();
+    await expect(secret).toContainText('No mailbox is set up');
+    await send.click();
+    await expect(secret).toContainText('Sent to kim@example.com.');
+    expect(mailed[1]).toEqual({
+      to: 'kim@example.com',
+      token: 'ab'.repeat(32),
+    });
     await expect(form).toContainText('Added. Takes effect within 30 seconds.');
     await form.getByRole('link', { name: 'Back to the users' }).click();
     await expect(people.getByRole('row', { name: /Kim New/ })).toBeVisible();

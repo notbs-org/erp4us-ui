@@ -1,3 +1,4 @@
+import { decodeInvitation, type Invitation } from './access-api';
 import { deliveredUnitsRoute } from './delivered-unit-api';
 import { usersManageGrant } from './access-api';
 import { isArticleId } from './article-api';
@@ -153,7 +154,8 @@ export type ProposalCandidate = {
 };
 // What a confirmation created, with a Workspace page where one exists.
 export type ProposalOutcome = {
-  firstPassword?: string;
+  invitation?: Invitation;
+  email?: string;
   // What a registration could not take over after the record was created.
   incomplete?: ('commercial' | 'tags' | 'document')[];
   text: string | null;
@@ -898,10 +900,14 @@ export async function confirmProposal(
       if (
         confirmed.command === 'add_user' &&
         value['replayed'] === false &&
-        record(body) &&
-        typeof body['first_password'] === 'string'
-      )
-        result.firstPassword = body['first_password'];
+        record(body)
+      ) {
+        const invitation = decodeInvitation(body);
+        if (invitation) result.invitation = invitation;
+        const person = body['user'];
+        if (record(person) && typeof person['email'] === 'string')
+          result.email = person['email'];
+      }
       return {
         kind: 'confirmed',
         proposal: confirmed,

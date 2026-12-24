@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   DestroyRef,
   inject,
   output,
@@ -108,11 +109,11 @@ const endpoint = (port: number, tls: MailSecurity) =>
               }
             </div>
             <p class="m-0 text-xs text-muted-foreground">
-              {{ t()('mbPurposesHelp') }}
+              {{ t()(sendsOnly() ? 'mbSystemHelp' : 'mbPurposesHelp') }}
             </p>
           </fieldset>
-          <div class="grid gap-4 sm:grid-cols-2">
-            @for (side of sides; track side.key) {
+          <div class="grid gap-4" [class.sm:grid-cols-2]="!sendsOnly()">
+            @for (side of sides(); track side.key) {
               <fieldset
                 class="m-0 grid content-start gap-2 rounded-md border border-solid border-border p-3"
                 [formGroupName]="side.key"
@@ -266,10 +267,11 @@ export class MailboxDialog {
   readonly saved = output<MailboxEntry>();
   protected readonly purposes = mailboxPurposes;
   protected readonly securities: MailSecurity[] = ['tls', 'starttls', 'none'];
-  protected readonly sides = [
-    { key: 'imap', label: 'mbInbox' },
-    { key: 'smtp', label: 'mbOutbox' },
-  ] as const;
+  private readonly inbox = { key: 'imap', label: 'mbInbox' } as const;
+  private readonly outbox = { key: 'smtp', label: 'mbOutbox' } as const;
+  protected readonly sides = computed(() =>
+    this.sendsOnly() ? [this.outbox] : [this.inbox, this.outbox],
+  );
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true }),
     imap: endpoint(993, 'tls'),
@@ -279,6 +281,9 @@ export class MailboxDialog {
   protected readonly trash = new FormControl('Trash', { nonNullable: true });
   protected readonly from = new FormControl('', { nonNullable: true });
   protected readonly chosen = signal<MailboxPurpose[]>([]);
+  protected readonly sendsOnly = computed(() =>
+    this.chosen().includes('system'),
+  );
   protected readonly editing = signal<MailboxEntry | null>(null);
   protected readonly stored = signal({ imap: false, smtp: false });
   protected readonly busy = signal(false);
@@ -318,10 +323,10 @@ export class MailboxDialog {
     this.form.setValue({
       name: entry?.name ?? '',
       imap: {
-        host: entry?.imap.host ?? '',
-        port: entry?.imap.port ?? 993,
-        tls: entry?.imap.tls ?? 'tls',
-        user: entry?.imap.user ?? '',
+        host: entry?.imap?.host ?? '',
+        port: entry?.imap?.port ?? 993,
+        tls: entry?.imap?.tls ?? 'tls',
+        user: entry?.imap?.user ?? '',
         password: '',
       },
       smtp: {
@@ -332,29 +337,27 @@ export class MailboxDialog {
         password: '',
       },
     });
-    this.folder.setValue(entry?.imap.folder ?? 'INBOX');
-    this.trash.setValue(entry?.imap.trashFolder ?? 'Trash');
+    this.folder.setValue(entry?.imap?.folder ?? 'INBOX');
+    this.trash.setValue(entry?.imap?.trashFolder ?? 'Trash');
     this.from.setValue(entry?.smtp.from ?? '');
     this.chosen.set(
       entry ? [...entry.purposes] : first ? [...mailPurposes] : [],
     );
     this.stored.set({
-      imap: entry?.imap.passwordSet ?? false,
+      imap: entry?.imap?.passwordSet ?? false,
       smtp: entry?.smtp.passwordSet ?? false,
     });
     this.dialog()?.open();
   }
 
-  // The assistant's mailbox is a separate account: it takes no other purpose.
+  // The assistant's mailbox and the system account take no other purpose.
   protected toggle(purpose: MailboxPurpose, on: boolean) {
     this.chosen.update((list) =>
       !on
         ? list.filter((p) => p !== purpose)
-        : purpose === 'assistant'
-          ? ['assistant']
-          : mailboxPurposes.filter(
-              (p) => p !== 'assistant' && (p === purpose || list.includes(p)),
-            ),
+        : purpose === 'assistant' || purpose === 'system'
+          ? [purpose]
+          : mailPurposes.filter((p) => p === purpose || list.includes(p)),
     );
   }
 
@@ -371,7 +374,7 @@ export class MailboxDialog {
       +side.port <= 65535;
     if (
       !purposes.length ||
-      !valid(value.imap) ||
+      (!this.sendsOnly() && !valid(value.imap)) ||
       !valid(value.smtp) ||
       !/^[^@\s]+@[^@\s]+$/.test(from)
     ) {
@@ -391,15 +394,17 @@ export class MailboxDialog {
         ...(value.name.trim() ? { name: value.name.trim() } : {}),
         purposes,
         ...(entry ? { enabled: entry.enabled } : {}),
-        imap: {
-          host: value.imap.host.trim(),
-          port: +value.imap.port,
-          tls: value.imap.tls,
-          user: value.imap.user.trim(),
-          ...password(value.imap.password),
-          folder: this.folder.value.trim() || 'INBOX',
-          trash_folder: this.trash.value.trim() || 'Trash',
-        },
+        ...(!this.sendsOnly() && {
+          imap: {
+            host: value.imap.host.trim(),
+            port: +value.imap.port,
+            tls: value.imap.tls,
+            user: value.imap.user.trim(),
+            ...password(value.imap.password),
+            folder: this.folder.value.trim() || 'INBOX',
+            trash_folder: this.trash.value.trim() || 'Trash',
+          },
+        }),
         smtp: {
           host: value.smtp.host.trim(),
           port: +value.smtp.port,

@@ -243,6 +243,47 @@ export interface NewUser {
   roles: string[];
 }
 
+/** Where a person sets the own password; the token is part of the link. */
+export interface Invitation {
+  readonly token: string;
+}
+
+export function decodeInvitation(body: unknown): Invitation | null {
+  if (!object(body) || !object(body['invitation'])) return null;
+  const { token } = body['invitation'];
+  return typeof token === 'string' && token ? { token } : null;
+}
+
+/** Mail the link from the company's mailbox; `conflict` without a mailbox. */
+export function sendInvitation(to: string, token: string, request: AccessCall) {
+  return call('/v1/documents/mail/invitation', request, done, 'POST', {
+    to,
+    token,
+  });
+}
+
+// The invited person has no sign-in yet; the token is the right.
+const invited = () => ({ headers: {}, signal: AbortSignal.timeout(15_000) });
+
+/** The e-mail address the link belongs to. */
+export function readInvitation(token: string) {
+  return call(
+    '/v1/registry/invitations:read',
+    invited(),
+    (body) =>
+      object(body) && typeof body['email'] === 'string' ? body['email'] : null,
+    'POST',
+    { token },
+  );
+}
+
+export function acceptInvitation(token: string, password: string) {
+  return call('/v1/registry/invitations:accept', invited(), done, 'POST', {
+    token,
+    password,
+  });
+}
+
 export function addAccessUser(person: NewUser, request: AccessCall) {
   return call(
     '/v1/admin/users',
@@ -250,10 +291,10 @@ export function addAccessUser(person: NewUser, request: AccessCall) {
     (body) => {
       if (!object(body)) return null;
       const created = decodeUser(body['user']);
-      const password = body['first_password'];
+      const invitation = decodeInvitation(body);
       const seconds = effect(body['takes_effect_within_seconds']);
-      return created && typeof password === 'string' && password && seconds
-        ? { user: created, password, seconds }
+      return created && invitation && seconds
+        ? { user: created, invitation, seconds }
         : null;
     },
     'POST',
@@ -278,17 +319,7 @@ export function changeAccessUser(
 }
 
 export function resetAccessPassword(id: string, request: AccessCall) {
-  return call(
-    `${user(id)}/password-reset`,
-    request,
-    (body) =>
-      object(body) &&
-      typeof body['first_password'] === 'string' &&
-      body['first_password']
-        ? body['first_password']
-        : null,
-    'POST',
-  );
+  return call(`${user(id)}/password-reset`, request, decodeInvitation, 'POST');
 }
 
 export function removeAccessUser(id: string, request: AccessCall) {

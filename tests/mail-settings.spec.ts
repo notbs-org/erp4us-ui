@@ -80,6 +80,27 @@ test('fixture: an administrator tests, switches off and adds mailboxes', async (
   ).toContainText('Service');
   expect(saved).toHaveLength(2);
   expect(saved[1]).toMatchObject({ name: 'Service', purposes: ['service'] });
+
+  // The system account only sends: no inbox to fill in, no other purpose.
+  await main.getByRole('button', { name: 'Add mailbox' }).click();
+  await dialog.getByRole('checkbox', { name: 'Sales' }).click();
+  await dialog.getByRole('checkbox', { name: 'System mail' }).click();
+  await expect(
+    dialog.getByRole('checkbox', { name: 'Sales' }),
+  ).not.toBeChecked();
+  await expect(inbox).toHaveCount(0);
+  await outbox.getByLabel('Server').fill('smtp.example.com');
+  await outbox.getByLabel('User').fill('noreply@novamotion.example');
+  await outbox.getByLabel('Password').fill('synthetic-secret');
+  await outbox.getByLabel('Sender address').fill('noreply@novamotion.example');
+  await dialog.getByRole('button', { name: 'Save mailbox' }).click();
+  await expect(dialog).toHaveCount(0);
+  const system = list.getByRole('row', { name: /noreply@novamotion/ });
+  await expect(system).toContainText('System mail');
+  expect(saved[2]).toMatchObject({ purposes: ['system'] });
+  expect(saved[2]).not.toHaveProperty('imap');
+  await system.getByRole('button', { name: /^Test connection/ }).click();
+  await expect(main).toContainText(/– sending: works/);
   expect(unexpected).toEqual([]);
 });
 

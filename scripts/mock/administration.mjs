@@ -283,7 +283,10 @@ const tokenUrl =
   'https://sign-in.example.test/realms/nabs/protocol/openid-connect/token';
 const clientSecret = () => randomUUID().replace(/-/g, '');
 
-const firstPassword = () => `Nm-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+const invitation = () => ({
+  token: `${randomUUID()}${randomUUID()}`.replace(/-/g, ''),
+  expires_at: '2027-01-01T00:00:00Z',
+});
 const problem = (status, title, extra = {}) => ({ status, title, ...extra });
 const lockout = {
   type: 'https://notbs.org/problems/access',
@@ -466,7 +469,7 @@ export function simulateAccess({ method, path, json, respond }, access) {
       access.users.push(user);
       return respond(201, {
         user,
-        first_password: firstPassword(),
+        invitation: invitation(),
         takes_effect_within_seconds: access.seconds,
       });
     }
@@ -500,7 +503,7 @@ export function simulateAccess({ method, path, json, respond }, access) {
       return respond(204);
     }
     if (method === 'POST' && action === 'password-reset')
-      return respond(200, { first_password: firstPassword() });
+      return respond(200, { invitation: invitation() });
     if (method === 'DELETE' && !action) {
       const users = access.users.filter((_, i) => i !== index);
       if (managers(access, users) === 0) return fail(409, 'Lockout', lockout);

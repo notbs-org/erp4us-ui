@@ -45,7 +45,11 @@ export const mailPurposes = [
 ] as const;
 export type MailPurpose = (typeof mailPurposes)[number];
 /** A mailbox also can be the assistant's own, separate account (core#881). */
-export const mailboxPurposes = [...mailPurposes, 'assistant'] as const;
+export const mailboxPurposes = [
+  ...mailPurposes,
+  'assistant',
+  'system',
+] as const;
 export type MailboxPurpose = (typeof mailboxPurposes)[number];
 export type MailPriority = 'high' | 'normal' | 'low';
 export type MailWorkState = 'new' | 'assigned' | 'done' | 'deleted';
@@ -563,11 +567,13 @@ export type MailboxEntry = NonNullable<ReturnType<typeof decodeEntry>>;
 function decodeEntry(value: unknown) {
   if (!object(value) || !text(value['id'], 80)) return null;
   const purposes = mailboxPurposeList(value['purposes']);
-  const imap = decodeEndpoint(value['imap']);
+  // The system account only sends.
+  const sendsOnly = value['imap'] === null;
+  const imap = sendsOnly ? null : decodeEndpoint(value['imap']);
   const smtp = decodeEndpoint(value['smtp']);
   if (
     !purposes ||
-    !imap ||
+    (!imap && !sendsOnly) ||
     !smtp ||
     typeof value['enabled'] !== 'boolean' ||
     !optional(value['name'], (v): v is string => text(v, 200))
@@ -689,7 +695,8 @@ export type MailboxInput = {
   name?: string;
   purposes: MailboxPurpose[];
   enabled?: boolean;
-  imap: {
+  /** Left out for the system account, which only sends. */
+  imap?: {
     host: string;
     port: number;
     tls: MailSecurity;
@@ -831,7 +838,9 @@ export function testOneMailbox(
     (body) => {
       const imap = object(body) ? check(body['imap']) : null;
       const smtp = object(body) ? check(body['smtp']) : null;
-      return imap && smtp ? { imap, smtp } : null;
+      return smtp && object(body) && (imap || body['imap'] === null)
+        ? { imap, smtp }
+        : null;
     },
     headers,
     signal,

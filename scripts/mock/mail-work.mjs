@@ -498,7 +498,7 @@ export function createMailWork(mail, today) {
     const strip = ({ password_set: _p, trash_folder: _t, ...rest }) => rest;
     return {
       configured: mailboxes.length > 0,
-      imap: first ? strip(first.imap) : null,
+      imap: first?.imap ? strip(first.imap) : null,
       smtp: first ? strip(first.smtp) : null,
       last_poll_at: first?.poll.last_poll_at ?? null,
       last_success_at: first?.poll.last_success_at ?? null,
@@ -508,7 +508,7 @@ export function createMailWork(mail, today) {
         name: box.name,
         purposes: box.purposes,
         enabled: box.enabled,
-        imap: strip(box.imap),
+        imap: box.imap && strip(box.imap),
         smtp: strip(box.smtp),
         ...box.poll,
         trash_failures: trashFailures(box),
@@ -533,26 +533,27 @@ export function createMailWork(mail, today) {
   const saveBox = (existing, body) => {
     const imap = body?.imap;
     const smtp = body?.smtp;
+    // The system account only sends.
+    const system = body?.purposes?.join() === 'system';
     if (
-      !imap?.host ||
+      (system ? imap : !imap?.host || !imap.user) ||
       !smtp?.host ||
-      !imap.user ||
       !smtp.user ||
       !Array.isArray(body.purposes) ||
       !body.purposes.length ||
-      !body.purposes.every((p) => purposes.includes(p)) ||
+      (!system && !body.purposes.every((p) => purposes.includes(p))) ||
       !/^[^@\s]+@[^@\s]+$/.test(smtp.from ?? '')
     )
       return problem(422, 'The sender address is not a mail address.');
     if (
-      (!imap.password && !existing?.imap.password_set) ||
+      (imap && !imap.password && !existing?.imap?.password_set) ||
       (!smtp.password && !existing?.smtp.password_set)
     )
       return problem(422, 'Both passwords are required.');
-    const checks = { imap: login(imap), smtp: login(smtp) };
-    if (!checks.imap.ok || !checks.smtp.ok)
+    const checks = { imap: imap ? login(imap) : null, smtp: login(smtp) };
+    if (checks.imap?.ok === false || !checks.smtp.ok)
       return problem(422, 'The login failed.', checks);
-    const { password: _i, ...imapView } = imap;
+    const { password: _i, ...imapView } = imap ?? {};
     const { password: _s, ...smtpView } = smtp;
     const box = {
       id:
@@ -564,12 +565,14 @@ export function createMailWork(mail, today) {
       name: body.name || null,
       purposes: body.purposes,
       enabled: body.enabled ?? existing?.enabled ?? true,
-      imap: {
-        ...imapView,
-        folder: imap.folder || 'INBOX',
-        trash_folder: imap.trash_folder || 'Trash',
-        password_set: true,
-      },
+      imap: imap
+        ? {
+            ...imapView,
+            folder: imap.folder || 'INBOX',
+            trash_folder: imap.trash_folder || 'Trash',
+            password_set: true,
+          }
+        : null,
       smtp: { ...smtpView, password_set: true },
       updated_at: new Date().toISOString(),
       poll: existing?.poll ?? {
@@ -648,9 +651,11 @@ export function createMailWork(mail, today) {
         return {
           status: 200,
           json: {
-            imap: found.poll.last_error
-              ? { ok: false, error: found.poll.last_error }
-              : { ok: true, error: null },
+            imap: !found.imap
+              ? null
+              : found.poll.last_error
+                ? { ok: false, error: found.poll.last_error }
+                : { ok: true, error: null },
             smtp: { ok: true, error: null },
           },
         };
