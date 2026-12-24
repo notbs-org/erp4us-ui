@@ -10,31 +10,24 @@ import {
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
-import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
-import { ArticleApi, salesOrderRead, type Article } from './article-api';
-import { BomArticlePicker } from './bom-article-picker';
+import { ArticleApi } from './article-api';
 import { DocumentDropZone } from './document-drop-zone';
 import {
   addDocumentLink,
   deleteInboxDocument,
   documentGrants,
   documentsRoute,
-  findLinkArticle,
   listInboxDocuments,
   type DocumentRecord,
-  type DocumentSubject,
 } from './documents-api';
+import { DocumentTargetField, type DocumentTarget } from './document-target';
 import { DocumentsContext } from './documents-context';
 import { inboxAccept, uploadToInbox } from './documents-inbox-upload';
-import { Lookup, type LookupHit, type LookupSearch } from './lookup';
-import { mailRecordLabel } from './mail-work-links';
-import { partnerRead, searchPartners } from './partner-api';
+import type { LookupHit } from './lookup';
 import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { recordScopeQuery } from './record-links';
-import { readRecordHits, recordNumberQuery } from './record-number-search';
-import { quotationGrants } from './sales-quotation-api';
 import { SearchCenter } from './search-center';
 import { BrowserIdentity } from './browser-identity';
 import { Feedback, ListPanel, PageHeading } from './ui';
@@ -44,16 +37,6 @@ type Loaded =
   | { kind: 'denied' | 'failed' }
   | { kind: 'ok'; items: DocumentRecord[] };
 type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
-/** A record to file a document at, as Documents names it. */
-type Target = { subject: DocumentSubject; label: string; detail?: string };
-
-const hitOf = (target: Target, detail?: string): LookupHit<Target> => ({
-  key: `${target.subject.kind}:${target.subject.id}`,
-  label: target.label,
-  detail,
-  value: { ...target, detail },
-});
-
 // Files that belong to no record yet (Documents 1.19): uploaded here, given
 // to the assistant in the chat or mailed to the assistant. Each row is
 // assigned to a record, turned into an article by the assistant, or deleted.
@@ -62,14 +45,12 @@ const hitOf = (target: Target, detail?: string): LookupHit<Target> => ({
 @Component({
   imports: [
     ActionIcon,
-    BomArticlePicker,
     DocumentDropZone,
+    DocumentTargetField,
     Feedback,
     HlmButtonImports,
     HlmDialogImports,
-    HlmLabelImports,
     ListPanel,
-    Lookup,
     PageHeading,
     RecordCell,
     RecordList,
@@ -225,48 +206,12 @@ const hitOf = (target: Target, detail?: string): LookupHit<Target> => ({
           <p hlmDialogDescription>{{ t()('docInboxAssignIntro') }}</p>
         </hlm-dialog-header>
         <div class="grid gap-4">
-          @if (canReadArticles()) {
-            <nabs-bom-article-picker
-              fieldId="documents-inbox-article"
-              [connect]="articleOwner"
-              [read]="findArticle"
-              [disabled]="working()"
-              (selected)="chooseArticle($event)"
-            />
-          }
-          @if (canReadPartners()) {
-            <div class="grid gap-1.5">
-              <label hlmLabel for="documents-inbox-partner">{{
-                t()('docInboxAssignPartner')
-              }}</label>
-              <nabs-lookup
-                inputId="documents-inbox-partner"
-                [placeholder]="t()('docInboxAssignPartnerHint')"
-                [search]="partnerSearch"
-                [empty]="t()('docInboxAssignNone')"
-                [disabled]="working()"
-                [(value)]="partnerHit"
-                (valueChange)="choose($event, 'partner')"
-                (edited)="choose(null)"
-              />
-            </div>
-          }
-          <div class="grid gap-1.5">
-            <label hlmLabel for="documents-inbox-number">{{
-              t()('docInboxAssignNumber')
-            }}</label>
-            <nabs-lookup
-              inputId="documents-inbox-number"
-              [mono]="true"
-              [placeholder]="t()('docInboxAssignNumberHint')"
-              [search]="numberSearch"
-              [empty]="t()('docInboxAssignNone')"
-              [disabled]="working()"
-              [(value)]="numberHit"
-              (valueChange)="choose($event, 'number')"
-              (edited)="choose(null)"
-            />
-          </div>
+          <nabs-document-target
+            fieldId="documents-inbox-target"
+            [disabled]="working()"
+            [(hit)]="target"
+            (hitChange)="dialogNotice.set(null)"
+          />
           @if (dialogNotice(); as shown) {
             <nabs-feedback tone="error" [message]="shown" />
           }
@@ -293,12 +238,7 @@ const hitOf = (target: Target, detail?: string): LookupHit<Target> => ({
             >
               <nabs-action-icon action="link" />
               {{
-                t()('docInboxAssignTo').replace(
-                  '{record}',
-                  chosen.detail
-                    ? chosen.label + ' · ' + chosen.detail
-                    : chosen.label
-                )
+                t()('docInboxAssignTo').replace('{record}', chosen.value.name)
               }}
             </button>
           }
@@ -320,7 +260,7 @@ export class DocumentsInbox {
   protected readonly working = signal(false);
   protected readonly confirmDelete = signal<string | null>(null);
   protected readonly assigning = signal<DocumentRecord | null>(null);
-  protected readonly target = signal<Target | null>(null);
+  protected readonly target = signal<LookupHit<DocumentTarget> | null>(null);
   protected readonly dialogNotice = signal<string | null>(null);
   private readonly dialog = viewChild<HlmDialog>('assignDialog');
   private readonly reloads = signal(0);
@@ -342,13 +282,6 @@ export class DocumentsInbox {
       this.identity.available()?.workspaceAssistant === true &&
       this.documents.can(documentGrants.download),
   );
-  private readonly has = (grant: string) =>
-    this.api.grant()?.permissions.includes(grant) ?? false;
-  protected readonly canReadArticles = computed(() =>
-    this.has('master-data.article.read'),
-  );
-  protected readonly canReadPartners = computed(() => this.has(partnerRead));
-
   protected readonly columns = computed((): RecordColumn<DocumentRecord>[] => {
     const t = this.t();
     const scope = recordScopeQuery(this.documents.scope());
@@ -534,8 +467,6 @@ export class DocumentsInbox {
   protected openAssign(row: DocumentRecord) {
     this.assigning.set(row);
     this.target.set(null);
-    this.partnerHit.set(null);
-    this.numberHit.set(null);
     this.dialogNotice.set(null);
     this.dialog()?.open();
   }
@@ -545,37 +476,7 @@ export class DocumentsInbox {
     this.target.set(null);
   }
 
-  /** The partner and the number field each hold a choice; only the latest
-   * one is filed, so choosing in one field empties the other. */
-  protected readonly partnerHit = signal<LookupHit<Target> | null>(null);
-  protected readonly numberHit = signal<LookupHit<Target> | null>(null);
-
-  protected choose(hit: LookupHit<Target> | null, from?: 'partner' | 'number') {
-    this.target.set(hit?.value ?? null);
-    this.dialogNotice.set(null);
-    if (!hit) return;
-    if (from !== 'partner') this.partnerHit.set(null);
-    if (from !== 'number') this.numberHit.set(null);
-  }
-
-  protected chooseArticle(article: Article | null) {
-    this.target.set(
-      article
-        ? {
-            subject: { kind: 'article', id: article.id.toLowerCase() },
-            label: article.sku,
-            detail: article.name,
-          }
-        : null,
-    );
-    this.dialogNotice.set(null);
-    if (article) {
-      this.partnerHit.set(null);
-      this.numberHit.set(null);
-    }
-  }
-
-  protected async assign(chosen: Target) {
+  protected async assign(chosen: LookupHit<DocumentTarget>) {
     const row = this.assigning();
     if (!row || this.working()) return;
     const context = this.documents.context();
@@ -583,7 +484,7 @@ export class DocumentsInbox {
     this.working.set(true);
     const result = await addDocumentLink(
       row,
-      chosen.subject,
+      chosen.value.subject,
       this.documents.headers(),
       signal,
     );
@@ -607,85 +508,4 @@ export class DocumentsInbox {
     });
     this.reload();
   }
-
-  protected readonly findArticle = findLinkArticle;
-  protected readonly articleOwner = (signal: AbortSignal) => {
-    const context = this.documents.context();
-    return {
-      headers: this.documents.headers(),
-      signal,
-      current: () => !signal.aborted && this.documents.current(context),
-    };
-  };
-
-  protected readonly partnerSearch: LookupSearch<Target> = async (
-    text,
-    signal,
-  ) => {
-    const headers = this.documents.headers();
-    const [customers, suppliers] = await Promise.all([
-      searchPartners(headers, signal, 'customer', text),
-      searchPartners(headers, signal, 'supplier', text),
-    ]);
-    if (customers.kind !== 'ready' && suppliers.kind !== 'ready')
-      return { note: this.t()('unavailable') };
-    const found = new Map<string, LookupHit<Target>>();
-    for (const read of [customers, suppliers])
-      if (read.kind === 'ready')
-        for (const partner of read.items)
-          found.set(
-            partner.id,
-            hitOf(
-              {
-                subject: { kind: 'partner', id: partner.id.toLowerCase() },
-                label: partner.name,
-              },
-              partner.code,
-            ),
-          );
-    return [...found.values()].slice(0, 6);
-  };
-
-  protected readonly numberSearch: LookupSearch<Target> = async (
-    text,
-    signal,
-  ) => {
-    const query = recordNumberQuery(text);
-    if (!query) return [];
-    const t = this.t();
-    const headers = this.documents.headers();
-    // `PO-30`, `SO-15`, `SQ-23`: the padded number or the typed prefix. Links
-    // store the record's ID, never its number.
-    const hits = await readRecordHits(
-      query,
-      {
-        quotation: this.has(quotationGrants.read),
-        'sales-order': this.has(salesOrderRead),
-        'delivery-note': false,
-        'purchase-order': this.api.canReadPurchaseOrders(),
-      },
-      {},
-      headers,
-      signal,
-    ).catch(() => null);
-    if (!hits) return { note: t('unavailable') };
-    return hits.items.flatMap((hit) => {
-      if (!hit.id) return [];
-      const kind =
-        hit.kind === 'quotation'
-          ? 'sales-quotation'
-          : hit.kind === 'purchase-order'
-            ? 'order-purchase-order'
-            : 'sales-order';
-      return [
-        hitOf(
-          {
-            subject: { kind, id: hit.id },
-            label: mailRecordLabel(t, { kind, number: hit.number }),
-          },
-          hit.detail,
-        ),
-      ];
-    });
-  };
 }

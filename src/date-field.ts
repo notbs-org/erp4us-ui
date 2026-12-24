@@ -32,8 +32,28 @@ export function isoDay(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** `24`, `2412`, `241226` or `24122026` in the order of the language, day or
+ * year first. What is left out is the current month and year. */
+function digitParts(digits: string, dayFirst: boolean) {
+  const now = new Date();
+  const century = digits.length === 6 ? 2000 : 0;
+  const yearDigits = digits.length - 4;
+  const [year, rest] = dayFirst
+    ? [digits.slice(4), digits.slice(0, 4)]
+    : [digits.slice(0, yearDigits), digits.slice(yearDigits)];
+  if (digits.length <= 2)
+    return [now.getFullYear(), now.getMonth() + 1, +digits];
+  if (digits.length === 4)
+    return dayFirst
+      ? [now.getFullYear(), +digits.slice(2), +digits.slice(0, 2)]
+      : [now.getFullYear(), +digits.slice(0, 2), +digits.slice(2)];
+  return dayFirst
+    ? [century + +year, +rest.slice(2), +rest.slice(0, 2)]
+    : [century + +year, +rest.slice(0, 2), +rest.slice(2)];
+}
+
 /** A calendar day from `2027-01-31`, `31.01.2027`, `31.1.27` or `01/31/2027`,
- * or null. `03/04/2027` is March to some and April to others, so it is not
+ * or null; digits alone also do, so a day is typed on the number pad. `03/04/2027` is March to some and April to others, so it is not
  * read but asked for again. */
 export function parseDay(text: string): Date | null {
   const value = text.trim();
@@ -41,7 +61,9 @@ export function parseDay(text: string): Date | null {
   const dotted = /^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$/.exec(value);
   const slashed = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
   let [year, month, day] = [NaN, NaN, NaN];
-  if (iso) [year, month, day] = [+iso[1], +iso[2], +iso[3]];
+  if (/^(\d{1,2}|\d{4}|\d{6}|\d{8})$/.test(value))
+    [year, month, day] = digitParts(value, format === germanDay);
+  else if (iso) [year, month, day] = [+iso[1], +iso[2], +iso[3]];
   else if (dotted)
     [year, month, day] = [
       +dotted[3] + (dotted[3].length === 2 ? 2000 : 0),

@@ -261,7 +261,6 @@
     @if (canPick()) {
       <nabs-bom-article-picker
         fieldId="draft-component"
-        [byName]="true"
         [article]="component()"
         [connect]="connect()"
         [disabled]="busy() || needsRead()"

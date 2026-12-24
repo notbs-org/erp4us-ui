@@ -63,7 +63,6 @@ import {
 } from './delivered-unit-where-used';
 import { ArticleVersions } from './article-versions';
 import { documentReadGrant } from './documents-api';
-import { PrintLabel } from './print-label';
 import { Preferences } from './preferences';
 import { ArticleUnitRolesApi } from './article-unit-roles-api';
 import { BrowserIdentity } from './browser-identity';
@@ -216,7 +215,6 @@ export class Products {
     PageTabs,
     ArticleVersions,
     DeliveredUnitWhereUsed,
-    PrintLabel,
   ],
   template: `
     <nabs-page-heading
@@ -261,7 +259,6 @@ export class Products {
             }
           }
           <ng-template #more>
-            <nabs-print-label [path]="'/v1/articles/' + record.id + '/label'" />
             @if (bomScope(record.sku); as scope) {
               <a
                 hlmBtn

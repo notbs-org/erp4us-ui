@@ -25,6 +25,7 @@ const permissions = [
   'documents.upload',
   'documents.link.write',
   'master-data.partner.read',
+  'master-data.partner.details.write',
 ];
 
 function inboxDocument(n: number, title: string, file: string, extra = {}) {
@@ -73,25 +74,22 @@ async function openInbox(
       return route.fulfill({
         json: { items: [...inbox.values()], next_cursor: null },
       });
-    if (method === 'POST' && path === '/v1/partners:search') {
-      const { role } = request.postDataJSON() as { role: string };
+    if (method === 'GET' && path === '/v1/partners')
       return route.fulfill({
         json: {
-          truncated: false,
-          matches:
-            role === 'supplier'
-              ? [
-                  {
-                    id: id(11),
-                    code: 'L-30018',
-                    name: 'Beispielwerk Ventile GmbH',
-                    roles: ['supplier'],
-                  },
-                ]
-              : [],
+          items: [
+            {
+              ...scope,
+              id: id(11),
+              code: 'L-30018',
+              name: 'Beispielwerk Ventile GmbH',
+              roles: ['supplier'],
+              revision: 1,
+            },
+          ],
+          next_after: null,
         },
       });
-    }
     const link = /^\/v1\/documents\/([^/]+)\/links$/.exec(path);
     if (method === 'POST' && link) {
       const body = request.postDataJSON() as {
@@ -148,10 +146,8 @@ test('fixture: an inbox file is assigned to a supplier and another is deleted', 
 
   await quotation.getByRole('button', { name: 'Assign' }).click();
   const dialog = page.getByRole('dialog', { name: 'Assign Angebot 4711' });
-  await dialog
-    .getByRole('combobox', { name: 'Customer or supplier' })
-    .fill('Beispiel');
-  await page.getByRole('option', { name: /Beispielwerk Ventile/ }).click();
+  await dialog.getByRole('combobox', { name: 'Belongs to' }).fill('Beispiel');
+  await page.getByRole('option', { name: /^Beispielwerk Ventile/ }).click();
   await dialog
     .getByRole('button', { name: 'Assign to Beispielwerk Ventile GmbH' })
     .click();
@@ -360,6 +356,7 @@ test('fixture: a short purchase order number files at the order ID, and new text
   );
   const { unexpected, writes } = await openInbox(page, baseURL, [
     'procurement.purchase-order.read',
+    'procurement.purchase-order.issue',
   ]);
   await visit(page, `/documents/inbox?${query}`);
   const main = page.getByRole('main');
@@ -368,16 +365,14 @@ test('fixture: a short purchase order number files at the order ID, and new text
     .getByRole('button', { name: 'Assign' })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Assign Angebot 4711' });
-  await dialog
-    .getByRole('combobox', { name: 'Customer or supplier' })
-    .fill('Beispiel');
-  await page.getByRole('option', { name: /Beispielwerk Ventile/ }).click();
+  await dialog.getByRole('combobox', { name: 'Belongs to' }).fill('Beispiel');
+  await page.getByRole('option', { name: /^Beispielwerk Ventile/ }).click();
   const assign = dialog.getByRole('button', { name: /^Assign to / });
   await expect(assign).toHaveText(/Beispielwerk Ventile GmbH/);
-  // Typing a number drops the partner chosen before; only a current choice
-  // can be filed.
+  // New text drops the partner chosen before; only a current choice can be
+  // filed.
   const numberField = dialog.getByRole('combobox', {
-    name: 'Quotation, order or purchase order',
+    name: 'Belongs to',
   });
   await numberField.fill('PO-30');
   await expect(assign).toHaveCount(0);

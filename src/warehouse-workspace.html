@@ -213,16 +213,6 @@
                       </button>
                     }
                   }
-                  @if (activeLocations().length) {
-                    <nabs-print-label
-                      text="printLabels"
-                      [path]="
-                        '/v1/inventory/warehouses/' +
-                        result.value.warehouse.id +
-                        '/location-labels'
-                      "
-                    />
-                  }
                 </div>
               }
               @if (editor()) {
@@ -256,23 +246,10 @@
                             {{ t()('warehouseCapacity') }}: {{ capacity.value }}
                             {{ capacity.unit | nabsUnit }}
                           }
-                        } @else {
-                          {{ t()('warehouseCapacityUnset') }}
                         }
                       </div>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                      <nabs-print-label
-                        [compact]="true"
-                        [of]="location.code"
-                        [path]="
-                          '/v1/inventory/warehouses/' +
-                          result.value.warehouse.id +
-                          '/locations/' +
-                          location.id +
-                          '/label'
-                        "
-                      />
                       @if (can('edit') && !editor()) {
                         <button
                           hlmBtn

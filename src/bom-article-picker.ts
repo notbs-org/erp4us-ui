@@ -9,17 +9,15 @@ import {
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import type { Article } from './article-api';
 import { readBomArticle } from './bom-authoring-api';
-import type { BomOwner, BomResult } from './bom-explorer-api';
-import { validSku } from './bom-pin';
+import type { BomOwner } from './bom-explorer-api';
 import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { suggestArticles } from './sales-quotation-api';
 import { Feedback } from './ui';
 
-// An Article chosen while typing, by its exact number or, with `byName`, also
-// by part of its name: the output of a new
-// BOM, a BOM component, or the Article a document links to.
+// An Article chosen while typing, by its number or part of its name: the
+// output of a new BOM or a BOM component.
 @Component({
   selector: 'nabs-bom-article-picker',
   imports: [Feedback, HlmLabelImports, Lookup],
@@ -30,8 +28,8 @@ import { Feedback } from './ui';
     <nabs-lookup
       [inputId]="fieldId()"
       [mono]="true"
-      [placeholder]="t()(byName() ? 'bomFindArticleName' : 'bomFindArticle')"
-      [search]="byName() ? suggest : find"
+      [placeholder]="t()('bomFindArticleName')"
+      [search]="suggest"
       [empty]="t()('articleSearchEmpty')"
       [value]="shown()"
       [disabled]="disabled()"
@@ -46,12 +44,6 @@ import { Feedback } from './ui';
 export class BomArticlePicker {
   readonly fieldId = input.required<string>();
   readonly connect = input.required<(signal: AbortSignal) => BomOwner>();
-  // Another owner context may read the Article with its own messages.
-  readonly read =
-    input<(owner: BomOwner, sku: string) => Promise<BomResult<Article>>>(
-      readBomArticle,
-    );
-  readonly byName = input(false);
   /** The article the field shows, for example the line being edited. */
   readonly article = input<{ sku: string; name: string } | null>(null);
   readonly disabled = input(false);
@@ -89,25 +81,6 @@ export class BomArticlePicker {
     }));
   };
 
-  protected readonly find: LookupSearch<Article> = async (text, signal) => {
-    const sku = text.trim();
-    if (!validSku(sku)) return { note: this.t()('bomSkuInvalid') };
-    const owner = this.connect()(signal);
-    if (!owner.current()) return [];
-    const result = await this.read()(owner, sku);
-    if (!owner.current()) return [];
-    if (!('value' in result)) return { note: this.t()(result.message) };
-    const article = result.value;
-    return [
-      {
-        key: article.sku,
-        label: article.sku,
-        detail: article.name,
-        value: article,
-      },
-    ];
-  };
-
   protected clear() {
     this.request?.abort();
     this.failure.set(null);
@@ -119,12 +92,12 @@ export class BomArticlePicker {
     this.request?.abort();
     this.failure.set(null);
     // A cleared choice is passed on too, so nobody keeps the old Article.
-    if (!hit || !this.byName()) return this.selected.emit(hit?.value ?? null);
+    if (!hit) return this.selected.emit(null);
     const request = new AbortController();
     this.request = request;
     const owner = this.connect()(request.signal);
     if (!owner.current()) return;
-    const result = await this.read()(owner, hit.value.sku);
+    const result = await readBomArticle(owner, hit.value.sku);
     if (request.signal.aborted || !owner.current()) return;
     if ('value' in result) this.selected.emit(result.value);
     else {

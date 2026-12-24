@@ -1028,7 +1028,10 @@ export async function findSellableArticle(
 }
 
 export type ArticleSuggestions =
-  | { kind: 'found'; articles: { sku: string; name: string }[] }
+  | {
+      kind: 'found';
+      articles: { id: string | null; sku: string; name: string }[];
+    }
   | { kind: 'denied' | 'unavailable' };
 
 /** Articles whose number or name matches the text, an exact number first. */
@@ -1043,7 +1046,7 @@ export async function suggestArticles(
     { headers, signal, timeout: 8000, credentials: 'omit' },
     (body) => {
       if (!object(body) || !Array.isArray(body.matches)) return null;
-      const articles: { sku: string; name: string }[] = [];
+      const articles: { id: string | null; sku: string; name: string }[] = [];
       for (const row of body.matches) {
         if (
           !object(row) ||
@@ -1052,7 +1055,11 @@ export async function suggestArticles(
           !text(row.name)
         )
           return null;
-        articles.push({ sku: row.sku, name: row.name });
+        articles.push({
+          id: isDirectoryId(row.id) ? row.id : null,
+          sku: row.sku,
+          name: row.name,
+        });
       }
       return articles;
     },

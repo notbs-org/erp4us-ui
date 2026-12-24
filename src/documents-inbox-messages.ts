@@ -21,11 +21,6 @@ export const documentsInboxEn = {
   docInboxAssignTitle: 'Assign {name}',
   docInboxAssignIntro:
     'Choose the record the file belongs to. It then shows with the record.',
-  docInboxAssignNumber: 'Quotation, order or purchase order',
-  docInboxAssignNumberHint: 'e.g. SO-12 or PO-7',
-  docInboxAssignPartner: 'Customer or supplier',
-  docInboxAssignPartnerHint: 'Name or number',
-  docInboxAssignNone: 'Nothing found.',
   docInboxAssignTo: 'Assign to {record}',
   docInboxAssigned: '{name} is assigned to {record}.',
   docInboxAssignFailed:
@@ -68,11 +63,6 @@ export const documentsInboxDe: typeof documentsInboxEn = {
   docInboxAssignTitle: '{name} zuordnen',
   docInboxAssignIntro:
     'Wähle den Vorgang, zu dem die Datei gehört. Sie erscheint dann beim Vorgang.',
-  docInboxAssignNumber: 'Angebot, Auftrag oder Bestellung',
-  docInboxAssignNumberHint: 'z. B. SO-12 oder PO-7',
-  docInboxAssignPartner: 'Kunde oder Lieferant',
-  docInboxAssignPartnerHint: 'Name oder Nummer',
-  docInboxAssignNone: 'Nichts gefunden.',
   docInboxAssignTo: 'Zu {record} zuordnen',
   docInboxAssigned: '{name} ist {record} zugeordnet.',
   docInboxAssignFailed:
