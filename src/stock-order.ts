@@ -103,6 +103,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   [label]="t()('supplierDiscovery')"
                   [creatable]="true"
                   [disabled]="busy()"
+                  [required]="true"
                   (selected)="supplier.set($event)"
                   (cleared)="supplier.set(null)"
                 />
@@ -167,6 +168,7 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                             [search]="findArticle"
                             [empty]="t()('purchaseNewNoArticle')"
                             [disabled]="busy()"
+                            [required]="true"
                             (valueChange)="chosen(line, $event)"
                             (edited)="line.controls.item.setValue($event)"
                           />

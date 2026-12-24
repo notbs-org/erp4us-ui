@@ -58,6 +58,7 @@ export const lookupMinimum = 2;
       <hlm-combobox-input
         [inputId]="inputId()"
         [placeholder]="placeholder()"
+        [required]="required()"
         [triggerAriaLabel]="t()('lookupShowHits')"
       />
       <hlm-combobox-content *hlmComboboxPortal class="min-w-[min(28rem,90vw)]">
@@ -100,6 +101,8 @@ export class Lookup<T = unknown> {
   readonly placeholder = input('');
   readonly disabled = input(false);
   readonly mono = input(false);
+  /** Marked and counted by the form while the field is empty. */
+  readonly required = input(false);
   readonly search = input.required<LookupSearch<T>>();
   /** Shown when the owner found nothing; `{text}` is the typed text. */
   readonly empty = input('');

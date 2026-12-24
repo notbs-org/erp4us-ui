@@ -92,6 +92,7 @@ export async function findPartners(
             [search]="lookup"
             [empty]="t()(labels().none)"
             [disabled]="disabled()"
+            [required]="required()"
             [value]="chosen()"
             (valueChange)="picked($event)"
             [creates]="creates()"
@@ -143,6 +144,7 @@ export async function findPartners(
 export class SalesCustomerSearch {
   readonly fieldId = input.required<string>();
   readonly disabled = input(false);
+  readonly required = input(false);
   // The field's own label, when the form names the partner more exactly.
   readonly label = input<string | null>(null);
   // When the central Workspace search supplies the text, no second input is shown.

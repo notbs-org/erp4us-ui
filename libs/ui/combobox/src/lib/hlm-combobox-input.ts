@@ -20,6 +20,7 @@ import { LucideChevronDown, LucideX } from '@lucide/angular';
 			hlmInputGroupInput
 			[id]="inputId()"
 			[placeholder]="placeholder()"
+			[required]="required()"
 			[forceInvalid]="forceInvalid()"
 			[aria-invalid]="ariaInvalidInput()"
 		/>
@@ -63,6 +64,7 @@ export class HlmComboboxInput {
 
 	public readonly inputId = input<string>(`hlm-combobox-input-${HlmComboboxInput._id++}`);
 	public readonly placeholder = input<string>('');
+	public readonly required = input<boolean, BooleanInput>(false, { transform: booleanAttribute });
 
 	public readonly showTrigger = input<boolean, BooleanInput>(true, { transform: booleanAttribute });
 	public readonly showClear = input<boolean, BooleanInput>(false, { transform: booleanAttribute });
