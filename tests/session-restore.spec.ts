@@ -187,6 +187,8 @@ test('an unreachable provider shows one plain message with a retry', async ({
   await page.unroute(discovery);
   await page.route(discovery, (route) => route.fulfill({ json: {} }));
   await page.getByRole('button', { name: 'Try again' }).click();
+  // The page keeps its address until the sign-in has left it.
+  await expect.poll(() => prompts).toEqual([null]);
   await expect(page).toHaveURL(destination);
   await expect(personalSettings(page)).toHaveAccessibleName(
     'Personal settings · Robin Example',
