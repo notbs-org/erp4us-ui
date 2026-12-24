@@ -72,14 +72,16 @@ export const openItemsEn = {
   bankStatementClear: 'Clear',
   bankStatementCheck: 'Please check',
   bankStatementRepeated:
-    'This line is in the statement twice. Record it only if the money really came in twice.',
+    'This payment is in the statement twice. Record it only if the money really came in twice.',
   bankStatementTotal:
     'The single amounts do not add up to this payment. Check it with the bank and record it by hand.',
   bankStatementReversal: 'The text speaks of money going back.',
   bankStatementDate:
     'The booking date is in the future or more than five years ago.',
   bankStatementOtherPayer:
-    'Somebody other than the customer paid, and not exactly what is open. Is it this invoice?',
+    'Somebody other than the customer paid, and not exactly what is open. Choose the invoice.',
+  bankStatementTogether:
+    'Together with the payments above, this is more than what is open.',
   bankStatementUnknownNumber:
     'The text also names an invoice that does not exist.',
   bankStatementExceeds: 'More than is open',
@@ -259,14 +261,16 @@ export const openItemsDe = {
   bankStatementClear: 'Eindeutig',
   bankStatementCheck: 'Bitte prüfen',
   bankStatementRepeated:
-    'Diese Zeile steht zweimal im Auszug. Buche sie nur, wenn wirklich zweimal Geld eingegangen ist.',
+    'Diese Zahlung steht zweimal im Auszug. Buche sie nur, wenn wirklich zweimal Geld eingegangen ist.',
   bankStatementTotal:
     'Die Einzelbeträge ergeben nicht diese Zahlung. Kläre sie mit der Bank und buche sie von Hand.',
   bankStatementReversal: 'Im Text geht es um Geld, das zurückgeht.',
   bankStatementDate:
     'Der Buchungstag liegt in der Zukunft oder mehr als fünf Jahre zurück.',
   bankStatementOtherPayer:
-    'Jemand anderes als der Kunde hat gezahlt, und nicht genau den offenen Betrag. Ist es diese Rechnung?',
+    'Jemand anderes als der Kunde hat gezahlt, und nicht genau den offenen Betrag. Wähle die Rechnung.',
+  bankStatementTogether:
+    'Zusammen mit den Zahlungen darüber ist das mehr als offen.',
   bankStatementUnknownNumber:
     'Der Text nennt auch eine Rechnung, die es nicht gibt.',
   bankStatementExceeds: 'Mehr als offen ist',

@@ -349,6 +349,7 @@ const localDay = (at: string) => {
                       kind="service_case"
                       size="sm"
                       [record]="open.id"
+                      [number]="open.number"
                     />
                   }
                 </div>

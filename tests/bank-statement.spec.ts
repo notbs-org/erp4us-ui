@@ -385,9 +385,10 @@ test('fixture: a doubtful payment says why and waits for a person', async ({
   ).toBeEnabled();
   await expect(row(4).getByRole('button', { name: /^Record/ })).toHaveCount(0);
   await expect(row(5)).toContainText('do not add up');
-  // The invoice the text names is chosen, another one can be.
+  // Somebody else paid: the person chooses the invoice.
   await expect(row(3)).toContainText('Somebody other than the customer');
-  await expect(row(3).getByRole('combobox')).toHaveValue('INV-00000007');
+  await expect(row(3).getByRole('combobox')).toHaveValue('');
+  await expect(row(3).getByRole('button', { name: /^Record/ })).toBeDisabled();
   await row(3).getByRole('combobox').fill('trading 80');
   await page.getByRole('option', { name: /INV-00000021/ }).click();
   await row(3)

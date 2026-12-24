@@ -51,6 +51,7 @@ const doubts = {
   date: 'bankStatementDate',
   payer: 'bankStatementOtherPayer',
   number: 'bankStatementUnknownNumber',
+  together: 'bankStatementTogether',
 } as const satisfies Record<NonNullable<BankEntry['doubt']>, Message>;
 
 const settled = (invoice: InvoiceItem) => invoice.remaining === '0.00';
@@ -452,7 +453,9 @@ export class BankStatement {
   protected picked(entry: BankEntry): LookupHit<Target> | null {
     const choice = this.choices().get(entry.commandId);
     if (choice !== undefined) return choice;
-    const [named] = entry.state === 'check' ? entry.invoices : [];
+    // Somebody else's money: the person says where it belongs.
+    const [named] =
+      entry.state === 'check' && entry.doubt !== 'payer' ? entry.invoices : [];
     return named
       ? this.hit(named.number, named)
       : (this.proposals().get(entry.commandId) ?? null);

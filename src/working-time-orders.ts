@@ -10,6 +10,7 @@ export async function ordersOfCustomers(
   text: string,
   headers: Record<string, string>,
   signal: AbortSignal,
+  date: (day: string) => string,
 ): Promise<WorkSubject[]> {
   const customers = await listPartners(
     headers,
@@ -33,7 +34,11 @@ export async function ordersOfCustomers(
               kind: 'sales_order' as const,
               id: order.id,
               number: order.orderNumber,
-              label: [order.customer.name, order.lines[0]?.name]
+              label: [
+                order.customer.name,
+                order.lines[0]?.name,
+                order.deliveryDate && date(order.deliveryDate),
+              ]
                 .filter(Boolean)
                 .join(' · '),
             },

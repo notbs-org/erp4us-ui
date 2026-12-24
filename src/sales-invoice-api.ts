@@ -580,6 +580,7 @@ export const bankDoubts = [
   'date',
   'payer',
   'number',
+  'together',
 ] as const;
 
 /** Money that came in according to the bank, ready to be recorded. */

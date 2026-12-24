@@ -57,6 +57,9 @@ import {
           variant="outline"
           [size]="size()"
           [disabled]="busy()"
+          [attr.aria-label]="
+            number() ? t()('workingTimeNow') + ': ' + number() : null
+          "
           (click)="start()"
         >
           <nabs-action-icon action="play" />
@@ -72,6 +75,8 @@ import {
 export class WorkingTimeButton {
   readonly kind = input.required<WorkRecordKind>();
   readonly record = input.required<string>();
+  /** Told to screen readers where several records have this button. */
+  readonly number = input<string>();
   readonly size = input<'default' | 'sm'>('default');
   private readonly api = inject(ArticleApi);
   protected readonly work = inject(WorkingTime);
