@@ -14,12 +14,8 @@ import { decodeArticleKind, type ArticleKind } from './article-commercial-api';
 import { readBoundedJson } from './bounded-json';
 import { tagQuery } from './tag-values';
 
-export type CatalogFilter =
-  | { kind: 'browse'; skuPrefix: string; name: string }
-  | { kind: 'search'; query: string }
-  | { kind: 'pim'; query: string; filters: PimFilters };
-
 export type PimFilters = { lifecycle?: Lifecycle; preferred?: boolean };
+export type CatalogFilter = PimFilters & { query: string };
 type CatalogClassification = {
   reference: ClassificationReference;
   filters: readonly ClassificationFilter[];
@@ -44,137 +40,14 @@ export type CatalogPage = {
   items: CatalogArticle[];
   next: ArticlePosition | null;
   truncated: boolean;
-  legacy?: true;
 };
 
-const lookupLimit = 20;
 type CatalogResult =
-  | { page: CatalogPage }
-  | {
-      error:
-        | 'invalid'
-        | 'denied'
-        | 'unavailable'
-        | 'listUnavailable'
-        | 'pimCatalogUnsupported'
-        | 'catalogSortUnavailable';
-    };
-
-export async function readArticleCatalog(
-  filter: CatalogFilter,
-  after: ArticlePosition | null,
-  sort: ArticleSort,
-  headers: Record<string, string>,
-  signal: AbortSignal,
-  pageSize = lookupLimit,
-  classification?: CatalogClassification,
-): Promise<CatalogResult> {
-  if (filter.kind === 'pim' || classification)
-    return readPimCatalog(
-      filter.kind === 'browse' ? '' : filter.query,
-      filter.kind === 'pim' ? filter.filters : {},
-      after,
-      sort,
-      headers,
-      signal,
-      classification,
-      pageSize,
-    );
-  // Browsing uses the catalog read for Article traits when the owner offers it.
-  if (
-    filter.kind === 'search' ||
-    (filter.kind === 'browse' && !filter.skuPrefix && !filter.name)
-  ) {
-    const query = filter.kind === 'search' ? filter.query : '';
-    const rich = await readPimCatalog(
-      query,
-      {},
-      after,
-      sort,
-      headers,
-      signal,
-      undefined,
-      pageSize,
-    );
-    if (!('error' in rich) || rich.error !== 'pimCatalogUnsupported')
-      return rich;
-  }
-  const search = filter.kind === 'search';
-  const params = new URLSearchParams({ limit: String(pageSize) });
-  if (filter.kind === 'browse') {
-    if (filter.skuPrefix) params.set('sku_prefix', filter.skuPrefix);
-    if (filter.name) params.set('name', filter.name);
-    if (sort === 'name') params.set('sort', sort);
-    if (after) {
-      params.set('after', after.sku);
-      if (sort === 'name') params.set('after_name', after.name);
-    }
-  }
-  try {
-    const options = {
-      cache: 'no-store',
-      redirect: 'error',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-    } satisfies RequestInit;
-    const post = (path: string, body: object) =>
-      fetch(path, {
-        ...options,
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-    let response = search
-      ? await post('/v1/articles:search-page', {
-          query: filter.query,
-          sort,
-          limit: pageSize,
-          after,
-        })
-      : await fetch(`/v1/articles?${params}`, { ...options, headers });
-    const legacy =
-      search && !after && (response.status === 404 || response.status === 405);
-    if (legacy)
-      response = await post('/v1/articles:search', {
-        query: filter.query,
-        limit: Math.min(pageSize, lookupLimit),
-      });
-    if (response.status === 401 || response.status === 403)
-      return { error: 'denied' };
-    if (!search && sort === 'name' && response.status === 400)
-      return { error: 'catalogSortUnavailable' };
-    if (response.status === 400 || response.status === 422)
-      return { error: 'invalid' };
-    if (response.status === 404 || response.status === 405)
-      return { error: 'listUnavailable' };
-    if (response.status !== 200) return { error: 'unavailable' };
-    const value = await readBoundedJson(response);
-    const page =
-      search && !legacy
-        ? decodeArticleSearchPage(
-            value,
-            pageSize,
-            after,
-            (raw) => scopedArticle(raw, headers),
-            false,
-          )
-        : decodeCatalogPage(
-            value,
-            filter,
-            after,
-            sort,
-            headers,
-            legacy ? Math.min(pageSize, lookupLimit) : pageSize,
-          );
-    return page ? { page } : { error: 'unavailable' };
-  } catch {
-    return { error: 'unavailable' };
-  }
-}
+  { page: CatalogPage } | { error: 'invalid' | 'denied' | 'unavailable' };
 
 /** What the catalog is asked for, the same for its pages and its export. */
 function catalogQuery(
-  query: string,
-  filters: PimFilters,
+  { query, lifecycle, preferred }: CatalogFilter,
   classification?: CatalogClassification,
 ) {
   const criteria = classification?.filters.map(
@@ -192,8 +65,8 @@ function catalogQuery(
     body: {
       query: (!tag && query) || undefined,
       filters: {
-        lifecycle: filters.lifecycle ? [filters.lifecycle] : undefined,
-        preferred: filters.preferred,
+        lifecycle: lifecycle ? [lifecycle] : undefined,
+        preferred,
         tag: tag ?? undefined,
       },
       classification: classification && {
@@ -205,33 +78,26 @@ function catalogQuery(
   };
 }
 
-/** The export of what this filter finds; none for the older browse filters. */
+/** The export of what this filter finds. */
 export function catalogExport(
   filter: CatalogFilter,
   sort: ArticleSort,
   classification?: CatalogClassification,
-): ExportSource | null {
-  if (filter.kind === 'browse' && (filter.skuPrefix || filter.name))
-    return null;
-  const { body, headers } = catalogQuery(
-    filter.kind === 'browse' ? '' : filter.query,
-    filter.kind === 'pim' ? filter.filters : {},
-    classification,
-  );
+): ExportSource {
+  const { body, headers } = catalogQuery(filter, classification);
   return { path: '/v1/articles:catalog', headers, body: { ...body, sort } };
 }
 
-export async function readPimCatalog(
-  query: string,
-  filters: PimFilters,
+export async function readArticleCatalog(
+  filter: CatalogFilter,
   after: ArticlePosition | null,
   sort: ArticleSort,
   headers: Record<string, string>,
   signal: AbortSignal,
+  pageSize = 20,
   classification?: CatalogClassification,
-  pageSize = lookupLimit,
 ): Promise<CatalogResult> {
-  const asked = catalogQuery(query, filters, classification);
+  const asked = catalogQuery(filter, classification);
   try {
     const response = await fetch('/v1/articles:catalog', {
       method: 'POST',
@@ -249,10 +115,6 @@ export async function readPimCatalog(
       case 401:
       case 403:
         return { error: 'denied' };
-      case 404:
-      case 405:
-      case 406:
-        return { error: 'pimCatalogUnsupported' };
       case 400:
       case 422:
         return { error: 'invalid' };
@@ -286,9 +148,9 @@ export async function readPimCatalog(
           !lifecycle ||
           !('preferred' in management) ||
           typeof management.preferred !== 'boolean' ||
-          (filters.lifecycle && filters.lifecycle !== lifecycle) ||
-          (filters.preferred !== undefined &&
-            filters.preferred !== management.preferred)
+          (filter.lifecycle && filter.lifecycle !== lifecycle) ||
+          (filter.preferred !== undefined &&
+            filter.preferred !== management.preferred)
         )
           return null;
         const standardKind = standardKinds.find(
@@ -398,61 +260,4 @@ export function decodeArticleSearchPage<T extends Article>(
   )
     return null;
   return { items, next: { sku: last.sku, name: last.name }, truncated };
-}
-
-function decodeCatalogPage(
-  value: unknown,
-  filter: Exclude<CatalogFilter, { kind: 'pim' }>,
-  after: ArticlePosition | null,
-  sort: ArticleSort,
-  headers: Record<string, string>,
-  pageSize: number,
-): CatalogPage | null {
-  if (!value || typeof value !== 'object') return null;
-  let candidates: unknown;
-  let next: unknown = null;
-  let truncated = false;
-  if (filter.kind === 'search') {
-    if (!('matches' in value) || !('truncated' in value)) return null;
-    if (typeof value.truncated !== 'boolean') return null;
-    candidates = value.matches;
-    truncated = value.truncated;
-  } else {
-    if (!('items' in value) || !('next_after' in value)) return null;
-    candidates = value.items;
-    next = value.next_after;
-  }
-  if (!Array.isArray(candidates) || candidates.length > pageSize) return null;
-  const items: Article[] = [];
-  const seen = new Set<string>();
-  const skus = new Set<string>();
-  let lastSku = after?.sku ?? '';
-  for (const candidate of candidates) {
-    const article = scopedArticle(candidate, headers);
-    if (!article || seen.has(article.id.toLowerCase()) || skus.has(article.sku))
-      return null;
-    if (
-      filter.kind === 'browse' &&
-      ((sort !== 'name' && article.sku <= lastSku) ||
-        (article.sku === after?.sku && article.name === after.name) ||
-        !article.sku.startsWith(filter.skuPrefix) ||
-        (filter.name && article.name !== filter.name))
-    )
-      return null;
-    lastSku = article.sku;
-    seen.add(article.id.toLowerCase());
-    skus.add(article.sku);
-    items.push(article);
-  }
-  if (next === null)
-    return filter.kind === 'search'
-      ? { items, next, truncated, legacy: true }
-      : { items, next, truncated };
-  const last = items.at(-1);
-  return typeof next === 'string' &&
-    last &&
-    next === last.sku &&
-    items.length === pageSize
-    ? { items, next: { sku: last.sku, name: last.name }, truncated }
-    : null;
 }

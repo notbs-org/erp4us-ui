@@ -213,10 +213,10 @@ async function openWorkspace(page: Page, workspaceArticleSearch = false) {
   await expect(page.locator('.search-home-input')).toBeVisible();
 }
 
-const articleSearch = '/v1/articles:search';
+const articleSearch = '/v1/articles:catalog';
 // Typing runs read-only live lookups; goals themselves must not read owners.
 const liveLookup = (path: string) =>
-  path === '/v1/articles:catalog' ||
+  path === articleSearch ||
   path.startsWith('/v1/partners') ||
   registryPageRead(path);
 const motor = { ...article, name: 'Motor 48V', sku: 'NM-1010' };
@@ -226,21 +226,24 @@ const gearbox = {
   name: 'Getriebe',
 };
 
-function rankedArticles(matches = [motor], truncated = false) {
-  return { matches, truncated };
+function rankedArticles(
+  found: (typeof motor & { organization_id?: string })[] = [motor],
+  truncated = false,
+) {
+  return {
+    items: found.map((item) => ({
+      ...item,
+      management: { lifecycle: 'active', preferred: false },
+    })),
+    next_after: null,
+    truncated,
+  };
 }
 
 async function interceptArticleSearch(
   page: Page,
   reply: (route: Route, query: string) => Promise<void>,
 ) {
-  // The live lookup while typing uses the combined catalog when available.
-  await page.route('**/v1/articles:catalog', (route) =>
-    route.fulfill({ status: 406 }),
-  );
-  await page.route(`**${articleSearch}-page`, (route) =>
-    route.fulfill({ status: 404 }),
-  );
   await page.route(`**${articleSearch}`, (route) => {
     const request = route.request();
     const headers = request.headers();
@@ -252,6 +255,9 @@ async function interceptArticleSearch(
     const body = request.postDataJSON();
     expect(body).toEqual({
       query: expect.any(String),
+      filters: {},
+      after: null,
+      sort: 'relevance',
       limit: 20,
     });
     return reply(route, body.query);
@@ -393,12 +399,6 @@ test('fixture: literal article search distinguishes incomplete, empty, rejected 
       links: 0,
     },
     {
-      text: 'Old owner',
-      status: 404,
-      message: 'Article search unavailable.',
-      links: 0,
-    },
-    {
       text: 'One two three four five six seven eight nine',
       status: 422,
       message: 'Enter an article no. or name',
@@ -406,16 +406,13 @@ test('fixture: literal article search distinguishes incomplete, empty, rejected 
     },
     {
       text: 'Wrong scope',
-      json: {
-        matches: [{ ...motor, organization_id: otherOrganization }],
-        truncated: false,
-      },
+      json: rankedArticles([{ ...motor, organization_id: otherOrganization }]),
       message: 'Article search unavailable.',
       links: 0,
     },
     {
       text: 'Malformed result',
-      json: { matches: [motor], truncated: 'unknown' },
+      json: { ...rankedArticles(), truncated: 'unknown' },
       message: 'Article search unavailable.',
       links: 0,
     },
@@ -461,17 +458,12 @@ test('fixture: literal article search distinguishes incomplete, empty, rejected 
   await expect
     .poll(() => partnerQuery)
     .toEqual({ query: 'Motro 48V', limit: 10 });
-  // Live lookups while typing go to the combined catalog first.
+  // The lookup while typing asks the same catalog; nothing else is read.
   expect(
-    businessRequests.filter(
-      (request) => !/:catalog$|partners:search$/.test(request),
+    new Set(
+      businessRequests.filter((request) => !/partners:search$/.test(request)),
     ),
-  ).toEqual(
-    cases.flatMap(() => [
-      `POST ${articleSearch}-page`,
-      `POST ${articleSearch}`,
-    ]),
-  );
+  ).toEqual(new Set([`POST ${articleSearch}`]));
 });
 
 test('fixture: a late article answer cannot survive a scope change and a purchase goal still opens only its form', async ({
@@ -533,27 +525,22 @@ test('fixture: a late article answer cannot survive a scope change and a purchas
   await expect(page.getByLabel('Describe what you need to buy')).toHaveValue(
     'Order 20 input sockets',
   );
-  expect(requests.filter((request) => !request.endsWith(':catalog'))).toEqual([
-    `POST ${articleSearch}-page`,
-    `POST ${articleSearch}`,
-  ]);
+  expect(new Set(requests)).toEqual(new Set([`POST ${articleSearch}`]));
 });
 
 test('fixture: Extended Search opens by Enter, restores a safe bookmark and keeps phrases out of history', async ({
   page,
 }) => {
   const reads: string[] = [];
-  await page.route(/\/v1\/articles:(?:search-page|catalog)$/, async (route) => {
+  await page.route(`**${articleSearch}`, async (route) => {
     const request = route.request();
-    const { query } = request.postDataJSON();
+    const { query, filters } = request.postDataJSON();
     reads.push(query);
     expect(request.headers()['x-nabs-tenant']).toBe(tenant);
     expect(request.headers()['x-nabs-organization']).toBe(organization);
     expect(new URL(request.url()).search).toBe('');
-    if (new URL(request.url()).pathname.endsWith(':catalog'))
-      return route.fulfill({ status: 406 });
     return route.fulfill({
-      json: { items: [motor], next_after: null, truncated: false },
+      json: rankedArticles(filters.lifecycle ? [] : [motor]),
     });
   });
   await openWorkspace(page, true);
@@ -572,10 +559,8 @@ test('fixture: Extended Search opens by Enter, restores a safe bookmark and keep
   await main.getByRole('link', { name: 'Articles', exact: true }).click();
   await main.getByLabel('Lifecycle', { exact: true }).selectOption('active');
   await main.getByRole('button', { name: 'Apply filters' }).click();
-  const unsupported = main.getByText(
-    'This Master Data runtime cannot serve the combined catalog.',
-  );
-  await expect(unsupported).toBeVisible();
+  const none = main.getByText(/No (?:matching )?articles/);
+  await expect(none).toBeVisible();
   await expect(main.getByRole('link', { name: motor.sku })).toHaveCount(0);
   const bookmark = page.url();
   expect(new URL(bookmark).searchParams.get('lifecycle')).toBe('active');
@@ -591,7 +576,7 @@ test('fixture: Extended Search opens by Enter, restores a safe bookmark and keep
   await expect(main.getByLabel('Lifecycle', { exact: true })).toHaveValue(
     'active',
   );
-  await expect(unsupported).toBeVisible();
+  await expect(none).toBeVisible();
 
   await openWorkspaceSearch(page);
   await input.fill('Motro 48V');
@@ -605,7 +590,7 @@ test('fixture: Extended Search opens by Enter, restores a safe bookmark and keep
   ).not.toContain('Motro 48V');
   await page.goBack();
   await expect(page).toHaveURL(bookmark);
-  await expect(unsupported).toBeVisible();
+  await expect(none).toBeVisible();
   await page.goForward();
   await expect(main).toContainText('Enter a keyword or business reference');
   await expect(main.getByRole('link', { name: motor.sku })).toHaveCount(0);

@@ -88,10 +88,7 @@ export async function openFixtureWorkspace(
           headers['x-nabs-tenant'] === selectedScope.tenant_id &&
           headers['x-nabs-organization'] === selectedScope.organization_id
         ) {
-          // Walkthrough owners predate the trait catalog; browsing falls back.
-          if (method === 'POST' && url.pathname === '/v1/articles:catalog')
-            return route.fulfill({ status: 404 });
-          // They keep no sales texts either; the article page goes without.
+          // No sales texts; the article page goes without.
           if (
             method === 'GET' &&
             /^\/v1\/articles\/[^/]+\/sales-text$/.test(url.pathname)

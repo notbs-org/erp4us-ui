@@ -20,8 +20,6 @@ export const pimEn = {
   pimInvalid: 'Check the values and complete the required fields.',
   pimMembershipIncompatible:
     'Clear the lifecycle and preferred filters to search by exact choice ID.',
-  pimCatalogUnsupported:
-    'This Master Data runtime cannot serve the combined catalog.',
   pimGallery: 'Article images',
   pimGalleryImage: 'Gallery image',
   pimImageAlt: 'Alternative text',
@@ -92,8 +90,6 @@ export const pimDe = {
   pimInvalid: 'Prüfe die Werte und fülle die Pflichtfelder aus.',
   pimMembershipIncompatible:
     'Setze Lebenszyklus und Bevorzugung zurück, um nach einer exakten Auswahl-ID zu suchen.',
-  pimCatalogUnsupported:
-    'Diese Stammdaten-Laufzeit unterstützt den kombinierten Katalog nicht.',
   pimGallery: 'Artikelbilder',
   pimGalleryImage: 'Galeriebild',
   pimImageAlt: 'Alternativtext',

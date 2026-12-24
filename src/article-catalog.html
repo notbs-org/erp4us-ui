@@ -24,23 +24,16 @@
         selectId="catalog-sort"
         class="min-w-0 max-w-full"
         selectClass="min-h-(--control) max-[761px]:min-h-[44px]"
-        [value]="page()?.legacy ? 'legacy' : sort()"
-        [disabled]="!!page()?.legacy"
+        [value]="sort()"
         (valueChange)="changeSort($event)"
       >
-        @if (page()?.legacy) {
-          <option hlmNativeSelectOption value="legacy">
-            {{ t()('catalogLegacyOrder') }}
+        @if (query()) {
+          <option hlmNativeSelectOption value="relevance">
+            {{ t()('catalogRelevance') }}
           </option>
-        } @else {
-          @if (query()) {
-            <option hlmNativeSelectOption value="relevance">
-              {{ t()('catalogRelevance') }}
-            </option>
-          }
-          <option hlmNativeSelectOption value="sku">{{ t()('sku') }}</option>
-          <option hlmNativeSelectOption value="name">{{ t()('name') }}</option>
         }
+        <option hlmNativeSelectOption value="sku">{{ t()('sku') }}</option>
+        <option hlmNativeSelectOption value="name">{{ t()('name') }}</option>
       </hlm-native-select>
     </div>
   </ng-template>
@@ -106,9 +99,6 @@
     }
   </div>
   @if (!browsing() && page(); as result) {
-    @if (result.legacy) {
-      <p>{{ t()('catalogLegacySearch') }}</p>
-    }
     @if (canTag()) {
       <nabs-bulk-tags
         kind="article"
@@ -259,7 +249,7 @@
       </nabs-record-list>
     }
   }
-  @if (canRead() && !browsing() && !page()?.legacy) {
+  @if (canRead() && !browsing()) {
     <nabs-page-stepper
       [page]="pageNumber()"
       [pageSize]="pageSize()"

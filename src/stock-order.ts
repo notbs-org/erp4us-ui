@@ -347,7 +347,7 @@ export class StockOrder {
     signal,
   ) => {
     const result = await readArticleCatalog(
-      { kind: 'search', query: text },
+      { query: text },
       null,
       'relevance',
       this.api.requestHeaders(),

@@ -958,10 +958,6 @@ const en = {
   sortDescending: 'Descending',
   catalogRelevance: 'Relevance',
   catalogLegacyOrder: 'Service order',
-  catalogLegacySearch:
-    'This service offers only a limited lookup in its default order, without more pages or sorting.',
-  catalogSortUnavailable:
-    'Name sorting is unavailable. Sort by article no. to browse this catalog.',
   catalogPageEmpty:
     'No results remain on this page. Go back or start a new search.',
   catalogPrevious: 'Previous page',
@@ -1049,8 +1045,6 @@ const en = {
   id: 'Article ID',
   skuHint: '1–32 characters: A–Z, digits or hyphens.',
   skuNoSpaces: 'No spaces – use hyphens.',
-  listUnavailable:
-    'This article catalog operation is unavailable on the current service.',
   articleNameHint:
     'Use a recognizable name (up to 120 characters), such as M8 bolt.',
   general: 'General information',
@@ -1987,10 +1981,6 @@ const de: typeof en = {
   sortDescending: 'Absteigend',
   catalogRelevance: 'Relevanz',
   catalogLegacyOrder: 'Reihenfolge des Dienstes',
-  catalogLegacySearch:
-    'Dieser Dienst bietet nur eine begrenzte Suche in seiner Standardreihenfolge, ohne weitere Seiten oder Sortierung.',
-  catalogSortUnavailable:
-    'Sortieren nach Name ist nicht verfügbar. Sortiere nach Artikelnummer, um den Katalog zu durchsuchen.',
   catalogPageEmpty:
     'Auf dieser Seite sind keine Treffer mehr. Gehe zurück oder starte eine neue Suche.',
   catalogPrevious: 'Vorherige Seite',
@@ -2082,8 +2072,6 @@ const de: typeof en = {
   id: 'Artikel-ID',
   skuHint: '1–32 Zeichen: A–Z, Ziffern oder Bindestrich.',
   skuNoSpaces: 'Keine Leerzeichen – nutze Bindestriche.',
-  listUnavailable:
-    'Dieser Vorgang im Artikelkatalog ist beim aktuellen Dienst nicht verfügbar.',
   articleNameHint:
     'Gib eine verständliche Bezeichnung mit bis zu 120 Zeichen ein, zum Beispiel Schraube M8.',
   general: 'Allgemeine Informationen',

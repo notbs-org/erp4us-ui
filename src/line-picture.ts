@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ArticleApi } from './article-api';
-import { readPimCatalog } from './article-catalog-api';
+import { readArticleCatalog } from './article-catalog-api';
 import type { ArticleKind } from './article-commercial-api';
 import { ArticleKindIcon } from './article-kind';
 import { articleImageRead } from './article-management-api';
@@ -49,14 +49,12 @@ export class LinePictures {
     sku: string,
     headers: Record<string, string>,
   ): Promise<Found | null> {
-    const read = await readPimCatalog(
-      sku,
-      {},
+    const read = await readArticleCatalog(
+      { query: sku },
       null,
       'relevance',
       headers,
       AbortSignal.timeout(10000),
-      undefined,
       5,
     );
     if ('error' in read) throw new Error(read.error);

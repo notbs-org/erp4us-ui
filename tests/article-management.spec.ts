@@ -17,6 +17,13 @@ const article = {
 };
 const imageId = 'c3eb20ba-bda8-4737-84f3-f354367beb55';
 const articlePath = `/v1/articles/${article.id}`;
+const catalog = {
+  items: [
+    { ...article, management: { lifecycle: 'active', preferred: false } },
+  ],
+  next_after: null,
+  truncated: false,
+};
 const imagePath = `${articlePath}/images/${imageId}`;
 const policy = {
   article_id: article.id,
@@ -76,12 +83,14 @@ for (const viewport of [
       baseURL,
       [read, imageRead],
       async (route, url) => {
-        expect(route.request().method()).toBe('GET');
+        expect(route.request().method()).toBe(
+          url.pathname === '/v1/articles:catalog' ? 'POST' : 'GET',
+        );
         reads.push(url.pathname);
         switch (url.pathname) {
-          case '/v1/articles':
+          case '/v1/articles:catalog':
             return route.fulfill({
-              json: { items: [article], next_after: null },
+              json: catalog,
             });
           case articlePath:
             return route.fulfill({ json: article });
@@ -207,9 +216,9 @@ for (const scenario of [
       scenario.imageGrant ? [read, imageRead] : [read],
       (route, url) => {
         switch (url.pathname) {
-          case '/v1/articles':
+          case '/v1/articles:catalog':
             return route.fulfill({
-              json: { items: [article], next_after: null },
+              json: catalog,
             });
           case articlePath:
             return route.fulfill({ json: article });
@@ -278,8 +287,8 @@ test('fixture: gallery changes require confirmation and readback after an outage
         items,
         primary_image_id: items[0]?.id ?? null,
       });
-      if (url.pathname === '/v1/articles')
-        return route.fulfill({ json: { items: [article], next_after: null } });
+      if (url.pathname === '/v1/articles:catalog')
+        return route.fulfill({ json: catalog });
       if (url.pathname === articlePath) return route.fulfill({ json: article });
       if (url.pathname === `${articlePath}/management`)
         return route.fulfill({ json: policy });
