@@ -624,15 +624,21 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     .getByRole('region', { name: 'Recorded stock' })
     .getByRole('button', { name: 'Reserve', exact: true });
   await reserve.click();
-  await expect(located.getByText(/No balance is recorded/)).toBeVisible();
+  await expect(
+    located.getByText(/No stock of this article is recorded/),
+  ).toBeVisible();
   await located.getByLabel('Requested quantity (whole EA)').fill('7');
   await located.getByLabel('Business reference').fill('SYNTHETIC-ORDER');
   await button('Review reservation').click();
   await expect(
     located.getByRole('heading', { name: 'Review reservation' }),
   ).toBeFocused();
+  // Each fact once: what is reserved where, how much and for what.
+  const review = located.getByRole('region', { name: 'Review reservation' });
+  await expect(review.getByText('SYNTHETIC-ORDER')).toContainText('7 EA');
+  await expect(review.getByText(/revision|Reservation number/)).toHaveCount(0);
   expect(posts).toHaveLength(0);
-  await button('Submit reviewed reservation').click();
+  await button('Reserve now').click();
   await expect(
     located.getByText(/Someone changed this warehouse in the meantime/),
   ).toBeVisible();
@@ -647,41 +653,39 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   await recordDetails.click();
   await reserve.click();
   await button('Review reservation').click();
-  await button('Submit reviewed reservation').click();
+  await button('Reserve now').click();
   await expect(
     located.getByText(
       'Inventory could not verify a fresh, consistent snapshot. Check again later.',
     ),
   ).toBeVisible();
-  await button('Read saved commitment').click();
+  await button('Check reservation').click();
   await expect(
-    located.getByText(/Inventory did not return this reservation/),
+    located.getByText(/does not know this reservation/),
   ).toBeVisible();
-  await expect(
-    located.getByText(/does not establish that the decision failed/),
-  ).toBeVisible();
-  const unknownHold = located.getByText(/Current hold status is unknown/);
+  await expect(located.getByText(/nothing is booked twice/)).toBeVisible();
+  const unknownHold = located.getByText(/is still reserved is not known/);
   const expectUnverifiedHold = async () => {
     await expect(unknownHold).toBeVisible();
     await expect(button('Review release')).toHaveCount(0);
     await expect(button('Review consumption')).toHaveCount(0);
   };
   await expectUnverifiedHold();
-  await expect(button('Replay exact decision')).toBeEnabled();
+  await expect(button('Send again')).toBeEnabled();
   abortCommitmentRead = true;
-  await button('Read saved commitment').click();
+  await button('Check reservation').click();
   await expect(located.getByText(/could not be read right now/)).toBeVisible();
   await expectUnverifiedHold();
-  await expect(button('Replay exact decision')).toBeEnabled();
+  await expect(button('Send again')).toBeEnabled();
   expect(posts).toHaveLength(2);
   expect(readCount).toBe(2);
   abortCommitmentRead = false;
-  await button('Replay exact decision').press('Enter');
+  await button('Send again').press('Enter');
   const savedAllocation = located.getByRole('region', {
-    name: 'Recorded allocation',
+    name: 'Saved reservation',
   });
   await expect(
-    located.getByText(/Inventory did not return this reservation/),
+    located.getByText(/does not know this reservation/),
   ).toBeVisible();
   expect(posts).toHaveLength(3);
   expect(readCount).toBe(3);
@@ -691,8 +695,8 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   ).toBeVisible();
   await expectUnverifiedHold();
   revealCommitment = true;
-  await button('Read saved commitment').click();
-  await expect(located.getByText('Held at readback: 0 EA')).toBeVisible();
+  await button('Check reservation').click();
+  await expect(located.getByText('Still reserved: 0 EA')).toBeVisible();
   await expect(unknownHold).toHaveCount(0);
   await expect(button('Review release')).toBeVisible();
   await expect(button('Review consumption')).toHaveCount(0);
@@ -708,11 +712,12 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     ).violations,
   ).toEqual([]);
 
-  const link = located.getByRole('link', { name: 'Open scoped commitment' });
+  const link = located.getByRole('link', { name: 'Open reservation' });
   const href = await link.getAttribute('href');
   await link.click();
   const commitment = page.getByRole('region', {
-    name: 'Located stock commitment',
+    name: 'Reservation',
+    exact: true,
   });
   await expect(commitment.getByText('SYNTHETIC-ORDER')).toBeVisible();
   const readsBeforeSwitch = readCount;
@@ -734,8 +739,10 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   await located.getByLabel('Requested quantity (whole EA)').fill('1');
   await located.getByLabel('Business reference').fill('OTHER-ORDER');
   await button('Review reservation').click();
-  await button('Submit reviewed reservation').click();
-  await expect(located.getByText(/An older owner may support/)).toBeVisible();
+  await button('Reserve now').click();
+  await expect(
+    located.getByText(/does not know this reservation/),
+  ).toBeVisible();
   await expect(
     located.getByRole('link', { name: 'Recorded stock' }),
   ).toHaveAttribute('href', `${bookmark}#warehouse-stock`);
