@@ -1,4 +1,11 @@
-import { Component, computed, inject, resource, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  resource,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideCircle, LucideCircleCheck } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
@@ -16,7 +23,8 @@ import {
   readCompanyProfile,
 } from './company-profile-api';
 import { Flows, flows } from './flows';
-import { mailGrants, mailRoute, readMailSettings } from './mail-api';
+import { mailGrants, mailRoute } from './mail-api';
+import { readMailboxes } from './mail-work-api';
 import { importGrants, importRoute } from './master-data-import-api';
 import type { Message } from './messages';
 import { listPartners } from './partner-api';
@@ -33,6 +41,7 @@ import {
   warehouseRoute,
   warehousesPath,
 } from './warehouse-api';
+import { PageHeading } from './ui';
 
 type Headers = Record<string, string>;
 /** Done or not; `null` when the owner did not answer. */
@@ -120,10 +129,17 @@ const steps: readonly SetupStep[] = [
     title: 'setupMail',
     text: 'setupMailText',
     route: mailRoute,
-    permissions: [mailGrants.manage],
+    permissions: [mailGrants.configure],
     check: async (headers, signal) => {
-      const read = await readMailSettings(headers, signal);
-      return read.kind === 'ok' ? read.value.source !== 'none' : null;
+      const read = await readMailboxes(headers, signal);
+      // Quotations leave from the sales mailbox, else from the general one.
+      return read.kind === 'ok'
+        ? read.value.items.some(
+            ({ enabled, purposes }) =>
+              enabled &&
+              (purposes.includes('sales') || purposes.includes('general')),
+          )
+        : null;
     },
   },
   {
@@ -141,8 +157,9 @@ const steps: readonly SetupStep[] = [
 
 /**
  * A new company's way in: what to set up, read live from the services, so a
- * step is done when it is really done. It starts while there is no quotation
- * yet and stays in this browser until everything is done or it is hidden.
+ * step is done when it is really done. On the start page it begins while there
+ * is no quotation yet and stays in this browser until everything is done or it
+ * is hidden; its own page in Administration always shows it.
  */
 @Component({
   selector: 'nabs-company-setup',
@@ -204,7 +221,11 @@ const steps: readonly SetupStep[] = [
                       · {{ t()(row.done ? 'taskComplete' : 'taskOpen') }}</span
                     ></span
                   >
-                  @if (!row.done) {
+                  @if (row.done === null) {
+                    <span class="text-sm text-muted-foreground">{{
+                      t()('setupUnchecked')
+                    }}</span>
+                  } @else if (!row.done) {
                     <span class="text-sm text-muted-foreground">{{
                       t()(row.step.text)
                     }}</span>
@@ -248,25 +269,29 @@ const steps: readonly SetupStep[] = [
             }
           </ul>
         </div>
-        <div hlmCardFooter class="flex-wrap justify-between gap-2">
-          <p class="m-0 max-w-[52ch] text-sm text-muted-foreground">
-            {{ t()('setupHint') }}
-          </p>
-          <button
-            hlmBtn
-            variant="ghost"
-            size="sm"
-            type="button"
-            (click)="hide()"
-          >
-            <nabs-action-icon action="cancel" />{{ t()('setupHide') }}
-          </button>
-        </div>
+        @if (!page()) {
+          <div hlmCardFooter class="flex-wrap justify-between gap-2">
+            <p class="m-0 max-w-[52ch] text-sm text-muted-foreground">
+              {{ t()('setupHint') }}
+            </p>
+            <button
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              (click)="hide()"
+            >
+              <nabs-action-icon action="cancel" />{{ t()('setupHide') }}
+            </button>
+          </div>
+        }
       </section>
     }
   `,
 })
 export class CompanySetup {
+  /** The page in Administration: every step, also when all is done. */
+  readonly page = input(false);
   protected readonly t = inject(Preferences).t;
   private readonly api = inject(ArticleApi);
   private readonly flows = inject(Flows);
@@ -289,11 +314,12 @@ export class CompanySetup {
   private readonly state = resource({
     params: () => {
       const wanted = this.allowed();
-      return wanted.length > 1 && this.stored() !== 'hidden'
-        ? { wanted, key: this.key() }
+      const page = this.page();
+      return page || (wanted.length > 1 && this.stored() !== 'hidden')
+        ? { wanted, page, key: this.key() }
         : undefined;
     },
-    loader: async ({ params: { wanted, key }, abortSignal }) => {
+    loader: async ({ params: { wanted, page, key }, abortSignal }) => {
       const headers = this.api.requestHeaders();
       const check = async (step: SetupStep) => ({
         step,
@@ -302,13 +328,14 @@ export class CompanySetup {
       // A company at work is asked nothing more than this one question.
       const first = wanted.find((step) => step.id === 'quotation');
       const started = first && (await check(first));
-      if (this.stored() !== 'open' && started?.done !== false) return null;
+      if (!page && this.stored() !== 'open' && started?.done !== false)
+        return null;
       const rows = await Promise.all(
         wanted.map((step) =>
           step === first && started ? started : check(step),
         ),
       );
-      if (rows.some((row) => row.done === null)) return null;
+      if (page) return rows;
       const open = rows.some((row) => !row.done);
       this.store(open ? 'open' : 'hidden', key);
       return open ? rows : null;
@@ -321,7 +348,7 @@ export class CompanySetup {
     () => this.shown()?.filter((row) => row.done).length ?? 0,
   );
   protected readonly upcoming = computed(() =>
-    this.shown()?.find((row) => !row.done),
+    this.shown()?.find((row) => row.done === false),
   );
   protected readonly summary = computed(() =>
     this.t()('setupDone')
@@ -361,4 +388,20 @@ export class CompanySetup {
       /* Without storage the list shows until the first quotation. */
     }
   }
+}
+
+/** The setup list on its own page, so it is found again after it was hidden. */
+@Component({
+  selector: 'nabs-company-setup-page',
+  imports: [CompanySetup, PageHeading],
+  template: `
+    <nabs-page-heading
+      [title]="t()('setupTitle')"
+      [description]="t()('setupIntro')"
+    />
+    <nabs-company-setup [page]="true" />
+  `,
+})
+export class CompanySetupPage {
+  protected readonly t = inject(Preferences).t;
 }

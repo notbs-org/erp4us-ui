@@ -1,3 +1,4 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   Component,
   DestroyRef,
@@ -252,6 +253,11 @@ export class UserNew {
       });
     });
     effect(() => this.createdHeading()?.nativeElement.focus());
+    // What the last attempt said is about the text it had.
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.message.set('');
+      this.duplicate.set(false);
+    });
   }
 
   private request(): AccessCall {

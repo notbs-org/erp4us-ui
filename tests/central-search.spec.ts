@@ -392,3 +392,25 @@ test('fixture: a reference finds the received mail that names it', async ({
   expect(queries).toEqual([{ query: 'SIM-663AD5F5', limit: 5 }]);
   expect(unexpected).toEqual([]);
 });
+
+test('fixture: a page of the menu is found by its name and by other words for it', async ({
+  page,
+  baseURL,
+}) => {
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['inventory.stock-correction.read', 'inventory.stock-correction.write'],
+    () => undefined,
+  );
+  await openWorkspaceHome(page);
+  const search = await openWorkspaceSearch(page);
+  await search.fill('opening stock');
+  await workspaceSearchDialog(page)
+    .getByRole('option', { name: /Import stock/ })
+    .click();
+  await expect(page).toHaveURL(/\/stock\/import/);
+  await expect(
+    page.getByRole('heading', { name: 'Import stock', level: 1 }),
+  ).toBeVisible();
+});

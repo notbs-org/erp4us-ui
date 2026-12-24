@@ -92,7 +92,12 @@ export const flowEn = {
   flowSaleDone: 'Done: this is the invoice',
   flowSaleDoneText:
     'Open it as a PDF, send it or record the payment. Quotation, order and delivery note stay linked to it.',
+  setupArea: 'Setup',
   setupTitle: 'Set up your company',
+  setupIntro: 'What is done, and what is still missing before the first sale.',
+  setupUnchecked: 'Could not be checked just now.',
+  setupWords: 'set up your company first start checklist',
+  flowsWords: 'guided demo tour training show me',
   setupDone: '{done} of {count} done',
   setupHint:
     'You can work on anything else at any time. The list stays here until everything is done or you hide it.',
@@ -109,7 +114,8 @@ export const flowEn = {
   setupWarehouse: 'Create the warehouse',
   setupWarehouseText: 'One warehouse is enough to start; add shelves later.',
   setupMail: 'Connect e-mail',
-  setupMailText: 'Send quotations and invoices straight from the record.',
+  setupMailText:
+    'Send quotations and invoices straight from the record. Needs an active mailbox for sales or for everything.',
   setupQuotation: 'Write the first quotation',
   setupQuotationText: 'We go through it together.',
 };
@@ -208,7 +214,12 @@ export const flowDe: Record<keyof typeof flowEn, string> = {
   flowSaleDone: 'Fertig: Das ist die Rechnung',
   flowSaleDoneText:
     'Öffne sie als PDF, verschicke sie oder erfasse die Zahlung. Angebot, Auftrag und Lieferschein bleiben mit ihr verknüpft.',
+  setupArea: 'Einrichtung',
   setupTitle: 'Deine Firma einrichten',
+  setupIntro: 'Was erledigt ist und was vor dem ersten Verkauf noch fehlt.',
+  setupUnchecked: 'Das ließ sich gerade nicht prüfen.',
+  setupWords: 'Firma einrichten Ersteinrichtung Checkliste',
+  flowsWords: 'geführte Demo Tour Schulung zeig es mir',
   setupDone: '{done} von {count} erledigt',
   setupHint:
     'Du kannst jederzeit anders weiterarbeiten. Die Liste bleibt hier, bis alles erledigt ist oder du sie ausblendest.',
@@ -227,7 +238,8 @@ export const flowDe: Record<keyof typeof flowEn, string> = {
   setupWarehouseText:
     'Ein Lager genügt für den Anfang, Lagerplätze kommen später dazu.',
   setupMail: 'E-Mail verbinden',
-  setupMailText: 'Verschicke Angebote und Rechnungen direkt aus dem Beleg.',
+  setupMailText:
+    'Verschicke Angebote und Rechnungen direkt aus dem Beleg. Dafür braucht es ein aktives Postfach für den Vertrieb oder für alles.',
   setupQuotation: 'Erstes Angebot schreiben',
   setupQuotationText: 'Wir gehen es zusammen durch.',
 };

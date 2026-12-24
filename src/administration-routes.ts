@@ -3,6 +3,7 @@ import { type RedirectFunction, Router } from '@angular/router';
 import { workspaceModelsRoute } from './workspace-models-api';
 
 export const administrationRoute = '/administration';
+export const setupRoute = '/administration/setup';
 export const usersRoute = '/administration/users';
 export const rolesRoute = '/administration/roles';
 export const apiAccessRoute = '/administration/api-access';

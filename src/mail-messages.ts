@@ -19,6 +19,7 @@ export const mailEn = {
   mailListUnavailable: 'Mail could not be read.',
   mailSendCustomer: 'Send to customer',
   mailSendSupplier: 'Send to supplier',
+  mailFrom: 'From',
   mailTo: 'To',
   mailDrawingsAttached:
     'With the PDF: {count} drawing(s) of the ordered article versions.',
@@ -81,6 +82,7 @@ export const mailDe: Record<keyof typeof mailEn, string> = {
   mailListUnavailable: 'Mail konnte nicht gelesen werden.',
   mailSendCustomer: 'An Kunden senden',
   mailSendSupplier: 'An Lieferanten senden',
+  mailFrom: 'Von',
   mailTo: 'An',
   mailDrawingsAttached:
     'Mit der PDF: {count} Zeichnung(en) der bestellten Artikelversionen.',
