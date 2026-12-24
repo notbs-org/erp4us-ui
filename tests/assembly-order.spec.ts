@@ -378,12 +378,15 @@ test('fixture: the shipment proposes the serial numbers of the assembled machine
   page,
   baseURL,
 }) => {
-  const { scenario } = await serve(page, baseURL);
+  const { scenario } = await serve(page, baseURL, {
+    more: ['manufacturing.plan.read'],
+  });
+  const main = page.getByRole('main');
   await createAssembly(page);
   scenario.receive('SPR-2005', 1);
   await page.getByRole('link', { name: 'AO-00000001' }).first().click();
   await reportFinished(page, '2');
-  await expect(page.getByRole('main')).toContainText('2 of 2 finished');
+  await expect(main).toContainText('2 of 2 finished');
 
   await visit(page, orderPage);
   const section = page.getByRole('region', { name: /^Delivery/ });
@@ -395,6 +398,21 @@ test('fixture: the shipment proposes the serial numbers of the assembled machine
   await expect(serials.getByLabel('Unit 2')).toHaveValue('NM-FILLER-000002');
   await section.getByRole('button', { name: 'Deliver now (2 EA)' }).click();
   await expect(section).toContainText('DN-00000041');
+
+  // Nothing waits for the delivery any more.
+  await visit(page, orderPage);
+  await page.getByRole('link', { name: 'AO-00000001' }).first().click();
+  await expect(main).toContainText('2 of 2 finished');
+  await expect(
+    main
+      .getByRole('navigation', { name: 'Sales order navigation' })
+      .getByRole('listitem')
+      .filter({ hasText: 'Delivery' }),
+  ).toContainText('recorded as done');
+  await expect(main).not.toContainText('ready to ship');
+  await expect(
+    main.getByRole('link', { name: 'A', exact: true }),
+  ).toHaveAttribute('href', /^\/manufacturing\/boms\/.+\/A\?/);
 });
 
 test('fixture: with several released revisions the newest is preselected', async ({

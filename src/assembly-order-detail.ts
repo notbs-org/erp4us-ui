@@ -40,6 +40,7 @@ import type { RecordStage } from './record-file-api';
 import { salesOrderChangeGrant } from './sales-order-command-api';
 import type { Message } from './messages';
 import type { OwnerRead } from './owner-client';
+import { bomExplorerRoute } from './bom-explorer-api';
 import { partnerRead, partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
 import { RecordLayout } from './record-layout';
@@ -276,13 +277,23 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
               >
             </dd>
             <dt>{{ t()('assemblyBomRevision') }}</dt>
-            <dd>{{ saved.bomRevision }}</dd>
+            <dd>
+              @if (canReadBom()) {
+                <a
+                  [routerLink]="[bomRoute, saved.sku, saved.bomRevision]"
+                  [queryParams]="scopeQuery()"
+                  >{{ saved.bomRevision }}</a
+                >
+              } @else {
+                {{ saved.bomRevision }}
+              }
+            </dd>
             <dt>{{ t()('assemblyQuantity') }}</dt>
             <dd>{{ format().quantity(saved.quantity.toString(), 'EA') }}</dd>
             <dt>{{ t()('assemblyDone') }}</dt>
             <dd>{{ progress(saved) }}</dd>
           </dl>
-          @if (saved.state === 'completed') {
+          @if (canShip()) {
             <p class="mt-3 mb-0">{{ t()('assemblyNothingOpen') }}</p>
           }
           @if (lateText(); as text) {
@@ -447,6 +458,7 @@ export class AssemblyOrderDetail {
   protected readonly format = inject(Values).format;
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly partnersRoute = partnersRoute;
+  protected readonly bomRoute = bomExplorerRoute;
   private readonly params = toSignal(this.route.paramMap, {
     requireSync: true,
   });
@@ -527,6 +539,7 @@ export class AssemblyOrderDetail {
   protected readonly canReadPartner = computed(
     () => this.api.grant()?.permissions.includes(partnerRead) ?? false,
   );
+  protected readonly canReadBom = this.api.canPlan;
   protected readonly message = computed<Message | null>(() => {
     const access = this.access();
     if (access.error) return access.error;
@@ -583,6 +596,7 @@ export class AssemblyOrderDetail {
                 ? 'at_risk'
                 : 'current',
         },
+        shipment: { state: this.shipped() ? 'done' : undefined },
       },
       'assembly',
     );
@@ -682,13 +696,16 @@ export class AssemblyOrderDetail {
       !!this.salesOrder() &&
       (this.stockOf()?.components.some((c) => c.outstanding > 0) ?? false),
   );
+  private readonly shipped = computed(
+    () => this.salesOrder()?.fulfillment?.status === 'shipped',
+  );
   /** Everything is built and the order still waits for its delivery. */
   protected readonly canShip = computed(() => {
     const sales = this.salesOrder();
     return (
       this.order()?.state === 'completed' &&
       sales?.status === 'confirmed' &&
-      sales.fulfillment?.status !== 'shipped'
+      !this.shipped()
     );
   });
   protected readonly canFinish = computed(() => {
@@ -750,12 +767,7 @@ export class AssemblyOrderDetail {
               fragment: 'sales-order-shipping',
             }
           : {}),
-        state:
-          sales?.fulfillment?.status === 'shipped'
-            ? 'done'
-            : this.canShip()
-              ? 'open'
-              : undefined,
+        state: this.shipped() ? 'done' : this.canShip() ? 'open' : undefined,
       },
     ];
   });
