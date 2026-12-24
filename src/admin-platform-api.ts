@@ -17,6 +17,8 @@ export type Observation<T> =
   | { kind: 'restricted' }
   | { kind: 'loading' }
   | { kind: 'denied' }
+  /** Not set up in this installation, which is no failure. */
+  | { kind: 'absent' }
   | { kind: 'unavailable'; status: number | null }
   | { kind: 'observed' | 'stale'; value: T; observedAt: number };
 
@@ -269,7 +271,7 @@ export function platformObservation<T>(
             observedAt: next.observedAt,
           });
       } else state.set(next);
-      if (next.kind !== 'denied')
+      if (next.kind !== 'denied' && next.kind !== 'absent')
         poll = window.setTimeout(() => void refresh(), POLL_MS);
     };
     signal.addEventListener(
@@ -298,7 +300,7 @@ async function read<T>(
   signal: AbortSignal,
 ): Promise<
   | { kind: 'fresh'; value: T; observedAt: number; expiresAt: number }
-  | { kind: 'denied' }
+  | { kind: 'denied' | 'absent' }
   | { kind: 'unavailable'; status: number | null }
 > {
   try {
@@ -313,7 +315,9 @@ async function read<T>(
       await response.body?.cancel();
       return [401, 403].includes(response.status)
         ? { kind: 'denied' }
-        : { kind: 'unavailable', status: response.status };
+        : response.status === 404
+          ? { kind: 'absent' }
+          : { kind: 'unavailable', status: response.status };
     }
     const body = await readBoundedJson(response, 128 * 1024);
     const observedAt = time(record(body)?.['observed_at_unix_ms']);

@@ -796,6 +796,17 @@ export class QuotationOfferForm {
     const price = this.articleAt(index)?.price;
     return !!price && !!this.initial() && price.includesVat !== this.gross();
   }
+  /** Ten times the catalog price or a tenth of it is worth a second look; a
+   * price of nothing is meant, for example for a replacement. */
+  private unusual(index: number, catalog: { amount: string; per: string }) {
+    const entered = canonicalUnitPrice(
+      this.lines.at(index).controls.price.value.trim(),
+      this.german(),
+    );
+    const usual = Number(catalog.amount) / Number(catalog.per);
+    const times = Number(entered) / usual;
+    return usual > 0 && times > 0 && (times >= 10 || times <= 0.1);
+  }
   protected priceNote(index: number) {
     // Nobody else has a price for a free line.
     if (this.freeAt(index)) return null;
@@ -811,7 +822,12 @@ export class QuotationOfferForm {
         : null;
     const price = this.articleAt(index)?.price;
     if (price)
-      return `${this.t()('quotationCatalogPrice')}: ${this.format().unitPrice(price.amount, price.per, price.unit, 'EUR')}`;
+      return [
+        ...(this.unusual(index, price)
+          ? [this.t()('quotationPriceUnusual')]
+          : []),
+        `${this.t()('quotationCatalogPrice')}: ${this.format().unitPrice(price.amount, price.per, price.unit, 'EUR')}`,
+      ].join(' · ');
     const saved = this.savedPrice(index);
     return saved ? `${this.t()('quotationSavedPrice')}: ${saved}` : null;
   }

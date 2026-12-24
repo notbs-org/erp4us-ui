@@ -944,6 +944,34 @@ test('fixture: a slow answer keeps working, says so after 10 s and stops after 7
   await expect(panel.getByText('Taking a little longer …')).toHaveCount(0);
 });
 
+test('fixture: a refusal of a proposal is said in the language of the person', async ({
+  page,
+}) => {
+  await intercept(page, (route) =>
+    route.fulfill({ json: proposalAnswer({ proposal: quotationProposal() }) }),
+  );
+  await routeProposal(page, (route) =>
+    route.fulfill({
+      status: 409,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({
+        type: 'https://notbs.org/problems/working-time-something-else-is-running',
+        title: 'Something else is running',
+        status: 409,
+        detail: 'Other work was begun in the meantime. Nothing was stopped.',
+      }),
+    }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'Create a quotation for 2 drives for customer Synthetic?');
+  await panel.getByRole('button', { name: 'Apply' }).click();
+  const alert = panel.getByRole('alert');
+  await expect(alert).toContainText(
+    'Other work was begun in the meantime. It keeps running.',
+  );
+  await expect(alert).not.toContainText('Something else is running');
+});
+
 test('fixture: a process answer shows its sources and the missing permissions', async ({
   page,
 }) => {
@@ -1592,9 +1620,7 @@ test('fixture: a refused or discarded proposal saves nothing, and several matche
   await expect(first.getByRole('alert')).toContainText(
     'Not saved. Reason for the refusal:',
   );
-  await expect(first.getByRole('alert')).toContainText(
-    'sales.quotation.draft.write is required',
-  );
+  await expect(first.getByRole('alert')).toContainText('You may not do this.');
   await expect(
     first.getByRole('button', { name: /^(Apply|Discard)$/ }),
   ).toHaveCount(0);

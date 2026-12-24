@@ -1,3 +1,4 @@
+import { refusalOf, type Refusal } from './refusal';
 import { decodeInvitation, type Invitation } from './access-api';
 import { deliveredUnitsRoute } from './delivered-unit-api';
 import { usersManageGrant } from './access-api';
@@ -91,7 +92,12 @@ export type ProposalSource = {
 export type ProposalDecision =
   | { kind: 'confirmed'; replayed: boolean; outcome: ProposalOutcome }
   | { kind: 'cancelled' }
-  | { kind: 'refused'; title: string | null; detail: string | null }
+  | {
+      kind: 'refused';
+      title: string | null;
+      detail: string | null;
+      refusal: Refusal | null;
+    }
   | { kind: 'closed'; notice: Message };
 export type ProposalLine = { fact: ProposalFact; value: string }[];
 type SupplierTerms = {
@@ -186,6 +192,7 @@ export type ConfirmResult =
       status: number;
       title: string | null;
       detail: string | null;
+      refusal: Refusal | null;
     }
   | { kind: 'failed'; status: number };
 
@@ -936,6 +943,13 @@ export async function confirmProposal(
         status: response.status,
         title: record(problem) ? text(problem['title']) : null,
         detail: record(problem) ? text(problem['detail'], 1000) : null,
+        refusal:
+          (record(problem)
+            ? refusalOf(text(problem['type']) ?? undefined, null, problem)
+            : null) ??
+          (response.status === 403
+            ? { code: 'forbidden', detail: null }
+            : null),
       };
     }
     void response.body?.cancel().catch(() => undefined);

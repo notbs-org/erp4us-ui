@@ -1,5 +1,6 @@
 import { deliveredUnitsRoute } from './delivered-unit-api';
 import { ActionIcon } from './action-icon';
+import { refusalText } from './refusal';
 import {
   Component,
   computed,
@@ -389,11 +390,15 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
         @case ('refused') {
           <div class="result" role="alert">
             <p>{{ t()('assistantProposalRefused') }}</p>
-            @if (current.title; as title) {
-              <p dir="auto">{{ title }}</p>
-            }
-            @if (current.detail; as detail) {
-              <p dir="auto">{{ detail }}</p>
+            @if (why(t(), current.refusal); as reason) {
+              <p>{{ reason }}</p>
+            } @else {
+              @if (current.title; as title) {
+                <p dir="auto">{{ title }}</p>
+              }
+              @if (current.detail; as detail) {
+                <p dir="auto">{{ detail }}</p>
+              }
             }
           </div>
         }
@@ -533,6 +538,7 @@ export class WorkspaceProposal {
   protected readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
+  protected readonly why = refusalText;
   readonly proposal = input.required<Proposal>();
   // The answer usually is the summary; it is then not repeated.
   readonly answer = input<string | null>(null);
@@ -746,7 +752,12 @@ export class WorkspaceProposal {
     // Owner refusals (403, 404, 409, 422) and this API's own 404 and 409 are
     // final for the proposal; their problem text says why.
     if (result.kind === 'problem')
-      return { kind: 'refused', title: result.title, detail: result.detail };
+      return {
+        kind: 'refused',
+        title: result.title,
+        detail: result.detail,
+        refusal: result.refusal,
+      };
     return {
       kind: 'closed',
       notice:

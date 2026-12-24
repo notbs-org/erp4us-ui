@@ -482,6 +482,7 @@ export class AdminServices {
     const state = this.catalog.state();
     if (this.all().rows.length && !this.rows().length) return 'svcNoMatch';
     if (state.kind === 'loading') return 'busy';
+    if (this.source() === 'health' && state.kind === 'absent') return null;
     if (this.source() === 'health')
       return state.kind === 'denied' || state.kind === 'restricted'
         ? 'svcCatalogNotPermitted'
@@ -995,7 +996,9 @@ export class AdminServiceDetail {
     if (state.kind === 'loading') return 'busy';
     if (!this.service())
       return views.source === 'none' ? 'svcCatalogUnavailable' : 'svcNotFound';
-    return views.source === 'health' ? 'svcCatalogUnavailable' : null;
+    return views.source === 'health' && state.kind !== 'absent'
+      ? 'svcCatalogUnavailable'
+      : null;
   });
   protected readonly observed = computed(() => {
     const state = this.catalog.state();
