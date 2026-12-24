@@ -174,13 +174,6 @@ The public sign-in file is served at `/demo-oidc.json`. Besides `issuer`,
 | `workspaceAttention` | Purchase orders without a confirmation have their own view and link |
 | `workspaceDemo`      | Demo flows may fill in and save by themselves                       |
 
-These work only on the local development address `http://127.0.0.1:4200`; an
-HTTPS installation with one of them offers no sign-in:
-
-| Setting                                                                                                            | Effect                                                                    |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| `supplierQuoteDrafts`, `supplierQuoteReviewedSave`, `supplierQuoteConfiguredUnits`, `supplierQuoteModelAssistance` | Review a supplier quote and save it as a draft (`/supplier-quote-drafts`) |
-
 ## UI patterns
 
 Follow [Spartan first](docs/design/README.md#spartan-first) for new and changed UI. Check the [component catalog](https://spartan.ng/components/) and `libs/ui` before creating controls. Replace equivalent custom implementations incrementally as their workflows change.
