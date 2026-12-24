@@ -27,7 +27,7 @@ const editors = [
     path: `${classes}/attributes/new`,
     en: 'Create a reusable attribute',
     de: 'Wiederverwendbares Attribut anlegen',
-    back: 'Reusable attribute definitions',
+    back: 'Reusable attributes',
     catalog: `${classes}/attributes`,
     initialName: '',
     reads: [],

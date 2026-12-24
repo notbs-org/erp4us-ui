@@ -181,24 +181,24 @@ test('mobile keyboard composition publishes once in one step and opens the publi
   await expect(page).toHaveURL(`${classes}/new?${scope}`);
   await find(page, 'Pole-pair count');
   await expect(
-    page.getByRole('button', { name: /Add definition: Pole-pair count/ }),
+    page.getByRole('button', { name: /Add: Pole-pair count/ }),
   ).toHaveCount(2);
   await page
-    .getByRole('button', { name: new RegExp(`Add definition:.*${pole}`) })
+    .getByRole('button', { name: new RegExp(`Add:.*${pole}`) })
     .press('Enter');
-  await expect(page.getByText('Definition added as optional.')).toBeVisible();
+  await expect(page.getByText('Attribute added as optional.')).toBeVisible();
   await page
     .getByRole('checkbox', { name: 'Required: Pole-pair count' })
     .press('Space');
   await page
-    .getByRole('button', { name: new RegExp(`Add definition:.*${pole}`) })
+    .getByRole('button', { name: new RegExp(`Add:.*${pole}`) })
     .press('Enter');
   await expect(
-    page.getByText('This definition is already in the class.'),
+    page.getByText('This attribute is already in the class.'),
   ).toBeVisible();
   await find(page, 'Rated power');
   await page
-    .getByRole('button', { name: /Add definition: Rated power/ })
+    .getByRole('button', { name: /Add: Rated power/ })
     .press('Enter');
   await expect(
     page.getByText(/KW.*Lower bound: 0.*Upper bound: 7.5/),
@@ -235,7 +235,7 @@ for (const status of [404, 406]) {
     await signIn(page, `${classes}/new`);
     await find(page, 'Pole-pair count');
     await page
-      .getByRole('button', { name: /Add definition: Pole-pair count/ })
+      .getByRole('button', { name: /Add: Pole-pair count/ })
       .click();
     await expect(
       page.getByText(
@@ -276,9 +276,9 @@ test('uncertain writes stay read-only and a later read can resolve a conflicting
   await signIn(page, `${classes}/new`);
   await find(page, 'Pole-pair count');
   await page
-    .getByRole('button', { name: /Add definition: Pole-pair count/ })
+    .getByRole('button', { name: /Add: Pole-pair count/ })
     .click();
-  await expect(page.getByText('Definition added as optional.')).toBeVisible();
+  await expect(page.getByText('Attribute added as optional.')).toBeVisible();
   await publish(page);
   await expect(
     page.getByText(/not certain that the class was published/),
@@ -304,9 +304,9 @@ test('a refused class keeps the input and a scope change clears it', async ({
   await signIn(page, `${classes}/new`);
   await find(page, 'Pole-pair count');
   await page
-    .getByRole('button', { name: /Add definition: Pole-pair count/ })
+    .getByRole('button', { name: /Add: Pole-pair count/ })
     .click();
-  await expect(page.getByText('Definition added as optional.')).toBeVisible();
+  await expect(page.getByText('Attribute added as optional.')).toBeVisible();
   await publish(page);
   await expect(page.getByText(/The class was refused/)).toBeVisible();
   await expect(page.getByLabel('Canonical name')).toHaveValue('Motor');
@@ -380,7 +380,7 @@ test('an attribute found by part of its name joins the class and is published', 
   const lookup = page.getByRole('combobox', { name: 'Add an attribute' });
   await lookup.fill('pole');
   await page.getByRole('option', { name: 'Pole pairs' }).click();
-  await expect(page.getByText('Definition added as optional.')).toBeVisible();
+  await expect(page.getByText('Attribute added as optional.')).toBeVisible();
   await page.getByLabel('Canonical name').fill('Motor');
   await page.getByRole('button', { name: 'Publish class' }).click();
   await expect(page.getByText(/The class was refused/)).toBeVisible();

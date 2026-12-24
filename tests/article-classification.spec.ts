@@ -259,12 +259,12 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
     page.getByRole('link', { name: /^Elektromotor/ }),
   ).toHaveAttribute('href', motorBookmark);
   await page
-    .getByRole('link', { name: 'Wiederverwendbare Attributdefinitionen' })
+    .getByRole('link', { name: 'Wiederverwendbare Attribute' })
     .click();
   await expect(page).toHaveURL(`${catalog}/attributes`);
   await expect(
     page.getByRole('heading', {
-      name: 'Wiederverwendbare Attributdefinitionen',
+      name: 'Wiederverwendbare Attribute',
     }),
   ).toBeVisible();
   await searchPage(page, 'Gewinde');
@@ -523,7 +523,7 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   await expect(page).toHaveURL(catalog);
   expect(gateway).toEqual([]);
   await page
-    .getByRole('link', { name: 'Reusable attribute definitions' })
+    .getByRole('link', { name: 'Reusable attributes' })
     .click();
   await expect(page.getByRole('row', { name: /Pole pairs/ })).toContainText(
     'Integer',
@@ -536,7 +536,7 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   await page.setViewportSize({ width: 360, height: 800 });
   await expect(
     page.getByRole('heading', {
-      name: 'Wiederverwendbare Attributdefinitionen',
+      name: 'Wiederverwendbare Attribute',
     }),
   ).toBeVisible();
   await expect(page.getByRole('row', { name: /Galvanized/ })).toContainText(

@@ -371,7 +371,7 @@ test('changing scope discards the input and a reader has no authoring action', a
   ).toBeVisible();
   await page
     .getByRole('main')
-    .getByRole('link', { name: 'Reusable attribute definitions' })
+    .getByRole('link', { name: 'Reusable attributes' })
     .click();
   await expect(
     page.getByRole('link', { name: 'Create a reusable attribute' }),
