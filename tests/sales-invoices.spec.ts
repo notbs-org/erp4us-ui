@@ -390,7 +390,9 @@ test('fixture: Today opens overdue invoices and a partial payment keeps the rest
   await main.getByLabel('Amount (EUR)').fill('100,5');
   await expect(main).not.toContainText('Enter an amount above 0');
   await main.getByRole('button', { name: 'Record this payment' }).click();
-  await expect(main).toContainText('Enter the payment reference.');
+  await expect(
+    main.getByRole('button', { name: '1 field still missing' }),
+  ).toBeVisible();
   expect(posted).toHaveLength(0);
   await main.getByLabel('Reference', { exact: true }).fill('Transfer 0001');
   await main.getByRole('button', { name: 'Record this payment' }).click();
@@ -433,13 +435,21 @@ test('fixture: a wrong invoice is cancelled with a reason and can be billed agai
   ]);
   const main = page.getByRole('main');
   await visit(page, `/sales/invoices/${overdue.id}?${query}`);
+  await main.getByRole('button', { name: 'Record payment' }).click();
+  await main.getByLabel('Amount (EUR)').fill('0');
+  await main.getByRole('button', { name: 'Record this payment' }).click();
+  await expect(main).toContainText('Enter an amount above 0');
   await main.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('button', { name: 'Cancel invoice' }).click();
+  // What was wrong with the payment is no matter of the cancellation.
+  await expect(main).not.toContainText('Enter an amount above 0');
   await expect(
     main.getByRole('button', { name: 'Keep invoice' }),
   ).toBeVisible();
   await main.getByRole('button', { name: 'Cancel this invoice' }).click();
-  await expect(main).toContainText('Enter a reason of one line');
+  await expect(
+    main.getByRole('button', { name: '1 field still missing' }),
+  ).toBeVisible();
   expect(posted).toHaveLength(0);
   await main.getByLabel('Reason', { exact: true }).fill('Wrong price');
   await main.getByRole('button', { name: 'Cancel this invoice' }).click();

@@ -31,7 +31,6 @@ export const salesOrderEn = {
   salesOrderCancelHelp:
     'The order is cancelled with your reason. A cancelled order takes no further changes, and its reservations are released.',
   salesOrderConfirmCancel: 'Cancel this order',
-  salesOrderCancelReasonRequired: 'Enter a reason of at most 500 characters.',
   salesOrderCommandDenied:
     'This organization does not let you change or cancel this order.',
   salesOrderCommandStale:
@@ -75,8 +74,6 @@ export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
   salesOrderCancelHelp:
     'Der Auftrag wird mit deinem Grund storniert. Ein stornierter Auftrag nimmt keine Änderungen mehr an; seine Reservierungen werden freigegeben.',
   salesOrderConfirmCancel: 'Diesen Auftrag stornieren',
-  salesOrderCancelReasonRequired:
-    'Gib einen Grund mit höchstens 500 Zeichen ein.',
   salesOrderCommandDenied:
     'Diese Organisation erlaubt dir nicht, diesen Auftrag zu ändern oder zu stornieren.',
   salesOrderCommandStale:

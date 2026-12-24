@@ -709,7 +709,7 @@ test('fixture: the open rest of a partly shipped order is cancelled with a reaso
   await expect(form.getByLabel('New quantity: Linear module')).toHaveValue('1');
   await form.getByRole('button', { name: 'Cancel the rest' }).click();
   await expect(
-    page.getByText('Enter a reason of up to 500 characters.'),
+    form.getByRole('button', { name: '1 field still missing' }),
   ).toBeVisible();
   await form
     .getByLabel('Reason')

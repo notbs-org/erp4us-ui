@@ -559,7 +559,9 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
   const cancel = main.getByRole('form', { name: 'Cancel order' });
   const confirm = cancel.getByRole('button', { name: 'Cancel this order' });
   await confirm.click();
-  await expect(main).toContainText('Enter a reason of at most 500 characters.');
+  await expect(
+    cancel.getByRole('button', { name: '1 field still missing' }),
+  ).toBeVisible();
   await cancel.getByLabel('Reason').fill('Customer withdrew the order.');
   answers.push((route) => route.fulfill({ status: 409 }));
   await confirm.click();

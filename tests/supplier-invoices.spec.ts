@@ -258,7 +258,7 @@ test('fixture: Today opens supplier invoices to check and a deviation is approve
   await dialog
     .getByRole('button', { name: 'Approve with accepted deviations' })
     .click();
-  await expect(dialog).toContainText('Say why the deviations are accepted.');
+  await expect(dialog).toContainText('1 field still missing');
   expect(posted).toHaveLength(0);
   await dialog
     .getByLabel('Why are the deviations accepted?')

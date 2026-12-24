@@ -646,6 +646,7 @@ const marks: Record<string, readonly string[]> = {
                   id="supplier-invoice-reason"
                   class="min-h-20"
                   maxlength="500"
+                  required
                   [formControl]="reason"
                 ></textarea>
               </div>
@@ -658,6 +659,7 @@ const marks: Record<string, readonly string[]> = {
                 <nabs-date-field
                   inputId="supplier-invoice-paid-on"
                   [max]="today()"
+                  required
                   [formControl]="paidOn"
                 />
               </div>
@@ -1144,21 +1146,11 @@ export class SupplierInvoiceDetail {
     const decision = this.decision();
     const reason = this.reason.value.trim();
     const accepting = decision === 'approve' && this.deviations().length > 0;
-    if ((accepting || decision === 'dispute') && !reason) {
-      this.dialogNotice.set({
-        message: accepting
-          ? 'siApproveReasonRequired'
-          : 'siDisputeReasonRequired',
-        tone: 'error',
-      });
-      return;
-    }
-    if (this.decision() === 'pay' && this.paidOn.invalid) return;
     const paidOn = this.paidOn.value;
-    if (
-      decision === 'pay' &&
-      (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn) || paidOn > today())
-    ) {
+    this.dialogNotice.set(null);
+    if ((accepting || decision === 'dispute') && !reason) return;
+    if (decision === 'pay' && (!paidOn || this.paidOn.invalid)) return;
+    if (decision === 'pay' && paidOn > today()) {
       this.dialogNotice.set({ message: 'siPayDateInvalid', tone: 'error' });
       return;
     }
