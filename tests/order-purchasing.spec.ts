@@ -573,7 +573,7 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
             receipts: [],
           },
         });
-      if (method === 'POST') {
+      if (method === 'POST' && path !== '/v1/articles:catalog') {
         posts.push({ path, body: route.request().postDataJSON() });
         const answer = answers.shift();
         return answer ? answer(route) : route.fulfill({ status: 500 });
