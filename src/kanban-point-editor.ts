@@ -16,13 +16,24 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { decodeTerms, type KanbanPoint, type KanbanSetup } from './kanban-api';
+import {
+  decodeTerms,
+  sameBin,
+  type KanbanPoint,
+  type KanbanSetup,
+} from './kanban-api';
+import type { Message } from './messages';
 import {
   WarehouseBinPicker,
   type WarehouseBinChoice,
 } from './warehouse-bin-picker';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
+import {
+  warehouseItemRevision,
+  warehousePieces,
+  warehouseSku,
+} from './warehouse-api';
 
 export interface PointReview {
   body: KanbanSetup;
@@ -75,6 +86,7 @@ export interface PointReview {
                 formControlName="sku"
                 maxlength="32"
                 autocomplete="off"
+                class="uppercase"
                 required
               />
             </div>
@@ -171,7 +183,7 @@ export interface PointReview {
         </button>
         <nabs-feedback
           tone="error"
-          [message]="invalid() ? t()('warehouseInvalid') : ''"
+          [message]="problem() ? t()(problem()!) : ''"
         />
         <button
           hlmBtn
@@ -200,7 +212,7 @@ export class KanbanPointEditor implements OnInit {
   protected readonly t = inject(Preferences).t;
   protected readonly source = signal<WarehouseBinChoice | null>(null);
   protected readonly destination = signal<WarehouseBinChoice | null>(null);
-  protected readonly invalid = signal(false);
+  protected readonly problem = signal<Message | null>(null);
   protected readonly form = new FormGroup({
     sku: new FormControl('', { nonNullable: true }),
     revision: new FormControl('', { nonNullable: true }),
@@ -224,12 +236,14 @@ export class KanbanPointEditor implements OnInit {
 
   protected review() {
     const point = this.point();
-    const { sku, revision, quantity, active } = this.form.getRawValue();
+    const input = this.form.getRawValue();
+    const { active } = input;
+    this.problem.set(null);
     // Empty required fields are marked and counted by the form.
-    if ([sku, revision, quantity].some(blank)) {
-      this.invalid.set(false);
-      return;
-    }
+    if ([input.sku, input.revision, input.quantity].some(blank)) return;
+    const sku = input.sku.trim().toUpperCase();
+    const revision = input.revision.trim();
+    const quantity = input.quantity.trim();
     const source = active ? this.source() : this.initialSource();
     const destination = active ? this.destination() : this.initialDestination();
     const terms =
@@ -238,19 +252,30 @@ export class KanbanPointEditor implements OnInit {
         : decodeTerms({
             source: source?.bin,
             destination: destination?.bin,
-            sku: sku.trim(),
-            revision: revision.trim(),
+            sku,
+            revision,
             unit: 'EA',
-            container_quantity: quantity.trim(),
+            container_quantity: quantity,
           });
-    this.invalid.set(!terms || !source || !destination);
     if (terms && source && destination) {
       this.reviewed.emit({
         body: { expected_revision: point?.revision ?? 0, active, terms },
         sourceLabel: source.label,
         destinationLabel: destination.label,
       });
+      return;
     }
+    this.problem.set(
+      !warehouseSku.test(sku)
+        ? 'stockInvalidSku'
+        : !warehouseItemRevision.test(revision)
+          ? 'kanbanInvalidRevision'
+          : !warehousePieces.test(quantity)
+            ? 'kanbanInvalidContainer'
+            : source && destination && sameBin(source.bin, destination.bin)
+              ? 'kanbanSameBin'
+              : 'kanbanChooseBins',
+    );
   }
 
   focusReview() {

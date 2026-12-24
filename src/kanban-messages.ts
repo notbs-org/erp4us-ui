@@ -14,6 +14,12 @@ export const kanbanEn = {
   kanbanBins: 'From where to where',
   kanbanNext:
     'Check the settings first. Nothing is saved until you confirm them on the next step.',
+  kanbanInvalidRevision:
+    'Use only letters, digits, dots, hyphens and underscores for the material revision.',
+  kanbanInvalidContainer:
+    'Enter the container size as whole pieces from 1 to 1000000.',
+  kanbanChooseBins: 'Choose the source bin and the destination bin.',
+  kanbanSameBin: 'Choose two different bins for source and destination.',
   kanbanPointLink: 'Open replenishment point',
   kanbanPointId: 'Point ID',
   kanbanPointRevision: 'Point revision',
@@ -99,6 +105,12 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanBins: 'Von wo nach wo',
   kanbanNext:
     'Prüfe zuerst die Einstellungen. Gespeichert wird erst, wenn du sie im nächsten Schritt bestätigst.',
+  kanbanInvalidRevision:
+    'Verwende für die Materialrevision nur Buchstaben, Ziffern, Punkte, Binde- und Unterstriche.',
+  kanbanInvalidContainer:
+    'Gib die Behältergröße als ganze Stückzahl von 1 bis 1000000 ein.',
+  kanbanChooseBins: 'Wähle den Quelllagerplatz und den Ziellagerplatz.',
+  kanbanSameBin: 'Wähle für Quelle und Ziel verschiedene Lagerplätze.',
   kanbanPointLink: 'Nachschubpunkt öffnen',
   kanbanPointId: 'Punkt-ID',
   kanbanPointRevision: 'Punktrevision',
