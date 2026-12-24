@@ -281,9 +281,7 @@ test('fixture: searching warehouses by name from the header keeps the scoped lin
     .getByRole('link', { name: 'Warehouses' })
     .click();
   await expect(page.getByText(warehouse.name).first()).toBeVisible();
-  const goal = await openWorkspaceSearch(page);
-  await goal.fill('Main');
-  await goal.press('Enter');
+  await searchPage(page, 'Main');
   await expect(page).not.toHaveURL(/[?&]q=/);
   await expect(page.getByText(denied)).toHaveCount(0);
   await expect(page.getByText(warehouse.name).first()).toBeVisible();

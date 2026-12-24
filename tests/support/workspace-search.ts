@@ -45,9 +45,9 @@ export function workspaceSearchText(page: Page) {
 export async function openWorkspaceSearch(page: Page): Promise<Locator> {
   const goal = workspaceGoal(page);
   const trigger = workspaceSearchTrigger(page);
-  // A dialog that is still closing must finish first.
+  // A dialog that is still closing takes the focus back; let it finish first.
   await expect(
-    workspaceSearchDialog(page).and(page.locator('[data-state="closed"]')),
+    page.locator('hlm-dialog-content[data-state="closed"]'),
   ).toHaveCount(0);
   // Between pages, wait for one of them to show.
   await expect(goal.or(trigger).first()).toBeVisible();
