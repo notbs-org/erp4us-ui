@@ -380,7 +380,7 @@ test('fixture: released quantities belong to the exact delivery, not the cumulat
     await expect(shipping).not.toContainText('Versions delivered');
     await retry.click();
     await expect.poll(() => state.inventoryReads).toBe(attempt + 2);
-    await expect(shipping).toContainText('could not be verified');
+    await expect(shipping).toContainText('could not be loaded');
   }
   await expect(retry).toBeVisible();
   await retry.press('Enter');

@@ -128,7 +128,7 @@ export const warehouseEn = {
   warehouseVersionsLegacy:
     'Inventory recorded this stock without a version breakdown. Use the balances above.',
   warehouseVersionsFailed:
-    'The stock by version could not be verified. Try again.',
+    'The stock by version could not be loaded. Try again.',
   warehouseTotal: 'Warehouse total',
   warehouseStockMissing:
     'No stock was found for this selection. The warehouse or article may not exist.',
@@ -180,10 +180,9 @@ export const warehouseEn = {
   warehouseReplayed:
     'The movement had already been posted; nothing was posted twice.',
   warehouseMoveUncertain:
-    'Inventory did not confirm the posting. Keep this review open and replay the exact movement to resolve it.',
-  warehouseReplayHint:
-    'Replay keeps the same movement ID and reviewed inputs in this session. Opening a different scope or leaving this page clears the review.',
-  warehouseReplay: 'Replay exact movement',
+    'The answer was lost. Post it again; the same movement is not posted twice.',
+  warehouseReplayHint: 'Stay on this page to post the same movement again.',
+  warehouseReplay: 'Post again',
 };
 
 export const warehouseDe: typeof warehouseEn = {
@@ -318,7 +317,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseVersionsLegacy:
     'Der Bestand wurde ohne Aufteilung nach Versionen erfasst. Nutze die Mengen oben.',
   warehouseVersionsFailed:
-    'Der Bestand je Version ließ sich nicht prüfen. Versuche es erneut.',
+    'Der Bestand je Version konnte nicht geladen werden. Versuche es erneut.',
   warehouseTotal: 'Lagergesamtbestand',
   warehouseStockMissing:
     'Für diese Auswahl wurde kein Bestand gefunden. Das Lager oder der Artikel existiert womöglich nicht.',
@@ -370,10 +369,10 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseReplayed:
     'Die Bewegung war bereits gebucht; nichts wurde doppelt gebucht.',
   warehouseMoveUncertain:
-    'Die Buchung wurde nicht bestätigt. Lass die Prüfung geöffnet und wiederhole exakt dieselbe Bewegung.',
+    'Die Antwort ging verloren. Buche noch einmal; dieselbe Bewegung wird nicht doppelt gebucht.',
   warehouseReplayHint:
-    'Die Wiederholung verwendet dieselbe Bewegungs-ID und dieselben Prüfdaten dieser Sitzung. Ein Bereichs- oder Seitenwechsel verwirft die Prüfung.',
-  warehouseReplay: 'Bewegung exakt wiederholen',
+    'Bleib auf dieser Seite, um dieselbe Bewegung noch einmal zu buchen.',
+  warehouseReplay: 'Noch einmal buchen',
 };
 
 export const movementLabel = {

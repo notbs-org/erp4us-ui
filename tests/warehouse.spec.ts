@@ -173,7 +173,7 @@ test('fixture: stock versions follow the exact warehouse and revision and retry 
   for (const count of [1, 2, 3]) {
     await expect.poll(() => reads).toBe(count);
     await expect(
-      stock.getByText('The stock by version could not be verified. Try again.'),
+      stock.getByText('The stock by version could not be loaded. Try again.'),
     ).toBeVisible();
     await retry.press('Enter');
   }
@@ -181,10 +181,10 @@ test('fixture: stock versions follow the exact warehouse and revision and retry 
     name: /Stock outside bins by version/,
   });
   await expect(
-    table.getByRole('row', { name: /v1\.1 Not evidenced 3/ }),
+    table.getByRole('row', { name: /v1\.1 Unknown 3/ }),
   ).toBeVisible();
   await expect(
-    table.getByRole('row', { name: /v1\.0 Not evidenced 2/ }),
+    table.getByRole('row', { name: /v1\.0 Unknown 2/ }),
   ).toBeVisible();
   await expect(table).not.toContainText('100');
   await toggle.click();
@@ -420,7 +420,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await stock.getByRole('button', { name: 'Show' }).click();
   await expect(
     stock.getByRole('row', {
-      name: 'Not on a location Physical Not evidenced Held Not evidenced Free 5',
+      name: 'Not on a location Physical Unknown Held Unknown Free 5',
       exact: true,
     }),
   ).toBeVisible();

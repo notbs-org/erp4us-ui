@@ -967,7 +967,7 @@ const en = {
   stockNoRevision: 'Unrevisioned',
   stockPhysical: 'Physical',
   stockHeld: 'Held',
-  stockNotEvidenced: 'Not evidenced',
+  stockNotEvidenced: 'Unknown',
   stockDenied:
     'Inventory denied access to the selected warehouse in this organization.',
   stockOwnerUnavailable:
@@ -1962,7 +1962,7 @@ const de: typeof en = {
   stockNoRevision: 'Ohne Revision',
   stockPhysical: 'Physisch',
   stockHeld: 'Gebunden',
-  stockNotEvidenced: 'Nicht belegt',
+  stockNotEvidenced: 'Unbekannt',
   stockDenied:
     'Die Bestandsführung hat den Zugriff auf das gewählte Lager in dieser Organisation verweigert.',
   stockOwnerUnavailable:
