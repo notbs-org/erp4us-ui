@@ -296,7 +296,7 @@ export class WorkingTimeWeek {
 
   /** Longer work is a taller block. */
   protected height(minutes: number | null) {
-    return `${Math.min(Math.max((minutes ?? 0) / 60, 1.5), 9) * 1.6}rem`;
+    return `${Math.min(Math.max((minutes ?? 0) / 60, 1.5), 9) * 2.2}rem`;
   }
 
   /** What a click on a card does, for those who cannot see the chosen day. */
