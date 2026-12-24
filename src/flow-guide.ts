@@ -15,6 +15,7 @@ import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmProgressImports } from '@spartan-ng/helm/progress';
 import { ActionIcon } from './action-icon';
 import { Flows, flowsRoute, type FlowHands, type FlowStep } from './flows';
+import type { Message } from './messages';
 import { Preferences } from './preferences';
 
 const wait = (time: number) =>
@@ -61,6 +62,16 @@ const command = (place: HTMLElement) =>
       document.querySelector<HTMLElement>(
         `button[type=submit][form="${place.id}"]`,
       ));
+
+/** How the page names its record, with the number a form leaves out. */
+function heading(path: string) {
+  const title =
+    document
+      .querySelector<HTMLElement>('nabs-page-heading h1')
+      ?.innerText.trim() ?? '';
+  const number = /[A-Z]{2,4}-\d{8,}/.exec(path)?.[0];
+  return number && !title.includes(number) ? `${title} ${number}` : title;
+}
 
 interface Box {
   readonly top: number;
@@ -154,10 +165,26 @@ const margin = 8;
           </div>
           <div hlmCardContent class="grid gap-2" aria-live="polite">
             <h2 id="flow-title" class="m-0 text-base font-semibold">
-              {{ t()(run.step.title) }}
+              {{
+                t()(
+                  run.elsewhere
+                    ? 'flowElsewhere'
+                    : last() && !box()
+                      ? 'flowOpen'
+                      : run.step.title
+                )
+              }}
             </h2>
-            <p id="flow-text" class="m-0 text-sm">{{ t()(run.step.text) }}</p>
-            @if (working()) {
+            <p id="flow-text" class="m-0 text-sm">
+              @if (run.elsewhere) {
+                {{ named('flowElsewhereText', run.record) }}
+              } @else if (!last() || box()) {
+                {{ t()(run.step.text) }}
+              }
+            </p>
+            @if (run.elsewhere) {
+              <!-- Only the way back is offered. -->
+            } @else if (working()) {
               <p class="m-0 text-sm text-muted-foreground">
                 {{ t()('flowWorking') }}
               </p>
@@ -169,6 +196,12 @@ const margin = 8;
               <p class="m-0 text-sm text-muted-foreground">
                 {{ t()('flowAway') }}
               </p>
+            } @else if (choose()) {
+              <p class="m-0 text-sm font-medium">{{ t()('flowChoose') }}</p>
+            } @else if (run.step.saves && run.show && action()) {
+              <p class="m-0 text-sm font-medium">
+                {{ named('flowDoes', run.record) }}
+              </p>
             } @else if (run.step.saves && !run.show) {
               <p class="m-0 text-sm text-muted-foreground">
                 {{ t()('flowSaves') }}
@@ -176,7 +209,33 @@ const margin = 8;
             }
           </div>
           <div hlmCardFooter class="flex-wrap gap-2">
-            @if (last()) {
+            @if (run.elsewhere || (away() && flows.path() !== run.page)) {
+              <button hlmBtn size="sm" type="button" (click)="flows.back()">
+                <nabs-action-icon action="back" />
+                {{ t()('flowReturn') }}
+              </button>
+              <button
+                hlmBtn
+                variant="outline"
+                size="sm"
+                type="button"
+                (click)="flows.stop()"
+              >
+                <nabs-action-icon action="cancel" />
+                {{ t()('flowStop') }}
+              </button>
+            } @else if (last() && !box()) {
+              <button
+                hlmBtn
+                variant="outline"
+                size="sm"
+                type="button"
+                (click)="flows.stop()"
+              >
+                <nabs-action-icon action="cancel" />
+                {{ t()('flowStop') }}
+              </button>
+            } @else if (last()) {
               <button hlmBtn size="sm" type="button" (click)="flows.stop()">
                 <nabs-action-icon action="finish" />
                 {{ t()('flowFinish') }}
@@ -192,7 +251,7 @@ const margin = 8;
                 {{ t()('flowMore') }}
               </a>
             } @else {
-              @if (failed() || away()) {
+              @if (away() && !run.step.saves && !run.step.input) {
                 <button
                   hlmBtn
                   variant="outline"
@@ -203,7 +262,7 @@ const margin = 8;
                   <nabs-action-icon action="next" />
                   {{ t()('flowSkip') }}
                 </button>
-              } @else if (run.show || !run.step.saves) {
+              } @else if (!run.step.saves || (run.show && !failed())) {
                 <button
                   hlmBtn
                   size="sm"
@@ -257,7 +316,15 @@ export class FlowGuide {
   protected readonly working = signal(false);
   protected readonly failed = signal(false);
   protected readonly away = signal(false);
+  /** What the marked button does, in its own words. */
+  protected readonly action = signal('');
+  /** "Next" was pressed without the choice the step asks for. */
+  protected readonly choose = signal(false);
   private marked: HTMLElement | null = null;
+  // The page of the flow seen last, without a stop elsewhere.
+  private here = '';
+  // Choices seen on the page; a reload or another page loses them.
+  private readonly chosen = new Set<number>();
   private lost = 0;
 
   private readonly at = computed(() => {
@@ -268,6 +335,12 @@ export class FlowGuide {
     const run = this.flows.running();
     return !!run && run.at === run.flow.steps.length - 1;
   });
+  protected named(message: Message, record: string) {
+    return this.t()(message)
+      .replace('{action}', () => this.action())
+      .replace('{record}', () => record)
+      .replace('{company}', () => this.flows.company());
+  }
   protected readonly position = computed(() => {
     const run = this.flows.running();
     return run
@@ -311,12 +384,17 @@ export class FlowGuide {
       frame = requestAnimationFrame(follow);
     };
     effect((onCleanup) => {
-      if (!this.at()) return;
+      if (!this.at()) {
+        this.here = '';
+        this.chosen.clear();
+        return;
+      }
       untracked(() => {
         this.marked = null;
         this.lost = Date.now();
         this.failed.set(false);
         this.away.set(false);
+        this.choose.set(false);
         this.box.set(null);
       });
       frame = requestAnimationFrame(follow);
@@ -335,8 +413,12 @@ export class FlowGuide {
 
   protected async next() {
     const run = this.flows.running();
-    if (!run || this.working()) return;
-    if (!run.show) {
+    if (!run || run.elsewhere || this.working()) return;
+    if (!run.show || this.failed()) {
+      if (run.step.input && !find(run.step)?.hasAttribute('data-chosen')) {
+        this.choose.set(true);
+        return;
+      }
       this.flows.go(run.at + 1);
       return;
     }
@@ -356,17 +438,21 @@ export class FlowGuide {
   private async perform(step: FlowStep, following: FlowStep | undefined) {
     const place = await until(() => find(step));
     if (!step.saves) {
-      await step.fill?.(this.hands, place);
+      // What the person chose stays.
+      if (!step.input || !place.hasAttribute('data-chosen'))
+        await step.fill?.(this.hands, place);
       await wait(400);
       return;
     }
     const end = Date.now() + 30000;
     while (!find(following)) {
       if (Date.now() > end) throw new Error('not saved');
+      await this.stillHere();
       const here = find(step);
       if (here) {
         await step.fill?.(this.hands, here);
         await wait(700);
+        await this.stillHere();
         const button = command(here);
         if (button && !button.matches(':disabled')) button.click();
       }
@@ -374,11 +460,70 @@ export class FlowGuide {
     }
   }
 
+  /** Never fills in or saves in another company or record. */
+  private async stillHere() {
+    // Following a saved step to its new record takes a moment.
+    if (this.flows.running()?.elsewhere) await wait(300);
+    const run = this.flows.running();
+    if (!run || run.elsewhere) throw new Error('left the flow');
+  }
+
+  private unmark() {
+    if (this.marked) this.lost = Date.now();
+    this.marked = null;
+    if (this.box()) this.box.set(null);
+    if (this.place()) this.place.set(null);
+  }
+
+  /** After a reload the choices of a form are gone: the first step whose
+   * choice is missing, since the last one that saved. */
+  private missing(steps: readonly FlowStep[], at: number) {
+    for (let index = at - 1; index >= 0 && !steps[index].saves; index--) {
+      if (!steps[index].input) continue;
+      const place = find(steps[index]);
+      if (place?.hasAttribute('data-chosen')) this.chosen.add(index);
+    }
+    return steps.findIndex(
+      (step, index) =>
+        index < at &&
+        step.input &&
+        !this.chosen.has(index) &&
+        !steps.slice(index, at).some((later) => later.saves) &&
+        !!find(step),
+    );
+  }
+
   /** Keeps the mark and the card at the place while the page moves. */
   private follow() {
     const run = this.flows.running();
     if (!run || run.paused) return;
-    if (run.step.saves && !this.working() && !run.show) {
+    const path = this.flows.path();
+    if (run.elsewhere) {
+      // Only a step that saves leads on, straight from the flow's own page.
+      if (
+        run.onward &&
+        run.step.saves &&
+        this.here === run.page &&
+        (this.working() || this.failed() || !run.show)
+      ) {
+        this.here = path;
+        this.flows.at(path);
+        return;
+      }
+      this.here = '';
+      this.chosen.clear();
+      this.unmark();
+      this.lost = Date.now();
+      this.away.set(false);
+      return;
+    }
+    this.here = path;
+    const missing = this.missing(run.flow.steps, run.at);
+    if (missing >= 0 && !this.working()) {
+      this.flows.go(missing);
+      return;
+    }
+    if (run.step.saves && !this.working() && (!run.show || this.failed())) {
       if (find(run.flow.steps[run.at + 1])) {
         this.flows.go(run.at + 1);
         return;
@@ -386,10 +531,7 @@ export class FlowGuide {
     }
     const target = find(run.step);
     if (!target) {
-      if (this.marked) this.lost = Date.now();
-      this.marked = null;
-      if (this.box()) this.box.set(null);
-      if (this.place()) this.place.set(null);
+      this.unmark();
       if (!this.working() && Date.now() - this.lost > 2500) this.away.set(true);
       return;
     }
@@ -399,6 +541,10 @@ export class FlowGuide {
       this.lift(target);
       target.scrollIntoView({ block: 'center' });
     }
+    this.flows.at(path, heading(path));
+    this.action.set(command(target)?.innerText.trim() ?? '');
+    if (this.choose() && target.hasAttribute('data-chosen'))
+      this.choose.set(false);
     const rect = target.getBoundingClientRect();
     const box = {
       top: rect.top - margin,

@@ -59,6 +59,7 @@ import {
 } from './sales-quotation-api';
 import { Feedback } from './ui';
 import { shownDecimal, typedDecimal } from './typed-number';
+import { entryProblem, focusField } from './entry-problem';
 
 interface Product {
   sku: string;
@@ -168,6 +169,7 @@ const freeLine = () => {
           api.freshCredential() && api.canReadPartners() && !keepCustomer()
         ) {
           <nabs-sales-customer-search
+            [attr.data-chosen]="customer()?.id"
             [fieldId]="headingId() + '-customer'"
             [label]="t()('salesCustomerDiscovery')"
             [initial]="customer()"
@@ -235,6 +237,7 @@ const freeLine = () => {
                     >{{ t()('planningProduct') }}</label
                   >
                   <hlm-combobox
+                    [attr.data-chosen]="line.controls.product.value || null"
                     formControlName="product"
                     [itemToString]="productLabel"
                     [filter]="serverFiltered"
@@ -651,6 +654,7 @@ export class QuotationOfferForm {
     this.saved.set([]);
     this.form.reset();
     this.local.set(null);
+    this.problem.set(null);
   }
 
   dirty() {
@@ -814,8 +818,12 @@ export class QuotationOfferForm {
   protected readonly productLabel = (key: string) =>
     this.labels().get(key) ?? key.replace(/@$/, '');
   private readonly local = signal<Message | null>(null);
+  /** Which entry is wrong and what it may be; before anything is sent. */
+  private readonly problem = signal<string | null>(null);
   protected readonly message = computed(() => this.local() ?? this.status());
   protected readonly notice = computed(() => {
+    const problem = this.problem();
+    if (problem) return problem;
     const message = this.message();
     if (!message) return '';
     return (
@@ -925,7 +933,10 @@ export class QuotationOfferForm {
         },
       );
     });
-    this.form.valueChanges.subscribe(() => this.local.set(null));
+    this.form.valueChanges.subscribe(() => {
+      this.local.set(null);
+      this.problem.set(null);
+    });
     this.destroyed.onDestroy(() => {
       this.lifetime.abort();
       this.articleSearches.forEach(stop);
@@ -1074,7 +1085,49 @@ export class QuotationOfferForm {
     this.calculate.emit({ ...this.head(), lines: [] });
   }
 
+  /** Says what is wrong with one line and puts the cursor there. */
+  private fail(index: number, field: string, message: Message | null) {
+    this.local.set(message);
+    focusField(`${this.headingId()}-line-${index}-${field}`);
+  }
+
+  /** The first entry of a line that Sales would not take, by its field. */
+  private wrongEntry(
+    index: number,
+  ): readonly [field: string, allowed: string, typed: string] {
+    const t = this.t();
+    const german = this.german();
+    const { product, pieces, price, discount, unit } = this.lines
+      .at(index)
+      .getRawValue();
+    const [sku = '', revision = ''] = product.split('@');
+    if (
+      product !== free &&
+      (!isQuotationSku(sku) || (revision && !isQuotationRevision(revision)))
+    )
+      return ['product', t('entryArticle'), ''];
+    if (
+      !isLineQuantity(
+        typedDecimal(pieces, german, unit === 'H' ? 2 : 0) ?? '',
+        unit,
+      )
+    )
+      return [
+        'pieces',
+        unit === 'H'
+          ? t('entryHours')
+          : unit === 'LS'
+            ? t('entryFlat')
+            : t('entryPieces').replace('{max}', this.format().quantity('1000')),
+        pieces,
+      ];
+    if (!blank(price) && canonicalUnitPrice(price, german) === null)
+      return ['price', t('entryPrice'), price];
+    return ['discount', t('entryDiscount'), discount];
+  }
+
   protected submit() {
+    this.problem.set(null);
     if (this.order() && !this.customer()) {
       this.local.set('quotationChooseCustomer');
       return;
@@ -1084,33 +1137,59 @@ export class QuotationOfferForm {
     const lines: QuotationLineInput[] = [];
     for (const [index, value] of this.lines.getRawValue().entries()) {
       if (value.product === free && blank(value.title)) {
-        this.local.set('quotationTitleMissing');
+        this.fail(index, 'title', 'quotationTitleMissing');
         return;
       }
       if (value.product === free && blank(value.price)) {
-        this.local.set('quotationFreePriceMissing');
+        this.fail(index, 'price', 'quotationFreePriceMissing');
         return;
       }
       if (blank(value.price) && this.priceNeeded(index)) {
-        this.local.set('quotationPriceMissing');
+        this.fail(index, 'price', 'quotationPriceMissing');
         return;
       }
       if (textProblem(value.text)) {
-        this.local.set('quotationTextInvalid');
+        this.fail(index, 'text', 'quotationTextInvalid');
         return;
       }
       const line = this.line(value, value.unit);
       if (!line) {
+        const [field, allowed, typed] = this.wrongEntry(index);
+        this.fail(index, field, null);
         // An empty required field is marked and counted by the form.
-        this.local.set(blank(value.pieces) ? null : 'quotationInvalid');
+        if (field !== 'pieces' || !blank(typed)) {
+          const sku = this.skuOf(index);
+          this.problem.set(
+            entryProblem(
+              this.t(),
+              this.german(),
+              this.format(),
+              this.t()('entryLine').replace('{line}', String(index + 1)) +
+                (sku ? ` · ${sku}` : ''),
+              allowed,
+              typed,
+            ),
+          );
+        }
         return;
       }
       lines.push(line);
     }
     const discount = this.form.controls.discount.value.trim();
     const percent = discount ? canonicalPercent(discount, this.german()) : null;
-    if (!lines.length || (discount && percent === null)) {
-      this.local.set('quotationInvalid');
+    if (discount && percent === null) {
+      this.local.set(null);
+      this.problem.set(
+        entryProblem(
+          this.t(),
+          this.german(),
+          this.format(),
+          this.t()('quotationDocumentDiscount'),
+          this.t()('entryDiscount'),
+          discount,
+        ),
+      );
+      focusField(`${this.headingId()}-document-discount`);
       return;
     }
     this.local.set(null);

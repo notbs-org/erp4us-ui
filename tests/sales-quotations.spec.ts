@@ -877,8 +877,21 @@ test('A multi-line draft is edited line by line without copying saved prices', a
   await second.getByLabel('Unit price in EUR (optional)').fill('1.1234567');
   await form.getByRole('button', { name: 'Save changes' }).click();
   await expect(
-    form.getByText('Sales did not accept this offer.'),
+    form.getByText(
+      'Line 2 · NM-2000: a price from 0 with at most six decimals. Entered: 1.1234567.',
+    ),
   ).toBeVisible();
+  await expect(second.getByLabel('Unit price in EUR (optional)')).toBeFocused();
+  await second.getByLabel('Unit price in EUR (optional)').fill('');
+  await second.getByLabel('Pieces').fill('10000000');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+  await expect(
+    form.getByText(
+      'Line 2 · NM-2000: 1 to 1,000 whole pieces. Entered: 10,000,000.',
+    ),
+  ).toBeVisible();
+  await expect(second.getByLabel('Pieces')).toBeFocused();
+  await second.getByLabel('Pieces').fill('7');
   expect(calls.filter(({ method }) => method === 'PUT')).toEqual([]);
   await second.getByLabel('Unit price in EUR (optional)').fill('875,50');
   await form.getByLabel('Document discount in % (optional)').fill('');

@@ -1441,6 +1441,8 @@ export class SalesOrderDetail {
               ? 'unavailable'
               : undefined,
       });
+    // Billing follows the goods and the services.
+    tasks.push(...this.invoiceTask());
     if (this.canReadDocuments())
       tasks.push({
         id: 'documents',
@@ -1494,7 +1496,6 @@ export class SalesOrderDetail {
                 : undefined,
       },
       ...this.remainderTask(shipped),
-      ...this.invoiceTask(),
     ];
   }
   private assemblyTask(
