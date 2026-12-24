@@ -17,6 +17,9 @@ export const workingTimeEn = {
   workingTimeStopHint: 'Break or end of the day',
   workingTimeWhat: 'What are you working on?',
   workingTimeWhatHint: 'Order, customer or your own words',
+  workingTimeWhatPlain: 'Order or your own words',
+  workingTimeChoose: 'Which order do you mean?',
+  workingTimeWithout: 'Without an order: {name}',
   workingTimeStart: 'Start',
   workingTimeRunning: 'Running since {time}',
   workingTimeRecent: 'Go on with',
@@ -53,7 +56,8 @@ export const workingTimeEn = {
   workingTimeDenied: 'You may not record this.',
   workingTimeInvalid: 'Check the day and the duration (at most 24 hours).',
   workingTimeFailed: 'Not saved. Try again.',
-  workingTimeNoAnswer: 'No answer. Just try again: nothing is recorded twice.',
+  workingTimeNoAnswer:
+    'No answer. Try again right here, then nothing is recorded twice. After reloading the page, look at your times first.',
   workingTimeAlreadyRecorded:
     'The first attempt was saved. Close this and correct the entry in the list.',
   workingTimeOtherRuns:
@@ -62,6 +66,8 @@ export const workingTimeEn = {
   workingTimeCurrent: 'Right now',
   workingTimeOff:
     'This company does not record working time. An administrator can switch it on under Administration → Companies.',
+  workingTimeNoRight:
+    'Your role may not record working time. An administrator can change that.',
   workingTimeWords: 'time tracking timesheet clock in hours',
   assistantProposalWorkingTime: 'Working time',
   assistantProposalOpenWorkingTime: 'Open my times',
@@ -85,6 +91,9 @@ export const workingTimeDe: Record<keyof typeof workingTimeEn, string> = {
   workingTimeStopHint: 'Pause oder Feierabend',
   workingTimeWhat: 'Woran arbeitest du?',
   workingTimeWhatHint: 'Auftrag, Kunde oder eigene Worte',
+  workingTimeWhatPlain: 'Auftrag oder eigene Worte',
+  workingTimeChoose: 'Welchen Auftrag meinst du?',
+  workingTimeWithout: 'Ohne Auftrag: {name}',
   workingTimeStart: 'Los',
   workingTimeRunning: 'Läuft seit {time}',
   workingTimeRecent: 'Weiter mit',
@@ -122,7 +131,7 @@ export const workingTimeDe: Record<keyof typeof workingTimeEn, string> = {
   workingTimeInvalid: 'Prüfe den Tag und die Dauer (höchstens 24 Stunden).',
   workingTimeFailed: 'Nicht gespeichert. Versuche es erneut.',
   workingTimeNoAnswer:
-    'Keine Antwort. Versuche es einfach nochmal: Es wird nichts doppelt gespeichert.',
+    'Keine Antwort. Versuche es gleich hier nochmal, dann wird nichts doppelt gespeichert. Nach einem Neuladen sieh zuerst in deinen Zeiten nach.',
   workingTimeAlreadyRecorded:
     'Der erste Versuch ist gespeichert. Schließe das Fenster und korrigiere den Eintrag in der Liste.',
   workingTimeOtherRuns:
@@ -131,6 +140,8 @@ export const workingTimeDe: Record<keyof typeof workingTimeEn, string> = {
   workingTimeCurrent: 'Gerade jetzt',
   workingTimeOff:
     'Diese Firma erfasst keine Arbeitszeit. Ein Administrator kann das unter Administration → Firmen einschalten.',
+  workingTimeNoRight:
+    'Deine Rolle darf keine Arbeitszeit erfassen. Ein Administrator kann das ändern.',
   workingTimeWords:
     'Zeiterfassung Zeit erfassen Stempeln Stunden Stundenzettel',
   assistantProposalWorkingTime: 'Arbeitszeit',

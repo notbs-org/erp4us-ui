@@ -241,10 +241,17 @@ test('fixture: the name of a customer finds the order', async ({
     .click();
   const box = page.getByRole('dialog', { name: 'Working time' });
   await box.getByLabel('What are you working on?').fill('atlas');
-  await box
-    .getByRole('button', { name: new RegExp(twoLineOrder.order_number) })
-    .click();
+  // Typed fast, the name still means the customer's only order.
+  await page.keyboard.press('Enter');
   await expect(header.getByRole('button', { name: /^Working on/ })).toHaveText(
     /SO-272/,
+  );
+
+  // One's own words stay possible with that name.
+  await header.getByRole('button', { name: /^Working on/ }).click();
+  await box.getByLabel('What are you working on?').fill('atlas');
+  await box.getByRole('button', { name: 'Without an order: atlas' }).click();
+  await expect(header.getByRole('button', { name: /^Working on/ })).toHaveText(
+    /atlas/,
   );
 });

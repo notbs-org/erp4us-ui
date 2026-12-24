@@ -20,6 +20,7 @@ import { lookupDelay, lookupMinimum } from './lookup';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
+import { Values } from './values';
 import { WorkingTime } from './working-time';
 import {
   clock,
@@ -96,7 +97,9 @@ import { ordersOfCustomers } from './working-time-orders';
           class="min-w-0 flex-1"
           autocomplete="off"
           maxlength="200"
-          [placeholder]="t()('workingTimeWhatHint')"
+          [placeholder]="
+            t()(byCustomer() ? 'workingTimeWhatHint' : 'workingTimeWhatPlain')
+          "
           [formControl]="what"
         />
         <button hlmBtn type="submit" variant="outline" [disabled]="busy()">
@@ -106,6 +109,9 @@ import { ordersOfCustomers } from './working-time-orders';
       </div>
     </form>
     @if (meant().length) {
+      @if (choose()) {
+        <nabs-feedback [message]="t()('workingTimeChoose')" />
+      }
       <div
         class="grid gap-1"
         role="group"
@@ -129,6 +135,19 @@ import { ordersOfCustomers } from './working-time-orders';
             </span>
           </button>
         }
+        <button
+          hlmBtn
+          type="button"
+          variant="ghost"
+          class="h-auto min-h-(--control) justify-start gap-2 px-2 text-start whitespace-normal"
+          [disabled]="busy()"
+          (click)="plain()"
+        >
+          <nabs-action-icon action="play" />
+          <span class="min-w-0 [overflow-wrap:anywhere]">{{
+            t()('workingTimeWithout').replace('{name}', said().trim())
+          }}</span>
+        </button>
       </div>
     }
     @if (problem(); as text) {
@@ -171,6 +190,7 @@ export class WorkingTimeSwitch {
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
+  private readonly format = inject(Values).format;
   protected readonly clock = clock;
   protected readonly name = workName;
   protected readonly key = workKey;
@@ -178,11 +198,18 @@ export class WorkingTimeSwitch {
   protected readonly busy = signal(false);
   protected readonly problem = signal<Message | null>(null);
   protected readonly what = new FormControl('', { nonNullable: true });
-  private readonly said = toSignal(this.what.valueChanges, {
+  protected readonly said = toSignal(this.what.valueChanges, {
     initialValue: '',
   });
   /** Orders of the customers whose name was typed. */
   protected readonly meant = signal<readonly WorkSubject[]>([]);
+  /** The text whose orders were looked for. */
+  private looked = '';
+  /** Enter was pressed although several orders fit. */
+  protected readonly choose = signal(false);
+  protected readonly byCustomer = computed(
+    () => this.api.canReadPartners() && this.api.canReadSales(),
+  );
   protected readonly since = computed(() => {
     const running = this.work.running();
     if (!running) return '';
@@ -202,18 +229,13 @@ export class WorkingTimeSwitch {
     effect((cleanup) => {
       const text = this.said().trim();
       this.meant.set([]);
-      if (text.length < lookupMinimum || workOn(text).kind !== 'other') return;
-      if (!this.api.canReadPartners() || !this.api.canReadSales()) return;
+      this.choose.set(false);
+      if (!this.mayMeanCustomer(text)) return;
       const controller = new AbortController();
-      const wait = setTimeout(() => {
-        void ordersOfCustomers(
-          text,
-          this.api.requestHeaders(),
-          controller.signal,
-        ).then((orders) => {
-          if (!controller.signal.aborted) this.meant.set(orders);
-        });
-      }, lookupDelay);
+      const wait = setTimeout(
+        () => void this.look(text, controller.signal),
+        lookupDelay,
+      );
       cleanup(() => {
         clearTimeout(wait);
         controller.abort();
@@ -221,9 +243,44 @@ export class WorkingTimeSwitch {
     });
   }
 
-  protected begin() {
-    if (this.what.value.trim())
-      void this.send(this.work.start(workOn(this.what.value)));
+  private mayMeanCustomer(text: string) {
+    return (
+      this.byCustomer() &&
+      text.length >= lookupMinimum &&
+      workOn(text).kind === 'other'
+    );
+  }
+
+  private async look(text: string, signal: AbortSignal) {
+    const orders = await ordersOfCustomers(
+      text,
+      this.api.requestHeaders(),
+      signal,
+      this.format().date,
+    );
+    if (signal.aborted || this.what.value.trim() !== text) return;
+    this.looked = text;
+    this.meant.set(orders);
+  }
+
+  /** A customer's name means their order, also when typed fast. */
+  protected async begin() {
+    const text = this.what.value.trim();
+    if (!text || this.busy()) return;
+    if (this.mayMeanCustomer(text) && this.looked !== text) {
+      this.busy.set(true);
+      await this.look(text, new AbortController().signal);
+      this.busy.set(false);
+      if (this.what.value.trim() !== text) return;
+    }
+    const [only, ...others] = this.meant();
+    if (others.length) this.choose.set(true);
+    else if (only) this.again(only);
+    else this.plain();
+  }
+
+  protected plain() {
+    void this.send(this.work.start(workOn(this.what.value)));
   }
 
   protected again(subject: WorkSubject) {

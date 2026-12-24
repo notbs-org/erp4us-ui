@@ -188,7 +188,15 @@ const monday = (day: Date) => plus(day, -((day.getDay() + 6) % 7));
     }
     @if (!work.available()) {
       <nabs-feedback
-        [message]="t()(functions.settings() ? 'workingTimeOff' : 'busy')"
+        [message]="
+          t()(
+            functions.workingTime()
+              ? 'workingTimeNoRight'
+              : functions.settings()
+                ? 'workingTimeOff'
+                : 'busy'
+          )
+        "
       />
     }
     <nabs-working-time-form />

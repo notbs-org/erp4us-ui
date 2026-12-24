@@ -75,7 +75,7 @@ export interface WorkToCorrect {
               [formControl]="what"
             />
             <small id="working-time-what-hint" class="text-muted-foreground">{{
-              t()('workingTimeWhatHint')
+              t()('workingTimeWhatPlain')
             }}</small>
           </div>
           <div class="grid gap-3 sm:grid-cols-2">
