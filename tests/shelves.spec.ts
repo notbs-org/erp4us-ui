@@ -1,5 +1,6 @@
 import { expect, test, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './support/fixture';
+import { searchPage } from './support/workspace-search';
 
 // Shelves (Inventory 1.26, core#860) with synthetic records: a small shop's
 // warehouse whose layout locations are its shelves. Inventory owns every
@@ -366,4 +367,13 @@ test('The shelf overview lists every shelf with what lies on it', async ({
   await expect(main.getByRole('row', { name: /VR-KASSE/ })).toContainText(
     'Empty',
   );
+  // The central search finds a shelf by its code and by what lies on it.
+  await searchPage(page, 'vr-kasse');
+  await expect(main.getByRole('row')).toHaveCount(2);
+  await searchPage(page, 'BUCH-1001');
+  await expect(main.getByRole('row')).toHaveCount(3);
+  await searchPage(page, 'B-99');
+  await expect(
+    main.getByText('No shelf or article on a shelf matches.'),
+  ).toBeVisible();
 });

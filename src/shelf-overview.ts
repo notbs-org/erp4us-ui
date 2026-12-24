@@ -7,11 +7,15 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import { FilterBar } from './filter-bar';
 import type { Message } from './messages';
+import { PageSearch } from './page-search';
 import { Preferences } from './preferences';
 import { RecordLink } from './record-link';
 import {
@@ -21,6 +25,7 @@ import {
 } from './shelf-api';
 import { Feedback, PageHeading } from './ui';
 import { UnitPipe } from './unit-pipe';
+import { bookmarkSearchTerm } from './workspace-search-state';
 
 // Every shelf (layout location) of the company's warehouses with what lies
 // on it: the one stock-per-location view, as Inventory counts it.
@@ -30,6 +35,7 @@ import { UnitPipe } from './unit-pipe';
     UnitPipe,
     ActionIcon,
     Feedback,
+    FilterBar,
     HlmButtonImports,
     HlmTableImports,
     PageHeading,
@@ -46,7 +52,15 @@ import { UnitPipe } from './unit-pipe';
         {{ t()('shelfRetry') }}
       </button>
     }
-    @for (warehouse of warehouses(); track warehouse.warehouseId) {
+    @if (query()) {
+      <nabs-filter-bar
+        [chipsOnly]="true"
+        [active]="[{ key: 'q', label: '“' + query() + '”' }]"
+        (cleared)="query.set('')"
+        (removed)="query.set('')"
+      />
+    }
+    @for (warehouse of shown(); track warehouse.warehouseId) {
       <section class="grid gap-2" [attr.aria-label]="warehouse.name">
         @if (warehouses().length > 1) {
           <h2 class="m-0 text-base font-semibold">{{ warehouse.name }}</h2>
@@ -104,6 +118,10 @@ import { UnitPipe } from './unit-pipe';
           </table>
         </div>
       </section>
+    } @empty {
+      @if (warehouses().length) {
+        <nabs-feedback [message]="t()('shelfNoMatches')" />
+      }
     }
   `,
   styles: `
@@ -120,12 +138,44 @@ export class ShelfOverview {
   protected readonly t = this.preferences.t;
   protected readonly warehouses = signal<WarehouseShelves[]>([]);
   protected readonly message = signal<Message | null>(null);
+  protected readonly query = signal('');
+  protected readonly shown = computed(() => {
+    const query = this.query().toLowerCase();
+    return this.warehouses()
+      .map((warehouse) => ({
+        ...warehouse,
+        shelves: warehouse.shelves.filter((shelf) =>
+          [
+            shelf.code,
+            shelf.name,
+            ...shelf.articles.map(({ sku }) => sku),
+          ].some((text) => text.toLowerCase().includes(query)),
+        ),
+      }))
+      .filter(({ shelves }) => shelves.length);
+  });
   private readonly allowed = computed(() =>
     (this.api.grant()?.permissions ?? []).includes(shelfGrants.shelves),
   );
   private lifetime = new AbortController();
 
   constructor() {
+    inject(PageSearch).register({
+      label: 'shelfOverview',
+      placeholder: 'searchPlaceholderShelves',
+      url: 'shared',
+      available: this.allowed,
+      query: this.query.asReadonly(),
+      search: (text) => this.query.set(text.trim()),
+      clear: () => this.query.set(''),
+    });
+    const link = toSignal(inject(ActivatedRoute).queryParamMap, {
+      requireSync: true,
+    });
+    effect(() => {
+      const q = link().get('q');
+      if (q && bookmarkSearchTerm(q)) this.query.set(q);
+    });
     effect(() => {
       this.api.scopedContext();
       this.allowed();

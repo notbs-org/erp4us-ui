@@ -31,6 +31,8 @@ export const shelfEn = {
   shelfOverviewEmpty:
     'No shelves are set up yet. Add them in the warehouse layout.',
   shelfOverviewDenied: 'Your role may not see the stock on shelves.',
+  shelfNoMatches: 'No shelf or article on a shelf matches.',
+  searchPlaceholderShelves: 'Search by shelf or article number',
   shelfArticles: 'Articles',
   shelfContents: 'On the shelf',
   shelfEmpty: 'Empty',
@@ -58,6 +60,8 @@ export const shelfDe: Record<keyof typeof shelfEn, string> = {
   shelfPieces: 'Stück',
   shelfNone: 'In keinem Regal',
   shelfNoStock: 'Noch nicht am Lager.',
+  shelfNoMatches: 'Kein Regal und kein Artikel im Regal passt dazu.',
+  searchPlaceholderShelves: 'Regal oder Artikelnummer suchen',
   shelfUnavailable:
     'Die Lagerverwaltung antwortet gerade nicht. Versuch es gleich noch einmal.',
   shelfRetry: 'Erneut versuchen',
