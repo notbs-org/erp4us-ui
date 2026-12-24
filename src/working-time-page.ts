@@ -11,6 +11,7 @@ import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import { CompanyFunctionsSetting } from './company-functions';
 import { isoDay } from './date-field';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -27,6 +28,7 @@ import {
   type WorkEntry,
   type WorkList,
 } from './working-time-api';
+import { WorkingTimeSwitch } from './working-time-switch';
 
 type Loaded = { kind: 'busy' | 'failed' } | { kind: 'ok'; list: WorkList };
 
@@ -49,6 +51,7 @@ const monday = (day: Date) => plus(day, -((day.getDay() + 6) % 7));
     RecordCell,
     RecordList,
     WorkingTimeForm,
+    WorkingTimeSwitch,
   ],
   template: `
     <nabs-page-heading
@@ -56,13 +59,24 @@ const monday = (day: Date) => plus(day, -((day.getDay() + 6) % 7));
       [description]="t()('workingTimeGuide')"
     >
       @if (work.available()) {
-        <button hlmBtn type="button" (click)="form().open()">
+        <button hlmBtn type="button" variant="outline" (click)="add()">
           <nabs-action-icon action="create" />
           {{ t()('workingTimeAdd') }}
         </button>
       }
     </nabs-page-heading>
     @if (work.available()) {
+      <section
+        nabsListPanel
+        headingId="working-time-running"
+        aria-labelledby="working-time-running"
+        [title]="t()('workingTimeCurrent')"
+      >
+        <nabs-working-time-switch
+          class="max-w-xl"
+          inputId="working-time-page"
+        />
+      </section>
       <section
         nabsListPanel
         headingId="working-time-week"
@@ -172,6 +186,11 @@ const monday = (day: Date) => plus(day, -((day.getDay() + 6) % 7));
         }
       </section>
     }
+    @if (!work.available()) {
+      <nabs-feedback
+        [message]="t()(functions.settings() ? 'workingTimeOff' : 'busy')"
+      />
+    }
     <nabs-working-time-form />
   `,
   styles: `
@@ -185,6 +204,7 @@ const monday = (day: Date) => plus(day, -((day.getDay() + 6) % 7));
 export class WorkingTimePage {
   private readonly api = inject(ArticleApi);
   protected readonly work = inject(WorkingTime);
+  protected readonly functions = inject(CompanyFunctionsSetting);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   private readonly format = inject(Values).format;
@@ -307,6 +327,11 @@ export class WorkingTimePage {
           );
       });
     });
+  }
+
+  /** In another week the person chooses the day. */
+  protected add() {
+    this.form().open(null, this.latest() ? undefined : '');
   }
 
   protected move(days: number) {

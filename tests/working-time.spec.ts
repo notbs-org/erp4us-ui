@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { workingTime } from '../scripts/mock/working-time.mjs';
-import { openFixtureWorkspace } from './support/fixture';
+import { twoLineOrder } from '../scripts/mock/two-line-order.mjs';
+import { openFixtureWorkspace, scope } from './support/fixture';
 
 const order = {
   kind: 'sales_order',
@@ -48,7 +49,7 @@ test('fixture: one thing runs until the person says something else', async ({
   await box.getByLabel('What are you working on?').fill('so-12');
   await box.getByRole('button', { name: 'Start', exact: true }).click();
   const chip = header.getByRole('button', { name: /^Working on/ });
-  await expect(chip).toHaveText(/SO-00000012\s*0:00/);
+  await expect(chip).toHaveText(/SO-12\s*0:00/);
 
   // Something else in one's own words; the order goes on with one click.
   await chip.click();
@@ -138,4 +139,112 @@ test('fixture: an administrator switches it on; without it nothing shows', async
     working_time: true,
     bank_statement: true,
   });
+});
+
+test('fixture: a lost answer and a second tab change nothing twice', async ({
+  page,
+  baseURL,
+}) => {
+  const work = workingTime([order]);
+  await open(page, baseURL, [record], work);
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Working time' })
+    .click();
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Add time' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Work', { exact: true }).fill('Auftrag 12');
+  await form.getByLabel('Duration').fill('15');
+  await expect(form).toContainText('0:15 h');
+  // The first request arrives, its answer does not.
+  const path = '**/v1/workspace/working-time';
+  await page.route(
+    path,
+    (route) => {
+      work.handle(
+        'POST',
+        '/v1/workspace/working-time',
+        new URLSearchParams(),
+        route.request().postDataJSON() as unknown,
+        { permissions: [record] },
+      );
+      return route.abort();
+    },
+    { times: 1 },
+  );
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(form).toContainText('nothing is recorded twice');
+  await form.getByRole('button', { name: 'Save' }).dblclick();
+  await expect(form).toHaveCount(0);
+  await expect(main).toContainText('Total 0:15 h');
+
+  // Another tab went on with something else: this one stops nothing.
+  await main.getByLabel('What are you working on?').fill('SO-12');
+  await page.keyboard.press('Enter');
+  const stop = main.getByRole('button', { name: 'Stop' });
+  await expect(stop).toBeVisible();
+  work.begin({ kind: 'other', label: 'Phone call' });
+  await stop.click();
+  await expect(main).toContainText('Nothing was stopped');
+  await expect(main).toContainText('Phone call');
+});
+
+test('fixture: the name of a customer finds the order', async ({
+  page,
+  baseURL,
+}) => {
+  const work = workingTime([
+    { ...order, id: twoLineOrder.id, number: twoLineOrder.order_number },
+  ]);
+  const customer = twoLineOrder.customer;
+  const grants = [record, 'master-data.partner.read', 'sales.order.read'];
+  await openFixtureWorkspace(page, baseURL, grants, (route, url) => {
+    if (url.pathname === '/v1/partners') {
+      expect(url.searchParams.get('query')).toBe('atlas');
+      return route.fulfill({
+        json: {
+          items: [{ ...scope, ...customer, roles: ['customer'] }],
+          next_after: null,
+        },
+      });
+    }
+    if (url.pathname === '/v1/sales/order-directory/combined') {
+      expect(url.searchParams.get('customer_id')).toBe(customer.id);
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              kind: 'legacy',
+              order_number: twoLineOrder.order_number,
+              order: twoLineOrder,
+            },
+          ],
+          next_after: null,
+        },
+      });
+    }
+    const answer = work.handle(
+      route.request().method(),
+      url.pathname,
+      url.searchParams,
+      route.request().postDataJSON() as unknown,
+      { permissions: grants },
+    );
+    return answer
+      ? route.fulfill({ status: answer.status, json: answer.json })
+      : undefined;
+  });
+  const header = page.getByRole('banner');
+  await header
+    .getByRole('button', { name: 'What are you working on?' })
+    .click();
+  const box = page.getByRole('dialog', { name: 'Working time' });
+  await box.getByLabel('What are you working on?').fill('atlas');
+  await box
+    .getByRole('button', { name: new RegExp(twoLineOrder.order_number) })
+    .click();
+  await expect(header.getByRole('button', { name: /^Working on/ })).toHaveText(
+    /SO-272/,
+  );
 });

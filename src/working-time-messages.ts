@@ -16,7 +16,7 @@ export const workingTimeEn = {
   workingTimeStop: 'Stop',
   workingTimeStopHint: 'Break or end of the day',
   workingTimeWhat: 'What are you working on?',
-  workingTimeWhatHint: 'An order like SO-12, or in your own words',
+  workingTimeWhatHint: 'Order, customer or your own words',
   workingTimeStart: 'Start',
   workingTimeRunning: 'Running since {time}',
   workingTimeRecent: 'Go on with',
@@ -28,7 +28,7 @@ export const workingTimeEn = {
   workingTimeDay: 'Day',
   workingTimeFrom: 'From – to',
   workingTimeDuration: 'Duration',
-  workingTimeDurationHint: 'For example 1:30, 1.5 or 45 min',
+  workingTimeDurationHint: 'For example 1:30, 1.5 or 45',
   workingTimeOpen: 'How long?',
   workingTimeOpenHint:
     'This ran on overnight or longer. Say how long it really took.',
@@ -53,6 +53,16 @@ export const workingTimeEn = {
   workingTimeDenied: 'You may not record this.',
   workingTimeInvalid: 'Check the day and the duration (at most 24 hours).',
   workingTimeFailed: 'Not saved. Try again.',
+  workingTimeNoAnswer: 'No answer. Just try again: nothing is recorded twice.',
+  workingTimeAlreadyRecorded:
+    'The first attempt was saved. Close this and correct the entry in the list.',
+  workingTimeOtherRuns:
+    'Something else is running by now. Nothing was stopped.',
+  workingTimeEnded: '{name}: {time} h recorded',
+  workingTimeCurrent: 'Right now',
+  workingTimeOff:
+    'This company does not record working time. An administrator can switch it on under Administration → Companies.',
+  workingTimeWords: 'time tracking timesheet clock in hours',
   assistantProposalWorkingTime: 'Working time',
   assistantProposalOpenWorkingTime: 'Open my times',
 };
@@ -74,7 +84,7 @@ export const workingTimeDe: Record<keyof typeof workingTimeEn, string> = {
   workingTimeStop: 'Beenden',
   workingTimeStopHint: 'Pause oder Feierabend',
   workingTimeWhat: 'Woran arbeitest du?',
-  workingTimeWhatHint: 'Ein Auftrag wie SO-12 oder in deinen Worten',
+  workingTimeWhatHint: 'Auftrag, Kunde oder eigene Worte',
   workingTimeStart: 'Los',
   workingTimeRunning: 'Läuft seit {time}',
   workingTimeRecent: 'Weiter mit',
@@ -86,7 +96,7 @@ export const workingTimeDe: Record<keyof typeof workingTimeEn, string> = {
   workingTimeDay: 'Tag',
   workingTimeFrom: 'Von – bis',
   workingTimeDuration: 'Dauer',
-  workingTimeDurationHint: 'Zum Beispiel 1:30, 1,5 oder 45 min',
+  workingTimeDurationHint: 'Zum Beispiel 1:30, 1,5 oder 45',
   workingTimeOpen: 'Wie lange?',
   workingTimeOpenHint:
     'Das lief über Nacht oder länger weiter. Sag, wie lange es wirklich gedauert hat.',
@@ -111,6 +121,18 @@ export const workingTimeDe: Record<keyof typeof workingTimeEn, string> = {
   workingTimeDenied: 'Du darfst das nicht erfassen.',
   workingTimeInvalid: 'Prüfe den Tag und die Dauer (höchstens 24 Stunden).',
   workingTimeFailed: 'Nicht gespeichert. Versuche es erneut.',
+  workingTimeNoAnswer:
+    'Keine Antwort. Versuche es einfach nochmal: Es wird nichts doppelt gespeichert.',
+  workingTimeAlreadyRecorded:
+    'Der erste Versuch ist gespeichert. Schließe das Fenster und korrigiere den Eintrag in der Liste.',
+  workingTimeOtherRuns:
+    'Inzwischen läuft etwas anderes. Es wurde nichts beendet.',
+  workingTimeEnded: '{name}: {time} h erfasst',
+  workingTimeCurrent: 'Gerade jetzt',
+  workingTimeOff:
+    'Diese Firma erfasst keine Arbeitszeit. Ein Administrator kann das unter Administration → Firmen einschalten.',
+  workingTimeWords:
+    'Zeiterfassung Zeit erfassen Stempeln Stunden Stundenzettel',
   assistantProposalWorkingTime: 'Arbeitszeit',
   assistantProposalOpenWorkingTime: 'Meine Zeiten öffnen',
 };

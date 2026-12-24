@@ -566,17 +566,28 @@ export const bankEntryStates = [
   'recorded',
   'probably_recorded',
   'clear',
+  'check',
   'exceeds',
   'several',
   'unnamed',
 ] as const;
 export type BankEntryState = (typeof bankEntryStates)[number];
+/** Why a person looks at an entry before it is recorded. */
+export const bankDoubts = [
+  'repeated',
+  'total',
+  'reversal',
+  'date',
+  'payer',
+  'number',
+] as const;
 
 /** Money that came in according to the bank, ready to be recorded. */
 export type BankEntry = PaymentInput & {
   commandId: string;
   payer: string | null;
   state: BankEntryState;
+  doubt: (typeof bankDoubts)[number] | null;
   /** The invoices the state is about: recorded on, else named by the text. */
   invoices: InvoiceItem[];
   /** The one open invoice that fits best when the text names none. */
@@ -626,6 +637,7 @@ function decodeBankEntry(value: unknown): BankEntry | null {
         ...(payment['second_payment'] === true ? { second: true } : {}),
         payer: typeof value['payer'] === 'string' ? value['payer'] : null,
         state,
+        doubt: bankDoubts.find((known) => known === value['doubt']) ?? null,
         invoices: complete,
         proposal: decodeProposal(value['proposal']),
       }

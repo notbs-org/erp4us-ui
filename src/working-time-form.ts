@@ -170,19 +170,23 @@ export class WorkingTimeForm {
     initialValue: '',
   });
   protected readonly read = computed(() => parseMinutes(this.said()));
+  /** Of the entry to add, kept while its outcome is open. */
+  private id = crypto.randomUUID();
 
   /** Opens for an entry to correct, or empty for time to add. */
-  open(item: WorkToCorrect | null = null) {
+  open(item: WorkToCorrect | null = null, day = isoDay(new Date())) {
+    this.id = crypto.randomUUID();
     this.item.set(item);
     this.problem.set(null);
     this.what.setValue(item ? workName(item.subject) : '');
     this.duration.setValue(item?.minutes ? clock(item.minutes) : '');
-    this.day.setValue(item?.day ?? isoDay(new Date()));
+    this.day.setValue(item?.day ?? day);
     this.note.setValue(item?.note ?? '');
     this.dialog().open();
   }
 
   protected save() {
+    if (this.busy()) return;
     const item = this.item();
     const minutes = this.read();
     const what = this.what.value.trim();
@@ -193,6 +197,7 @@ export class WorkingTimeForm {
     if (!item)
       return void this.send(
         this.work.add({
+          id: this.id,
           subject: workOn(what),
           day,
           minutes,

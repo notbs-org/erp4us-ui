@@ -114,7 +114,10 @@ export function workingTime(records = [], person = null) {
           },
         };
       }
-      if (requested === `${path}:stop`) return left(end());
+      if (requested === `${path}:stop`)
+        return running && body?.id && body.id !== running.id
+          ? { status: 409 }
+          : left(end());
       const subject = body?.subject && named(body.subject);
       if (body?.subject && !subject) return { status: 404 };
       if (requested === `${path}:start`) {
@@ -124,6 +127,11 @@ export function workingTime(records = [], person = null) {
         return left(entry);
       }
       if (requested === path) {
+        const known = entries.find(({ id }) => id === body.id);
+        if (known)
+          return known.minutes === body.minutes
+            ? left(known, 201)
+            : { status: 409 };
         const entry = {
           id: body.id,
           subject,
