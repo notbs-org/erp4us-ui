@@ -181,10 +181,18 @@ test('The way from a calculation to the quotation starts at the calculations', a
   // The dialog of a step does not cover what the guide says about it.
   const dialog = page.getByRole('dialog', { name: 'Add package' });
   await expect(dialog).toBeVisible();
-  const guide = page.locator('nabs-flow-guide');
+  // Nor does using the guide close the dialog and lose what was typed.
+  await dialog.getByLabel('Title on the offer').fill('Conveyor');
+  const guide = page.locator('section[aria-labelledby=flow-title]');
+  await guide.getByRole('button', { name: 'Back' }).click();
+  await guide.getByRole('button', { name: 'Next', exact: true }).click();
   await guide.getByText('Pause').click();
-  await expect(guide).toContainText('Continue “From calculation');
-  await expect(dialog).toBeVisible();
+  await expect(page.locator('nabs-flow-guide')).toContainText(
+    'Continue “From calculation',
+  );
+  // Closing takes a moment.
+  await page.waitForTimeout(500);
+  await expect(dialog.getByLabel('Title on the offer')).toHaveValue('Conveyor');
 });
 
 test('Without the rights for every step a flow is not offered', async ({
