@@ -1,4 +1,10 @@
-import { ownerRead, ownerWrite, type OwnerRead } from './owner-client';
+import {
+  ownerRead,
+  ownerWrite,
+  writeOutcome,
+  type OwnerRead,
+  type OwnerWrite,
+} from './owner-client';
 import { documentText } from './document-text-api';
 import {
   isDirectoryId,
@@ -554,6 +560,104 @@ export function recordPayment(
     call(headers, signal),
     decodePayment,
   );
+}
+
+export const bankEntryStates = [
+  'recorded',
+  'probably_recorded',
+  'clear',
+  'exceeds',
+  'several',
+  'unnamed',
+] as const;
+export type BankEntryState = (typeof bankEntryStates)[number];
+
+/** Money that came in according to the bank, ready to be recorded. */
+export type BankEntry = PaymentInput & {
+  commandId: string;
+  payer: string | null;
+  state: BankEntryState;
+  /** The invoices the state is about: recorded on, else named by the text. */
+  invoices: InvoiceItem[];
+  /** The one open invoice that fits best when the text names none. */
+  proposal: {
+    invoice: InvoiceItem;
+    amountMatches: boolean;
+    customerMatches: boolean;
+  } | null;
+};
+
+function decodeProposal(value: unknown): BankEntry['proposal'] {
+  if (!object(value)) return null;
+  const invoice = decodeItem(value['invoice']);
+  return (
+    invoice && {
+      invoice,
+      amountMatches: value['amount_matches'] === true,
+      customerMatches: value['customer_matches'] === true,
+    }
+  );
+}
+
+function decodeBankEntry(value: unknown): BankEntry | null {
+  if (
+    !object(value) ||
+    !object(value['payment']) ||
+    !Array.isArray(value['invoices'])
+  )
+    return null;
+  const payment = value['payment'];
+  const amount = money(payment['amount']);
+  const state = bankEntryStates.find((known) => known === value['state']);
+  const invoices = value['invoices'].map(decodeItem);
+  const complete = invoices.filter((invoice) => invoice !== null);
+  return isDirectoryId(payment['command_id']) &&
+    amount !== null &&
+    date(payment['payment_date']) &&
+    text(payment['reference'], 140) &&
+    state !== undefined &&
+    complete.length === invoices.length &&
+    complete.length > 0 === (state !== 'unnamed')
+    ? {
+        commandId: payment['command_id'],
+        amount,
+        paymentDate: payment['payment_date'],
+        reference: payment['reference'],
+        ...(payment['second_payment'] === true ? { second: true } : {}),
+        payer: typeof value['payer'] === 'string' ? value['payer'] : null,
+        state,
+        invoices: complete,
+        proposal: decodeProposal(value['proposal']),
+      }
+    : null;
+}
+
+/** Reads the incoming payments of a CAMT.053 file; Sales keeps nothing. */
+export async function readBankStatement(
+  file: Blob,
+  headers: Record<string, string>,
+): Promise<OwnerWrite<BankEntry[]>> {
+  try {
+    const response = await fetch('/v1/sales/bank-statements:read', {
+      method: 'POST',
+      headers: {
+        ...headers,
+        Accept: 'application/json',
+        'Content-Type': 'application/xml',
+      },
+      body: file,
+      signal: AbortSignal.timeout(60000),
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    return await writeOutcome(response, (body) => {
+      if (!object(body) || !Array.isArray(body['items'])) return null;
+      const entries = body['items'].map(decodeBankEntry);
+      return entries.every((entry) => entry !== null) ? entries : null;
+    });
+  } catch {
+    return { kind: 'unknown' };
+  }
 }
 
 /** Cancels a whole invoice with a document of its own; the same command

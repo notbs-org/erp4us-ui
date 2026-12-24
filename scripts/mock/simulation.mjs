@@ -39,6 +39,7 @@ import { simulateBom } from './bom.mjs';
 import { releaseStock } from './release-stock.mjs';
 import { listPermissions, listPreference } from './list-preferences.mjs';
 import { mcpAccess } from './mcp.mjs';
+import { workingTime } from './working-time.mjs';
 import { searchRanking } from './search-ranking.mjs';
 import {
   companyProfilePermission,
@@ -565,6 +566,18 @@ function initialScenario(mode) {
     ),
     ranking: searchRanking(),
     mcp: mcpAccess(),
+    workingTime: workingTime(
+      [
+        [orderNumber, salesOrder],
+        ['SO-00000002', multiLineOrder],
+      ].map(([number, order]) => ({
+        kind: 'sales_order',
+        id: order.id,
+        number,
+        label: customer.name,
+      })),
+      { id: session.actor_id, name: session.display_name },
+    ),
     modelPolicy: initialModelPolicy(mode),
     documents,
     articleVersions,
@@ -896,6 +909,22 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             id: activeScenario.session.actor_id,
           },
           query,
+        );
+        if (!result) return unsupported();
+        return send(response, result.status, result.json);
+      });
+    if (
+      path === '/v1/registry/functions' ||
+      path.startsWith('/v1/workspace/working-time')
+    )
+      return scoped([], async () => {
+        const body = get ? undefined : await json(request);
+        const result = activeScenario.workingTime.handle(
+          method,
+          path,
+          query,
+          body,
+          grant,
         );
         if (!result) return unsupported();
         return send(response, result.status, result.json);

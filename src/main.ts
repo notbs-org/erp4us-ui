@@ -48,6 +48,7 @@ import {
   LucideWallet,
   LucideFiles,
   LucideWarehouse,
+  LucideTimer,
   LucideWrench,
 } from '@lucide/angular';
 import { Shell } from './shell';
@@ -121,6 +122,7 @@ import { SalesInvoiceGuide, SalesInvoices } from './sales-invoices';
 import { OpenItems, OpenItemsGuide } from './open-items';
 import {
   exportGrants,
+  bankStatementRoute,
   openItemGrants,
   openItemsRoute,
   taxAdvisorExportRoute,
@@ -167,6 +169,8 @@ import { OrderReservation } from './order-reservation';
 import { DeliveredUnitGuide } from './delivered-unit-guide';
 import { deliveredUnitRead, deliveredUnitsRoute } from './delivered-unit-api';
 import { serviceCasesRoute } from './service-case-api';
+import { workingTimeGrants, workingTimeRoute } from './working-time-api';
+import { functionsManageGrant } from './company-functions';
 import {
   articleSearchRoute,
   assignmentSearchRoute,
@@ -206,6 +210,17 @@ const registration: ShellRegistration = {
       route: salesOrderBoardRoute,
       groups: [],
       anyPermission: [salesOrderRead],
+    },
+    {
+      schemaVersion: 1,
+      id: 'working-time',
+      section: 'workspace',
+      label: 'workingTime',
+      icon: LucideTimer,
+      route: workingTimeRoute,
+      groups: [],
+      permissions: [workingTimeGrants.record],
+      feature: 'working-time',
     },
     {
       schemaVersion: 1,
@@ -421,6 +436,13 @@ const registration: ShellRegistration = {
               ],
             },
             {
+              id: 'bank-statement',
+              label: 'bankStatementTitle',
+              route: bankStatementRoute,
+              permissions: [invoiceGrants.read, invoiceGrants.payment],
+              feature: 'bank-statement',
+            },
+            {
               id: 'tax-advisor-export',
               label: 'taxExportTitle',
               route: taxAdvisorExportRoute,
@@ -604,6 +626,7 @@ const registration: ShellRegistration = {
                 identityDirectoryGrant,
                 assemblyGrants.settings,
                 mcpManageGrant,
+                functionsManageGrant,
               ],
             },
             {
@@ -657,6 +680,7 @@ const registration: ShellRegistration = {
         companyProfileRead,
         assemblyGrants.settings,
         mcpManageGrant,
+        functionsManageGrant,
         mailGrants.read,
         mailGrants.manage,
         assistantMailGrant,
@@ -781,6 +805,7 @@ const registration: ShellRegistration = {
     installed: new Set([
       'workspace',
       'order-flow',
+      'working-time',
       'master-data',
       'inventory',
       'procurement',
@@ -794,6 +819,7 @@ const registration: ShellRegistration = {
     enabled: new Set([
       'workspace',
       'order-flow',
+      'working-time',
       'master-data',
       'inventory',
       'procurement',
@@ -917,6 +943,12 @@ const routes: Routes = [
     path: `${goodsReceiptRoute.slice(1)}/:id/:receipt`,
     loadComponent: loadGoodsReceipt,
     data: { module: 'inventory', panel: receiptHelp },
+  },
+  {
+    path: workingTimeRoute.slice(1),
+    loadComponent: () =>
+      import('./working-time-page').then((page) => page.WorkingTimePage),
+    data: { module: 'working-time' },
   },
   {
     path: deliveredUnitsRoute.slice(1),
@@ -1231,6 +1263,12 @@ const routes: Routes = [
     path: openItemsRoute.slice(1),
     component: OpenItems,
     data: { module: 'finance', panel: 'open-items-guide' },
+  },
+  {
+    path: bankStatementRoute.slice(1),
+    loadComponent: () =>
+      import('./bank-statement').then((page) => page.BankStatement),
+    data: { module: 'finance' },
   },
   {
     path: taxAdvisorExportRoute.slice(1),

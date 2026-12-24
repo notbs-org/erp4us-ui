@@ -2,6 +2,8 @@ import { HlmTooltip } from '@spartan-ng/helm/tooltip';
 import { HlmToaster } from '@spartan-ng/helm/sonner';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { AssemblySetting } from './assembly-setting';
+import { CompanyFunctionsSetting } from './company-functions';
+import { WorkingTimeNow } from './working-time-now';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -120,6 +122,7 @@ const narrowScreen = '(max-width: 760px)';
     WorkspaceGoalInput,
     AssistantSheet,
     WorkspaceStatus,
+    WorkingTimeNow,
   ],
   templateUrl: './shell.html',
 })
@@ -143,6 +146,7 @@ export class Shell {
   protected readonly flowsRoute = flowsRoute;
   readonly api = inject(ArticleApi);
   private readonly assembly = inject(AssemblySetting);
+  private readonly functions = inject(CompanyFunctionsSetting);
   readonly identity = inject(BrowserIdentity);
   readonly goalNavigation = inject(WorkspaceGoalNavigation);
   readonly classificationRoute = classificationRoute;
@@ -174,6 +178,8 @@ export class Shell {
     features: new Set([
       ...(this.assembly.active() ? ['assembly'] : []),
       ...(this.assembly.tradesOnly() ? [] : ['manufacturing']),
+      ...(this.functions.bankStatement() ? ['bank-statement'] : []),
+      ...(this.functions.workingTime() ? ['working-time'] : []),
     ]),
   }));
   readonly visible = computed(() =>

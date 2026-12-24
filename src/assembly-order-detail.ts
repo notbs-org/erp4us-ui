@@ -43,6 +43,7 @@ import type { OwnerRead } from './owner-client';
 import { bomExplorerRoute } from './bom-explorer-api';
 import { partnerRead, partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
+import { WorkingTimeButton } from './working-time-button';
 import { RecordLayout } from './record-layout';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import { salesProcess } from './process-stages';
@@ -84,6 +85,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
 // finished". Manufacturing and Inventory decide on the confirmed command.
 @Component({
   imports: [
+    WorkingTimeButton,
     RecordLayout,
     RecordLink,
     TaskNavigator,
@@ -117,6 +119,9 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
           [icon]="assemblyIcon(saved.state)"
           >{{ t()(stateLabel(saved)) }}</nabs-status-label
         >
+      }
+      @if (order(); as saved) {
+        <nabs-working-time-button kind="assembly_order" [record]="saved.id" />
       }
     </nabs-page-heading>
     <nabs-process-strip

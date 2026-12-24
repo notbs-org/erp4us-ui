@@ -5,6 +5,7 @@ import {
   openWorkspaceAccess,
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
+import { registryPageRead } from './support/registry-page-reads';
 import { openAdministrationArea } from './support/administration';
 import { openWorkspaceSearch, workspaceGoal } from './support/workspace-search';
 
@@ -77,7 +78,8 @@ test('announces independent capability results, legacy status, denial and recove
     const request = route.request();
     const url = new URL(request.url());
     if (url.pathname !== modelPath) {
-      unexpectedRequests.push(url.pathname);
+      if (!registryPageRead(url.pathname))
+        unexpectedRequests.push(url.pathname);
       return route.fulfill({ status: 404 });
     }
     requestCount++;
@@ -216,7 +218,8 @@ test('a scoped business reader cannot read model status and can still search cla
 }) => {
   const unexpectedRequests: string[] = [];
   await page.route('**/v1/**', (route) => {
-    unexpectedRequests.push(new URL(route.request().url()).pathname);
+    const { pathname } = new URL(route.request().url());
+    if (!registryPageRead(pathname)) unexpectedRequests.push(pathname);
     return route.fulfill({ status: 404 });
   });
   await page.route('**/v1/articles:find-by-sku**', (route) => {

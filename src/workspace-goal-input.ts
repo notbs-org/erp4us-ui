@@ -115,6 +115,7 @@ import {
   type WorkspaceGoal,
 } from './workspace-goal';
 import type { MissingWorkspaceField } from './workspace-goal';
+import { CompanyFunctionsSetting } from './company-functions';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { pilotQuote, pilotRead } from './workspace-intent-api';
 import {
@@ -212,6 +213,10 @@ const exportSentence =
 // assistant prepares a service case (core#950).
 const faultSentence =
   /^(?:(?:neuer )?servicefall|(?:new )?service case)\s\S|^(?=.*(?<!\p{L})(?:steht|stehen|stoppt|klemmt|defekt|kaputt|undicht|meldet|geht nicht|funktioniert nicht|schließt nicht|broken|stops|stopped|jams|leaks|reports|does not work|doesn['’]t work)(?!\p{L}))(?:\S+\s+){3,}\S+$/iu;
+// "Ich arbeite jetzt an SO-12", "Pause", "Das waren nur 2 Stunden": the person's own
+// working time, for the assistant.
+const workSentence =
+  /^(?:(?:ich |jetzt |ab jetzt )?arbeite (?:ich )?|(?:ich mache )?weiter mit |woran arbeite ich|(?:ich mache (?:jetzt )?)?(?:mittags)?pause$|(?:ich mache (?:jetzt )?)?feierabend$|meine stunden|my hours|(?:i['’]?m |i am )?(?:now )?working on |(?:lunch )?break$)|(?<!\p{L})(?:\d+(?:[.,:]\d+)? ?(?:h|std\.?|stunden?|min\.?|minuten?|hours?|minutes?)|halbe stunde|half an hour)(?!\p{L}).*(?:(?<!\p{L})(?:an|auf|für|on|for) \S|gearbeitet|draus|daraus)|^(?:das|es) war(?:en)? .*(?:stunden?|minuten?|h|min)$|^(?:make (?:it|that)|(?:that|it) was) .*(?:hours?|minutes?|h|min)$|^i worked /iu;
 const accountChange =
   /^(?:add .+ as |grant .+ to |(?:set|change) roles for .+ to |füge .+ als |gib .+ die rolle |ändere die rollen von .+ auf )/iu;
 
@@ -1213,6 +1218,7 @@ export class WorkspaceGoalInput {
     const [route] = item.route ?? [];
     return typeof route === 'string' ? route : null;
   }
+  private readonly functions = inject(CompanyFunctionsSetting);
   private readonly router = inject(Router);
   private readonly preferences = inject(Preferences);
   private readonly format = inject(Values).format;
@@ -2474,6 +2480,7 @@ export class WorkspaceGoalInput {
         !goalPrefix.test(trimmed) &&
         !accountChange.test(trimmed) &&
         !assistantCommand(trimmed) &&
+        !this.isWork(trimmed) &&
         !trimmed.endsWith('?') &&
         trimmed.split(/\s+/u).length <= 4)
     );
@@ -2487,11 +2494,16 @@ export class WorkspaceGoalInput {
     this.closeCenter();
   }
 
+  private isWork(text: string) {
+    return this.functions.workingTime() && workSentence.test(text);
+  }
+
   private isCatalogTerm(text: string) {
     return (
       !goalPrefix.test(text.trim()) &&
       !orderSentence.test(text.trim()) &&
       !assistantCommand(text.trim()) &&
+      !this.isWork(text.trim()) &&
       !exportSentence.test(text.trim()) &&
       !faultSentence.test(text.trim()) &&
       !accountChange.test(text.trim()) &&

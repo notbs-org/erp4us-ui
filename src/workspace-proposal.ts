@@ -29,6 +29,8 @@ import { importRoute, stockImportRoute } from './master-data-import-api';
 import { stockCorrectionRoute } from './stock-correction-api';
 import { assemblyOrdersRoute } from './assembly-order-api';
 import { Preferences } from './preferences';
+import { WorkingTime } from './working-time';
+import { workingTimeRoute } from './working-time-api';
 import { Values } from './values';
 import { recordScopeQuery } from './record-links';
 import {
@@ -85,6 +87,7 @@ const commandTitles: Readonly<Record<Proposal['command'], Message>> = {
   assembly_order: 'assistantProposalAssembly',
   assembly_completion: 'assistantProposalAssemblyCompletion',
   service_case: 'assistantProposalServiceCase',
+  working_time: 'assistantProposalWorkingTime',
   article_registration: 'assistantProposalArticle',
   partner_registration: 'assistantProposalPartner',
   record_tagging: 'assistantProposalTagging',
@@ -169,6 +172,7 @@ const decisionLabels: Partial<
   },
 };
 const outcomeLinks: Readonly<Record<string, Message>> = {
+  [workingTimeRoute]: 'assistantProposalOpenWorkingTime',
   '/sales/quotations': 'assistantProposalOpenQuotation',
   '/sales/orders': 'assistantProposalOpenOrder',
   [importRoute]: 'assistantProposalOpenImport',
@@ -673,6 +677,7 @@ export class WorkspaceProposal {
   private readonly abort = new AbortController();
   private readonly router = inject(Router);
   private readonly panel = inject(AssistantPanel);
+  private readonly workingTime = inject(WorkingTime);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.abort.abort());
@@ -709,6 +714,11 @@ export class WorkspaceProposal {
       result.proposal.command === 'supplier_confirmation'
     )
       this.purchases.refresh();
+    if (
+      result.kind === 'confirmed' &&
+      result.proposal.command === 'working_time'
+    )
+      void this.workingTime.refresh();
     this.settled(this.settle(result));
   }
 
