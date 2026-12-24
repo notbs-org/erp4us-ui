@@ -1,0 +1,254 @@
+import { assemblyOrdersRoute } from './assembly-order-api';
+import { ownerRead, ownerWrite, type OwnerCall } from './owner-client';
+import { salesOrdersRoute } from './sales-api';
+import { serviceCaseNumber, serviceCasesRoute } from './service-case-api';
+
+// Working time (core#730): what somebody works on until they say something
+// else. One piece of work runs at a time; every entry can be corrected.
+export const workingTimeRoute = '/working-time';
+export const workingTimeGrants = {
+  record: 'registry.working-time.record',
+  everybody: 'registry.working-time.read',
+} as const;
+const path = '/v1/workspace/working-time';
+
+export type WorkRecordKind = 'sales_order' | 'assembly_order' | 'service_case';
+export interface WorkSubject {
+  kind: WorkRecordKind | 'other';
+  id: string | null;
+  number: string | null;
+  label: string;
+}
+/** A record by its id or number, or anything else in one's own words. */
+export type WorkOn =
+  | { kind: WorkRecordKind; id: string }
+  | { kind: WorkRecordKind; number: string }
+  | { kind: 'other'; label: string };
+
+export interface RunningWork {
+  id: string;
+  subject: WorkSubject;
+  day: string;
+  startedAt: string;
+}
+export interface WorkEntry {
+  id: string;
+  subject: WorkSubject;
+  /** `YYYY-MM-DD`. */
+  day: string;
+  /** Null while nobody said how long forgotten work really took. */
+  minutes: number | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  note: string | null;
+  person: string | null;
+}
+export interface WorkLeft {
+  running: RunningWork | null;
+  entry: WorkEntry | null;
+}
+export interface WorkList {
+  running: RunningWork | null;
+  items: WorkEntry[];
+  minutes: number;
+  truncated: boolean;
+}
+export interface WorkOnRecord {
+  minutes: number;
+  people: { name: string; minutes: number }[];
+}
+
+type Fields = Record<string, unknown>;
+const object = (value: unknown): value is Fields =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const text = (value: unknown) =>
+  typeof value === 'string' && value ? value : null;
+const count = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 0;
+const kinds = ['sales_order', 'assembly_order', 'service_case', 'other'];
+
+function decodeSubject(value: unknown): WorkSubject | null {
+  if (!object(value) || !kinds.includes(value['kind'] as string)) return null;
+  return {
+    kind: value['kind'] as WorkSubject['kind'],
+    id: text(value['id']),
+    number: text(value['number']),
+    label: text(value['label']) ?? '',
+  };
+}
+
+function decodeRunning(value: unknown): RunningWork | null {
+  if (!object(value)) return null;
+  const subject = decodeSubject(value['subject']);
+  const [id, day] = [text(value['id']), text(value['day'])];
+  const startedAt = text(value['started_at']);
+  return subject && id && day && startedAt
+    ? { id, subject, day, startedAt }
+    : null;
+}
+
+function decodeEntry(value: unknown): WorkEntry | null {
+  if (!object(value)) return null;
+  const subject = decodeSubject(value['subject']);
+  const [id, day] = [text(value['id']), text(value['day'])];
+  const minutes = value['minutes'];
+  if (!subject || !id || !day || (minutes !== null && !count(minutes)))
+    return null;
+  return {
+    id,
+    subject,
+    day,
+    minutes,
+    startedAt: text(value['started_at']),
+    endedAt: text(value['ended_at']),
+    note: text(value['note']),
+    person: object(value['person']) ? text(value['person']['name']) : null,
+  };
+}
+
+function decodeLeft(value: unknown): WorkLeft | null {
+  if (!object(value)) return null;
+  const running = decodeRunning(value['running']);
+  const entry = decodeEntry(value['entry']);
+  return (value['running'] && !running) || (value['entry'] && !entry)
+    ? null
+    : { running, entry };
+}
+
+function decodeList(value: unknown): WorkList | null {
+  if (
+    !object(value) ||
+    !Array.isArray(value['items']) ||
+    !count(value['minutes'])
+  )
+    return null;
+  const items = value['items'].map(decodeEntry);
+  const running = decodeRunning(value['running']);
+  if (items.includes(null) || (value['running'] && !running)) return null;
+  return {
+    running,
+    items: items.filter((item): item is WorkEntry => item !== null),
+    minutes: value['minutes'],
+    truncated: value['truncated'] === true,
+  };
+}
+
+export function readWork(
+  range: { from?: string; to?: string; everybody?: boolean },
+  call: OwnerCall,
+) {
+  const query = new URLSearchParams();
+  if (range.from) query.set('from', range.from);
+  if (range.to) query.set('to', range.to);
+  if (range.everybody) query.set('person', 'all');
+  return ownerRead(query.size ? `${path}?${query}` : path, call, decodeList);
+}
+
+export const startWork = (
+  command: { id: string; subject: WorkOn; day: string },
+  call: OwnerCall,
+) => ownerWrite(`${path}:start`, command, call, decodeLeft);
+
+export const stopWork = (call: OwnerCall) =>
+  ownerWrite(`${path}:stop`, {}, call, decodeLeft);
+
+export const addWork = (
+  command: {
+    id: string;
+    subject: WorkOn;
+    day: string;
+    minutes: number;
+    note?: string;
+  },
+  call: OwnerCall,
+) => ownerWrite(path, command, call, decodeLeft);
+
+/** Only what is given changes; 0 minutes remove the entry. */
+export const correctWork = (
+  id: string,
+  change: { subject?: WorkOn; day?: string; minutes?: number; note?: string },
+  call: OwnerCall,
+) =>
+  ownerWrite(
+    `${path}/${encodeURIComponent(id)}/correct`,
+    change,
+    call,
+    decodeLeft,
+  );
+
+export const readWorkOnRecord = (
+  kind: WorkRecordKind,
+  id: string,
+  call: OwnerCall,
+) =>
+  ownerRead(
+    `${path}/records/${kind}/${encodeURIComponent(id)}`,
+    call,
+    (value): WorkOnRecord | null =>
+      object(value) && count(value['minutes'])
+        ? {
+            minutes: value['minutes'],
+            people: (Array.isArray(value['people']) ? value['people'] : [])
+              .filter(object)
+              .map((person) => ({
+                name: text(person['name']) ?? '–',
+                minutes: count(person['minutes']) ? person['minutes'] : 0,
+              })),
+          }
+        : null,
+  );
+
+/** `SO-12` names an order, `AO-3` an assembly order, `SF-7` a service case;
+ * everything else is the person's own words. */
+export function workOn(said: string): WorkOn {
+  const label = said.trim().replace(/\s+/g, ' ');
+  const [, prefix, digits] = /^(SO|AO)-?(\d{1,8})$/i.exec(label) ?? [];
+  if (prefix && digits)
+    return {
+      kind: prefix.toUpperCase() === 'SO' ? 'sales_order' : 'assembly_order',
+      number: `${prefix.toUpperCase()}-${digits.padStart(8, '0')}`,
+    };
+  const number = serviceCaseNumber(label);
+  return number ? { kind: 'service_case', number } : { kind: 'other', label };
+}
+
+/** The same work again. */
+export const sameWork = ({ kind, id, label }: WorkSubject): WorkOn =>
+  kind === 'other' || !id ? { kind: 'other', label } : { kind, id };
+
+export const workKey = ({ kind, id, label }: WorkSubject) =>
+  id ? `${kind}:${id}` : `other:${label.toLowerCase()}`;
+
+export const workName = ({ number, label }: WorkSubject) => number ?? label;
+
+export function workLink({ kind, id }: WorkSubject): string[] | null {
+  if (!id || kind === 'other') return null;
+  return [
+    {
+      sales_order: salesOrdersRoute,
+      assembly_order: assemblyOrdersRoute,
+      service_case: serviceCasesRoute,
+    }[kind],
+    id,
+  ];
+}
+
+/** `2:05` */
+export const clock = (minutes: number) =>
+  `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+
+/** Minutes from `1:30`, `1,5`, `1.5 h`, `2 Std`, `90 min`; null when it is
+ * none of these or more than a day. A bare number means hours. */
+export function parseMinutes(said: string): number | null {
+  const value = said.trim().toLowerCase();
+  const [, hours, rest] = /^(\d{1,2}):([0-5]\d)(?:\s*h)?$/.exec(value) ?? [];
+  if (hours && rest) return checked(+hours * 60 + +rest);
+  const [, amount, unit] =
+    /^(\d{1,4}(?:[.,]\d{1,2})?)\s*(h|std\.?|stunden?|hours?|m|min\.?|minuten?|minutes?)?$/.exec(
+      value,
+    ) ?? [];
+  if (!amount) return null;
+  const figure = Number(amount.replace(',', '.'));
+  return checked(Math.round(unit?.startsWith('m') ? figure : figure * 60));
+}
+const checked = (minutes: number) => (minutes <= 24 * 60 ? minutes : null);

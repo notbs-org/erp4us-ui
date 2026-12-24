@@ -1,0 +1,30 @@
+export interface WorkRecord {
+  kind: string;
+  id?: string;
+  number?: string;
+  label: string;
+}
+export function workingTime(
+  records?: WorkRecord[],
+  person?: { id: string; name: string } | null,
+): {
+  begin(subject: WorkRecord, minutes?: number): void;
+  book(
+    subject: WorkRecord,
+    offset: number,
+    minutes: number | null,
+    note?: string,
+  ): void;
+  functions: {
+    revision: number;
+    working_time: boolean;
+    bank_statement: boolean;
+  };
+  handle(
+    method: string,
+    path: string,
+    query: URLSearchParams,
+    body: unknown,
+    grant: { permissions: readonly string[] },
+  ): { status: number; json?: unknown } | null;
+};

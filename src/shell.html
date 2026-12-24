@@ -93,6 +93,7 @@
             {{ t()('simulationBadge') }}
           </a>
         }
+        <nabs-working-time-now />
         @if (hasTools()) {
           @let action = t()(toolsVisible() ? 'hidePageTools' : 'showPageTools');
           <button

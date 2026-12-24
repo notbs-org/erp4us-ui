@@ -49,6 +49,7 @@ import { orderShippingGrants, readOrderShipments } from './order-shipping-api';
 import { partnersRoute, readPartner } from './partner-api';
 import { PrintLabel } from './print-label';
 import { Preferences } from './preferences';
+import { WorkingTimeButton } from './working-time-button';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import type { OwnerCall } from './owner-client';
 import {
@@ -138,6 +139,7 @@ const localDay = (at: string) => {
 @Component({
   selector: 'nabs-delivered-unit',
   imports: [
+    WorkingTimeButton,
     ActionIcon,
     BusinessDocuments,
     DeliveredUnitService,
@@ -340,6 +342,14 @@ const localDay = (at: string) => {
                         )
                       }}
                     </button>
+                  }
+                  @if (item.serviceCase; as open) {
+                    <nabs-working-time-button
+                      class="mt-1"
+                      kind="service_case"
+                      size="sm"
+                      [record]="open.id"
+                    />
                   }
                 </div>
               </li>

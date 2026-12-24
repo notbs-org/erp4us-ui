@@ -541,6 +541,15 @@ dd {
     grid-area: 1 / 1 / auto / -1;
     margin-inline-end: calc(44px + var(--space-2));
   }
+  /* The work that runs stands between the path and the panel button. */
+  .topbar:not(:has(.simulation-label)):has(nabs-working-time-now button)
+    .workspace-path {
+    margin-inline-end: calc(88px + 2 * var(--space-2));
+  }
+  .topbar:not(:has(.simulation-label)):has(nabs-working-time-now.running)
+    .workspace-path {
+    margin-inline-end: calc(116px + 2 * var(--space-2));
+  }
   .topbar .page-controls {
     gap: var(--space-1);
     grid-area: 2 / 2;
