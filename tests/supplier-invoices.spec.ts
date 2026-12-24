@@ -447,6 +447,7 @@ test('fixture: a line without an ordered quantity is not called OK', async ({
   ]);
   const { ordered: _ordered, ...line } = invoices[0].check.lines[0];
   void _ordered;
+  Object.assign(invoices[0].invoice.lines[0], { unit: 'MTK' });
   Object.assign(invoices[0].check, {
     purchase_order: undefined,
     lines: [line],
@@ -464,9 +465,12 @@ test('fixture: a line without an ordered quantity is not called OK', async ({
     .click();
   await main.getByRole('link', { name: 'SUP-2' }).click();
   await expect(main).toContainText('The invoice names no purchase order');
-  await expect(
-    main.getByRole('table', { name: 'Invoice lines' }).getByRole('row').last(),
-  ).not.toContainText('OK');
+  const billed = main
+    .getByRole('table', { name: 'Invoice lines' })
+    .getByRole('row')
+    .last();
+  await expect(billed).toContainText('10 M2');
+  await expect(billed).not.toContainText('OK');
 });
 
 test('fixture: a discount on an invoice line stands below its price', async ({
