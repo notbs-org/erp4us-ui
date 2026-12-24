@@ -119,7 +119,11 @@ test('fixture: multi-line and cancelled orders read with lines, totals, delivery
       if (url.pathname === '/v1/sales/order-directory/combined')
         return route.fulfill({
           json: {
-            items: entries.map((entry) => ({ kind: 'legacy', ...entry })),
+            items: entries.map((entry) => ({
+              kind: 'legacy',
+              late: false,
+              ...entry,
+            })),
             next_after: null,
           },
         });
@@ -274,7 +278,11 @@ test('fixture: a full page of orders with 50 lines each reads, and such an order
       if (url.pathname === '/v1/sales/order-directory/combined')
         return route.fulfill({
           json: {
-            items: orders.map((entry) => ({ kind: 'legacy', ...entry })),
+            items: orders.map((entry) => ({
+              kind: 'legacy',
+              late: false,
+              ...entry,
+            })),
             next_after: null,
           },
         });
@@ -393,13 +401,15 @@ test('fixture: Sales keeps the offered version separate from product revisions a
     (route, url) => {
       if (
         route.request().method() !== 'GET' ||
-        url.pathname !== '/v1/sales/order-directory'
+        !url.pathname.startsWith('/v1/sales/order-directory')
       )
         return;
       const order = { ...multi, lines: [offered, first] };
       return route.fulfill({
         json: {
-          items: [{ order_number: 'SO-00000101', order }],
+          items: [
+            { kind: 'legacy', late: false, order_number: 'SO-00000101', order },
+          ],
           next_after: null,
         },
       });

@@ -41,7 +41,7 @@ import {
 import { SalesCustomerSearch } from './sales-customer-search';
 import {
   readSalesDirectory,
-  type SalesDirectoryCursor,
+  salesDirectoryPath,
   type SalesDirectoryPage,
   type SalesDirectoryRow,
 } from './sales-directory-api';
@@ -62,7 +62,7 @@ class SalesDirectoryHistory {
     scope: ReturnType<ArticleApi['scopedContext']>;
     filter: SalesFilter | null;
     customer: string | null;
-    cursors: readonly SalesDirectoryCursor[];
+    cursors: readonly string[];
     size: PageSize;
   };
 
@@ -76,7 +76,7 @@ class SalesDirectoryHistory {
   remember(
     filter: SalesFilter | null,
     customer: string | null,
-    cursors: readonly SalesDirectoryCursor[],
+    cursors: readonly string[],
     size: PageSize,
   ) {
     const key = crypto.randomUUID();
@@ -104,12 +104,6 @@ class SalesDirectoryHistory {
       ? entry
       : undefined;
   }
-}
-
-function localToday() {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 @Component({
@@ -206,15 +200,8 @@ function localToday() {
           [disabled]="confirmationPending()"
           (selected)="findCustomerOrders($event)"
         />
-        @if (directorySource() === 'legacy-directory') {
-          <nabs-feedback [message]="t()('salesCombinedUnavailable')" />
-        }
-        @if (legacyList()) {
-          <nabs-feedback [message]="t()('salesLegacyBrowse')" />
-        }
         @let message = listMessage();
-        @let retryable =
-          message === 'unavailable' || message === 'salesSearchUnavailable';
+        @let retryable = message === 'unavailable';
         <div class="contents">
           @if (message !== 'busy') {
             <nabs-feedback
@@ -243,11 +230,11 @@ function localToday() {
             [hideCaption]="true"
             [columns]="columns()"
             [exportFrom]="exportFrom()"
-            [rows]="message === 'busy' ? null : rows()"
+            [rows]="message === 'busy' ? null : orders().items"
             [key]="rowKey"
           >
             <ng-template
-              [nabsCellOf]="message === 'busy' ? null : rows()"
+              [nabsCellOf]="message === 'busy' ? null : orders().items"
               nabsCell="order"
               let-row
             >
@@ -269,7 +256,7 @@ function localToday() {
               <nabs-tag-chips class="ms-1" [tags]="order.tags" />
             </ng-template>
             <ng-template
-              [nabsCellOf]="message === 'busy' ? null : rows()"
+              [nabsCellOf]="message === 'busy' ? null : orders().items"
               nabsCell="status"
               let-row
             >
@@ -285,14 +272,14 @@ function localToday() {
                   >{{ t()(shipping.label) }}</nabs-status-label
                 >
               }
-              @if (late(row)) {
+              @if (row.late) {
                 <nabs-status-label tone="error">{{
                   t()('salesOrderLate')
                 }}</nabs-status-label>
               }
             </ng-template>
             <ng-template
-              [nabsCellOf]="message === 'busy' ? null : rows()"
+              [nabsCellOf]="message === 'busy' ? null : orders().items"
               nabsCell="actions"
               let-row
             >
@@ -333,13 +320,12 @@ function localToday() {
             </ng-template>
           </nabs-record-list>
         }
-        @if (directorySource() || message === 'busy') {
+        @if (loaded() || message === 'busy') {
           <nabs-page-stepper
             [page]="cursors().length + 1"
             [pageSize]="size()"
-            [resizable]="!legacyList()"
             [busy]="confirmationPending() || message === 'busy'"
-            [complete]="!!directorySource()"
+            [complete]="loaded()"
             [hasNext]="!!orders().next"
             (next)="forward()"
             (previous)="backward()"
@@ -550,25 +536,12 @@ export class SalesOrders {
   readonly orders = signal<SalesDirectoryPage>({ items: [], next: null });
   protected readonly exportFrom = computed(() => {
     const filter = this.appliedFilter();
-    return this.directorySource() === 'combined'
+    return this.loaded()
       ? {
-          path: '/v1/sales/order-directory/combined',
+          path: salesDirectoryPath,
           query: filter ? { [filter.field]: filter.value } : {},
         }
       : null;
-  });
-  /** Exceptions first: confirmed orders past their delivery date and not
-   * fully shipped lead. The combined directory already lists them first
-   * across all pages (core#858); older sources are sorted per page. */
-  protected readonly rows = computed(() => {
-    const items = this.orders().items;
-    return this.directorySource() !== 'combined' &&
-      items.some((row) => this.late(row))
-      ? [
-          ...items.filter((row) => this.late(row)),
-          ...items.filter((row) => !this.late(row)),
-        ]
-      : items;
   });
   /** How far a confirmed order is delivered, shown next to "Confirmed". */
   protected delivery(row: SalesDirectoryRow) {
@@ -577,17 +550,6 @@ export class SalesOrders {
       : null;
   }
 
-  protected late(row: SalesDirectoryRow) {
-    if (row.kind !== 'legacy') return false;
-    if (row.late !== undefined) return row.late;
-    const { status, deliveryDate, fulfillment } = row.order;
-    return (
-      status === 'confirmed' &&
-      !!deliveryDate &&
-      deliveryDate < localToday() &&
-      fulfillment?.status !== 'shipped'
-    );
-  }
   protected readonly filterLabels = salesFilters;
   // Technical IDs stay reachable through links and direct routes, not the business picker.
   protected readonly searchFields = [
@@ -659,12 +621,7 @@ export class SalesOrders {
       },
     ];
   });
-  protected readonly directorySource = signal<
-    'combined' | 'legacy-directory' | 'legacy-list' | null
-  >(null);
-  protected readonly legacyList = computed(
-    () => this.directorySource() === 'legacy-list',
-  );
+  protected readonly loaded = signal(false);
   readonly listMessage = signal<Message | null>(null);
   readonly reviewOrder = signal<Order | null>(null);
   readonly confirmationPending = signal(false);
@@ -688,7 +645,7 @@ export class SalesOrders {
   };
   private orderLoad?: AbortController;
   private confirmationId?: string;
-  protected readonly cursors = signal<readonly SalesDirectoryCursor[]>([]);
+  protected readonly cursors = signal<readonly string[]>([]);
   protected readonly size = signal<PageSize>(25);
 
   constructor() {
@@ -718,7 +675,7 @@ export class SalesOrders {
       this.appliedCustomer.set(null);
       this.filterField.reset();
       this.filterValue.reset();
-      this.directorySource.set(null);
+      this.loaded.set(false);
       this.cursors.set([]);
       if (!canRead) return;
       const active = new AbortController();
@@ -765,9 +722,7 @@ export class SalesOrders {
 
   protected directoryOrderScope(row: SalesDirectoryRow) {
     const scope = this.orderScope();
-    return scope && this.directorySource() === 'combined'
-      ? { ...scope, kind: row.kind }
-      : scope;
+    return scope && { ...scope, kind: row.kind };
   }
 
   protected rememberDirectory() {
@@ -810,7 +765,7 @@ export class SalesOrders {
       this.orders.set({ items: [], next: null });
       this.appliedFilter.set(null);
       this.appliedCustomer.set(null);
-      this.directorySource.set(null);
+      this.loaded.set(false);
       this.listMessage.set('salesInvalidSearch');
       return;
     }
@@ -848,7 +803,7 @@ export class SalesOrders {
     void this.moreOrders(this.cursors().slice(0, -1));
   }
 
-  async moreOrders(cursors: readonly SalesDirectoryCursor[] = []) {
+  async moreOrders(cursors: readonly string[] = []) {
     const access = this.currentAccess();
     if (!access) return;
     this.orderLoad?.abort();
@@ -858,7 +813,7 @@ export class SalesOrders {
     this.cursors.set(cursors);
     this.cancelReview();
     this.orders.set({ items: [], next: null });
-    this.directorySource.set(null);
+    this.loaded.set(false);
     this.listMessage.set('busy');
     const result = await readSalesDirectory(
       access.headers,
@@ -870,7 +825,6 @@ export class SalesOrders {
     if (signal.aborted || this.currentAccess() !== access) return;
     if (result.kind !== 'ready') {
       const messages = {
-        unsupported: 'salesSearchUnavailable',
         denied: 'salesReadRequired',
         unavailable: 'unavailable',
         ambiguous: 'salesAmbiguousNumber',
@@ -878,8 +832,8 @@ export class SalesOrders {
       this.listMessage.set(messages[result.kind]);
       return;
     }
-    const { page, source } = result;
-    this.directorySource.set(source);
+    const { page } = result;
+    this.loaded.set(true);
     this.orders.set(page);
     this.listMessage.set(
       page.items.length ? null : filter ? 'salesNoMatches' : 'salesNoOrders',

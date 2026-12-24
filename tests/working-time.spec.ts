@@ -298,6 +298,7 @@ test('fixture: the name of a customer finds the order', async ({
           items: [
             {
               kind: 'legacy',
+              late: false,
               order_number: twoLineOrder.order_number,
               order: twoLineOrder,
             },

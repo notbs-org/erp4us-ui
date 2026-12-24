@@ -205,10 +205,7 @@ export async function readRecordHits(
               id: row.order.id,
               detail: row.order.customer.name,
               route: [salesOrdersRoute, number],
-              query:
-                read.source === 'combined'
-                  ? { ...scope, kind: row.kind }
-                  : scope,
+              query: { ...scope, kind: row.kind },
             });
         }
   } else {

@@ -186,7 +186,6 @@ export const documentSubjectTypes: readonly DocumentSubjectType[] = [
     label: 'documentSubjectSupplierQuotation',
     kind: 'supplier-quotation',
     ...supplierQuoteType,
-    route: (id) => ['/supplier-quote-drafts', id],
   },
   {
     // A separate owner namespace, even for the same draft UUID.

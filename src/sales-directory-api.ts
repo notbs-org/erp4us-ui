@@ -3,35 +3,29 @@ import {
   decodeSalesRow,
   isDirectoryId,
   isOrderNumber,
-  listLegacySalesOrders,
-  listSalesOrders,
   matchesSalesFilter,
   requestSales,
   salesDirectoryPageSize,
-  SalesHttpError,
   type SalesFilter,
   type SalesOrder,
 } from './sales-api';
 
-// The combined directory says which orders are late and lists them first
-// (core#858); older sources leave `late` to the browser.
+// Late orders come first (core#858).
 export type SalesDirectoryRow = {
   kind: 'legacy';
   order: SalesOrder;
-  late?: boolean;
+  late: boolean;
 };
 
-type DirectorySource = 'combined' | 'legacy-directory' | 'legacy-list';
-export type SalesDirectoryCursor = { source: DirectorySource; after: string };
 export type SalesDirectoryPage = {
   items: SalesDirectoryRow[];
-  next: SalesDirectoryCursor | null;
+  next: string | null;
 };
 type DirectoryResult =
-  | { kind: 'ready'; page: SalesDirectoryPage; source: DirectorySource }
-  | { kind: 'unsupported' | 'denied' | 'unavailable' | 'ambiguous' };
+  | { kind: 'ready'; page: SalesDirectoryPage }
+  | { kind: 'denied' | 'unavailable' | 'ambiguous' };
 
-const combinedPath = '/v1/sales/order-directory/combined';
+export const salesDirectoryPath = '/v1/sales/order-directory/combined';
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -45,7 +39,7 @@ function decodeRow(
   const { kind, order_number: number, order: snapshot, late } = value;
   if (
     (number !== null && !isOrderNumber(number)) ||
-    (late !== undefined && typeof late !== 'boolean') ||
+    typeof late !== 'boolean' ||
     !object(snapshot) ||
     !isDirectoryId(snapshot.id) ||
     snapshot.id !== snapshot.id.toLowerCase()
@@ -54,7 +48,7 @@ function decodeRow(
   if (kind !== 'legacy') return null;
   const order = decodeSalesRow(snapshot, number);
   return order && matchesSalesFilter(order, filter)
-    ? { kind, order, ...(late === undefined ? {} : { late }) }
+    ? { kind, order, late }
     : null;
 }
 
@@ -94,27 +88,24 @@ export async function findDeliveryNoteOrder(
   }
 }
 
-async function readCombinedDirectory(
+export async function readSalesDirectory(
   headers: Record<string, string>,
   signal: AbortSignal,
   filter: SalesFilter | null,
   after?: string,
   limit = salesDirectoryPageSize,
 ): Promise<DirectoryResult> {
-  const source = 'combined';
   const query = new URLSearchParams({ limit: String(limit) });
   if (filter) query.set(filter.field, filter.value);
   if (after) query.set('after', after);
   try {
     const response = await requestSales(
-      `${combinedPath}?${query}`,
+      `${salesDirectoryPath}?${query}`,
       headers,
       signal,
     );
     if (response.status === 401 || response.status === 403)
       return { kind: 'denied' };
-    if (response.status === 404 || response.status === 405)
-      return { kind: 'unsupported' };
     const exactNumber = filter?.field === 'order_number';
     if (exactNumber && response.status === 409) {
       const body = await readBoundedJson(response, 1024);
@@ -151,71 +142,8 @@ async function readCombinedDirectory(
         !items.length)
     )
       return { kind: 'unavailable' };
-    const next = cursor === null ? null : ({ source, after: cursor } as const);
-    return { kind: 'ready', source, page: { items, next } };
+    return { kind: 'ready', page: { items, next: cursor } };
   } catch {
     return { kind: 'unavailable' };
   }
-}
-
-export async function readSalesDirectory(
-  headers: Record<string, string>,
-  signal: AbortSignal,
-  filter: SalesFilter | null,
-  cursor?: SalesDirectoryCursor,
-  limit = salesDirectoryPageSize,
-): Promise<DirectoryResult> {
-  if (!cursor || cursor.source === 'combined') {
-    const result = await readCombinedDirectory(
-      headers,
-      signal,
-      filter,
-      cursor?.after,
-      limit,
-    );
-    // Never switch owners/representations partway through pagination or on a failed read.
-    if (result.kind !== 'unsupported' || cursor || signal.aborted)
-      return result;
-  }
-  if (cursor?.source !== 'legacy-list') {
-    const result = await listSalesOrders(
-      headers,
-      signal,
-      filter,
-      cursor?.after,
-      limit,
-    );
-    if (result.kind === 'ready')
-      return legacyPage('legacy-directory', result.page);
-    if (result.kind !== 'unsupported' || filter || cursor || signal.aborted)
-      return result;
-  }
-  try {
-    return legacyPage(
-      'legacy-list',
-      await listLegacySalesOrders(headers, signal, cursor?.after),
-    );
-  } catch (error) {
-    return {
-      kind:
-        error instanceof SalesHttpError &&
-        (error.status === 401 || error.status === 403)
-          ? 'denied'
-          : 'unavailable',
-    };
-  }
-}
-
-function legacyPage(
-  source: 'legacy-directory' | 'legacy-list',
-  page: Awaited<ReturnType<typeof listLegacySalesOrders>>,
-): DirectoryResult {
-  return {
-    kind: 'ready',
-    source,
-    page: {
-      items: page.items.map((order) => ({ kind: 'legacy', order })),
-      next: page.next_after ? { source, after: page.next_after } : null,
-    },
-  };
 }

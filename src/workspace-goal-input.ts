@@ -65,7 +65,6 @@ import {
 import { SearchCenter } from './search-center';
 import { AssistantPanel } from './assistant-panel';
 import { exactArticleName } from './article-query';
-import { ArticleSearchEvidence } from './article-search-evidence';
 import { BrowserIdentity } from './browser-identity';
 import type { Message } from './messages';
 import {
@@ -136,7 +135,6 @@ const commands = [
   ['partners', 'partnerGoal'],
   ['sales-orders', 'salesWorkspaceGoal'],
   ['sales-quotations', 'quotationWorkspaceGoal'],
-  ['supplier-prices', 'supplierPricesGoal'],
   ['bom-explorer', 'bomFindGoal'],
   ['documents', 'documentsGoal'],
   ['kanban', 'kanbanGoal'],
@@ -188,7 +186,6 @@ interface PreviewLink {
   route: unknown[];
   query: Record<string, string>;
 }
-type LiteralResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 // Verb-first goals in English and German, plus the German noun-first goals
 // ("Lager finden …"), so an invalid goal never becomes a page search.
 const goalPrefix =
@@ -254,7 +251,6 @@ function requestedArticleTerm(text: string) {
     LucideSearch,
     LucideSparkles,
     LucideX,
-    ArticleSearchEvidence,
     ArticleKindIcon,
     RecordIcon,
   ],
@@ -413,11 +409,7 @@ function requestedArticleTerm(text: string) {
                   (input)="editQuery()"
                 />
                 <span class="sr-only" id="workspace-goal-instructions">{{
-                  t()(
-                    literalSearchEnabled()
-                      ? 'articleSearchLiteralHint'
-                      : 'catalogQuery'
-                  )
+                  t()('catalogQuery')
                 }}</span>
               </form>
               <ng-container [ngTemplateOutlet]="attachment" />
@@ -501,33 +493,6 @@ function requestedArticleTerm(text: string) {
               @if (picker(); as selection) {
                 <ng-container [ngTemplateOutlet]="selection.results" />
               } @else {
-                @if (literalAnswer(); as answer) {
-                  <section aria-labelledby="workspace-article-results">
-                    <h3 id="workspace-article-results" class="group-title">
-                      {{ t()('articleSearchResults') }}
-                    </h3>
-                    <nabs-article-search-evidence
-                      [matches]="answer.matches"
-                      [hasMore]="false"
-                      [filter]="null"
-                      [literalQuery]="answer.query"
-                      [scopeLabel]="answer.scopeLabel"
-                      [evidenceCurrent]="literalEvidenceCurrent"
-                    />
-                  </section>
-                }
-                @if (currentLiteralAttempt(); as attempt) {
-                  <a
-                    hlmBtn
-                    variant="outline"
-                    class="full-search"
-                    [routerLink]="searchRoute"
-                    [queryParams]="navigation.searchParams(attempt.query)"
-                    [info]="navigation.searchInfo(attempt.query)"
-                  >
-                    {{ t()('showAllSearchResults') }}
-                  </a>
-                }
                 <div
                   hlmCommandList
                   id="search-results"
@@ -1062,9 +1027,6 @@ function requestedArticleTerm(text: string) {
     }
     .shortcuts hlm-collapsible-content {
       padding: var(--space-1) var(--space-3);
-    }
-    .full-search {
-      margin: var(--space-2) var(--space-3);
     }
     .history {
       margin: 0;
@@ -1629,38 +1591,6 @@ export class WorkspaceGoalInput {
   protected readonly articleSearchAvailable = computed(() =>
     this.navigation.allowsGoal('article'),
   );
-  protected readonly literalSearchEnabled = computed(
-    () => this.identity.available()?.workspaceArticleSearch === true,
-  );
-  private readonly literalContext = computed(() => ({
-    scope: this.api.scopedContext(),
-    allowed: this.articleSearchAvailable(),
-    enabled: this.literalSearchEnabled(),
-  }));
-  private readonly literalAttempt = signal<{
-    context: ReturnType<WorkspaceGoalInput['literalContext']>;
-    query: string;
-    scopeLabel: string;
-    result: LiteralResult | null;
-  } | null>(null);
-  private literalRequest?: AbortController;
-  protected readonly currentLiteralAttempt = computed(() => {
-    const attempt = this.literalAttempt();
-    return attempt?.context === this.literalContext() ? attempt : null;
-  });
-  protected readonly literalAnswer = computed(() => {
-    const attempt = this.currentLiteralAttempt();
-    return attempt?.result && 'page' in attempt.result
-      ? {
-          matches: attempt.result.page.items.slice(0, 5),
-          query: attempt.query,
-          scopeLabel: attempt.scopeLabel,
-          legacy: attempt.result.page.legacy,
-        }
-      : null;
-  });
-  protected readonly literalEvidenceCurrent = () =>
-    this.literalAnswer() !== null && this.api.credentialStillCurrent();
   readonly input = new FormControl('', { nonNullable: true });
   protected readonly question = toSignal(this.input.valueChanges, {
     initialValue: this.input.value,
@@ -1676,20 +1606,6 @@ export class WorkspaceGoalInput {
       : null;
   });
   readonly noticeMessage = computed(() => {
-    const attempt = this.currentLiteralAttempt();
-    if (attempt) {
-      const { result } = attempt;
-      if (!result) return 'articleSearchPending';
-      if ('error' in result) {
-        if (result.error === 'denied') return 'articleSearchDenied';
-        if (result.error === 'invalid') return 'articleSearchInvalid';
-        return 'articleSearchUnavailable';
-      }
-      if (result.page.truncated) return 'articleSearchIncomplete';
-      return result.page.items.length
-        ? 'articleSearchFound'
-        : 'articleSearchEmpty';
-    }
     const notice = this.notice();
     if (typeof notice !== 'object' || notice === null) return notice;
     return this.clarification()?.message ?? 'workspaceGoalDenied';
@@ -1700,7 +1616,6 @@ export class WorkspaceGoalInput {
       notice === 'workspaceGoalEmpty' ||
       notice === 'assistantInputInvalid' ||
       notice === 'workspaceGoalClarify' ||
-      this.noticeMessage() === 'articleSearchInvalid' ||
       this.clarification() !== null
     );
   });
@@ -1829,23 +1744,12 @@ export class WorkspaceGoalInput {
       const term = bookmark();
       if (term !== null) this.input.setValue(term);
     });
-    effect(() => {
-      const context = this.literalContext();
-      untracked(() => {
-        const attempt = this.literalAttempt();
-        if (attempt && attempt.context !== context) {
-          this.clearLiteralSearch();
-          this.notice.set('articleSearchStale');
-        }
-      });
-    });
     let from = this.router.url;
     let context = this.api.scopedContext();
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationStart) {
         from = this.router.url.split(/[?#]/u)[0];
         context = this.api.scopedContext();
-        this.clearLiteralSearch();
         this.notice.set(null);
         this.interacting.set(false);
         this.closeCenter();
@@ -1873,7 +1777,6 @@ export class WorkspaceGoalInput {
       onCleanup(() => this.closeCenter());
     });
     inject(DestroyRef).onDestroy(() => {
-      this.literalRequest?.abort();
       this.liveRequest?.abort();
       clearTimeout(this.liveTimer);
     });
@@ -1928,7 +1831,6 @@ export class WorkspaceGoalInput {
     this.interacting.set(false);
     this.active.set(-1);
     this.notice.set(null);
-    this.clearLiteralSearch();
     this.pageScoped.set(!!this.pageSearch());
     const page = this.pageSearch();
     this.input.setValue(page?.query() ?? '');
@@ -2105,7 +2007,6 @@ export class WorkspaceGoalInput {
   editQuery() {
     this.interacting.set(true);
     this.active.set(-1);
-    this.clearLiteralSearch();
     this.notice.set(null);
     this.navigation.editArticleQuery();
     this.scheduleLive();
@@ -2152,7 +2053,7 @@ export class WorkspaceGoalInput {
       const [articles, partners, tagged] = await Promise.all([
         this.api.canSearchArticles()
           ? readArticleCatalog(
-              { kind: 'search', query: `#${tag}` },
+              { query: `#${tag}` },
               null,
               'relevance',
               headers,
@@ -2250,7 +2151,7 @@ export class WorkspaceGoalInput {
       await Promise.all([
         this.api.canSearchArticles()
           ? readArticleCatalog(
-              { kind: 'search', query },
+              { query },
               null,
               'relevance',
               headers,
@@ -2387,7 +2288,6 @@ export class WorkspaceGoalInput {
 
   protected startAssistance() {
     this.notice.set(null);
-    this.clearLiteralSearch();
   }
 
   // The question goes to the assistant sheet; the search closes.
@@ -2420,14 +2320,7 @@ export class WorkspaceGoalInput {
   async submit() {
     if (this.busy()) return;
     this.stopLive();
-    const preview = this.currentLiteralAttempt();
     const text = this.input.value;
-    const requestedTerm = requestedArticleTerm(text);
-    if (preview && preview.query === (requestedTerm ?? text.trim())) {
-      await this.openSearch(preview.query);
-      return;
-    }
-    if (this.literalRequest) return;
     if (this.pageSearch() && this.pageScoped() && this.isPageQuery(text)) {
       this.applyPage();
       return;
@@ -2436,34 +2329,23 @@ export class WorkspaceGoalInput {
       this.notice.set('workspaceGoalEmpty');
       return;
     }
-    const literal = this.literalSearchEnabled();
     const nameSearch = this.nameSearch();
     let goal = parseWorkspaceGoal(text, {
       allowBareSku:
-        !literal &&
-        !nameSearch &&
-        /^(?=.*\d)[a-z\d]+-[a-z\d-]+$/i.test(text.trim()),
+        !nameSearch && /^(?=.*\d)[a-z\d]+-[a-z\d-]+$/i.test(text.trim()),
     });
     const missing = goal ? null : missingWorkspaceField(text);
-    if (!goal && !missing && requestedTerm) {
-      await this.searchLiteral(requestedTerm);
-      return;
-    }
-    const catalogTerm = !goal && !missing && this.isCatalogTerm(text);
-    if (
-      literal &&
-      catalogTerm &&
-      (this.articleSearchAvailable() || !this.navigation.canOpenSearch())
-    ) {
-      await this.searchLiteral(text.trim());
-      return;
-    }
-    if (!literal && !goal && !missing && nameSearch) {
+    const term =
+      goal || missing
+        ? null
+        : (requestedArticleTerm(text) ??
+          (this.isCatalogTerm(text) ? text : null));
+    if (!goal && !missing && nameSearch) {
       const filter = exactArticleName(text);
       if (filter) goal = { kind: 'article', filter };
     }
-    if (!goal && catalogTerm) {
-      const query = catalogSearchTerm(text);
+    if (!goal && term) {
+      const query = catalogSearchTerm(term);
       if (query) {
         await this.openSearch(query);
         return;
@@ -2582,55 +2464,6 @@ export class WorkspaceGoalInput {
       // A goal for the page already open does not navigate, so the modal
       // search would stay open over the page it just prepared.
       this.closeCenter();
-    }
-  }
-
-  private clearLiteralSearch() {
-    this.literalRequest?.abort();
-    this.literalRequest = undefined;
-    this.literalAttempt.set(null);
-  }
-
-  private async searchLiteral(query: string) {
-    this.clearLiteralSearch();
-    this.notice.set(null);
-    const context = this.literalContext();
-    const grant = this.api.grant();
-    if (!context.allowed || !grant) {
-      this.notice.set('articleSearchDenied');
-      return;
-    }
-    if (!catalogSearchTerm(query)) {
-      this.notice.set('articleSearchInvalid');
-      return;
-    }
-
-    const controller = new AbortController();
-    this.literalRequest = controller;
-    const attempt = { context, query, scopeLabel: this.api.scopeLabel(grant) };
-    const isCurrent = () =>
-      this.literalRequest === controller &&
-      context === this.literalContext() &&
-      this.api.credentialStillCurrent();
-    this.literalAttempt.set({ ...attempt, result: null });
-    try {
-      const result = await readArticleCatalog(
-        { kind: 'search', query },
-        null,
-        'relevance',
-        this.api.requestHeaders(),
-        controller.signal,
-      );
-      if (isCurrent()) {
-        this.literalAttempt.set({
-          ...attempt,
-          result,
-        });
-        const message = this.noticeMessage();
-        if (message) this.remember({ text: query, message });
-      }
-    } finally {
-      if (this.literalRequest === controller) this.literalRequest = undefined;
     }
   }
 }

@@ -93,7 +93,6 @@ import {
 } from './workspace-search-state';
 import { formatMoney } from './values';
 
-const browse: CatalogFilter = { kind: 'browse', skuPrefix: '', name: '' };
 type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 
 @Component({
@@ -213,19 +212,19 @@ export class ArticleCatalog implements OnInit {
     request: NonNullable<ReturnType<ArticleCatalog['request']>>;
     result: CatalogResult;
   } | null>(null);
-  protected readonly applied = computed(() => this.request()?.filter ?? browse);
+  protected readonly applied = computed(
+    () => this.request()?.filter ?? { query: '' },
+  );
   protected readonly query = computed(() => {
-    const filter = this.applied();
-    return filter.kind === 'browse' ? '' : filter.query;
+    return this.applied().query;
   });
   protected readonly activeFilters = computed(() => {
     const filter = this.applied();
     const active: ActiveFilter[] = [...this.traits.active()];
-    if (filter.kind !== 'browse' && filter.query && !this.search())
+    if (filter.query && !this.search())
       active.push({ key: 'query', label: `“${filter.query}”` });
-    if (filter.kind !== 'pim') return active;
     const t = this.t();
-    const { lifecycle, preferred } = filter.filters;
+    const { lifecycle, preferred } = filter;
     if (lifecycle)
       active.push({
         key: 'lifecycle',
@@ -255,8 +254,7 @@ export class ArticleCatalog implements OnInit {
     if ('error' in result) {
       if (result.error === 'denied') return 'catalogDenied';
       if (result.error === 'invalid') return 'catalogInvalid';
-      if (result.error === 'unavailable') return 'catalogUnavailable';
-      return result.error;
+      return 'catalogUnavailable';
     }
     if (result.page.truncated) return 'catalogTruncated';
     if (!result.page.items.length)
@@ -264,9 +262,7 @@ export class ArticleCatalog implements OnInit {
     return null;
   });
   protected readonly loadFailed = computed(
-    () =>
-      this.status() === 'catalogUnavailable' ||
-      this.status() === 'listUnavailable',
+    () => this.status() === 'catalogUnavailable',
   );
   private readonly currentResult = computed(() => {
     const response = this.response();
@@ -450,8 +446,9 @@ export class ArticleCatalog implements OnInit {
   protected readonly facets = computed<ListFacet[]>(() => {
     const t = this.t();
     const filter = this.applied();
-    const selected = filter.kind === 'pim' ? filter.filters : {};
-    const facets = this.traits.facets(filter.kind === 'browse');
+    const facets = this.traits.facets(
+      !filter.query && !filter.lifecycle && filter.preferred === undefined,
+    );
     // A cursor page is not a distribution of the whole result.
     const page = this.loadedPage();
     const complete =
@@ -472,7 +469,7 @@ export class ArticleCatalog implements OnInit {
             label: t(lifecycleLabels[value]),
             count: counts(
               (row) => row.management?.lifecycle === value,
-              !!selected.lifecycle,
+              !!filter.lifecycle,
             ),
           }))
           .filter((item) => item.count !== 0),
@@ -486,7 +483,7 @@ export class ArticleCatalog implements OnInit {
             label: t(value ? 'classificationTrue' : 'classificationFalse'),
             count: counts(
               (row) => row.management?.preferred === value,
-              selected.preferred !== undefined,
+              filter.preferred !== undefined,
             ),
           }))
           .filter((item) => item.count !== 0),
@@ -558,7 +555,7 @@ export class ArticleCatalog implements OnInit {
         allowed
           ? {
               context,
-              filter: this.catalogFilter(search?.query ?? '', search?.filters),
+              filter: { query: search?.query ?? '', ...search?.filters },
               sort: search?.sort ?? 'sku',
               limit: untracked(this.pageSize),
               cursors: [null],
@@ -702,11 +699,11 @@ export class ArticleCatalog implements OnInit {
     if (!this.traits.range(key, min, max)) return;
     this.keepTraits();
     const current = this.applied();
-    this.applyFilters(current.kind === 'pim' ? current.filters : {});
+    this.applyFilters(current);
   }
   protected choose({ key, value }: { key: string; value: string }) {
     const current = this.applied();
-    const filters = current.kind === 'pim' ? { ...current.filters } : {};
+    const filters: PimFilters = { ...current };
     if (key === 'lifecycle')
       filters.lifecycle = lifecycles.find((item) => item === value);
     else if (key === 'preferred') filters.preferred = value === 'true';
@@ -718,10 +715,10 @@ export class ArticleCatalog implements OnInit {
   protected remove(key: string) {
     const filter = this.applied();
     if (key === 'query') {
-      this.applyFilters(filter.kind === 'pim' ? filter.filters : {}, '');
+      this.applyFilters(filter, '');
       return;
     }
-    const filters = filter.kind === 'pim' ? { ...filter.filters } : {};
+    const filters: PimFilters = { ...filter };
     if (key === 'lifecycle' || key === 'preferred') delete filters[key];
     else {
       this.traits.remove(key);
@@ -768,7 +765,7 @@ export class ArticleCatalog implements OnInit {
 
   protected changeSort(value: string | null | undefined) {
     const request = this.request();
-    if (!request || this.page()?.legacy) return;
+    if (!request) return;
     if (
       value !== 'sku' &&
       value !== 'name' &&
@@ -794,7 +791,11 @@ export class ArticleCatalog implements OnInit {
     });
   }
 
-  private applyFilters(filters: PimFilters, query = this.query()) {
+  private applyFilters(
+    { lifecycle, preferred }: PimFilters,
+    query = this.query(),
+  ) {
+    const filters = { lifecycle, preferred };
     const current = this.request();
     if (
       !current ||
@@ -809,17 +810,8 @@ export class ArticleCatalog implements OnInit {
       this.request.set({
         ...current,
         limit: this.pageSize(),
-        filter: this.catalogFilter(query, filters),
+        filter: { query, ...filters },
         cursors: [null],
       });
-  }
-
-  private catalogFilter(
-    query: string,
-    filters: PimFilters = {},
-  ): CatalogFilter {
-    if (filters.lifecycle || filters.preferred !== undefined)
-      return { kind: 'pim', query, filters };
-    return query ? { kind: 'search', query } : browse;
   }
 }

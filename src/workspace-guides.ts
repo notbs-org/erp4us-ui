@@ -89,21 +89,6 @@ export class SalesListGuide {
   `,
 })
 @Component({
-  selector: 'nabs-supplier-prices-guide',
-  imports: [MasterDataGlossary],
-  template: `
-    <p>{{ t()('supplierPricesGuidePurpose') }}</p>
-    <p>{{ t()('supplierPricesGuideWork') }}</p>
-    <nabs-master-data-glossary
-      [entries]="['priceBasis', 'quoteCurrency', 'purchaseUnit']"
-    />
-  `,
-})
-export class SupplierPricesGuide {
-  protected readonly t = inject(Preferences).t;
-}
-
-@Component({
   selector: 'nabs-import-guide',
   template: `<p>{{ t()('importGuidePurpose') }}</p>`,
 })

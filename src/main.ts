@@ -55,14 +55,12 @@ import { Shell } from './shell';
 import { Workspace, WorkspaceAccess } from './workspace';
 import { ArticleSearch } from './article-search';
 import { ManualPurchase } from './manual-purchase';
-import { supplierPricesRoute } from './supplier-prices-api';
 import { bomExplorerRoute } from './bom-explorer-api';
 import {
   measuredMaterialsRoute,
   measuredReadGrant,
 } from './measured-definition-api';
 import { stockRunGrants, stockRunsRoute } from './stock-run-api';
-import { supplierQuoteRoute } from './supplier-quote-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { inboundMailRoute, mailGrants, mailRoute } from './mail-api';
 import {
@@ -115,7 +113,7 @@ import { partnersRoute, partnerRead } from './partner-api';
 import { PartnerDetail } from './partner-detail';
 import { PartnerGuide } from './master-data-glossary';
 import { ClassificationGuide } from './classification-guide';
-import { ManualPurchaseGuide, SupplierQuoteGuide } from './purchasing-guide';
+import { ManualPurchaseGuide } from './purchasing-guide';
 import { SalesOrders } from './sales-orders';
 import { SalesQuotationGuide, SalesQuotations } from './sales-quotations';
 import { SalesInvoiceGuide, SalesInvoices } from './sales-invoices';
@@ -162,7 +160,6 @@ import {
   PurchaseDirectoryGuide,
   ReorderGuide,
   SalesListGuide,
-  SupplierPricesGuide,
   WarehouseGuide,
 } from './workspace-guides';
 import { OrderReservation } from './order-reservation';
@@ -729,11 +726,6 @@ const registration: ShellRegistration = {
       component: SalesListGuide,
     },
     {
-      id: 'supplier-prices-guide',
-      title: 'supplierPricesGuide',
-      component: SupplierPricesGuide,
-    },
-    {
       id: 'calculations-guide',
       title: 'calculations',
       component: CalculationsGuide,
@@ -789,11 +781,6 @@ const registration: ShellRegistration = {
       id: 'manual-purchase-guide',
       title: 'manualPurchaseGuide',
       component: ManualPurchaseGuide,
-    },
-    {
-      id: 'supplier-quote-guide',
-      title: 'supplierQuoteGuide',
-      component: SupplierQuoteGuide,
     },
     {
       id: 'delivered-unit-guide',
@@ -1030,26 +1017,6 @@ const routes: Routes = [
     path: 'purchase-drafts/:id',
     component: ManualPurchase,
     data: { module: 'workspace', panel: 'manual-purchase-guide' },
-  },
-  {
-    path: supplierQuoteRoute.slice(1),
-    loadComponent: () =>
-      import('./supplier-quote-page').then((page) => page.SupplierQuotePage),
-    data: { module: 'workspace', panel: 'supplier-quote-guide' },
-  },
-  {
-    path: `${supplierQuoteRoute.slice(1)}/:id`,
-    loadComponent: () =>
-      import('./supplier-quote-detail').then(
-        (page) => page.SupplierQuoteDetail,
-      ),
-    data: { module: 'workspace', panel: 'supplier-quote-guide' },
-  },
-  {
-    path: supplierPricesRoute.slice(1),
-    loadComponent: () =>
-      import('./supplier-prices').then((page) => page.SupplierPrices),
-    data: { module: 'workspace', panel: 'supplier-prices-guide' },
   },
   {
     path: 'products',

@@ -691,7 +691,6 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         issuer: origin + issuer,
         clientId,
         workspaceAssistant: true,
-        workspaceArticleSearch: true,
         workspaceAttention: true,
       });
     if (get && path === `${authPath}/auth`) {

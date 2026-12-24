@@ -87,14 +87,7 @@ const steps: readonly SetupStep[] = [
     permissions: Object.values(importGrants),
     check: async (headers, signal) => {
       const [articles, customers] = await Promise.all([
-        readArticleCatalog(
-          { kind: 'browse', skuPrefix: '', name: '' },
-          null,
-          'sku',
-          headers,
-          signal,
-          1,
-        ),
+        readArticleCatalog({ query: '' }, null, 'sku', headers, signal, 1),
         listPartners(
           headers,
           signal,

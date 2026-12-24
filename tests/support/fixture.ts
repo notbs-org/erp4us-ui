@@ -20,7 +20,6 @@ export const automationScope = {
 interface FixtureProfile {
   selectedScope?: typeof scope;
   settings: {
-    workspaceArticleSearch?: true;
     workspaceAssistant?: true;
     workspaceDemo?: true;
   };
@@ -88,10 +87,7 @@ export async function openFixtureWorkspace(
           headers['x-nabs-tenant'] === selectedScope.tenant_id &&
           headers['x-nabs-organization'] === selectedScope.organization_id
         ) {
-          // Walkthrough owners predate the trait catalog; browsing falls back.
-          if (method === 'POST' && url.pathname === '/v1/articles:catalog')
-            return route.fulfill({ status: 404 });
-          // They keep no sales texts either; the article page goes without.
+          // No sales texts; the article page goes without.
           if (
             method === 'GET' &&
             /^\/v1\/articles\/[^/]+\/sales-text$/.test(url.pathname)
@@ -99,6 +95,11 @@ export async function openFixtureWorkspace(
             return route.fulfill({ status: 404 });
           const response = respond(route, url);
           if (response) return response;
+          // No article found, unless the fixture says so.
+          if (method === 'POST' && url.pathname === '/v1/articles:catalog')
+            return route.fulfill({
+              json: { items: [], next_after: null, truncated: false },
+            });
           // Articles without a bill of materials, unless the fixture says so.
           if (
             method === 'GET' &&

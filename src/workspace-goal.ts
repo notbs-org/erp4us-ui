@@ -12,7 +12,6 @@ import { isPurchaseOrderNumber } from './purchase-directory-api';
 import { validSalesFilter } from './sales-api';
 import { isQuotationNumber } from './sales-quotation-api';
 import { warehouseCode } from './warehouse-api';
-import type { WorkspaceQuoteProposal } from './workspace-quote-proposal';
 
 export type WorkspaceGoal =
   | { kind: 'article'; filter: ArticleQuery }
@@ -26,10 +25,8 @@ export type WorkspaceGoal =
   | { kind: 'purchase-orders'; number?: string }
   | { kind: 'sales-quotations'; number?: string }
   | { kind: 'purchase'; text: string }
-  | { kind: 'supplier-quote'; proposal: WorkspaceQuoteProposal }
   | { kind: 'kanban' }
   | { kind: 'warehouses'; prefix?: string }
-  | { kind: 'supplier-prices' }
   | { kind: 'bom-explorer'; query?: string }
   | { kind: 'documents'; query?: string };
 
@@ -153,8 +150,6 @@ export function parseWorkspaceGoal(
       ? { kind: 'partners', role: customer ? 'customer' : 'supplier', query }
       : null;
   }
-  if (/^(?:preview supplier prices|lieferantenpreise prüfen)\.?$/iu.test(text))
-    return { kind: 'supplier-prices' };
   // Recognize the documented long forms by their envelope. Procurement still
   // parses the text and validates quantity, article and scope at preview time.
   const purchaseName =

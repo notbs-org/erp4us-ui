@@ -33,7 +33,6 @@ import {
 } from './purchase-directory-messages';
 import { goodsReceiptDe, goodsReceiptEn } from './goods-receipt-messages';
 import { shelfDe, shelfEn } from './shelf-messages';
-import { quoteDe, quoteEn } from './quote-messages';
 import { aiModelsDe, aiModelsEn } from './workspace-models-messages';
 import { companyProfileDe, companyProfileEn } from './company-profile-messages';
 import { tagsDe, tagsEn } from './tags-messages';
@@ -47,7 +46,6 @@ import {
   notificationsDe,
   notificationsEn,
 } from './workspace-notifications-messages';
-import { supplierPricesDe, supplierPricesEn } from './supplier-prices-messages';
 
 import { warehouseDe, warehouseEn } from './warehouse-messages';
 import { pagePatternsDe, pagePatternsEn } from './page-patterns-messages';
@@ -190,30 +188,27 @@ const en = {
     'Manufacturing has no authored definition for that exact article no. and revision in this scope.',
   bomDenied:
     'Manufacturing workflow access was denied or your session expired.',
-  ...quoteEn,
-  supplierQuoteGuide: 'Supplier quote guide',
-  quoteGuideReview:
-    'A supplier quote describes what the supplier offers. A preview checks the entered terms and shows any supported conversion to the stock unit without saving a draft.',
-  quoteGuideSave:
-    'Where saving is available, a separate confirmation records the reviewed quote as a non-binding draft. Reading a saved quote shows its original evidence. Neither action approves spending, issues a purchase order or changes stock.',
+  quoteCurrency: 'Currency',
+  quoteBasis: 'Price basis (per)',
   priceBasisMeaning:
     'The price basis is how many of the price unit the quoted amount pays for. It can differ from the quantity you want to buy.',
   priceBasisExample:
     'Example: For EUR 45 per 100 pieces, enter 45 as the price amount, EUR as the currency, 100 as the basis and EA as the price unit.',
   quoteCurrencyMeaning:
-    'Use the currency of the supplier’s quote. The quote review does not exchange currencies.',
+    'Use the currency of the supplier’s quote. Currencies are not converted.',
   quoteCurrencyExample: 'Example: EUR means euros; USD means US dollars.',
   manualPurchaseGuide: 'Manual purchase draft guide',
   manualPurchaseGuidePreview:
     'Preview checks the requested whole-piece quantity and, where available, looks up the article. A description without an article stays unverified. Preview creates no draft.',
   manualPurchaseGuideSave:
     'Save draft records an internal purchase request for review. It does not record a supplier quote, approve spending, place an order or receive stock. Reopen reads the saved draft in the same scope.',
-  quoteQuantityUnitHint: 'Use the supplier’s quoted unit, for example CASE.',
-  quoteReferenceHint:
-    'Enter the reference from the supplier’s quote, not the saved draft ID.',
   manualPurchasePiecesHint:
     'Pieces (EA), a whole number up to 999,999. Empty means 1.',
-  ...supplierPricesEn,
+  supplierConfirmationSameDay: 'Same day',
+  supplierConfirmationOneDayLater: '1 day later',
+  supplierConfirmationOneDayEarlier: '1 day earlier',
+  supplierConfirmationDaysLater: '{days} days later',
+  supplierConfirmationDaysEarlier: '{days} days earlier',
   manualPurchaseTitle: 'Prepare a purchase draft',
   manualPurchaseIntro:
     'Write down what you need and check the preview. Supplier and price follow later.',
@@ -282,12 +277,6 @@ const en = {
   articleSearchEmpty: 'No matching articles in this organization.',
   articleSearchDenied: 'Article search requires a verified read permission.',
   articleSearchUnavailable: 'Article search unavailable. Try again.',
-  articleSearchInvalid:
-    'Enter an article no. or name with up to 120 characters and eight terms.',
-  articleSearchLiteralHint: 'Try part of an article no. or name.',
-  articleSearchQuery: 'Article search text',
-  articleSearchIncomplete:
-    'Search results may be incomplete. Narrow your search by article no. or name.',
   articleSearchStale:
     'Access changed. Search again in the current organization.',
   articleSearchFilter: 'Interpreted filter',
@@ -409,12 +398,6 @@ const en = {
     'No orders match this reference in the selected organization.',
   salesAmbiguousNumber:
     'More than one order has this number in the selected organization. Search by another exact reference to identify the right order.',
-  salesCombinedUnavailable:
-    'Combined search is unavailable on this Sales owner.',
-  salesLegacyBrowse:
-    'This Sales owner supports browsing saved orders without order numbers.',
-  salesSearchUnavailable:
-    'This Sales owner does not support exact search. Browse all orders to use its existing list.',
   salesCustomerDiscovery: 'Customer name or code',
   chooseSupplier: 'Choose supplier',
   chooseCustomer: 'Choose customer',
@@ -727,16 +710,11 @@ const en = {
     'Use the central search to find an order by customer, order number or article no. Open a confirmed order to check reservations for each line.',
   stockGuidePurpose:
     'Check which articles in a warehouse are below a quantity you choose. Articles without a recorded balance are not counted as zero.',
-  supplierPricesGuidePurpose:
-    'Preview a supplier price list before taking it into account.',
-  supplierPricesGuideWork:
-    'The preview does not save or approve prices; it only shows what would change.',
   warehouseGuide: 'About warehouses',
   kanbanGuide: 'About Kanban',
   bomGuide: 'About BOMs',
   purchaseDirectoryGuide: 'About purchase orders',
   salesListGuide: 'About sales orders',
-  supplierPricesGuide: 'About supplier prices',
   accountAccessView: 'View',
   accountAccessChange: 'View and change',
   shellMenu: 'Menu',
@@ -928,7 +906,6 @@ const en = {
   activeFilters: 'Active filters',
   removeFilter: 'Remove filter',
   extendedSearch: 'Extended Search',
-  showAllSearchResults: 'Show all results',
   requiredField: 'Required',
   requiredMissingOne: '1 field still missing',
   requiredMissingMany: '{count} fields still missing',
@@ -964,10 +941,6 @@ const en = {
   sortDescending: 'Descending',
   catalogRelevance: 'Relevance',
   catalogLegacyOrder: 'Service order',
-  catalogLegacySearch:
-    'This service offers only a limited lookup in its default order, without more pages or sorting.',
-  catalogSortUnavailable:
-    'Name sorting is unavailable. Sort by article no. to browse this catalog.',
   catalogPageEmpty:
     'No results remain on this page. Go back or start a new search.',
   catalogPrevious: 'Previous page',
@@ -1002,7 +975,6 @@ const en = {
   stockOwnerUnavailable:
     'Inventory could not verify a fresh, consistent snapshot. Check again later.',
   stockLoading: 'Checking Inventory…',
-  technicalIdsEntry: 'Enter technical IDs',
   workspaceGoalClarify:
     'This request did not match a supported goal. Check the guidance below or use the navigation.',
   workspaceGoalDenied:
@@ -1022,8 +994,6 @@ const en = {
     'Select a category to filter by its characteristics. In list settings, select the characteristics to show as columns for that category.',
   guideArticleSearchLimit:
     'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact article no. to identify the article.',
-  guideArticleApproximateSearch:
-    'Article no. and name searches show up to 20 matches, with no next page. If the results are incomplete, enter more of the article no. or name to narrow the search.',
   guideRegister:
     'Enter an internal article no. and a name people can recognize. Save article creates the article in Master Data; it does not set units or post inventory.',
   glossary: 'Glossary',
@@ -1055,8 +1025,6 @@ const en = {
   id: 'Article ID',
   skuHint: '1–32 characters: A–Z, digits or hyphens.',
   skuNoSpaces: 'No spaces – use hyphens.',
-  listUnavailable:
-    'This article catalog operation is unavailable on the current service.',
   articleNameHint:
     'Use a recognizable name (up to 120 characters), such as M8 bolt.',
   general: 'General information',
@@ -1194,30 +1162,26 @@ const de: typeof en = {
     'Für diese exakte Artikelnummer und Revision ist im gewählten Bereich keine angelegte Definition vorhanden.',
   bomDenied:
     'Der Zugriff auf den Fertigungsablauf wurde verweigert oder die Sitzung ist abgelaufen.',
-  ...quoteDe,
-  supplierQuoteGuide: 'Hilfe zum Lieferantenangebot',
-  quoteGuideReview:
-    'Ein Lieferantenangebot beschreibt, was der Lieferant anbietet. Die Vorschau prüft die eingegebenen Konditionen und zeigt eine unterstützte Umrechnung in die Lagereinheit. Sie speichert keinen Entwurf.',
-  quoteGuideSave:
-    'Wenn Speichern verfügbar ist, erfasst eine separate Bestätigung das geprüfte Angebot als unverbindlichen Entwurf. Beim Lesen eines gespeicherten Angebots siehst du die ursprünglichen Belege. Keine dieser Aktionen gibt Ausgaben frei, erstellt eine Bestellung oder ändert den Bestand.',
+  quoteCurrency: 'Währung',
+  quoteBasis: 'Preisbasis (je)',
   priceBasisMeaning:
     'Die Preisbasis gibt an, für wie viele Einheiten der angegebene Preis gilt. Diese Anzahl kann von der Einkaufsmenge abweichen.',
   priceBasisExample:
     'Beispiel: Bei 45 EUR je 100 Stück gibst du 45 als Preisbetrag, EUR als Währung, 100 als Preisbasis und EA als Preiseinheit ein.',
   quoteCurrencyMeaning:
-    'Verwende die Währung des Lieferantenangebots. Bei der Angebotsprüfung werden keine Währungen umgerechnet.',
+    'Verwende die Währung des Lieferantenangebots. Währungen werden nicht umgerechnet.',
   quoteCurrencyExample: 'Beispiel: EUR steht für Euro, USD für US-Dollar.',
   manualPurchaseGuide: 'Hilfe zum manuellen Einkaufsentwurf',
   manualPurchaseGuidePreview:
     'Die Vorschau prüft die gewünschte Menge in ganzen Stück und sucht, sofern verfügbar, den Artikel. Eine Beschreibung ohne Artikel bleibt ungeprüft. Die Vorschau erstellt keinen Entwurf.',
   manualPurchaseGuideSave:
     'Entwurf speichern erfasst einen internen Einkaufsbedarf zur Prüfung. Dabei wird kein Lieferantenangebot erfasst, keine Ausgabe freigegeben, keine Bestellung ausgelöst und kein Bestand gebucht. Beim erneuten Öffnen wird der Entwurf im selben Geltungsbereich gelesen.',
-  quoteQuantityUnitHint:
-    'Verwende die Einheit aus dem Lieferantenangebot, zum Beispiel CASE für Karton.',
-  quoteReferenceHint:
-    'Gib die Referenz aus dem Lieferantenangebot ein. Die gespeicherte Entwurfs-ID ist davon unabhängig.',
   manualPurchasePiecesHint: 'Ganze Stück bis 999.999. Leer heißt 1.',
-  ...supplierPricesDe,
+  supplierConfirmationSameDay: 'Am selben Tag',
+  supplierConfirmationOneDayLater: '1 Tag später',
+  supplierConfirmationOneDayEarlier: '1 Tag früher',
+  supplierConfirmationDaysLater: '{days} Tage später',
+  supplierConfirmationDaysEarlier: '{days} Tage früher',
   manualPurchaseTitle: 'Einkaufsentwurf vorbereiten',
   manualPurchaseIntro:
     'Schreib auf, was du brauchst, und sieh dir die Vorschau an. Lieferant und Preis kommen später dazu.',
@@ -1291,13 +1255,6 @@ const de: typeof en = {
   articleSearchDenied:
     'Die Artikelsuche erfordert eine verifizierte Leseberechtigung.',
   articleSearchUnavailable: 'Artikelsuche nicht verfügbar. Versuche es erneut.',
-  articleSearchInvalid:
-    'Gib eine Artikelnummer oder -bezeichnung mit bis zu 120 Zeichen und acht Suchbegriffen ein.',
-  articleSearchLiteralHint:
-    'Gib einen Teil der Artikelnummer oder der Bezeichnung ein.',
-  articleSearchQuery: 'Suchtext für Artikel',
-  articleSearchIncomplete:
-    'Die Suchergebnisse können unvollständig sein. Grenze die Suche nach Artikelnummer oder Bezeichnung ein.',
   articleSearchStale:
     'Der Zugriff hat sich geändert. Suche erneut in der aktuellen Organisation.',
   articleSearchFilter: 'Interpretierter Filter',
@@ -1424,12 +1381,6 @@ const de: typeof en = {
     'In dieser Organisation entspricht kein Auftrag der Referenz.',
   salesAmbiguousNumber:
     'In dieser Organisation haben mehrere Aufträge diese Nummer. Suche nach einer anderen exakten Referenz, um den richtigen Auftrag zu finden.',
-  salesCombinedUnavailable:
-    'Die gemeinsame Suche ist bei diesem Vertriebsdienst nicht verfügbar.',
-  salesLegacyBrowse:
-    'Dieser Vertriebsdienst listet gespeicherte Aufträge ohne Auftragsnummern.',
-  salesSearchUnavailable:
-    'Dieser Vertriebsdienst unterstützt keine exakte Suche. Unter „Alle Aufträge durchsuchen“ ist die bisherige Liste verfügbar.',
   salesCustomerDiscovery: 'Kundenname oder Kundencode',
   chooseSupplier: 'Lieferant auswählen',
   chooseCustomer: 'Kunde auswählen',
@@ -1753,16 +1704,11 @@ const de: typeof en = {
     'Suche oben nach Kunde, Auftragsnummer oder Artikelnummer. Öffne einen bestätigten Auftrag, um die Reservierungen je Position zu prüfen.',
   stockGuidePurpose:
     'Prüfe, welche Artikel eines Lagers unter einer gewählten Menge liegen. Artikel ohne erfassten Bestand zählen nicht als null.',
-  supplierPricesGuidePurpose:
-    'Prüfe eine Preisliste eines Lieferanten, bevor sie berücksichtigt wird.',
-  supplierPricesGuideWork:
-    'Die Vorschau speichert oder genehmigt keine Preise; sie zeigt nur, was sich ändern würde.',
   warehouseGuide: 'Über Lager',
   kanbanGuide: 'Über Kanban',
   bomGuide: 'Über Stücklisten',
   purchaseDirectoryGuide: 'Über Bestellungen',
   salesListGuide: 'Über Kundenaufträge',
-  supplierPricesGuide: 'Über Lieferantenpreise',
   accountAccessView: 'Ansehen',
   accountAccessChange: 'Ansehen und ändern',
   shellMenu: 'Menü',
@@ -1960,7 +1906,6 @@ const de: typeof en = {
   activeFilters: 'Aktive Filter',
   removeFilter: 'Filter entfernen',
   extendedSearch: 'Erweiterte Suche',
-  showAllSearchResults: 'Alle Ergebnisse anzeigen',
   requiredField: 'Pflichtangabe',
   requiredMissingOne: 'Noch 1 Angabe fehlt',
   requiredMissingMany: 'Noch {count} Angaben fehlen',
@@ -1999,10 +1944,6 @@ const de: typeof en = {
   sortDescending: 'Absteigend',
   catalogRelevance: 'Relevanz',
   catalogLegacyOrder: 'Reihenfolge des Dienstes',
-  catalogLegacySearch:
-    'Dieser Dienst bietet nur eine begrenzte Suche in seiner Standardreihenfolge, ohne weitere Seiten oder Sortierung.',
-  catalogSortUnavailable:
-    'Sortieren nach Name ist nicht verfügbar. Sortiere nach Artikelnummer, um den Katalog zu durchsuchen.',
   catalogPageEmpty:
     'Auf dieser Seite sind keine Treffer mehr. Gehe zurück oder starte eine neue Suche.',
   catalogPrevious: 'Vorherige Seite',
@@ -2040,7 +1981,6 @@ const de: typeof en = {
   stockOwnerUnavailable:
     'Die Bestandsführung konnte keinen aktuellen, konsistenten Stand bestätigen. Versuch es später erneut.',
   stockLoading: 'Bestand wird geprüft…',
-  technicalIdsEntry: 'Technische IDs eingeben',
   workspaceGoalClarify:
     'Diese Eingabe entspricht keinem unterstützten Ziel. Beachte den Hinweis unten oder nutze die Navigation.',
   workspaceGoalDenied:
@@ -2061,8 +2001,6 @@ const de: typeof en = {
     'Wähle eine Kategorie, um nach ihren Merkmalen zu filtern. In den Listeneinstellungen legst du fest, welche Merkmale für diese Kategorie als Spalten erscheinen.',
   guideArticleSearchLimit:
     'Die Suche nach der genauen Bezeichnung zeigt bis zu 5 Treffer und hat keine Folgeseite. Gibt es weitere Treffer, suche mit der genauen Artikelnummer nach dem Artikel.',
-  guideArticleApproximateSearch:
-    'Die Suche nach einem Teil der Artikelnummer oder einer ähnlichen Bezeichnung zeigt bis zu 20 Treffer und hat keine Folgeseite. Grenze unvollständige Ergebnisse mit mehr Zeichen aus der Artikelnummer oder Bezeichnung ein.',
   guideRegister:
     'Gib eine interne Artikelnummer und eine verständliche Bezeichnung ein. „Artikel speichern“ legt den Artikel in den Stammdaten an. Dabei werden keine Einheiten festgelegt und keine Bestände gebucht.',
   glossary: 'Glossar',
@@ -2094,8 +2032,6 @@ const de: typeof en = {
   id: 'Artikel-ID',
   skuHint: '1–32 Zeichen: A–Z, Ziffern oder Bindestrich.',
   skuNoSpaces: 'Keine Leerzeichen – nutze Bindestriche.',
-  listUnavailable:
-    'Dieser Vorgang im Artikelkatalog ist beim aktuellen Dienst nicht verfügbar.',
   articleNameHint:
     'Gib eine verständliche Bezeichnung mit bis zu 120 Zeichen ein, zum Beispiel Schraube M8.',
   general: 'Allgemeine Informationen',

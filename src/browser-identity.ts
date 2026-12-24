@@ -12,14 +12,6 @@ interface Settings {
   issuer: string;
   workspaceOrigin: string;
   quantityPriceFixture: boolean;
-  supplierQuoteDrafts: boolean;
-  supplierQuoteReviewedSave: boolean;
-  supplierQuoteConfiguredUnits: boolean;
-  supplierQuoteModelAssistance: boolean;
-  supplierPricePreview: boolean;
-  workspaceArticleSearch: boolean;
-  workspaceIntentFixture: boolean;
-  workspaceIntentGateway: boolean;
   workspaceAssistant: boolean;
   workspaceAttention: boolean;
   /** A throwaway demo: a guided flow may fill in and save by itself. */
@@ -206,35 +198,6 @@ export class BrowserIdentity {
         quantityPriceFixture:
           'quantityPriceFixture' in config &&
           config.quantityPriceFixture === true,
-        supplierQuoteDrafts:
-          'supplierQuoteDrafts' in config &&
-          config.supplierQuoteDrafts === true,
-        supplierQuoteReviewedSave:
-          'supplierQuoteDrafts' in config &&
-          config.supplierQuoteDrafts === true &&
-          'supplierQuoteReviewedSave' in config &&
-          config.supplierQuoteReviewedSave === true,
-        supplierQuoteConfiguredUnits:
-          'supplierQuoteDrafts' in config &&
-          config.supplierQuoteDrafts === true &&
-          'supplierQuoteConfiguredUnits' in config &&
-          config.supplierQuoteConfiguredUnits === true,
-        supplierQuoteModelAssistance:
-          'supplierQuoteModelAssistance' in config &&
-          config.supplierQuoteModelAssistance === true,
-        supplierPricePreview:
-          'supplierPricePreview' in config &&
-          config.supplierPricePreview === true,
-        workspaceArticleSearch:
-          isLoopback() &&
-          'workspaceArticleSearch' in config &&
-          config.workspaceArticleSearch === true,
-        workspaceIntentFixture:
-          'workspaceIntentFixture' in config &&
-          config.workspaceIntentFixture === true,
-        workspaceIntentGateway:
-          'workspaceIntentGateway' in config &&
-          config.workspaceIntentGateway === true,
         workspaceAssistant:
           (httpsMetadata || isLoopback()) && assistantFlag === true,
         workspaceAttention: attentionFlag === true,

@@ -114,13 +114,7 @@ const classifiedProductGlossary = [
     <p>{{ t()('guideLookup') }}</p>
     <p>{{ t()('guideCatalogColumns') }}</p>
     <p>
-      {{
-        t()(
-          identity.available()?.workspaceArticleSearch
-            ? 'guideArticleApproximateSearch'
-            : 'guideArticleSearchLimit'
-        )
-      }}
+      {{ t()('guideArticleSearchLimit') }}
     </p>
     <p>{{ t()('guideRegister') }}</p>
     <nabs-master-data-glossary [entries]="entries()" />
@@ -136,7 +130,6 @@ export class ProductGuide {
     this.assignment() ? classifiedProductGlossary : productGlossary,
   );
   readonly t = inject(Preferences).t;
-  readonly identity = inject(BrowserIdentity);
   protected readonly unitRoles = inject(ArticleUnitRolesApi);
 }
 

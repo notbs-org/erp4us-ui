@@ -114,9 +114,11 @@ async function serve(
         return route.fulfill({ json: entry.order });
       }
       if (method !== 'GET') return undefined;
-      if (url.pathname === '/v1/sales/order-directory') {
+      if (url.pathname.startsWith('/v1/sales/order-directory')) {
         const id = url.searchParams.get('order_id');
-        const items = entries.filter((entry) => !id || entry.order.id === id);
+        const items = entries
+          .filter((entry) => !id || entry.order.id === id)
+          .map((entry) => ({ kind: 'legacy', late: false, ...entry }));
         return route.fulfill({ json: { items, next_after: null } });
       }
       if (url.pathname === '/v1/partners')

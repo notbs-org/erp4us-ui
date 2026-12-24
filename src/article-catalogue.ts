@@ -320,7 +320,7 @@ export class ArticleCatalogue {
           const reference = classes.find((item) => item.id === id);
           if (!reference || controller.signal.aborted) return null;
           const result = await readArticleCatalog(
-            { kind: 'browse', skuPrefix: '', name: '' },
+            { query: '' },
             null,
             'sku',
             headers,
