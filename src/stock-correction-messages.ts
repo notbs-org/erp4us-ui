@@ -75,8 +75,6 @@ export const stockCorrectionEn = {
   stockDifference: 'Difference',
   stockAvailableAfter: 'Available afterwards',
   stockNoChange: 'The count equals the expected stock. Nothing to book.',
-  stockArticleUnknown:
-    'There is no article with this number. Check the article no.',
   stockOtherRevisions:
     'This article is in stock with another material revision: {revisions}. If you counted those pieces, enter it above and check again.',
   stockRefused:
@@ -183,8 +181,6 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockAvailableAfter: 'Danach verfügbar',
   stockNoChange:
     'Die Zählung entspricht dem erwarteten Bestand. Nichts zu buchen.',
-  stockArticleUnknown:
-    'Es gibt keinen Artikel mit dieser Nummer. Prüfe die Artikelnummer.',
   stockOtherRevisions:
     'Dieser Artikel liegt mit einer anderen Materialrevision im Lager: {revisions}. Wenn du diese Stücke gezählt hast, trage sie oben ein und prüfe erneut.',
   stockRefused:

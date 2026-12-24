@@ -352,9 +352,7 @@ test('fixture: gallery changes are read back after an outage or conflict', async
   await prepareUpload();
   await expect(gallery).toContainText('Image file, maximum 5.2 MB');
   await gallery.getByRole('button', { name: 'Upload image' }).press('Enter');
-  await expect(gallery).toContainText(
-    'Change saved.',
-  );
+  await expect(gallery).toContainText('Change saved.');
   await expect(gallery).toContainText('The article image could not be read.');
   rejectPreview = false;
   await gallery.getByRole('button', { name: 'Retry' }).click();

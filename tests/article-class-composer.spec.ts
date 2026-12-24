@@ -197,9 +197,7 @@ test('mobile keyboard composition publishes once in one step and opens the publi
     page.getByText('This attribute is already in the class.'),
   ).toBeVisible();
   await find(page, 'Rated power');
-  await page
-    .getByRole('button', { name: /Add: Rated power/ })
-    .press('Enter');
+  await page.getByRole('button', { name: /Add: Rated power/ }).press('Enter');
   await expect(
     page.getByText(/KW.*Lower bound: 0.*Upper bound: 7.5/),
   ).toBeVisible();
@@ -234,9 +232,7 @@ for (const status of [404, 406]) {
     await definitions(page, { poleStatus: status });
     await signIn(page, `${classes}/new`);
     await find(page, 'Pole-pair count');
-    await page
-      .getByRole('button', { name: /Add: Pole-pair count/ })
-      .click();
+    await page.getByRole('button', { name: /Add: Pole-pair count/ }).click();
     await expect(
       page.getByText(
         status === 404
@@ -275,9 +271,7 @@ test('uncertain writes stay read-only and a later read can resolve a conflicting
   });
   await signIn(page, `${classes}/new`);
   await find(page, 'Pole-pair count');
-  await page
-    .getByRole('button', { name: /Add: Pole-pair count/ })
-    .click();
+  await page.getByRole('button', { name: /Add: Pole-pair count/ }).click();
   await expect(page.getByText('Attribute added as optional.')).toBeVisible();
   await publish(page);
   await expect(
@@ -303,9 +297,7 @@ test('a refused class keeps the input and a scope change clears it', async ({
   });
   await signIn(page, `${classes}/new`);
   await find(page, 'Pole-pair count');
-  await page
-    .getByRole('button', { name: /Add: Pole-pair count/ })
-    .click();
+  await page.getByRole('button', { name: /Add: Pole-pair count/ }).click();
   await expect(page.getByText('Attribute added as optional.')).toBeVisible();
   await publish(page);
   await expect(page.getByText(/The class was refused/)).toBeVisible();

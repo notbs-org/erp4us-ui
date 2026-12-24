@@ -258,9 +258,7 @@ test('fixture: localized discovery shows exact scoped candidates and reopens the
   await expect(
     page.getByRole('link', { name: /^Elektromotor/ }),
   ).toHaveAttribute('href', motorBookmark);
-  await page
-    .getByRole('link', { name: 'Wiederverwendbare Attribute' })
-    .click();
+  await page.getByRole('link', { name: 'Wiederverwendbare Attribute' }).click();
   await expect(page).toHaveURL(`${catalog}/attributes`);
   await expect(
     page.getByRole('heading', {
@@ -522,9 +520,7 @@ test('fixture: Workspace link and goal converge; the German definition catalog f
   await expect(page.getByText('Searched for:')).toHaveCount(0);
   await expect(page).toHaveURL(catalog);
   expect(gateway).toEqual([]);
-  await page
-    .getByRole('link', { name: 'Reusable attributes' })
-    .click();
+  await page.getByRole('link', { name: 'Reusable attributes' }).click();
   await expect(page.getByRole('row', { name: /Pole pairs/ })).toContainText(
     'Integer',
   );

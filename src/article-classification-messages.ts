@@ -76,7 +76,6 @@ export const classificationEn = {
   attributeInvalidSynonyms:
     'Enter up to four synonyms, one per line, each different from the label and up to 120 characters long.',
   attributeSave: 'Create attribute',
-  attributePayload: 'Technical details',
   attributeCheck: 'Check again',
   attributeMatching: 'The attribute is created.',
   attributeDifferent:
@@ -93,7 +92,6 @@ export const classificationEn = {
   classificationAttributeLoaded: 'Attribute loaded.',
   classificationRevision: 'Class revision',
   classificationRevisionIntro: 'The attributes of this class and its articles.',
-  classificationAttributeId: 'Attribute ID',
   classificationTermApplied: 'Searched for:',
   classificationSearchPrompt: 'Search by name or synonym.',
   classificationNoTerm: 'Nothing has this name or synonym.',
@@ -229,7 +227,6 @@ export const classificationEn = {
   assignmentInvalid: 'Enter a valid value.',
   assignmentTooLarge:
     'These values are too long to be saved. Shorten the texts.',
-  assignmentBack: 'Back to editing',
   assignmentSaved: 'Attributes saved.',
   assignmentMatching: 'Attributes saved.',
   assignmentDifferent:
@@ -326,7 +323,6 @@ export const classificationDe: typeof classificationEn = {
   attributeInvalidSynonyms:
     'Gib bis zu vier Synonyme ein, eines pro Zeile, die von der Bezeichnung abweichen und höchstens 120 Zeichen haben.',
   attributeSave: 'Attribut anlegen',
-  attributePayload: 'Technische Angaben',
   attributeCheck: 'Erneut prüfen',
   attributeMatching: 'Das Attribut ist angelegt.',
   attributeDifferent:
@@ -343,7 +339,6 @@ export const classificationDe: typeof classificationEn = {
   classificationAttributeLoaded: 'Attribut geladen.',
   classificationRevision: 'Klassenrevision',
   classificationRevisionIntro: 'Die Attribute dieser Klasse und ihre Artikel.',
-  classificationAttributeId: 'Attribut-ID',
   classificationTermApplied: 'Gesucht nach:',
   classificationSearchPrompt: 'Suche nach Name oder Synonym.',
   classificationNoTerm: 'Nichts hat diesen Namen oder dieses Synonym.',
@@ -483,7 +478,6 @@ export const classificationDe: typeof classificationEn = {
   assignmentInvalid: 'Gib einen gültigen Wert ein.',
   assignmentTooLarge:
     'Diese Werte sind zu lang zum Speichern. Kürze die Texte.',
-  assignmentBack: 'Zurück zur Bearbeitung',
   assignmentSaved: 'Merkmale gespeichert.',
   assignmentMatching: 'Merkmale gespeichert.',
   assignmentDifferent:

@@ -1,6 +1,5 @@
 export const pimEn = {
   pimAny: 'Any',
-  pimReview: 'Review change',
   pimSave: 'Save',
   pimConfirm: 'Confirm change',
   pimWriteDenied: 'You may not make this change.',
@@ -66,7 +65,6 @@ export const pimEn = {
 
 export const pimDe = {
   pimAny: 'Beliebig',
-  pimReview: 'Änderung prüfen',
   pimSave: 'Speichern',
   pimConfirm: 'Änderung bestätigen',
   pimWriteDenied: 'Du darfst diese Änderung nicht machen.',

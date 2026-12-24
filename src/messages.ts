@@ -275,8 +275,6 @@ const en = {
   articleSearchDenied:
     'You do not have permission to search articles in this company.',
   articleSearchUnavailable: 'Article search unavailable. Try again.',
-  articleSearchStale:
-    'Access changed. Search again in the current organization.',
   articleSearchFilter: 'Interpreted filter',
   articleSearchValue: 'Value',
   articleSearchScope: 'Organization',
@@ -450,7 +448,6 @@ const en = {
   stepByOther: 'by another user',
   purchaseOrderId: 'Purchase order ID',
   purchaseDenied: 'Purchase order access was denied or your session expired.',
-  technicalIds: 'Technical IDs',
   receiptId: 'Receipt ID',
   salesInvalid:
     'Choose an eligible customer and article and enter 1–1,000 whole pieces.',
@@ -1241,8 +1238,6 @@ const de: typeof en = {
   articleSearchEmpty: 'Keine passenden Artikel in dieser Organisation.',
   articleSearchDenied: 'Du darfst in dieser Firma keine Artikel suchen.',
   articleSearchUnavailable: 'Artikelsuche nicht verfügbar. Versuche es erneut.',
-  articleSearchStale:
-    'Der Zugriff hat sich geändert. Suche erneut in der aktuellen Organisation.',
   articleSearchFilter: 'Interpretierter Filter',
   articleSearchValue: 'Wert',
   articleSearchScope: 'Organisation',
@@ -1423,7 +1418,6 @@ const de: typeof en = {
   purchaseOrderId: 'Bestell-ID',
   purchaseDenied:
     'Der Zugriff auf Bestellungen wurde verweigert oder deine Sitzung ist abgelaufen.',
-  technicalIds: 'Technische IDs',
   receiptId: 'Wareneingangs-ID',
   salesInvalid:
     'Wähle einen berechtigten Kunden und einen Artikel und gib 1–1.000 ganze Stück ein.',

@@ -27,7 +27,6 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { RecordList, RecordCell } from './record-list';
 import { ArticleApi } from './article-api';
 import { readArticleStock, readStockedRevisions } from './article-stock-api';
-import { findArticleBySku } from './supplier-catalog-api';
 import {
   stockCorrectionGrants,
   stockImportRoute,
@@ -66,8 +65,6 @@ type Preview =
       version: string | null;
       command: string;
       reason: string;
-      /** Nobody has an article with this number. */
-      unknown: boolean;
       /** Other material revisions of the article that are in stock. */
       others: (string | null)[];
     };
@@ -415,11 +412,6 @@ const text = () => new FormControl('', { nonNullable: true });
                         {{ t()('stockAnother') }}
                       </button>
                     </div>
-                  } @else if (state.unknown) {
-                    <nabs-feedback
-                      tone="error"
-                      [message]="t()('stockArticleUnknown')"
-                    />
                   } @else if (outcome.difference === '0') {
                     <p class="m-0 text-sm">{{ t()('stockNoChange') }}</p>
                   } @else if (!canBook()) {
@@ -724,11 +716,11 @@ export class StockCorrectionPage {
       });
       return;
     }
-    const doubts = await this.doubts(result.value, controller.signal);
+    const others = await this.otherRevisions(result.value, controller.signal);
     if (controller.signal.aborted) return;
     this.preview.set({
       kind: 'ok',
-      ...doubts,
+      others,
       value: result.value,
       version: version || null,
       command: crypto.randomUUID(),
@@ -813,24 +805,20 @@ export class StockCorrectionPage {
     return [...item.allocations, ...item.withdrawals];
   }
 
-  /** Where Inventory expects nothing, the article number may be mistyped or
-   * the pieces belong to another material revision. */
-  private async doubts(outcome: CorrectionOutcome, signal: AbortSignal) {
-    if (outcome.expected !== '0') return { unknown: false, others: [] };
-    const headers = this.api.requestHeaders();
+  /** Where nothing is expected, the pieces may belong to another material
+   * revision. */
+  private async otherRevisions(
+    outcome: CorrectionOutcome,
+    signal: AbortSignal,
+  ) {
+    if (outcome.expected !== '0') return [];
     const stocked = await readStockedRevisions(outcome.sku, {
-      headers,
+      headers: this.api.requestHeaders(),
       signal,
     });
-    const others =
-      stocked.kind === 'ok'
-        ? stocked.value.filter((revision) => revision !== outcome.revision)
-        : [];
-    const article =
-      !others.length && this.permissions().includes('master-data.article.read')
-        ? await findArticleBySku(outcome.sku, headers, signal)
-        : null;
-    return { unknown: article?.kind === 'missing', others };
+    return stocked.kind === 'ok'
+      ? stocked.value.filter((revision) => revision !== outcome.revision)
+      : [];
   }
 
   protected othersNote(revisions: (string | null)[]) {
