@@ -412,14 +412,20 @@ test('fixture: Enter asks the assistant when the search finds nothing, and searc
   page,
 }) => {
   await intercept(page, (route) => route.fulfill({ json: answer }));
-  await page.route('**/v1/articles:catalog', (route) =>
-    route.fulfill({ status: 406 }),
-  );
-  await page.route('**/v1/articles:search-page', (route) => {
+  await page.route('**/v1/articles:catalog', (route) => {
     const { query } = route.request().postDataJSON() as { query?: string };
     return route.fulfill({
       json: {
-        items: query === 'Synthetic motor' ? [{ ...motor, revision: 1 }] : [],
+        items:
+          query === 'Synthetic motor'
+            ? [
+                {
+                  ...motor,
+                  revision: 1,
+                  management: { lifecycle: 'active', preferred: false },
+                },
+              ]
+            : [],
         next_after: null,
         truncated: false,
       },

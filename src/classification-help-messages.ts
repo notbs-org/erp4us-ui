@@ -55,7 +55,7 @@ export const classificationHelpDe: typeof classificationHelpEn = {
   classificationComposeHelp:
     'Wähle für eine Klasse vorhandene Definitionen aus, markiere die Pflichtangaben und gib der Klasse einen Namen. Die Veröffentlichung speichert eine neue Klassenrevision. Gib gewünschte Übersetzungen und Synonyme für die nächste Revision erneut ein.',
   classificationFilterHelp:
-    'Öffne eine veröffentlichte Klassenrevision und wähle Artikel nach Klassifikation finden. Lass den Filter leer, um aktuelle Zuordnungen zu dieser Revision zu finden. Alternativ gibst du bis zu vier exakte Werte ein. Ein Artikel muss alle Filter erfüllen. Die Suche ändert keine Datensätze.',
+    'Öffne eine veröffentlichte Klassenrevision und wähle Artikel nach Klasse finden. Lass den Filter leer, um aktuelle Zuordnungen zu dieser Revision zu finden. Alternativ gibst du bis zu vier exakte Werte ein. Ein Artikel muss alle Filter erfüllen. Die Suche ändert keine Datensätze.',
   classificationAssignmentHelp:
     'Öffne den Artikel über die Artikelnummer oder den Namen, um seine gespeicherte Klassifikation zu sehen. Wähle zum Bearbeiten eine veröffentlichte Klassenrevision und gib die Nennwerte des Artikels ein. Die Prüfung zeigt alle Werte. Beim Übernehmen werden sie als neue Zuordnungsrevision gespeichert. Verwende bei einer Korrektur dieselbe Klasse in derselben oder einer neueren veröffentlichten Revision.',
   classificationAttributeTerm: 'Wiederverwendbare Attributdefinition',

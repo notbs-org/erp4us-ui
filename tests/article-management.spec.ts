@@ -394,6 +394,8 @@ test('fixture: a policy change is saved at once, obsolete asks first', async ({
     ],
     (route, url) => {
       const request = route.request();
+      if (url.pathname === '/v1/articles:catalog')
+        return route.fulfill({ json: catalog });
       if (request.method() === 'POST') {
         const { reason, expected_revision, ...change } = request.postDataJSON();
         writes.push(url.pathname);

@@ -981,7 +981,7 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
   await goal.press('Enter');
   await page.getByRole('link', { name: /^Screw/ }).press('Enter');
   const catalogRegion = page.getByRole('region', {
-    name: 'Artikel nach Klassifikation finden',
+    name: 'Artikel nach Klasse finden',
   });
   const attribute = catalogRegion.getByLabel('Attributfilter');
   const find = catalogRegion.getByRole('button', { name: 'Filter anwenden' });
