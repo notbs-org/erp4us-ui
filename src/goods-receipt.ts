@@ -14,6 +14,7 @@ import type { Message } from './messages';
 import {
   bringsGoods,
   listOrderPurchaseOrders,
+  waitingPurchaseOrders,
   orderPurchasingGrants,
   readOrderPurchaseOrder,
   readReceipts,
@@ -48,9 +49,6 @@ export const readFailures = {
   Exclude<PurchasingRead<unknown>['kind'], 'ok'>,
   Message
 >;
-
-// Purchase orders the warehouse can receive or has received.
-const receivable = ['issued', 'partly_received', 'received'] as const;
 
 type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
 
@@ -364,7 +362,7 @@ function received(
         </section>
       </nabs-record-layout>
     }
-    @if (!orderId()) {
+    @if (!orderId() && !message()) {
       <nabs-mail-new class="mb-(--section-gap) block" step="goods-receipts" />
       <section
         nabsListPanel
@@ -675,22 +673,18 @@ export class GoodsReceipt {
   }
 
   private async readList(signal: AbortSignal) {
-    const result = await listOrderPurchaseOrders(
-      {},
-      this.api.requestHeaders(),
-      signal,
-    );
+    const headers = this.api.requestHeaders();
+    const [waiting, received] = await Promise.all([
+      waitingPurchaseOrders(headers, signal),
+      listOrderPurchaseOrders({ state: 'received' }, headers, signal),
+    ]);
     if (signal.aborted) return;
-    if (result.kind !== 'ok') {
-      this.message.set(readFailures[result.kind]);
-      return;
-    }
-    this.list.set(
-      result.value.items.filter(
-        (order) =>
-          (receivable as readonly string[]).includes(order.state) &&
-          bringsGoods(order),
-      ),
-    );
+    if (waiting.kind !== 'ok') this.message.set(readFailures[waiting.kind]);
+    else if (received.kind !== 'ok')
+      this.message.set(readFailures[received.kind]);
+    else
+      this.list.set(
+        [...waiting.value, ...received.value.items].filter(bringsGoods),
+      );
   }
 }

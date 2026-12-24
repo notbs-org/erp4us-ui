@@ -1461,6 +1461,15 @@ test('fixture: the goods receipt shows expected, each booking by name and ordere
     lines: [{ ...purchaseLine, line_id: lineId, received: ea('1') }],
     confirmation: null,
   };
+  // Fifty newer orders fill the first page; the overdue one comes after them.
+  const newer = Array.from({ length: 50 }, (_, index) => ({
+    ...purchase,
+    purchase_order_id: `00000000-0000-4000-8000-0000000010${String(index).padStart(2, '0')}`,
+    purchase_order_number: `PO-000001${String(index).padStart(2, '0')}`,
+    due_date: '2027-03-01',
+    overdue: false,
+  }));
+  let failing = true;
   const receiptId = '00000000-0000-4000-8000-000000000561';
   let version: typeof articleVersion | undefined;
   const unexpected = await openFixtureWorkspace(
@@ -1469,10 +1478,18 @@ test('fixture: the goods receipt shows expected, each booking by name and ordere
     ['procurement.purchase-order.read', 'inventory.reservation.read'],
     (route, url) => {
       const path = url.pathname;
-      if (path === '/v1/procurement/order-purchase-orders')
+      if (path === '/v1/procurement/order-purchase-orders') {
+        if (failing) return route.fulfill({ status: 503 });
+        if (url.searchParams.get('state') !== 'partly_received')
+          return route.fulfill({ json: { items: [], next_cursor: null } });
+        const last = newer[49].purchase_order_id;
         return route.fulfill({
-          json: { items: [purchase], next_cursor: null },
+          json:
+            url.searchParams.get('after') === last
+              ? { items: [purchase], next_cursor: null }
+              : { items: newer, next_cursor: last },
         });
+      }
       if (
         path ===
           `/v1/procurement/order-purchase-orders/${purchase.purchase_order_id}` ||
@@ -1534,6 +1551,13 @@ test('fixture: the goods receipt shows expected, each booking by name and ordere
     `/goods-receipts?tenant=${scope.tenant_id}&organization=${scope.organization_id}`,
   );
   const main = page.getByRole('main');
+  const retry = main.getByRole('button', { name: 'Try again' });
+  await expect(retry).toBeVisible();
+  await expect(main.getByText('Request in progress')).toHaveCount(0);
+  failing = false;
+  await retry.click();
+  await expect(main.getByRole('row').nth(1)).toContainText('PO-00000042');
+  await expect(main.getByRole('row')).toHaveCount(52);
   await expect(main.getByRole('row', { name: /PO-00000042/ })).toContainText(
     'Overdue',
   );

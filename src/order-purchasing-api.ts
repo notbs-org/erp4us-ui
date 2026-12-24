@@ -708,6 +708,29 @@ function orderCommand(
   );
 }
 
+/** Every issued order that still waits for goods, the earliest due first. */
+export async function waitingPurchaseOrders(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<PurchasingRead<OrderPurchaseOrder[]>> {
+  const orders: OrderPurchaseOrder[] = [];
+  for (const state of ['issued', 'partly_received'] as const) {
+    let after: string | undefined;
+    do {
+      const page = await listOrderPurchaseOrders(
+        { state, after },
+        headers,
+        signal,
+      );
+      if (page.kind !== 'ok') return page;
+      orders.push(...page.value.items);
+      after = page.value.next ?? undefined;
+    } while (after);
+  }
+  orders.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  return { kind: 'ok', value: orders };
+}
+
 /** Text lines, such as a repair, never come into the warehouse. */
 export const bringsGoods = (order: OrderPurchaseOrder) =>
   order.lines.some((line) => line.sku !== null);
