@@ -45,7 +45,7 @@ import { refusalText, type Refusal } from './refusal';
 import { RequiredFields } from './required-fields';
 import {
   fullestShelf,
-  readAllShelves,
+  readOrderShelves,
   shelfGrants,
   type Shelf,
 } from './shelf-api';
@@ -469,7 +469,7 @@ export class GoodsReceiptNew {
     headers: Record<string, string>,
     signal: AbortSignal,
   ) {
-    const read = await readAllShelves({ headers, signal });
+    const read = await readOrderShelves({ headers, signal });
     if (signal.aborted || read.kind !== 'ok') return;
     const shelves = read.value.flatMap((warehouse) => warehouse.shelves);
     // One shelf is no choice: everything goes there.

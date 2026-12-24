@@ -28,6 +28,9 @@ export interface ShelfPieces extends Shelf {
 }
 export interface WarehouseShelves {
   warehouseId: string;
+  name: string;
+  /** Orders are received onto and delivered from these shelves. */
+  primary: boolean;
   shelves: (Shelf & {
     articles: { sku: string; revision: string | null; pieces: number }[];
   })[];
@@ -67,10 +70,13 @@ function shelf(value: unknown): Shelf | null {
     : null;
 }
 
-function decodeShelves(raw: unknown, warehouseId: string) {
+function decodeShelves(
+  raw: unknown,
+  warehouse: Omit<WarehouseShelves, 'shelves'>,
+) {
   if (
     !object(raw) ||
-    raw['warehouse_id'] !== warehouseId ||
+    raw['warehouse_id'] !== warehouse.warehouseId ||
     !Array.isArray(raw['shelves']) ||
     raw['shelves'].length > 500
   )
@@ -97,35 +103,55 @@ function decodeShelves(raw: unknown, warehouseId: string) {
     }
     shelves.push({ ...found, articles });
   }
-  return { warehouseId, shelves };
+  return { ...warehouse, shelves };
 }
 
 /** Every shelf of the company's warehouses (at most ten), with what lies on
- * each. A shop has one warehouse; the shelves of all are offered. */
+ * each. */
 export async function readAllShelves(
   call: OwnerCall,
 ): Promise<OwnerRead<WarehouseShelves[]>> {
   const list = await ownerRead(`${warehousesPath}?limit=10`, call, (raw) =>
     object(raw) && Array.isArray(raw['rows'])
       ? raw['rows'].flatMap((row) =>
-          object(row) && receiptId(row['id']) && row['active'] !== false
-            ? [row['id']]
+          object(row) &&
+          receiptId(row['id']) &&
+          text(row['name'], 240) &&
+          row['active'] !== false
+            ? [
+                {
+                  warehouseId: row['id'],
+                  name: row['name'],
+                  primary: row['primary'] === true,
+                },
+              ]
             : [],
         )
       : null,
   );
   if (list.kind !== 'ok') return list;
   const all: WarehouseShelves[] = [];
-  for (const id of list.value) {
+  for (const warehouse of list.value) {
     const read = await ownerRead(
-      `${warehousesPath}/${encodeURIComponent(id)}/shelves`,
+      `${warehousesPath}/${encodeURIComponent(warehouse.warehouseId)}/shelves`,
       call,
-      (raw) => decodeShelves(raw, id),
+      (raw) => decodeShelves(raw, warehouse),
     );
     if (read.kind !== 'ok') return read;
     all.push(read.value);
   }
   return { kind: 'ok', value: all };
+}
+
+/** The shelves of the warehouse the company's orders are booked in. An older
+ * Inventory does not name it: then the shelves of all. */
+export async function readOrderShelves(
+  call: OwnerCall,
+): Promise<OwnerRead<WarehouseShelves[]>> {
+  const read = await readAllShelves(call);
+  if (read.kind !== 'ok') return read;
+  const own = read.value.filter((warehouse) => warehouse.primary);
+  return own.length ? { kind: 'ok', value: own } : read;
 }
 
 /** The shelf holding the most pieces of an article, to propose it. */

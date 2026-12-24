@@ -243,7 +243,7 @@ export class ArticleShelfStock {
     'loading' | 'ready' | 'none' | 'unavailable'
   >('loading');
   protected readonly warehouses = signal<ArticleShelves[]>([]);
-  private readonly shelves = signal<Shelf[]>([]);
+  private readonly shelves = signal<(Shelf & { warehouseId: string })[]>([]);
   protected readonly moving = signal<Moving | null>(null);
   protected readonly to = new FormControl('', { nonNullable: true });
   protected readonly quantity = new FormControl('', { nonNullable: true });
@@ -258,7 +258,11 @@ export class ArticleShelfStock {
   );
   protected readonly targets = computed(() => {
     const move = this.moving();
-    return this.shelves().filter((shelf) => shelf.id !== move?.from?.id);
+    return this.shelves().filter(
+      (shelf) =>
+        shelf.warehouseId === move?.warehouse.warehouseId &&
+        shelf.id !== move.from?.id,
+    );
   });
   private readonly attempt = signal(0);
   private lifetime = new AbortController();
@@ -299,7 +303,9 @@ export class ArticleShelfStock {
     if (signal.aborted) return;
     this.shelves.set(
       shelves?.kind === 'ok'
-        ? shelves.value.flatMap((warehouse) => warehouse.shelves)
+        ? shelves.value.flatMap(({ warehouseId, shelves }) =>
+            shelves.map((shelf) => ({ ...shelf, warehouseId })),
+          )
         : [],
     );
     if (stock.kind === 'ok' && stock.value.length) {

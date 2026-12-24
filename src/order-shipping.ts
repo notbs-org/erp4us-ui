@@ -45,7 +45,7 @@ import { RecordMail, type DeliveryNoteMail } from './record-mail';
 import { Preferences } from './preferences';
 import {
   fullestShelf,
-  readAllShelves,
+  readOrderShelves,
   shelfGrants,
   shelvesHolding,
   type ShelfPieces,
@@ -793,7 +793,7 @@ export class OrderShipping {
     const held = this.api.grant()?.permissions ?? [];
     if (!held.includes(shelfGrants.shelves)) return;
     const signal = this.lifetime.signal;
-    const read = await readAllShelves({
+    const read = await readOrderShelves({
       headers: this.api.requestHeaders(),
       signal,
     });
