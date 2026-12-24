@@ -802,3 +802,105 @@ test('fixture: the warehouse form saves a new name at the read revision', async 
     { expected_revision: 1, name: 'Synthetic store', active: true },
   ]);
 });
+
+test('fixture: stock on a location can be moved from its row', async ({
+  page,
+}) => {
+  const shelf = '49e7372b-0b8d-4363-b610-99ce38348827';
+  const bucket = {
+    location_id: location,
+    physical: '5',
+    reserved: '0',
+    available: '5',
+  };
+  const moves: Record<string, unknown>[] = [];
+  await page.route('**/v1/inventory/stock?*', (route) =>
+    route.fulfill({
+      json: {
+        rows: [
+          {
+            ...bucket,
+            warehouse_id: warehouse,
+            sku: 'BOOK-1',
+            revision: null,
+            unit: 'EA',
+          },
+        ],
+        next_after: null,
+      },
+    }),
+  );
+  await page.route(`**${detail}**`, (route) => {
+    const request = route.request();
+    switch (new URL(request.url()).pathname) {
+      case detail:
+        return route.fulfill({ json: row });
+      case `${detail}/locations`:
+        return route.fulfill({
+          json: {
+            warehouse_revision: 1,
+            next_after: null,
+            rows: [
+              { id: location, code: 'GENERAL', name: 'General' },
+              { id: shelf, code: 'SHELF', name: 'Shelf' },
+            ].map((bin) => ({ ...bin, active: true, parent_id: null })),
+          },
+        });
+      case `${detail}/stock`:
+        return route.fulfill({
+          json: {
+            sku: 'BOOK-1',
+            warehouse_id: warehouse,
+            revision: null,
+            location_id: null,
+            unit: 'EA',
+            total: { physical: '5', reserved: '0', available: '5' },
+            buckets: [bucket],
+          },
+        });
+      case `${detail}/stock-movements`:
+        return route.fulfill({ json: { rows: [], next_after: null } });
+      case `${detail}/stock-transfers`: {
+        const command = request.postDataJSON();
+        moves.push(command);
+        return route.fulfill({ json: { movement_id: command.movement_id } });
+      }
+      default:
+        return route.fulfill({ status: 404 });
+    }
+  });
+  await page.goto(bookmark);
+  await connect(page, [...reader, 'inventory.warehouse-stock.transfer']);
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+  const stock = page.getByRole('region', { name: 'Recorded stock' });
+  await stock.getByRole('button', { name: 'Show' }).click();
+  await stock.getByRole('button', { name: 'Prepare a stock movement' }).click();
+  // The row's location is where the stock comes from.
+  await expect(stock.getByLabel('Movement type')).toHaveValue('transfer');
+  await expect(stock.getByRole('combobox', { name: /^From/ })).toHaveValue(
+    location,
+  );
+  await stock.getByRole('combobox', { name: /^To/ }).selectOption(shelf);
+  await stock.getByLabel('Quantity (whole EA)').fill('6');
+  await stock.getByLabel('Business reference').fill('SYNTHETIC');
+  await stock.getByRole('button', { name: 'Review movement' }).click();
+  await expect(
+    stock.getByText(/The source needs enough free stock/),
+  ).toBeVisible();
+
+  await stock.getByLabel('Quantity (whole EA)').fill('2');
+  await stock.getByRole('button', { name: 'Review movement' }).click();
+  await stock.getByRole('button', { name: 'Post reviewed movement' }).click();
+  await expect
+    .poll(() => moves)
+    .toMatchObject([
+      {
+        source_location_id: location,
+        destination_location_id: shelf,
+        quantity: '2',
+        business_reference: 'SYNTHETIC',
+      },
+    ]);
+});
