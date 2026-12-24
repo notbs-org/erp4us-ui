@@ -334,7 +334,7 @@ export function readWhereUsed(
   asOf: string,
   after: string | null,
   drafts = false,
-  limit = 4,
+  limit = 25,
 ) {
   const query = new URLSearchParams({ mode, limit: String(limit) });
   // Assemblies that are still drafts, for people who may read them.

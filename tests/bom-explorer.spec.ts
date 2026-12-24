@@ -219,6 +219,7 @@ test('BOM navigation respects scope and shows incomplete usage separately from a
     }
     expect(url.pathname).toBe('/v1/manufacturing/where-used/SCREW');
     whereReads++;
+    expect(url.searchParams.get('limit')).toBe('25');
     const incomplete = url.searchParams.get('mode') === 'paths';
     return route.fulfill({
       json: {
@@ -259,6 +260,8 @@ test('BOM navigation respects scope and shows incomplete usage separately from a
     page.getByText('Not used anywhere in this selection.'),
   ).toBeVisible();
   await expect(page.getByText('depth_limit')).toHaveCount(0);
+  // One page needs no buttons for others.
+  await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
   const accessibility = await new AxeBuilder({ page })
     .include('main')
     .analyze();
