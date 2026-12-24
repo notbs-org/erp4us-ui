@@ -189,19 +189,19 @@ for (const scenario of [
   {
     status: 404,
     imageGrant: false,
-    policy: 'Article management facts are unavailable',
+    policy: 'These details of the article could not be loaded',
     image: 'Access to article images is denied',
   },
   {
     status: 403,
     imageGrant: true,
-    policy: 'Access to article management facts was denied',
+    policy: 'You may not see these details of the article',
     image: 'No primary image is recorded',
   },
   {
     status: 200,
     imageGrant: true,
-    policy: 'The management facts are for a different article revision',
+    policy: 'The article was changed meanwhile',
     image: 'Article image storage is unavailable',
   },
 ]) {
@@ -353,7 +353,7 @@ test('fixture: gallery changes are read back after an outage or conflict', async
   await expect(gallery).toContainText('Image file, maximum 5.2 MB');
   await gallery.getByRole('button', { name: 'Upload image' }).press('Enter');
   await expect(gallery).toContainText(
-    'Change saved and confirmed by Master Data.',
+    'Change saved.',
   );
   await expect(gallery).toContainText('The article image could not be read.');
   rejectPreview = false;
@@ -363,7 +363,7 @@ test('fixture: gallery changes are read back after an outage or conflict', async
   ).toHaveJSProperty('naturalWidth', 144);
   await gallery.getByRole('button', { name: 'Remove image' }).click();
   await gallery.getByRole('button', { name: 'Confirm change' }).click();
-  await expect(gallery).toContainText('Master Data reported a conflict.');
+  await expect(gallery).toContainText('Someone else changed this article.');
   await expect(
     gallery.getByRole('img', { name: 'Updated by another steward' }),
   ).toBeVisible();

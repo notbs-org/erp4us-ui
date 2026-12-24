@@ -63,8 +63,7 @@ export const partnerPageEn = {
   partnerRelatedMore: 'More orders are in',
   partnerRelatedNoSales: 'No sales orders for this customer yet.',
   partnerRelatedNoPurchases: 'No purchase orders for this supplier yet.',
-  partnerRelatedDenied:
-    'This organization does not grant access to purchase orders.',
+  partnerRelatedDenied: 'You may not see purchase orders in this company.',
   taskPartner: 'Partner',
   taskTerms: 'Terms',
   taskAddresses: 'Addresses',
@@ -137,8 +136,7 @@ export const partnerPageDe: Record<keyof typeof partnerPageEn, string> = {
   partnerRelatedNoSales: 'Für diesen Kunden gibt es noch keine Kundenaufträge.',
   partnerRelatedNoPurchases:
     'Für diesen Lieferanten gibt es noch keine Bestellungen.',
-  partnerRelatedDenied:
-    'Diese Organisation gewährt keinen Zugriff auf Bestellungen.',
+  partnerRelatedDenied: 'Du darfst in dieser Firma keine Bestellungen sehen.',
   taskPartner: 'Partner',
   taskTerms: 'Konditionen',
   taskAddresses: 'Anschriften',

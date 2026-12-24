@@ -332,7 +332,7 @@ test('fixture: an order whose cancellation and status disagree is not shown', as
   );
   await visit(page, detail(cancelled.id));
   const main = page.getByRole('main');
-  await expect(main).toContainText('Sales could not verify this order');
+  await expect(main).toContainText('The order could not be loaded');
   await expect(main).not.toContainText(cancelled.cancellation.reason);
   expect(unexpected).toEqual([]);
 });
@@ -378,7 +378,7 @@ test('fixture: a legacy line without a product revision still reads (Sales 4.1)'
   await expect(main).not.toContainText('NM-2000 v');
   await expect(main).toContainText('EUR 23.78 / 100 EA');
   await expect(main).not.toContainText(' / 1 EA');
-  await expect(main).not.toContainText('Sales could not verify this order');
+  await expect(main).not.toContainText('The order could not be loaded');
   expect(unexpected).toEqual([]);
 });
 
@@ -430,7 +430,7 @@ test('fixture: Sales keeps the offered version separate from product revisions a
     await expect(page.locator('.search-home-input')).toBeVisible();
     offered = bad;
     await visit(page, detail(multi.id));
-    await expect(main).toContainText('Sales could not verify this order');
+    await expect(main).toContainText('The order could not be loaded');
     await expect(main).not.toContainText('NM-2000');
   }
   expect(unexpected).toEqual([]);

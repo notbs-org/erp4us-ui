@@ -369,7 +369,7 @@ const en = {
     'Only reviewed diagnostic events from the optional log source are shown, not raw logs.',
   salesOrders: 'Sales orders',
   salesIntro: 'Find, save and confirm customer orders.',
-  salesReadRequired: 'This organization does not grant access to sales orders.',
+  salesReadRequired: 'You may not see sales orders in this company.',
   salesListSignIn: 'Sign in through Workspace access to find sales orders.',
   salesSaveDraft: 'Save draft',
   salesSavedOrders: 'Saved orders',
@@ -390,11 +390,11 @@ const en = {
   salesBrowseOrders: 'Browse all orders',
   salesRetryList: 'Retry order list',
   salesInvalidSearch:
-    'Enter a valid exact reference for the selected search field.',
+    'This is not a valid value for the selected search field.',
   salesNoMatches:
     'No orders match this reference in the selected organization.',
   salesAmbiguousNumber:
-    'More than one order has this number in the selected organization. Search by another exact reference to identify the right order.',
+    'More than one order has this number. Search by something else to find the right one.',
   salesCustomerDiscovery: 'Customer name or code',
   chooseSupplier: 'Choose supplier',
   chooseCustomer: 'Choose customer',
@@ -410,8 +410,7 @@ const en = {
   salesOrderSignIn: 'Sign in through Workspace access to open this order.',
   salesOrderMissing:
     'No matching order was found in the selected organization.',
-  salesOrderUnavailable:
-    'Sales could not verify this order. Try reading it again.',
+  salesOrderUnavailable: 'The order could not be loaded. Try again.',
   salesRetryOrder: 'Read order again',
   salesOrderGuide: 'Help with saved customer orders',
   salesOrderGuideStatus:
@@ -459,8 +458,7 @@ const en = {
   partners: 'Business partners',
   partnersIntro:
     'Browse or find customers and suppliers in the selected organization.',
-  partnerGrantRequired:
-    'This organization does not grant access to business partners.',
+  partnerGrantRequired: 'You may not see business partners in this company.',
   partnerSignInRequired:
     'Sign in to browse business partners in your organization.',
   partnerRole: 'Role',
@@ -497,18 +495,17 @@ const en = {
   partnerCodeConflict:
     'This partner code is already registered. Find it in the catalog before trying a different code.',
   partnerCreateUncertain:
-    'Registration could not be verified. Search for the code before registering again.',
-  partnerWriteDenied:
-    'Access denied for this change in the selected organization.',
+    'The answer was lost. Search for the code before you create the partner again.',
+  partnerWriteDenied: 'You may not make this change in this company.',
   partnerWriteUnsupported:
     'This change is not possible, or the partner is no longer in this company.',
   partnerEditInvalid:
     'Master Data did not accept these details. Check them and try again.',
   partnerEditStale:
-    'The partner changed before this edit could be saved. Review the current details before editing again.',
+    'Someone else changed this partner. Check the details before you change them again.',
   partnerEditUnverified:
-    'The edit could not be verified. Review the current partner before editing again.',
-  partnerEditSaved: 'Partner details saved and read back.',
+    'The answer was lost. Check the partner before you change it again.',
+  partnerEditSaved: 'Partner saved.',
   partnerGoal: 'Browse business partners',
   partnerDetail: 'Business partner',
   partnerContactName: 'Contact',
@@ -901,9 +898,8 @@ const en = {
   assistantNoMatch: 'No matching entries found.',
   articleCatalog: 'Article catalog',
   articleEdit: 'Edit name',
-  articleRenamed: 'Article name saved and read back.',
-  articleRenameInvalid:
-    'Enter a name of 1–120 characters without control characters.',
+  articleRenamed: 'Name saved.',
+  articleRenameInvalid: 'Enter a name of 1–120 characters.',
   articleRenameConflict:
     'The article has changed meanwhile. Load it again before you edit.',
   articleRenameUnverified:
@@ -1046,15 +1042,13 @@ const en = {
   pimRegular: 'Regular part',
   pimStandard: 'Standard part',
   pimCompanyStandard: 'Company standard part',
-  pimDocumentUse: 'Owner guidance for new documents',
+  pimDocumentUse: 'Use in new documents',
   pimUseAllowed: 'Allowed',
   pimUseDiscouraged: 'Discouraged',
   pimUseDenied: 'Denied',
-  pimRevisionChanged:
-    'The management facts are for a different article revision. Reload the article before using them.',
-  pimPolicyDenied: 'Access to article management facts was denied.',
-  pimPolicyUnavailable:
-    'Article management facts are unavailable from Master Data.',
+  pimRevisionChanged: 'The article was changed meanwhile. Reload it.',
+  pimPolicyDenied: 'You may not see these details of the article.',
+  pimPolicyUnavailable: 'These details of the article could not be loaded.',
   pimPrimaryImage: 'Primary image',
   pimImageDenied: 'Access to article images is denied.',
   pimImageUnavailable: 'The article image could not be read.',
@@ -1344,8 +1338,7 @@ const de: typeof en = {
     'Aus der optionalen Protokollquelle werden nur geprüfte Diagnoseereignisse angezeigt, keine Rohprotokolle.',
   salesOrders: 'Kundenaufträge',
   salesIntro: 'Finde, speichere und bestätige Kundenaufträge.',
-  salesReadRequired:
-    'Für diese Organisation fehlt die Leseberechtigung für Kundenaufträge.',
+  salesReadRequired: 'Du darfst in dieser Firma keine Kundenaufträge sehen.',
   salesListSignIn:
     'Melde dich über den Arbeitsbereichszugang an, um Kundenaufträge zu finden.',
   salesSaveDraft: 'Entwurf speichern',
@@ -1366,12 +1359,11 @@ const de: typeof en = {
   salesSearchField: 'Aufträge suchen nach',
   salesBrowseOrders: 'Alle Aufträge durchsuchen',
   salesRetryList: 'Auftragsliste erneut laden',
-  salesInvalidSearch:
-    'Gib eine gültige exakte Referenz für das ausgewählte Suchfeld ein.',
+  salesInvalidSearch: 'Dieser Wert passt nicht zum gewählten Suchfeld.',
   salesNoMatches:
     'In dieser Organisation entspricht kein Auftrag der Referenz.',
   salesAmbiguousNumber:
-    'In dieser Organisation haben mehrere Aufträge diese Nummer. Suche nach einer anderen exakten Referenz, um den richtigen Auftrag zu finden.',
+    'Mehrere Aufträge haben diese Nummer. Suche nach etwas anderem, um den richtigen zu finden.',
   salesCustomerDiscovery: 'Kundenname oder Kundencode',
   chooseSupplier: 'Lieferant auswählen',
   chooseCustomer: 'Kunde auswählen',
@@ -1390,7 +1382,7 @@ const de: typeof en = {
   salesOrderMissing:
     'In der ausgewählten Organisation wurde kein passender Auftrag gefunden.',
   salesOrderUnavailable:
-    'Der Vertrieb konnte diesen Auftrag nicht verifizieren. Versuche erneut, ihn abzurufen.',
+    'Der Auftrag konnte nicht geladen werden. Versuche es erneut.',
   salesRetryOrder: 'Auftrag erneut abrufen',
   salesOrderGuide: 'Hilfe zu gespeicherten Kundenaufträgen',
   salesOrderGuideStatus:
@@ -1441,7 +1433,7 @@ const de: typeof en = {
   partnersIntro:
     'Durchsuche den Katalog oder finde Kunden und Lieferanten in der ausgewählten Organisation.',
   partnerGrantRequired:
-    'Für diese Organisation fehlt die Leseberechtigung für Geschäftspartner.',
+    'Du darfst in dieser Firma keine Geschäftspartner sehen.',
   partnerSignInRequired:
     'Melde dich an, um Geschäftspartner deiner Organisation zu sehen.',
   partnerRole: 'Rolle',
@@ -1479,18 +1471,17 @@ const de: typeof en = {
   partnerCodeConflict:
     'Diese Partnernummer ist bereits registriert. Suche sie im Katalog, bevor du eine andere Nummer verwendest.',
   partnerCreateUncertain:
-    'Die Registrierung konnte nicht geprüft werden. Suche nach der Nummer, bevor du erneut registrierst.',
-  partnerWriteDenied:
-    'Kein Zugriff für diese Änderung in der ausgewählten Organisation.',
+    'Die Antwort ging verloren. Suche nach der Nummer, bevor du den Partner erneut anlegst.',
+  partnerWriteDenied: 'Du darfst diese Änderung in dieser Firma nicht machen.',
   partnerWriteUnsupported:
     'Diese Änderung ist nicht möglich, oder der Geschäftspartner gehört nicht mehr zu dieser Firma.',
   partnerEditInvalid:
     'Die Stammdaten haben diese Angaben nicht angenommen. Prüfe sie und versuche es erneut.',
   partnerEditStale:
-    'Der Geschäftspartner wurde vor dem Speichern dieser Änderung geändert. Prüfe die aktuellen Daten, bevor du sie erneut bearbeitest.',
+    'Jemand anderes hat diesen Partner geändert. Prüfe die Daten, bevor du sie erneut änderst.',
   partnerEditUnverified:
-    'Die Änderung konnte nicht geprüft werden. Prüfe den aktuellen Geschäftspartner, bevor du ihn erneut bearbeitest.',
-  partnerEditSaved: 'Geschäftspartnerdaten gespeichert und erneut abgerufen.',
+    'Die Antwort ging verloren. Prüfe den Partner, bevor du ihn erneut änderst.',
+  partnerEditSaved: 'Geschäftspartner gespeichert.',
   partnerGoal: 'Geschäftspartner durchsuchen',
   partnerDetail: 'Geschäftspartner',
   partnerContactName: 'Kontakt',
@@ -1895,9 +1886,8 @@ const de: typeof en = {
   assistantNoMatch: 'Keine passenden Einträge gefunden.',
   articleCatalog: 'Artikelkatalog',
   articleEdit: 'Bezeichnung bearbeiten',
-  articleRenamed: 'Artikelbezeichnung gespeichert und erneut abgerufen.',
-  articleRenameInvalid:
-    'Eine Bezeichnung mit 1–120 Zeichen ohne Steuerzeichen eingeben.',
+  articleRenamed: 'Bezeichnung gespeichert.',
+  articleRenameInvalid: 'Gib eine Bezeichnung mit 1–120 Zeichen ein.',
   articleRenameConflict:
     'Der Artikel wurde inzwischen geändert. Lade ihn neu, bevor du ihn bearbeitest.',
   articleRenameUnverified:
@@ -2042,15 +2032,14 @@ const de: typeof en = {
   pimRegular: 'Reguläres Teil',
   pimStandard: 'Normteil',
   pimCompanyStandard: 'Unternehmensnormteil',
-  pimDocumentUse: 'Vorgabe für neue Belege',
+  pimDocumentUse: 'Verwendung in neuen Belegen',
   pimUseAllowed: 'Zulässig',
   pimUseDiscouraged: 'Nicht empfohlen',
   pimUseDenied: 'Nicht zulässig',
-  pimRevisionChanged:
-    'Die Verwaltungsdaten gehören zu einer anderen Artikelrevision. Lade den Artikel erneut, bevor du die Daten verwendest.',
-  pimPolicyDenied: 'Zugriff auf Artikelverwaltungsdaten verweigert.',
+  pimRevisionChanged: 'Der Artikel wurde inzwischen geändert. Lade ihn neu.',
+  pimPolicyDenied: 'Du darfst diese Angaben zum Artikel nicht sehen.',
   pimPolicyUnavailable:
-    'Artikelverwaltungsdaten sind im Stammdatendienst nicht verfügbar.',
+    'Diese Angaben zum Artikel konnten nicht geladen werden.',
   pimPrimaryImage: 'Hauptbild',
   pimImageDenied: 'Zugriff auf Artikelbilder verweigert.',
   pimImageUnavailable: 'Das Artikelbild konnte nicht gelesen werden.',

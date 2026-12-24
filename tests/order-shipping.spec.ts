@@ -678,7 +678,7 @@ test('fixture: a fulfillment that contradicts its quantities is not shown', asyn
   });
   await visit(page, detail);
   const main = page.getByRole('main');
-  await expect(main).toContainText('Sales could not verify this order');
+  await expect(main).toContainText('The order could not be loaded');
   await expect(main).not.toContainText('DN-00000007');
   expect(unexpected).toEqual([]);
 });

@@ -256,7 +256,7 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
   failure = 403;
   await search();
   await expect(
-    page.getByText('does not grant access to sales orders', { exact: false }),
+    page.getByText('You may not see sales orders', { exact: false }),
   ).toBeVisible();
   expect(unexpected).toEqual([]);
 });
@@ -649,9 +649,9 @@ test('fixture: scoped order reads reject invalid identity, distinguish failures 
   );
   expect(reads).toEqual([]);
   for (const [status, message] of [
-    [403, 'This organization does not grant access to sales orders.'],
+    [403, 'You may not see sales orders in this company.'],
     [200, 'No matching order was found'],
-    [503, 'Sales could not verify this order'],
+    [503, 'The order could not be loaded'],
   ] as const) {
     respond = (route) =>
       status === 200
