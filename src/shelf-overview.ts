@@ -47,7 +47,10 @@ import { UnitPipe } from './unit-pipe';
       </button>
     }
     @for (warehouse of warehouses(); track warehouse.warehouseId) {
-      <section class="grid gap-2" [attr.aria-label]="t()('shelfOverview')">
+      <section class="grid gap-2" [attr.aria-label]="warehouse.name">
+        @if (warehouses().length > 1) {
+          <h2 class="m-0 text-base font-semibold">{{ warehouse.name }}</h2>
+        }
         <div class="overflow-x-auto">
           <table hlmTable>
             <thead hlmTHead>

@@ -21,11 +21,25 @@ const visit = (page: import('@playwright/test').Page, path: string) =>
     dispatchEvent(new PopStateEvent('popstate'));
   }, path);
 
+// A second warehouse, whose shelf has a name of the first one: orders are not
+// booked there.
+const otherWarehouse = '00000000-0000-4000-8000-000000000869';
+const outside = shelf('74', 'LAGER', 'Lager hinten');
+
 function shelves(route: Route, path: string, contents: Record<string, number>) {
   if (path === '/v1/inventory/warehouses')
     return route.fulfill({
       json: {
         rows: [
+          {
+            id: otherWarehouse,
+            code: 'HALLE',
+            name: 'Halle',
+            active: true,
+            revision: 1,
+            linked_existing: false,
+            primary: false,
+          },
           {
             id: warehouseId,
             code: 'LADEN',
@@ -33,9 +47,17 @@ function shelves(route: Route, path: string, contents: Record<string, number>) {
             active: true,
             revision: 6,
             linked_existing: false,
+            primary: true,
           },
         ],
         next_after: null,
+      },
+    });
+  if (path === `/v1/inventory/warehouses/${otherWarehouse}/shelves`)
+    return route.fulfill({
+      json: {
+        warehouse_id: otherWarehouse,
+        shelves: [{ ...outside, articles: [] }],
       },
     });
   if (path === `/v1/inventory/warehouses/${warehouseId}/shelves`)
@@ -137,7 +159,9 @@ test('An article shows its stock shelf by shelf and moves pieces between shelves
     '1',
   );
   await section.getByRole('button', { name: 'Move 2 EA from LAGER' }).click();
-  await section.getByLabel('To shelf').selectOption(novels.location_id);
+  const to = section.getByLabel('To shelf');
+  await expect(to.getByRole('option')).toHaveCount(2);
+  await to.selectOption(novels.location_id);
   // An empty quantity is marked and counted, not answered with an error.
   const quantity = section.getByLabel('Quantity (EA)');
   await quantity.fill('');
@@ -279,9 +303,9 @@ test('A goods receipt is booked with the open quantity onto the shelf where the 
   await expect(main.getByLabel('Received now of Der stille Hafen')).toHaveValue(
     '3',
   );
-  await expect(main.getByLabel('Onto shelf for Der stille Hafen')).toHaveValue(
-    novels.location_id,
-  );
+  const onto = main.getByLabel('Onto shelf for Der stille Hafen');
+  await expect(onto).toHaveValue(novels.location_id);
+  await expect(onto.getByRole('option')).toHaveCount(4);
   // Cancel discards what was typed: reopening shows the proposal again.
   await main.getByLabel('Received now of Der stille Hafen').fill('1');
   await main.getByLabel('Onto shelf for Der stille Hafen').selectOption('');
@@ -332,6 +356,10 @@ test('The shelf overview lists every shelf with what lies on it', async ({
   );
   await visit(page, `/shelves?${query}`);
   const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText([
+    'Halle',
+    'Laden',
+  ]);
   const novelsRow = main.getByRole('row', { name: /VR-ROMANE/ });
   await expect(novelsRow).toContainText('BUCH-1001');
   await expect(novelsRow).toContainText('4 EA');
