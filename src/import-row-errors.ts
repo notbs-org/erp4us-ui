@@ -112,6 +112,7 @@ const rules: Rule[] = [
   // Inventory stock rows.
   [/^The SKU is missing$/, say('stockErrorSkuMissing')],
   [/^(.+) is not a valid SKU$/, say('stockErrorSku', ([, sku]) => ({ sku }))],
+  [/^No article has the number/, say('stockErrorUnknownArticle')],
   [/^The product revision is not valid$/, say('stockErrorRevision')],
   [/^The quantity is missing$/, say('stockErrorQuantityMissing')],
   [

@@ -356,6 +356,12 @@ test('A stock spreadsheet is checked, names the affected orders and is booked on
         'The quantity 1.5 is not a whole number of pieces from 0 to 1000000',
       ],
     },
+    {
+      row: 5,
+      key: 'NM-4000',
+      status: 'error',
+      errors: ['No article has the number NM-4000'],
+    },
   ];
   const checked = {
     id: importId,
@@ -365,7 +371,7 @@ test('A stock spreadsheet is checked, names the affected orders and is booked on
     created_by: actor,
     ignored_columns: [],
     check: {
-      counts: { new: 1, changed: 1, unchanged: 0, error: 1 },
+      counts: { new: 1, changed: 1, unchanged: 0, error: 2 },
       withdrawals: [{ sales_order_id: order, quantity: 2 }],
       rows,
     },
@@ -377,7 +383,7 @@ test('A stock spreadsheet is checked, names the affected orders and is booked on
     result: {
       applied_at: '2026-12-15T09:05:00Z',
       applied_by: actor,
-      counts: { booked: 2, unchanged: 0, error: 1 },
+      counts: { booked: 2, unchanged: 0, error: 2 },
       rows: rows.map((row) =>
         row.status === 'error' ? row : { ...row, status: 'booked' },
       ),
@@ -411,12 +417,15 @@ test('A stock spreadsheet is checked, names the affected orders and is booked on
     buffer: Buffer.from('sku,quantity\nNM-1000,7\nNM-2000,40\nNM-3000,1.5\n'),
   });
   const table = main.getByRole('table');
-  await expect(table.getByRole('row')).toHaveCount(4);
+  await expect(table.getByRole('row')).toHaveCount(5);
   await expect(table.getByRole('row', { name: /NM-2000/ })).toContainText(
     'Opening stock',
   );
   await expect(table.getByRole('row', { name: /NM-3000/ })).toContainText(
     'Quantity 1.5: whole pieces from 0 to 1000000',
+  );
+  await expect(table.getByRole('row', { name: /NM-4000/ })).toContainText(
+    'There is no article with this number',
   );
   await expect(
     main.getByRole('link', { name: 'SO-00000042 · Atlas Handling GmbH' }),
@@ -434,6 +443,27 @@ test('A stock spreadsheet is checked, names the affected orders and is booked on
   await expect(table.getByRole('row', { name: /NM-1000/ })).toContainText(
     'Booked',
   );
+});
+
+test('An article number that does not exist is named instead of booked', async ({
+  page,
+}) => {
+  await page.route('**/v1/inventory/stock-corrections**', (route: Route) =>
+    new URL(route.request().url()).pathname.endsWith('/preview')
+      ? route.fulfill({ status: 404 })
+      : route.fulfill({ json: { items: [] } }),
+  );
+  await signIn(page, [read, write]);
+  await page.getByRole('link', { name: 'Correct stock', exact: true }).click();
+  const main = page.getByRole('main');
+  await main.getByLabel('Article no.').fill('NM-4000');
+  await main.getByLabel('Counted pieces (EA)').fill('3');
+  await main.getByLabel('Reason').fill('Stock count');
+  await main.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(
+    main.getByText('There is no article with this number'),
+  ).toBeVisible();
+  await expect(main.getByRole('button', { name: /^Book/ })).toHaveCount(0);
 });
 
 test('Reading stock without the booking grant checks counts but books nothing', async ({

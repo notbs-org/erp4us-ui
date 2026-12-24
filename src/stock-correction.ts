@@ -55,7 +55,10 @@ import { UnitPipe } from './unit-pipe';
 
 type Field = 'sku' | 'revision' | 'counted' | 'reason';
 type Preview =
-  | { kind: 'idle' | 'checking' | 'denied' | 'refused' | 'unavailable' }
+  | {
+      kind:
+        'idle' | 'checking' | 'denied' | 'refused' | 'unknown' | 'unavailable';
+    }
   | {
       kind: 'ok';
       value: CorrectionOutcome;
@@ -297,6 +300,12 @@ const text = () => new FormControl('', { nonNullable: true });
           }
           @case ('refused') {
             <nabs-feedback tone="error" [message]="t()('stockRefused')" />
+          }
+          @case ('unknown') {
+            <nabs-feedback
+              tone="error"
+              [message]="t()('stockErrorUnknownArticle')"
+            />
           }
           @case ('unavailable') {
             <nabs-feedback tone="error" [message]="t()('stockPreviewFailed')" />
@@ -694,7 +703,9 @@ export class StockCorrectionPage {
     if (result.kind !== 'ok') {
       this.preview.set({
         kind:
-          result.kind === 'refused' || result.kind === 'denied'
+          result.kind === 'refused' ||
+          result.kind === 'unknown' ||
+          result.kind === 'denied'
             ? result.kind
             : 'unavailable',
       });
