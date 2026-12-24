@@ -192,6 +192,7 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
     changes: [] as Record<string, unknown>[],
     packed: false,
     moreParts: 0,
+    inStock: false,
   };
   const unexpected = await openFixtureWorkspace(
     page,
@@ -266,7 +267,7 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
                 reserved: '0',
                 drafted: state.drafted ? '2' : '0',
                 ordered: '0',
-                missing: state.drafted ? '0' : '2',
+                missing: state.drafted || state.inStock ? '0' : '2',
               }),
               part('NM-2000', lineIds[1], {
                 needed: '3',
@@ -275,7 +276,7 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
                 reserved: '1',
                 drafted: '0',
                 ordered: '0',
-                missing: '2',
+                missing: state.inStock ? '0' : '2',
               }),
               ...Array.from({ length: state.moreParts }, (_, index) =>
                 part(`NM-${3000 + index}`, lineIds[1], {
@@ -363,6 +364,8 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   const missing = main.getByRole('table', { name: 'What is missing' });
   await expect(missing.getByRole('row')).toHaveCount(3);
   const first = missing.getByRole('row', { name: /NM-1000/ });
+  const flow = main.getByRole('navigation', { name: 'Purchase order steps' });
+  await expect(flow).toContainText(/Need\s*· in progress/);
   await expect(first).toContainText('not tracked');
   await expect(first.getByRole('cell').nth(1)).toHaveText('2');
   await expect(main).toContainText(
@@ -423,6 +426,9 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
     name: 'Purchase orders for this order',
   });
   await expect(list).toContainText('Draft · Synthetic Drive Works');
+  // NM-2000 has no supplier yet, so part of the need stays open.
+  await expect(flow).toContainText(/Need\s*· in progress/);
+  await expect(flow).toContainText(/Purchase order\s*· in progress/);
   await list.getByRole('button', { name: 'Issue' }).click();
   state.answers.push((route) => {
     state.orders = [issued];
@@ -581,6 +587,9 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
     name: 'Purchase orders for this order',
   });
   await expect(list).toContainText('NM-1000: received 0 of 2 EA');
+  await expect(
+    main.getByRole('navigation', { name: 'Purchase order steps' }),
+  ).toContainText(/Need\s*· recorded as done/);
 
   await list.getByRole('button', { name: 'Supplier confirmation' }).click();
   await list.getByLabel('Confirmed delivery date').fill('2027-01-12');
@@ -736,6 +745,21 @@ test('fixture: a proposal in whole purchase units shows both quantities and what
   const proposal = main.getByRole('article', { name: 'Synthetic Drive Works' });
   await expect(proposal).toContainText('1 CASE (100 EA) × NM-1000');
   await expect(proposal).toContainText('2 EA needed');
+});
+
+test('fixture: an order that lies in stock shows no purchase steps', async ({
+  page,
+  baseURL,
+}) => {
+  const { state } = await serve(page, baseURL);
+  state.inStock = true;
+  await visit(page, detail);
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Nothing is missing for this order.');
+  await expect(main).toContainText('No purchase orders were raised');
+  await expect(
+    main.getByRole('navigation', { name: 'Purchase order steps' }),
+  ).toHaveCount(0);
 });
 
 test('fixture: without draft, issue and lookup grants the section stays read-only', async ({
