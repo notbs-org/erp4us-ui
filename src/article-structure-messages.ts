@@ -44,7 +44,7 @@ export const articleStructureEn = {
   bomTreeExpandAll: 'Expand all',
   bomTreeCollapseAll: 'Collapse all',
   bomTreeArticle: 'Article',
-  bomTreePerParent: 'Per parent',
+  bomTreePerParent: 'Per assembly',
   bomTreeTotal: 'Total for {pieces}',
   bomTreeUnit: 'Unit',
   bomTreeInTotal: 'pieces in total',

@@ -67,7 +67,7 @@ test('shared BOM filters preserve the global search and reset owner pagination',
   // The directory lends its filters to the central search.
   const filters = await openPageFilters(page);
   await filters.getByLabel('Revision status').selectOption('draft');
-  await filters.getByLabel('Effectivity date').fill('2030-01-02');
+  await filters.getByLabel('Valid on').fill('2030-01-02');
   await filters.getByLabel('Sort by').selectOption('name');
   await applyPageFilters(page);
 
@@ -254,8 +254,11 @@ test('BOM navigation respects scope and shows incomplete usage separately from a
   await expect(
     page.getByText('Not used anywhere in this selection.'),
   ).toHaveCount(0);
-  await page.getByLabel('Usage view').selectOption('direct');
-  await page.getByRole('button', { name: 'Find usage' }).press('Enter');
+  await expect(page.getByText('depth_limit')).toHaveCount(0);
+  await page.getByLabel('Show', { exact: true }).selectOption('direct');
+  await page
+    .getByRole('button', { name: 'Search', exact: true })
+    .press('Enter');
   await expect(
     page.getByText('Not used anywhere in this selection.'),
   ).toBeVisible();

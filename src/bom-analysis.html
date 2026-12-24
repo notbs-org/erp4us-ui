@@ -70,8 +70,6 @@
         </div>
         <button hlmBtn type="submit">
           <nabs-action-icon action="search" />
-          @if (usageMode) {
-          } @else {}
           {{ t()(usageMode ? 'bomReadUsage' : 'bomCalculateGross') }}
         </button>
       </form>
@@ -104,11 +102,6 @@
           </ul>
         } @else {
           <nabs-feedback [message]="t()(error.message)" />
-          @if (error.code) {
-            <p>
-              <code>{{ error.code }}</code>
-            </p>
-          }
         }
       }
     </section>
@@ -227,11 +220,6 @@
       >
         @if (!page.complete) {
           <nabs-feedback [message]="t()('bomUsageIncomplete')" />
-          @if (page.reason) {
-            <p>
-              <code>{{ page.reason }}</code>
-            </p>
-          }
         } @else if (!page.items.length) {
           <nabs-feedback [message]="t()('bomUsageEmpty')" />
         }

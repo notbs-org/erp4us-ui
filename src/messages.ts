@@ -180,7 +180,7 @@ const en = {
   bomDuplicate:
     'That article no. and revision are already in use. Nothing was changed.',
   bomRejected:
-    'The BOM was not saved. Check articles, revisions and quantities, and that no assembly contains itself.',
+    'This was not accepted. Check the articles, revisions and quantities, and that no assembly contains itself.',
   bomUnknown:
     'The answer was lost. Check whether the BOM was saved before you save it again.',
   bomReadMissing: 'There is no BOM for this article no. and revision.',
@@ -551,7 +551,7 @@ const en = {
   salesArticleVersion: 'Article and version',
   planningPieces: 'Pieces',
   structure: 'Bill of materials',
-  grossMaterials: 'Gross material requirements',
+  grossMaterials: 'Bought parts',
   skip: 'Skip to content',
   scope: 'No company selected',
   returnToRequestedView: 'Return to the requested view',
@@ -1143,7 +1143,7 @@ const de: typeof en = {
   bomDuplicate:
     'Artikelnummer und Revision sind schon belegt. Es wurde nichts geändert.',
   bomRejected:
-    'Die Stückliste wurde nicht gespeichert. Prüfe Artikel, Revisionen und Mengen und dass keine Baugruppe sich selbst enthält.',
+    'Das wurde nicht angenommen. Prüfe Artikel, Revisionen und Mengen und dass keine Baugruppe sich selbst enthält.',
   bomUnknown:
     'Die Antwort ging verloren. Prüfe, ob die Stückliste gespeichert wurde, bevor du sie erneut speicherst.',
   bomReadMissing:
@@ -1529,7 +1529,7 @@ const de: typeof en = {
   salesArticleVersion: 'Artikel und Version',
   planningPieces: 'Stück',
   structure: 'Stückliste',
-  grossMaterials: 'Bruttomaterialbedarf',
+  grossMaterials: 'Kaufteile',
   skip: 'Zum Inhalt',
   scope: 'Kein Mandant ausgewählt',
   returnToRequestedView: 'Zur angeforderten Ansicht zurückkehren',
