@@ -36,6 +36,7 @@ import {
   partnersRoute,
   registerPartner,
   searchPartners,
+  wrongPartnerTerm,
   type NewPartnerProfile,
   type PartnerRecord,
   type PartnerReference,
@@ -626,10 +627,7 @@ export class PartnerForm {
       country: group.country.trim().toUpperCase(),
     });
     const complete = (group: ReturnType<typeof toAddress>) =>
-      !!group.street &&
-      !!group.postal_code &&
-      !!group.city &&
-      /^[A-Z]{2}$/.test(group.country);
+      Object.values(group).every((text) => text);
     const billing = toAddress(value.billing);
     const delivery = value.deliverySame ? billing : toAddress(value.delivery);
     const { contact, paymentDays, currency, language } = value.terms;
@@ -640,21 +638,15 @@ export class PartnerForm {
     const anyTerm = [contact, paymentDays, currency, language].some(filled);
     if (!anyAddress && !anyTerm) return null;
     // Master Data keeps terms only with both addresses.
-    if (!complete(billing) || !complete(delivery))
-      return 'partnerAddressesInvalid';
+    if (!complete(billing)) return 'partnerBillingIncomplete';
+    if (!complete(delivery)) return 'partnerDeliveryIncomplete';
+    if (![billing, delivery].every(({ country }) => /^[A-Z]{2}$/.test(country)))
+      return 'partnerCountryInvalid';
+    const wrong = wrongPartnerTerm(value.terms);
+    if (wrong) return wrong;
     const days = filled(paymentDays);
-    if (
-      days !== null &&
-      !/^(?:\d|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(days)
-    )
-      return 'partnerNewTermsInvalid';
     const code = filled(currency)?.toUpperCase() ?? null;
     const lang = filled(language)?.toLowerCase() ?? null;
-    if (
-      (code !== null && !/^[A-Z]{3}$/.test(code)) ||
-      (lang !== null && !/^[a-z]{2}$/.test(lang))
-    )
-      return 'partnerNewTermsInvalid';
     return {
       address: billing,
       delivery_address: delivery,
@@ -717,7 +709,7 @@ export class PartnerForm {
     if (result.kind !== 'created') {
       const failure: Record<typeof result.kind, Message> = {
         conflict: 'partnerCodeConflict',
-        invalid: 'partnerCreateInvalid',
+        invalid: 'partnerEditInvalid',
         denied: 'partnerWriteDenied',
         unsupported: 'partnerWriteUnsupported',
         uncertain: 'partnerCreateUncertain',

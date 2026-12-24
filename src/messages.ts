@@ -514,7 +514,7 @@ const en = {
   partnerSave: 'Save partner',
   partnerReload: 'Reload partner',
   partnerCreateInvalid:
-    'Enter a valid partner code and name and select at least one role.',
+    'The partner code may hold only A–Z, digits and hyphens.',
   partnerCodeConflict:
     'This partner code is already registered. Find it in the catalog before trying a different code.',
   partnerCreateUncertain:
@@ -524,7 +524,7 @@ const en = {
   partnerWriteUnsupported:
     'This partner change is unavailable or the record is no longer in scope.',
   partnerEditInvalid:
-    'Check the name and any profile fields. Payment days must be a whole number from 0 to 365.',
+    'Master Data did not accept these details. Check them and try again.',
   partnerEditStale:
     'The partner changed before this edit could be saved. Review the current details before editing again.',
   partnerEditUnverified:
@@ -1536,7 +1536,7 @@ const de: typeof en = {
   partnerSave: 'Geschäftspartner speichern',
   partnerReload: 'Geschäftspartner erneut laden',
   partnerCreateInvalid:
-    'Gib eine gültige Partnernummer und einen Namen ein und wähle mindestens eine Rolle.',
+    'Die Partnernummer darf nur A–Z, Ziffern und Bindestriche enthalten.',
   partnerCodeConflict:
     'Diese Partnernummer ist bereits registriert. Suche sie im Katalog, bevor du eine andere Nummer verwendest.',
   partnerCreateUncertain:
@@ -1546,7 +1546,7 @@ const de: typeof en = {
   partnerWriteUnsupported:
     'Diese Änderung ist nicht verfügbar oder der Datensatz liegt nicht mehr im ausgewählten Bereich.',
   partnerEditInvalid:
-    'Prüfe den Namen und die Profilfelder. Das Zahlungsziel muss eine ganze Zahl von 0 bis 365 sein.',
+    'Die Stammdaten haben diese Angaben nicht angenommen. Prüfe sie und versuche es erneut.',
   partnerEditStale:
     'Der Geschäftspartner wurde vor dem Speichern dieser Änderung geändert. Prüfe die aktuellen Daten, bevor du sie erneut bearbeitest.',
   partnerEditUnverified:

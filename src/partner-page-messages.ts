@@ -11,8 +11,16 @@ export const partnerPageEn = {
     '1–32 characters: A–Z, digits or hyphens, such as NM-SUP.',
   partnerNewRoleMissing: 'Choose at least one role: customer or supplier.',
   partnerNewAddressHint: 'For quotations, orders and invoices',
-  partnerNewTermsInvalid:
-    'Enter the payment period in days (0–365), a three-letter currency such as EUR and a two-letter language such as de, or leave them empty.',
+  partnerPaymentDaysInvalid:
+    'Enter the payment term as whole days from 0 to 365.',
+  partnerCurrencyInvalid:
+    'Enter the currency as a three-letter code such as EUR.',
+  partnerLanguageInvalid: 'Enter the language as a two-letter code such as de.',
+  partnerCountryInvalid: 'Enter the country as a two-letter code such as DE.',
+  partnerBillingIncomplete:
+    'Complete the billing address: street, postal code, city and country code.',
+  partnerDeliveryIncomplete:
+    'Complete the delivery address: street, postal code, city and country code.',
   partnerNewCreate: 'Create partner',
   partnerNewCustomer: 'New customer',
   partnerNewSupplier: 'New supplier',
@@ -42,8 +50,6 @@ export const partnerPageEn = {
   partnerAddressesAdd: 'Record addresses',
   partnerAddressesSave: 'Save addresses',
   partnerAddressesSaved: 'Addresses saved and read back.',
-  partnerAddressesInvalid:
-    'Enter street, postal code, city and a two-letter country code, such as DE, for both addresses.',
   partnerStreet: 'Street and number',
   partnerPostalCode: 'Postal code',
   partnerCity: 'City',
@@ -78,8 +84,15 @@ export const partnerPageDe: Record<keyof typeof partnerPageEn, string> = {
     '1–32 Zeichen: A–Z, Ziffern oder Bindestrich, z. B. NM-SUP.',
   partnerNewRoleMissing: 'Wähle mindestens eine Rolle: Kunde oder Lieferant.',
   partnerNewAddressHint: 'Für Angebote, Bestellungen und Rechnungen',
-  partnerNewTermsInvalid:
-    'Gib das Zahlungsziel in Tagen (0–365), eine Währung mit drei Buchstaben wie EUR und eine Sprache mit zwei Buchstaben wie de an oder lass die Felder leer.',
+  partnerPaymentDaysInvalid:
+    'Gib das Zahlungsziel in ganzen Tagen von 0 bis 365 ein.',
+  partnerCurrencyInvalid: 'Gib die Währung mit drei Buchstaben ein, z. B. EUR.',
+  partnerLanguageInvalid: 'Gib die Sprache mit zwei Buchstaben ein, z. B. de.',
+  partnerCountryInvalid: 'Gib das Land mit zwei Buchstaben ein, z. B. DE.',
+  partnerBillingIncomplete:
+    'Vervollständige die Rechnungsanschrift: Straße, Postleitzahl, Ort und Ländercode.',
+  partnerDeliveryIncomplete:
+    'Vervollständige die Lieferanschrift: Straße, Postleitzahl, Ort und Ländercode.',
   partnerNewCreate: 'Partner anlegen',
   partnerNewCustomer: 'Neuer Kunde',
   partnerNewSupplier: 'Neuer Lieferant',
@@ -109,8 +122,6 @@ export const partnerPageDe: Record<keyof typeof partnerPageEn, string> = {
   partnerAddressesAdd: 'Anschriften erfassen',
   partnerAddressesSave: 'Anschriften speichern',
   partnerAddressesSaved: 'Anschriften gespeichert und erneut gelesen.',
-  partnerAddressesInvalid:
-    'Gib für beide Anschriften Straße, Postleitzahl, Ort und einen zweistelligen Ländercode wie DE ein.',
   partnerStreet: 'Straße und Hausnummer',
   partnerPostalCode: 'Postleitzahl',
   partnerCity: 'Ort',

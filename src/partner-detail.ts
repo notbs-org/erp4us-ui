@@ -45,6 +45,7 @@ import {
   setPartnerAddresses,
   updatePartnerDetails,
   validAddress,
+  wrongPartnerTerm,
   type Address,
   type Addresses,
   type PartnerDetailResult,
@@ -941,8 +942,17 @@ export class PartnerDetail {
     if (this.form.invalid) {
       // Empty required fields are marked and counted by the form.
       this.writeMessage.set(
-        onlyMissing(this.form) ? null : 'partnerEditInvalid',
+        onlyMissing(this.form) ? null : 'partnerPaymentDaysInvalid',
       );
+      return;
+    }
+    const wrong = wrongPartnerTerm({
+      paymentDays: `${paymentDays ?? ''}`,
+      currency,
+      language,
+    });
+    if (wrong) {
+      this.writeMessage.set(wrong);
       return;
     }
     // Empty terms are left out; Master Data then applies the company default.
@@ -1065,7 +1075,7 @@ export class PartnerDetail {
       delivery: normalAddress(same ? billing : delivery),
     };
     if (!validAddress(addresses.billing) || !validAddress(addresses.delivery)) {
-      this.writeMessage.set('partnerAddressesInvalid');
+      this.writeMessage.set('partnerCountryInvalid');
       return;
     }
     await this.write(
@@ -1078,7 +1088,7 @@ export class PartnerDetail {
         sameAddress(saved.addresses.billing, addresses.billing) &&
         sameAddress(saved.addresses.delivery, addresses.delivery),
       'partnerAddressesSaved',
-      'partnerAddressesInvalid',
+      'partnerEditInvalid',
       () => this.closeAddresses(),
     );
   }
