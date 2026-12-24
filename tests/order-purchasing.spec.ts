@@ -396,7 +396,9 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   });
   state.answers.push((route) => route.fulfill({ status: 503 }));
   await create.click();
-  await expect(main).toContainText('The result was not confirmed.');
+  await expect(main).toContainText(
+    'The answer was lost. Create the drafts again',
+  );
   state.answers.push((route) => {
     state.drafted = true;
     state.orders = [draft];
@@ -1425,7 +1427,7 @@ test('fixture: an order of text lines only is received once issued', async ({
   await main.getByRole('button', { name: 'Issue' }).click();
   await expect(main).toContainText('PO-00000042');
   await expect(main).toContainText('Received');
-  await expect(main).not.toContainText('did not confirm the result');
+  await expect(main).not.toContainText('The answer was lost.');
   await expect(main.getByRole('link', { name: 'Goods receipt' })).toHaveCount(
     0,
   );

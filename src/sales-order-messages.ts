@@ -36,10 +36,11 @@ export const salesOrderEn = {
   salesOrderCommandStale:
     'The order changed in the meantime. Read it again and review your change.',
   salesOrderCommandRefused:
-    'Sales refused the command: the order is cancelled, something has shipped, the date is in the past or a quantity is not allowed.',
-  salesOrderCommandInvalid: 'Sales did not accept the command.',
+    'The order was not changed: it is cancelled, something has shipped, the date is in the past or a quantity is not allowed.',
+  salesOrderCommandInvalid:
+    'The order was not changed. Check what you entered.',
   salesOrderCommandUnknown:
-    'Sales did not confirm the result. Send the same command again; it is not applied twice.',
+    'The answer was lost. Send it again; nothing is applied twice.',
 };
 
 export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
@@ -79,8 +80,9 @@ export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
   salesOrderCommandStale:
     'Der Auftrag wurde inzwischen geändert. Lies ihn neu und prüfe deine Änderung.',
   salesOrderCommandRefused:
-    'Der Befehl wurde abgelehnt: Der Auftrag ist storniert, etwas ist versendet, das Datum liegt in der Vergangenheit oder eine Menge ist nicht zulässig.',
-  salesOrderCommandInvalid: 'Der Befehl wurde nicht angenommen.',
+    'Der Auftrag wurde nicht geändert: Er ist storniert, etwas ist versendet, das Datum liegt in der Vergangenheit oder eine Menge ist nicht zulässig.',
+  salesOrderCommandInvalid:
+    'Der Auftrag wurde nicht geändert. Prüfe deine Eingaben.',
   salesOrderCommandUnknown:
-    'Das Ergebnis ist nicht bestätigt. Sende denselben Befehl erneut; er wird nicht doppelt ausgeführt.',
+    'Die Antwort ging verloren. Sende es noch einmal; nichts wird doppelt ausgeführt.',
 };

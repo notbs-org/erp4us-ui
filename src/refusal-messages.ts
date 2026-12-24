@@ -25,9 +25,9 @@ export const refusalEn = {
   refusalSalesQuotationCustomerKept:
     'A new version keeps its customer. Create a new quotation for another customer.',
   refusalSalesQuotationNotEditable:
-    'Only a draft quotation at its current revision can be changed. Reload it; an issued quotation stays as it is.',
+    'Only the latest version of a draft quotation can be changed. Reload it; an issued quotation stays as it is.',
   refusalSalesQuotationNotIssuable:
-    'The quotation is no longer a draft or was changed meanwhile. Reload it and issue its current revision.',
+    'The quotation is no longer a draft or was changed meanwhile. Reload it and issue the latest version.',
   refusalSalesQuotationValidUntil: 'The validity date must lie in the future.',
   refusalSalesQuotationNotOpen:
     'Only an issued quotation that is still valid can be accepted or declined. Reload the quotation to see its status.',
@@ -38,7 +38,7 @@ export const refusalEn = {
   refusalSalesDeliveryDatePast:
     'The delivery date lies in the past. Choose today or a later date.',
   refusalSalesOrderNotConfirmable:
-    'The order was changed, confirmed or cancelled meanwhile. Reload it and confirm its current revision.',
+    'The order was changed, confirmed or cancelled meanwhile. Reload it and confirm the latest version.',
   refusalSalesOrderChanged:
     'The order was changed meanwhile. Reload it and try again.',
   refusalSalesOrderNotChangeable:
@@ -68,7 +68,7 @@ export const refusalEn = {
   refusalProcurementPurchaseOrderLines:
     'An article is unknown, discontinued or has no purchase price per piece, the lines use more than one currency, or the partner is not a supplier. Correct the article or supplier in the master data, or enter a price.',
   refusalProcurementPurchaseOrderNotIssuable:
-    'Only a draft purchase order at its current revision, to a partner that is still a supplier, can be issued. Reload it: it may be issued or cancelled already.',
+    'Only the latest version of a draft purchase order, to a partner that is still a supplier, can be issued. Reload it: it may be issued or cancelled already.',
   refusalProcurementPurchaseOrderNotCancellable:
     'A fully received or already cancelled purchase order cannot be cancelled. Reload it.',
   refusalProcurementConfirmationRefused:

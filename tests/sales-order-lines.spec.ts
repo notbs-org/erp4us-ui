@@ -508,7 +508,7 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
   await change.getByLabel('Requested delivery date').fill('2027-02-15');
   answers.push((route) => route.fulfill({ status: 503 }));
   await save.click();
-  await expect(main).toContainText('Sales did not confirm the result.');
+  await expect(main).toContainText('The answer was lost.');
   const changed = {
     ...multi,
     revision: 4,
@@ -653,7 +653,7 @@ test('fixture: a change adds a new line from the catalog with an optional price 
   await expect(main).toContainText('Enter whole pieces from 1 to 1000');
   await change.getByLabel('Pieces · Gripper module').fill('1000');
   await save.click();
-  await expect(main).toContainText('Sales refused the command');
+  await expect(main).toContainText('The order was not changed');
   expect(bodies).toEqual([
     {
       command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
