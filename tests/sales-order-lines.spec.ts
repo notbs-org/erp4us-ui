@@ -476,10 +476,18 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
   const gripper = change.getByLabel('Pieces · Gripper module');
   await gripper.fill('1001');
   await save.click();
-  await expect(main).toContainText('Enter whole pieces from 1 to 1000');
+  await expect(main).toContainText(
+    'Gripper module: Enter whole pieces from 1 to 1000',
+  );
+  // Only the wrong line is marked, until it is corrected.
+  await expect(gripper).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    change.getByLabel('Pieces · Modular handling system'),
+  ).not.toHaveAttribute('aria-invalid');
   expect(commands).toHaveLength(0);
 
   await gripper.fill('1000');
+  await expect(gripper).not.toHaveAttribute('aria-invalid');
   await change.getByLabel('Requested delivery date').fill('2027-02-15');
   answers.push((route) => route.fulfill({ status: 503 }));
   await save.click();
@@ -612,6 +620,10 @@ test('fixture: a change adds a new line from the catalog with an optional price 
   const save = change.getByRole('button', { name: 'Save change' });
   await save.click();
   await expect(main).toContainText('Choose an article for every new line');
+  await expect(added.getByLabel('Pieces')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
   await added.getByLabel('Article').fill('NM-3');
   await page.getByRole('option', { name: /NM-3000/ }).click();
   await added.getByLabel('Pieces').fill('3');

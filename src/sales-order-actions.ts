@@ -96,6 +96,12 @@ const newLine = () =>
     discount: new FormControl('', { nonNullable: true }),
   });
 const maxReason = 500;
+// Marks the field until its next input; returns whether it is right.
+const checked = (control: FormControl<string>, right: boolean) => {
+  control.setErrors(right ? null : { wrong: true });
+  control.markAsTouched();
+  return right;
+};
 
 // Change (delivery date, quantities, removed lines) or cancel a draft or
 // confirmed order. Sales decides whether the order may still change; the
@@ -139,7 +145,7 @@ const maxReason = 500;
             @let version = line.offeredVersion ? ' ' + line.offeredVersion : '';
             <div class="line">
               <label hlmLabel class="block">
-                {{ line.name ?? line.sku }} ·
+                {{ line.name ?? line.sku }}
                 <span class="font-mono text-muted-foreground">{{
                   line.sku + version
                 }}</span>
@@ -391,10 +397,16 @@ export class SalesOrderActions {
     source: this.message,
     computation: () => null,
   });
+  // The lines the message is about; a new message clears them.
+  private readonly wrongLines = linkedSignal<Message | null, string>({
+    source: this.message,
+    computation: () => '',
+  });
   protected readonly notice = computed(() => {
     const message = this.message();
     return message
-      ? (refusalText(this.t(), this.refusal()) ?? this.t()(message))
+      ? this.wrongLines() +
+          (refusalText(this.t(), this.refusal()) ?? this.t()(message))
       : '';
   });
   readonly busy = computed(() => this.message() === 'busy');
@@ -501,25 +513,31 @@ export class SalesOrderActions {
 
   private newLines(): QuotationLineInput[] | null {
     const lines: QuotationLineInput[] = [];
-    for (const value of this.added.getRawValue()) {
-      const { product: sku, unit } = value;
+    let right = true;
+    for (const { controls } of this.added.controls) {
+      const sku = controls.product.value;
+      const unit = controls.unit.value;
       const pieces =
-        typedDecimal(value.pieces, this.german(), unit === 'H' ? 2 : 0) ?? '';
-      const priceText = value.price.trim();
-      const discountText = value.discount.trim();
+        typedDecimal(
+          controls.pieces.value,
+          this.german(),
+          unit === 'H' ? 2 : 0,
+        ) ?? '';
+      const priceText = controls.price.value.trim();
+      const discountText = controls.discount.value.trim();
       const price = priceText
         ? canonicalUnitPrice(priceText, this.german())
         : null;
       const discount = discountText
         ? canonicalPercent(discountText, this.german())
         : null;
-      if (
-        !isQuotationSku(sku) ||
-        !isLineQuantity(pieces, unit) ||
-        (priceText && price === null) ||
-        (discountText && discount === null)
-      )
-        return null;
+      const fields = [
+        isQuotationSku(sku),
+        checked(controls.pieces, isLineQuantity(pieces, unit)),
+        checked(controls.price, !priceText || price !== null),
+        checked(controls.discount, !discountText || discount !== null),
+      ];
+      if (fields.includes(false)) right = false;
       lines.push({
         sku,
         quantity: { value: pieces, unit },
@@ -535,7 +553,7 @@ export class SalesOrderActions {
         ...(discount !== null ? { discount_percent: discount } : {}),
       });
     }
-    return lines;
+    return right ? lines : null;
   }
 
   open(mode: 'change' | 'cancel') {
@@ -559,6 +577,7 @@ export class SalesOrderActions {
       .filter((line) => !removed[line.id])
       .map((line) => ({
         id: line.id,
+        name: line.name ?? line.sku,
         pieces:
           typedDecimal(
             quantities[line.id] ?? '',
@@ -583,18 +602,25 @@ export class SalesOrderActions {
     // Sales takes the whole line set, so every kept line must be in range
     // once lines are sent; a date-only change leaves the lines untouched.
     const count = kept.length + added.length;
-    if (
-      (linesChanged &&
-        (count === 0 ||
-          count > maxSalesOrderLines ||
-          !kept.every((line) =>
-            line.unit === 'EA'
+    const wrong = kept.filter(
+      (line) =>
+        !checked(
+          this.quantities.controls[line.id],
+          !linesChanged ||
+            (line.unit === 'EA'
               ? piecesPattern.test(line.pieces)
-              : isLineQuantity(line.pieces, line.unit),
-          ))) ||
+              : isLineQuantity(line.pieces, line.unit)),
+        ),
+    );
+    if (
+      wrong.length ||
+      (linesChanged && (count === 0 || count > maxSalesOrderLines)) ||
       (date !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(date))
     ) {
       this.message.set('salesOrderChangeInvalid');
+      this.wrongLines.set(
+        wrong.length ? wrong.map(({ name }) => name).join(', ') + ': ' : '',
+      );
       return;
     }
     const change: OrderChange = {
