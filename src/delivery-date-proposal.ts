@@ -24,7 +24,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { RecordLink } from './record-link';
 import { Feedback, StatusLabel } from './ui';
-import { Values } from './values';
+import { dayCount, Values } from './values';
 
 const unknownText: Record<NonNullable<DeliveryLine['unknown']>, Message> = {
   unknown_article: 'deliveryUnknownArticle',
@@ -185,6 +185,7 @@ export class DeliveryDateProposal {
   private static next = 0;
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  private readonly locale = inject(Preferences).locale;
   protected readonly format = inject(Values).format;
   readonly question = input.required<DeliveryQuestion>();
   // Shown only when the person may change the order's delivery date.
@@ -323,6 +324,7 @@ export class DeliveryDateProposal {
     const t = this.t();
     const format = this.format();
     const pieces = format.quantity(source.quantity, 'EA');
+    const days = (count: number) => dayCount(count, this.locale(), t);
     switch (source.source) {
       case 'reserved':
         return t('deliveryFromReserved').replace('{quantity}', pieces);
@@ -343,7 +345,7 @@ export class DeliveryDateProposal {
         return t('deliveryFromNewPurchase')
           .replace('{quantity}', pieces)
           .replace('{supplier}', source.supplier)
-          .replace('{days}', String(source.leadTimeDays))
+          .replace('{days}', days(source.leadTimeDays))
           .replace('{date}', format.date(source.date));
       case 'build':
         return t('deliveryFromBuild')
@@ -351,7 +353,7 @@ export class DeliveryDateProposal {
           .replace('{date}', format.date(source.date))
           .replace('{part}', source.part)
           .replace('{parts}', format.date(source.partsDate))
-          .replace('{days}', String(source.leadTimeDays));
+          .replace('{days}', days(source.leadTimeDays));
       case 'assembly':
         return t(
           source.number
@@ -367,7 +369,7 @@ export class DeliveryDateProposal {
           .replace('{part}', source.part)
           .replace('{order}', source.number ?? '')
           .replace('{parts}', format.date(source.wasDue ?? source.partsDate))
-          .replace('{days}', String(source.leadTimeDays));
+          .replace('{days}', days(source.leadTimeDays));
     }
   }
 }

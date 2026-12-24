@@ -12,6 +12,7 @@ export const stockCorrectionEn = {
   stockImportKind: 'Stock',
   stockImportTemplate: 'Stock count',
   stockImportDenied: 'You cannot book stock in this company and organization.',
+  stockImportApplyOne: 'Book 1 row',
   stockImportApply: 'Book {count} rows',
   stockImportNothing:
     'Nothing to book: every row is unchanged or has an error.',
@@ -102,6 +103,7 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockImportTemplate: 'Inventur',
   stockImportDenied:
     'Du kannst in dieser Firma und Organisation keinen Bestand buchen.',
+  stockImportApplyOne: '1 Zeile buchen',
   stockImportApply: '{count} Zeilen buchen',
   stockImportNothing:
     'Nichts zu buchen: Jede Zeile ist unverändert oder fehlerhaft.',

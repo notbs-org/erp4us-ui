@@ -149,6 +149,18 @@ export function formatDate(locale: string, date: string) {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** "1 day" or "5 days". */
+export function dayCount(
+  days: number,
+  locale: string,
+  t: (key: Message) => string,
+) {
+  return t(days === 1 ? 'daysOne' : 'daysMany').replace(
+    '{days}',
+    new Intl.NumberFormat(locale).format(days),
+  );
+}
+
 /** Validated calendar days, independent of the browser's zone and DST. */
 export function deliveryDifference(
   requested: string,

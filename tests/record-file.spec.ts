@@ -220,7 +220,7 @@ test('fixture: the order board shows the owner columns and opens the order file'
   const heldUpBy = main.getByLabel('Held up by');
   await heldUpBy.selectOption('purchasing');
   await expect(columnsList.getByRole('link')).toHaveCount(1);
-  await expect(main).toContainText('1 orders');
+  await expect(main).toContainText(/1 order(?!s)/);
   await heldUpBy.selectOption('sales');
   await expect(columnsList.getByRole('link')).toHaveCount(0);
   await heldUpBy.selectOption('all');

@@ -204,10 +204,11 @@ export class SalesOrderBoard {
   protected readonly subtitle = computed(() => {
     const state = this.read();
     return typeof state === 'object'
-      ? this.t()('salesOrderBoardCount').replace(
-          '{count}',
-          String(this.items().length),
-        )
+      ? this.t()(
+          this.items().length === 1
+            ? 'salesOrderBoardOne'
+            : 'salesOrderBoardCount',
+        ).replace('{count}', String(this.items().length))
       : undefined;
   });
   protected readonly columns = computed(() => {

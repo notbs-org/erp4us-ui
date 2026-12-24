@@ -35,7 +35,7 @@ import {
 import { StatusLabel } from './ui';
 import { formatMoney } from './values';
 import { UnitPipe } from './unit-pipe';
-import { formatQuantity, Values } from './values';
+import { dayCount, formatQuantity, Values } from './values';
 
 type ManagementFacts = {
   lifecycle: keyof typeof lifecycleLabels;
@@ -375,10 +375,7 @@ export class ArticleFacts {
   }
 
   protected dayCount(days: number) {
-    return this.t()(days === 1 ? 'daysOne' : 'daysMany').replace(
-      '{days}',
-      this.count(days),
-    );
+    return dayCount(days, this.locale(), this.t());
   }
 
   protected pieces(value: number) {

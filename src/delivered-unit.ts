@@ -722,7 +722,9 @@ export class DeliveredUnitPage {
   protected readonly partsButton = computed(() =>
     this.showParts()
       ? this.t()('unitPartsHide')
-      : this.t()('unitPartsAll').replace('{count}', String(this.now().length)),
+      : this.t()(
+          this.now().length === 1 ? 'unitPartsOne' : 'unitPartsAll',
+        ).replace('{count}', String(this.now().length)),
   );
   protected readonly othersText = computed(() =>
     this.others() === 1

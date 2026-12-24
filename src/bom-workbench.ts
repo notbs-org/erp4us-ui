@@ -845,6 +845,8 @@ export class BomWorkbench {
   }
 
   protected costIncomplete(count: number) {
-    return this.t()('bwCostIncomplete').replace('{count}', String(count));
+    return this.t()(
+      count === 1 ? 'bwCostIncompleteOne' : 'bwCostIncomplete',
+    ).replace('{count}', String(count));
   }
 }

@@ -59,6 +59,7 @@ export const recordFileEn = {
   recordNoDocuments: 'No files in the timeline yet.',
   recordFacts: 'Key facts',
   salesOrderBoard: 'Order flow',
+  salesOrderBoardOne: '1 order',
   salesOrderBoardCount: '{count} orders',
   salesOrderBoardDenied: 'This organization does not let you read orders.',
   salesOrderBoardUnavailable: 'Sales did not answer. Try again later.',
@@ -160,6 +161,7 @@ export const recordFileDe: Record<keyof typeof recordFileEn, string> = {
   recordNoDocuments: 'Noch keine Dateien in der Chronik.',
   recordFacts: 'Eckdaten',
   salesOrderBoard: 'Auftragsdurchlauf',
+  salesOrderBoardOne: '1 Auftrag',
   salesOrderBoardCount: '{count} Aufträge',
   salesOrderBoardDenied:
     'Diese Organisation erlaubt dir nicht, Aufträge zu lesen.',

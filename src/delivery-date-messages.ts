@@ -24,7 +24,7 @@ export const deliveryDateEn = {
   deliveryMissingPart: '{quantity} {part} not ordered yet',
   deliveryPlanAssembly: 'The assembly still has to be planned',
   deliveryFromBuild:
-    '{quantity} to build ourselves, ready on {date}: the last part ({part}) is there on {parts}, plus {days} days of assembly',
+    '{quantity} to build ourselves, ready on {date}: the last part ({part}) is there on {parts}, plus {days} of assembly',
   deliveryFromReserved: '{quantity} already reserved',
   deliveryFromStock: '{quantity} from stock',
   deliveryFromPoConfirmed: '{quantity} on {order}, confirmed for {date}',
@@ -33,15 +33,15 @@ export const deliveryDateEn = {
   deliveryOverdue:
     'Overdue goods are counted as if they came today. Ask the supplier for a new date.',
   deliveryFromNewPurchase:
-    '{quantity} to buy from {supplier}, not ordered yet: there on {date} if ordered today ({days} days lead time)',
+    '{quantity} to buy from {supplier}, not ordered yet: there on {date} if ordered today ({days} lead time)',
   deliveryFromAssembly:
-    '{quantity} assembled by {date}: {part} is there on {parts}, plus {days} days of assembly',
+    '{quantity} assembled by {date}: {part} is there on {parts}, plus {days} of assembly',
   deliveryFromAssemblyConfirmed:
-    '{quantity} assembled by {date}: {part} confirmed on {order} for {parts}, plus {days} days of assembly',
+    '{quantity} assembled by {date}: {part} confirmed on {order} for {parts}, plus {days} of assembly',
   deliveryFromAssemblyExpected:
-    '{quantity} assembled by {date}: {part} expected on {order} for {parts}, plus {days} days of assembly',
+    '{quantity} assembled by {date}: {part} expected on {order} for {parts}, plus {days} of assembly',
   deliveryFromAssemblyOverdue:
-    '{quantity} assembled by {date}: {part} on {order} was due {parts}, not here yet, plus {days} days of assembly',
+    '{quantity} assembled by {date}: {part} on {order} was due {parts}, not here yet, plus {days} of assembly',
   deliveryPoDraft: 'a purchase order draft',
   deliveryDenied:
     'You cannot see stock and purchasing in this company, so no date can be proposed.',
@@ -81,7 +81,7 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliveryMissingPart: '{quantity} {part} noch nicht bestellt',
   deliveryPlanAssembly: 'Montage noch zu planen',
   deliveryFromBuild:
-    '{quantity} selbst bauen, fertig am {date}: das letzte Teil ({part}) ist am {parts} da, plus {days} Tage Montage',
+    '{quantity} selbst bauen, fertig am {date}: das letzte Teil ({part}) ist am {parts} da, plus {days} Montage',
   deliveryFromReserved: '{quantity} bereits reserviert',
   deliveryFromStock: '{quantity} aus dem Bestand',
   deliveryFromPoConfirmed: '{quantity} auf {order}, bestätigt für {date}',
@@ -91,15 +91,15 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliveryOverdue:
     'Überfällige Ware ist so gerechnet, als käme sie heute. Frage beim Lieferanten nach einem neuen Termin.',
   deliveryFromNewPurchase:
-    '{quantity} zukaufen bei {supplier}, noch nicht bestellt: bei Bestellung heute da am {date} ({days} Tage Lieferzeit)',
+    '{quantity} zukaufen bei {supplier}, noch nicht bestellt: bei Bestellung heute da am {date} ({days} Lieferzeit)',
   deliveryFromAssembly:
-    '{quantity} montiert bis {date}: {part} ist am {parts} da, plus {days} Tage Montage',
+    '{quantity} montiert bis {date}: {part} ist am {parts} da, plus {days} Montage',
   deliveryFromAssemblyConfirmed:
-    '{quantity} montiert bis {date}: {part} auf {order} bestätigt für {parts}, plus {days} Tage Montage',
+    '{quantity} montiert bis {date}: {part} auf {order} bestätigt für {parts}, plus {days} Montage',
   deliveryFromAssemblyExpected:
-    '{quantity} montiert bis {date}: {part} auf {order} erwartet für {parts}, plus {days} Tage Montage',
+    '{quantity} montiert bis {date}: {part} auf {order} erwartet für {parts}, plus {days} Montage',
   deliveryFromAssemblyOverdue:
-    '{quantity} montiert bis {date}: {part} auf {order} war am {parts} fällig, noch nicht da, plus {days} Tage Montage',
+    '{quantity} montiert bis {date}: {part} auf {order} war am {parts} fällig, noch nicht da, plus {days} Montage',
   deliveryPoDraft: 'einem Bestellentwurf',
   deliveryDenied:
     'Du siehst in dieser Firma Bestand und Einkauf nicht, daher kann kein Termin vorgeschlagen werden.',

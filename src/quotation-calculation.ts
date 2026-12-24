@@ -1486,12 +1486,15 @@ export class QuotationCalculation {
     const { withoutPrice = 0, withoutSupplier = 0 } = line.source ?? {};
     return [
       withoutPrice &&
-        this.t()('calcPartsWithoutPrice').replace('{count}', `${withoutPrice}`),
+        this.t()(
+          withoutPrice === 1 ? 'calcPartWithoutPrice' : 'calcPartsWithoutPrice',
+        ).replace('{count}', `${withoutPrice}`),
       withoutSupplier &&
-        this.t()('calcPartsWithoutSupplier').replace(
-          '{count}',
-          `${withoutSupplier}`,
-        ),
+        this.t()(
+          withoutSupplier === 1
+            ? 'calcPartWithoutSupplier'
+            : 'calcPartsWithoutSupplier',
+        ).replace('{count}', `${withoutSupplier}`),
     ].filter((text) => typeof text === 'string');
   }
 
