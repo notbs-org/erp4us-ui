@@ -187,6 +187,13 @@ export function formatInstant(locale: string, instant: string) {
   }).format(new Date(instant));
 }
 
+/** The day of a recorded instant in the reader's zone. */
+export function formatInstantDay(locale: string, instant: string) {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+    new Date(instant),
+  );
+}
+
 /** One symbol per meaning, the same in every list: `attention` for late,
  * overdue or at risk, `done` for confirmed, paid or completed, `pending` for
  * open or awaiting, `partial` for partly done, `stopped` for cancelled,
@@ -419,6 +426,7 @@ export class Values {
       percent: (value: string) => formatPercent(locale, value),
       date: (date: string) => formatDate(locale, date),
       instant: (instant: string) => formatInstant(locale, instant),
+      instantDay: (instant: string) => formatInstantDay(locale, instant),
       status: (kind: StatusKind, state: string) =>
         this.t()(status(kind, state).label),
     };
