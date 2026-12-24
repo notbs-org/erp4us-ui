@@ -608,6 +608,13 @@ test('fixture: Service lists what is due first; finishing the commissioning star
   await dialog.getByRole('button', { name: 'Record acceptance' }).click();
   await expect(main).toContainText('Under warranty');
   await expect(warranty).toContainText('from the acceptance on');
+  // Both on the same day; what was recorded last comes first.
+  await expect(
+    page
+      .getByRole('region', { name: 'Life story' })
+      .getByRole('listitem')
+      .filter({ hasText: /Handed over and signed\.|Test run stopped\./ }),
+  ).toContainText(['Handed over and signed.', 'Test run stopped.']);
 
   // Something else was agreed for this product.
   await warranty.getByRole('button', { name: 'Set the end' }).click();
