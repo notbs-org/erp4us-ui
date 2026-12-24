@@ -383,6 +383,11 @@ const localDay = (at: string) => {
                       } @else {
                         {{ row.name }}
                       }
+                      @if (row.serial) {
+                        <span class="block text-muted-foreground">{{
+                          serialText(row.serial)
+                        }}</span>
+                      }
                       @if (row.details) {
                         <span class="block text-muted-foreground">{{
                           row.details
@@ -392,7 +397,9 @@ const localDay = (at: string) => {
                     <dd
                       class="m-0 flex items-start justify-end gap-1 text-end tabular-nums"
                     >
-                      {{ row.serial ? serialText(row.serial) : row.quantity }}
+                      @if (!row.serial) {
+                        {{ row.quantity }}
+                      }
                       @if (canRecord()) {
                         <button
                           hlmBtn

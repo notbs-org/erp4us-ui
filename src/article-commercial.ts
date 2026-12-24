@@ -26,9 +26,9 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { articleKindLabels } from './article-kind';
 import { ArticleApi, type Article } from './article-api';
 import {
+  articleKindLabels,
   articleCommercialWrite,
   articleKinds,
   eurPerEach,

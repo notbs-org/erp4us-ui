@@ -10,8 +10,7 @@ import {
   standardKinds,
   type StandardKind,
 } from './article-pim';
-import type { ArticleKind } from './article-commercial-api';
-import { decodeArticleKind } from './article-kind';
+import { decodeArticleKind, type ArticleKind } from './article-commercial-api';
 import { readBoundedJson } from './bounded-json';
 import { tagQuery } from './tag-values';
 

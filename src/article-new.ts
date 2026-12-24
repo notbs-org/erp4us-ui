@@ -31,7 +31,6 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { debounceTime, map } from 'rxjs';
 import { ActionIcon } from './action-icon';
-import { articleKindLabels } from './article-kind';
 import { ArticleApi, isLoopback, type Article } from './article-api';
 import { ArticleNewUnits } from './article-new-units';
 import { readArticleCatalog, type CatalogArticle } from './article-catalog-api';
@@ -42,6 +41,7 @@ import {
   type ClassificationReference,
 } from './article-classification-api';
 import {
+  articleKindLabels,
   articleCommercialWrite,
   articleKinds,
   eurPerEach,

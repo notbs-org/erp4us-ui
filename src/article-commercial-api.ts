@@ -22,6 +22,16 @@ export const articleKinds = [
   'service',
 ] as const;
 export type ArticleKind = (typeof articleKinds)[number];
+export const articleKindLabels: Record<ArticleKind, Message> = {
+  goods: 'articleKindGoods',
+  machine: 'articleKindMachine',
+  spare_part: 'articleKindSparePart',
+  bought_in_part: 'articleKindBoughtInPart',
+  service: 'articleKindService',
+};
+
+export const decodeArticleKind = (value: unknown): ArticleKind | null =>
+  articleKinds.find((known) => known === value) ?? null;
 
 /** German VAT: the standard, the reduced and the zero rate. */
 export const vatPercents = ['19', '7', '0'] as const;

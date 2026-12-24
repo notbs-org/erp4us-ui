@@ -7,17 +7,8 @@ import {
   LucideHardHat,
   LucidePackage,
 } from '@lucide/angular';
-import { articleKinds, type ArticleKind } from './article-commercial-api';
-import type { Message } from './messages';
+import { articleKindLabels, type ArticleKind } from './article-commercial-api';
 import { Preferences } from './preferences';
-
-export const articleKindLabels: Record<ArticleKind, Message> = {
-  goods: 'articleKindGoods',
-  machine: 'articleKindMachine',
-  spare_part: 'articleKindSparePart',
-  bought_in_part: 'articleKindBoughtInPart',
-  service: 'articleKindService',
-};
 
 const icons: Record<ArticleKind, Type<unknown>> = {
   goods: LucidePackage,
@@ -26,9 +17,6 @@ const icons: Record<ArticleKind, Type<unknown>> = {
   bought_in_part: LucideBolt,
   service: LucideHardHat,
 };
-
-export const decodeArticleKind = (value: unknown): ArticleKind | null =>
-  articleKinds.find((known) => known === value) ?? null;
 
 /** One symbol per kind of article, so that work and things are told apart at
  * a glance. Its name is in the tooltip and for screen readers. */
