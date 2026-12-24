@@ -199,6 +199,13 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
   ).toBeVisible();
   fixture.pausePoint(false);
   await action('Edit replenishment point').click();
+  // Lower case is fine; a wrong entry is named.
+  await main.getByLabel('Article number').fill('nm-ferrule');
+  await main.getByLabel('Container size').fill('1,5');
+  await action('Review point settings').click();
+  await expect(
+    main.getByText('Enter the container size as whole pieces from 1'),
+  ).toBeVisible();
   await main.getByLabel('Container size').fill('1200');
   await action('Review point settings').click();
   await action('Save reviewed point').click();
