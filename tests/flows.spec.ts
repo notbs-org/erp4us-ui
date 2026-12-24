@@ -38,19 +38,22 @@ async function open(page: Page, permissions: string[]) {
   await page.route('**/v1/**', (route) =>
     route.fulfill({ status: 404, json: {} }),
   );
-  await page.route(/\/v1\/sales\/(quotations|calculations)/, (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    if (request.method() !== 'GET') writes.push(url.pathname);
-    const answer = sales(
-      request.method(),
-      url.pathname,
-      url.searchParams,
-      request.postData() ? request.postDataJSON() : undefined,
-      { customers: [customer.id], partners: [customer] },
-    );
-    return route.fulfill({ status: answer.status, json: answer.json });
-  });
+  await page.route(
+    /\/v1\/(sales\/(quotations|calculations)|manufacturing\/products)/,
+    (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (request.method() !== 'GET') writes.push(url.pathname);
+      const answer = sales(
+        request.method(),
+        url.pathname,
+        url.searchParams,
+        request.postData() ? request.postDataJSON() : undefined,
+        { customers: [customer.id], partners: [customer] },
+      );
+      return route.fulfill({ status: answer.status, json: answer.json });
+    },
+  );
   await page.route('**/v1/partners?*', (route) =>
     route.fulfill({
       json: {
@@ -107,17 +110,51 @@ test('A guided flow marks the real fields, pauses and never saves by itself', as
     page.getByRole('heading', { name: 'What do you offer?' }),
   ).toHaveCount(0);
   await resume.click();
+  // Without an article there is nothing to save yet.
   await page.getByRole('button', { name: 'Next', exact: true }).click();
-  const saving = page.getByRole('region', { name: 'Create the quotation' });
-  await expect(saving).toContainText('as soon as you have saved');
+  await expect(page.getByText('Choose something here first.')).toBeVisible();
   await expect(
-    saving.getByRole('button', { name: 'Next', exact: true }),
+    page.getByRole('region', { name: 'Create the quotation' }),
   ).toHaveCount(0);
-  // Elsewhere the guide says so instead of pointing nowhere.
+  // Elsewhere the guide says so and offers only the way back.
   page.once('dialog', (dialog) => dialog.accept());
   await visit(page, '/flows');
-  await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'This flow is waiting elsewhere' }),
+  ).toContainText('It belongs to New quotation');
+  await page.getByRole('button', { name: 'Back to the flow' }).click();
+  // The form is empty again: the flow is at the first missing choice.
+  await expect(card).toContainText('1 of 8');
   expect(writes).toEqual([]);
+});
+
+test('A guided flow follows the quotation it created, and no other', async ({
+  page,
+}) => {
+  const writes = await open(page, [...seller, 'manufacturing.plan.read']);
+  await visit(page, '/flows');
+  await page.getByRole('button', { name: 'I do it myself' }).click();
+  await page.getByRole('combobox', { name: /customer/i }).fill('Fixture');
+  await page.getByRole('option', { name: /Fixture Customer/ }).click();
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  await next.click();
+  await page
+    .getByRole('combobox', { name: 'Article and revision' })
+    .fill('NM-DRIVE');
+  await page.getByRole('option', { name: /NM-DRIVE/ }).click();
+  await next.click();
+  await expect(
+    page.getByRole('region', { name: 'Create the quotation' }),
+  ).toContainText('as soon as you have saved');
+  await page.getByRole('button', { name: 'Create quotation' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Issue it for the customer' }),
+  ).toContainText('4 of 8');
+  expect(writes).toHaveLength(1);
+  await visit(page, `/sales/quotations/${customer.id}`);
+  await expect(
+    page.getByRole('region', { name: 'This flow is waiting elsewhere' }),
+  ).toBeVisible();
 });
 
 test('The way from a calculation to the quotation starts at the calculations', async ({

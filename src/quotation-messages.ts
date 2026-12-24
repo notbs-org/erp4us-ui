@@ -60,6 +60,15 @@ export const quotationEn = {
   quotationSignIn: 'Sign in to read sales quotations.',
   quotationWriteDenied:
     'Sales refused the change. Your permissions for quotations, customers or articles may have changed.',
+  entryLine: 'Line {line}',
+  entryTyped: 'Entered: {typed}.',
+  entryPieces: '1 to {max} whole pieces',
+  entryPiece: 'exactly 1 piece',
+  entryHours: 'more than 0 up to 1,000 hours with at most two decimals',
+  entryFlat: '1 to 1,000 whole flat rates',
+  entryPrice: 'a price from 0 with at most six decimals',
+  entryDiscount: 'a discount from 0 to 100 % with at most two decimals',
+  entryArticle: 'choose an article from the list',
   quotationInvalid:
     'Sales did not accept this offer. Check customer, article revisions, quantities, prices and discounts.',
   quotationIdConflict:
@@ -238,6 +247,17 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationSignIn: 'Anmelden, um Angebote zu lesen.',
   quotationWriteDenied:
     'Die Änderung wurde abgelehnt. Deine Berechtigungen für Angebote, Kunden oder Artikel haben sich möglicherweise geändert.',
+  entryLine: 'Position {line}',
+  entryTyped: 'Eingegeben: {typed}.',
+  entryPieces: '1 bis {max} ganze Stück',
+  entryPiece: 'genau 1 Stück',
+  entryHours:
+    'mehr als 0 bis 1.000 Stunden mit höchstens zwei Nachkommastellen',
+  entryFlat: '1 bis 1.000 ganze Pauschalen',
+  entryPrice: 'ein Preis ab 0 mit höchstens sechs Nachkommastellen',
+  entryDiscount:
+    'ein Rabatt von 0 bis 100 % mit höchstens zwei Nachkommastellen',
+  entryArticle: 'einen Artikel aus der Liste wählen',
   quotationInvalid:
     'Dieses Angebot wurde nicht angenommen. Kunde, Artikelrevisionen, Mengen, Preise und Rabatte prüfen.',
   quotationIdConflict:

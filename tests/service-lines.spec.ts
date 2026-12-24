@@ -207,12 +207,20 @@ test('fixture: an order whose services are all done still opens, and so does the
 }) => {
   const { unexpected } = await serve(page, baseURL, [
     'sales.order.service-done',
+    'sales.invoice.issue',
+    'master-data.company-profile.read',
   ]);
   const main = page.getByRole('main');
   await visit(page, detail(servicesOnly.id));
   const services = main.getByRole('region', { name: 'Services' });
   await services.getByRole('button', { name: /^Mark done:/ }).click();
   await expect(services).toContainText('Done');
+  // What is done can be billed: the tasks lead on to the invoice.
+  await expect(
+    main
+      .getByRole('navigation', { name: 'Tasks' })
+      .getByRole('link', { name: 'Invoice' }),
+  ).toBeVisible();
   const { tenant_id, organization_id } = scope;
   await visit(
     page,

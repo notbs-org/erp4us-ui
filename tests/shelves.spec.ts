@@ -297,11 +297,13 @@ test('A goods receipt is booked with the open quantity onto the shelf where the 
   // A wrong count is said, and the hint goes once it is corrected.
   const pieces = main.getByLabel('Received now of Der stille Hafen');
   await pieces.fill('4');
-  await main.getByRole('button', { name: 'Book receipt' }).click();
-  await expect(main).toContainText('Enter whole pieces from 1');
+  await main.getByRole('button', { name: 'Book 1 of 1 lines' }).click();
+  await expect(main).toContainText(
+    'Line 1 · Der stille Hafen (BUCH-1001): 1 to 3 whole pieces. Entered: 4.',
+  );
   await pieces.fill('3');
-  await expect(main).not.toContainText('Enter whole pieces from 1');
-  await main.getByRole('button', { name: 'Book receipt' }).click();
+  await expect(main).not.toContainText('whole pieces. Entered');
+  await main.getByRole('button', { name: 'Book 3 EA' }).click();
   await expect(main.getByText('Nothing received yet.')).toHaveCount(0);
   expect(posts).toHaveLength(1);
   expect(posts[0]).toMatchObject({

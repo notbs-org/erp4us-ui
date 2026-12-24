@@ -96,6 +96,11 @@ export const salesInvoiceEn = {
     'Your role does not include recording payments in this organization.',
   invoicePaymentConflict:
     'The balance changed in the meantime or the amount is more than the open balance. The invoice was read again; check the amount.',
+  invoicePaymentTwin:
+    '{amount} with this reference was recorded on {date} at {time} {by}.',
+  invoicePaymentTwinAsk: 'Has a second transfer arrived?',
+  invoicePaymentTwinShow: 'Show the recorded payment',
+  invoicePaymentTwinRecord: 'Record second payment',
   invoicePaymentRefused:
     'Sales did not accept the payment. Check the amount, a date no later than today and the reference.',
   invoicePaymentUnknown:
@@ -241,6 +246,11 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
     'Deine Rolle erlaubt in dieser Organisation nicht, Zahlungen zu erfassen.',
   invoicePaymentConflict:
     'Der offene Betrag hat sich inzwischen geändert oder der Betrag ist höher als der offene Betrag. Die Rechnung wurde neu gelesen; prüfe den Betrag.',
+  invoicePaymentTwin:
+    '{amount} mit diesem Verwendungszweck wurden am {date} um {time} {by} erfasst.',
+  invoicePaymentTwinAsk: 'Ist eine zweite Überweisung angekommen?',
+  invoicePaymentTwinShow: 'Vorhandene Zahlung ansehen',
+  invoicePaymentTwinRecord: 'Zweite Zahlung erfassen',
   invoicePaymentRefused:
     'Die Zahlung wurde nicht angenommen. Prüfe Betrag, ein Datum bis heute und den Verwendungszweck.',
   invoicePaymentUnknown:

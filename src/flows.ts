@@ -1,5 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
 import { calculationGrants } from './calculation-api';
@@ -9,13 +11,16 @@ import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { simulatedWorkspace } from './loopback-profile';
 import type { Message } from './messages';
 import {
+  bringsGoods,
   listOrderPurchaseOrders,
   orderPurchasingGrants,
 } from './order-purchasing-api';
 import { orderShippingGrants } from './order-shipping-api';
 import { ownerRead } from './owner-client';
 import { listPartners } from './partner-api';
-import { invoiceGrants } from './sales-invoice-api';
+import { recordScopeQuery } from './record-links';
+import { salesOrdersRoute } from './sales-api';
+import { invoiceGrants, salesInvoicesRoute } from './sales-invoice-api';
 import { shelfGrants } from './shelf-api';
 import {
   findSellableArticle,
@@ -36,6 +41,8 @@ export interface FlowStep {
   readonly target: readonly string[];
   /** Saves: the step is over once the next one appears on the page. */
   readonly saves?: true;
+  /** Needs a choice: the place carries `data-chosen` once it is made. */
+  readonly input?: true;
   /** What a demo types into the marked place before going on. */
   readonly fill?: (guide: FlowHands, place: HTMLElement) => Promise<void>;
 }
@@ -46,7 +53,10 @@ export interface Flow {
   readonly text: Message;
   readonly minutes: number;
   /** The page it starts on; from an example record where it needs one. */
-  readonly route: string | ((flows: Flows) => Promise<string>);
+  readonly route:
+    string | ((flows: Flows) => Promise<string | { notice: Message }>);
+  /** Where its records live, in the order it goes through them. */
+  readonly areas: readonly string[];
   readonly permissions: readonly string[];
   readonly steps: readonly FlowStep[];
 }
@@ -72,6 +82,7 @@ const sale: Flow = {
   text: 'flowSaleText',
   minutes: 4,
   route: `${salesQuotationsRoute}/new`,
+  areas: [salesQuotationsRoute, salesOrdersRoute, salesInvoicesRoute],
   permissions: [
     'master-data.partner.read',
     quotationGrants.read,
@@ -91,6 +102,7 @@ const sale: Flow = {
       title: 'flowSaleCustomer',
       text: 'flowSaleCustomerText',
       target: ['nabs-quotation-offer-form nabs-sales-customer-search'],
+      input: true,
       fill: async (hands, place) => hands.choose(place, await hands.customer()),
     },
     {
@@ -99,6 +111,7 @@ const sale: Flow = {
       target: [
         'nabs-quotation-offer-form hlm-combobox:has(input[id$="-product"])',
       ],
+      input: true,
       fill: async (hands, place) => hands.choose(place, await hands.article()),
     },
     {
@@ -166,6 +179,7 @@ const calculation: Flow = {
   text: 'flowCalcText',
   minutes: 4,
   route: calculationsRoute,
+  areas: [calculationsRoute, salesQuotationsRoute],
   permissions: [
     'master-data.partner.read',
     'master-data.article.read',
@@ -242,6 +256,7 @@ const receipt: Flow = {
   text: 'flowReceiptText',
   minutes: 2,
   route: (guide) => guide.receiptRoute(),
+  areas: [goodsReceiptRoute],
   permissions: [
     ...goodsReceiptGrants,
     orderPurchasingGrants.receive,
@@ -252,6 +267,9 @@ const receipt: Flow = {
       title: 'flowReceiptOrder',
       text: 'flowReceiptOrderText',
       target: ['#goods-receipt-lines'],
+      // The form opens first, so that its button says what will be booked.
+      fill: async (_, place) =>
+        place.querySelector<HTMLElement>('[data-step=receive]')?.click(),
     },
     {
       title: 'flowReceiptBook',
@@ -282,6 +300,27 @@ interface Running {
   /** The demo fills in and saves; otherwise the person does. */
   readonly show: boolean;
   readonly paused: boolean;
+  /** The company, page and record it works on. */
+  readonly company: Company;
+  readonly page: string;
+  readonly record: string;
+}
+
+interface Company {
+  readonly tenant_id: string;
+  readonly organization_id: string;
+}
+const sameCompany = (one: Company, other: Company | undefined) =>
+  one.tenant_id === other?.tenant_id &&
+  one.organization_id === other.organization_id;
+
+/** The area of a page and the record it shows; a form has none yet. */
+function recordOf(flow: Flow, page: string) {
+  const area = flow.areas.findIndex(
+    (route) => page === route || page.startsWith(`${route}/`),
+  );
+  const [id = ''] = page.slice((flow.areas[area]?.length ?? 0) + 1).split('/');
+  return { area, id: id === 'new' ? '' : id };
 }
 
 const stored = 'nabs.flow';
@@ -307,13 +346,40 @@ export class Flows {
       : [];
   });
   private readonly state = signal<Running | null>(this.restore());
+  private readonly page = () => this.router.url.split(/[?#]/)[0];
+  /** The page the person sees. */
+  readonly path = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(this.page),
+    ),
+    { initialValue: this.page() },
+  );
   readonly running = computed(() => {
     const state = this.state();
-    const flow = this.offered().find((entry) => entry.id === state?.flow);
+    const grant = this.api.grant();
+    if (!state || !grant) return null;
+    const home = sameCompany(state.company, grant);
+    // In another company it still says where it belongs.
+    const flow = (home ? this.offered() : flows).find(
+      (entry) => entry.id === state.flow,
+    );
     const step = flow?.steps[state?.step ?? 0];
-    return state && flow && step
+    if (!flow) return null;
+    const [own, shown] = [state.page, this.path()].map((page) =>
+      recordOf(flow, page),
+    );
+    return step
       ? {
           ...state,
+          /** Another company or record: nothing may be done there. */
+          elsewhere: !home || own.area !== shown.area || own.id !== shown.id,
+          /** The record a saved step has led to, such as the new order. */
+          onward:
+            home &&
+            shown.id !== '' &&
+            (shown.area > own.area ||
+              (shown.area === own.area && own.id === '')),
           show: state.show && this.canShow(),
           flow,
           step,
@@ -323,10 +389,55 @@ export class Flows {
   });
 
   async start(flow: Flow, show: boolean) {
-    this.set({ flow: flow.id, step: 0, show, paused: false });
-    await this.router.navigateByUrl(
-      typeof flow.route === 'string' ? flow.route : await flow.route(this),
-    );
+    const route =
+      typeof flow.route === 'string' ? flow.route : await flow.route(this);
+    if (typeof route !== 'string') return route.notice;
+    const company = this.api.grant();
+    if (!company || !(await this.router.navigateByUrl(route))) return null;
+    this.set({
+      flow: flow.id,
+      step: 0,
+      show,
+      paused: false,
+      company: {
+        tenant_id: company.tenant_id,
+        organization_id: company.organization_id,
+      },
+      page: this.page(),
+      record: '',
+    });
+    return null;
+  }
+
+  /** The flow is on this page now; `record` is how the page names it. */
+  at(page: string, record?: string) {
+    const state = this.state();
+    if (
+      state &&
+      (state.page !== page || (record ?? state.record) !== state.record)
+    )
+      this.change({ page, record: record ?? state.record });
+  }
+
+  company() {
+    const state = this.state();
+    return state ? this.api.scopeLabel(state.company) : '';
+  }
+
+  /** Back to the company and record the flow belongs to. */
+  async back() {
+    const state = this.state();
+    const index = this.api
+      .grants()
+      .findIndex((grant) => !!state && sameCompany(state.company, grant));
+    if (!state || index < 0) {
+      this.stop();
+      return;
+    }
+    this.api.selectGrant(index);
+    await this.router.navigate([state.page], {
+      queryParams: recordScopeQuery(state.company),
+    });
   }
 
   go(step: number) {
@@ -344,17 +455,20 @@ export class Flows {
     this.set(null);
   }
 
-  /** A purchase order whose goods are still to come, else the list. */
-  async receiptRoute(): Promise<string> {
-    const orders = await listOrderPurchaseOrders(
-      { state: 'issued', limit: 1 },
-      this.api.requestHeaders(),
-      AbortSignal.timeout(10000),
-    );
-    const [order] = orders.kind === 'ok' ? orders.value.items : [];
-    return order
-      ? `${goodsReceiptRoute}/${encodeURIComponent(order.number ?? order.id)}`
-      : goodsReceiptRoute;
+  /** A purchase order whose goods are still to come, or that there is none. */
+  async receiptRoute(): Promise<string | { notice: Message }> {
+    for (const state of ['issued', 'partly_received'] as const) {
+      const orders = await listOrderPurchaseOrders(
+        { state, limit: 50 },
+        this.api.requestHeaders(),
+        AbortSignal.timeout(10000),
+      );
+      if (orders.kind !== 'ok') return { notice: 'goodsReceiptUnavailable' };
+      const order = orders.value.items.find(bringsGoods);
+      if (order)
+        return `${goodsReceiptRoute}/${encodeURIComponent(order.number ?? order.id)}`;
+    }
+    return { notice: 'flowReceiptNothing' };
   }
 
   /** An existing customer who was invoiced before, else the first one. */
@@ -430,7 +544,7 @@ export class Flows {
       const saved = JSON.parse(
         sessionStorage.getItem(stored) ?? 'null',
       ) as Running | null;
-      return saved && Number.isInteger(saved.step)
+      return saved?.company && saved.page && Number.isInteger(saved.step)
         ? { ...saved, show: saved.show === true, paused: true }
         : null;
     } catch {
