@@ -145,7 +145,7 @@ export async function previewStockCorrection(
   counted: string,
   headers: Record<string, string>,
   signal: AbortSignal,
-): Promise<OwnerRead<CorrectionOutcome> | { kind: 'refused' }> {
+): Promise<OwnerRead<CorrectionOutcome> | { kind: 'refused' | 'unknown' }> {
   const query = new URLSearchParams({ sku, counted });
   if (revision) query.set('product_revision', revision);
   if (version) query.set('version_id', version);
@@ -156,6 +156,7 @@ export async function previewStockCorrection(
     );
     if (!response.ok) {
       void response.body?.cancel().catch(() => undefined);
+      if (response.status === 404) return { kind: 'unknown' };
       return response.status === 409
         ? { kind: 'refused' }
         : response.status === 401 || response.status === 403
