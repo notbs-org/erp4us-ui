@@ -17,7 +17,6 @@ import {
 } from './sales-order-flow';
 import { Feedback, PageHeading } from './ui';
 import { incompleteNotice } from './record-incomplete';
-import { invoiceGrants } from './sales-invoice-api';
 
 type Due = 'all' | 'today' | 'week' | 'month';
 type Area =
@@ -279,11 +278,7 @@ export class SalesOrderBoard {
   protected notice(board: Board) {
     const t = this.t();
     return [
-      incompleteNotice(
-        t,
-        board.incomplete,
-        this.api.grant()?.permissions.includes(invoiceGrants.read) ?? false,
-      ),
+      incompleteNotice(t, board.incomplete, this.api.grant()?.permissions),
       board.truncated ? t('recordBoardTruncated') : '',
     ]
       .filter(Boolean)

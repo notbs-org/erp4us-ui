@@ -26,7 +26,6 @@ import { RecordTimeline, type TimelineItem } from './record-timeline';
 import { PageHeading, type Crumb } from './ui';
 import { ArticleApi } from './article-api';
 import { incompleteNotice } from './record-incomplete';
-import { invoiceGrants } from './sales-invoice-api';
 
 export interface FileLink {
   readonly key: string;
@@ -450,9 +449,6 @@ const initials = (name: string) =>
 })
 export class RecordFile {
   private readonly api = inject(ArticleApi);
-  private readonly canReadInvoices = computed(
-    () => this.api.grant()?.permissions.includes(invoiceGrants.read) ?? false,
-  );
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
   readonly crumbs = input<readonly Crumb[]>([]);
@@ -498,7 +494,11 @@ export class RecordFile {
         ];
   });
   protected readonly incompleteText = computed(() =>
-    incompleteNotice(this.t(), this.incomplete(), this.canReadInvoices()),
+    incompleteNotice(
+      this.t(),
+      this.incomplete(),
+      this.api.grant()?.permissions,
+    ),
   );
   protected statusClass(severity: StageSeverity | 'neutral') {
     return severity === 'blocked'
