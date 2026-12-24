@@ -409,12 +409,6 @@ const en = {
     'No orders match this reference in the selected organization.',
   salesAmbiguousNumber:
     'More than one order has this number in the selected organization. Search by another exact reference to identify the right order.',
-  salesCombinedUnavailable:
-    'Combined search is unavailable on this Sales owner.',
-  salesLegacyBrowse:
-    'This Sales owner supports browsing saved orders without order numbers.',
-  salesSearchUnavailable:
-    'This Sales owner does not support exact search. Browse all orders to use its existing list.',
   salesCustomerDiscovery: 'Customer name or code',
   chooseSupplier: 'Choose supplier',
   chooseCustomer: 'Choose customer',
@@ -1424,12 +1418,6 @@ const de: typeof en = {
     'In dieser Organisation entspricht kein Auftrag der Referenz.',
   salesAmbiguousNumber:
     'In dieser Organisation haben mehrere Aufträge diese Nummer. Suche nach einer anderen exakten Referenz, um den richtigen Auftrag zu finden.',
-  salesCombinedUnavailable:
-    'Die gemeinsame Suche ist bei diesem Vertriebsdienst nicht verfügbar.',
-  salesLegacyBrowse:
-    'Dieser Vertriebsdienst listet gespeicherte Aufträge ohne Auftragsnummern.',
-  salesSearchUnavailable:
-    'Dieser Vertriebsdienst unterstützt keine exakte Suche. Unter „Alle Aufträge durchsuchen“ ist die bisherige Liste verfügbar.',
   salesCustomerDiscovery: 'Kundenname oder Kundencode',
   chooseSupplier: 'Lieferant auswählen',
   chooseCustomer: 'Kunde auswählen',

@@ -41,6 +41,7 @@ const directory = {
   items: [
     {
       kind: 'legacy',
+      late: false,
       order_number: 'SO-00000042',
       order: {
         id: order,

@@ -286,6 +286,7 @@ test('fixture: the customer page lists orders with their total and real status',
 }) => {
   const saved = (suffix: string, status: string, more = {}) => ({
     kind: 'legacy',
+    late: false,
     order_number: `SO-000000${suffix}`,
     order: {
       id: `7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e${suffix}`,

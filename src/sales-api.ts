@@ -640,28 +640,6 @@ export async function listSalesOrders(
   }
 }
 
-export async function listLegacySalesOrders(
-  headers: Record<string, string>,
-  signal: AbortSignal,
-  after?: string,
-): Promise<SalesPage> {
-  const path =
-    ordersPath + (after ? `?after=${encodeURIComponent(after)}` : '');
-  const response = await salesResponse(path, headers, signal);
-  const body = await readBoundedJson(response);
-  if (!isObject(body) || !Array.isArray(body['items']))
-    throw new Error('Invalid Sales page');
-  const items = body['items'].map((value: unknown) => {
-    const row = decodeSalesRow(value, undefined);
-    if (!row) throw new Error('Invalid Sales order');
-    return row;
-  });
-  const next = body['next_after'];
-  if (next !== null && !isDirectoryId(next))
-    throw new Error('Invalid Sales cursor');
-  return { items, next_after: next };
-}
-
 /** Saves an unnumbered draft with what a quotation would offer. The
  * client-generated ID makes an exact retry return the saved draft. */
 export function createSalesOrder(

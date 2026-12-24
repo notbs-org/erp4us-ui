@@ -89,8 +89,7 @@ export async function readTaggedHits(
         title: row.order.orderNumber ?? row.order.customer.code,
         detail: row.order.customer.name,
         route: [salesOrdersRoute, row.order.orderNumber ?? row.order.id],
-        query:
-          orders.source === 'combined' ? { ...scope, kind: row.kind } : scope,
+        query: { ...scope, kind: row.kind },
       });
   if (purchases?.kind === 'ok')
     for (const order of purchases.value.items.slice(0, shown))

@@ -67,8 +67,18 @@ async function openSales(
     (route, url) => {
       if (route.request().method() !== 'GET') return undefined;
       switch (url.pathname) {
-        case '/v1/sales/orders':
-          return route.fulfill({ json: { items: orders, next_after: null } });
+        case '/v1/sales/order-directory/combined':
+          return route.fulfill({
+            json: {
+              items: orders.map((order) => ({
+                kind: 'legacy',
+                late: false,
+                order_number: null,
+                order,
+              })),
+              next_after: null,
+            },
+          });
         case '/v1/partners':
           return route.fulfill({
             json: {
@@ -157,15 +167,15 @@ for (const scenario of [
   });
 }
 
-test('fixture: Sales directory keeps exact filters across pages and separates denied, empty and older owners', async ({
+test('fixture: Sales directory keeps exact filters across pages and separates denied and empty', async ({
   page,
   baseURL,
 }) => {
-  const first = { order_number: null, order: orders[0] };
-  const second = { order_number: 'SO-00000001', order: orders[1] };
+  const row = { kind: 'legacy', late: false };
+  const first = { ...row, order_number: null, order: orders[0] };
+  const second = { ...row, order_number: 'SO-00000001', order: orders[1] };
   let failure: number | undefined;
   const queries: string[] = [];
-  let legacyReads = 0;
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
@@ -183,11 +193,8 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
           },
         });
       }
-      if (url.pathname === '/v1/sales/orders') {
-        legacyReads++;
-        return route.fulfill({ json: { items: orders, next_after: null } });
-      }
-      if (url.pathname !== '/v1/sales/order-directory') return undefined;
+      if (url.pathname !== '/v1/sales/order-directory/combined')
+        return undefined;
       queries.push(url.search);
       if (failure) return route.fulfill({ status: failure });
       if (url.searchParams.get('order_number') === second.order_number)
@@ -251,26 +258,6 @@ test('fixture: Sales directory keeps exact filters across pages and separates de
   await expect(
     page.getByText('does not grant access to sales orders', { exact: false }),
   ).toBeVisible();
-  failure = 404;
-  await search();
-  await expect(
-    page.getByText('does not support exact search', { exact: false }),
-  ).toBeVisible();
-  expect(legacyReads).toBe(0);
-  await expect(page.getByRole('table')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Browse all orders' }).click();
-  await expect(
-    page.getByText('supports browsing saved orders without order numbers', {
-      exact: false,
-    }),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('row')
-      .filter({ hasText: 'VectorDrive' })
-      .getByRole('link', { name: 'Order number unavailable' }),
-  ).toBeVisible();
-  expect(legacyReads).toBe(1);
   expect(unexpected).toEqual([]);
 });
 
@@ -299,11 +286,13 @@ test('fixture: combined Sales rows keep their filter and owner page through Back
   const endpoint = '/v1/sales/order-directory/combined';
   const legacy = {
     kind: 'legacy',
+    late: false,
     order_number: 'SO-00000001',
     order: orders[1],
   };
   const second = {
     kind: 'legacy',
+    late: false,
     order_number: twoLineOrder.order_number,
     order: twoLineOrder,
   };
