@@ -385,7 +385,7 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   );
   await expect(
     main.getByRole('link', { name: 'Set supplier' }),
-  ).toHaveAttribute('href', /\/products\/018f2b4c-9a10-7000-8000-000000002000/);
+  ).toHaveAttribute('href', /\/products\/sku\/NM-2000\?/);
   expect(state.posts).toHaveLength(0);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
@@ -1317,9 +1317,9 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
   const scopeQuery = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
   await expect(
     below.getByRole('link', { name: 'NM-1000 / A · Linear module' }),
-  ).toHaveAttribute('href', `/products/${articleId}?${scopeQuery}`);
+  ).toHaveAttribute('href', `/products/sku/NM-1000?${scopeQuery}`);
   await expect(main).toContainText(
-    'Only the first 200 articles with a minimum stock were checked.',
+    'There are more articles with a minimum stock that were not checked yet.',
   );
   await expect(
     main.getByRole('article', { name: 'Synthetic Drive Works' }),
@@ -1330,7 +1330,7 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
   ).toHaveAttribute('href', `/partners/${supplier.id}/file?${scopeQuery}`);
   await expect(
     proposed.getByRole('link', { name: 'NM-1000 · Linear module' }),
-  ).toHaveAttribute('href', `/products/${articleId}?${scopeQuery}`);
+  ).toHaveAttribute('href', `/products/sku/NM-1000?${scopeQuery}`);
   await expect(proposed).toContainText(/Price from 2\sEA/);
   await expect(proposed).toContainText(
     /Buying 3\sEA instead of 2\sEA costs EUR\s4,500\.00 instead of EUR\s4,800\.00\./,

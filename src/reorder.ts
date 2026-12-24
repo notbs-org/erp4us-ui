@@ -23,10 +23,10 @@ import {
 import { Preferences } from './preferences';
 import { ProposedOrders } from './proposed-orders';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
+import { articleBySkuRoute } from './record-link';
 import { recordScopeQuery } from './record-links';
 import { RecordList, type RecordColumn } from './record-list';
 import { StockPurchaseOrders } from './stock-purchase-orders';
-import { findArticleBySku } from './supplier-catalog-api';
 import { Feedback, ListPanel, PageHeading } from './ui';
 import { UnresolvedParts } from './unresolved-parts';
 import { Values } from './values';
@@ -185,8 +185,6 @@ export class Reorder {
   );
   // The purchase orders for Sales orders and stock, where the drafts are kept.
   protected readonly createdListQuery = computed(() => this.scopeQuery());
-  /** Article IDs by SKU: the proposal names articles only by SKU. */
-  protected readonly articleIds = signal<Readonly<Record<string, string>>>({});
   protected readonly articleKey = (article: ReorderArticle) =>
     `${article.sku}/${article.revision ?? ''}`;
   protected readonly columns = computed((): RecordColumn<ReorderArticle>[] => {
@@ -208,15 +206,10 @@ export class Reorder {
         label: t('reorderArticle'),
         header: true,
         wrap: true,
-        link: (article) => {
-          const id = this.articleIds()[article.sku];
-          return id
-            ? {
-                route: ['/products', id],
-                queryParams: this.scopeQuery(),
-              }
-            : null;
-        },
+        link: (article) => ({
+          route: [articleBySkuRoute, article.sku],
+          queryParams: this.scopeQuery(),
+        }),
         value: (article) =>
           `${article.sku}${article.revision ? ` / ${article.revision}` : ''} · ${article.name}`,
       },
@@ -237,7 +230,6 @@ export class Reorder {
       this.api.scopedContext();
       this.canRead();
       untracked(() => {
-        this.articleIds.set({});
         this.created.set([]);
         this.writeMessage.set(null);
         void this.load();
@@ -262,30 +254,10 @@ export class Reorder {
     if (result.kind === 'ok') {
       this.proposal.set(result.value);
       this.readMessage.set(null);
-      void this.findArticles(result.value, signal);
     } else
       this.readMessage.set(
         result.kind === 'denied' ? 'reorderDenied' : 'reorderUnavailable',
       );
-  }
-
-  // Resolve each SKU once, a few at a time; an unresolved article stays text.
-  private async findArticles(proposal: ReorderProposal, signal: AbortSignal) {
-    const known = this.articleIds();
-    const pending = [
-      ...new Set(proposal.articles.map((article) => article.sku)),
-    ].filter((sku) => !known[sku]);
-    const headers = this.api.requestHeaders();
-    const next = async (): Promise<void> => {
-      const sku = pending.shift();
-      if (!sku || signal.aborted) return;
-      const found = await findArticleBySku(sku, headers, signal);
-      if (signal.aborted) return;
-      if (found.kind === 'found')
-        this.articleIds.update((ids) => ({ ...ids, [sku]: found.article.id }));
-      return next();
-    };
-    await Promise.all(Array.from({ length: 4 }, next));
   }
 
   protected async create() {

@@ -145,7 +145,7 @@ export const orderPurchasingEn = {
   reorderQuantity: 'Reorder',
   reorderNothing: 'No article is below its minimum stock.',
   reorderIncomplete:
-    'Only the first 200 articles with a minimum stock were checked.',
+    'There are more articles with a minimum stock that were not checked yet.',
   reorderProposal: 'Proposed purchase orders',
   reorderCreate: 'Create purchase order drafts',
   reorderCreateRole:
@@ -335,7 +335,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     reorderQuantity: 'Nachbestellen',
     reorderNothing: 'Kein Artikel liegt unter seinem Mindestbestand.',
     reorderIncomplete:
-      'Nur die ersten 200 Artikel mit Mindestbestand wurden geprüft.',
+      'Es gibt weitere Artikel mit Mindestbestand, die noch nicht geprüft wurden.',
     reorderProposal: 'Vorgeschlagene Bestellungen',
     reorderCreate: 'Bestellentwürfe anlegen',
     reorderCreateRole: 'Bestellentwürfe darf die Rolle Einkauf anlegen.',
