@@ -80,6 +80,13 @@
     [orders]="ordered"
     (ordersChange)="raised.set($event)"
   />
+  @if (canReadInvoices()) {
+    @for (raisedOrder of ordered; track raisedOrder.id) {
+      @if (raisedOrder.state !== 'draft') {
+        <nabs-purchase-order-invoices [orderId]="raisedOrder.id" />
+      }
+    }
+  }
   @if (canReadDocuments()) {
     @for (raisedOrder of ordered; track raisedOrder.id) {
       <nabs-business-documents

@@ -336,6 +336,73 @@ test('fixture: a collective invoice with long texts opens like any other', async
   ).toHaveCount(1001);
 });
 
+test('fixture: a purchase order leads to its supplier invoices', async ({
+  page,
+  baseURL,
+}) => {
+  const { invoices } = await serve(page, baseURL, [
+    'procurement.purchase-order.read',
+    'procurement.supplier-invoice.read',
+  ]);
+  const ea = (value: string) => ({ value, unit: 'EA' });
+  const net = { amount: '185.00', currency: 'EUR' };
+  await page.route('**/order-purchase-orders/by-number/PO-00000801', (route) =>
+    route.fulfill({
+      json: {
+        ...order,
+        revision: 2,
+        state: 'received',
+        sales_order_id: null,
+        currency: 'EUR',
+        total: net,
+        expected_date: '2026-12-17',
+        due_date: '2026-12-17',
+        due_date_source: 'expected',
+        overdue: false,
+        lines: [
+          {
+            line_id: id(802),
+            sku: 'NM-PLATE',
+            product_revision: 'A',
+            name: 'End plate',
+            quantity: ea('10'),
+            unit_price: { amount: '18.50', currency: 'EUR', per: ea('1') },
+            net,
+            lead_time_days: 7,
+            received: ea('10'),
+          },
+        ],
+        created_at: '2026-12-10T09:00:00Z',
+        issued_at: '2026-12-10T09:05:00Z',
+        issued_by: actor.actor_id,
+        cancellation: null,
+      },
+    }),
+  );
+  const reads: string[] = [];
+  await page.route('**/v1/procurement/supplier-invoices?*', (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    reads.push(query.get('purchase_order_id') ?? '');
+    return route.fulfill({
+      json: { items: [invoices[0]], next_cursor: null },
+    });
+  });
+  await page.evaluate((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/purchase-orders/PO-00000801?${query}`);
+  const row = page
+    .getByRole('main')
+    .getByRole('region', { name: 'Supplier invoices' })
+    .getByRole('row', { name: /SUP-2/ });
+  await expect(row).toContainText(/EUR\s226\.10\s*Deviations/);
+  expect(reads).toEqual([order.purchase_order_id]);
+  await row.getByRole('link').click();
+  await expect(page).toHaveURL(
+    new RegExp(`/purchasing/supplier-invoices/${invoices[0].id}`),
+  );
+});
+
 test('fixture: a refused approval lists the deviations, and inbound mail shows skipped attachments', async ({
   page,
   baseURL,

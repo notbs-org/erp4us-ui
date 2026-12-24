@@ -3,6 +3,8 @@ import { tagQuery } from './tag-values';
 import { validSku } from './bom-pin';
 import { MailNewBlock } from './mail-new-block';
 import { ActionIcon } from './action-icon';
+import { PurchaseOrderInvoices } from './purchase-order-invoices';
+import { supplierInvoiceGrants } from './supplier-invoice-api';
 import { PurchaseOrderChanges } from './purchase-order-changes';
 import {
   Component,
@@ -69,6 +71,7 @@ type PurchaseListMode = 'sales' | 'overdue' | 'unconfirmed';
     PageHeading,
     StockPurchaseOrders,
     BusinessDocuments,
+    PurchaseOrderInvoices,
     RouterLink,
     SalesCustomerSearch,
   ],
@@ -87,6 +90,11 @@ export class PurchaseDirectory {
   protected readonly documentScope = computed(() => this.api.grant());
   protected readonly canReadDocuments = computed(
     () => this.api.grant()?.permissions.includes(documentReadGrant) ?? false,
+  );
+  protected readonly canReadInvoices = computed(
+    () =>
+      this.api.grant()?.permissions.includes(supplierInvoiceGrants.read) ??
+      false,
   );
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

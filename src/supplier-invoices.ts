@@ -23,6 +23,7 @@ import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import {
   inView,
   listSupplierInvoices,
+  owed,
   supplierInvoiceGrants,
   supplierInvoiceNumberLink,
   supplierInvoicesRoute,
@@ -51,13 +52,6 @@ export const supplierInvoiceViewLabels = {
   paid: 'siViewPaid',
   overdue: 'siViewOverdue',
 } as const satisfies Record<SupplierInvoiceView, Message>;
-
-// A credit note states what it gives back as a positive amount; in the list it
-// is negative, as in the open items.
-const owed = ({ invoice }: SupplierInvoice) =>
-  invoice.kind === 'credit_note'
-    ? `-${invoice.totals.gross.replace('-', '')}`
-    : invoice.totals.gross;
 
 // Received supplier invoices (core#813) with their check status. A status
 // filter, the overdue flag and the central search narrow the list; Upload
