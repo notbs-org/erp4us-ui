@@ -451,8 +451,10 @@ test('fixture: a saved result opens the exact live status through history and si
         };
         return route.fulfill({ status: 201, json: saved });
       }
-      if (url.pathname === '/v1/articles:search')
-        return route.fulfill({ json: { matches: [] } });
+      if (url.pathname === '/v1/articles:catalog')
+        return route.fulfill({
+          json: { items: [], next_after: null, truncated: false },
+        });
       if (route.request().method() !== 'GET') return undefined;
       if (url.pathname === salesApiPath)
         return route.fulfill({
