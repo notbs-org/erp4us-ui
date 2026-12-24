@@ -10,6 +10,8 @@ import {
   standardKinds,
   type StandardKind,
 } from './article-pim';
+import type { ArticleKind } from './article-commercial-api';
+import { decodeArticleKind } from './article-kind';
 import { readBoundedJson } from './bounded-json';
 import { tagQuery } from './tag-values';
 
@@ -24,6 +26,8 @@ type CatalogClassification = {
   filters: readonly ClassificationFilter[];
 };
 export type CatalogArticle = Article & {
+  /** What it is; missing while its commercial facts are not set. */
+  kind?: ArticleKind;
   /** The primary image, when the catalog read names one. */
   picture?: { id: string; alt: string };
   management?: {
@@ -311,8 +315,10 @@ export async function readPimCatalog(
           typeof primary.alt_text === 'string'
             ? { id: primary.id, alt: primary.alt_text }
             : undefined;
+        const kind = decodeArticleKind('kind' in raw ? raw.kind : null);
         return {
           ...article,
+          ...(kind ? { kind } : {}),
           ...(picture ? { picture } : {}),
           management: {
             lifecycle,

@@ -1496,6 +1496,9 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               };
               return {
                 ...article,
+                ...(article.commercial
+                  ? { kind: article.commercial.kind }
+                  : {}),
                 management: {
                   new_document_use:
                     facts.lifecycle === 'active' ? 'allowed' : 'discouraged',

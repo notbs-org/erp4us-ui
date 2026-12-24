@@ -27,17 +27,14 @@ import { HlmLabel } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import { isoDay } from './date-field';
-import { lookupDelay, lookupMinimum } from './lookup';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { Values } from './values';
 import { WorkingTime } from './working-time';
 import {
   clock,
   workKey,
   workName,
   workNameShort,
-  workOn,
   type RunningWork,
   type WorkEntry,
   type WorkSubject,
@@ -46,7 +43,7 @@ import { WorkBadge, workColor } from './working-time-badge';
 import { WorkingTimeBook } from './working-time-book';
 import { WorkFacts } from './working-time-facts';
 import type { WorkToCorrect } from './working-time-form';
-import { ordersOfCustomers, ordersUnderWay } from './working-time-orders';
+import { workFound, WorkFinder } from './working-time-orders';
 
 const recentCards = 6;
 
@@ -88,7 +85,6 @@ export class WorkingTimeWeek {
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
-  private readonly format = inject(Values).format;
   protected readonly clock = clock;
   protected readonly name = workNameShort;
   protected readonly key = workKey;
@@ -147,30 +143,19 @@ export class WorkingTimeWeek {
   private readonly said = toSignal(this.what.valueChanges, {
     initialValue: '',
   });
-  /** Orders of the customers whose name was typed. */
-  private readonly meant = signal<readonly WorkSubject[]>([]);
+  private readonly finder = workFound(this.said);
+  /** Something was typed and nothing fits. */
+  protected readonly nothing = computed(
+    () => this.finder.found()?.length === 0,
+  );
   /** Orders to begin with, for somebody who recorded nothing yet. */
   private readonly offered = signal<readonly WorkSubject[]>([]);
-  protected readonly byCustomer = computed(
-    () => this.api.canReadPartners() && this.api.canReadSales(),
-  );
   protected readonly groups = computed((): Group[] => {
-    const text = this.said().trim();
-    if (text) {
-      const on = workOn(text);
-      const own: WorkSubject = {
-        kind: on.kind,
-        id: null,
-        number: 'number' in on ? on.number : null,
-        label: 'label' in on ? on.label : '',
-      };
-      return [
-        {
-          title: 'workingTimeFound',
-          icon: 'search',
-          cards: [...this.meant(), own],
-        },
-      ];
+    if (this.said().trim()) {
+      const cards = this.finder.found() ?? [];
+      return cards.length
+        ? [{ title: 'workingTimeFound', icon: 'search', cards }]
+        : [];
     }
     const favourites = this.work.favourites();
     const marked = new Set(favourites.map(workKey));
@@ -191,6 +176,7 @@ export class WorkingTimeWeek {
   });
 
   constructor() {
+    const finder = inject(WorkFinder);
     const media = matchMedia('(min-width: 1024px)');
     const fit = () => this.wide.set(media.matches);
     fit();
@@ -198,43 +184,12 @@ export class WorkingTimeWeek {
     inject(DestroyRef).onDestroy(() =>
       media.removeEventListener('change', fit),
     );
-    effect((cleanup) => {
-      const text = this.said().trim();
-      this.meant.set([]);
-      if (
-        !this.byCustomer() ||
-        text.length < lookupMinimum ||
-        workOn(text).kind !== 'other'
-      )
-        return;
-      const controller = new AbortController();
-      const wait = setTimeout(
-        () =>
-          void ordersOfCustomers(
-            text,
-            this.api.requestHeaders(),
-            controller.signal,
-            this.format().date,
-          ).then((orders) => {
-            if (!controller.signal.aborted) this.meant.set(orders);
-          }),
-        lookupDelay,
-      );
-      cleanup(() => {
-        clearTimeout(wait);
-        controller.abort();
-      });
-    });
     const empty = computed(() => this.work.read() && !this.work.known().length);
     effect((cleanup) => {
       if (!empty() || !this.api.canReadSales()) return;
       const controller = new AbortController();
       cleanup(() => controller.abort());
-      void ordersUnderWay(
-        this.api.requestHeaders(),
-        controller.signal,
-        this.format().date,
-      ).then((orders) => {
+      void finder.underWay(controller.signal).then((orders) => {
         if (!controller.signal.aborted) this.offered.set(orders);
       });
     });
@@ -253,10 +208,12 @@ export class WorkingTimeWeek {
     this.book().open(subject, day);
   }
 
-  /** Enter takes what is meant: the only order found, else the words. */
-  protected first() {
-    const cards = this.groups()[0]?.cards ?? [];
-    if (this.what.value.trim() && cards.length <= 2) this.ask(cards[0]);
+  /** Enter takes the only record found, also when typed fast. */
+  protected async first() {
+    const text = this.what.value.trim();
+    const [only, ...others] = await this.finder.now();
+    if (only && !others.length && this.what.value.trim() === text)
+      this.ask(only);
   }
 
   protected readonly accepts = (

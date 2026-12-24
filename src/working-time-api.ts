@@ -14,16 +14,16 @@ const path = '/v1/workspace/working-time';
 
 export type WorkRecordKind = 'sales_order' | 'assembly_order' | 'service_case';
 export interface WorkSubject {
+  /** `other`: one's own words, recorded before that ended. */
   kind: WorkRecordKind | 'other';
   id: string | null;
   number: string | null;
   label: string;
 }
-/** A record by its id or number, or anything else in one's own words. */
+/** A record by its id or number. */
 export type WorkOn =
   | { kind: WorkRecordKind; id: string }
-  | { kind: WorkRecordKind; number: string }
-  | { kind: 'other'; label: string };
+  | { kind: WorkRecordKind; number: string };
 
 export interface RunningWork {
   id: string;
@@ -234,22 +234,29 @@ const numbered = [
 ] as const;
 
 /** `SO-12` or "Auftrag 12" names an order, `AO-3` an assembly order, `SF-7` a
- * service case; everything else is the person's own words. */
-export function workOn(said: string): WorkOn {
-  const label = said.trim().replace(/\s+/g, ' ');
-  for (const [shape, kind, prefix] of numbered) {
-    const digits = shape.exec(label)?.[1];
-    if (digits) return { kind, number: `${prefix}-${digits.padStart(8, '0')}` };
-  }
-  return { kind: 'other', label };
+ * service case; `12` alone may be each of them, in this order. */
+export function workNumbers(
+  said: string,
+): { kind: WorkRecordKind; number: string }[] {
+  const text = said.trim().replace(/\s+/g, ' ');
+  const bare = /^\d{1,8}$/.test(text);
+  return numbered.flatMap(([shape, kind, prefix]) => {
+    const digits = bare ? text : shape.exec(text)?.[1];
+    return digits
+      ? [{ kind, number: `${prefix}-${digits.padStart(8, '0')}` }]
+      : [];
+  });
 }
 
-/** The same work again. */
-export function sameWork({ kind, id, number, label }: WorkSubject): WorkOn {
-  if (kind !== 'other' && id) return { kind, id };
-  return kind !== 'other' && number
-    ? { kind, number }
-    : { kind: 'other', label };
+/** The same work again; null for one's own words from before. */
+export function sameWork({
+  kind,
+  id,
+  number,
+}: Pick<WorkSubject, 'kind' | 'id' | 'number'>): WorkOn | null {
+  if (kind === 'other') return null;
+  if (id) return { kind, id };
+  return number ? { kind, number } : null;
 }
 
 export const workKey = ({ kind, id, number, label }: WorkSubject) =>

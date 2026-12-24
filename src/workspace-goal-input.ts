@@ -96,6 +96,7 @@ import {
   type RecordHit,
 } from './record-number-search';
 import { quotationGrants } from './sales-quotation-api';
+import { ArticleKindIcon } from './article-kind';
 import { RecordIcon } from './record-icon';
 import { WorkspaceAttentionFeed } from './workspace-attention';
 import { invoiceGrants } from './sales-invoice-api';
@@ -104,7 +105,7 @@ import { WorkspaceRecords } from './workspace-records';
 import {
   deliveredUnitRead,
   deliveredUnitsRoute,
-  readDeliveredUnits,
+  listDeliveredUnits,
   serialSearchTerm,
 } from './delivered-unit-api';
 import { listServiceCases, serviceCaseNumber } from './service-case-api';
@@ -254,6 +255,7 @@ function requestedArticleTerm(text: string) {
     LucideSparkles,
     LucideX,
     ArticleSearchEvidence,
+    ArticleKindIcon,
     RecordIcon,
   ],
   template: `
@@ -579,7 +581,11 @@ function requestedArticleTerm(text: string) {
                                 <svg lucideSearch></svg>
                               }
                               @case ('article') {
-                                <nabs-record-icon kind="article" />
+                                @if (item.article?.kind; as kind) {
+                                  <nabs-article-kind [kind]="kind" />
+                                } @else {
+                                  <nabs-record-icon kind="article" />
+                                }
                               }
                               @case ('partner') {
                                 <nabs-record-icon kind="partner" />
@@ -2282,9 +2288,12 @@ export class WorkspaceGoalInput {
               50,
             ).catch(() => null)
           : null,
-        // A serial number opens its delivered unit; Inventory matches exactly.
+        // A serial number opens its delivered unit, also that of a part in it.
         serial
-          ? readDeliveredUnits(serial, { headers, signal: request.signal })
+          ? listDeliveredUnits(
+              { text: serial },
+              { headers, signal: request.signal },
+            )
           : null,
         // SF-00000012 opens the file of the product the case is about.
         serial && caseNumber
@@ -2305,17 +2314,25 @@ export class WorkspaceGoalInput {
     )
       return;
     const unitScope = recordScopeQuery(this.api.grant()) ?? {};
+    // An article number finds the article; its delivered units have a page.
+    const found =
+      units?.kind === 'ok'
+        ? units.value.units.filter(
+            ({ serial: number, foundBy }) =>
+              foundBy || number.toLowerCase().startsWith(query.toLowerCase()),
+          )
+        : [];
     const unitHits: RecordHit[] =
       units?.kind === 'ok'
-        ? units.value.slice(0, 4).map((unit) => ({
+        ? found.slice(0, 4).map((unit) => ({
             kind: 'delivered-unit',
             number: this.t()('unitSerial').replace('{serial}', unit.serial),
-            detail: [unit.sku, unit.version?.label].filter(Boolean).join(' · '),
+            detail: [unit.sku, unit.version?.label, unit.foundBy]
+              .filter(Boolean)
+              .join(' · '),
             route: [deliveredUnitsRoute, unit.serial],
             query:
-              units.value.length > 1
-                ? { ...unitScope, unit: unit.id }
-                : unitScope,
+              found.length > 1 ? { ...unitScope, unit: unit.id } : unitScope,
           }))
         : [];
     if (cases?.kind === 'ok')
@@ -2349,7 +2366,7 @@ export class WorkspaceGoalInput {
       partners: partnerItems.slice(0, 4),
       partnersMore: partnerItems.length > 4,
       records: unitHits,
-      recordsMore: units?.kind === 'ok' && units.value.length > 4,
+      recordsMore: found.length > 4,
       classes: [
         ...exactClasses,
         ...namedClasses.filter(

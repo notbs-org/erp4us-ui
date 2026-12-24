@@ -28,7 +28,6 @@ import {
   type RunningWork,
   type WorkEntry,
   type WorkLeft,
-  type WorkOn,
   type WorkSubject,
   sameWork,
 } from './working-time-api';
@@ -68,6 +67,7 @@ export class WorkingTime {
       ...(running ? [running.subject] : []),
       ...this.entries().map(({ subject }) => subject),
     ].filter((subject) => {
+      if (!sameWork(subject)) return false;
       const key = workKey(subject);
       return !seen.has(key) && !!seen.add(key);
     });
@@ -139,7 +139,7 @@ export class WorkingTime {
     this.now.set(Date.now());
     this.running.set(found.value.running);
     this.entries.set(found.value.items);
-    this.favourites.set(found.value.favourites);
+    this.favourites.set(found.value.favourites.filter(sameWork));
     this.read.set(true);
   }
 
@@ -151,7 +151,9 @@ export class WorkingTime {
   }
 
   /** Null when it worked, else what to tell the person. */
-  start(subject: WorkOn) {
+  start(work: Pick<WorkSubject, 'kind' | 'id' | 'number'>) {
+    const subject = sameWork(work);
+    if (!subject) return Promise.resolve('workingTimeUnknown' as const);
     return this.once(
       () =>
         startWork(
@@ -172,7 +174,15 @@ export class WorkingTime {
   }
 
   /** With the same id, sending it again leaves one entry. */
-  add(work: Parameters<typeof addWork>[0]) {
+  add({
+    subject,
+    ...rest
+  }: Omit<Parameters<typeof addWork>[0], 'subject'> & {
+    subject: WorkSubject;
+  }) {
+    const on = sameWork(subject);
+    if (!on) return Promise.resolve('workingTimeUnknown' as const);
+    const work = { ...rest, subject: on };
     return this.once(
       () => addWork(work, this.call()),
       'workingTimeAlreadyRecorded',
@@ -189,7 +199,9 @@ export class WorkingTime {
   /** Keeps work among the favourites, or no longer. */
   async mark(subject: WorkSubject, favourite: boolean) {
     const call = this.call();
-    const result = await markWork(sameWork(subject), favourite, call);
+    const on = sameWork(subject);
+    if (!on) return null;
+    const result = await markWork(on, favourite, call);
     if (call.signal.aborted) return null;
     if (result.kind === 'ok') {
       this.favourites.set(result.value);
@@ -206,7 +218,11 @@ export class WorkingTime {
     ends = false,
   ) {
     if (this.pending) return this.pending;
-    const pending = this.done(write(), conflict, ends).finally(() => {
+    const pending: Promise<Message | null> = this.done(
+      write(),
+      conflict,
+      ends,
+    ).finally(() => {
       if (this.pending === pending) this.pending = null;
     });
     this.pending = pending;

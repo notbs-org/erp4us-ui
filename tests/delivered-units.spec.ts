@@ -626,3 +626,96 @@ test('fixture: Service lists what is due first; finishing the commissioning star
   await expect(warranty).toContainText('Mar 31, 2031');
   await expect(warranty).toContainText('agreed for this product');
 });
+
+test('fixture: numbers and details are written on the parts, and the search finds them', async ({
+  page,
+  baseURL,
+}) => {
+  const read = createDeliveredUnitScenario(
+    () => [],
+    (article: string) => ({ article_id: article, version_id: article }),
+    { actor_id: id(9400), display_name: 'Jo' },
+  );
+  const posts: Record<string, unknown>[] = [];
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['inventory.instance.read', 'inventory.instance.change'],
+    (route, url) => {
+      const method = route.request().method();
+      if (!deliveredUnitPermission(method, url.pathname)) return undefined;
+      const body = method === 'POST' ? route.request().postDataJSON() : null;
+      if (body) posts.push(body);
+      return route.fulfill(
+        read(url.pathname, url.searchParams, method, body) as {
+          status: number;
+          json: object;
+        },
+      );
+    },
+  );
+  const open = (path: string) =>
+    page.evaluate((url) => {
+      history.pushState({}, '', url);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, `${path}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`);
+  await open('/delivered-units/PS-2026-0012');
+  const dialog = page.getByRole('dialog');
+  const fill = async (name: string, value: string) => {
+    await dialog.getByLabel('What', { exact: true }).last().fill(name);
+    await dialog.getByLabel('Value', { exact: true }).last().fill(value);
+  };
+
+  // The motor inside the drive gets its firmware; the drive stays.
+  const now = page.getByRole('region', { name: 'Installed now', exact: true });
+  await now
+    .getByRole('button', { name: /^Edit details of .*SM48-20944$/ })
+    .click();
+  await expect(dialog.getByLabel('Serial number')).toHaveValue('SM48-20944');
+  await fill('Firmware', '3.2.1');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(now).toContainText('Firmware: 3.2.1');
+  expect(posts[0]).toMatchObject({
+    kind: 'details',
+    removed: [{ serial_number: 'DM-4472' }],
+    installed: [
+      {
+        serial_number: 'DM-4472',
+        components: [
+          { serial_number: 'SM48-20944', details: [{ name: 'Firmware' }] },
+          {},
+        ],
+      },
+    ],
+  });
+
+  // One of the two valves gets the number of its maker.
+  await now
+    .getByRole('button', { name: /^Edit details of/ })
+    .nth(4)
+    .click();
+  await dialog.getByLabel('Serial number').fill('V-881');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(posts[1]).toMatchObject({
+    removed: [{ quantity: { value: '1' } }],
+    installed: [{ quantity: { value: '1' }, serial_number: 'V-881' }],
+  });
+
+  // A note about the product itself changes no part.
+  const own = page.getByRole('region', { name: 'Details' });
+  await own.getByRole('button').click();
+  await fill('Remote support set up', '');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(own).toContainText('Remote support set up');
+  expect(posts[2]).not.toHaveProperty('installed');
+
+  await open('/delivered-units');
+  const list = page.getByRole('main');
+  await expect(list).toContainText('PS-2026-0011');
+  await openWorkspaceSearch(page);
+  await page.getByRole('combobox').first().fill('V-881');
+  await expect(
+    page.getByRole('option', { name: /^No\. PS-2026-0012.*V-881/ }),
+  ).toBeVisible();
+});

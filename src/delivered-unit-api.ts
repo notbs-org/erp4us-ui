@@ -62,6 +62,8 @@ export interface DeliveredUnit {
   acceptedOn: string | null;
   /** The last day, and whether it was agreed for this unit. */
   warranty: { until: string; agreed: boolean } | null;
+  /** In a search: the part's number or the detail that was found. */
+  foundBy: string | null;
   /** Set when the unit was assembled here. */
   assembly: { orderId: string; builtAt: string } | null;
 }
@@ -121,6 +123,7 @@ function decodeUnit(raw: unknown, serial?: string): DeliveredUnit | null {
     warranty: day(warranty_until)
       ? { until: warranty_until, agreed: raw['warranty_agreed'] === true }
       : null,
+    foundBy: typeof raw['found_by'] === 'string' ? raw['found_by'] : null,
     assembly:
       receiptId(assembly_order_id) && instant(built_at)
         ? { orderId: assembly_order_id, builtAt: built_at }
@@ -154,7 +157,7 @@ export function readDeliveredUnit(id: string, call: OwnerCall) {
 export const deliveredUnitsPage = 50;
 
 /** All delivered units, the newest first, 50 per page. `text` is how the
- * serial or article number starts. */
+ * serial or article number, a part's number or a detail starts. */
 export function listDeliveredUnits(
   filter: {
     text?: string;
@@ -255,6 +258,18 @@ export const serviceKinds = [
   'commissioning',
 ] as const;
 export type ServiceKind = (typeof serviceKinds)[number];
+/** `details` is no work: a number or a detail was written down. */
+export type EntryKind = ServiceKind | 'details';
+
+/** What people keep about a unit or a part, e.g. "Firmware" 3.2.1; without a
+ * value it is a note. */
+export interface UnitDetail {
+  name: string;
+  value: string;
+}
+
+export const detailText = ({ name, value }: UnitDetail) =>
+  value ? `${name}: ${value}` : name;
 
 export interface UnitPart {
   articleId: string;
@@ -266,6 +281,7 @@ export interface UnitPart {
   serial: string | null;
   /** Parts inside a numbered part (one level only). */
   components: UnitPart[];
+  details: UnitDetail[];
 }
 
 export interface UnitChange {
@@ -273,7 +289,7 @@ export interface UnitChange {
   changedAt: string;
   changedBy: string;
   reason: string;
-  kind: ServiceKind | null;
+  kind: EntryKind | null;
   /** `YYYY-MM-DD`, the day of the work; null when only recorded. */
   performedOn: string | null;
   /** The service case this work closed. */
@@ -286,6 +302,8 @@ export interface UnitHistory {
   revision: number;
   delivered: UnitPart[];
   current: UnitPart[];
+  /** What is kept about the unit itself. */
+  details: UnitDetail[];
   changes: UnitChange[];
   nextAfter: number | null;
 }
@@ -294,6 +312,20 @@ const day = (value: unknown): value is string =>
   typeof value === 'string' &&
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+
+function decodeDetails(raw: unknown): UnitDetail[] | null {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw) || raw.length > 20) return null;
+  const details = raw.map((item) =>
+    object(item) && typeof item['name'] === 'string' && item['name']
+      ? {
+          name: item['name'],
+          value: typeof item['value'] === 'string' ? item['value'] : '',
+        }
+      : null,
+  );
+  return details.every((detail) => detail !== null) ? details : null;
+}
 
 function decodeParts(raw: unknown, inner = false): UnitPart[] | null {
   if (raw === undefined) return [];
@@ -309,6 +341,7 @@ function decodeParts(raw: unknown, inner = false): UnitPart[] | null {
       (!inner && serial_number !== undefined)
         ? decodeParts(item['components'], true)
         : null;
+    const details = decodeDetails(item['details']);
     if (
       !receiptId(article_id) ||
       !receiptId(version_id) ||
@@ -321,7 +354,8 @@ function decodeParts(raw: unknown, inner = false): UnitPart[] | null {
       !/^[A-Z][A-Z0-9_-]{0,15}$/.test(quantity['unit']) ||
       (instance_id !== undefined && !receiptId(instance_id)) ||
       (serial_number !== undefined && !isSerialNumber(serial_number)) ||
-      !components
+      !components ||
+      !details
     )
       return null;
     parts.push({
@@ -331,6 +365,7 @@ function decodeParts(raw: unknown, inner = false): UnitPart[] | null {
       unitId: (instance_id as string | undefined) ?? null,
       serial: (serial_number as string | undefined) ?? null,
       components,
+      details,
     });
   }
   return parts;
@@ -349,7 +384,9 @@ function decodeChange(raw: unknown): UnitChange | null {
     typeof reason === 'string' &&
     reason.length >= 1 &&
     reason.length <= 500 &&
-    (kind === undefined || serviceKinds.includes(kind as ServiceKind)) &&
+    (kind === undefined ||
+      kind === 'details' ||
+      serviceKinds.includes(kind as ServiceKind)) &&
     (performed_on === undefined || day(performed_on)) &&
     (case_id === undefined || receiptId(case_id)) &&
     removed &&
@@ -359,7 +396,7 @@ function decodeChange(raw: unknown): UnitChange | null {
         changedAt: changed_at,
         changedBy: changed_by,
         reason,
-        kind: (kind as ServiceKind | undefined) ?? null,
+        kind: (kind as EntryKind | undefined) ?? null,
         performedOn: (performed_on as string | undefined) ?? null,
         caseId: (case_id as string | undefined) ?? null,
         removed,
@@ -379,18 +416,21 @@ export function readUnitHistory(unitId: string, call: OwnerCall, after = 0) {
       const { revision, next_after_revision: next } = raw;
       const delivered = decodeParts(raw['delivered_components']);
       const current = decodeParts(raw['current_components']);
+      const details = decodeDetails(raw['details']);
       const changes = raw['items'].slice(0, 26).map(decodeChange);
       return Number.isSafeInteger(revision) &&
         (revision as number) >= 0 &&
         raw['items'].length <= 25 &&
         delivered &&
         current &&
+        details &&
         changes.every(Boolean) &&
         (next === null || (Number.isSafeInteger(next) && (next as number) >= 1))
         ? {
             revision: revision as number,
             delivered,
             current,
+            details,
             changes: changes as UnitChange[],
             nextAfter: next as number | null,
           }
@@ -406,7 +446,7 @@ export interface ServiceEntry {
   commandId: string;
   expectedRevision: number;
   reason: string;
-  kind: ServiceKind;
+  kind: EntryKind;
   performedOn: string;
   /** The service case this work closes. */
   caseId?: string;
@@ -414,6 +454,8 @@ export interface ServiceEntry {
   accepted?: boolean;
   removed: UnitPart[];
   installed: UnitPart[];
+  /** Replaces what is kept about the unit itself. */
+  details?: UnitDetail[];
 }
 
 const encodePart = (part: UnitPart): Record<string, unknown> => ({
@@ -425,6 +467,7 @@ const encodePart = (part: UnitPart): Record<string, unknown> => ({
   ...(part.components.length
     ? { components: part.components.map(encodePart) }
     : {}),
+  ...(part.details.length ? { details: part.details } : {}),
 });
 
 /** Appends one service entry. A stale revision, a part that is no longer
@@ -450,6 +493,7 @@ export function recordServiceEntry(
       ...(entry.installed.length
         ? { installed: entry.installed.map(encodePart) }
         : {}),
+      ...(entry.details ? { details: entry.details } : {}),
     },
     call,
     decodeChange,

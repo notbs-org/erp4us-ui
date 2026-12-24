@@ -51,15 +51,14 @@ test('fixture: one thing runs until the person says something else', async ({
   const chip = header.getByRole('button', { name: /^Working on/ });
   await expect(chip).toHaveText(/SO-12\s*0:00/);
 
-  // Something else in one's own words; the order goes on with one click.
+  // Words that are no record start nothing.
   await chip.click();
   await expect(box).toContainText('Northwind Machines');
   await box.getByLabel('What are you working on?').fill('Tidy the workshop');
   await page.keyboard.press('Enter');
-  await expect(chip).toHaveText(/Tidy the workshop/);
+  await expect(box).toContainText('Time belongs to an order');
 
   // A number nobody knows is said, and nothing changes.
-  await chip.click();
   await box.getByLabel('What are you working on?').fill('SO-99');
   await page.keyboard.press('Enter');
   await expect(box).toContainText('There is nothing with this number');
@@ -291,6 +290,8 @@ test('fixture: the name of a customer finds the order', async ({
       });
     }
     if (url.pathname === '/v1/sales/order-directory/combined') {
+      if (!url.searchParams.has('customer_id'))
+        return route.fulfill({ json: { items: [], next_after: null } });
       expect(url.searchParams.get('customer_id')).toBe(customer.id);
       return route.fulfill({
         json: {
@@ -326,13 +327,5 @@ test('fixture: the name of a customer finds the order', async ({
   await page.keyboard.press('Enter');
   await expect(header.getByRole('button', { name: /^Working on/ })).toHaveText(
     /SO-272/,
-  );
-
-  // One's own words stay possible with that name.
-  await header.getByRole('button', { name: /^Working on/ }).click();
-  await box.getByLabel('What are you working on?').fill('atlas');
-  await box.getByRole('button', { name: 'Without an order: atlas' }).click();
-  await expect(header.getByRole('button', { name: /^Working on/ })).toHaveText(
-    /atlas/,
   );
 });

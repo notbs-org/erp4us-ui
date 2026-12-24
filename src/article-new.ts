@@ -31,6 +31,7 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { debounceTime, map } from 'rxjs';
 import { ActionIcon } from './action-icon';
+import { articleKindLabels } from './article-kind';
 import { ArticleApi, isLoopback, type Article } from './article-api';
 import { ArticleNewUnits } from './article-new-units';
 import { readArticleCatalog, type CatalogArticle } from './article-catalog-api';
@@ -122,14 +123,6 @@ export function suggestedSku(name: string): string {
   }
   return sku;
 }
-
-const kindLabels: Record<ArticleKind, Message> = {
-  goods: 'articleKindGoods',
-  machine: 'articleKindMachine',
-  spare_part: 'articleKindSparePart',
-  bought_in_part: 'articleKindBoughtInPart',
-  service: 'articleKindService',
-};
 
 const crumbs = [
   { label: 'products', route: '/products' },
@@ -963,7 +956,7 @@ export class ProductRegistration {
   private readonly searchCenter = inject(SearchCenter);
   private readonly vocabulary = inject(TagVocabulary);
   protected readonly kinds = articleKinds;
-  protected readonly kindLabels = kindLabels;
+  protected readonly kindLabels = articleKindLabels;
   protected readonly uploadAccept = uploadAccept;
   protected readonly imageAccept = imageTypes.join(',');
   protected skuTyped = false;
