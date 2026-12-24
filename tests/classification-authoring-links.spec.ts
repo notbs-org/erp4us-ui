@@ -142,14 +142,6 @@ for (const editor of editors) {
     await expect(name).toHaveValue(editor.initialName);
     expect(calls).toEqual(editor.reads);
     await name.fill('Unsubmitted name');
-    if (editor === editors[0]) {
-      await main
-        .getByRole('button', { name: 'Review definition' })
-        .press('Enter');
-      await expect(
-        main.getByRole('heading', { name: 'Reviewed attribute definition' }),
-      ).toBeFocused();
-    }
 
     await main
       .getByRole('link', { name: editor.back, exact: true })

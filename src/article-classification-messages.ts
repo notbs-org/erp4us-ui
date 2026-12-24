@@ -51,7 +51,7 @@ export const classificationEn = {
     'Find immutable definitions that published classes can reuse.',
   attributeCreate: 'Create a reusable attribute',
   attributeCreateIntro:
-    'An attribute describes one property, such as the rated voltage, and can be part of several classes. You check it once more before it is created.',
+    'An attribute describes one property, such as the rated voltage, and can be part of several classes. It cannot be changed later.',
   attributeCreateSignIn:
     'Sign in through Workspace access to create an attribute definition.',
   attributeDefineRequired:
@@ -74,9 +74,8 @@ export const classificationEn = {
   attributeDecimalBoundsHint:
     'Use nonnegative values in the definition’s unit, with up to 18 whole digits and 6 decimal places, without grouping.',
   attributeInvertedRange:
-    'Master Data rejected the definition: the lower bound must not exceed the upper bound.',
-  attributeUnregisteredUnit:
-    'Master Data rejected the definition: the unit is not registered in this scope.',
+    'The lower bound must not be higher than the upper bound.',
+  attributeUnregisteredUnit: 'This unit does not exist.',
   attributeChoicesHint: 'Enter 1–16 distinct values, one per line.',
   attributeSynonymsHint:
     'Optional: up to four distinct synonyms, one per line. A label is required if you enter synonyms.',
@@ -88,24 +87,18 @@ export const classificationEn = {
     'Enter a nonblank label with 1–120 characters and no control characters.',
   attributeInvalidSynonyms:
     'Enter up to four distinct, nonblank synonyms different from the label, with 1–120 characters per line and no control characters.',
-  attributeReview: 'Review definition',
-  attributeReviewTitle: 'Reviewed attribute definition',
-  attributeReviewHint:
-    'Applying creates an immutable definition at this ID. To change it later, create a new definition.',
+  attributeSave: 'Create attribute',
   attributePayload: 'Technical details',
-  attributeApply: 'Apply definition',
-  attributeCheck: 'Check exact definition again',
-  attributeMatching:
-    'Master Data confirms the reviewed definition and its localized values.',
+  attributeCheck: 'Check again',
+  attributeMatching: 'The attribute is created.',
   attributeDifferent:
-    'This ID contains a different immutable definition or localized values. Open the recorded definition to inspect it.',
+    'The saved attribute differs from what you entered. Open it to check.',
   attributeUnknown:
-    'The outcome is unknown. The exact definition and its localized values could not be verified. Checking again only reads.',
+    'It is not certain that the attribute was created. Check again.',
   attributeReadDenied:
-    'Master Data denied readback. The outcome is unknown. No repeat write was sent.',
-  attributeRejected:
-    'Master Data rejected the definition. Review the values. For exact decimals, check that the unit is registered in this scope.',
-  attributeOpenExact: 'Open exact attribute definition',
+    'It is not certain that the attribute was created, because you do not have access to it.',
+  attributeRejected: 'These values were refused. Check them.',
+  attributeOpenExact: 'Open attribute',
   attributeAnother: 'Create another attribute',
   classificationDefinition: 'Immutable attribute definition',
   classificationDefinitionIntro:
@@ -338,7 +331,7 @@ export const classificationDe: typeof classificationEn = {
     'Suche unveränderliche Definitionen, die veröffentlichte Klassen wiederverwenden können.',
   attributeCreate: 'Wiederverwendbares Attribut anlegen',
   attributeCreateIntro:
-    'Ein Attribut beschreibt eine Eigenschaft, zum Beispiel die Nennspannung, und kann zu mehreren Klassen gehören. Vor dem Anlegen prüfst du es noch einmal.',
+    'Ein Attribut beschreibt eine Eigenschaft, zum Beispiel die Nennspannung, und kann zu mehreren Klassen gehören. Es lässt sich später nicht mehr ändern.',
   attributeCreateSignIn:
     'Melde dich über den Arbeitsbereichszugang an, um eine Attributdefinition anzulegen.',
   attributeDefineRequired:
@@ -362,9 +355,8 @@ export const classificationDe: typeof classificationEn = {
   attributeDecimalBoundsHint:
     'Verwende nichtnegative Werte in der Einheit der Definition, mit bis zu 18 Vorkommastellen und 6 Nachkommastellen, ohne Tausendertrennzeichen.',
   attributeInvertedRange:
-    'Die Definition wurde abgelehnt: Die Untergrenze darf nicht größer als die Obergrenze sein.',
-  attributeUnregisteredUnit:
-    'Die Definition wurde abgelehnt: Die Einheit ist in diesem Bereich nicht registriert.',
+    'Die Untergrenze darf nicht über der Obergrenze liegen.',
+  attributeUnregisteredUnit: 'Diese Einheit gibt es nicht.',
   attributeChoicesHint: 'Gib 1–16 unterschiedliche Werte ein, einen pro Zeile.',
   attributeSynonymsHint:
     'Optional: bis zu vier unterschiedliche Synonyme, eines pro Zeile. Wenn du Synonyme eingibst, ist eine Bezeichnung erforderlich.',
@@ -376,23 +368,18 @@ export const classificationDe: typeof classificationEn = {
     'Gib eine nicht leere Bezeichnung mit 1–120 Zeichen ohne Steuerzeichen ein.',
   attributeInvalidSynonyms:
     'Gib bis zu vier unterschiedliche, nicht leere Synonyme an, die von der Bezeichnung abweichen: 1–120 Zeichen pro Zeile ohne Steuerzeichen.',
-  attributeReview: 'Attribut prüfen',
-  attributeReviewTitle: 'Geprüftes Attribut',
-  attributeReviewHint:
-    'Nach dem Anlegen lässt sich das Attribut nicht mehr ändern. Für eine Änderung legst du ein neues an.',
+  attributeSave: 'Attribut anlegen',
   attributePayload: 'Technische Angaben',
-  attributeApply: 'Attribut anlegen',
-  attributeCheck: 'Genaue Definition erneut prüfen',
-  attributeMatching: 'Das Attribut ist angelegt und bestätigt.',
+  attributeCheck: 'Erneut prüfen',
+  attributeMatching: 'Das Attribut ist angelegt.',
   attributeDifferent:
-    'Unter dieser ID sind eine andere unveränderliche Definition oder andere lokalisierte Werte gespeichert. Öffne die gespeicherte Definition zur Prüfung.',
+    'Das gespeicherte Attribut weicht von deinen Angaben ab. Öffne es, um es zu prüfen.',
   attributeUnknown:
-    'Das Ergebnis ist unbekannt. Die genaue Definition und ihre lokalisierten Werte konnten nicht bestätigt werden. Erneutes Prüfen liest nur.',
+    'Es ist nicht sicher, ob das Attribut angelegt wurde. Prüfe es erneut.',
   attributeReadDenied:
-    'Der Kontrollabruf wurde verweigert. Das Ergebnis ist unbekannt. Es wurde kein weiterer Schreibvorgang gesendet.',
-  attributeRejected:
-    'Die Definition wurde abgelehnt. Prüfe die Werte. Bei exakten Dezimalzahlen muss die Einheit in diesem Bereich registriert sein.',
-  attributeOpenExact: 'Genaue Attributdefinition öffnen',
+    'Es ist nicht sicher, ob das Attribut angelegt wurde, weil du keinen Zugriff darauf hast.',
+  attributeRejected: 'Diese Angaben wurden abgelehnt. Prüfe sie.',
+  attributeOpenExact: 'Attribut öffnen',
   attributeAnother: 'Weiteres Attribut anlegen',
   classificationDefinition: 'Unveränderliche Attributdefinition',
   classificationDefinitionIntro:
