@@ -6,10 +6,13 @@ export const stockCorrectionEn = {
   stockImportHint:
     'One row per article no. with the counted pieces. Without a reason, new articles are booked as "Opening stock", others as "Stock count".',
   stockImportDropHint:
-    'Drop a CSV or Excel file (XLSX) here, at most 1000 rows and 1 MB.',
+    'Drop a CSV or Excel file (XLSX) here, at most 2000 rows and 1 MB.',
   stockImportTooLarge:
-    'The file is larger than 1 MB or has more than 1000 rows.',
+    'The file is larger than 1 MB or has more than 2000 rows.',
   stockImportKind: 'Stock',
+  stockImportIgnored: 'Not read for the stock: {columns}',
+  stockImportUncountedOne: '1 row without a quantity is left out.',
+  stockImportUncounted: '{count} rows without a quantity are left out.',
   stockImportTemplate: 'Stock count',
   stockImportDenied: 'You cannot book stock in this company and organization.',
   stockImportApplyOne: 'Book 1 row',
@@ -101,10 +104,13 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockImportHint:
     'Eine Zeile pro Artikelnummer mit den gezählten Stück. Ohne Grund werden neue Artikel als „Anfangsbestand“ gebucht, andere als „Inventur“.',
   stockImportDropHint:
-    'CSV- oder Excel-Datei (XLSX) hier ablegen, höchstens 1000 Zeilen und 1 MB.',
+    'CSV- oder Excel-Datei (XLSX) hier ablegen, höchstens 2000 Zeilen und 1 MB.',
   stockImportTooLarge:
-    'Die Datei ist größer als 1 MB oder hat mehr als 1000 Zeilen.',
+    'Die Datei ist größer als 1 MB oder hat mehr als 2000 Zeilen.',
   stockImportKind: 'Bestand',
+  stockImportIgnored: 'Für den Bestand nicht gelesen: {columns}',
+  stockImportUncountedOne: '1 Zeile ohne Menge bleibt außen vor.',
+  stockImportUncounted: '{count} Zeilen ohne Menge bleiben außen vor.',
   stockImportTemplate: 'Inventur',
   stockImportDenied:
     'Du kannst in dieser Firma und Organisation keinen Bestand buchen.',
