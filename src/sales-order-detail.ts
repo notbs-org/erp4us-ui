@@ -72,6 +72,7 @@ import {
 } from './sales-api';
 import { openPdfBlob } from './owner-pdf';
 import { SalesOrderConfirm } from './sales-order-confirm';
+import { OrderChangeHeld } from './order-change-held';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
 import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import { RecordMail } from './record-mail';
@@ -134,6 +135,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
     StatusLabel,
     OrderPurchasing,
     OrderShipping,
+    OrderChangeHeld,
     SalesOrderActions,
     SalesOrderConfirm,
     RecordCell,
@@ -511,6 +513,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
               />
             </div>
           }
+          <nabs-order-change-held [order]="saved" />
           <nabs-action-group class="mt-3 empty:hidden">
             <ng-container [ngTemplateOutlet]="primary" />
             @if (secondaries.length) {
