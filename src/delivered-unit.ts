@@ -108,6 +108,20 @@ interface LifeEntry {
 }
 
 /** "Jo Example" from `Jo Example <jo@example.test>`, else the address. */
+/** What a mail says between its greeting and its closing, without the quoted mail. */
+const mailCore = (text: string) =>
+  text
+    .replace(/\r/g, '')
+    .replace(
+      /^\s*(?:hallo|hi|hello|dear|guten (?:tag|morgen|abend)|moin|servus|sehr geehrte)[^\n]*\n/i,
+      '',
+    )
+    .split(
+      /\n\s*(?:>|--|(?:(?:mit )?(?:freundliche|viele|beste|liebe|herzliche)n? )?gr(?:ü|ue)(?:ß|ss)|(?:kind|best) regards|regards|mfg\b|lg\b)/i,
+    )[0]
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+
 const senderName = (from: string) =>
   /^\s*"?([^"<]+?)"?\s*</.exec(from)?.[1] ?? from;
 
@@ -1218,7 +1232,10 @@ export class DeliveredUnitPage {
       null,
       mail
         ? {
-            problem: mail.subject.slice(0, 500),
+            problem: [mail.subject, mailCore(mail.text ?? '')]
+              .filter(Boolean)
+              .join('\n')
+              .slice(0, 500),
             contact: senderName(mail.from).slice(0, 120),
             mailId: mail.id,
             text: mail.text ?? '',
@@ -1277,7 +1294,12 @@ export class DeliveredUnitPage {
     if (this.has(mailWorkGrants.process)) {
       const tied = await assignMail(
         mail.id,
-        { references: [{ kind: 'delivered-unit', id: state.unit.id }] },
+        {
+          references: [
+            { kind: 'delivered-unit', id: state.unit.id },
+            { kind: 'service-case', id: item.id, number: item.number },
+          ],
+        },
         this.api.requestHeaders(),
         AbortSignal.timeout(15_000),
       );

@@ -447,6 +447,12 @@ test('fixture: literal article search distinguishes incomplete, empty, rejected 
     await expect(results.getByRole('link')).toHaveCount(links);
   }
   await closeWorkspaceSearch(page);
+  // Without a chosen role the lookup covers customers and suppliers alike.
+  let partnerQuery: unknown;
+  await page.route('**/v1/partners:search', (route) => {
+    partnerQuery = route.request().postDataJSON();
+    return route.fulfill({ json: { matches: [], truncated: false } });
+  });
   await chooseScope(page, { value: '2' });
   await openWorkspaceSearch(page);
   await input.fill('Motro 48V');
@@ -454,12 +460,14 @@ test('fixture: literal article search distinguishes incomplete, empty, rejected 
   await expect(
     page.getByRole('heading', { name: 'Extended Search' }),
   ).toBeVisible();
-  await expect(page.getByRole('main')).toContainText(
-    'Choose Customer or Supplier to search this phrase with the bounded partner lookup.',
-  );
+  await expect
+    .poll(() => partnerQuery)
+    .toEqual({ query: 'Motro 48V', limit: 10 });
   // Live lookups while typing go to the combined catalog first.
   expect(
-    businessRequests.filter((request) => !request.endsWith(':catalog')),
+    businessRequests.filter(
+      (request) => !/:catalog$|partners:search$/.test(request),
+    ),
   ).toEqual(
     cases.flatMap(() => [
       `POST ${articleSearch}-page`,

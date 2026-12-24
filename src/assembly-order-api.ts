@@ -81,6 +81,8 @@ export type AssemblyStockComponent = {
   reserved: number;
   outstanding: number;
   consumed: number;
+  /** Of needed: for pieces finished without the part. */
+  late: number;
 };
 export type AssemblyStock = {
   id: string;
@@ -247,6 +249,7 @@ function decodeStockComponent(value: unknown): AssemblyStockComponent | null {
   const reserved = pieces(value['reserved']);
   const outstanding = pieces(value['outstanding']);
   const consumed = pieces(value['consumed']);
+  const late = pieces(value['late']);
   return typeof sku === 'string' &&
     skuPattern.test(sku) &&
     revision(value['product_revision']) &&
@@ -254,7 +257,8 @@ function decodeStockComponent(value: unknown): AssemblyStockComponent | null {
     needed !== null &&
     reserved !== null &&
     outstanding !== null &&
-    consumed !== null
+    consumed !== null &&
+    late !== null
     ? {
         sku,
         revision:
@@ -264,6 +268,7 @@ function decodeStockComponent(value: unknown): AssemblyStockComponent | null {
         reserved,
         outstanding,
         consumed,
+        late,
       }
     : null;
 }
@@ -358,6 +363,20 @@ export function readAssemblyStock(
   );
 }
 
+/** The parts of pieces finished without them are fitted now. */
+export function fitLateParts(
+  orderId: string,
+  headers: Headers,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    `/v1/inventory/assembly-orders/${orderId}/late-parts`,
+    undefined,
+    { headers, signal, method: 'POST' },
+    (value) => decodeStock(value, orderId),
+  );
+}
+
 export function createAssemblyOrder(
   command: {
     id: string;
@@ -398,7 +417,13 @@ export type AssemblyCompletionResult =
 
 export async function completeAssemblyOrder(
   orderId: string,
-  command: { commandId: string; quantity: number; serialNumbers?: string[] },
+  command: {
+    commandId: string;
+    quantity: number;
+    serialNumbers?: string[];
+    /** Finish although components are missing; they are fitted later. */
+    partsLater?: boolean;
+  },
   headers: Headers,
   signal: AbortSignal,
 ): Promise<AssemblyCompletionResult> {
@@ -409,6 +434,7 @@ export async function completeAssemblyOrder(
     ...(command.serialNumbers?.length
       ? { serial_numbers: command.serialNumbers }
       : {}),
+    ...(command.partsLater ? { parts_later: true } : {}),
   };
   try {
     const response = await ownerRequest(path, { headers, signal }, body);

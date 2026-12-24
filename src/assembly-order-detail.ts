@@ -11,9 +11,10 @@ import {
 import { AssistantPanel } from './assistant-panel';
 import { RecordLink } from './record-link';
 import { RequiredFields } from './required-fields';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { merge } from 'rxjs';
 import { LucideBoxes, LucideHammer, LucideTruck } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
@@ -26,6 +27,7 @@ import {
   assemblyOrdersRoute,
   buildable,
   completeAssemblyOrder,
+  fitLateParts,
   readAssemblyOrder,
   readAssemblyStock,
   type AssemblyOrder,
@@ -166,6 +168,18 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
                 {{ t()('orderShippingStart') }}
               </a>
             }
+            @if (canFit()) {
+              <button
+                hlmBtn
+                type="button"
+                variant="outline"
+                [disabled]="busy()"
+                (click)="fitLate()"
+              >
+                <nabs-action-icon action="finish" />
+                {{ t()('assemblyLateFit') }}
+              </button>
+            }
             @if (missingLink()) {
               <a
                 hlmBtn
@@ -270,6 +284,9 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
           </dl>
           @if (saved.state === 'completed') {
             <p class="mt-3 mb-0">{{ t()('assemblyNothingOpen') }}</p>
+          }
+          @if (lateText(); as text) {
+            <p class="mt-3 mb-0">{{ text }}</p>
           }
           @if (saved.state === 'cancelled') {
             <p class="mt-3 mb-0">{{ t()('assemblyCancelledNote') }}</p>
@@ -391,7 +408,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
               </p>
             </div>
             <nabs-feedback
-              [tone]="dialogNotice() ? 'error' : 'neutral'"
+              [tone]="dialogNotice() && !short() ? 'error' : 'neutral'"
               [message]="dialogNotice() ?? (busy() ? t()('busy') : '')"
             />
           </form>
@@ -413,7 +430,7 @@ type Notice = { text: string; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
             >
               <nabs-action-icon action="finish" />
-              {{ t()('assemblyFinish') }}
+              {{ t()(short() ? 'assemblyFinishAnyway' : 'assemblyFinish') }}
             </button>
           </hlm-dialog-footer>
         </hlm-dialog-content>
@@ -641,6 +658,24 @@ export class AssemblyOrderDetail {
       ? this.t()('assemblyOutstandingHint').replace('{list}', list.join(', '))
       : '';
   });
+  /** "To be fitted later: 1 × SPR-2005." */
+  protected readonly lateText = computed(() => {
+    const list = (this.stockOf()?.components ?? [])
+      .filter((component) => component.late > 0)
+      .map((component) => `${component.late} × ${component.sku}`);
+    return list.length
+      ? this.t()('assemblyLate').replace('{list}', list.join(', '))
+      : '';
+  });
+  /** A part of a finished piece is there now. */
+  protected readonly canFit = computed(() => {
+    const permissions = this.api.grant()?.permissions ?? [];
+    return (
+      permissions.includes(assemblyGrants.complete) &&
+      (this.stockOf()?.components.some((c) => c.late > 0 && c.reserved > 0) ??
+        false)
+    );
+  });
   // "What is missing" on the order buys the outstanding components.
   protected readonly missingLink = computed(
     () =>
@@ -658,11 +693,8 @@ export class AssemblyOrderDetail {
   });
   protected readonly canFinish = computed(() => {
     const permissions = this.api.grant()?.permissions ?? [];
-    const open = this.order()?.open ?? 0;
-    const stock = this.stockOf();
     return (
-      // Inventory refuses more than the reserved parts allow.
-      (stock ? buildable(stock, open) : open) > 0 &&
+      (this.order()?.open ?? 0) > 0 &&
       permissions.includes(assemblyGrants.complete) &&
       permissions.includes(assemblyGrants.stock)
     );
@@ -675,6 +707,7 @@ export class AssemblyOrderDetail {
     const stock = this.stockOf();
     const sales = this.salesOrder();
     const built = order.state === 'completed';
+    const late = !!this.lateText();
     const short = stock?.components.some((part) => part.outstanding > 0);
     const last = order.completions.at(-1);
     return [
@@ -685,11 +718,13 @@ export class AssemblyOrderDetail {
             ? t('assemblyStepPartsMissing')
                 .replace('{count}', String(buildable(stock, order.open)))
                 .replace('{open}', String(order.open))
-            : t('assemblyStepParts'),
+            : t(built && late ? 'assemblyStepPartsLate' : 'assemblyStepParts'),
         icon: LucideBoxes,
         fragment: 'assembly-order-components',
         state: built
-          ? 'done'
+          ? late
+            ? 'at_risk'
+            : 'done'
           : stock
             ? short
               ? 'at_risk'
@@ -752,6 +787,8 @@ export class AssemblyOrderDetail {
   protected readonly serials = new FormControl('', { nonNullable: true });
   protected readonly busy = signal(false);
   protected readonly dialogNotice = signal<string | null>(null);
+  /** The entry Inventory refused for missing parts; sent again it finishes. */
+  protected readonly short = signal<string | null>(null);
   protected readonly notice = signal<Notice | null>(null);
   private command: { key: string; id: string } | null = null;
   private readonly abort = new AbortController();
@@ -766,6 +803,13 @@ export class AssemblyOrderDetail {
   });
 
   constructor() {
+    // Another entry is asked about again.
+    merge(this.quantity.valueChanges, this.serials.valueChanges)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.short.set(null);
+        this.dialogNotice.set(null);
+      });
     const destroy = inject(DestroyRef);
     destroy.onDestroy(() => this.abort.abort());
     inject(AssistantPanel).about(() => {
@@ -812,7 +856,8 @@ export class AssemblyOrderDetail {
     if (!order) return;
     const stock = this.stockOf();
     const allowed = stock ? buildable(stock, order.open) : order.open;
-    this.quantity.setValue(String(allowed));
+    this.quantity.setValue(String(allowed || order.open));
+    this.short.set(null);
     this.serials.setValue(this.t()('assemblySerialsAutomatic'));
     this.dialogNotice.set(null);
     this.notice.set(null);
@@ -821,6 +866,32 @@ export class AssemblyOrderDetail {
 
   protected closed() {
     if (!this.busy()) this.dialogNotice.set(null);
+  }
+
+  protected async fitLate() {
+    const order = this.order();
+    if (!order || this.busy()) return;
+    this.busy.set(true);
+    const result = await fitLateParts(
+      order.id,
+      this.api.requestHeaders(),
+      this.abort.signal,
+    );
+    if (this.abort.signal.aborted) return;
+    this.busy.set(false);
+    if (result.kind === 'ok') this.stock.set(result);
+    this.notice.set(
+      result.kind === 'ok'
+        ? { text: this.t()('assemblyLateFitted'), tone: 'success' }
+        : {
+            text: this.t()(
+              result.kind === 'denied'
+                ? 'assemblyWriteDenied'
+                : 'assemblyWriteUnknown',
+            ),
+            tone: 'error',
+          },
+    );
   }
 
   /** The typed serial numbers, none for "automatic", or null if they do
@@ -867,7 +938,12 @@ export class AssemblyOrderDetail {
     const headers = this.api.requestHeaders();
     const result = await completeAssemblyOrder(
       order.id,
-      { commandId: this.command.id, quantity: count, serialNumbers },
+      {
+        commandId: this.command.id,
+        quantity: count,
+        serialNumbers,
+        partsLater: this.short() === key,
+      },
       headers,
       this.abort.signal,
     );
@@ -902,6 +978,7 @@ export class AssemblyOrderDetail {
         return;
       }
       if (result.missing.length) {
+        this.short.set(key);
         this.dialogNotice.set(
           this.t()('assemblyShort').replace(
             '{list}',
