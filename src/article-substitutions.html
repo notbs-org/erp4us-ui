@@ -83,11 +83,7 @@
                 }
               </dl>
               @if (
-                group.editable &&
-                editor.canWrite() &&
-                !target() &&
-                !adding() &&
-                !editor.draft()
+                group.editable && editor.canWrite() && !target() && !adding()
               ) {
                 <button
                   hlmBtn
@@ -113,16 +109,9 @@
     @if (evidence.outgoingAtLimit) {
       <nabs-feedback [message]="t()('pimOutgoingAtLimit')" />
     }
-    @if (editor.draft(); as draft) {
-      <nabs-article-pim-review
-        [label]="draft.label"
-        [details]="draft.details"
-        (confirm)="save(heading)"
-        (cancel)="cancel(heading)"
-      />
-    } @else if (editor.canWrite()) {
+    @if (editor.canWrite()) {
       @if (target(); as target) {
-        <form [formGroup]="form" (ngSubmit)="review()">
+        <form [formGroup]="form" (ngSubmit)="submit(heading)">
           <p>
             <bdi
               >{{ article().sku }} → {{ target.sku }} · {{ target.name }}</bdi
@@ -210,8 +199,8 @@
           </div>
           <div class="actions">
             <button hlmBtn type="submit">
-              <nabs-action-icon action="review" />
-              {{ t()('pimReview') }}
+              <nabs-action-icon action="save" />
+              {{ t()('pimSave') }}
             </button>
             <button
               hlmBtn

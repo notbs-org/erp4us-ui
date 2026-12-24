@@ -378,17 +378,17 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
   await openAdministrationArea(page, 'AI & models');
   await expect(page).toHaveURL(entry);
-  const save = page.getByRole('button', { name: 'Save routing' });
+  const save = page.getByRole('button', { name: 'Save', exact: true });
   const toggle = page.getByRole('checkbox', {
-    name: 'Enable assistant routing',
+    name: 'The assistant uses these models',
   });
   const standard = page.getByRole('combobox', {
     name: 'Assistant',
     exact: true,
   });
   const deep = page.getByRole('combobox', { name: 'Reasoning' });
-  await expect(page.getByText('Routing disabled')).toBeVisible();
-  const edit = page.getByRole('button', { name: 'Change routing' });
+  await expect(page.getByText('Switched off')).toBeVisible();
+  const edit = page.getByRole('button', { name: 'Change models' });
   await expect(toggle).toHaveCount(0);
   await edit.press('Enter');
   await expect(toggle).toBeFocused();
@@ -403,10 +403,12 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   await edit.press('Enter');
   await expect(standard).toHaveValue('');
   await toggle.press('Space');
-  await expect(page.getByText(/Choose an assistant profile/)).toBeVisible();
+  await expect(
+    page.getByText(/Choose a model for the assistant first/),
+  ).toBeVisible();
   await expect(save).toBeDisabled();
   await expect(standard.locator('option')).toHaveText([
-    'No route',
+    'No model',
     'local-assistant',
     'local-reasoning',
   ]);
@@ -415,7 +417,7 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   expect(writes).toEqual([]);
   await save.press('Enter');
   await expect(edit).toBeFocused();
-  await expect(page.getByText('Assistant routing saved.')).toBeVisible();
+  await expect(page.getByText('Saved.')).toBeVisible();
   expect(writes).toEqual([
     {
       expected_revision: exampleRevision,
@@ -424,7 +426,7 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
     },
   ]);
   const table = page.getByRole('table', {
-    name: 'Saved and active assistant routes',
+    name: 'Saved models and models in use',
   });
   await expect(
     table.getByRole('row', {
@@ -450,7 +452,7 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   await toggle.press('Space');
   await save.press('Enter');
   await expect(
-    table.getByRole('row', { name: 'Reasoning local-reasoning No route' }),
+    table.getByRole('row', { name: 'Reasoning local-reasoning No model' }),
   ).toBeVisible();
   expect(writes.at(-1)).toEqual({
     expected_revision: '1'.repeat(64),
@@ -496,13 +498,13 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   await signIn(page, true);
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
   await openAdministrationArea(page, 'AI & models');
-  const save = page.getByRole('button', { name: 'Save routing' });
+  const save = page.getByRole('button', { name: 'Save', exact: true });
   const reload = page.getByRole('button', { name: 'Refresh' });
   const standard = page.getByRole('combobox', {
     name: 'Assistant',
     exact: true,
   });
-  const edit = page.getByRole('button', { name: 'Change routing' });
+  const edit = page.getByRole('button', { name: 'Change models' });
   await edit.click();
   await standard.selectOption('local-assistant');
   await save.click();
@@ -513,9 +515,7 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   await expect(save).toHaveCount(0);
   expect(reads).toBe(1);
   await reload.press('Enter');
-  await expect(
-    page.getByText('Review required', { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText('Please check', { exact: true })).toBeVisible();
   await edit.click();
   await expect(standard).toHaveValue('retired-profile');
   await expect(
@@ -527,12 +527,8 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   await choosePreference(page, /^Theme/, 'Dark theme');
   await closeDrawer(page);
   await setWorkspaceLanguage(page, 'de');
-  await expect(
-    page.getByText('Überprüfung erforderlich', { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Routen speichern' }),
-  ).toBeDisabled();
+  await expect(page.getByText('Bitte prüfen', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Speichern' })).toBeDisabled();
   expect(
     await page.locator('body').evaluate((body) => body.scrollWidth),
   ).toBeLessThanOrEqual(360);
@@ -543,7 +539,7 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
 
   await standard.selectOption('local-assistant');
   const routing = page.getByRole('checkbox', {
-    name: 'Enable assistant routing',
+    name: 'The assistant uses these models',
   });
   await routing.click();
   await expect(routing).not.toBeChecked();
@@ -553,8 +549,10 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   expect(writes).toBe(2);
   expect(reads).toBe(2);
   await reload.click();
-  await page.getByText('Policy revision', { exact: true }).click();
-  await expect(page.getByText('Saved setting: disabled.')).toBeVisible();
+  await page.getByText('Version', { exact: true }).click();
+  await expect(
+    page.getByText('Your choice is saved and switched off.'),
+  ).toBeVisible();
   await edit.click();
   await expect(standard).toHaveValue('local-assistant');
   expect(writes).toBe(2);
@@ -602,36 +600,36 @@ test('fixture: switching scope discards a pending edit and keeps the new policy 
     name: 'Assistant',
     exact: true,
   });
-  await page.getByRole('button', { name: 'Change routing' }).click();
+  await page.getByRole('button', { name: 'Change models' }).click();
   await standard.selectOption('local-assistant');
   const started = page.waitForRequest(
     (request) =>
       request.url().endsWith(policyPath) && request.method() === 'PUT',
   );
-  await page.getByRole('button', { name: 'Save routing' }).press('Enter');
+  await page.getByRole('button', { name: 'Save', exact: true }).press('Enter');
   await started;
   await chooseScope(page, { index: 1 });
   await expect(
-    page.getByText('Access denied to assistant routing.'),
+    page.getByText('You may not see which models the assistant uses.'),
   ).toBeVisible();
   finishWrite();
   const reload = page.getByRole('button', { name: 'Refresh' });
   await reload.click();
   await expect(
-    page.getByText('Assistant routing is unavailable.'),
+    page.getByText('The models of the assistant could not be loaded.'),
   ).toBeVisible();
   await reload.click();
   await expect(
-    page.getByText('Assistant routing is unavailable.'),
+    page.getByText('The models of the assistant could not be loaded.'),
   ).toBeVisible();
   await reload.click();
   await expect(
-    page.getByText(/Read only: you can inspect routing/),
+    page.getByText(/You can see the models but not change them/),
   ).toBeVisible();
   await expect(standard).toHaveCount(0);
   await expect(page.getByText(/The save was not confirmed/)).toHaveCount(0);
   await chooseScope(page, { index: 0 });
   await expect(standard).toHaveCount(0);
-  await page.getByRole('button', { name: 'Change routing' }).click();
+  await page.getByRole('button', { name: 'Change models' }).click();
   await expect(standard).toHaveValue('');
 });

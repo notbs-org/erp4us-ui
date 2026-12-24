@@ -430,20 +430,20 @@ test('fixture: a required multi-select records known none while an optional slot
     name: 'Surface treatments',
   });
   const known = treatmentsGroup.getByRole('checkbox', {
-    name: 'Record a known selection',
+    name: 'The selection is known',
   });
   await save.press('Enter');
   await expect(known).toBeFocused();
   await expect(known).toHaveAttribute('aria-invalid', 'true');
   await expect(
-    treatmentsGroup.getByText(/Known none is allowed/),
+    treatmentsGroup.getByText(/leaving all options empty then means none/),
   ).toBeVisible();
   await known.press('Space');
   for (const id of ['sealed', 'sanded', 'oiled'])
     await treatmentsGroup.getByRole('checkbox', { name: id }).press('Space');
   await save.press('Enter');
   await expect(
-    treatmentsGroup.getByText('Select no more IDs than this slot allows.'),
+    treatmentsGroup.getByText('Choose fewer options.'),
   ).toBeVisible();
   await known.press('Space');
   await known.press('Space');
@@ -451,7 +451,7 @@ test('fixture: a required multi-select records known none while an optional slot
   await expect(known).toHaveCount(0);
   await expect(
     treatmentsGroup.getByRole('checkbox', {
-      name: 'Bekannte Auswahl erfassen',
+      name: 'Die Auswahl ist bekannt',
     }),
   ).toBeChecked();
   await page.setViewportSize({ width: 390, height: 900 });
@@ -462,12 +462,10 @@ test('fixture: a required multi-select records known none while an optional slot
   expect(writes).toHaveLength(0);
   await save.press('Enter');
   await expect(page.getByText('Attributes saved.')).toBeVisible();
-  await page
-    .getByRole('link', { name: 'Open exact assignment revision' })
-    .press('Enter');
+  await page.getByRole('link', { name: 'Open this version' }).press('Enter');
   const main = page.getByRole('main');
   await expect(
-    main.getByRole('definition').filter({ hasText: /^Known none$/ }),
+    main.getByRole('definition').filter({ hasText: /^None$/ }),
   ).toBeVisible();
   expect(writes).toHaveLength(1);
   expect(
@@ -551,7 +549,7 @@ test('fixture: Workspace leads to inline-validated typed values saved in one ste
     },
   ]);
   const exact = page.getByRole('link', {
-    name: 'Open exact assignment revision',
+    name: 'Open this version',
   });
   await expect(exact).toHaveAttribute(
     'href',
@@ -559,7 +557,7 @@ test('fixture: Workspace leads to inline-validated typed values saved in one ste
   );
   await exact.press('Enter');
   await expect(
-    page.getByRole('link', { name: 'Back to current assignment' }),
+    page.getByRole('link', { name: 'Back to the current attributes' }),
   ).toBeVisible();
   await expect(page.getByText('Machine screw', { exact: true })).toBeVisible();
   await expect(
@@ -587,7 +585,7 @@ test('fixture: readers see historical schema and values; foreign tenant and orga
     page.getByRole('button', { name: 'Edit attributes' }),
   ).toHaveCount(0);
   const exact = page.getByRole('link', {
-    name: 'Open exact assignment revision',
+    name: 'Open this version',
   });
   const exactPath = `${current}/revisions/1`;
   const exactRead = page.waitForResponse(
@@ -597,7 +595,7 @@ test('fixture: readers see historical schema and values; foreign tenant and orga
   await expect(page).toHaveURL(`${detail}&assignment=1#classification`);
   expect((await exactRead).status()).toBe(200);
   await expect(
-    page.getByRole('link', { name: 'Back to current assignment' }),
+    page.getByRole('link', { name: 'Back to the current attributes' }),
   ).toBeVisible();
   await expect(
     page.getByText('Historical screw', { exact: true }),
@@ -635,14 +633,14 @@ test('fixture: a 409 compares the exact attempted revision and requires a fresh 
   await page.getByRole('button', { name: 'Edit attributes' }).press('Enter');
   await expect(page.getByLabel('Thread', { exact: true })).toHaveValue(' M8 ');
   await page
-    .getByRole('combobox', { name: 'Class revision' })
+    .getByRole('combobox', { name: 'Class version' })
     .selectOption(`${classId}@2`);
   await expect(page.getByLabel('Galvanized')).toBeVisible();
   await expect(page.getByLabel('Thread', { exact: true })).toHaveValue(' M8 ');
   await page.getByLabel('Thread', { exact: true }).fill('M10');
   await page.getByRole('button', { name: 'Save attributes' }).press('Enter');
   await expect(
-    page.getByText(/exact revision contains different values/),
+    page.getByText(/Someone else changed the attributes/),
   ).toBeVisible();
   expect(reads).toEqual([current, `${current}/revisions/2`]);
   expect(writes.map(({ path }) => path)).toEqual([`${current}/revisions/2`]);
@@ -651,7 +649,7 @@ test('fixture: a 409 compares the exact attempted revision and requires a fresh 
     page.getByRole('button', { name: 'Save attributes' }),
   ).toHaveCount(0);
   await page
-    .getByRole('button', { name: 'Read current assignment' })
+    .getByRole('button', { name: 'Load current values' })
     .press('Enter');
   await expect(
     page.getByRole('button', { name: 'Edit attributes' }),
@@ -659,7 +657,7 @@ test('fixture: a 409 compares the exact attempted revision and requires a fresh 
   expect(reads.at(-1)).toBe(current);
   await page.getByRole('button', { name: 'Edit attributes' }).press('Enter');
   await page.getByRole('button', { name: 'Save attributes' }).press('Enter');
-  await expect(page.getByText('Assignment revision: 3')).toBeVisible();
+  await expect(page.getByText('Attributes version: 3')).toBeVisible();
   expect(writes.map(({ path }) => path)).toEqual([
     `${current}/revisions/2`,
     `${current}/revisions/3`,
@@ -686,17 +684,13 @@ test('fixture: uncertain save stays unresolved until exact readback matches inde
   await fillZeros(page);
   await page.getByRole('button', { name: 'Save attributes' }).press('Enter');
   await expect(
-    page.getByText(/exact revision could not be verified/),
+    page.getByText(/not certain that the attributes were saved/),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Save attributes' }),
   ).toHaveCount(0);
-  await page
-    .getByRole('button', { name: 'Check exact revision again' })
-    .press('Enter');
-  await expect(
-    page.getByText(/has the reviewed values at the exact revision/),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Check again' }).press('Enter');
+  await expect(page.getByText('Attributes saved.')).toBeVisible();
   expect(reads.slice(0, 3)).toEqual([
     current,
     `${current}/revisions/1`,
@@ -737,7 +731,7 @@ test('fixture: owner denial is shown without retrying; German editor is accessib
   );
   await page.getByRole('button', { name: 'Merkmale speichern' }).press('Enter');
   await expect(
-    page.getByText('Der Zugriff auf Klassifikationsdaten wurde verweigert.'),
+    page.getByText('Du hast keinen Zugriff auf Artikelklassen.'),
   ).toBeVisible();
   expect(reads).toEqual([current]);
   expect(writes).toHaveLength(1);
@@ -753,16 +747,12 @@ test('fixture: an unsupported exact revision stays distinct from a missing assig
     exact: (route) => route.fulfill({ status: 406 }),
   });
   await openDetail(page);
-  await page
-    .getByRole('link', { name: 'Open exact assignment revision' })
-    .press('Enter');
+  await page.getByRole('link', { name: 'Open this version' }).press('Enter');
   await expect(
-    page.getByText(
-      'Master Data does not support the requested classification types or constraints.',
-    ),
+    page.getByText('This class contains attributes that cannot be shown here.'),
   ).toBeVisible();
   await expect(
-    page.getByText('This assignment revision was not found.'),
+    page.getByText('This version of the attributes was not found.'),
   ).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Edit attributes' }),

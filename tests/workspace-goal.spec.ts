@@ -250,8 +250,11 @@ test('fixture: Extended Search opens by Enter, restores a safe bookmark and keep
   await input.press('Enter');
   await expect(heading).toBeVisible();
   await expect(main.getByRole('link', { name: motor.sku })).toBeVisible();
-  await expect(main).toContainText('Results may be partial.');
-  await main.getByRole('link', { name: 'Articles', exact: true }).click();
+  // Without partner rights there is nothing to choose between.
+  await expect(main).not.toContainText('Business partners');
+  await expect(
+    main.getByRole('navigation', { name: 'Filter by object type' }),
+  ).toHaveCount(0);
   await main.getByLabel('Lifecycle', { exact: true }).selectOption('active');
   await main.getByRole('button', { name: 'Apply filters' }).click();
   const none = main.getByText(/No (?:matching )?articles/);
@@ -431,7 +434,7 @@ test('fixture: incomplete article goals ask for missing details in the same fiel
   await input.fill('Find article named');
   await input.press('Enter');
   await expect(notice).toContainText(
-    'not available in the selected access scope',
+    'You do not have permission for this in this company.',
   );
   expect(businessRequests).toEqual([]);
 });
@@ -564,7 +567,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await input.fill(prompt);
   await input.press('Enter');
   await expect(notice).toContainText(
-    'not available in the selected access scope',
+    'You do not have permission for this in this company.',
   );
   await expect(input).not.toHaveAttribute('aria-invalid', 'true');
   await expect(page).toHaveURL(/\/purchase-drafts$/);
@@ -578,7 +581,7 @@ test('fixture: write goals only open existing review forms, and ambiguous or den
   await input.fill('Find article NM-1000');
   await input.press('Enter');
   await expect(notice).toContainText(
-    'not available in the selected access scope',
+    'You do not have permission for this in this company.',
   );
   await closeWorkspaceSearch(page);
   await chooseScope(page, { value: '0' });

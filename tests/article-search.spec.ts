@@ -78,7 +78,7 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
   });
   await page.goto('/search');
   await expect(page.getByRole('status')).toContainText(
-    'verified read permission',
+    'You do not have permission to search articles',
   );
   await signIn(page, 'synthetic-reader');
   await enterWorkspaceGoal(page, 'NM-1');
@@ -97,7 +97,7 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
   status = 403;
   await search();
   await expect(page.getByRole('status')).toContainText(
-    'verified read permission',
+    'You do not have permission to search articles',
   );
   expect(requests).toBe(2);
 });
@@ -109,7 +109,7 @@ const candidates = Array.from({ length: 5 }, (_, index) => ({
   revision: 2,
 }));
 const [first, second] = candidates;
-const confirmation = 'Selected article verified.';
+const confirmation = 'Article selected.';
 
 async function openNameAnswer(
   page: Page,
@@ -223,7 +223,7 @@ test.describe('German article continuation', () => {
     });
     await followUp(page, 'Nur Artikelnummer NM-2');
     const status = page.getByRole('status');
-    await expect(status).toHaveText('Gewählter Artikel verifiziert.');
+    await expect(status).toHaveText('Artikel ausgewählt.');
     const select = page.getByLabel('Angezeigte Artikelnummer wählen');
     await select.focus();
     await select.press('ArrowDown');
@@ -233,7 +233,7 @@ test.describe('German article continuation', () => {
     });
     await expect(check).toBeEnabled();
     await check.press('Enter');
-    await expect(status).toHaveText('Gewählter Artikel verifiziert.');
+    await expect(status).toHaveText('Artikel ausgewählt.');
     expect(ids).toEqual([second.id, first.id]);
     await expect(
       page.getByRole('link', { name: 'NM-1 — Gearbox' }),
@@ -244,7 +244,12 @@ test.describe('German article continuation', () => {
 });
 
 for (const [label, status, changes, message] of [
-  ['reauthorization denied', 403, {}, 'verified read permission'],
+  [
+    'reauthorization denied',
+    403,
+    {},
+    'You do not have permission to search articles',
+  ],
   ['missing ID', 404, {}, 'changed or is no longer available'],
   ['unavailable owner', 503, {}, 'Article search unavailable'],
   ['partial response', 206, {}, 'Article search unavailable'],
@@ -355,7 +360,7 @@ test('credential expiry discards the context even with the same scope selected',
   await expect.poll(() => delayed).toBeDefined();
   await page.clock.fastForward(5_000);
   await expect(page.getByRole('status')).toContainText(
-    'verified read permission',
+    'You do not have permission to search articles',
   );
   await delayed?.fulfill({ json: first });
   await expect(page.getByLabel('Follow-up', { exact: true })).toHaveCount(0);
@@ -440,7 +445,7 @@ test('Products search uses the exact name in the selected scope', async ({
   });
   await page.goto('/products/search-by-name');
   await expect(page.getByRole('status')).toContainText(
-    'verified read permission',
+    'You do not have permission to search articles',
   );
   await signIn(page, 'synthetic-reader');
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
@@ -458,7 +463,7 @@ test('Products search uses the exact name in the selected scope', async ({
   await help.press('Enter');
   const guide = page.getByRole('dialog', { name: 'Article guide' });
   await expect(guide).toContainText('up to 5 matches, with no next page');
-  await expect(guide).toContainText('company and organization selected');
+  await expect(guide).toContainText('company and organization chosen');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   // Reading the help keeps the result in place.

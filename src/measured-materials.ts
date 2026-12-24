@@ -9,7 +9,7 @@ import { PageHeading } from './ui';
   imports: [MeasuredDefinitionPanel, PageHeading],
   host: { class: 'block min-w-0 @container' },
   template: `
-    <nabs-page-heading [title]="t()('manufacturing')" />
+    <nabs-page-heading [title]="t()('measured')" />
     <nabs-measured-definition />
   `,
 })

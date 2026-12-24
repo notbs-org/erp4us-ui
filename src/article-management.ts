@@ -135,7 +135,7 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                   />
                 } @else if (editor.canWrite() && !syncing()) {
                   @if (mode(); as mode) {
-                    <form [formGroup]="form" (ngSubmit)="review()">
+                    <form [formGroup]="form" (ngSubmit)="submit(heading)">
                       @if (mode === 'lifecycle') {
                         <label
                           hlmLabel
@@ -219,8 +219,8 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                       ></textarea>
                       <div class="actions">
                         <button hlmBtn type="submit">
-                          <nabs-action-icon action="review" />
-                          {{ t()('pimReview') }}
+                          <nabs-action-icon action="save" />
+                          {{ t()('pimSave') }}
                         </button>
                         <button
                           hlmBtn
@@ -359,7 +359,7 @@ export class ArticleManagement {
         .grant()
         ?.permissions.includes('master-data.article-policy.write'),
   );
-  // The two owner commands have independent grants, checked again at review and confirm.
+  // The two owner commands have independent grants, checked again when saved.
   protected readonly editor = pimEditor(
     this.id,
     'master-data.article.read',
@@ -432,7 +432,7 @@ export class ArticleManagement {
     this.mode.set(null);
   }
 
-  protected review() {
+  protected submit(heading: HTMLElement) {
     const facts = this.facts();
     const mode = this.mode();
     if (!facts || !this.editor.canWrite() || !mode) return;
@@ -440,7 +440,6 @@ export class ArticleManagement {
       this.form.getRawValue();
     const note = reason.trim();
     const expected_revision = facts.revision;
-    const revision = `${this.t()('revision')}: ${expected_revision}`;
     const codes = references
       .split('\n')
       .map((code) => code.trim().toUpperCase().replace(/ +/g, ' '))
@@ -456,12 +455,10 @@ export class ArticleManagement {
       this.editor.draft.set({
         label: 'pimEditLifecycle',
         details: [
-          this.article().sku,
-          revision,
           this.t()(lifecycleLabels[lifecycle]),
           note,
           this.t()('pimLifecycleHint'),
-        ].filter(Boolean),
+        ],
         method: 'POST',
         suffix: '/change-lifecycle',
         json: { expected_revision, lifecycle, reason: note || undefined },
@@ -486,14 +483,7 @@ export class ArticleManagement {
         return;
       this.editor.draft.set({
         label: 'pimEditPolicy',
-        details: [
-          this.article().sku,
-          revision,
-          this.t()(standardLabels[standardKind]),
-          ...codes,
-          this.t()(desiredPreferred ? 'pimPreferredYes' : 'pimPreferredNo'),
-          note,
-        ].filter(Boolean),
+        details: [],
         method: 'POST',
         suffix: '/set-policy',
         json: {
@@ -512,6 +502,8 @@ export class ArticleManagement {
       });
     }
     this.invalid.set(false);
+    // Obsolete is permanent: it is the only change that asks first.
+    if (mode === 'policy' || lifecycle !== 'obsolete') void this.save(heading);
   }
 
   protected async save(heading: HTMLElement) {

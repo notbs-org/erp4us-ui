@@ -1,16 +1,15 @@
 export const pimEn = {
   pimAny: 'Any',
-  pimReview: 'Review change',
+  pimSave: 'Save',
   pimConfirm: 'Confirm change',
-  pimWriteDenied: 'Master Data denied this change.',
+  pimWriteDenied: 'You may not make this change.',
   pimWriteConflict:
-    'Master Data reported a conflict. Review the current facts before preparing another change.',
-  pimWriteRejected: 'Master Data rejected the values or operation.',
-  pimWriteUnavailable:
-    'This change is unavailable for this article on the selected owner.',
+    'Someone else changed this article. Check it before you change it again.',
+  pimWriteRejected: 'The change was not saved. Check the values.',
+  pimWriteUnavailable: 'This article cannot be changed this way.',
   pimWriteUnconfirmed:
-    'The change could not be confirmed. Inspect the current facts before preparing another change.',
-  pimWriteSaved: 'Change saved and confirmed by Master Data.',
+    'The answer was lost. Check the article before you change it again.',
+  pimWriteSaved: 'Change saved.',
   pimEditLifecycle: 'Change lifecycle',
   pimEditPolicy: 'Edit company policy',
   pimReason: 'Reason',
@@ -24,26 +23,23 @@ export const pimEn = {
   pimGalleryImage: 'Gallery image',
   pimImageAlt: 'Alternative text',
   pimImageDescription: 'Image description',
-  pimImageFile: 'Image file, maximum',
+  pimImageFile: 'Image file, maximum {size}',
   pimImageInvalid:
-    'Choose a supported image within the size limit and enter alternative text.',
+    'Choose an image in a supported format within the size limit.',
   pimUploadImage: 'Upload image',
+  pimSaveImage: 'Save',
   pimDescribeImage: 'Edit image description',
   pimMakePrimary: 'Make primary image',
-  pimReorderImages: 'Reorder images',
   pimMoveImageEarlier: 'Move image earlier',
   pimMoveImageLater: 'Move image later',
   pimRemoveImage: 'Remove image',
   pimReplacements: 'Article replacements',
   pimReplacedBy: 'Replaced by',
   pimReplaces: 'Replaces',
-  pimNeedsReplacement:
-    'Master Data indicates that this article needs a replacement.',
+  pimNeedsReplacement: 'This article needs a replacement.',
   pimRecommended: 'Recommended by Master Data',
-  pimMoreIncoming:
-    'Master Data may have more incoming replacements than shown here.',
-  pimOutgoingAtLimit:
-    'Master Data may have more outgoing replacements than shown here.',
+  pimMoreIncoming: 'More articles than shown here may be replaced by this one.',
+  pimOutgoingAtLimit: 'There may be more replacements than shown here.',
   pimNoReplacements: 'No relations recorded.',
   pimReplacementStatus: 'Replacement status',
   pimApproved: 'Approved',
@@ -56,10 +52,9 @@ export const pimEn = {
   pimValidUntil: 'Valid until',
   pimReplacementSku: 'Replacement article no.',
   pimReplacementHint:
-    'Type the exact article no. of the replacement in the search at the top.',
+    'Type the article no. of the replacement in the search at the top.',
   pimReplacementSearched: 'Search:',
-  pimReplacementSkuInvalid:
-    'Enter the exact article no. of a different article.',
+  pimReplacementSkuInvalid: 'Enter the article no. of a different article.',
   pimAddReplacement: 'Add replacement',
   pimEditReplacement: 'Edit replacement',
   pimReplacementInvalid:
@@ -70,17 +65,16 @@ export const pimEn = {
 
 export const pimDe = {
   pimAny: 'Beliebig',
-  pimReview: 'Änderung prüfen',
+  pimSave: 'Speichern',
   pimConfirm: 'Änderung bestätigen',
-  pimWriteDenied: 'Diese Änderung wurde verweigert.',
+  pimWriteDenied: 'Du darfst diese Änderung nicht machen.',
   pimWriteConflict:
-    'Die Stammdaten melden einen Konflikt. Prüfe die aktuellen Angaben vor einer weiteren Änderung.',
-  pimWriteRejected: 'Die Werte oder der Vorgang wurden abgelehnt.',
-  pimWriteUnavailable:
-    'Diese Änderung ist für diesen Artikel beim zuständigen Dienst nicht verfügbar.',
+    'Jemand anderes hat diesen Artikel geändert. Prüfe ihn, bevor du ihn erneut änderst.',
+  pimWriteRejected: 'Die Änderung wurde nicht gespeichert. Prüfe die Werte.',
+  pimWriteUnavailable: 'Dieser Artikel lässt sich so nicht ändern.',
   pimWriteUnconfirmed:
-    'Die Änderung konnte nicht bestätigt werden. Prüfe die aktuellen Angaben vor einer weiteren Änderung.',
-  pimWriteSaved: 'Änderung gespeichert und durch die Stammdaten bestätigt.',
+    'Die Antwort ging verloren. Prüfe den Artikel, bevor du ihn erneut änderst.',
+  pimWriteSaved: 'Änderung gespeichert.',
   pimEditLifecycle: 'Lebenszyklus ändern',
   pimEditPolicy: 'Unternehmensrichtlinie bearbeiten',
   pimReason: 'Grund',
@@ -94,26 +88,25 @@ export const pimDe = {
   pimGalleryImage: 'Galeriebild',
   pimImageAlt: 'Alternativtext',
   pimImageDescription: 'Bildbeschreibung',
-  pimImageFile: 'Bilddatei, maximal',
+  pimImageFile: 'Bilddatei, maximal {size}',
   pimImageInvalid:
-    'Wähle ein unterstütztes Bild innerhalb der Größenbegrenzung und gib einen Alternativtext ein.',
+    'Wähle ein Bild in einem unterstützten Format innerhalb der Größenbegrenzung.',
   pimUploadImage: 'Bild hochladen',
+  pimSaveImage: 'Speichern',
   pimDescribeImage: 'Bildbeschreibung bearbeiten',
   pimMakePrimary: 'Als Hauptbild festlegen',
-  pimReorderImages: 'Bildreihenfolge ändern',
   pimMoveImageEarlier: 'Bild nach vorne verschieben',
   pimMoveImageLater: 'Bild nach hinten verschieben',
   pimRemoveImage: 'Bild entfernen',
   pimReplacements: 'Artikelersatz',
   pimReplacedBy: 'Ersetzt durch',
   pimReplaces: 'Ersetzt',
-  pimNeedsReplacement:
-    'Laut Stammdaten wird für diesen Artikel ein Ersatz benötigt.',
+  pimNeedsReplacement: 'Für diesen Artikel wird ein Ersatz benötigt.',
   pimRecommended: 'Empfehlung der Stammdaten',
   pimMoreIncoming:
-    'In den Stammdaten können weitere durch diesen Artikel ersetzte Artikel erfasst sein.',
+    'Dieser Artikel ersetzt möglicherweise weitere Artikel, die hier nicht angezeigt werden.',
   pimOutgoingAtLimit:
-    'In den Stammdaten können weitere Ersatzartikel für diesen Artikel erfasst sein.',
+    'Es kann mehr Ersatzartikel geben, als hier angezeigt werden.',
   pimNoReplacements: 'Keine Beziehungen erfasst.',
   pimReplacementStatus: 'Ersatzstatus',
   pimApproved: 'Genehmigt',
@@ -126,10 +119,9 @@ export const pimDe = {
   pimValidUntil: 'Gültig bis',
   pimReplacementSku: 'Artikelnummer des Ersatzes',
   pimReplacementHint:
-    'Gib die genaue Artikelnummer des Ersatzes oben in der Suche ein.',
+    'Gib die Artikelnummer des Ersatzes oben in der Suche ein.',
   pimReplacementSearched: 'Suche:',
-  pimReplacementSkuInvalid:
-    'Gib die exakte Artikelnummer eines anderen Artikels an.',
+  pimReplacementSkuInvalid: 'Gib die Artikelnummer eines anderen Artikels ein.',
   pimAddReplacement: 'Ersatz hinzufügen',
   pimEditReplacement: 'Ersatz bearbeiten',
   pimReplacementInvalid:

@@ -24,13 +24,11 @@ export const stockCountEn = {
   stockCountStart: 'Count a location',
   stockCountBinInput: 'Location to count',
   stockCountChooseBin: 'Choose a location',
-  stockCountReadExpected: 'Show expected stock',
+  stockCountEnter: 'Enter count',
   stockCountNoSnapshot:
     'No stock of this article is recorded on this location, so there is nothing to compare a count with.',
   stockCountUnknownPhysical:
     'The physical stock of this article on this location is not known.',
-  stockCountExpectedNote:
-    '{physical} pieces should lie here, {reserved} of them reserved. Count without looking at this number if you can.',
   stockCountObservedInput: 'Counted quantity (whole pieces)',
   stockCountReason: 'Reason',
   stockCountReasonHelp: 'For example “Cycle count”.',
@@ -45,7 +43,7 @@ export const stockCountEn = {
   stockCountUncertain:
     'It is not confirmed whether this was saved. Try again; nothing is saved twice.',
   stockCountStale:
-    'The stock on this location has changed in the meantime. Show the expected stock again and recount.',
+    'The stock on this location has changed in the meantime. Count again.',
   stockCountInactive: 'This location or warehouse is no longer active.',
   stockCountReplay:
     'This count was already recorded with other values. Start a new count.',
@@ -89,13 +87,11 @@ export const stockCountDe: Record<keyof typeof stockCountEn, string> = {
   stockCountStart: 'Lagerplatz zählen',
   stockCountBinInput: 'Zu zählender Lagerplatz',
   stockCountChooseBin: 'Lagerplatz wählen',
-  stockCountReadExpected: 'Erwarteten Bestand anzeigen',
+  stockCountEnter: 'Zählung eingeben',
   stockCountNoSnapshot:
     'Auf diesem Lagerplatz ist kein Bestand dieses Artikels erfasst, mit dem sich eine Zählung vergleichen ließe.',
   stockCountUnknownPhysical:
     'Der physische Bestand dieses Artikels auf diesem Lagerplatz ist nicht bekannt.',
-  stockCountExpectedNote:
-    'Hier sollten {physical} Stück liegen, davon {reserved} reserviert. Zähle möglichst, ohne auf diese Zahl zu schauen.',
   stockCountObservedInput: 'Gezählte Menge (ganze Stück)',
   stockCountReason: 'Grund',
   stockCountReasonHelp: 'Zum Beispiel „Permanente Inventur“.',
@@ -110,7 +106,7 @@ export const stockCountDe: Record<keyof typeof stockCountEn, string> = {
   stockCountUncertain:
     'Es ist nicht bestätigt, ob das gespeichert wurde. Versuch es noch einmal; doppelt gespeichert wird nichts.',
   stockCountStale:
-    'Der Bestand auf diesem Lagerplatz hat sich inzwischen geändert. Zeig den erwarteten Bestand noch einmal an und zähle neu.',
+    'Der Bestand auf diesem Lagerplatz hat sich inzwischen geändert. Zähle noch einmal.',
   stockCountInactive:
     'Dieser Lagerplatz oder dieses Lager ist nicht mehr aktiv.',
   stockCountReplay:

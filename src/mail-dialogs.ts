@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideTriangleAlert } from '@lucide/angular';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
@@ -40,7 +40,6 @@ import { quotationGrants } from './sales-quotation-api';
 import { Feedback } from './ui';
 import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 
-const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 const addressPattern = /^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/;
 
 type Notice = {
@@ -103,6 +102,7 @@ export type MailPartner = { name: string; contact: string | null };
               type="email"
               autocomplete="off"
               maxlength="320"
+              required
               [formControl]="to"
             />
           </div>
@@ -126,6 +126,7 @@ export type MailPartner = { name: string; contact: string | null };
               hlmInput
               id="mail-reply-subject"
               maxlength="200"
+              required
               [formControl]="subject"
             />
           </div>
@@ -138,6 +139,7 @@ export type MailPartner = { name: string; contact: string | null };
               id="mail-reply-text"
               class="min-h-40"
               maxlength="20000"
+              required
               [formControl]="text"
             ></textarea>
           </div>
@@ -220,11 +222,10 @@ export class MailReplyDialog {
     const subject = this.subject.value.trim();
     const text = this.text.value;
     if (!original || this.busy()) return;
-    if (
-      !addressPattern.test(to) ||
-      !subjectPattern.test(subject) ||
-      !text.trim()
-    ) {
+    this.notice.set(null);
+    // Empty fields are marked and counted by the form.
+    if (blank(to) || blank(subject) || blank(text)) return;
+    if (!addressPattern.test(to)) {
       this.notice.set({ key: 'mwReplyInvalid', tone: 'error' });
       return;
     }

@@ -76,116 +76,118 @@ function readable(name: string) {
   imports: [Feedback, ListPanel, StatusLabel, RecordList, RecordCell],
   styles: [ADMINISTRATION_DETAILS_STYLE, SHARED_STYLE],
   template: `
-    <section
-      nabsListPanel
-      headingId="admin-databases-title"
-      [title]="t()('dbTitle')"
-    >
-      <p class="observed" role="status">{{ observed() }}</p>
-      @if (notice(); as message) {
-        <nabs-feedback [message]="t()(message)" />
-      }
-      @if (report(); as value) {
-        <dl class="entity-details">
-          <dt>{{ t()('dbServer') }}</dt>
-          <dd>
-            <nabs-status-label
-              [tone]="readiness(value.server.readiness).tone"
-              >{{
-                t()(readiness(value.server.readiness).label)
-              }}</nabs-status-label
-            >
-          </dd>
-          <dt>{{ t()('svcVersion') }}</dt>
-          <dd [class.unknown]="!value.server.version">
-            {{ value.server.version ?? t()('svcUnknown') }}
-          </dd>
-        </dl>
-        @if (rows().length) {
-          <nabs-record-list
-            listId="admin.databases"
-            [caption]="t()('dbTitle')"
-            [hideCaption]="true"
-            [rows]="rows()"
-            key="key"
-          >
-            <ng-template
-              [nabsCellOf]="rows()"
-              [sortValue]="(row) => row.label"
-              nabsCell="dbCollection"
-              [label]="t()('dbCollection')"
-              let-row
-              ><span [title]="row.key">{{ row.label }}</span></ng-template
-            >
-            <ng-template
-              [nabsCellOf]="rows()"
-              [sortValue]="(row) => row.owner"
-              nabsCell="dbOwner"
-              [label]="t()('dbOwner')"
-              let-row
-              ><span [class.unknown]="!row.owner">
-                {{ row.owner ?? t()('svcUnknown') }}
-              </span></ng-template
-            >
-            <ng-template
-              [nabsCellOf]="rows()"
-              [sortValue]="(row) => t()(row.state)"
-              nabsCell="dbState"
-              [label]="t()('dbState')"
-              let-row
-              ><nabs-status-label [tone]="row.tone">{{
-                t()(row.state)
-              }}</nabs-status-label></ng-template
-            >
-            <ng-template
-              [nabsCellOf]="rows()"
-              [sortValue]="(row) => row.collection.documents"
-              nabsCell="dbDocuments"
-              [label]="t()('dbDocuments')"
-              let-row
-              numeric
-              ><span [class.unknown]="row.documents === null">
-                {{ row.documents ?? t()('svcUnknown') }}
-              </span></ng-template
-            >
-            <ng-template
-              [nabsCellOf]="rows()"
-              [sortValue]="(row) => row.collection.dataBytes"
-              nabsCell="dbData"
-              [label]="t()('dbData')"
-              let-row
-              numeric
-              ><span [class.unknown]="row.data === null">
-                {{ row.data ?? t()('svcUnknown') }}
-              </span></ng-template
-            >
-            <ng-template
-              [nabsCellOf]="rows()"
-              [sortValue]="(row) => row.collection.storageBytes"
-              nabsCell="dbStorage"
-              [label]="t()('dbStorage')"
-              let-row
-              numeric
-              ><span [class.unknown]="row.storage === null">
-                {{ row.storage ?? t()('svcUnknown') }}
-              </span></ng-template
-            >
-            <ng-template
-              [nabsCellOf]="rows()"
-              [sortValue]="(row) => row.collection.indexes"
-              nabsCell="dbIndexes"
-              [label]="t()('dbIndexes')"
-              let-row
-              numeric
-              ><span [class.unknown]="row.indexes === null">
-                {{ row.indexes ?? t()('svcUnknown') }}
-              </span></ng-template
-            >
-          </nabs-record-list>
-          <p class="observed">{{ t()('dbEstimate') }}</p>
+    @if (!absent()) {
+      <section
+        nabsListPanel
+        headingId="admin-databases-title"
+        [title]="t()('dbTitle')"
+      >
+        <p class="observed" role="status">{{ observed() }}</p>
+        @if (notice(); as message) {
+          <nabs-feedback [message]="t()(message)" />
         }
-      }
-    </section>
+        @if (report(); as value) {
+          <dl class="entity-details">
+            <dt>{{ t()('dbServer') }}</dt>
+            <dd>
+              <nabs-status-label
+                [tone]="readiness(value.server.readiness).tone"
+                >{{
+                  t()(readiness(value.server.readiness).label)
+                }}</nabs-status-label
+              >
+            </dd>
+            <dt>{{ t()('svcVersion') }}</dt>
+            <dd [class.unknown]="!value.server.version">
+              {{ value.server.version ?? t()('svcUnknown') }}
+            </dd>
+          </dl>
+          @if (rows().length) {
+            <nabs-record-list
+              listId="admin.databases"
+              [caption]="t()('dbTitle')"
+              [hideCaption]="true"
+              [rows]="rows()"
+              key="key"
+            >
+              <ng-template
+                [nabsCellOf]="rows()"
+                [sortValue]="(row) => row.label"
+                nabsCell="dbCollection"
+                [label]="t()('dbCollection')"
+                let-row
+                ><span [title]="row.key">{{ row.label }}</span></ng-template
+              >
+              <ng-template
+                [nabsCellOf]="rows()"
+                [sortValue]="(row) => row.owner"
+                nabsCell="dbOwner"
+                [label]="t()('dbOwner')"
+                let-row
+                ><span [class.unknown]="!row.owner">
+                  {{ row.owner ?? t()('svcUnknown') }}
+                </span></ng-template
+              >
+              <ng-template
+                [nabsCellOf]="rows()"
+                [sortValue]="(row) => t()(row.state)"
+                nabsCell="dbState"
+                [label]="t()('dbState')"
+                let-row
+                ><nabs-status-label [tone]="row.tone">{{
+                  t()(row.state)
+                }}</nabs-status-label></ng-template
+              >
+              <ng-template
+                [nabsCellOf]="rows()"
+                [sortValue]="(row) => row.collection.documents"
+                nabsCell="dbDocuments"
+                [label]="t()('dbDocuments')"
+                let-row
+                numeric
+                ><span [class.unknown]="row.documents === null">
+                  {{ row.documents ?? t()('svcUnknown') }}
+                </span></ng-template
+              >
+              <ng-template
+                [nabsCellOf]="rows()"
+                [sortValue]="(row) => row.collection.dataBytes"
+                nabsCell="dbData"
+                [label]="t()('dbData')"
+                let-row
+                numeric
+                ><span [class.unknown]="row.data === null">
+                  {{ row.data ?? t()('svcUnknown') }}
+                </span></ng-template
+              >
+              <ng-template
+                [nabsCellOf]="rows()"
+                [sortValue]="(row) => row.collection.storageBytes"
+                nabsCell="dbStorage"
+                [label]="t()('dbStorage')"
+                let-row
+                numeric
+                ><span [class.unknown]="row.storage === null">
+                  {{ row.storage ?? t()('svcUnknown') }}
+                </span></ng-template
+              >
+              <ng-template
+                [nabsCellOf]="rows()"
+                [sortValue]="(row) => row.collection.indexes"
+                nabsCell="dbIndexes"
+                [label]="t()('dbIndexes')"
+                let-row
+                numeric
+                ><span [class.unknown]="row.indexes === null">
+                  {{ row.indexes ?? t()('svcUnknown') }}
+                </span></ng-template
+              >
+            </nabs-record-list>
+            <p class="observed">{{ t()('dbEstimate') }}</p>
+          }
+        }
+      </section>
+    }
   `,
 })
 export class AdminDatabases {
@@ -197,6 +199,9 @@ export class AdminDatabases {
     'platform.database.read',
     decodeDatabases,
     this.active,
+  );
+  protected readonly absent = computed(
+    () => this.read.state().kind === 'absent',
   );
   protected readonly readiness = (value: Readiness) => READINESS[value];
   protected readonly notice = computed(() =>

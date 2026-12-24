@@ -1158,6 +1158,13 @@ test('A Master Data article is found by number or name and quoted without a prod
   await option.click();
   await expect(product).toHaveValue('PRT-3028 · Synthetic cable tie');
   await expect(first).toContainText(/Catalog price: EUR\s23\.78\s\/\s100\sEA/);
+  // A slipped decimal point is pointed out; the price stays the person's.
+  const price = first.getByRole('textbox', { name: /price/i });
+  await price.fill('24.00');
+  await expect(first).toContainText('Far from the catalog price');
+  await price.fill('0.25');
+  await expect(first).not.toContainText('Far from the catalog price');
+  await price.fill('');
   await first.getByLabel('Pieces').fill('250');
   expect(searches).toEqual(['PRT-9999', 'cable tie']);
   expect(

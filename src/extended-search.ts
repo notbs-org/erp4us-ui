@@ -27,7 +27,7 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
-import { Feedback, ListPanel, PageHeading } from './ui';
+import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import {
   extendedSearchRoute,
@@ -50,7 +50,6 @@ const categoryLabels = {
     ActionIcon,
     ArticleCatalog,
     Feedback,
-    ListPanel,
     PageHeading,
     Partners,
     RecordIcon,
@@ -76,69 +75,46 @@ const categoryLabels = {
         @if (!options()?.query) {
           <p>{{ t()('searchLocalOnly') }}</p>
         }
-        <nav
-          class="actions search-categories"
-          [attr.aria-label]="t()('searchObjectType')"
-        >
-          @for (category of categories; track category) {
-            <a
-              hlmBtn
-              [variant]="
-                category === options()?.category ? 'default' : 'outline'
-              "
-              [routerLink]="route"
-              [queryParams]="categoryParams(category)"
-              [attr.aria-current]="
-                category === options()?.category ? 'page' : null
-              "
-            >
-              @if (category === 'all') {
-                <nabs-action-icon action="search" />
-              } @else {
-                <nabs-record-icon
-                  [kind]="category === 'articles' ? 'article' : 'partner'"
-                />
-              }
-              {{ t()(categoryLabels[category]) }}
-            </a>
-          }
-        </nav>
-        @if (options()?.category === 'all') {
-          <nabs-feedback [message]="partial() ? t()('searchPartial') : ''" />
+        @if (canSearchArticle() && canSearchPartner()) {
+          <nav
+            class="actions search-categories"
+            [attr.aria-label]="t()('searchObjectType')"
+          >
+            @for (category of categories; track category) {
+              <a
+                hlmBtn
+                [variant]="
+                  category === options()?.category ? 'default' : 'outline'
+                "
+                [routerLink]="route"
+                [queryParams]="categoryParams(category)"
+                [attr.aria-current]="
+                  category === options()?.category ? 'page' : null
+                "
+              >
+                @if (category === 'all') {
+                  <nabs-action-icon action="search" />
+                } @else {
+                  <nabs-record-icon
+                    [kind]="category === 'articles' ? 'article' : 'partner'"
+                  />
+                }
+                {{ t()(categoryLabels[category]) }}
+              </a>
+            }
+          </nav>
         }
-        @if (options()?.category !== 'partners') {
-          @if (canSearchArticle() && articleSelection(); as selection) {
-            <nabs-article-catalog
-              [search]="selection"
-              (selectionChanged)="updateArticle($event)"
-            />
-          } @else {
-            <section
-              nabsListPanel
-              headingId="search-articles-denied"
-              [title]="t()('searchArticles')"
-              aria-labelledby="search-articles-denied"
-            >
-              <nabs-feedback [message]="t()('articleSearchDenied')" />
-            </section>
-          }
+        @if (articleSelection(); as selection) {
+          <nabs-article-catalog
+            [search]="selection"
+            (selectionChanged)="updateArticle($event)"
+          />
         }
-        @if (options()?.category !== 'articles') {
-          @if (canSearchPartner() && partnerSelection(); as selection) {
-            <nabs-partners
-              [search]="selection"
-              (selectionChanged)="updatePartner($event)"
-            />
-          } @else {
-            <section
-              nabsListPanel
-              headingId="search-partners-denied"
-              [title]="t()('searchPartners')"
-              aria-labelledby="search-partners-denied"
-            >
-              <nabs-feedback [message]="t()('partnerGrantRequired')" />
-            </section>
-          }
+        @if (partnerSelection(); as selection) {
+          <nabs-partners
+            [search]="selection"
+            (selectionChanged)="updatePartner($event)"
+          />
         }
       </div>
     } @else {
@@ -215,19 +191,16 @@ export class ExtendedSearch {
     );
   });
   protected readonly articleView = viewChild(ArticleCatalog);
-  private readonly partnerView = viewChild(Partners);
-  protected readonly partial = computed(
-    () =>
-      !this.canSearchArticle() ||
-      !this.canSearchPartner() ||
-      this.articleView()?.incomplete() === true ||
-      this.partnerView()?.incomplete() === true,
-  );
   protected readonly articleSelection = computed(
     () => {
       const query = this.query();
       const options = this.options();
-      return query && options ? { ...options.article, query } : null;
+      return query &&
+        options &&
+        this.canSearchArticle() &&
+        (options.category !== 'partners' || !this.canSearchPartner())
+        ? { ...options.article, query }
+        : null;
     },
     {
       equal: (a, b) =>
@@ -241,7 +214,12 @@ export class ExtendedSearch {
     () => {
       const text = this.query();
       const options = this.options();
-      return text && options ? { ...options.partner, text } : null;
+      return text &&
+        options &&
+        this.canSearchPartner() &&
+        (options.category !== 'articles' || !this.canSearchArticle())
+        ? { ...options.partner, text }
+        : null;
     },
     {
       equal: (a, b) =>

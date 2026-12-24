@@ -45,7 +45,7 @@ const failures = {
   template: `
     @if (canRead()) {
       <section class="posting" aria-labelledby="measured-posting-title">
-        <h3 id="measured-posting-title">{{ t()('measuredPosting') }}</h3>
+        <h2 id="measured-posting-title">{{ t()('measuredPosting') }}</h2>
         @if (posting(); as posted) {
           <p role="status">
             {{ t()('measuredPostingDone') }}

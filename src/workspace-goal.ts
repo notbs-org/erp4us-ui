@@ -111,7 +111,7 @@ export function parseWorkspaceGoal(
       : null;
   }
   if (
-    /^(?:find articles by classification|artikel nach klassifikation finden)\.?$/iu.test(
+    /^(?:find articles by classification|artikel nach klass(?:e|ifikation) finden)\.?$/iu.test(
       text,
     )
   )

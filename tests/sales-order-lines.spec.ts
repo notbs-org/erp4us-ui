@@ -332,7 +332,7 @@ test('fixture: an order whose cancellation and status disagree is not shown', as
   );
   await visit(page, detail(cancelled.id));
   const main = page.getByRole('main');
-  await expect(main).toContainText('Sales could not verify this order');
+  await expect(main).toContainText('The order could not be loaded');
   await expect(main).not.toContainText(cancelled.cancellation.reason);
   expect(unexpected).toEqual([]);
 });
@@ -378,7 +378,7 @@ test('fixture: a legacy line without a product revision still reads (Sales 4.1)'
   await expect(main).not.toContainText('NM-2000 v');
   await expect(main).toContainText('EUR 23.78 / 100 EA');
   await expect(main).not.toContainText(' / 1 EA');
-  await expect(main).not.toContainText('Sales could not verify this order');
+  await expect(main).not.toContainText('The order could not be loaded');
   expect(unexpected).toEqual([]);
 });
 
@@ -430,7 +430,7 @@ test('fixture: Sales keeps the offered version separate from product revisions a
     await expect(page.locator('.search-home-input')).toBeVisible();
     offered = bad;
     await visit(page, detail(multi.id));
-    await expect(main).toContainText('Sales could not verify this order');
+    await expect(main).toContainText('The order could not be loaded');
     await expect(main).not.toContainText('NM-2000');
   }
   expect(unexpected).toEqual([]);
@@ -495,13 +495,20 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
     change.getByLabel('Pieces · Modular handling system'),
   ).not.toHaveAttribute('aria-invalid');
   expect(commands).toHaveLength(0);
+  // Cancel leaves the form and forgets what was typed.
+  await change.getByRole('button', { name: 'Cancel' }).click();
+  await expect(change).toHaveCount(0);
+  const open = main.getByRole('button', { name: 'Change order' });
+  await expect(open).toBeFocused();
+  await open.press('Enter');
+  await expect(gripper).toHaveValue('1500');
 
   await gripper.fill('1000');
   await expect(gripper).not.toHaveAttribute('aria-invalid');
   await change.getByLabel('Requested delivery date').fill('2027-02-15');
   answers.push((route) => route.fulfill({ status: 503 }));
   await save.click();
-  await expect(main).toContainText('Sales did not confirm the result.');
+  await expect(main).toContainText('The answer was lost.');
   const changed = {
     ...multi,
     revision: 4,
@@ -552,7 +559,9 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
   const cancel = main.getByRole('form', { name: 'Cancel order' });
   const confirm = cancel.getByRole('button', { name: 'Cancel this order' });
   await confirm.click();
-  await expect(main).toContainText('Enter a reason of at most 500 characters.');
+  await expect(
+    cancel.getByRole('button', { name: '1 field still missing' }),
+  ).toBeVisible();
   await cancel.getByLabel('Reason').fill('Customer withdrew the order.');
   answers.push((route) => route.fulfill({ status: 409 }));
   await confirm.click();
@@ -644,7 +653,7 @@ test('fixture: a change adds a new line from the catalog with an optional price 
   await expect(main).toContainText('Enter whole pieces from 1 to 1000');
   await change.getByLabel('Pieces · Gripper module').fill('1000');
   await save.click();
-  await expect(main).toContainText('Sales refused the command');
+  await expect(main).toContainText('The order was not changed');
   expect(bodies).toEqual([
     {
       command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),

@@ -67,7 +67,7 @@ test('shared BOM filters preserve the global search and reset owner pagination',
   // The directory lends its filters to the central search.
   const filters = await openPageFilters(page);
   await filters.getByLabel('Revision status').selectOption('draft');
-  await filters.getByLabel('Effectivity date').fill('2030-01-02');
+  await filters.getByLabel('Valid on').fill('2030-01-02');
   await filters.getByLabel('Sort by').selectOption('name');
   await applyPageFilters(page);
 
@@ -219,6 +219,7 @@ test('BOM navigation respects scope and shows incomplete usage separately from a
     }
     expect(url.pathname).toBe('/v1/manufacturing/where-used/SCREW');
     whereReads++;
+    expect(url.searchParams.get('limit')).toBe('25');
     const incomplete = url.searchParams.get('mode') === 'paths';
     return route.fulfill({
       json: {
@@ -247,18 +248,23 @@ test('BOM navigation respects scope and shows incomplete usage separately from a
     .press('Enter');
   await expect(
     page.getByText(
-      'Manufacturing stopped at a search limit. These results are incomplete.',
+      'There are more results than can be shown. This list is incomplete.',
     ),
   ).toBeVisible();
   await expect(
     page.getByText('Not used anywhere in this selection.'),
   ).toHaveCount(0);
-  await page.getByLabel('Usage view').selectOption('direct');
-  await page.getByRole('button', { name: 'Find usage' }).press('Enter');
+  await expect(page.getByText('depth_limit')).toHaveCount(0);
+  await page.getByLabel('Show', { exact: true }).selectOption('direct');
+  await page
+    .getByRole('button', { name: 'Search', exact: true })
+    .press('Enter');
   await expect(
     page.getByText('Not used anywhere in this selection.'),
   ).toBeVisible();
   await expect(page.getByText('depth_limit')).toHaveCount(0);
+  // One page needs no buttons for others.
+  await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
   const accessibility = await new AxeBuilder({ page })
     .include('main')
     .analyze();

@@ -163,8 +163,12 @@ export type GlossaryTerm = keyof typeof terms;
     .term-info {
       display: inline-grid;
       place-items: center;
+      /* Room for a finger without widening the line. */
+      inline-size: 24px;
+      block-size: 24px;
       min-block-size: 0;
-      padding: 0.1em;
+      margin: -0.35rem -0.3rem;
+      padding: 0;
       border: 0;
       color: var(--muted);
       background: transparent;

@@ -7,7 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RequiredFields } from './required-fields';
+import { blank, RequiredFields } from './required-fields';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
@@ -129,6 +129,7 @@ const endpoint = (port: number, tls: MailSecurity) =>
                     <input
                       hlmInput
                       [id]="side.key + '-host'"
+                      required
                       autocomplete="off"
                       formControlName="host"
                     />
@@ -143,6 +144,7 @@ const endpoint = (port: number, tls: MailSecurity) =>
                       type="number"
                       min="1"
                       max="65535"
+                      required
                       formControlName="port"
                     />
                   </div>
@@ -169,6 +171,7 @@ const endpoint = (port: number, tls: MailSecurity) =>
                   <input
                     hlmInput
                     [id]="side.key + '-user'"
+                    required
                     autocomplete="off"
                     formControlName="user"
                   />
@@ -180,6 +183,7 @@ const endpoint = (port: number, tls: MailSecurity) =>
                   <input
                     hlmInput
                     [id]="side.key + '-password'"
+                    [required]="!stored()[side.key]"
                     type="password"
                     autocomplete="new-password"
                     formControlName="password"
@@ -226,6 +230,7 @@ const endpoint = (port: number, tls: MailSecurity) =>
                     <input
                       hlmInput
                       id="smtp-from"
+                      required
                       type="email"
                       autocomplete="off"
                       [formControl]="from"
@@ -366,19 +371,32 @@ export class MailboxDialog {
     const value = this.form.getRawValue();
     const purposes = this.chosen();
     const from = this.from.value.trim();
-    const valid = (side: typeof value.imap) =>
-      side.host.trim() &&
-      side.user.trim() &&
-      Number.isInteger(+side.port) &&
-      +side.port >= 1 &&
-      +side.port <= 65535;
+    const stored = this.stored();
+    this.notice.set(null);
+    // Empty required fields are marked and counted by the form.
+    const sides = this.sides();
     if (
-      !purposes.length ||
-      (!this.sendsOnly() && !valid(value.imap)) ||
-      !valid(value.smtp) ||
-      !/^[^@\s]+@[^@\s]+$/.test(from)
-    ) {
-      this.notice.set({ key: 'mbInvalid', tone: 'error' });
+      blank(from) ||
+      sides.some(
+        ({ key }) =>
+          blank(value[key].host) ||
+          blank(value[key].port) ||
+          blank(value[key].user) ||
+          (!value[key].password && !stored[key]),
+      )
+    )
+      return;
+    const validPort = (port: number) =>
+      Number.isInteger(+port) && +port >= 1 && +port <= 65535;
+    const wrong: Message | null = !purposes.length
+      ? 'mbPurposeMissing'
+      : !sides.every(({ key }) => validPort(value[key].port))
+        ? 'mbErrorPort'
+        : !/^[^@\s]+@[^@\s]+$/.test(from)
+          ? 'mbErrorSender'
+          : null;
+    if (wrong) {
+      this.notice.set({ key: wrong, tone: 'error' });
       return;
     }
     const password = (text: string) => (text ? { password: text } : {});

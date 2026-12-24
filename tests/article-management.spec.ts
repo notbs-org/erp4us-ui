@@ -155,7 +155,7 @@ for (const viewport of [
       releasePolicy();
     }
     await expect(policyRegion).toContainText('Phase-out');
-    await expect(policyRegion).toContainText('Not preferred in this scope');
+    await expect(policyRegion).toContainText('Not preferred');
     await expect(policyRegion).toContainText('DIN 933');
     await expect(policyRegion).toContainText('Discouraged');
     const preview = main.getByRole('img', { name: 'Motor housing side view' });
@@ -189,19 +189,19 @@ for (const scenario of [
   {
     status: 404,
     imageGrant: false,
-    policy: 'Article management facts are unavailable',
+    policy: 'These details of the article could not be loaded',
     image: 'Access to article images is denied',
   },
   {
     status: 403,
     imageGrant: true,
-    policy: 'Access to article management facts was denied',
+    policy: 'You may not see these details of the article',
     image: 'No primary image is recorded',
   },
   {
     status: 200,
     imageGrant: true,
-    policy: 'The management facts are for a different article revision',
+    policy: 'The article was changed meanwhile',
     image: 'Article image storage is unavailable',
   },
 ]) {
@@ -256,7 +256,7 @@ for (const scenario of [
     await expect(
       main.getByRole('region', { name: 'Article images' }),
     ).toContainText(scenario.image);
-    await expect(main.getByText('Not preferred in this scope')).toHaveCount(0);
+    await expect(main.getByText('Not preferred')).toHaveCount(0);
     await expect(
       main.getByRole('heading', { name: article.name }),
     ).toBeVisible();
@@ -265,7 +265,7 @@ for (const scenario of [
   });
 }
 
-test('fixture: gallery changes require confirmation and readback after an outage or conflict', async ({
+test('fixture: gallery changes are read back after an outage or conflict', async ({
   page,
   baseURL,
 }) => {
@@ -345,19 +345,14 @@ test('fixture: gallery changes require confirmation and readback after an outage
       buffer: motorImage,
     });
     await gallery.getByLabel('Alternative text').fill(image.alt_text);
-    await gallery.getByRole('button', { name: 'Review change' }).press('Enter');
-    await expect(
-      gallery.getByRole('heading', { name: 'Upload image' }),
-    ).toBeFocused();
   };
   await prepareUpload();
   await gallery.getByRole('button', { name: 'Cancel' }).press('Enter');
   expect(writes).toBe(0);
   await prepareUpload();
-  await gallery.getByRole('button', { name: 'Confirm change' }).press('Enter');
-  await expect(gallery).toContainText(
-    'Change saved and confirmed by Master Data.',
-  );
+  await expect(gallery).toContainText('Image file, maximum 5.2 MB');
+  await gallery.getByRole('button', { name: 'Upload image' }).press('Enter');
+  await expect(gallery).toContainText('Change saved.');
   await expect(gallery).toContainText('The article image could not be read.');
   rejectPreview = false;
   await gallery.getByRole('button', { name: 'Retry' }).click();
@@ -366,7 +361,7 @@ test('fixture: gallery changes require confirmation and readback after an outage
   ).toHaveJSProperty('naturalWidth', 144);
   await gallery.getByRole('button', { name: 'Remove image' }).click();
   await gallery.getByRole('button', { name: 'Confirm change' }).click();
-  await expect(gallery).toContainText('Master Data reported a conflict.');
+  await expect(gallery).toContainText('Someone else changed this article.');
   await expect(
     gallery.getByRole('img', { name: 'Updated by another steward' }),
   ).toBeVisible();
@@ -374,4 +369,82 @@ test('fixture: gallery changes require confirmation and readback after an outage
   await gallery.getByRole('button', { name: 'Confirm change' }).click();
   await expect(gallery).toContainText('No primary image is recorded');
   expect(writes).toBe(3);
+});
+
+test('fixture: a policy change is saved at once, obsolete asks first', async ({
+  page,
+  baseURL,
+}) => {
+  let facts = {
+    ...policy,
+    lifecycle: 'active',
+    lifecycle_reason: undefined as string | undefined,
+    new_document_use: 'allowed',
+    standard_kind: 'regular',
+    standard_references: [] as string[],
+  };
+  const writes: string[] = [];
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      read,
+      'master-data.article-policy.write',
+      'master-data.article-lifecycle.write',
+    ],
+    (route, url) => {
+      const request = route.request();
+      if (url.pathname === '/v1/articles:catalog')
+        return route.fulfill({ json: catalog });
+      if (request.method() === 'POST') {
+        const { reason, expected_revision, ...change } = request.postDataJSON();
+        writes.push(url.pathname);
+        expect(expected_revision).toBe(facts.article_revision);
+        facts = {
+          ...facts,
+          ...change,
+          lifecycle_reason: reason,
+          article_revision: expected_revision + 1,
+        };
+        return route.fulfill({ json: {} });
+      }
+      const current = { ...article, revision: facts.article_revision };
+      switch (url.pathname) {
+        case '/v1/articles':
+          return route.fulfill({
+            json: { items: [current], next_after: null },
+          });
+        case articlePath:
+          return route.fulfill({ json: current });
+        case `${articlePath}/management`:
+          return route.fulfill({ json: facts });
+        default:
+          return undefined;
+      }
+    },
+  );
+  await openProductsPage(page);
+  await page.getByRole('link', { name: article.sku }).click();
+  await page
+    .getByText('Lifecycle, standard part and successors', { exact: true })
+    .click();
+  const region = page.getByRole('region', {
+    name: 'Lifecycle and company policy',
+  });
+  await region.getByRole('button', { name: 'Edit company policy' }).click();
+  await region.getByLabel('Part standard').selectOption('standard_part');
+  await region.getByLabel('Standard references').fill('DIN 912');
+  await region.getByRole('button', { name: 'Save' }).click();
+  await expect(region).toContainText('DIN 912');
+  expect(writes).toEqual([`${articlePath}/set-policy`]);
+
+  await region.getByRole('button', { name: 'Change lifecycle' }).click();
+  await region.getByLabel('Lifecycle').selectOption('obsolete');
+  await region.getByLabel('Reason').fill('No longer made');
+  await region.getByRole('button', { name: 'Save' }).click();
+  await expect(region).toContainText('Obsolete is permanent.');
+  expect(writes).toHaveLength(1);
+  await region.getByRole('button', { name: 'Confirm change' }).click();
+  await expect(region.getByText('Obsolete', { exact: true })).toBeVisible();
+  expect(writes).toHaveLength(2);
 });

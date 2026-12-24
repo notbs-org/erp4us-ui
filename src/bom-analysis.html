@@ -70,8 +70,6 @@
         </div>
         <button hlmBtn type="submit">
           <nabs-action-icon action="search" />
-          @if (usageMode) {
-          } @else {}
           {{ t()(usageMode ? 'bomReadUsage' : 'bomCalculateGross') }}
         </button>
       </form>
@@ -104,11 +102,6 @@
           </ul>
         } @else {
           <nabs-feedback [message]="t()(error.message)" />
-          @if (error.code) {
-            <p>
-              <code>{{ error.code }}</code>
-            </p>
-          }
         }
       }
     </section>
@@ -227,11 +220,6 @@
       >
         @if (!page.complete) {
           <nabs-feedback [message]="t()('bomUsageIncomplete')" />
-          @if (page.reason) {
-            <p>
-              <code>{{ page.reason }}</code>
-            </p>
-          }
         } @else if (!page.items.length) {
           <nabs-feedback [message]="t()('bomUsageEmpty')" />
         }
@@ -301,28 +289,30 @@
             }
           </ul>
         }
-        <div class="actions">
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            [disabled]="cursors().length < 2"
-            (click)="move(null)"
-          >
-            <nabs-action-icon action="back" />
-            {{ t()('bomPreviousPage') }}
-          </button>
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            [disabled]="!page.next"
-            (click)="move(page.next)"
-          >
-            <nabs-action-icon action="next" />
-            {{ t()('nextPage') }}
-          </button>
-        </div>
+        @if (cursors().length > 1 || page.next) {
+          <div class="actions">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              [disabled]="cursors().length < 2"
+              (click)="move(null)"
+            >
+              <nabs-action-icon action="back" />
+              {{ t()('bomPreviousPage') }}
+            </button>
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              [disabled]="!page.next"
+              (click)="move(page.next)"
+            >
+              <nabs-action-icon action="next" />
+              {{ t()('nextPage') }}
+            </button>
+          </div>
+        }
       </section>
     }
   </div>

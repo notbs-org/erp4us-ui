@@ -101,7 +101,7 @@ test('retry a temporary failure by keyboard without re-entering the article ID',
 for (const response of [
   {
     status: 403,
-    message: 'Access denied in this company and organization.',
+    message: 'You do not have permission for this in this company.',
     link: 'Workspace access',
   },
   {

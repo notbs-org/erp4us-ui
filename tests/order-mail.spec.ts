@@ -277,6 +277,10 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation and
   await expect(dialog.getByLabel('Subject')).toHaveValue(
     'Auftragsbestätigung SO-00000002',
   );
+  await dialog.getByLabel('Subject').fill('');
+  await dialog.getByRole('button', { name: 'Send mail' }).click();
+  await expect(dialog).toContainText('1 field still missing');
+  await dialog.getByLabel('Subject').fill('Auftragsbestätigung SO-00000002');
   await dialog.getByRole('button', { name: 'Send mail' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(main).toContainText('Sent to mara.lind@atlas.example.');
@@ -315,7 +319,7 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation and
     main.getByText('No documents for this record yet.'),
   ).toBeVisible();
   await expect(main).not.toContainText(
-    'The document or its record link is unavailable',
+    'This document or the record it belongs to was not found',
   );
   expect(unexpected).toEqual([]);
 });

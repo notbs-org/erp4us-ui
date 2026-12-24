@@ -273,15 +273,27 @@ const checked = (control: FormControl<string>, right: boolean) => {
             </button>
           }
         </fieldset>
-        <button
-          hlmBtn
-          type="submit"
-          aria-describedby="sales-order-change-help"
-          [disabled]="busy()"
-        >
-          <nabs-action-icon action="save" />
-          {{ t()('salesOrderSaveChange') }}
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button
+            hlmBtn
+            type="submit"
+            aria-describedby="sales-order-change-help"
+            [disabled]="busy()"
+          >
+            <nabs-action-icon action="save" />
+            {{ t()('salesOrderSaveChange') }}
+          </button>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="leaveChange()"
+          >
+            <nabs-action-icon action="cancel" />
+            {{ t()('cancel') }}
+          </button>
+        </div>
       </form>
     }
     @if (mode() === 'cancel') {
@@ -300,28 +312,31 @@ const checked = (control: FormControl<string>, right: boolean) => {
             hlmTextarea
             rows="3"
             [maxlength]="maxReason"
+            required
             [formControl]="reason"
           ></textarea>
         </label>
-        <button
-          hlmBtn
-          variant="destructive"
-          type="submit"
-          aria-describedby="sales-order-cancel-help"
-          [disabled]="busy()"
-        >
-          <nabs-action-icon action="stop" />
-          {{ t()('salesOrderConfirmCancel') }}
-        </button>
-        <button
-          hlmBtn
-          variant="outline"
-          type="button"
-          [disabled]="busy()"
-          (click)="open('cancel')"
-        >
-          <nabs-action-icon action="back" /> {{ t()('salesKeepOrder') }}
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button
+            hlmBtn
+            variant="destructive"
+            type="submit"
+            aria-describedby="sales-order-cancel-help"
+            [disabled]="busy()"
+          >
+            <nabs-action-icon action="stop" />
+            {{ t()('salesOrderConfirmCancel') }}
+          </button>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="open('cancel')"
+          >
+            <nabs-action-icon action="back" /> {{ t()('salesKeepOrder') }}
+          </button>
+        </div>
       </form>
     }
     <nabs-feedback
@@ -561,6 +576,14 @@ export class SalesOrderActions {
     this.message.set(null);
   }
 
+  protected leaveChange() {
+    this.reset(this.order());
+    this.open('change');
+    document
+      .querySelector<HTMLElement>('[aria-controls="sales-order-change"]')
+      ?.focus();
+  }
+
   private commandId(key: string) {
     if (this.retry?.key !== key) this.retry = { key, id: crypto.randomUUID() };
     return this.retry.id;
@@ -651,10 +674,8 @@ export class SalesOrderActions {
     if (this.busy()) return;
     const order = this.order();
     const reason = this.reason.value.trim();
-    if (!reason || reason.length > maxReason) {
-      this.message.set('salesOrderCancelReasonRequired');
-      return;
-    }
+    this.message.set(null);
+    if (!reason) return;
     const id = this.commandId(
       JSON.stringify(['cancel', order.id, order.revision, reason]),
     );

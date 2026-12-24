@@ -94,7 +94,7 @@ export class TagChips {
             <button
               type="button"
               data-slot="badge-action"
-              class="-me-1 inline-flex cursor-pointer rounded-full border-0 p-0 opacity-60 hover:opacity-100"
+              class="-my-1 -me-2 inline-grid size-6 cursor-pointer place-items-center rounded-full border-0 p-0 opacity-60 hover:opacity-100"
               [attr.aria-label]="t()('tagRemove') + ' ' + tag"
               [title]="t()('tagRemove')"
               [disabled]="busy()"

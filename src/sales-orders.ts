@@ -305,6 +305,7 @@ class SalesDirectoryHistory {
                   api.canReadReservation()
                 ) {
                   <a
+                    class="max-[640px]:hidden!"
                     nabsRowAction="reservation"
                     [label]="t()('reservationLink')"
                     [routerLink]="[

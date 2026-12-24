@@ -174,20 +174,17 @@ const en = {
   ...documentsEn,
   ...documentsInboxEn,
   ...articleStructureEn,
-  bomReadGrant:
-    'The selected scope requires manufacturing.plan.read to read and preview BOM revisions.',
+  bomReadGrant: 'You may not see BOMs in this company.',
   bomComponentInvalid:
-    'Choose a leaf or enter an exact assembly revision. Enter 1–1,000,000 whole pieces.',
+    'Choose a single part, or enter the revision of an assembly. Enter 1–1,000,000 whole pieces.',
   bomDuplicate:
-    'That article no. and revision are already in use. The existing definition was not changed.',
+    'That article no. and revision are already in use. Nothing was changed.',
   bomRejected:
-    'Manufacturing rejected the definition. Check the articles, exact pins, quantities and any circular references.',
+    'This was not accepted. Check the articles, revisions and quantities, and that no assembly contains itself.',
   bomUnknown:
-    'The save outcome is unknown. Check the exact article no. and revision before attempting another save.',
-  bomReadMissing:
-    'Manufacturing has no authored definition for that exact article no. and revision in this scope.',
-  bomDenied:
-    'Manufacturing workflow access was denied or your session expired.',
+    'The answer was lost. Check whether the BOM was saved before you save it again.',
+  bomReadMissing: 'There is no BOM for this article no. and revision.',
+  bomDenied: 'You may not see or change these BOMs, or your session expired.',
   quoteCurrency: 'Currency',
   quoteBasis: 'Price basis (per)',
   priceBasisMeaning:
@@ -275,10 +272,9 @@ const en = {
   articleSearchPending: 'Searching …',
   articleSearchFound: 'Matching articles',
   articleSearchEmpty: 'No matching articles in this organization.',
-  articleSearchDenied: 'Article search requires a verified read permission.',
+  articleSearchDenied:
+    'You do not have permission to search articles in this company.',
   articleSearchUnavailable: 'Article search unavailable. Try again.',
-  articleSearchStale:
-    'Access changed. Search again in the current organization.',
   articleSearchFilter: 'Interpreted filter',
   articleSearchValue: 'Value',
   articleSearchScope: 'Organization',
@@ -296,7 +292,7 @@ const en = {
   articleContinuationChoose:
     'Several articles match. Choose one by article no.',
   articleContinuationPending: 'Checking the selected article …',
-  articleContinuationConfirmed: 'Selected article verified.',
+  articleContinuationConfirmed: 'Article selected.',
   articleContinuationUnsupported:
     'Use “Only article no. NM-1000” or choose a displayed article no.',
   articleContinuationUnshown:
@@ -325,17 +321,15 @@ const en = {
   modelUsableLocally: 'Configured and locally usable',
   modelNotConfigured: 'Not configured',
   modelConfiguredUnusable: 'Configured but unusable',
-  modelReasonDisabled: 'model configuration is disabled',
-  modelReasonUnrouted: 'no route is declared',
-  modelReasonPolicy: 'model policy is invalid',
-  modelReasonMissingProfile: 'the referenced profile is missing',
-  modelReasonUnsupportedCapability:
-    'the profile does not support this capability',
-  modelReasonInvalidProvider: 'provider configuration is invalid',
-  modelReasonInvalidSecret:
-    'the server-side credential configuration is invalid',
-  modelReasonInvalidTrustAnchor: 'the server-side trust anchor is invalid',
-  modelReasonUnknown: 'unrecognized reason category',
+  modelReasonDisabled: 'the models are switched off',
+  modelReasonUnrouted: 'no model is chosen',
+  modelReasonPolicy: 'the choice of models is invalid',
+  modelReasonMissingProfile: 'the chosen model does not exist any more',
+  modelReasonUnsupportedCapability: 'the model cannot do this',
+  modelReasonInvalidProvider: 'the settings of the provider are invalid',
+  modelReasonInvalidSecret: 'the access key is invalid',
+  modelReasonInvalidTrustAnchor: 'the certificate for the provider is invalid',
+  modelReasonUnknown: 'unknown reason',
   healthObservedAt: 'Observed at',
   healthService: 'Service',
   healthReadiness: 'Readiness',
@@ -372,7 +366,7 @@ const en = {
     'Only reviewed diagnostic events from the optional log source are shown, not raw logs.',
   salesOrders: 'Sales orders',
   salesIntro: 'Find, save and confirm customer orders.',
-  salesReadRequired: 'This organization does not grant access to sales orders.',
+  salesReadRequired: 'You may not see sales orders in this company.',
   salesListSignIn: 'Sign in through Workspace access to find sales orders.',
   salesSaveDraft: 'Save draft',
   salesSavedOrders: 'Saved orders',
@@ -393,11 +387,11 @@ const en = {
   salesBrowseOrders: 'Browse all orders',
   salesRetryList: 'Retry order list',
   salesInvalidSearch:
-    'Enter a valid exact reference for the selected search field.',
+    'This is not a valid value for the selected search field.',
   salesNoMatches:
     'No orders match this reference in the selected organization.',
   salesAmbiguousNumber:
-    'More than one order has this number in the selected organization. Search by another exact reference to identify the right order.',
+    'More than one order has this number. Search by something else to find the right one.',
   salesCustomerDiscovery: 'Customer name or code',
   chooseSupplier: 'Choose supplier',
   chooseCustomer: 'Choose customer',
@@ -413,8 +407,7 @@ const en = {
   salesOrderSignIn: 'Sign in through Workspace access to open this order.',
   salesOrderMissing:
     'No matching order was found in the selected organization.',
-  salesOrderUnavailable:
-    'Sales could not verify this order. Try reading it again.',
+  salesOrderUnavailable: 'The order could not be loaded. Try again.',
   salesRetryOrder: 'Read order again',
   salesOrderGuide: 'Help with saved customer orders',
   salesOrderGuideStatus:
@@ -455,15 +448,13 @@ const en = {
   stepByOther: 'by another user',
   purchaseOrderId: 'Purchase order ID',
   purchaseDenied: 'Purchase order access was denied or your session expired.',
-  technicalIds: 'Technical IDs',
   receiptId: 'Receipt ID',
   salesInvalid:
     'Choose an eligible customer and article and enter 1–1,000 whole pieces.',
   partners: 'Business partners',
   partnersIntro:
     'Browse or find customers and suppliers in the selected organization.',
-  partnerGrantRequired:
-    'This organization does not grant access to business partners.',
+  partnerGrantRequired: 'You may not see business partners in this company.',
   partnerSignInRequired:
     'Sign in to browse business partners in your organization.',
   partnerRole: 'Role',
@@ -500,18 +491,17 @@ const en = {
   partnerCodeConflict:
     'This partner code is already registered. Find it in the catalog before trying a different code.',
   partnerCreateUncertain:
-    'Registration could not be verified. Search for the code before registering again.',
-  partnerWriteDenied:
-    'Access denied for this change in the selected organization.',
+    'The answer was lost. Search for the code before you create the partner again.',
+  partnerWriteDenied: 'You may not make this change in this company.',
   partnerWriteUnsupported:
-    'This partner change is unavailable or the record is no longer in scope.',
+    'This change is not possible, or the partner is no longer in this company.',
   partnerEditInvalid:
     'Master Data did not accept these details. Check them and try again.',
   partnerEditStale:
-    'The partner changed before this edit could be saved. Review the current details before editing again.',
+    'Someone else changed this partner. Check the details before you change them again.',
   partnerEditUnverified:
-    'The edit could not be verified. Review the current partner before editing again.',
-  partnerEditSaved: 'Partner details saved and read back.',
+    'The answer was lost. Check the partner before you change it again.',
+  partnerEditSaved: 'Partner saved.',
   partnerGoal: 'Browse business partners',
   partnerDetail: 'Business partner',
   partnerContactName: 'Contact',
@@ -557,7 +547,7 @@ const en = {
   salesArticleVersion: 'Article and version',
   planningPieces: 'Pieces',
   structure: 'Bill of materials',
-  grossMaterials: 'Gross material requirements',
+  grossMaterials: 'Bought parts',
   skip: 'Skip to content',
   scope: 'No company selected',
   returnToRequestedView: 'Return to the requested view',
@@ -585,7 +575,8 @@ const en = {
   articleHistoryPolicy: 'Standard references changed',
   catalogColumns: 'Columns',
   catalogColumnsReset: 'Default view',
-  columnsLocal: 'Could not sync these columns. Reopen the list to try again.',
+  columnsLocal:
+    'Your columns could not be saved. Open the list again to try once more.',
   columnsConflict:
     'Your columns changed on another device. The latest view is loaded. Please repeat your change.',
   catalogStatus: 'Status',
@@ -804,7 +795,7 @@ const en = {
   searchKeysSelect: 'select',
   searchKeysOpen: 'open',
   searchKeysAsk: 'ask assistant',
-  searchVerifiedScope: 'Only records from your verified organization',
+  searchVerifiedScope: 'Only records of your company',
   searchHomeTitle: 'What do you need?',
   greetingMorning: 'Good morning',
   greetingAfternoon: 'Good afternoon',
@@ -839,13 +830,13 @@ const en = {
   workspaceHistoryAssistAnswered: 'Assistance returned a result.',
   articleIdentityMismatch: 'The service returned a different article.',
   workspaceAiUnavailable:
-    'AI assistance is unavailable in this scope. Search and direct navigation are still available.',
+    'The assistant is not available here. Search and navigation still work.',
   assistantCancel: 'Cancel question',
   assistantCancelled: 'Question cancelled.',
   assistantClear: 'Clear conversation',
   assistantRecentGoals: 'Recent searches and goals',
   assistantCleared: 'Conversation cleared.',
-  assistantLoading: 'Checking for an answer in this scope…',
+  assistantLoading: 'Looking for an answer…',
   assistantWorking: 'Working on your question',
   assistantSlow: 'Taking a little longer …',
   assistantStepSearchArticles: 'Searching articles',
@@ -874,15 +865,26 @@ const en = {
   assistantCopied: 'Copied.',
   assistantCopyFailed: 'Copying did not work. Select the text instead.',
   assistantExamples: 'You can ask or say instead:',
-  assistantInputInvalid: 'Enter a question of at most 600 UTF-8 bytes.',
+  assistantInputInvalid: 'Please ask in at most about 500 characters.',
   assistantUnsupported:
     'I cannot help with this yet. Ask it differently or use the search.',
-  assistantLimit: 'The answer exceeded the assistant’s processing limits.',
+  assistantArticleFilter: 'Please name the exact article number.',
+  assistantDenied:
+    'Access was refused. Sign in again or ask your administrator for the permission.',
+  assistantMissing:
+    'The assistant is not set up here. Your administrator can set it up.',
+  assistantModelOff:
+    'No AI model is switched on here. Your administrator can switch one on.',
+  assistantUnavailable:
+    'The assistant cannot be reached right now. Please ask again later.',
+  assistantTimeout: 'The answer took too long. Please ask again.',
+  assistantLimit:
+    'That is too much for one answer. Please ask for less at once.',
   assistantBudget:
     'The AI budget for this month is used up. Questions about one record still work.',
   assistantBusy:
     'Many questions at once right now. Please ask again in a minute.',
-  assistantInvalid: 'The assistant did not return a usable answer.',
+  assistantInvalid: 'The assistant gave no usable answer. Please ask again.',
   streamInterrupted: 'The answer was interrupted. Please ask again.',
   assistantWithheld:
     'No answer could be confirmed from the data. Check the sources below.',
@@ -892,13 +894,12 @@ const en = {
   assistantNoMatch: 'No matching entries found.',
   articleCatalog: 'Article catalog',
   articleEdit: 'Edit name',
-  articleRenamed: 'Article name saved and read back.',
-  articleRenameInvalid:
-    'Enter a name of 1–120 characters without control characters.',
+  articleRenamed: 'Name saved.',
+  articleRenameInvalid: 'Enter a name of 1–120 characters.',
   articleRenameConflict:
-    'The article has changed. Retrieve the current revision before editing again.',
+    'The article has changed meanwhile. Load it again before you edit.',
   articleRenameUnverified:
-    'The change could not be verified. Retrieve the current article before editing again.',
+    'It is not certain whether the change was saved. Load the article again before you edit.',
   catalogQuery: 'Search by article no. or name',
   catalogClear: 'Clear filters',
   applyFilters: 'Apply filters',
@@ -921,16 +922,15 @@ const en = {
   searchInvalidLink: 'This search link is invalid. Start a new search above.',
   searchLocalOnly:
     'This phrase stays in the current search view and cannot be reopened from its link.',
-  searchPartial:
-    'Results may be partial. Check each result type for its availability and limits.',
   catalogInvalid:
-    'Master Data did not accept this search or filter combination.',
+    'This search does not work with these filters. Change or clear them.',
   catalogTruncated:
     'The result is limited. Refine the search to see other matches.',
-  catalogEmpty: 'No articles match in the selected scope.',
-  catalogSignIn: 'Connect through Workspace access to browse articles.',
-  catalogDenied: 'Access denied for article browsing or search in this scope.',
-  catalogUnavailable: 'The service could not return the articles. Try again.',
+  catalogEmpty: 'No matching articles in this company.',
+  catalogSignIn: 'Sign in to see the articles.',
+  catalogDenied:
+    'You do not have permission to see the articles in this company.',
+  catalogUnavailable: 'The articles could not be loaded. Try again.',
   catalogSort: 'Sort by',
   columnSort: 'Column sorting',
   moreActions: 'More actions',
@@ -952,24 +952,12 @@ const en = {
   workspaceGoalEmpty: 'Enter a goal.',
   workspaceGoalMissingSku: 'Add the exact article no.',
   workspaceGoalMissingName: 'Add the exact article name.',
-  pilotArticleFilter: 'Specify an exact article no. in the Workspace input.',
-  pilotDenied: 'The workspace pilot denied access in the selected scope.',
-  pilotFixtureRouteUnavailable: 'The workspace fixture route is unavailable.',
-  pilotRouteUnavailable: 'The workspace gateway route is unavailable.',
-  pilotUnavailable: 'The workspace pilot or its data is unavailable.',
-  pilotTimeout: 'The workspace pilot request timed out.',
-  pilotBusy:
-    'The workspace pilot is at capacity. Try the classic path with Continue.',
-  pilotModelDisabled: 'Model assistance is disabled in this scope.',
-  pilotModelUnavailable: 'Model assistance is unavailable.',
-  pilotModelTimeout: 'Model assistance timed out.',
-  pilotInvalidEvidence: 'The pilot returned invalid or mismatched evidence.',
   stockUnit: 'Unit',
   stockRevision: 'Material revision',
   stockNoRevision: 'Unrevisioned',
   stockPhysical: 'Physical',
   stockHeld: 'Held',
-  stockNotEvidenced: 'Not evidenced',
+  stockNotEvidenced: 'Unknown',
   stockDenied:
     'Inventory denied access to the selected warehouse in this organization.',
   stockOwnerUnavailable:
@@ -977,8 +965,7 @@ const en = {
   stockLoading: 'Checking Inventory…',
   workspaceGoalClarify:
     'This request did not match a supported goal. Check the guidance below or use the navigation.',
-  workspaceGoalDenied:
-    'This goal is not available in the selected access scope.',
+  workspaceGoalDenied: 'You do not have permission for this in this company.',
   workspaceGoalNotOpened: 'The workspace could not open this goal. Try again.',
   masterData: 'Master data',
   products: 'Articles',
@@ -987,7 +974,7 @@ const en = {
   favorites: 'Favorites',
   productGuide: 'Article guide',
   scopeMeaning:
-    'The company and organization selected in the header set the scope for these records. If a saved link asks for a different scope, select the named company and organization if you have access.',
+    'You see the records of the company and organization chosen at the top left. If a saved link belongs to another company, switch to it there.',
   guideLookup:
     'Type an article no. or part of a name into the central search (Ctrl K). On this page it filters the catalog; elsewhere it shows matching articles with a preview.',
   guideCatalogColumns:
@@ -1045,21 +1032,19 @@ const en = {
   pimObsolete: 'Obsolete',
   pimBlocked: 'Blocked',
   pimPreferred: 'Preferred part',
-  pimPreferredYes: 'Preferred in this scope',
-  pimPreferredNo: 'Not preferred in this scope',
+  pimPreferredYes: 'Preferred',
+  pimPreferredNo: 'Not preferred',
   pimStandardKind: 'Part standard',
   pimRegular: 'Regular part',
   pimStandard: 'Standard part',
   pimCompanyStandard: 'Company standard part',
-  pimDocumentUse: 'Owner guidance for new documents',
+  pimDocumentUse: 'Use in new documents',
   pimUseAllowed: 'Allowed',
   pimUseDiscouraged: 'Discouraged',
   pimUseDenied: 'Denied',
-  pimRevisionChanged:
-    'The management facts are for a different article revision. Reload the article before using them.',
-  pimPolicyDenied: 'Access to article management facts was denied.',
-  pimPolicyUnavailable:
-    'Article management facts are unavailable from Master Data.',
+  pimRevisionChanged: 'The article was changed meanwhile. Reload it.',
+  pimPolicyDenied: 'You may not see these details of the article.',
+  pimPolicyUnavailable: 'These details of the article could not be loaded.',
   pimPrimaryImage: 'Primary image',
   pimImageDenied: 'Access to article images is denied.',
   pimImageUnavailable: 'The article image could not be read.',
@@ -1072,7 +1057,7 @@ const en = {
   invalidId:
     'This link does not lead to a record. Open the record from its list.',
   duplicate: 'This article no. already exists. Please change the article no.',
-  denied: 'Access denied in this company and organization.',
+  denied: 'You do not have permission for this in this company.',
   missing: 'No article found with this ID.',
   unavailable: 'Request failed. Try again.',
   retryArticle: 'Retry article retrieval',
@@ -1148,20 +1133,19 @@ const de: typeof en = {
   ...documentsDe,
   ...documentsInboxDe,
   ...articleStructureDe,
-  bomReadGrant:
-    'Zum Lesen und Prüfen von Stücklistenrevisionen ist im gewählten Bereich manufacturing.plan.read erforderlich.',
+  bomReadGrant: 'Du darfst in dieser Firma keine Stücklisten sehen.',
   bomComponentInvalid:
-    'Einzelteil wählen oder die exakte Baugruppenrevision eingeben. 1–1.000.000 ganze Stück eingeben.',
+    'Wähle ein Einzelteil oder gib die Revision einer Baugruppe ein. Gib 1–1.000.000 ganze Stück ein.',
   bomDuplicate:
-    'Artikelnummer und Revision sind bereits belegt. Die bestehende Definition wurde nicht verändert.',
+    'Artikelnummer und Revision sind schon belegt. Es wurde nichts geändert.',
   bomRejected:
-    'Die Definition wurde abgelehnt. Artikel, exakte Revisionen, Mengen und mögliche Zyklen prüfen.',
+    'Das wurde nicht angenommen. Prüfe Artikel, Revisionen und Mengen und dass keine Baugruppe sich selbst enthält.',
   bomUnknown:
-    'Das Speicherergebnis ist unbekannt. Vor einem weiteren Speicherversuch die exakte Artikelnummer und Revision prüfen.',
+    'Die Antwort ging verloren. Prüfe, ob die Stückliste gespeichert wurde, bevor du sie erneut speicherst.',
   bomReadMissing:
-    'Für diese exakte Artikelnummer und Revision ist im gewählten Bereich keine angelegte Definition vorhanden.',
+    'Zu dieser Artikelnummer und Revision gibt es keine Stückliste.',
   bomDenied:
-    'Der Zugriff auf den Fertigungsablauf wurde verweigert oder die Sitzung ist abgelaufen.',
+    'Du darfst diese Stücklisten nicht sehen oder ändern, oder deine Sitzung ist abgelaufen.',
   quoteCurrency: 'Währung',
   quoteBasis: 'Preisbasis (je)',
   priceBasisMeaning:
@@ -1252,11 +1236,8 @@ const de: typeof en = {
   articleSearchPending: 'Suche läuft …',
   articleSearchFound: 'Passende Artikel',
   articleSearchEmpty: 'Keine passenden Artikel in dieser Organisation.',
-  articleSearchDenied:
-    'Die Artikelsuche erfordert eine verifizierte Leseberechtigung.',
+  articleSearchDenied: 'Du darfst in dieser Firma keine Artikel suchen.',
   articleSearchUnavailable: 'Artikelsuche nicht verfügbar. Versuche es erneut.',
-  articleSearchStale:
-    'Der Zugriff hat sich geändert. Suche erneut in der aktuellen Organisation.',
   articleSearchFilter: 'Interpretierter Filter',
   articleSearchValue: 'Wert',
   articleSearchScope: 'Organisation',
@@ -1274,7 +1255,7 @@ const de: typeof en = {
   articleContinuationChoose:
     'Mehrere Artikel passen. Wähle einen anhand der Artikelnummer.',
   articleContinuationPending: 'Der gewählte Artikel wird geprüft …',
-  articleContinuationConfirmed: 'Gewählter Artikel verifiziert.',
+  articleContinuationConfirmed: 'Artikel ausgewählt.',
   articleContinuationUnsupported:
     'Verwende „Nur Artikelnummer NM-1000“ oder wähle eine angezeigte Artikelnummer.',
   articleContinuationUnshown:
@@ -1305,18 +1286,15 @@ const de: typeof en = {
   modelUsableLocally: 'Konfiguriert und lokal nutzbar',
   modelNotConfigured: 'Nicht konfiguriert',
   modelConfiguredUnusable: 'Konfiguriert, aber nicht nutzbar',
-  modelReasonDisabled: 'die Modellkonfiguration ist deaktiviert',
-  modelReasonUnrouted: 'es ist keine Route deklariert',
-  modelReasonPolicy: 'die Modellrichtlinie ist ungültig',
-  modelReasonMissingProfile: 'das referenzierte Profil fehlt',
-  modelReasonUnsupportedCapability:
-    'das Profil unterstützt diese Funktion nicht',
-  modelReasonInvalidProvider: 'die Anbieterkonfiguration ist ungültig',
-  modelReasonInvalidSecret:
-    'die serverseitige Zugangskonfiguration ist ungültig',
-  modelReasonInvalidTrustAnchor:
-    'der serverseitige Vertrauensanker ist ungültig',
-  modelReasonUnknown: 'unbekannte Grundkategorie',
+  modelReasonDisabled: 'die Modelle sind ausgeschaltet',
+  modelReasonUnrouted: 'es ist kein Modell ausgewählt',
+  modelReasonPolicy: 'die Auswahl der Modelle ist ungültig',
+  modelReasonMissingProfile: 'das gewählte Modell gibt es nicht mehr',
+  modelReasonUnsupportedCapability: 'das Modell kann das nicht',
+  modelReasonInvalidProvider: 'die Einstellungen des Anbieters sind ungültig',
+  modelReasonInvalidSecret: 'der Zugangsschlüssel ist ungültig',
+  modelReasonInvalidTrustAnchor: 'das Zertifikat für den Anbieter ist ungültig',
+  modelReasonUnknown: 'unbekannter Grund',
   healthObservedAt: 'Geprüft um',
   healthService: 'Dienst',
   healthReadiness: 'Bereitschaft',
@@ -1353,8 +1331,7 @@ const de: typeof en = {
     'Aus der optionalen Protokollquelle werden nur geprüfte Diagnoseereignisse angezeigt, keine Rohprotokolle.',
   salesOrders: 'Kundenaufträge',
   salesIntro: 'Finde, speichere und bestätige Kundenaufträge.',
-  salesReadRequired:
-    'Für diese Organisation fehlt die Leseberechtigung für Kundenaufträge.',
+  salesReadRequired: 'Du darfst in dieser Firma keine Kundenaufträge sehen.',
   salesListSignIn:
     'Melde dich über den Arbeitsbereichszugang an, um Kundenaufträge zu finden.',
   salesSaveDraft: 'Entwurf speichern',
@@ -1375,12 +1352,11 @@ const de: typeof en = {
   salesSearchField: 'Aufträge suchen nach',
   salesBrowseOrders: 'Alle Aufträge durchsuchen',
   salesRetryList: 'Auftragsliste erneut laden',
-  salesInvalidSearch:
-    'Gib eine gültige exakte Referenz für das ausgewählte Suchfeld ein.',
+  salesInvalidSearch: 'Dieser Wert passt nicht zum gewählten Suchfeld.',
   salesNoMatches:
     'In dieser Organisation entspricht kein Auftrag der Referenz.',
   salesAmbiguousNumber:
-    'In dieser Organisation haben mehrere Aufträge diese Nummer. Suche nach einer anderen exakten Referenz, um den richtigen Auftrag zu finden.',
+    'Mehrere Aufträge haben diese Nummer. Suche nach etwas anderem, um den richtigen zu finden.',
   salesCustomerDiscovery: 'Kundenname oder Kundencode',
   chooseSupplier: 'Lieferant auswählen',
   chooseCustomer: 'Kunde auswählen',
@@ -1399,7 +1375,7 @@ const de: typeof en = {
   salesOrderMissing:
     'In der ausgewählten Organisation wurde kein passender Auftrag gefunden.',
   salesOrderUnavailable:
-    'Der Vertrieb konnte diesen Auftrag nicht verifizieren. Versuche erneut, ihn abzurufen.',
+    'Der Auftrag konnte nicht geladen werden. Versuche es erneut.',
   salesRetryOrder: 'Auftrag erneut abrufen',
   salesOrderGuide: 'Hilfe zu gespeicherten Kundenaufträgen',
   salesOrderGuideStatus:
@@ -1442,7 +1418,6 @@ const de: typeof en = {
   purchaseOrderId: 'Bestell-ID',
   purchaseDenied:
     'Der Zugriff auf Bestellungen wurde verweigert oder deine Sitzung ist abgelaufen.',
-  technicalIds: 'Technische IDs',
   receiptId: 'Wareneingangs-ID',
   salesInvalid:
     'Wähle einen berechtigten Kunden und einen Artikel und gib 1–1.000 ganze Stück ein.',
@@ -1450,7 +1425,7 @@ const de: typeof en = {
   partnersIntro:
     'Durchsuche den Katalog oder finde Kunden und Lieferanten in der ausgewählten Organisation.',
   partnerGrantRequired:
-    'Für diese Organisation fehlt die Leseberechtigung für Geschäftspartner.',
+    'Du darfst in dieser Firma keine Geschäftspartner sehen.',
   partnerSignInRequired:
     'Melde dich an, um Geschäftspartner deiner Organisation zu sehen.',
   partnerRole: 'Rolle',
@@ -1488,18 +1463,17 @@ const de: typeof en = {
   partnerCodeConflict:
     'Diese Partnernummer ist bereits registriert. Suche sie im Katalog, bevor du eine andere Nummer verwendest.',
   partnerCreateUncertain:
-    'Die Registrierung konnte nicht geprüft werden. Suche nach der Nummer, bevor du erneut registrierst.',
-  partnerWriteDenied:
-    'Kein Zugriff für diese Änderung in der ausgewählten Organisation.',
+    'Die Antwort ging verloren. Suche nach der Nummer, bevor du den Partner erneut anlegst.',
+  partnerWriteDenied: 'Du darfst diese Änderung in dieser Firma nicht machen.',
   partnerWriteUnsupported:
-    'Diese Änderung ist nicht verfügbar oder der Datensatz liegt nicht mehr im ausgewählten Bereich.',
+    'Diese Änderung ist nicht möglich, oder der Geschäftspartner gehört nicht mehr zu dieser Firma.',
   partnerEditInvalid:
     'Die Stammdaten haben diese Angaben nicht angenommen. Prüfe sie und versuche es erneut.',
   partnerEditStale:
-    'Der Geschäftspartner wurde vor dem Speichern dieser Änderung geändert. Prüfe die aktuellen Daten, bevor du sie erneut bearbeitest.',
+    'Jemand anderes hat diesen Partner geändert. Prüfe die Daten, bevor du sie erneut änderst.',
   partnerEditUnverified:
-    'Die Änderung konnte nicht geprüft werden. Prüfe den aktuellen Geschäftspartner, bevor du ihn erneut bearbeitest.',
-  partnerEditSaved: 'Geschäftspartnerdaten gespeichert und erneut abgerufen.',
+    'Die Antwort ging verloren. Prüfe den Partner, bevor du ihn erneut änderst.',
+  partnerEditSaved: 'Geschäftspartner gespeichert.',
   partnerGoal: 'Geschäftspartner durchsuchen',
   partnerDetail: 'Geschäftspartner',
   partnerContactName: 'Kontakt',
@@ -1547,7 +1521,7 @@ const de: typeof en = {
   salesArticleVersion: 'Artikel und Version',
   planningPieces: 'Stück',
   structure: 'Stückliste',
-  grossMaterials: 'Bruttomaterialbedarf',
+  grossMaterials: 'Kaufteile',
   skip: 'Zum Inhalt',
   scope: 'Kein Mandant ausgewählt',
   returnToRequestedView: 'Zur angeforderten Ansicht zurückkehren',
@@ -1577,7 +1551,7 @@ const de: typeof en = {
   catalogColumns: 'Spalten',
   catalogColumnsReset: 'Standardansicht',
   columnsLocal:
-    'Spalten konnten nicht synchronisiert werden. Öffne die Liste erneut, um es noch einmal zu versuchen.',
+    'Deine Spalten konnten nicht gespeichert werden. Öffne die Liste erneut, um es noch einmal zu versuchen.',
   columnsConflict:
     'Die Spalten wurden auf einem anderen Gerät geändert. Die aktuelle Ansicht ist geladen. Bitte wiederhole deine Änderung.',
   catalogStatus: 'Status',
@@ -1800,7 +1774,7 @@ const de: typeof en = {
   searchKeysSelect: 'auswählen',
   searchKeysOpen: 'öffnen',
   searchKeysAsk: 'Assistent fragen',
-  searchVerifiedScope: 'Nur Datensätze deiner verifizierten Organisation',
+  searchVerifiedScope: 'Nur Datensätze deiner Firma',
   searchHomeTitle: 'Was brauchst du?',
   greetingMorning: 'Guten Morgen',
   greetingAfternoon: 'Guten Tag',
@@ -1836,13 +1810,13 @@ const de: typeof en = {
   workspaceHistoryAssistAnswered: 'Die Assistenz hat ein Ergebnis geliefert.',
   articleIdentityMismatch: 'Es kam ein anderer Artikel zurück.',
   workspaceAiUnavailable:
-    'In diesem Bereich ist keine KI-Assistenz verfügbar. Suche und direkte Navigation bleiben verfügbar.',
+    'Der Assistent ist hier nicht verfügbar. Suche und Navigation funktionieren weiterhin.',
   assistantCancel: 'Frage abbrechen',
   assistantCancelled: 'Frage abgebrochen.',
   assistantClear: 'Konversation leeren',
   assistantRecentGoals: 'Letzte Suchen und Ziele',
   assistantCleared: 'Konversation geleert.',
-  assistantLoading: 'Antwort für diesen Bereich wird gesucht …',
+  assistantLoading: 'Antwort wird gesucht …',
   assistantWorking: 'Deine Frage wird bearbeitet',
   assistantSlow: 'Dauert etwas länger …',
   assistantStepSearchArticles: 'Artikel werden gesucht',
@@ -1872,16 +1846,28 @@ const de: typeof en = {
   assistantCopyFailed:
     'Das Kopieren hat nicht geklappt. Markiere den Text stattdessen.',
   assistantExamples: 'Das kannst du stattdessen fragen oder sagen:',
-  assistantInputInvalid: 'Gib eine Frage mit höchstens 600 UTF-8-Bytes ein.',
+  assistantInputInvalid: 'Bitte frag mit höchstens etwa 500 Zeichen.',
   assistantUnsupported:
     'Damit kann ich noch nicht helfen. Frag es anders oder nutze die Suche.',
+  assistantArticleFilter: 'Bitte nenne die genaue Artikelnummer.',
+  assistantDenied:
+    'Der Zugriff wurde abgelehnt. Melde dich neu an oder bitte die Administration um die Berechtigung.',
+  assistantMissing:
+    'Der Assistent ist hier nicht eingerichtet. Die Administration kann ihn einrichten.',
+  assistantModelOff:
+    'Hier ist kein KI-Modell eingeschaltet. Die Administration kann eines einschalten.',
+  assistantUnavailable:
+    'Der Assistent ist gerade nicht erreichbar. Bitte frag später noch einmal.',
+  assistantTimeout:
+    'Die Antwort hat zu lange gedauert. Bitte frag noch einmal.',
   assistantLimit:
-    'Die Antwort hat die Verarbeitungsgrenzen der Assistenz überschritten.',
+    'Das ist zu viel für eine Antwort. Bitte frag nach weniger auf einmal.',
   assistantBudget:
     'Das KI-Budget für diesen Monat ist aufgebraucht. Fragen zu einem einzelnen Beleg gehen weiterhin.',
   assistantBusy:
     'Gerade kommen viele Fragen auf einmal. Bitte frag in einer Minute noch einmal.',
-  assistantInvalid: 'Die Assistenz hat keine verwendbare Antwort geliefert.',
+  assistantInvalid:
+    'Der Assistent hat keine brauchbare Antwort gegeben. Bitte frag noch einmal.',
   streamInterrupted: 'Die Antwort wurde unterbrochen. Bitte frag noch einmal.',
   assistantWithheld:
     'Aus den Daten ließ sich keine Antwort bestätigen. Prüfe unten die Quellen.',
@@ -1892,13 +1878,12 @@ const de: typeof en = {
   assistantNoMatch: 'Keine passenden Einträge gefunden.',
   articleCatalog: 'Artikelkatalog',
   articleEdit: 'Bezeichnung bearbeiten',
-  articleRenamed: 'Artikelbezeichnung gespeichert und erneut abgerufen.',
-  articleRenameInvalid:
-    'Eine Bezeichnung mit 1–120 Zeichen ohne Steuerzeichen eingeben.',
+  articleRenamed: 'Bezeichnung gespeichert.',
+  articleRenameInvalid: 'Gib eine Bezeichnung mit 1–120 Zeichen ein.',
   articleRenameConflict:
-    'Der Artikel wurde geändert. Vor dem Bearbeiten die aktuelle Revision abrufen.',
+    'Der Artikel wurde inzwischen geändert. Lade ihn neu, bevor du ihn bearbeitest.',
   articleRenameUnverified:
-    'Die Änderung konnte nicht bestätigt werden. Vor dem Bearbeiten den aktuellen Artikel abrufen.',
+    'Es ist nicht sicher, ob die Änderung gespeichert wurde. Lade den Artikel neu, bevor du ihn bearbeitest.',
   catalogQuery: 'Nach Artikelnummer oder Name suchen',
   catalogClear: 'Filter löschen',
   applyFilters: 'Filter anwenden',
@@ -1922,18 +1907,15 @@ const de: typeof en = {
     'Dieser Suchlink ist ungültig. Starte oben eine neue Suche.',
   searchLocalOnly:
     'Dieser Suchtext bleibt in der aktuellen Ansicht und kann über den Link nicht erneut geöffnet werden.',
-  searchPartial:
-    'Die Ergebnisse können unvollständig sein. Prüfe Verfügbarkeit und Einschränkungen je Objekttyp.',
-  catalogInvalid: 'Diese Suche oder Filterkombination wurde nicht akzeptiert.',
+  catalogInvalid:
+    'Diese Suche geht mit diesen Filtern nicht. Ändere oder lösche sie.',
   catalogTruncated:
     'Das Ergebnis ist begrenzt. Die Suche verfeinern, um weitere Treffer zu sehen.',
-  catalogEmpty: 'Keine passenden Artikel im ausgewählten Bereich.',
-  catalogSignIn:
-    'Melde dich über den Arbeitsbereich-Zugang an, um Artikel zu durchsuchen.',
-  catalogDenied:
-    'Kein Zugriff auf die Artikelliste oder Artikelsuche in diesem Bereich.',
+  catalogEmpty: 'Keine passenden Artikel in dieser Firma.',
+  catalogSignIn: 'Melde dich an, um die Artikel zu sehen.',
+  catalogDenied: 'Du darfst die Artikel dieser Firma nicht sehen.',
   catalogUnavailable:
-    'Die Artikeldaten konnten nicht gelesen werden. Versuch es erneut.',
+    'Die Artikel konnten nicht geladen werden. Versuch es erneut.',
   catalogSort: 'Sortieren nach',
   columnSort: 'Spaltensortierung',
   moreActions: 'Weitere Aktionen',
@@ -1955,27 +1937,12 @@ const de: typeof en = {
   workspaceGoalEmpty: 'Gib ein Ziel ein.',
   workspaceGoalMissingSku: 'Ergänze die genaue Artikelnummer.',
   workspaceGoalMissingName: 'Ergänze die genaue Artikelbezeichnung.',
-  pilotArticleFilter: 'Gib eine genaue Artikelnummer im Arbeitsbereich ein.',
-  pilotDenied:
-    'Der Workspace-Pilot hat den Zugriff im gewählten Bereich verweigert.',
-  pilotFixtureRouteUnavailable: 'Die Workspace-Testroute ist nicht verfügbar.',
-  pilotRouteUnavailable: 'Die Workspace-Gateway-Route ist nicht verfügbar.',
-  pilotUnavailable:
-    'Der Workspace-Pilot oder seine Quelldaten sind nicht verfügbar.',
-  pilotTimeout: 'Die Anfrage an den Workspace-Piloten hat zu lange gedauert.',
-  pilotBusy:
-    'Der Workspace-Pilot ist ausgelastet. Nutze den klassischen Weg über „Weiter“.',
-  pilotModelDisabled: 'Die Modellassistenz ist in diesem Bereich deaktiviert.',
-  pilotModelUnavailable: 'Die Modellassistenz ist nicht verfügbar.',
-  pilotModelTimeout: 'Die Modellassistenz hat zu lange gedauert.',
-  pilotInvalidEvidence:
-    'Der Pilot hat ungültige oder unpassende Quelldaten geliefert.',
   stockUnit: 'Einheit',
   stockRevision: 'Materialrevision',
   stockNoRevision: 'Ohne Revision',
   stockPhysical: 'Physisch',
   stockHeld: 'Gebunden',
-  stockNotEvidenced: 'Nicht belegt',
+  stockNotEvidenced: 'Unbekannt',
   stockDenied:
     'Die Bestandsführung hat den Zugriff auf das gewählte Lager in dieser Organisation verweigert.',
   stockOwnerUnavailable:
@@ -1983,8 +1950,7 @@ const de: typeof en = {
   stockLoading: 'Bestand wird geprüft…',
   workspaceGoalClarify:
     'Diese Eingabe entspricht keinem unterstützten Ziel. Beachte den Hinweis unten oder nutze die Navigation.',
-  workspaceGoalDenied:
-    'Dieses Ziel ist im gewählten Zugriffsbereich nicht verfügbar.',
+  workspaceGoalDenied: 'Dafür fehlt dir in dieser Firma die Berechtigung.',
   workspaceGoalNotOpened:
     'Der Arbeitsbereich konnte dieses Ziel nicht öffnen. Versuche es erneut.',
   masterData: 'Stammdaten',
@@ -1994,7 +1960,7 @@ const de: typeof en = {
   favorites: 'Favoriten',
   productGuide: 'Artikelhilfe',
   scopeMeaning:
-    'Das in der Kopfzeile ausgewählte Unternehmen und die Organisation bestimmen den Bereich für diese Datensätze. Verlangt ein gespeicherter Link einen anderen Bereich, wähle das genannte Unternehmen und die Organisation aus, sofern du darauf Zugriff hast.',
+    'Du siehst die Datensätze der Firma und Organisation, die oben links gewählt sind. Gehört ein gespeicherter Link zu einer anderen Firma, wechsle dort zu ihr.',
   guideLookup:
     'Gib eine Artikelnummer oder einen Teil der Bezeichnung in die zentrale Suche ein (Strg K). Auf dieser Seite filtert sie den Katalog, sonst zeigt sie passende Artikel mit Vorschau.',
   guideCatalogColumns:
@@ -2052,21 +2018,20 @@ const de: typeof en = {
   pimObsolete: 'Veraltet',
   pimBlocked: 'Gesperrt',
   pimPreferred: 'Vorzugsteil',
-  pimPreferredYes: 'Im gewählten Bereich bevorzugt',
-  pimPreferredNo: 'Im gewählten Bereich nicht bevorzugt',
+  pimPreferredYes: 'Bevorzugt',
+  pimPreferredNo: 'Nicht bevorzugt',
   pimStandardKind: 'Art der Normung',
   pimRegular: 'Reguläres Teil',
   pimStandard: 'Normteil',
   pimCompanyStandard: 'Unternehmensnormteil',
-  pimDocumentUse: 'Vorgabe für neue Belege',
+  pimDocumentUse: 'Verwendung in neuen Belegen',
   pimUseAllowed: 'Zulässig',
   pimUseDiscouraged: 'Nicht empfohlen',
   pimUseDenied: 'Nicht zulässig',
-  pimRevisionChanged:
-    'Die Verwaltungsdaten gehören zu einer anderen Artikelrevision. Lade den Artikel erneut, bevor du die Daten verwendest.',
-  pimPolicyDenied: 'Zugriff auf Artikelverwaltungsdaten verweigert.',
+  pimRevisionChanged: 'Der Artikel wurde inzwischen geändert. Lade ihn neu.',
+  pimPolicyDenied: 'Du darfst diese Angaben zum Artikel nicht sehen.',
   pimPolicyUnavailable:
-    'Artikelverwaltungsdaten sind im Stammdatendienst nicht verfügbar.',
+    'Diese Angaben zum Artikel konnten nicht geladen werden.',
   pimPrimaryImage: 'Hauptbild',
   pimImageDenied: 'Zugriff auf Artikelbilder verweigert.',
   pimImageUnavailable: 'Das Artikelbild konnte nicht gelesen werden.',
@@ -2081,7 +2046,7 @@ const de: typeof en = {
     'Dieser Link führt zu keinem Datensatz. Öffne den Datensatz aus seiner Liste.',
   duplicate:
     'Diese Artikelnummer ist bereits vergeben. Bitte ändere die Artikelnummer.',
-  denied: 'Zugriff in diesem Mandanten und dieser Organisation verweigert.',
+  denied: 'Dafür fehlt dir in dieser Firma die Berechtigung.',
   missing: 'Kein Artikel mit dieser ID gefunden.',
   unavailable: 'Die Anfrage ist fehlgeschlagen. Versuche es erneut.',
   retryArticle: 'Artikel erneut abrufen',

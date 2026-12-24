@@ -379,3 +379,56 @@ test('a release update shows what changes, runs after confirmation and reads the
     { deployment_id: deployment, on: false, revision: preview },
   ]);
 });
+
+test('fixture: an installation without a service catalog or database diagnostics reports no failure', async ({
+  page,
+}) => {
+  let reads = 0;
+  await page.clock.install();
+  await page.route('**/demo-oidc.json', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        grants: [],
+        platform_permissions: [
+          'platform.health.read',
+          'platform.services.read',
+          'platform.database.read',
+        ],
+      },
+    }),
+  );
+  await page.route('**/v1/admin/**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === '/v1/admin/application-health')
+      return route.fulfill({
+        json: {
+          observed_at_unix_ms: await page.evaluate(() => Date.now()),
+          application_checks: [{ service: 'sales', readiness: 'ready' }],
+          jetstream: { stream: { messages: 1, bytes: 1 }, consumers: [] },
+          article_relay_heartbeat: {
+            state: 'fresh',
+            interval_seconds: 15,
+            instance_id: 'relay-fixture',
+            age_seconds: 3,
+          },
+          unjoined_articles: 0,
+        },
+      });
+    if (pathname === '/v1/admin/databases') reads++;
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto('/administration/system#services');
+  await useCredential(page, 'synthetic-operator');
+  await page.goBack();
+  const main = page.getByRole('main');
+  await expect(main.getByRole('row', { name: /Sales/ }).first()).toBeVisible();
+  await expect(main).not.toContainText('service catalog');
+  await expect(
+    main.getByRole('heading', { name: 'MongoDB storage' }),
+  ).toHaveCount(0);
+  await page.clock.runFor(20_000);
+  expect(reads).toBe(1);
+});

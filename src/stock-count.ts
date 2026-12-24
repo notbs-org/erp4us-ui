@@ -466,21 +466,15 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               <div class="warehouse-toolbar">
                 <button hlmBtn type="submit" [disabled]="busy()">
                   <nabs-action-icon action="open" />
-                  {{ t()('stockCountReadExpected') }}
+                  {{ t()('stockCountEnter') }}
                 </button>
               </div>
             </form>
             @if (basis(); as read) {
               @if (!read.value.snapshot) {
                 <p>{{ t()('stockCountNoSnapshot') }}</p>
-              } @else if (expected(read.value); as known) {
-                <p>
-                  {{
-                    t()('stockCountExpectedNote')
-                      .replace('{physical}', known.physical)
-                      .replace('{reserved}', known.reserved)
-                  }}
-                </p>
+              } @else if (expected(read.value)) {
+                <!-- What should lie there shows only with the recorded count. -->
                 <form
                   class="count-form"
                   [formGroup]="observation"
@@ -850,7 +844,8 @@ export class StockCountPanel {
 
   protected startAdjustment(count: StockCount) {
     this.adjustment.set(null);
-    this.adjustReason.reset();
+    // The reason of the count usually explains the adjustment, too.
+    this.adjustReason.setValue(count.reason);
     this.notice.set(null);
     this.adjusting.set({ count, body: null });
   }

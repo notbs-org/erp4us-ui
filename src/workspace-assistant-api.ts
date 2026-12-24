@@ -137,16 +137,16 @@ const partnerSearch = '/v1/partners:search';
 const clarifications: Readonly<Record<string, Message | undefined>> = {
   unsupported: 'assistantUnsupported',
   reorder: 'assistantUnsupported',
-  article_filter: 'pilotArticleFilter',
+  article_filter: 'assistantArticleFilter',
   partner_filter: 'assistantUnsupported',
   threshold: 'assistantUnsupported',
   warehouse: 'assistantUnsupported',
   planned_purchase_line: 'assistantUnsupported',
   quote_terms: 'assistantUnsupported',
   quote_unavailable: 'assistantUnsupported',
-  model_disabled: 'pilotModelDisabled',
-  model_unavailable: 'pilotModelUnavailable',
-  model_timed_out: 'pilotModelTimeout',
+  model_disabled: 'assistantModelOff',
+  model_unavailable: 'assistantUnavailable',
+  model_timed_out: 'assistantTimeout',
   model_budget: 'assistantBudget',
   model_busy: 'assistantBusy',
   model_invalid: 'assistantInvalid',
@@ -154,16 +154,16 @@ const clarifications: Readonly<Record<string, Message | undefined>> = {
 };
 const httpNotices: Readonly<Record<number, Message | undefined>> = {
   400: 'assistantInputInvalid',
-  401: 'pilotDenied',
-  403: 'pilotDenied',
-  404: 'pilotRouteUnavailable',
-  405: 'pilotRouteUnavailable',
-  408: 'pilotTimeout',
+  401: 'assistantDenied',
+  403: 'assistantDenied',
+  404: 'assistantMissing',
+  405: 'assistantMissing',
+  408: 'assistantTimeout',
   413: 'assistantInputInvalid',
   415: 'assistantInvalid',
   422: 'assistantInputInvalid',
-  429: 'pilotBusy',
-  504: 'pilotTimeout',
+  429: 'assistantBusy',
+  504: 'assistantTimeout',
 };
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -649,7 +649,6 @@ export async function askWorkspaceAssistant(
   about?: AssistantAbout,
 ): Promise<AssistantResult> {
   const result = await requestWorkspaceGoal(
-    'assistant',
     about
       ? {
           text: question,
@@ -685,6 +684,6 @@ export async function askWorkspaceAssistant(
     message:
       'message' in result
         ? result.message
-        : (httpNotices[result.status] ?? 'pilotUnavailable'),
+        : (httpNotices[result.status] ?? 'assistantUnavailable'),
   };
 }

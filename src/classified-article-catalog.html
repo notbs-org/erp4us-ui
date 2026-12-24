@@ -16,24 +16,23 @@
       </p>
     }
     <div class="order">
-      <div class="sort">
-        <label hlmLabel class="mt-3 mb-1 first:mt-0" for="classified-sort">{{
-          t()('catalogSort')
-        }}</label>
-        <hlm-native-select
-          selectId="classified-sort"
-          formControlName="sort"
-          aria-describedby="classified-sort-hint"
-        >
-          <option hlmNativeSelectOption value="relevance">
-            {{ t()('catalogRelevance') }}
-          </option>
-          <option hlmNativeSelectOption value="name">{{ t()('name') }}</option>
-          <option hlmNativeSelectOption value="sku">{{ t()('sku') }}</option>
-        </hlm-native-select>
-      </div>
+      @if (form.controls.query.value) {
+        <div class="sort">
+          <label hlmLabel class="mt-3 mb-1 first:mt-0" for="classified-sort">{{
+            t()('catalogSort')
+          }}</label>
+          <hlm-native-select selectId="classified-sort" formControlName="sort">
+            <option hlmNativeSelectOption value="relevance">
+              {{ t()('catalogRelevance') }}
+            </option>
+            <option hlmNativeSelectOption value="name">
+              {{ t()('name') }}
+            </option>
+            <option hlmNativeSelectOption value="sku">{{ t()('sku') }}</option>
+          </hlm-native-select>
+        </div>
+      }
       <nabs-article-pim-filters [form]="form.controls.pim" />
-      <small id="classified-sort-hint">{{ t()('classifiedSortHint') }}</small>
     </div>
     @for (row of filters.controls; track row; let index = $index) {
       @let attribute = attributes()[index] ?? '';
@@ -251,11 +250,6 @@
   />
   @if (selection(); as lookup) {
     <div class="applied-filters">
-      <p>
-        {{ t()('classifiedScope') }} <bdi>{{ scopeLabel() }}</bdi> ·
-        <bdi>{{ className() }}</bdi> · {{ t()('revision') }}
-        {{ reference().revision }}
-      </p>
       @if (lookup.query) {
         <p>
           {{ t()('catalogQuery') }}: <bdi>{{ lookup.query }}</bdi>
@@ -292,8 +286,6 @@
             </li>
           }
         </ul>
-      } @else if (!lookup.query) {
-        <p>{{ t()('classifiedNoFilter') }}</p>
       }
     </div>
   }
@@ -310,12 +302,6 @@
             >
               <bdi>{{ article.sku }}</bdi> · <bdi>{{ article.name }}</bdi>
             </a>
-            @if ('assignmentRevision' in article) {
-              <small
-                >{{ t()('classifiedAssignmentRevision') }}:
-                {{ article.assignmentRevision }}</small
-              >
-            }
             @if ('management' in article) {
               @if (article.management; as management) {
                 <small

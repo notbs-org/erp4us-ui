@@ -1,14 +1,4 @@
-import {
-  Component,
-  computed,
-  DestroyRef,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  untracked,
-} from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
@@ -16,10 +6,9 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import type { UnresolvedPart } from './order-purchasing-api';
 import { Preferences } from './preferences';
-import { RecordLink } from './record-link';
+import { articleBySkuRoute, RecordLink } from './record-link';
 import { recordScopeQuery } from './record-links';
 import { stockRunsRoute } from './stock-run-api';
-import { findArticleBySku } from './supplier-catalog-api';
 import { Values } from './values';
 
 /** What the person can do so a part comes in: assemble it, or complete the
@@ -75,13 +64,13 @@ const remedies: Partial<Record<UnresolvedPart['reason'], Message>> = {
               {{ t()('needsOpen') }}
             </a>
           } @else if (remedy(part); as label) {
-            @if (articleIds()[part.sku]; as id) {
+            @if (canOpenArticle()) {
               <a
                 hlmBtn
                 size="sm"
                 variant="outline"
                 class="no-underline"
-                [routerLink]="['/products', id]"
+                [routerLink]="[articleBySkuRoute, part.sku]"
                 [queryParams]="scopeQuery()"
               >
                 <nabs-action-icon action="edit" />
@@ -105,20 +94,12 @@ export class UnresolvedParts {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
-  /** Article IDs by SKU: the proposal names articles only by SKU. */
-  protected readonly articleIds = signal<Readonly<Record<string, string>>>({});
-  private readonly abort = new AbortController();
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => this.abort.abort());
-    effect(() => {
-      const skus = this.parts()
-        .filter((part) => this.remedy(part))
-        .map((part) => part.sku);
-      untracked(() => void this.find(skus));
-    });
-  }
-
+  protected readonly canOpenArticle = computed(
+    () =>
+      this.api.grant()?.permissions.includes('master-data.article.read') ??
+      false,
+  );
+  protected readonly articleBySkuRoute = articleBySkuRoute;
   protected readonly buildRoute = stockRunsRoute;
   /** The build page with this part: what it needs, and reporting it. */
   protected buildQuery(part: UnresolvedPart) {
@@ -136,15 +117,5 @@ export class UnresolvedParts {
 
   protected reasonLabel(reason: UnresolvedPart['reason']): Message {
     return `orderPurchasingReason_${reason}`;
-  }
-
-  private async find(skus: readonly string[]) {
-    const headers = this.api.requestHeaders();
-    for (const sku of new Set(skus)) {
-      if (this.articleIds()[sku] || this.abort.signal.aborted) continue;
-      const found = await findArticleBySku(sku, headers, this.abort.signal);
-      if (found.kind === 'found')
-        this.articleIds.update((ids) => ({ ...ids, [sku]: found.article.id }));
-    }
   }
 }

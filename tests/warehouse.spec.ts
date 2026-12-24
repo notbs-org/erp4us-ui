@@ -173,7 +173,7 @@ test('fixture: stock versions follow the exact warehouse and revision and retry 
   for (const count of [1, 2, 3]) {
     await expect.poll(() => reads).toBe(count);
     await expect(
-      stock.getByText('The stock by version could not be verified. Try again.'),
+      stock.getByText('The stock by version could not be loaded. Try again.'),
     ).toBeVisible();
     await retry.press('Enter');
   }
@@ -181,10 +181,10 @@ test('fixture: stock versions follow the exact warehouse and revision and retry 
     name: /Stock outside bins by version/,
   });
   await expect(
-    table.getByRole('row', { name: /v1\.1 Not evidenced 3/ }),
+    table.getByRole('row', { name: /v1\.1 Unknown 3/ }),
   ).toBeVisible();
   await expect(
-    table.getByRole('row', { name: /v1\.0 Not evidenced 2/ }),
+    table.getByRole('row', { name: /v1\.0 Unknown 2/ }),
   ).toBeVisible();
   await expect(table).not.toContainText('100');
   await toggle.click();
@@ -420,7 +420,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await stock.getByRole('button', { name: 'Show' }).click();
   await expect(
     stock.getByRole('row', {
-      name: 'Not on a location Physical Not evidenced Held Not evidenced Free 5',
+      name: 'Not on a location Physical Unknown Held Unknown Free 5',
       exact: true,
     }),
   ).toBeVisible();
@@ -457,9 +457,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await expect(
     main.getByRole('button', { name: 'Edit warehouse' }),
   ).toHaveCount(0);
-  await expect(
-    main.getByRole('button', { name: 'Post reviewed movement' }),
-  ).toHaveCount(0);
+  await expect(main.getByRole('button', { name: 'Move stock' })).toHaveCount(0);
 
   await setWorkspaceLanguage(page, 'de');
   await expect(
@@ -624,15 +622,21 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     .getByRole('region', { name: 'Recorded stock' })
     .getByRole('button', { name: 'Reserve', exact: true });
   await reserve.click();
-  await expect(located.getByText(/No balance is recorded/)).toBeVisible();
+  await expect(
+    located.getByText(/No stock of this article is recorded/),
+  ).toBeVisible();
   await located.getByLabel('Requested quantity (whole EA)').fill('7');
-  await located.getByLabel('Business reference').fill('SYNTHETIC-ORDER');
+  await located.getByLabel('Reference').fill('SYNTHETIC-ORDER');
   await button('Review reservation').click();
   await expect(
     located.getByRole('heading', { name: 'Review reservation' }),
   ).toBeFocused();
+  // Each fact once: what is reserved where, how much and for what.
+  const review = located.getByRole('region', { name: 'Review reservation' });
+  await expect(review.getByText('SYNTHETIC-ORDER')).toContainText('7 EA');
+  await expect(review.getByText(/revision|Reservation number/)).toHaveCount(0);
   expect(posts).toHaveLength(0);
-  await button('Submit reviewed reservation').click();
+  await button('Reserve now').click();
   await expect(
     located.getByText(/Someone changed this warehouse in the meantime/),
   ).toBeVisible();
@@ -647,41 +651,39 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   await recordDetails.click();
   await reserve.click();
   await button('Review reservation').click();
-  await button('Submit reviewed reservation').click();
+  await button('Reserve now').click();
   await expect(
     located.getByText(
       'Inventory could not verify a fresh, consistent snapshot. Check again later.',
     ),
   ).toBeVisible();
-  await button('Read saved commitment').click();
+  await button('Check reservation').click();
   await expect(
-    located.getByText(/Inventory did not return this reservation/),
+    located.getByText(/does not know this reservation/),
   ).toBeVisible();
-  await expect(
-    located.getByText(/does not establish that the decision failed/),
-  ).toBeVisible();
-  const unknownHold = located.getByText(/Current hold status is unknown/);
+  await expect(located.getByText(/nothing is booked twice/)).toBeVisible();
+  const unknownHold = located.getByText(/is still reserved is not known/);
   const expectUnverifiedHold = async () => {
     await expect(unknownHold).toBeVisible();
     await expect(button('Review release')).toHaveCount(0);
     await expect(button('Review consumption')).toHaveCount(0);
   };
   await expectUnverifiedHold();
-  await expect(button('Replay exact decision')).toBeEnabled();
+  await expect(button('Send again')).toBeEnabled();
   abortCommitmentRead = true;
-  await button('Read saved commitment').click();
+  await button('Check reservation').click();
   await expect(located.getByText(/could not be read right now/)).toBeVisible();
   await expectUnverifiedHold();
-  await expect(button('Replay exact decision')).toBeEnabled();
+  await expect(button('Send again')).toBeEnabled();
   expect(posts).toHaveLength(2);
   expect(readCount).toBe(2);
   abortCommitmentRead = false;
-  await button('Replay exact decision').press('Enter');
+  await button('Send again').press('Enter');
   const savedAllocation = located.getByRole('region', {
-    name: 'Recorded allocation',
+    name: 'Saved reservation',
   });
   await expect(
-    located.getByText(/Inventory did not return this reservation/),
+    located.getByText(/does not know this reservation/),
   ).toBeVisible();
   expect(posts).toHaveLength(3);
   expect(readCount).toBe(3);
@@ -691,8 +693,8 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   ).toBeVisible();
   await expectUnverifiedHold();
   revealCommitment = true;
-  await button('Read saved commitment').click();
-  await expect(located.getByText('Held at readback: 0 EA')).toBeVisible();
+  await button('Check reservation').click();
+  await expect(located.getByText('Still reserved: 0 EA')).toBeVisible();
   await expect(unknownHold).toHaveCount(0);
   await expect(button('Review release')).toBeVisible();
   await expect(button('Review consumption')).toHaveCount(0);
@@ -708,11 +710,12 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     ).violations,
   ).toEqual([]);
 
-  const link = located.getByRole('link', { name: 'Open scoped commitment' });
+  const link = located.getByRole('link', { name: 'Open reservation' });
   const href = await link.getAttribute('href');
   await link.click();
   const commitment = page.getByRole('region', {
-    name: 'Located stock commitment',
+    name: 'Reservation',
+    exact: true,
   });
   await expect(commitment.getByText('SYNTHETIC-ORDER')).toBeVisible();
   const readsBeforeSwitch = readCount;
@@ -732,10 +735,12 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   await page.getByRole('link', { name: 'Back to warehouse' }).click();
   await reserve.click();
   await located.getByLabel('Requested quantity (whole EA)').fill('1');
-  await located.getByLabel('Business reference').fill('OTHER-ORDER');
+  await located.getByLabel('Reference').fill('OTHER-ORDER');
   await button('Review reservation').click();
-  await button('Submit reviewed reservation').click();
-  await expect(located.getByText(/An older owner may support/)).toBeVisible();
+  await button('Reserve now').click();
+  await expect(
+    located.getByText(/does not know this reservation/),
+  ).toBeVisible();
   await expect(
     located.getByRole('link', { name: 'Recorded stock' }),
   ).toHaveAttribute('href', `${bookmark}#warehouse-stock`);
@@ -753,7 +758,7 @@ test('fixture: older Inventory catalog is explicitly unavailable', async ({
   const main = page.getByRole('main');
   await expect(main.getByText('No warehouses to show.')).toBeVisible();
   await expect(
-    main.getByRole('button', { name: 'Create or adopt warehouse' }),
+    main.getByRole('button', { name: 'Create warehouse' }),
   ).toHaveCount(0);
   await expect(
     main.getByText('No warehouse layouts in this selection.'),
@@ -793,8 +798,8 @@ test('fixture: the warehouse form saves a new name at the read revision', async 
   }, bookmark);
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Edit warehouse' }).click();
-  await main.getByLabel('Name', { exact: true }).fill('Synthetic store');
-  await main.getByRole('button', { name: 'Save layout change' }).click();
+  await main.getByLabel('Name', { exact: true }).fill(' Synthetic store ');
+  await main.getByRole('button', { name: 'Save' }).click();
   await expect(
     main.getByRole('heading', { name: 'Synthetic store' }),
   ).toBeVisible();
@@ -803,7 +808,7 @@ test('fixture: the warehouse form saves a new name at the read revision', async 
   ]);
 });
 
-test('fixture: stock on a location can be moved from its row', async ({
+test('fixture: stock moves in one step, and a lost answer is sent again unchanged', async ({
   page,
 }) => {
   const shelf = '49e7372b-0b8d-4363-b610-99ce38348827';
@@ -863,7 +868,9 @@ test('fixture: stock on a location can be moved from its row', async ({
       case `${detail}/stock-transfers`: {
         const command = request.postDataJSON();
         moves.push(command);
-        return route.fulfill({ json: { movement_id: command.movement_id } });
+        return moves.length === 1
+          ? route.abort('failed')
+          : route.fulfill({ json: { movement_id: command.movement_id } });
       }
       default:
         return route.fulfill({ status: 404 });
@@ -876,31 +883,74 @@ test('fixture: stock on a location can be moved from its row', async ({
     .click();
   const stock = page.getByRole('region', { name: 'Recorded stock' });
   await stock.getByRole('button', { name: 'Show' }).click();
-  await stock.getByRole('button', { name: 'Prepare a stock movement' }).click();
+  await stock.getByRole('button', { name: 'Move stock' }).click();
   // The row's location is where the stock comes from.
   await expect(stock.getByLabel('Movement type')).toHaveValue('transfer');
   await expect(stock.getByRole('combobox', { name: /^From/ })).toHaveValue(
     location,
   );
   await stock.getByRole('combobox', { name: /^To/ }).selectOption(shelf);
-  await stock.getByLabel('Quantity (whole EA)').fill('6');
-  await stock.getByLabel('Business reference').fill('SYNTHETIC');
-  await stock.getByRole('button', { name: 'Review movement' }).click();
-  await expect(
-    stock.getByText(/The source needs enough free stock/),
-  ).toBeVisible();
+  await stock.getByLabel('Quantity (whole pieces)').fill('6');
+  await stock.getByLabel('Reference').fill('SYNTHETIC');
+  await stock.getByRole('button', { name: 'Post movement' }).click();
+  await expect(stock.getByText(/that are free at the source/)).toBeVisible();
+  expect(moves).toEqual([]);
 
-  await stock.getByLabel('Quantity (whole EA)').fill('2');
-  await stock.getByRole('button', { name: 'Review movement' }).click();
-  await stock.getByRole('button', { name: 'Post reviewed movement' }).click();
-  await expect
-    .poll(() => moves)
-    .toMatchObject([
-      {
-        source_location_id: location,
-        destination_location_id: shelf,
-        quantity: '2',
-        business_reference: 'SYNTHETIC',
-      },
-    ]);
+  await stock.getByLabel('Quantity (whole pieces)').fill('2');
+  await stock.getByRole('button', { name: 'Post movement' }).click();
+  await expect(stock.getByText(/not confirmed/)).toBeVisible();
+  await stock.getByRole('button', { name: 'Try again' }).click();
+  await expect(stock.getByText(/The movement had already been/)).toBeVisible();
+  expect(moves).toHaveLength(2);
+  expect(moves[1]).toEqual(moves[0]);
+  expect(moves[0]).toMatchObject({
+    source_location_id: location,
+    destination_location_id: shelf,
+    quantity: '2',
+    business_reference: 'SYNTHETIC',
+  });
+});
+
+test('fixture: a warehouse code may be typed in lower case, and a used one keeps the entries', async ({
+  page,
+}) => {
+  const commands: Record<string, unknown>[] = [];
+  await page.route(`**${root}**`, (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({ json: { rows: [row], next_after: null } });
+    const command = route.request().postDataJSON();
+    commands.push(command);
+    return commands.length === 1
+      ? route.fulfill({ status: 409 })
+      : route.fulfill({
+          status: 201,
+          json: { ...row, id: location, ...command, linked_existing: false },
+        });
+  });
+  await page.goto('/warehouses');
+  await connect(page, [
+    'inventory.warehouse.read',
+    'inventory.warehouse.write',
+  ]);
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Create warehouse' }).click();
+  await main.getByLabel('Code').fill('north 1');
+  await main.getByLabel('Name', { exact: true }).fill('North');
+  const save = main.getByRole('button', { name: 'Save' });
+  await save.click();
+  await expect(main.getByText(/Use only letters, digits/)).toBeVisible();
+  await main.getByLabel('Code').fill('a-main');
+  await save.click();
+  await expect(main.getByText(/This code is already used/)).toBeVisible();
+  await expect(main.getByLabel('Name', { exact: true })).toHaveValue('North');
+  await main.getByLabel('Code').fill('north ');
+  await save.click();
+  await expect(save).toHaveCount(0);
+  expect(commands.map((command) => command['code'])).toEqual([
+    'A-MAIN',
+    'NORTH',
+  ]);
 });

@@ -1,4 +1,9 @@
 @media (max-width: 640px) {
+  /* The first line belongs to the named filters. */
+  :host(.faceted) > svg {
+    display: none;
+  }
+
   :host(.faceted):not(.hidden) {
     gap: var(--space-1);
   }
@@ -19,12 +24,7 @@
   }
 }
 
-/* Leave the first line to the named filters on the narrowest phones. */
 @media (max-width: 360px) {
-  :host(.faceted) > svg:has(~ hlm-native-select + hlm-native-select) {
-    display: none;
-  }
-
   :host(.faceted) > hlm-native-select {
     padding-inline: var(--border-width);
   }

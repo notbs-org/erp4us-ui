@@ -20,7 +20,7 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ArticleApi, type Article } from './article-api';
+import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -62,17 +62,13 @@ const errors = {
   Message
 >;
 
-// What a stock row knows of its article.
-type StockArticle = Pick<Article, 'sku'> & { name: string | null };
-
 interface StockEvidence {
-  article: StockArticle;
   layoutRevision: number;
   value: Stock;
 }
 
 type Command =
-  | { kind: 'reserve'; body: ReserveStock; evidence: StockEvidence }
+  | { kind: 'reserve'; body: ReserveStock }
   | { kind: 'settle'; body: SettleStock; allocation: StockAllocation };
 
 function matchesReserve(
@@ -146,9 +142,9 @@ export class WarehouseReservation {
   private lifetime = new AbortController();
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);
-  protected readonly article = signal<StockArticle | null>(null);
-  // The bin and revision of the stock row the person chose to reserve from.
+  // The stock row the person chose to reserve from.
   protected readonly selection = signal<{
+    sku: string;
     bin: string;
     revision: string | null;
   } | null>(null);
@@ -218,7 +214,6 @@ export class WarehouseReservation {
     this.currentContext = context;
     this.busy.set(false);
     this.notice.set(null);
-    this.article.set(null);
     this.selection.set(null);
     this.request.reset();
     this.reason.reset();
@@ -281,17 +276,19 @@ export class WarehouseReservation {
       !this.activeLocations().some((bin) => bin.id === row.locationId)
     )
       return;
-    const article = { sku: row.sku, name: null };
     const chosen = this.selection();
     // Choosing the same row again keeps the typed quantity and reference.
     if (
-      this.article()?.sku !== row.sku ||
-      chosen?.bin !== row.locationId ||
+      chosen?.sku !== row.sku ||
+      chosen.bin !== row.locationId ||
       chosen.revision !== row.revision
     )
       this.request.reset();
-    this.article.set(article);
-    this.selection.set({ bin: row.locationId, revision: row.revision });
+    this.selection.set({
+      sku: row.sku,
+      bin: row.locationId,
+      revision: row.revision,
+    });
     this.allocation.set(null);
     this.settlement.set(null);
     await this.run(async (signal) => {
@@ -299,7 +296,7 @@ export class WarehouseReservation {
       this.evidence.set(null);
       const evidence = await this.loadStock(
         signal,
-        article,
+        row.sku,
         warehouse.revision,
         row.locationId,
         row.revision,
@@ -310,14 +307,14 @@ export class WarehouseReservation {
 
   private async loadStock(
     signal: AbortSignal,
-    article: StockArticle,
+    sku: string,
     layoutRevision: number,
     bin: string,
     revision: string | null,
     reportError = true,
   ) {
-    const query = { sku: article.sku, revision, location_id: bin };
-    const params = new URLSearchParams({ sku: query.sku, location_id: bin });
+    const query = { sku, revision, location_id: bin };
+    const params = new URLSearchParams({ sku, location_id: bin });
     if (revision) params.set('revision', revision);
     const warehouse = this.warehouseId();
     const result = await warehouseRequest(
@@ -336,7 +333,7 @@ export class WarehouseReservation {
         );
       return false;
     }
-    this.evidence.set({ article, layoutRevision, value: result.value });
+    this.evidence.set({ layoutRevision, value: result.value });
     return true;
   }
 
@@ -369,7 +366,6 @@ export class WarehouseReservation {
     this.notice.set(null);
     this.command.set({
       kind: 'reserve',
-      evidence,
       body: {
         reservation_id: crypto.randomUUID(),
         location_id: evidence.value.location_id,
@@ -591,7 +587,7 @@ export class WarehouseReservation {
       this.evidence.set(null);
       const loaded = await this.loadStock(
         signal,
-        evidence.article,
+        evidence.value.sku,
         evidence.layoutRevision,
         evidence.value.location_id,
         evidence.value.revision,

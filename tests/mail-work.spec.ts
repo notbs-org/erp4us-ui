@@ -149,8 +149,15 @@ test('fixture: invoice mail is worked on in its step and answered in the thread'
   await expect(reply.getByLabel('Subject')).toHaveValue(
     'Re: Invoice VD-RE-24877',
   );
+  const sendReply = reply.getByRole('button', { name: 'Send reply' });
+  await sendReply.click();
+  await expect(reply).toContainText('1 field still missing');
   await reply.getByLabel('Text').fill('Thank you, the invoice is in review.');
-  await reply.getByRole('button', { name: 'Send reply' }).click();
+  await reply.getByLabel('Recipient').fill('rechnung');
+  await sendReply.click();
+  await expect(reply).toContainText('Enter the recipient as an email address');
+  await reply.getByLabel('Recipient').fill('rechnung@vectordrive.example');
+  await sendReply.click();
   await expect(section).toContainText(
     'Reply sent to rechnung@vectordrive.example.',
   );

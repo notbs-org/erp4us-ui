@@ -152,11 +152,10 @@ export function matchesUnitRoleChange(
 export class ArticleUnitRolesApi {
   private readonly session = inject(ArticleApi);
 
-  allowed(permission: 'read' | 'write' | 'unit' | 'pack'): boolean {
+  allowed(permission: 'read' | 'write' | 'pack'): boolean {
     const grant = {
       read: 'master-data.article-unit-roles.read',
       write: 'master-data.article-unit-roles.write',
-      unit: 'master-data.unit.read',
       pack: 'master-data.article-pack-rule.read',
     }[permission];
     return (
@@ -219,22 +218,6 @@ export class ArticleUnitRolesApi {
         };
       },
       'Article pack rule not found',
-    );
-  }
-
-  unit(id: string, signal: AbortSignal) {
-    return this.request(
-      'unit',
-      `/v1/units/${id}`,
-      id,
-      signal,
-      (value, unitId) =>
-        value['id'] === unitId &&
-        value['schema_version'] === 1 &&
-        isUnitCode(value['code'])
-          ? value['code']
-          : null,
-      'Unit not found',
     );
   }
 

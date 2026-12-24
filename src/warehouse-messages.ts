@@ -6,45 +6,42 @@ export const warehouseEn = {
   warehouseNoneActive: 'There is no active warehouse.',
   warehouseBackToWarehouse: 'Back to warehouse',
   locatedStock: 'Reserve stock in a bin',
-  locatedCommitment: 'Located stock commitment',
+  locatedCommitment: 'Reservation',
   locatedIntro:
     'Reserves whole pieces of one article on one location. Nothing is posted in Sales or Manufacturing.',
   locatedChooseBin: 'Choose an active bin',
   locatedNoBins: 'This warehouse has no active location to reserve from.',
   locatedNoBalance:
-    'No balance is recorded for this item in this bin. Inventory can still record a request and its shortage.',
+    'No stock of this article is recorded in this bin. You can still reserve; what is missing is recorded as a shortage.',
   locatedQuantity: 'Requested quantity (whole EA)',
   locatedReviewReserve: 'Review reservation',
-  locatedSubmit: 'Submit reviewed reservation',
+  locatedSubmit: 'Reserve now',
   locatedPartialHint:
-    'Inventory holds up to the free stock in this bin at submission and records any shortage. It does not look in other bins.',
+    'If less is free in this bin, the rest is recorded as a shortage. Other bins are not used.',
   locatedId: 'Reservation number',
-  locatedAllocation: 'Recorded allocation',
-  locatedAllocated: 'Originally allocated',
-  locatedHeld: 'Held at readback',
+  locatedAllocation: 'Saved reservation',
+  locatedAllocated: 'Reserved',
+  locatedHeld: 'Still reserved',
   locatedShortage: 'Shortage',
-  locatedRecorded: 'Inventory recorded the reviewed decision.',
-  locatedReplayed: 'Inventory confirmed the original decision on exact replay.',
-  locatedUncertain: 'The result of the original decision is still unconfirmed.',
+  locatedRecorded: 'Saved.',
+  locatedReplayed: 'This was already saved; nothing was booked twice.',
+  locatedUncertain: 'It is not known yet whether this was saved.',
   locatedReplayHint:
-    'Keep this review open in the original company and organization to replay the same decision. Save the reservation link for readback after leaving. A missing readback does not establish that the decision failed.',
-  locatedReplay: 'Replay exact decision',
-  locatedOpenCommitment: 'Open scoped commitment',
-  locatedCheckCommitment: 'Read saved commitment',
-  locatedStartAnother: 'Prepare another reservation',
-  locatedMissing:
-    'Inventory did not return this reservation operation or record in the selected scope. An older owner may support only the existing stock, placement and movement views.',
+    'Check the reservation or send it again: nothing is booked twice. Stay on this page until then.',
+  locatedReplay: 'Send again',
+  locatedOpenCommitment: 'Open reservation',
+  locatedCheckCommitment: 'Check reservation',
+  locatedStartAnother: 'Another reservation',
+  locatedMissing: 'Inventory does not know this reservation or this bin.',
   locatedNoReadback:
-    'Current hold status is unknown without a saved commitment read.',
+    'Whether the stock is still reserved is not known right now.',
   locatedOwnerDetails: 'Reservation details',
-  locatedReason: 'Settlement reason',
+  locatedReason: 'Reason',
   locatedReviewRelease: 'Review release',
   locatedReviewConsume: 'Review consumption',
-  locatedConfirmSettlement: 'Submit reviewed settlement',
-  locatedReleaseHint:
-    'Release closes the reservation and makes the allocated stock free again in this bin.',
-  locatedConsumeHint:
-    'Consumption closes the reservation and removes the allocated quantity from physical stock in this bin.',
+  locatedConfirmSettlement: 'Confirm',
+  locatedReleaseHint: 'The reserved stock in this bin becomes free again.',
+  locatedConsumeHint: 'The reserved quantity leaves the stock of this bin.',
   locatedReleased: 'Released',
   locatedConsumed: 'Consumed',
   locatedPhysicalChange: 'Physical stock change',
@@ -69,7 +66,7 @@ export const warehouseEn = {
   warehouseReadFailed:
     'The warehouse could not be read right now. Reload the view to try again.',
   warehouseInvalid:
-    'Check the identifiers and fields. Use an uppercase code and enter names without surrounding whitespace.',
+    'Check the entries. Enter names and codes without spaces at the start or end, and codes in capitals.',
   warehouseConflict:
     'Someone changed this warehouse in the meantime, or the code is already used. Check the reloaded view before trying again.',
   warehouseStale:
@@ -77,7 +74,7 @@ export const warehouseEn = {
   warehouseRefresh: 'Reload view',
   warehouseNext: 'Next page',
   warehousePrevious: 'Previous page',
-  warehouseCreate: 'Create or adopt warehouse',
+  warehouseCreate: 'Create warehouse',
   warehouseEdit: 'Edit warehouse',
   warehouseEditLocation: 'Edit location',
   warehouseAddLocation: 'Add location',
@@ -85,10 +82,9 @@ export const warehouseEn = {
   warehouseName: 'Name',
   warehouseActive: 'Active',
   warehouseInactive: 'Inactive',
-  warehouseAdoptId: 'Existing warehouse number (optional)',
-  warehouseAdoptExisting: 'Use an existing warehouse',
-  warehouseAdoptHint:
-    'Leave the number empty to create a new warehouse. A new warehouse starts without stock; using an existing one does not move stock.',
+  warehouseCodeInvalid: 'Use only letters, digits, - and _ for the code.',
+  warehouseCodeUsed: 'This code is already used. Choose another one.',
+  warehouseCapacityInvalid: 'Enter the capacity as a whole number of pieces.',
   warehouseAdopted: 'Linked to the existing warehouse',
   warehouseParent: 'Parent location',
   warehouseRoot: 'Top level',
@@ -97,10 +93,10 @@ export const warehouseEn = {
   warehouseCapacityPieces: 'Capacity in pieces (optional)',
   warehouseUsed: 'Used',
   warehouseLayoutRevision: 'Layout revision',
-  warehouseSave: 'Save layout change',
-  warehouseSaved: 'The layout change is saved.',
+  warehouseSave: 'Save',
+  warehouseSaved: 'Saved.',
   warehouseLayoutUnconfirmed:
-    'It is not confirmed whether the layout change was saved. Reload the view before changing it again.',
+    'It is not confirmed whether the change was saved. Reload the view before changing it again.',
   warehouseCancel: 'Cancel',
   warehouseStockArticle: 'Article',
   warehouseStockActions: 'Actions',
@@ -131,7 +127,7 @@ export const warehouseEn = {
   warehouseVersionsLegacy:
     'Inventory recorded this stock without a version breakdown. Use the balances above.',
   warehouseVersionsFailed:
-    'The stock by version could not be verified. Try again.',
+    'The stock by version could not be loaded. Try again.',
   warehouseTotal: 'Warehouse total',
   warehouseStockMissing:
     'No stock was found for this selection. The warehouse or article may not exist.',
@@ -163,30 +159,25 @@ export const warehouseEn = {
   warehousePostingId: 'Posting ID',
   warehouseDispatchId: 'Dispatch ID',
   warehouseReverses: 'Reverses movement',
-  warehouseReference: 'Business reference',
-  warehouseReason: 'Correction reason',
-  warehousePrepare: 'Prepare a stock movement',
-  warehousePutAway: 'Put away from the pool',
-  warehouseReturn: 'Return to the pool',
+  warehouseReference: 'Reference',
+  warehouseReason: 'Reason',
+  warehousePrepare: 'Move stock',
+  warehousePutAway: 'Put away on a location',
+  warehouseReturn: 'Take off a location',
   warehouseAction: 'Movement type',
-  warehouseQuantity: 'Quantity (whole EA)',
+  warehouseQuantity: 'Quantity (whole pieces)',
   warehouseChooseLocation: 'Select a location',
-  warehouseMoveHint:
-    'Check the free quantity at the source before you review a move. The stock is checked again when you post.',
   warehouseMoveEvidence:
-    'Choose two different active locations, a quantity and, where asked, a reference or reason. The source needs enough free stock.',
-  warehouseReview: 'Review movement',
-  warehouseSelectReversal: 'Prepare full reversal',
-  warehousePost: 'Post reviewed movement',
+    'Choose two different active locations and a whole number of pieces that are free at the source.',
+  warehouseSelectReversal: 'Reverse',
+  warehousePost: 'Post movement',
   warehousePosted:
     'The movement is posted. Stock and the journal below are up to date.',
   warehouseReplayed:
     'The movement had already been posted; nothing was posted twice.',
   warehouseMoveUncertain:
-    'Inventory did not confirm the posting. Keep this review open and replay the exact movement to resolve it.',
-  warehouseReplayHint:
-    'Replay keeps the same movement ID and reviewed inputs in this session. Opening a different scope or leaving this page clears the review.',
-  warehouseReplay: 'Replay exact movement',
+    'It is not confirmed whether the movement was posted. Try again; nothing is posted twice.',
+  warehouseReplay: 'Try again',
 };
 
 export const warehouseDe: typeof warehouseEn = {
@@ -195,47 +186,45 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseNoneActive: 'Es gibt kein aktives Lager.',
   warehouseBackToWarehouse: 'Zurück zum Lager',
   locatedStock: 'Bestand am Lagerplatz reservieren',
-  locatedCommitment: 'Bestandszusage am Lagerplatz',
+  locatedCommitment: 'Reservierung',
   locatedIntro:
     'Reserviert ganze Stück eines Artikels auf einem Lagerplatz. In Verkauf und Fertigung wird nichts gebucht.',
   locatedChooseBin: 'Aktiven Lagerplatz wählen',
   locatedNoBins: 'Dieses Lager hat keinen aktiven Lagerplatz zum Reservieren.',
   locatedNoBalance:
-    'Für diesen Artikel ist am Lagerplatz kein Bestand erfasst. Das Lager kann den Bedarf dennoch mit seiner Fehlmenge erfassen.',
+    'An diesem Lagerplatz ist kein Bestand dieses Artikels erfasst. Du kannst trotzdem reservieren; was fehlt, wird als Fehlmenge erfasst.',
   locatedQuantity: 'Angeforderte Menge (ganze Stück)',
   locatedReviewReserve: 'Reservierung prüfen',
-  locatedSubmit: 'Geprüfte Reservierung senden',
+  locatedSubmit: 'Jetzt reservieren',
   locatedPartialHint:
-    'Das Lager reserviert bei der Buchung höchstens den freien Bestand an diesem Lagerplatz und erfasst die Fehlmenge. Andere Lagerplätze werden nicht herangezogen.',
+    'Ist an diesem Lagerplatz weniger frei, wird der Rest als Fehlmenge erfasst. Andere Lagerplätze werden nicht herangezogen.',
   locatedId: 'Reservierungsnummer',
-  locatedAllocation: 'Erfasste Zuteilung',
-  locatedAllocated: 'Ursprünglich zugeteilt',
-  locatedHeld: 'Beim Nachlesen gebunden',
+  locatedAllocation: 'Gespeicherte Reservierung',
+  locatedAllocated: 'Reserviert',
+  locatedHeld: 'Noch reserviert',
   locatedShortage: 'Fehlmenge',
-  locatedRecorded: 'Das Lager hat die geprüfte Entscheidung erfasst.',
-  locatedReplayed:
-    'Die ursprüngliche Entscheidung wurde bei identischer Wiederholung bestätigt.',
-  locatedUncertain:
-    'Das Ergebnis der ursprünglichen Entscheidung ist noch unbestätigt.',
+  locatedRecorded: 'Gespeichert.',
+  locatedReplayed: 'Das war schon gespeichert; nichts wurde doppelt gebucht.',
+  locatedUncertain: 'Ob das gespeichert wurde, ist noch nicht bekannt.',
   locatedReplayHint:
-    'Lass diese Prüfung im ursprünglichen Unternehmen und in der ursprünglichen Organisation offen, um dieselbe Entscheidung erneut zu senden. Speichere den Link zum späteren Nachlesen. Fehlende Rücklesedaten beweisen keinen Fehlschlag.',
-  locatedReplay: 'Dieselbe Entscheidung erneut senden',
-  locatedOpenCommitment: 'Bestandszusage im zugehörigen Bereich öffnen',
-  locatedCheckCommitment: 'Gespeicherte Bestandszusage lesen',
-  locatedStartAnother: 'Weitere Reservierung vorbereiten',
+    'Prüfe die Reservierung oder sende sie erneut: Doppelt gebucht wird nichts. Bleib bis dahin auf dieser Seite.',
+  locatedReplay: 'Erneut senden',
+  locatedOpenCommitment: 'Reservierung öffnen',
+  locatedCheckCommitment: 'Reservierung nachsehen',
+  locatedStartAnother: 'Weitere Reservierung',
   locatedMissing:
-    'Das Lager liefert diese Reservierungsfunktion oder diesen Datensatz im gewählten Bereich nicht. Ältere Versionen unterstützen gegebenenfalls nur Bestand, Einlagerung und Bewegungen.',
+    'Das Lager kennt diese Reservierung oder diesen Lagerplatz nicht.',
   locatedNoReadback:
-    'Ohne gespeicherte Bestandszusage ist der aktuelle Reservierungsstatus unbekannt.',
+    'Ob der Bestand noch reserviert ist, ist gerade nicht bekannt.',
   locatedOwnerDetails: 'Reservierungsdetails',
-  locatedReason: 'Abschlussgrund',
+  locatedReason: 'Grund',
   locatedReviewRelease: 'Freigabe prüfen',
   locatedReviewConsume: 'Verbrauch prüfen',
-  locatedConfirmSettlement: 'Geprüften Abschluss senden',
+  locatedConfirmSettlement: 'Bestätigen',
   locatedReleaseHint:
-    'Die Freigabe schließt die Reservierung ab und gibt die zugeteilte Menge am selben Lagerplatz wieder frei.',
+    'Der reservierte Bestand an diesem Lagerplatz wird wieder frei.',
   locatedConsumeHint:
-    'Der Verbrauch schließt die Reservierung ab und bucht die zugeteilte Menge aus dem physischen Bestand am selben Lagerplatz aus.',
+    'Die reservierte Menge verlässt den Bestand dieses Lagerplatzes.',
   locatedReleased: 'Freigegeben',
   locatedConsumed: 'Verbraucht',
   locatedPhysicalChange: 'Änderung des physischen Bestands',
@@ -260,7 +249,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseReadFailed:
     'Das Lager konnte gerade nicht gelesen werden. Lade die Ansicht neu, um es erneut zu versuchen.',
   warehouseInvalid:
-    'Prüfe Kennungen und Felder. Verwende einen Großbuchstabencode und Namen ohne Leerzeichen am Rand.',
+    'Prüfe die Eingaben. Namen und Codes stehen ohne Leerzeichen am Anfang oder Ende, Codes in Großbuchstaben.',
   warehouseConflict:
     'Jemand hat dieses Lager inzwischen geändert, oder der Code ist schon vergeben. Prüfe die neu geladene Ansicht, bevor du es erneut versuchst.',
   warehouseStale:
@@ -268,7 +257,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseRefresh: 'Ansicht neu laden',
   warehouseNext: 'Nächste Seite',
   warehousePrevious: 'Vorherige Seite',
-  warehouseCreate: 'Lager anlegen oder übernehmen',
+  warehouseCreate: 'Lager anlegen',
   warehouseEdit: 'Lager bearbeiten',
   warehouseEditLocation: 'Platz bearbeiten',
   warehouseAddLocation: 'Platz hinzufügen',
@@ -276,10 +265,10 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseName: 'Name',
   warehouseActive: 'Aktiv',
   warehouseInactive: 'Inaktiv',
-  warehouseAdoptId: 'Vorhandene Lagernummer (optional)',
-  warehouseAdoptExisting: 'Vorhandenes Lager verwenden',
-  warehouseAdoptHint:
-    'Lass die Nummer leer, um ein neues Lager anzulegen. Ein neues Lager beginnt ohne Bestand; ein vorhandenes zu verwenden bewegt keinen Bestand.',
+  warehouseCodeInvalid:
+    'Verwende für den Code nur Buchstaben, Ziffern, - und _.',
+  warehouseCodeUsed: 'Dieser Code ist schon vergeben. Wähle einen anderen.',
+  warehouseCapacityInvalid: 'Gib die Kapazität als ganze Stückzahl ein.',
   warehouseAdopted: 'Mit dem vorhandenen Lager verknüpft',
   warehouseParent: 'Übergeordneter Platz',
   warehouseRoot: 'Oberste Ebene',
@@ -288,10 +277,10 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseCapacityPieces: 'Kapazität in Stück (optional)',
   warehouseUsed: 'Belegt',
   warehouseLayoutRevision: 'Strukturrevision',
-  warehouseSave: 'Strukturänderung speichern',
-  warehouseSaved: 'Die Änderung am Lageraufbau ist gespeichert.',
+  warehouseSave: 'Speichern',
+  warehouseSaved: 'Gespeichert.',
   warehouseLayoutUnconfirmed:
-    'Es ist nicht bestätigt, ob die Änderung am Lageraufbau gespeichert wurde. Lade die Ansicht neu, bevor du sie erneut änderst.',
+    'Es ist nicht bestätigt, ob die Änderung gespeichert wurde. Lade die Ansicht neu, bevor du sie erneut änderst.',
   warehouseCancel: 'Abbrechen',
   warehouseStockArticle: 'Artikel',
   warehouseStockActions: 'Aktionen',
@@ -323,7 +312,7 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseVersionsLegacy:
     'Der Bestand wurde ohne Aufteilung nach Versionen erfasst. Nutze die Mengen oben.',
   warehouseVersionsFailed:
-    'Der Bestand je Version ließ sich nicht prüfen. Versuche es erneut.',
+    'Der Bestand je Version konnte nicht geladen werden. Versuche es erneut.',
   warehouseTotal: 'Lagergesamtbestand',
   warehouseStockMissing:
     'Für diese Auswahl wurde kein Bestand gefunden. Das Lager oder der Artikel existiert womöglich nicht.',
@@ -355,30 +344,25 @@ export const warehouseDe: typeof warehouseEn = {
   warehousePostingId: 'Buchungs-ID',
   warehouseDispatchId: 'Versand-ID',
   warehouseReverses: 'Storniert Bewegung',
-  warehouseReference: 'Geschäftsreferenz',
-  warehouseReason: 'Korrekturgrund',
-  warehousePrepare: 'Bestandsbewegung vorbereiten',
-  warehousePutAway: 'Aus dem Pool einlagern',
-  warehouseReturn: 'In den Pool zurücklagern',
+  warehouseReference: 'Referenz',
+  warehouseReason: 'Grund',
+  warehousePrepare: 'Bestand umlagern',
+  warehousePutAway: 'Auf einen Lagerplatz einlagern',
+  warehouseReturn: 'Vom Lagerplatz zurücknehmen',
   warehouseAction: 'Bewegungsart',
   warehouseQuantity: 'Menge (ganze Stück)',
   warehouseChooseLocation: 'Lagerplatz auswählen',
-  warehouseMoveHint:
-    'Prüfe die freie Menge am Ausgangsort, bevor du eine Umlagerung prüfst. Der Bestand wird beim Buchen erneut geprüft.',
   warehouseMoveEvidence:
-    'Wähle zwei verschiedene aktive Lagerplätze, eine Menge und, wo verlangt, eine Referenz oder einen Grund. Am Ausgangsort muss genug freier Bestand sein.',
-  warehouseReview: 'Bewegung prüfen',
-  warehouseSelectReversal: 'Vollständige Stornierung vorbereiten',
-  warehousePost: 'Geprüfte Bewegung buchen',
+    'Wähle zwei verschiedene aktive Lagerplätze und eine ganze Stückzahl, die am Ausgangsort frei ist.',
+  warehouseSelectReversal: 'Stornieren',
+  warehousePost: 'Bewegung buchen',
   warehousePosted:
     'Die Bewegung ist gebucht. Bestand und Journal unten sind aktuell.',
   warehouseReplayed:
     'Die Bewegung war bereits gebucht; nichts wurde doppelt gebucht.',
   warehouseMoveUncertain:
-    'Die Buchung wurde nicht bestätigt. Lass die Prüfung geöffnet und wiederhole exakt dieselbe Bewegung.',
-  warehouseReplayHint:
-    'Die Wiederholung verwendet dieselbe Bewegungs-ID und dieselben Prüfdaten dieser Sitzung. Ein Bereichs- oder Seitenwechsel verwirft die Prüfung.',
-  warehouseReplay: 'Bewegung exakt wiederholen',
+    'Es ist nicht bestätigt, ob die Bewegung gebucht wurde. Versuch es noch einmal; doppelt gebucht wird nichts.',
+  warehouseReplay: 'Erneut versuchen',
 };
 
 export const movementLabel = {

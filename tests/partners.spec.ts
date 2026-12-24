@@ -579,7 +579,7 @@ test('fixture: record addresses and add a missing role at the reviewed revision'
   await assign.click();
   await main.getByRole('button', { name: 'Add role' }).click();
   await expect(
-    main.getByText('The partner changed before this edit could be saved.'),
+    main.getByText('Someone else changed this partner.'),
   ).toBeVisible();
   // The readback's revision is used for the retry below, not shown.
   await more.click();
@@ -706,7 +706,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await expect(page.getByRole('table')).toHaveCount(0);
   await searchPage(page, 'denied');
   await expect(status).toHaveText(
-    'This organization does not grant access to business partners.',
+    'You may not see business partners in this company.',
   );
   await searchPage(page, 'wrong role');
   await expect(status).toHaveText(
@@ -850,7 +850,7 @@ test('fixture: empty, unavailable and denied list states; scope change cancels a
     .selectOption('supplier');
   await closeWorkspaceSearch(page);
   await expect(status).toHaveText(
-    'This organization does not grant access to business partners.',
+    'You may not see business partners in this company.',
   );
   const read = page.waitForRequest(`**${ownerDetail}`);
   const aborted = page.waitForEvent(
@@ -998,7 +998,7 @@ test('fixture: a partner with only an address gets its contact and terms later',
   await main.getByRole('button', { name: 'Edit partner' }).click();
   await main.getByLabel('Name', { exact: true }).fill('Synthetic Works');
   await main.getByRole('button', { name: 'Save partner' }).click();
-  await expect(main.getByText('Partner details saved')).toBeVisible();
+  await expect(main.getByText('Partner saved')).toBeVisible();
   expect(commands).toEqual([{ expected_revision: 1, name: 'Synthetic Works' }]);
   await main.getByRole('button', { name: 'Edit partner' }).click();
   await main
@@ -1006,7 +1006,7 @@ test('fixture: a partner with only an address gets its contact and terms later',
     .fill('Synthetic buyer <buyer@example.com>');
   await main.getByRole('button', { name: 'Save partner' }).click();
   // The empty terms got the company default.
-  await expect(main.getByText('Partner details saved')).toBeVisible();
+  await expect(main.getByText('Partner saved')).toBeVisible();
   expect(commands[1]).toEqual({
     expected_revision: 2,
     name: 'Synthetic Works',

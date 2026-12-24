@@ -82,7 +82,7 @@ const readMessages = {
         aria-labelledby="measured-run-title"
         (submit)="$event.preventDefault(); record()"
       >
-        <h3 id="measured-run-title">{{ t()('measuredRun') }}</h3>
+        <h2 id="measured-run-title">{{ t()('measuredRun') }}</h2>
         <p>{{ t()('measuredRunIntro') }}</p>
         <nabs-warehouse-picker
           [headers]="headers()"

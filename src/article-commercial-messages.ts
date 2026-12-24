@@ -50,7 +50,7 @@ export const articleCommercialEn = {
   articleCommercialNone: 'Prices and preferred supplier are not set yet.',
   articleCommercialUnreadable:
     'Some prices or supplier details cannot be shown here.',
-  articleCommercialUnavailable: 'Commercial facts could not be read.',
+  articleCommercialUnavailable: 'Prices and suppliers could not be loaded.',
   articleCommercialNotSet: 'Not set',
   articleSupplierRecorded: 'Supplier recorded',
   articleCommercialEdit: 'Edit prices and supplier',
@@ -62,8 +62,7 @@ export const articleCommercialEn = {
   articlePriceKept:
     'This price uses another currency or basis and is kept as saved.',
   articleSupplierRemove: 'Remove supplier',
-  articleCommercialReplaces:
-    'Saving replaces all commercial facts at the revision you reviewed.',
+  articleCommercialReplaces: 'Saving replaces everything shown here.',
   articleCommercialInvalid:
     'These details were not accepted. Check the prices, the supplier and the lead time.',
   articleCommercialConflict:
@@ -167,7 +166,7 @@ export const articleCommercialDe: Record<
   articleCommercialUnreadable:
     'Einige Preise oder Lieferantenangaben können hier nicht angezeigt werden.',
   articleCommercialUnavailable:
-    'Die Handelsdaten konnten nicht gelesen werden.',
+    'Preise und Lieferanten konnten nicht geladen werden.',
   articleCommercialNotSet: 'Nicht gesetzt',
   articleSupplierRecorded: 'Lieferant erfasst',
   articleCommercialEdit: 'Preise und Lieferant bearbeiten',
@@ -180,8 +179,7 @@ export const articleCommercialDe: Record<
   articlePriceKept:
     'Dieser Preis nutzt eine andere Währung oder Basis und bleibt wie gespeichert.',
   articleSupplierRemove: 'Lieferanten entfernen',
-  articleCommercialReplaces:
-    'Speichern ersetzt alle Handelsdaten zur geprüften Revision.',
+  articleCommercialReplaces: 'Speichern ersetzt alles, was hier steht.',
   articleCommercialInvalid:
     'Diese Angaben wurden nicht angenommen. Prüfe Preise, Lieferant und Lieferzeit.',
   articleCommercialConflict:

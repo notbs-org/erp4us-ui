@@ -1,27 +1,19 @@
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  signal,
-  untracked,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import type { ProposedOrder } from './order-purchasing-api';
 import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
 import { PriceBreakNote } from './price-break-note';
+import { RecordLink } from './record-link';
 import { recordScopeQuery } from './record-links';
-import { findArticleBySku } from './supplier-catalog-api';
 import { Values } from './values';
 
 /** Procurement's proposed purchase orders for stock, one per supplier, with
  * their lines. */
 @Component({
   selector: 'nabs-proposed-orders',
-  imports: [PriceBreakNote, RouterLink],
+  imports: [PriceBreakNote, RecordLink, RouterLink],
   template: `
     @for (order of orders(); track $index) {
       <article
@@ -50,17 +42,11 @@ import { Values } from './values';
           @for (line of order.lines; track $index) {
             <li>
               {{ format().ordered(line.quantity, line.packed) }} ×
-              @if (articleIds()[line.sku]; as id) {
-                <a [routerLink]="['/products', id]" [queryParams]="scopeQuery()"
-                  >{{ line.sku
-                  }}{{ line.version ? ' · ' + line.version.label : '' }} ·
-                  {{ line.name }}</a
-                >
-              } @else {
-                {{ line.sku
+              <nabs-record-link kind="article" [ref]="line.sku"
+                >{{ line.sku
                 }}{{ line.version ? ' · ' + line.version.label : '' }} ·
-                {{ line.name }}
-              }
+                {{ line.name }}</nabs-record-link
+              >
               @if (line.supplierArticleNumber; as number) {
                 ({{ t()('orderPurchasingSupplierNumber') }}
                 <bdi>{{ number }}</bdi>)
@@ -122,34 +108,4 @@ export class ProposedOrders {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant() ?? undefined),
   );
-  /** Article IDs by SKU: the proposal names articles only by SKU. */
-  protected readonly articleIds = signal<Readonly<Record<string, string>>>({});
-
-  constructor() {
-    effect((onCleanup) => {
-      const skus = this.orders().flatMap((order) =>
-        order.lines.map((line) => line.sku),
-      );
-      const active = new AbortController();
-      onCleanup(() => active.abort());
-      untracked(() => void this.findArticles(skus, active.signal));
-    });
-  }
-
-  // Resolve each SKU once, a few at a time; an unresolved article stays text.
-  private async findArticles(skus: (string | null)[], signal: AbortSignal) {
-    const known = this.articleIds();
-    const pending = [...new Set(skus)].filter((sku) => sku && !known[sku]);
-    const headers = this.api.requestHeaders();
-    const next = async (): Promise<void> => {
-      const sku = pending.shift();
-      if (!sku || signal.aborted) return;
-      const found = await findArticleBySku(sku, headers, signal);
-      if (signal.aborted) return;
-      if (found.kind === 'found')
-        this.articleIds.update((ids) => ({ ...ids, [sku]: found.article.id }));
-      return next();
-    };
-    await Promise.all(Array.from({ length: 4 }, next));
-  }
 }

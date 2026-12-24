@@ -224,11 +224,10 @@ async function countBin(section: ReturnType<Page['getByRole']>) {
     .getByLabel('Location to count')
     .selectOption({ label: 'RACK-01 · Ferrule rack' });
   await section.getByLabel('Article number').fill('NM-FERRULE');
-  await section.getByRole('button', { name: 'Show expected stock' }).click();
-  await expect(
-    section.getByText('12 pieces should lie here, 2 of them reserved'),
-  ).toBeVisible();
+  await section.getByRole('button', { name: 'Enter count' }).click();
   await section.getByLabel('Counted quantity (whole pieces)').fill('10');
+  // Whoever counts does not see what should lie there.
+  await expect(section.getByText(/\b12\b/)).toHaveCount(0);
   await section.getByLabel('Reason').fill('Cycle count');
   await section.getByRole('button', { name: 'Record count' }).dblclick();
 }
@@ -313,7 +312,7 @@ test('fixture: an uncertain count retries identically and a stale snapshot asks 
     section.getByLabel('Counted quantity (whole pieces)'),
   ).toHaveCount(0);
   await expect(
-    section.getByRole('button', { name: 'Show expected stock' }),
+    section.getByRole('button', { name: 'Enter count' }),
   ).toBeVisible();
 });
 

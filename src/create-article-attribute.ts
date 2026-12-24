@@ -38,22 +38,12 @@ import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { Feedback, PageHeading } from './ui';
 
-type ReviewState =
-  | 'review'
-  | 'applying'
-  | 'checking'
-  | 'matching'
-  | 'different'
-  | 'unknown'
-  | 'readDenied'
-  | 'writeDenied'
-  | 'invertedRange'
-  | 'unregisteredUnit'
-  | 'invalid';
+type SavedState =
+  'checking' | 'matching' | 'different' | 'unknown' | 'readDenied';
 
-interface Review {
+interface Saved {
   proposal: AttributeProposal;
-  state: ReviewState;
+  state: SavedState;
   acknowledged: boolean;
 }
 
@@ -94,14 +84,6 @@ const translationFields = () =>
       display: grid;
       gap: var(--space-3);
     }
-    code,
-    pre {
-      overflow-wrap: anywhere;
-    }
-    pre {
-      margin: 0;
-      white-space: pre-wrap;
-    }
   `,
 })
 export class CreateArticleAttribute {
@@ -124,9 +106,13 @@ export class CreateArticleAttribute {
     error: this.accessError(),
   }));
   private lifetime: AbortController | null = null;
-  protected readonly review = linkedSignal({
+  protected readonly saved = linkedSignal({
     source: this.context,
-    computation: (): Review | null => null,
+    computation: (): Saved | null => null,
+  });
+  protected readonly saving = linkedSignal({
+    source: this.context,
+    computation: () => false,
   });
   protected readonly error = signal<{ field: string; message: Message } | null>(
     null,
@@ -155,24 +141,18 @@ export class CreateArticleAttribute {
     { field: 'min', label: 'attributeRangeMin' },
     { field: 'max', label: 'attributeRangeMax' },
   ] as const;
-  protected readonly feedback: Record<ReviewState, Message> = {
-    review: 'attributeReviewHint',
-    applying: 'busy',
+  protected readonly feedback: Record<SavedState, Message> = {
     checking: 'busy',
     matching: 'attributeMatching',
     different: 'attributeDifferent',
     unknown: 'attributeUnknown',
     readDenied: 'attributeReadDenied',
-    writeDenied: 'classificationDenied',
-    invertedRange: 'attributeInvertedRange',
-    unregisteredUnit: 'attributeUnregisteredUnit',
-    invalid: 'attributeRejected',
   };
-  private readonly reviewHeading =
-    viewChild<ElementRef<HTMLElement>>('reviewHeading');
+  private readonly savedHeading =
+    viewChild<ElementRef<HTMLElement>>('savedHeading');
   private readonly nameInput =
     viewChild<ElementRef<HTMLInputElement>>('nameInput');
-  private readonly focusTarget = signal<'form' | 'review' | null>(null);
+  private readonly focusTarget = signal<'form' | 'saved' | null>(null);
 
   constructor() {
     effect((onCleanup) => {
@@ -187,7 +167,7 @@ export class CreateArticleAttribute {
     effect(() => {
       const target = this.focusTarget();
       const element =
-        target === 'review' ? this.reviewHeading() : this.nameInput();
+        target === 'saved' ? this.savedHeading() : this.nameInput();
       if (target && element) {
         element.nativeElement.focus();
         this.focusTarget.set(null);
@@ -195,19 +175,17 @@ export class CreateArticleAttribute {
     });
   }
 
-  protected edit(reset: boolean) {
-    this.review.set(null);
-    if (reset) this.form.reset();
+  protected another() {
+    this.saved.set(null);
+    this.form.reset();
     this.focusTarget.set('form');
   }
 
-  protected prepare(formElement: HTMLFormElement) {
-    if (
-      this.accessError() ||
-      this.review() ||
-      !this.api.credentialStillCurrent()
-    )
-      return;
+  protected async save(formElement: HTMLFormElement) {
+    if (this.accessError() || this.saving() || this.saved()) return;
+    const context = this.context();
+    const signal = this.lifetime?.signal;
+    if (!signal || !this.isCurrent(context, signal)) return;
     const { name, type, unit, choices, maxSelections, min, max, de, en } =
       this.form.getRawValue();
     const reject = (field: string, message: Message) => {
@@ -257,7 +235,7 @@ export class CreateArticleAttribute {
       (constraint.type === 'integer' || constraint.type === 'decimal') &&
       (min !== '' || max !== '')
     ) {
-      // Check input syntax here; Master Data checks ordering on Apply.
+      // Check input syntax here; Master Data checks their order.
       const lower = nominalFromInput(constraint, min, this.german());
       const upper = nominalFromInput(constraint, max, this.german());
       const hint =
@@ -312,75 +290,73 @@ export class CreateArticleAttribute {
       ...(Object.keys(localizations).length ? { localizations } : {}),
     });
     if (new TextEncoder().encode(body).length > maxClassificationWriteBytes)
-      return reject('attribute-review', 'assignmentTooLarge');
+      return reject('attribute-save', 'assignmentTooLarge');
 
     this.error.set(null);
-    this.review.set({
-      state: 'review',
-      acknowledged: false,
-      proposal: {
-        id: crypto.randomUUID(),
-        body,
-        definition: { name, constraint },
-        localizations,
-      },
-    });
-    this.focusTarget.set('review');
+    this.saving.set(true);
+    const proposal = {
+      id: crypto.randomUUID(),
+      body,
+      definition: { name, constraint },
+      localizations,
+    };
+    const result = await createClassificationAttribute(
+      this.api.requestHeaders(),
+      signal,
+      proposal,
+    );
+    if (!this.isCurrent(context, signal)) return;
+    this.saving.set(false);
+    switch (result) {
+      case 'denied':
+        return reject('attribute-save', 'classificationDenied');
+      case 'invalid':
+        return reject('attribute-save', 'attributeRejected');
+      case 'invertedRange':
+        return reject('attribute-max', 'attributeInvertedRange');
+      case 'unregisteredUnit':
+        return reject('attribute-unit', 'attributeUnregisteredUnit');
+      default:
+        await this.check({
+          proposal,
+          state: 'checking',
+          acknowledged: result === 'accepted',
+        });
+    }
   }
 
   protected localeLabel(locale: ClassificationLocale): Message {
     return locale === 'de' ? 'attributeGerman' : 'attributeEnglish';
   }
 
-  protected async applyOrCheck() {
-    const review = this.review();
+  /** Reads the attribute back; a save without an answer may still have worked. */
+  protected async check({ proposal, acknowledged }: Saved) {
     const context = this.context();
     const signal = this.lifetime?.signal;
-    if (
-      !review ||
-      context.error ||
-      !signal ||
-      signal.aborted ||
-      !this.api.credentialStillCurrent() ||
-      !['review', 'unknown', 'readDenied'].includes(review.state)
-    )
-      return;
-    const headers = this.api.requestHeaders();
-    const current = () =>
-      !signal.aborted &&
-      context === this.context() &&
-      this.api.credentialStillCurrent();
-    let acknowledged = review.acknowledged;
-    const update = (state: ReviewState) => {
-      this.review.set({ ...review, state, acknowledged });
-      this.focusTarget.set('review');
+    if (!signal || !this.isCurrent(context, signal)) return;
+    const update = (state: SavedState) => {
+      this.saved.set({ proposal, state, acknowledged });
+      this.focusTarget.set('saved');
     };
-
-    if (review.state === 'review') {
-      update('applying');
-      const result = await createClassificationAttribute(
-        headers,
-        signal,
-        review.proposal,
-      );
-      if (!current()) return;
-      if (
-        result !== 'accepted' &&
-        result !== 'conflict' &&
-        result !== 'uncertain'
-      ) {
-        update(result === 'denied' ? 'writeDenied' : result);
-        return;
-      }
-      acknowledged = result === 'accepted';
-    }
     update('checking');
     const result = await verifyAttributeProposal(
-      headers,
+      this.api.requestHeaders(),
       signal,
-      review.proposal,
+      proposal,
       acknowledged,
     );
-    if (current()) update(result === 'denied' ? 'readDenied' : result);
+    if (this.isCurrent(context, signal))
+      update(result === 'denied' ? 'readDenied' : result);
+  }
+
+  private isCurrent(
+    context: ReturnType<CreateArticleAttribute['context']>,
+    signal: AbortSignal,
+  ) {
+    return (
+      !signal.aborted &&
+      context === this.context() &&
+      this.api.credentialStillCurrent()
+    );
   }
 }

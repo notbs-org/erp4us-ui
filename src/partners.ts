@@ -478,14 +478,6 @@ export class Partners implements OnInit {
     const loaded = this.loaded();
     return loaded && loaded.request === this.request() ? loaded.page : null;
   });
-  readonly incomplete = computed(() => {
-    const page = this.result();
-    return (
-      !!this.accessError() ||
-      (!!page &&
-        (page.kind !== 'ready' || ('truncated' in page && page.truncated)))
-    );
-  });
   protected readonly isLegacy = computed(() => {
     const page = this.result();
     return page?.kind === 'ready' && 'truncated' in page;

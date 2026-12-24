@@ -52,7 +52,8 @@ export const mailWorkEn = {
   mwReplySubject: 'Subject',
   mwReplyText: 'Text',
   mwReplySend: 'Send reply',
-  mwReplyInvalid: 'Enter a recipient address, a subject and a text.',
+  mwReplyInvalid:
+    'Enter the recipient as an email address such as office@example.com.',
   mwReplySent: 'Reply sent to {to}.',
   mwReplyFailed: 'The reply could not be sent: {error}',
   mwReplyUnknown:
@@ -263,8 +264,7 @@ export const mailWorkEn = {
   mbRefusedSide: '{side}: {error}',
   mbConflict: 'The mailboxes cannot be changed here: {detail}',
   mbUnavailable: 'The mailboxes could not be loaded. Try again.',
-  mbInvalid:
-    'Fill in server, port, user and sender address, and choose at least one purpose.',
+  mbPurposeMissing: 'Choose at least one purpose.',
   inboxWork: 'Work',
   inboxUnassigned: 'not assigned',
   inboxAll: 'All',
@@ -331,7 +331,7 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mwReplyText: 'Text',
   mwReplySend: 'Antwort senden',
   mwReplyInvalid:
-    'Gib eine Empfängeradresse, einen Betreff und einen Text ein.',
+    'Gib den Empfänger als E-Mail-Adresse ein, zum Beispiel office@example.com.',
   mwReplySent: 'Antwort an {to} gesendet.',
   mwReplyFailed: 'Die Antwort konnte nicht gesendet werden: {error}',
   mwReplyUnknown:
@@ -551,8 +551,7 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mbConflict: 'Die Postfächer lassen sich hier nicht ändern: {detail}',
   mbUnavailable:
     'Die Postfächer konnten nicht geladen werden. Versuch es erneut.',
-  mbInvalid:
-    'Fülle Server, Port, Benutzer und Absenderadresse aus und wähle mindestens einen Zweck.',
+  mbPurposeMissing: 'Wähle mindestens einen Zweck.',
   inboxWork: 'Bearbeitung',
   inboxUnassigned: 'nicht zugeordnet',
   inboxAll: 'Alle',

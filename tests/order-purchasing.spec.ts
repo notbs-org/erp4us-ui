@@ -385,7 +385,7 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   );
   await expect(
     main.getByRole('link', { name: 'Set supplier' }),
-  ).toHaveAttribute('href', /\/products\/018f2b4c-9a10-7000-8000-000000002000/);
+  ).toHaveAttribute('href', /\/products\/sku\/NM-2000\?/);
   expect(state.posts).toHaveLength(0);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
@@ -396,7 +396,9 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   });
   state.answers.push((route) => route.fulfill({ status: 503 }));
   await create.click();
-  await expect(main).toContainText('The result was not confirmed.');
+  await expect(main).toContainText(
+    'The answer was lost. Create the drafts again',
+  );
   state.answers.push((route) => {
     state.drafted = true;
     state.orders = [draft];
@@ -425,7 +427,7 @@ test('fixture: what is missing, proposal, drafts with retry, issue and a stale c
   const list = main.getByRole('list', {
     name: 'Purchase orders for this order',
   });
-  await expect(list).toContainText('Draft · Synthetic Drive Works');
+  await expect(list).toContainText('Synthetic Drive Works · Draft');
   // NM-2000 has no supplier yet, so part of the need stays open.
   await expect(flow).toContainText(/Need\s*· in progress/);
   await expect(flow).toContainText(/Purchase order\s*· in progress/);
@@ -602,8 +604,9 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
     .getByRole('button', { name: 'Save supplier confirmation' })
     .click();
   await expect(list).toContainText(
-    'Confirmed delivery date Jan 12, 2027 · Supplier reference: AB-7781',
+    'Expected Jan 12, 2027 (confirmed by the supplier)',
   );
+  await expect(list).toContainText('Supplier reference: AB-7781');
   expect(posts[0]).toEqual({
     path: `/v1/procurement/order-purchase-orders/${open.purchase_order_id}/supplier-confirmation`,
     body: {
@@ -1317,9 +1320,9 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
   const scopeQuery = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
   await expect(
     below.getByRole('link', { name: 'NM-1000 / A · Linear module' }),
-  ).toHaveAttribute('href', `/products/${articleId}?${scopeQuery}`);
+  ).toHaveAttribute('href', `/products/sku/NM-1000?${scopeQuery}`);
   await expect(main).toContainText(
-    'Only the first 200 articles with a minimum stock were checked.',
+    'There are more articles with a minimum stock that were not checked yet.',
   );
   await expect(
     main.getByRole('article', { name: 'Synthetic Drive Works' }),
@@ -1330,7 +1333,7 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
   ).toHaveAttribute('href', `/partners/${supplier.id}/file?${scopeQuery}`);
   await expect(
     proposed.getByRole('link', { name: 'NM-1000 · Linear module' }),
-  ).toHaveAttribute('href', `/products/${articleId}?${scopeQuery}`);
+  ).toHaveAttribute('href', `/products/sku/NM-1000?${scopeQuery}`);
   await expect(proposed).toContainText(/Price from 2\sEA/);
   await expect(proposed).toContainText(
     /Buying 3\sEA instead of 2\sEA costs EUR\s4,500\.00 instead of EUR\s4,800\.00\./,
@@ -1424,7 +1427,7 @@ test('fixture: an order of text lines only is received once issued', async ({
   await main.getByRole('button', { name: 'Issue' }).click();
   await expect(main).toContainText('PO-00000042');
   await expect(main).toContainText('Received');
-  await expect(main).not.toContainText('did not confirm the result');
+  await expect(main).not.toContainText('The answer was lost.');
   await expect(main.getByRole('link', { name: 'Goods receipt' })).toHaveCount(
     0,
   );

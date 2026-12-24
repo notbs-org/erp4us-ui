@@ -380,7 +380,7 @@ test('fixture: released quantities belong to the exact delivery, not the cumulat
     await expect(shipping).not.toContainText('Versions delivered');
     await retry.click();
     await expect.poll(() => state.inventoryReads).toBe(attempt + 2);
-    await expect(shipping).toContainText('could not be verified');
+    await expect(shipping).toContainText('could not be loaded');
   }
   await expect(retry).toBeVisible();
   await retry.press('Enter');
@@ -678,7 +678,7 @@ test('fixture: a fulfillment that contradicts its quantities is not shown', asyn
   });
   await visit(page, detail);
   const main = page.getByRole('main');
-  await expect(main).toContainText('Sales could not verify this order');
+  await expect(main).toContainText('The order could not be loaded');
   await expect(main).not.toContainText('DN-00000007');
   expect(unexpected).toEqual([]);
 });
@@ -709,7 +709,7 @@ test('fixture: the open rest of a partly shipped order is cancelled with a reaso
   await expect(form.getByLabel('New quantity: Linear module')).toHaveValue('1');
   await form.getByRole('button', { name: 'Cancel the rest' }).click();
   await expect(
-    page.getByText('Enter a reason of up to 500 characters.'),
+    form.getByRole('button', { name: '1 field still missing' }),
   ).toBeVisible();
   await form
     .getByLabel('Reason')

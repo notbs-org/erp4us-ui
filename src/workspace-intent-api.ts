@@ -1,77 +1,21 @@
 import { readEventStream } from './event-stream';
-import type { ArticleQuery } from './article-query';
 import { readBoundedJson } from './bounded-json';
 import type { Message } from './messages';
-import { missingWorkspaceField, parseWorkspaceGoal } from './workspace-goal';
 
 const path = '/v1/workspace/goals';
 // Registry answers an assistant question within 60 s (core#819).
 export const assistantDeadlineMs = 75_000;
-export type PilotMode = 'fixture' | 'gateway';
-type Source = 'deterministic' | 'model';
-type ArticleRead = { kind: 'article'; filter: ArticleQuery };
-export type PilotRead = ArticleRead & { source: Source };
 export type WorkspaceIntentScope = {
   tenant_id: string;
   organization_id: string;
 };
-function boundedQuestion(text: string): boolean {
-  return (
-    Boolean(text.trim()) &&
-    !/\p{Cc}/u.test(text) &&
-    new TextEncoder().encode(text).length <= 320
-  );
-}
-
-export function pilotQuote(text: string): boolean {
-  return (
-    boundedQuestion(text) &&
-    /^(?:review supplier quote|lieferantenangebot prüfen):\s*\S/iu.test(
-      text.trim(),
-    )
-  );
-}
-
-// Keep this pilot slice to explicit, complete read questions. The gateway
-// still interprets the question and the owner still authorizes the operation.
-export function pilotRead(text: string): PilotRead | null {
-  if (!boundedQuestion(text) || missingWorkspaceField(text)) return null;
-  const classic = parseWorkspaceGoal(text);
-  if (classic?.kind === 'article')
-    return classic.filter.kind === 'name' || usableSku(classic.filter.value)
-      ? { ...classic, source: 'deterministic' }
-      : null;
-  if (classic) return null;
-
-  const question = text.trim();
-  const literalSku =
-    /^Could you pull up SKU ([A-Za-z0-9-]{1,32})(?: for me)?\??$/iu.exec(
-      question,
-    )?.[1] ??
-    /^Welcher Artikel gehört zur SKU ([A-Za-z0-9-]{1,32})\??$/iu.exec(
-      question,
-    )?.[1];
-  if (literalSku && usableSku(literalSku))
-    return {
-      kind: 'article',
-      filter: { kind: 'sku', value: literalSku.toUpperCase() },
-      source: 'model',
-    };
-
-  return null;
-}
-
-function usableSku(value: string): boolean {
-  return /[a-z0-9]/i.test(value) && !/^(?:sku|please|bitte)$/i.test(value);
-}
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// SKU answers include both verified owner scope IDs. The name projection and
-// stock representation omit them; those are scoped by the request and owner.
-// Reject contradictory scope annotations wherever the pilot reads evidence.
+// Exact article numbers carry both scope IDs, other answers need not repeat
+// them. A contradicting scope is always refused.
 export function matchesScope(
   value: unknown,
   scope: WorkspaceIntentScope,
@@ -87,7 +31,6 @@ export function matchesScope(
 }
 
 export async function requestWorkspaceGoal(
-  mode: PilotMode | 'assistant',
   body: object,
   headers: Record<string, string>,
   abort: AbortSignal,
@@ -97,16 +40,15 @@ export async function requestWorkspaceGoal(
   onStep?: (step: unknown) => void,
 ): Promise<{ value: unknown } | { message: Message } | { status: number }> {
   // A timer rather than AbortSignal.timeout, so the deadline follows the
-  // page clock. The assistant waits past Registry's own 60 s deadline.
+  // page clock.
   const expiry = new AbortController();
   const deadline = expiry.signal;
   const timer = setTimeout(
     () => expiry.abort(new DOMException('Deadline', 'TimeoutError')),
-    mode === 'assistant' ? assistantDeadlineMs : 10_000,
+    assistantDeadlineMs,
   );
   try {
     return await sendWorkspaceGoal(
-      mode,
       body,
       headers,
       AbortSignal.any([abort, deadline]),
@@ -120,7 +62,6 @@ export async function requestWorkspaceGoal(
 }
 
 async function sendWorkspaceGoal(
-  mode: PilotMode | 'assistant',
   body: object,
   headers: Record<string, string>,
   signal: AbortSignal,
@@ -137,32 +78,23 @@ async function sendWorkspaceGoal(
     signal,
   } as const;
   const endpoint = new URL(path, location.origin);
-  const [marker, version] = {
-    fixture: ['X-Nabs-Workspace-Intent-Fixture', '1'],
-    assistant: ['X-Nabs-Workspace-Assistant-Contract', 'assistant-v1'],
-    gateway: ['X-Nabs-Workspace-Intent-Contract', 'read-v1'],
-  }[mode];
-  const routeUnavailable = {
-    message:
-      mode === 'fixture'
-        ? 'pilotFixtureRouteUnavailable'
-        : 'pilotRouteUnavailable',
-  } as const;
   let probe: Response;
   try {
-    // Platform supplies the live marker at the trusted same-origin ingress;
-    // Registry itself has a POST-only route. Fixture markers are independent.
+    // The web server in front answers HEAD; Registry only takes POST.
     probe = await fetch(endpoint, { ...options, method: 'HEAD' });
   } catch {
-    return deadline.aborted ? { message: 'pilotTimeout' } : routeUnavailable;
+    return {
+      message: deadline.aborted ? 'assistantTimeout' : 'assistantUnavailable',
+    };
   }
   if (
     probe.status !== 204 ||
-    probe.headers.get(marker) !== version ||
+    probe.headers.get('X-Nabs-Workspace-Assistant-Contract') !==
+      'assistant-v1' ||
     signal.aborted ||
     !isCurrent()
   )
-    return routeUnavailable;
+    return { message: 'assistantMissing' };
 
   try {
     const response = await fetch(endpoint, {
@@ -183,18 +115,20 @@ async function sendWorkspaceGoal(
       .toLowerCase();
     if (onStep && type === 'text/event-stream')
       return await readSteps(response, onStep, isCurrent).catch(() => ({
-        message: deadline.aborted ? 'pilotTimeout' : 'streamInterrupted',
+        message: deadline.aborted ? 'assistantTimeout' : 'streamInterrupted',
       }));
-    if (type !== 'application/json') return { message: 'pilotInvalidEvidence' };
+    if (type !== 'application/json') return { message: 'assistantInvalid' };
     try {
       return { value: await readBoundedJson(response) };
     } catch {
       return {
-        message: deadline.aborted ? 'pilotTimeout' : 'pilotInvalidEvidence',
+        message: deadline.aborted ? 'assistantTimeout' : 'assistantInvalid',
       };
     }
   } catch {
-    return { message: deadline.aborted ? 'pilotTimeout' : 'pilotUnavailable' };
+    return {
+      message: deadline.aborted ? 'assistantTimeout' : 'assistantUnavailable',
+    };
   }
 }
 

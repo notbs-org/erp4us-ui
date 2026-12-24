@@ -52,6 +52,7 @@ import { Values } from './values';
 export type InvoicingOrder = {
   id: string;
   revision?: number;
+  customer?: { paymentDays?: number };
   lines: readonly { id?: string; sku: string; name: string | null }[];
   fulfillment: Fulfillment | null;
   billedShipmentIds?: readonly string[];
@@ -143,7 +144,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
             <small
               id="order-invoicing-days-hint"
               class="text-muted-foreground"
-              >{{ t()('invoicePaymentDaysHint') }}</small
+              >{{ daysHint() }}</small
             >
           </div>
           @if (shipments().length + services().length > 1) {
@@ -413,6 +414,12 @@ export class OrderInvoicing {
   protected readonly days = new FormControl('', { nonNullable: true });
   private readonly daysText = toSignal(this.days.valueChanges, {
     initialValue: '',
+  });
+  protected readonly daysHint = computed(() => {
+    const days = this.order().customer?.paymentDays;
+    return days === undefined
+      ? this.t()('invoicePaymentDaysHint')
+      : this.t()('invoicePaymentDaysKnown').replace('{days}', String(days));
   });
   /** What the person chose, or null while it cannot be sent. */
   private readonly choice = computed((): IssueInput | null => {

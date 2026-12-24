@@ -76,12 +76,13 @@ export const orderPurchasingEn = {
   orderPurchasingCreate: 'Create draft purchase orders',
   orderPurchasingCreating: 'Creating the drafts…',
   orderPurchasingConflict:
-    'Another command changed the purchase orders of this order. The proposal was read again; review it and create the drafts again.',
+    'Someone else changed the purchase orders of this order. The proposal was read again; check it and create the drafts again.',
   orderPurchasingUnknown:
-    'The result was not confirmed. Repeat the step; it is not applied twice.',
+    'The answer was lost. Create the drafts again; none is created twice.',
   orderPurchasingWriteDenied:
     'This organization does not let you create or change these purchase orders.',
-  orderPurchasingInvalid: 'Procurement did not accept the command.',
+  orderPurchasingInvalid:
+    'No drafts were created. Check the quantities and suppliers.',
   orderPurchasingOrders: 'Purchase orders for this order',
   orderPurchasingNoOrders: 'No purchase orders were raised for this order.',
   orderPurchasingDraft: 'Draft',
@@ -145,7 +146,7 @@ export const orderPurchasingEn = {
   reorderQuantity: 'Reorder',
   reorderNothing: 'No article is below its minimum stock.',
   reorderIncomplete:
-    'Only the first 200 articles with a minimum stock were checked.',
+    'There are more articles with a minimum stock that were not checked yet.',
   reorderProposal: 'Proposed purchase orders',
   reorderCreate: 'Create purchase order drafts',
   reorderCreateRole:
@@ -265,12 +266,13 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingCreate: 'Bestellentwürfe anlegen',
     orderPurchasingCreating: 'Entwürfe werden angelegt…',
     orderPurchasingConflict:
-      'Ein anderer Befehl hat die Bestellungen dieses Auftrags geändert. Der Vorschlag wurde neu gelesen; prüfe ihn und lege die Entwürfe erneut an.',
+      'Jemand anderes hat die Bestellungen dieses Auftrags geändert. Der Vorschlag wurde neu gelesen; prüfe ihn und lege die Entwürfe erneut an.',
     orderPurchasingUnknown:
-      'Das Ergebnis wurde nicht bestätigt. Wiederhole den Schritt; er wird nicht doppelt ausgeführt.',
+      'Die Antwort ging verloren. Lege die Entwürfe erneut an; keiner entsteht doppelt.',
     orderPurchasingWriteDenied:
       'Diese Organisation erlaubt dir nicht, diese Bestellungen anzulegen oder zu ändern.',
-    orderPurchasingInvalid: 'Procurement hat den Befehl nicht angenommen.',
+    orderPurchasingInvalid:
+      'Es wurden keine Entwürfe angelegt. Prüfe Mengen und Lieferanten.',
     orderPurchasingOrders: 'Bestellungen zu diesem Auftrag',
     orderPurchasingNoOrders: 'Zu diesem Auftrag gibt es keine Bestellungen.',
     orderPurchasingDraft: 'Entwurf',
@@ -335,7 +337,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     reorderQuantity: 'Nachbestellen',
     reorderNothing: 'Kein Artikel liegt unter seinem Mindestbestand.',
     reorderIncomplete:
-      'Nur die ersten 200 Artikel mit Mindestbestand wurden geprüft.',
+      'Es gibt weitere Artikel mit Mindestbestand, die noch nicht geprüft wurden.',
     reorderProposal: 'Vorgeschlagene Bestellungen',
     reorderCreate: 'Bestellentwürfe anlegen',
     reorderCreateRole: 'Bestellentwürfe darf die Rolle Einkauf anlegen.',

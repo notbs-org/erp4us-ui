@@ -90,7 +90,6 @@ export const salesInvoiceEn = {
     'Enter an amount above 0 with at most two decimals and no more than the open balance.',
   invoicePaymentDateInvalid:
     'Choose a payment date up to today, at most five years back.',
-  invoicePaymentReferenceInvalid: 'Enter the payment reference.',
   invoicePaymentSaved: 'Payment recorded. {amount} is still open.',
   invoicePaymentSettled: 'Payment recorded. The invoice is paid.',
   invoicePaymentDenied:
@@ -132,6 +131,8 @@ export const salesInvoiceEn = {
   invoiceVatRates: 'VAT per line',
   invoicePaymentDaysInput: 'Payment terms in days',
   invoicePaymentDaysHint: 'Leave empty to use the customer’s payment terms.',
+  invoicePaymentDaysKnown:
+    'Leave empty to use the customer’s payment terms, {days} days.',
   invoiceIssueConfirm: 'Issue invoice',
   invoiceCustomerPays: 'The customer pays, incl. VAT',
   invoicePreviewing: 'Calculating the total…',
@@ -241,7 +242,6 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
     'Gib einen Betrag über 0 mit höchstens zwei Nachkommastellen ein, nicht mehr als offen ist.',
   invoicePaymentDateInvalid:
     'Wähle ein Zahlungsdatum bis heute, höchstens fünf Jahre zurück.',
-  invoicePaymentReferenceInvalid: 'Gib den Verwendungszweck ein.',
   invoicePaymentSaved: 'Zahlung erfasst. {amount} sind noch offen.',
   invoicePaymentSettled: 'Zahlung erfasst. Die Rechnung ist bezahlt.',
   invoicePaymentDenied:
@@ -283,6 +283,8 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoiceVatRates: 'USt. je Position',
   invoicePaymentDaysInput: 'Zahlungsziel in Tagen',
   invoicePaymentDaysHint: 'Leer lassen für das Zahlungsziel des Kunden.',
+  invoicePaymentDaysKnown:
+    'Leer lassen für das Zahlungsziel des Kunden, {days} Tage.',
   invoiceIssueConfirm: 'Rechnung ausstellen',
   invoiceCustomerPays: 'Der Kunde zahlt inkl. USt.',
   invoicePreviewing: 'Summe wird berechnet…',

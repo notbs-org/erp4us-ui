@@ -17,6 +17,7 @@ export interface Refusal {
 const facts = ['customer', 'currency', 'sku'] as const;
 
 const known: Readonly<Record<string, Message>> = {
+  forbidden: 'refusalForbidden',
   'sales-quotation-id-in-use': 'refusalSalesQuotationIdInUse',
   'sales-quotation-lines': 'refusalSalesQuotationLines',
   'sales-quotation-unnamed': 'refusalSalesQuotationUnnamed',
@@ -74,6 +75,13 @@ const known: Readonly<Record<string, Message>> = {
   'inventory-over-shipment': 'refusalInventoryOverShipment',
   'inventory-unknown-shelf': 'refusalInventoryUnknownShelf',
   'inventory-shelf-short': 'refusalInventoryShelfShort',
+  'working-time-already-recorded': 'refusalTimeRecorded',
+  'working-time-invalid-working-time': 'refusalTimeInvalid',
+  'working-time-is-switched-off': 'refusalTimeOff',
+  'working-time-name-a-record': 'refusalTimeRecord',
+  'working-time-unknown-record': 'refusalTimeUnknown',
+  'working-time-something-else-is-running': 'refusalTimeOther',
+  'working-time-too-many-favourites': 'refusalTimeFavourites',
 };
 
 /** The refusal named by a problem type and detail, if it is one. */

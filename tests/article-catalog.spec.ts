@@ -429,7 +429,9 @@ for (const viewport of [
     const trigger = workspaceSearchTrigger(page);
     await openWorkspaceSearch(page);
     await expect(
-      header.getByText('AI assistance is unavailable', { exact: false }),
+      header.getByText('The assistant is not available here.', {
+        exact: false,
+      }),
     ).toHaveCount(0);
     await closeWorkspaceSearch(page);
     await expect(trigger).toBeFocused();
@@ -448,9 +450,7 @@ for (const viewport of [
     await expect(
       main.getByRole('heading', { name: 'Motor 48 V' }),
     ).toBeVisible();
-    await expect(
-      main.getByText('Article name saved and read back.'),
-    ).toBeVisible();
+    await expect(main.getByText('Name saved.')).toBeVisible();
     // The save is read back next; other sections may reread on their own.
     const rename = `POST /v1/articles/${motor.id}/rename`;
     expect(calls.filter((call) => call === rename)).toHaveLength(1);
@@ -486,7 +486,7 @@ for (const viewport of [
     ).toHaveCount(0);
     await expect(
       main.getByRole('region', { name: 'Article catalog' }).getByRole('status'),
-    ).toContainText('Access denied');
+    ).toContainText('You do not have permission');
     expect(calls).not.toContain('POST /v1/workspace/goals');
   });
 }

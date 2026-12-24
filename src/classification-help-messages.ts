@@ -3,9 +3,9 @@ export const classificationHelpEn = {
   classificationBrowseHelp:
     'To see how a type of article is described, look up its class. To see which values one attribute accepts, look up its reusable definition. Search for an exact name, label or synonym, such as Drive motor or Nominal mass, and open the matching record to inspect it.',
   classificationAuthorHelp:
-    'Create a reusable definition when you need a new attribute. Choose its value type and allowed values, then review and apply the definition. Once saved, that definition cannot be edited; create a new definition to change it.',
+    'Create a reusable definition when you need a new attribute. Choose its value type and allowed values, then create it. Once saved, that definition cannot be edited; create a new definition to change it.',
   classificationComposeHelp:
-    'To compose a class, select existing definitions, mark the required ones and give the class a name. Review shows your proposal. Publish saves a new class revision. When composing the next revision, enter its translated labels and synonyms again if you want them.',
+    'To compose a class, select existing definitions, mark the required ones and give the class a name. Publish saves a new class revision. When composing the next revision, enter its translated labels and synonyms again if you want them.',
   classificationFilterHelp:
     'To find articles, open a published class revision and use Find articles by classification. Leave the filter empty to find current assignments to that revision, or enter up to four exact values. An article must match every filter. Searching does not change any records.',
   classificationAssignmentHelp:
@@ -51,11 +51,11 @@ export const classificationHelpDe: typeof classificationHelpEn = {
   classificationBrowseHelp:
     'In der Artikelklasse siehst du, wie eine Art von Artikeln beschrieben wird. In der wiederverwendbaren Attributdefinition siehst du, welche Werte ein Merkmal erlaubt. Suche nach einem exakten Namen, einer Bezeichnung oder einem Synonym, etwa Antriebsmotor oder Nennmasse, und öffne den passenden Eintrag.',
   classificationAuthorHelp:
-    'Lege für ein neues Merkmal eine wiederverwendbare Definition an. Wähle den Werttyp und die erlaubten Werte, prüfe die Definition und übernimm sie. Eine gespeicherte Definition lässt sich nicht bearbeiten. Lege für Änderungen eine neue Definition an.',
+    'Lege für ein neues Merkmal eine wiederverwendbare Definition an. Wähle den Werttyp und die erlaubten Werte und lege die Definition an. Eine gespeicherte Definition lässt sich nicht bearbeiten. Lege für Änderungen eine neue Definition an.',
   classificationComposeHelp:
-    'Wähle für eine Klasse vorhandene Definitionen aus, markiere die Pflichtangaben und gib der Klasse einen Namen. Die Prüfung zeigt deinen Entwurf. Die Veröffentlichung speichert eine neue Klassenrevision. Gib gewünschte Übersetzungen und Synonyme für die nächste Revision erneut ein.',
+    'Wähle für eine Klasse vorhandene Definitionen aus, markiere die Pflichtangaben und gib der Klasse einen Namen. Die Veröffentlichung speichert eine neue Klassenrevision. Gib gewünschte Übersetzungen und Synonyme für die nächste Revision erneut ein.',
   classificationFilterHelp:
-    'Öffne eine veröffentlichte Klassenrevision und wähle Artikel nach Klassifikation finden. Lass den Filter leer, um aktuelle Zuordnungen zu dieser Revision zu finden. Alternativ gibst du bis zu vier exakte Werte ein. Ein Artikel muss alle Filter erfüllen. Die Suche ändert keine Datensätze.',
+    'Öffne eine veröffentlichte Klassenrevision und wähle Artikel nach Klasse finden. Lass den Filter leer, um aktuelle Zuordnungen zu dieser Revision zu finden. Alternativ gibst du bis zu vier exakte Werte ein. Ein Artikel muss alle Filter erfüllen. Die Suche ändert keine Datensätze.',
   classificationAssignmentHelp:
     'Öffne den Artikel über die Artikelnummer oder den Namen, um seine gespeicherte Klassifikation zu sehen. Wähle zum Bearbeiten eine veröffentlichte Klassenrevision und gib die Nennwerte des Artikels ein. Die Prüfung zeigt alle Werte. Beim Übernehmen werden sie als neue Zuordnungsrevision gespeichert. Verwende bei einer Korrektur dieselbe Klasse in derselben oder einer neueren veröffentlichten Revision.',
   classificationAttributeTerm: 'Wiederverwendbare Attributdefinition',

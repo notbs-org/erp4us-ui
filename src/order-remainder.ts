@@ -187,6 +187,7 @@ interface RemainderRow {
                 hlmTextarea
                 rows="3"
                 [maxlength]="maxReason"
+                required
                 [formControl]="reason"
               ></textarea>
             </label>
@@ -436,10 +437,8 @@ export class OrderRemainder {
     const revision = order?.revision;
     if (!order || revision === undefined) return;
     const reason = this.reason.value.trim();
-    if (!reason || reason.length > maxReason) {
-      this.message.set('remainderReasonRequired');
-      return;
-    }
+    this.message.set(null);
+    if (!reason) return;
     const lines = this.lines();
     if (lines === 'invalid' || lines === 'nothing') {
       this.message.set(

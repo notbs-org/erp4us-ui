@@ -25,9 +25,9 @@ export const refusalEn = {
   refusalSalesQuotationCustomerKept:
     'A new version keeps its customer. Create a new quotation for another customer.',
   refusalSalesQuotationNotEditable:
-    'Only a draft quotation at its current revision can be changed. Reload it; an issued quotation stays as it is.',
+    'Only the latest version of a draft quotation can be changed. Reload it; an issued quotation stays as it is.',
   refusalSalesQuotationNotIssuable:
-    'The quotation is no longer a draft or was changed meanwhile. Reload it and issue its current revision.',
+    'The quotation is no longer a draft or was changed meanwhile. Reload it and issue the latest version.',
   refusalSalesQuotationValidUntil: 'The validity date must lie in the future.',
   refusalSalesQuotationNotOpen:
     'Only an issued quotation that is still valid can be accepted or declined. Reload the quotation to see its status.',
@@ -38,7 +38,20 @@ export const refusalEn = {
   refusalSalesDeliveryDatePast:
     'The delivery date lies in the past. Choose today or a later date.',
   refusalSalesOrderNotConfirmable:
-    'The order was changed, confirmed or cancelled meanwhile. Reload it and confirm its current revision.',
+    'The order was changed, confirmed or cancelled meanwhile. Reload it and confirm the latest version.',
+  refusalTimeRecorded:
+    'This time is already recorded with other details. Correct the entry instead.',
+  refusalTimeInvalid:
+    'Name a day up to today and between 1 minute and 24 hours.',
+  refusalTimeOff:
+    'This company does not record working time. An administrator can switch it on.',
+  refusalTimeRecord:
+    'Working time belongs to an order, an assembly order or a service case. Name one.',
+  refusalTimeUnknown: 'There is no such order, assembly order or service case.',
+  refusalTimeOther: 'Other work was begun in the meantime. It keeps running.',
+  refusalTimeFavourites: 'Take a favourite off the list first.',
+  refusalForbidden:
+    'You may not do this. An administrator can give you the permission.',
   refusalSalesOrderChanged:
     'The order was changed meanwhile. Reload it and try again.',
   refusalSalesOrderNotChangeable:
@@ -68,7 +81,7 @@ export const refusalEn = {
   refusalProcurementPurchaseOrderLines:
     'An article is unknown, discontinued or has no purchase price per piece, the lines use more than one currency, or the partner is not a supplier. Correct the article or supplier in the master data, or enter a price.',
   refusalProcurementPurchaseOrderNotIssuable:
-    'Only a draft purchase order at its current revision, to a partner that is still a supplier, can be issued. Reload it: it may be issued or cancelled already.',
+    'Only the latest version of a draft purchase order, to a partner that is still a supplier, can be issued. Reload it: it may be issued or cancelled already.',
   refusalProcurementPurchaseOrderNotCancellable:
     'A fully received or already cancelled purchase order cannot be cancelled. Reload it.',
   refusalProcurementConfirmationRefused:
@@ -125,6 +138,20 @@ export const refusalDe: typeof refusalEn = {
     'Der Liefertermin liegt in der Vergangenheit. Wähle heute oder ein späteres Datum.',
   refusalSalesOrderNotConfirmable:
     'Der Auftrag wurde inzwischen geändert, bestätigt oder storniert. Lade ihn neu und bestätige die aktuelle Fassung.',
+  refusalTimeRecorded:
+    'Diese Zeit ist schon mit anderen Angaben erfasst. Ändere den vorhandenen Eintrag.',
+  refusalTimeInvalid:
+    'Nenne einen Tag bis heute und zwischen 1 Minute und 24 Stunden.',
+  refusalTimeOff:
+    'Diese Firma erfasst keine Arbeitszeit. Eine Person mit Administrationsrechten kann das einschalten.',
+  refusalTimeRecord:
+    'Arbeitszeit gehört zu einem Auftrag, einem Montageauftrag oder einem Servicefall. Nenne einen davon.',
+  refusalTimeUnknown:
+    'Diesen Auftrag, Montageauftrag oder Servicefall gibt es nicht.',
+  refusalTimeOther: 'Inzwischen läuft etwas anderes. Es läuft weiter.',
+  refusalTimeFavourites: 'Nimm zuerst einen Favoriten von der Liste.',
+  refusalForbidden:
+    'Dafür fehlt dir das Recht. Eine Person mit Administrationsrechten kann es dir geben.',
   refusalSalesOrderChanged:
     'Der Auftrag wurde inzwischen geändert. Lade ihn neu und versuche es noch einmal.',
   refusalSalesOrderNotChangeable:

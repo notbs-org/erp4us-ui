@@ -65,10 +65,10 @@ const inputLine = () =>
       aria-labelledby="measured-release-title"
       (submit)="$event.preventDefault(); release()"
     >
-      <h3 id="measured-release-title">
+      <h2 id="measured-release-title">
         {{ t()('measuredRelease') }}:
         <span class="technical">{{ sku() }}</span> ({{ revision() }})
-      </h3>
+      </h2>
       <p id="measured-release-intro">{{ t()('measuredReleaseIntro') }}</p>
       <fieldset>
         <legend>{{ t()('measuredReleaseInputs') }}</legend>
@@ -220,12 +220,12 @@ export class MeasuredRelease {
     if (this.busy()) return;
     const sku = this.sku();
     const inputs = this.inputs.getRawValue().map((line) => ({
-      sku: line.sku.trim(),
+      sku: line.sku.trim().toUpperCase(),
       revision: line.revision.trim() || null,
     }));
     const residues = this.residues.value
       .split(',')
-      .map((value) => value.trim())
+      .map((value) => value.trim().toUpperCase())
       .filter(Boolean);
     const all = [sku, ...inputs.map((line) => line.sku), ...residues];
     if (

@@ -2,7 +2,7 @@ export const goodsReceiptEn = {
   goodsReceipts: 'Goods receipts',
   goodsReceiptsIntro:
     'Purchase orders the warehouse expects or has received. Open one to see what arrived and who booked it.',
-  goodsReceiptsEmpty: 'No issued purchase orders in this scope.',
+  goodsReceiptsEmpty: 'No issued purchase orders in this company.',
   goodsReceiptsExpectedAndReceived: 'Expected and received',
   goodsReceiptTitle: 'Goods receipt {number}',
   goodsReceiptUnnumbered: 'Goods receipt',
@@ -60,7 +60,7 @@ export const goodsReceiptDe: typeof goodsReceiptEn = {
   goodsReceipts: 'Wareneingänge',
   goodsReceiptsIntro:
     'Bestellungen, deren Ware das Lager erwartet oder erhalten hat. Öffne eine, um zu sehen, was angekommen ist und wer es gebucht hat.',
-  goodsReceiptsEmpty: 'Keine ausgelösten Bestellungen in diesem Bereich.',
+  goodsReceiptsEmpty: 'Keine ausgelösten Bestellungen in dieser Firma.',
   goodsReceiptsExpectedAndReceived: 'Erwartet und erhalten',
   goodsReceiptTitle: 'Wareneingang {number}',
   goodsReceiptUnnumbered: 'Wareneingang',

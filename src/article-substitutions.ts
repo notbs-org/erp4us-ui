@@ -24,7 +24,6 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ArticleApi, validSku, type Article } from './article-api';
 import { pimEditor } from './article-pim-editor';
-import { ArticlePimReview } from './article-pim-review';
 import {
   findReplacement,
   readSubstitutions,
@@ -50,7 +49,6 @@ import { Feedback, StatusLabel } from './ui';
     HlmCheckbox,
     RequiredFields,
     ActionIcon,
-    ArticlePimReview,
     Feedback,
     ReactiveFormsModule,
     RouterLink,
@@ -223,7 +221,7 @@ export class ArticleSubstitutions {
     );
   }
 
-  protected review() {
+  protected submit(heading: HTMLElement) {
     const evidence = this.editor.value();
     const target = this.target();
     if (!evidence || !target || !this.editor.canWrite()) return;
@@ -254,19 +252,9 @@ export class ArticleSubstitutions {
     this.notice.set(null);
     const expected_revision = current?.revision ?? 0;
     const isPreferred = status === 'approved' && preferred;
-    const t = this.t();
     this.editor.draft.set({
       label: 'pimEditReplacement',
-      details: [
-        `${this.article().sku} → ${target.sku} · ${target.name}`,
-        `${t('revision')}: ${expected_revision}`,
-        t(status === 'approved' ? 'pimApproved' : 'pimWithdrawn'),
-        t(isPreferred ? 'pimPreferredYes' : 'pimPreferredNo'),
-        why,
-        note,
-        from ? `${t('pimValidFrom')}: ${from}` : '',
-        until ? `${t('pimValidUntil')}: ${until}` : '',
-      ].filter(Boolean),
+      details: [],
       method: 'PUT',
       suffix: `/substitutions/${target.id}`,
       json: {
@@ -291,18 +279,14 @@ export class ArticleSubstitutions {
             saved.until === until,
         ),
     });
+    void this.editor.save();
+    heading.focus();
   }
 
   protected cancel(heading: HTMLElement) {
     this.clearLookup();
-    this.editor.draft.set(null);
     this.adding.set(false);
     this.target.set(null);
-    heading.focus();
-  }
-
-  protected save(heading: HTMLElement) {
-    void this.editor.save();
     heading.focus();
   }
 }

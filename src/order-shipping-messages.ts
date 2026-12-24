@@ -22,7 +22,7 @@ export const orderShippingEn = {
   orderShippingHistoryStale:
     'Some deliveries do not match the warehouse records. Check the delivery notes and try again.',
   orderShippingHistoryUnavailable:
-    'The delivered versions could not be verified. Try again.',
+    'The delivered versions could not be loaded. Try again.',
   orderShippingNoShipments: 'Nothing delivered yet.',
   searchDeliveryNotes: 'Delivery notes',
   orderShippingNote: 'Delivery note {note}',
@@ -95,7 +95,7 @@ export const orderShippingDe: Record<keyof typeof orderShippingEn, string> = {
   orderShippingHistoryStale:
     'Einige Lieferungen stimmen nicht mit den Lagerdaten überein. Prüfe die Lieferscheine und versuche es erneut.',
   orderShippingHistoryUnavailable:
-    'Die ausgelieferten Versionen konnten nicht geprüft werden. Versuche es erneut.',
+    'Die ausgelieferten Versionen konnten nicht geladen werden. Versuche es erneut.',
   orderShippingNoShipments: 'Noch nichts ausgeliefert.',
   searchDeliveryNotes: 'Lieferscheine',
   orderShippingNote: 'Lieferschein {note}',

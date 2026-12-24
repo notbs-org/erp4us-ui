@@ -1,37 +1,30 @@
 export const articleUnitRolesEn = {
   unitRoles: 'Article units',
-  unitRoleRevision: 'Unit configuration revision',
   unitRolesHelp:
-    'Set the unit used to track stock and the smallest allowed stock step. Purchasing and sales use that unit and step unless you set an override. A service-only article can stay unconfigured; this setting does not create a warehouse or change existing article fields, pack rules or quotes.',
-  unitRolesExamples:
-    'Examples, if allowed for this article: 1 EA (piece), 0.001 KG (kilogram) or 0.01 H (hour). Master Data checks exact multiples and does not round.',
-  unitRolesLoading: 'Reading the article unit configuration…',
-  unitRolesMissing: 'No unit configuration is recorded for this article.',
-  unitRolesDenied:
-    'You do not have access to this article’s unit configuration in the selected organization.',
-  unitRolesUnavailable:
-    'Master Data could not verify the article unit configuration.',
+    'Set the unit stock is kept in and its smallest step. Purchasing and sales use the same unit and step unless you choose another one. Services need no units.',
+  unitRolesExamples: 'Examples: 1 piece, 0.001 kilograms or 0.01 hours.',
+  unitRolesLoading: 'Loading the units…',
+  unitRolesMissing: 'No units are set for this article.',
+  unitRolesDenied: 'You do not have access to the units of this article.',
+  unitRolesUnavailable: 'The units could not be loaded.',
   unitRolesEdit: 'Edit article units',
-  unitRolesSave: 'Save unit configuration',
-  unitRolesReload: 'Read current unit configuration',
-  unitRolesSaving: 'Saving the unit configuration…',
-  unitRolesSaved: 'Master Data saved the new unit configuration revision.',
+  unitRolesSave: 'Save units',
+  unitRolesReload: 'Load again',
+  unitRolesSaving: 'Saving the units…',
+  unitRolesSaved: 'The units are saved.',
   unitRolesConflict:
-    'The unit configuration revision changed. Read the current configuration before editing again.',
+    'Someone else changed the units in the meantime. Load them again before you edit.',
   unitRolesUncertain:
-    'The save could not be verified. Read the current configuration to compare it with the submitted change.',
-  unitRolesReadbackMatches:
-    'The current revision and settings match the submitted change.',
+    'It is not certain that the units were saved. Load them again to check.',
+  unitRolesReadbackMatches: 'Your change was saved.',
   unitRolesReadbackDiffers:
-    'The current revision or settings differ from the submitted change. Review the current configuration before making another change.',
-  unitRolesReadbackMissing:
-    'No unit configuration is currently recorded. The earlier save remains unconfirmed.',
-  unitRolesWriteDenied:
-    'Master Data denied this change. Read the current configuration to check access before editing again.',
+    'The units below differ from your change. Check them before you edit again.',
+  unitRolesReadbackMissing: 'Your change was not saved.',
+  unitRolesWriteDenied: 'You are not allowed to change these units.',
   unitRolesRejected:
-    'Master Data rejected these settings. Check the scoped units, the pack revision and whether each trade step converts to an exact multiple of the stock step.',
+    'These units do not fit together. The purchasing and sales steps must convert to a whole number of stock steps.',
   unitRolesInvalid:
-    'Choose verified units and enter positive decimal values for the active roles.',
+    'Choose a unit and enter numbers greater than zero for the steps.',
   articleStockUnit: 'Stock unit',
   stockIncrement: 'Stock increment',
   purchaseUnit: 'Purchasing unit',
@@ -39,74 +32,48 @@ export const articleUnitRolesEn = {
   purchaseMode: 'Purchasing default',
   useStockUnit: 'Use stock unit and increment',
   useSalesOverride: 'Choose a different sales unit',
-  usePinnedPack: 'Keep the recorded pack revision',
-  useCurrentPack: 'Pin the current pack revision',
+  usePinnedPack: 'Keep the pack size used so far',
+  useCurrentPack: 'Current pack size',
   tradeIncrement: 'Quantity increment',
   salesFactor: 'Stock quantity per one sales unit',
   inheritedUnit: 'Uses stock unit and increment',
-  pinnedPack: 'Pinned purchase pack revision',
-  packLoading: 'Looking up the current purchase pack rule…',
-  packRuleHelp:
-    'A purchase override uses a fixed pack rule for this article and pins its exact revision. Master Data exposes the current rule only; choosing another historical revision requires an authorized historical lookup that the owner does not provide.',
+  packLoading: 'Loading the pack size…',
   packRuleMissing:
-    'To add a purchase override, Master Data must first record a purchase pack rule for this article.',
-  packRuleDenied:
-    'Selecting the current pack revision requires the scoped master-data.article-pack-rule.read grant.',
-  packRuleUnavailable:
-    'Master Data could not verify the current pack revision. Read it again before selecting a new purchase override.',
-  packRuleRead: 'Read current pack rule',
-  unitLookupLabel: 'Unit record ID',
-  unitLookupHelp:
-    'Enter the ID (UUID) of a registered unit in this organization, then choose its code for stock or sales. Master Data exposes an exact unit read by ID, without a list or code search.',
-  unitLookupAction: 'Find registered unit',
-  unitLookupPending: 'Looking up the registered unit…',
-  unitLookupVerified: 'Unit verified and available to select:',
-  unitLookupInvalid: 'Enter the UUID of a registered unit.',
-  unitLookupMissing: 'No unit with that ID was found in the selected scope.',
-  unitLookupDenied:
-    'Finding additional units requires the scoped master-data.unit.read grant.',
-  unitLookupUnavailable: 'Master Data could not verify that unit.',
+    'This article has no pack size for purchasing, so it is bought in the stock unit.',
+  packRuleDenied: 'You do not have access to the pack size of this article.',
+  packRuleUnavailable: 'The pack size could not be loaded.',
+  packRuleRead: 'Load again',
   unitChoose: 'Choose a unit',
-  unitDecimalHelp:
-    'Use a positive decimal with up to 18 whole digits and six fractional digits. Use a point or comma as the decimal separator, without digit grouping. Empty means 1.',
+  unitDecimalHelp: 'Up to six decimal places. Empty means 1.',
 };
 
 export const articleUnitRolesDe: typeof articleUnitRolesEn = {
   unitRoles: 'Artikeleinheiten',
-  unitRoleRevision: 'Revision der Einheitenkonfiguration',
   unitRolesHelp:
-    'Lege die Einheit für die Bestandsführung und den kleinsten zulässigen Bestandsschritt fest. Einkauf und Verkauf verwenden diese Einheit und Schrittweite, sofern du keine abweichende Einheit festlegst. Ein reiner Dienstleistungsartikel kann ohne Konfiguration bleiben. Die Einstellung legt kein Lager an und ändert weder bestehende Artikelfelder noch Packregeln oder Angebote.',
-  unitRolesExamples:
-    'Beispiele, sofern für den Artikel zulässig: 1 EA (Stück), 0,001 KG (Kilogramm) oder 0,01 H (Stunde). Die Stammdaten prüfen exakte Vielfache und runden nicht.',
-  unitRolesLoading: 'Einheitenkonfiguration des Artikels wird gelesen …',
-  unitRolesMissing:
-    'Für diesen Artikel ist keine Einheitenkonfiguration hinterlegt.',
-  unitRolesDenied:
-    'Du hast in der gewählten Organisation keinen Zugriff auf die Einheitenkonfiguration dieses Artikels.',
-  unitRolesUnavailable:
-    'Die Stammdaten konnten die Einheitenkonfiguration nicht bestätigen.',
+    'Lege fest, in welcher Einheit der Bestand geführt wird und wie klein der kleinste Schritt ist. Einkauf und Verkauf verwenden dieselbe Einheit und Schrittweite, wenn du keine andere wählst. Dienstleistungen brauchen keine Einheiten.',
+  unitRolesExamples: 'Beispiele: 1 Stück, 0,001 Kilogramm oder 0,01 Stunden.',
+  unitRolesLoading: 'Einheiten werden geladen …',
+  unitRolesMissing: 'Für diesen Artikel sind keine Einheiten festgelegt.',
+  unitRolesDenied: 'Du hast keinen Zugriff auf die Einheiten dieses Artikels.',
+  unitRolesUnavailable: 'Die Einheiten konnten nicht geladen werden.',
   unitRolesEdit: 'Artikeleinheiten bearbeiten',
-  unitRolesSave: 'Einheitenkonfiguration speichern',
-  unitRolesReload: 'Aktuelle Einheitenkonfiguration lesen',
-  unitRolesSaving: 'Einheitenkonfiguration wird gespeichert …',
-  unitRolesSaved:
-    'Die neue Revision der Einheitenkonfiguration wurde gespeichert.',
+  unitRolesSave: 'Einheiten speichern',
+  unitRolesReload: 'Erneut laden',
+  unitRolesSaving: 'Einheiten werden gespeichert …',
+  unitRolesSaved: 'Die Einheiten sind gespeichert.',
   unitRolesConflict:
-    'Die Revision der Einheitenkonfiguration hat sich geändert. Lies die aktuelle Konfiguration vor der nächsten Bearbeitung.',
+    'Jemand anderes hat die Einheiten inzwischen geändert. Lade sie erneut, bevor du sie bearbeitest.',
   unitRolesUncertain:
-    'Das Speichern konnte nicht bestätigt werden. Lies die aktuelle Konfiguration, um sie mit der gesendeten Änderung zu vergleichen.',
-  unitRolesReadbackMatches:
-    'Die aktuelle Revision und die Einstellungen entsprechen der gesendeten Änderung.',
+    'Es ist nicht sicher, ob die Einheiten gespeichert wurden. Lade sie erneut, um es zu prüfen.',
+  unitRolesReadbackMatches: 'Deine Änderung wurde gespeichert.',
   unitRolesReadbackDiffers:
-    'Die aktuelle Revision oder die Einstellungen weichen von der gesendeten Änderung ab. Prüfe die aktuelle Konfiguration vor einer weiteren Änderung.',
-  unitRolesReadbackMissing:
-    'Derzeit ist keine Einheitenkonfiguration hinterlegt. Das frühere Speichern bleibt unbestätigt.',
-  unitRolesWriteDenied:
-    'Diese Änderung wurde abgelehnt. Lies die aktuelle Konfiguration, um den Zugriff vor der nächsten Bearbeitung zu prüfen.',
+    'Die Einheiten unten weichen von deiner Änderung ab. Prüfe sie, bevor du sie erneut bearbeitest.',
+  unitRolesReadbackMissing: 'Deine Änderung wurde nicht gespeichert.',
+  unitRolesWriteDenied: 'Du darfst diese Einheiten nicht ändern.',
   unitRolesRejected:
-    'Diese Einstellungen wurden abgelehnt. Prüfe die Einheiten der Organisation, die Packregelrevision und ob jeder Einkauf- oder Verkaufsschritt einem exakten Vielfachen des Bestandsschritts entspricht.',
+    'Diese Einheiten passen nicht zusammen. Die Schritte für Einkauf und Verkauf müssen ein ganzes Vielfaches des Bestandsschritts ergeben.',
   unitRolesInvalid:
-    'Wähle verifizierte Einheiten und gib für die aktiven Rollen positive Dezimalwerte ein.',
+    'Wähle eine Einheit und gib für die Schritte Zahlen größer als null ein.',
   articleStockUnit: 'Bestandseinheit',
   stockIncrement: 'Bestandsschritt',
   purchaseUnit: 'Einkaufseinheit',
@@ -114,36 +81,17 @@ export const articleUnitRolesDe: typeof articleUnitRolesEn = {
   purchaseMode: 'Standardeinheit für den Einkauf',
   useStockUnit: 'Bestandseinheit und Bestandsschritt übernehmen',
   useSalesOverride: 'Abweichende Verkaufseinheit wählen',
-  usePinnedPack: 'Hinterlegte Packregelrevision beibehalten',
-  useCurrentPack: 'Aktuelle Packregelrevision festschreiben',
+  usePinnedPack: 'Bisherige Packgröße beibehalten',
+  useCurrentPack: 'Aktuelle Packgröße',
   tradeIncrement: 'Mengenschritt',
   salesFactor: 'Bestandsmenge pro Verkaufseinheit',
   inheritedUnit: 'Übernimmt Bestandseinheit und Bestandsschritt',
-  pinnedPack: 'Festgeschriebene Einkaufs-Packregelrevision',
-  packLoading: 'Aktuelle Einkaufs-Packregel wird gesucht …',
-  packRuleHelp:
-    'Eine abweichende Einkaufseinheit verwendet eine feste Packregel dieses Artikels und schreibt deren genaue Revision fest. Die Stammdaten stellen nur die aktuelle Regel bereit. Für die Auswahl einer anderen historischen Revision fehlt ein autorisierter historischer Abruf.',
+  packLoading: 'Packgröße wird geladen …',
   packRuleMissing:
-    'Für eine abweichende Einkaufseinheit muss zuerst eine Einkaufs-Packregel für diesen Artikel in den Stammdaten hinterlegt werden.',
-  packRuleDenied:
-    'Die Auswahl der aktuellen Packregelrevision erfordert master-data.article-pack-rule.read in der gewählten Organisation.',
-  packRuleUnavailable:
-    'Die Stammdaten konnten die aktuelle Packregelrevision nicht bestätigen. Lies sie erneut vor der Auswahl einer neuen Einkaufseinheit.',
-  packRuleRead: 'Aktuelle Packregel lesen',
-  unitLookupLabel: 'Datensatz-ID der Einheit',
-  unitLookupHelp:
-    'Gib die ID (UUID) einer registrierten Einheit in dieser Organisation ein und wähle anschließend ihren Code für Bestand oder Verkauf. Die Stammdaten bieten einen Einzelabruf per ID, aber keine Liste oder Codesuche.',
-  unitLookupAction: 'Registrierte Einheit suchen',
-  unitLookupPending: 'Registrierte Einheit wird gesucht …',
-  unitLookupVerified: 'Verifizierte Einheit steht zur Auswahl:',
-  unitLookupInvalid: 'Gib die UUID einer registrierten Einheit ein.',
-  unitLookupMissing:
-    'In der gewählten Organisation wurde keine Einheit mit dieser ID gefunden.',
-  unitLookupDenied:
-    'Für die Suche weiterer Einheiten ist master-data.unit.read in der gewählten Organisation erforderlich.',
-  unitLookupUnavailable:
-    'Die Stammdaten konnten diese Einheit nicht bestätigen.',
+    'Dieser Artikel hat keine Packgröße für den Einkauf und wird deshalb in der Bestandseinheit eingekauft.',
+  packRuleDenied: 'Du hast keinen Zugriff auf die Packgröße dieses Artikels.',
+  packRuleUnavailable: 'Die Packgröße konnte nicht geladen werden.',
+  packRuleRead: 'Erneut laden',
   unitChoose: 'Einheit wählen',
-  unitDecimalHelp:
-    'Gib eine positive Dezimalzahl mit bis zu 18 Vorkomma- und sechs Nachkommastellen ein. Verwende Punkt oder Komma als Dezimaltrennzeichen, ohne Tausendertrennzeichen. Leer heißt 1.',
+  unitDecimalHelp: 'Bis zu sechs Nachkommastellen. Leer heißt 1.',
 };

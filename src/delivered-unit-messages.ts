@@ -69,7 +69,6 @@ export const deliveredUnitEn = {
   unitServiceSkuMissing: 'No article has this number.',
   unitServiceSkuDenied: 'You may not view this article.',
   unitServiceSkuUnavailable: 'The article could not be read. Try again.',
-  unitServiceNeedText: 'Describe the work done.',
   unitServiceNeedDay: 'Enter the date of the work; it cannot be in the future.',
   unitServiceNeedPart: 'Choose the part that was removed.',
   unitServiceNeedRemoveQuantity:
@@ -282,7 +281,6 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
   unitServiceSkuDenied: 'Du darfst diesen Artikel nicht ansehen.',
   unitServiceSkuUnavailable:
     'Der Artikel konnte nicht gelesen werden. Versuch es erneut.',
-  unitServiceNeedText: 'Beschreibe die ausgeführte Arbeit.',
   unitServiceNeedDay:
     'Gib das Datum der Arbeit an; es darf nicht in der Zukunft liegen.',
   unitServiceNeedPart: 'Wähle das ausgebaute Teil.',

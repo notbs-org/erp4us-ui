@@ -536,14 +536,6 @@ export class ArticleCatalog implements OnInit {
         )
       : null;
   });
-  readonly incomplete = computed(() => {
-    const result = this.currentResult();
-    return (
-      !this.canRead() ||
-      (!!result && ('error' in result || result.page.truncated))
-    );
-  });
-
   constructor() {
     effect(() => {
       const context = this.api.scopedContext();

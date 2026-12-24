@@ -27,7 +27,7 @@ const editors = [
     path: `${classes}/attributes/new`,
     en: 'Create a reusable attribute',
     de: 'Wiederverwendbares Attribut anlegen',
-    back: 'Reusable attribute definitions',
+    back: 'Reusable attributes',
     catalog: `${classes}/attributes`,
     initialName: '',
     reads: [],
@@ -130,7 +130,9 @@ for (const editor of editors) {
     const name = main.getByLabel(/^(Canonical name|Name)$/);
     await page.goto(target);
     await expect(main.getByRole('heading', { name: editor.en })).toBeVisible();
-    await expect(main).toContainText('Sign in through Workspace access');
+    await expect(main).toContainText(
+      /Sign in to (create an attribute|see article classes)/,
+    );
     await signInFromEditor(page, target);
     await expect(main).toContainText(
       'Select the company and organization from the link',
@@ -142,14 +144,6 @@ for (const editor of editors) {
     await expect(name).toHaveValue(editor.initialName);
     expect(calls).toEqual(editor.reads);
     await name.fill('Unsubmitted name');
-    if (editor === editors[0]) {
-      await main
-        .getByRole('button', { name: 'Review definition' })
-        .press('Enter');
-      await expect(
-        main.getByRole('heading', { name: 'Reviewed attribute definition' }),
-      ).toBeFocused();
-    }
 
     await main
       .getByRole('link', { name: editor.back, exact: true })
@@ -202,7 +196,7 @@ for (const editor of editors) {
     // The tab stays in the company chosen before, also after signing in again.
     await expect(name).toHaveCount(0);
     await expect(main).toContainText(
-      'fehlt die Berechtigung, Klassifikationsattribute zu definieren',
+      'Du darfst in dieser Firma keine Klassen und Attribute anlegen.',
     );
     expect(calls).toEqual(expectedReads);
   });
@@ -226,26 +220,11 @@ test('fixture: authoring links reject malformed or foreign selections even with 
   await expect(name).toHaveValue('');
   for (const { path } of editors) {
     for (const [url, error] of [
-      [
-        `${path}?${scope}&draft=example`,
-        'This classification authoring link is invalid.',
-      ],
-      [
-        `${path}?${scope}&organization=${alternate}`,
-        'This classification authoring link is invalid.',
-      ],
-      [
-        `${path}?tenant=${tenant}`,
-        'This classification authoring link is invalid.',
-      ],
-      [
-        `${path}?${scope}#section`,
-        'This classification authoring link is invalid.',
-      ],
-      [
-        `${path};mode=preview?${scope}`,
-        'This classification authoring link is invalid.',
-      ],
+      [`${path}?${scope}&draft=example`, 'This link is not valid.'],
+      [`${path}?${scope}&organization=${alternate}`, 'This link is not valid.'],
+      [`${path}?tenant=${tenant}`, 'This link is not valid.'],
+      [`${path}?${scope}#section`, 'This link is not valid.'],
+      [`${path};mode=preview?${scope}`, 'This link is not valid.'],
       [
         `${path}?${scope.replace(organization, reader)}`,
         'where you have permission to open this record',
