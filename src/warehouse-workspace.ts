@@ -66,7 +66,6 @@ import {
   type Location,
   type Movement,
   type Page,
-  type Quantities,
   type Stock,
   type StockQuery,
   type Warehouse,
@@ -151,13 +150,8 @@ interface MoveCommand {
   query: StockQuery;
   from: string | null;
   to: string | null;
-  sourceBefore: Quantities;
-  destinationBefore: Quantities | null;
   quantity: string;
-  reference: string;
-  reverses?: string;
   id: string;
-  layoutRevision: number;
   body: object;
 }
 
@@ -494,7 +488,6 @@ export class WarehouseWorkspace {
   protected readonly movementFormOpen = signal(false);
   protected readonly command = signal<MoveCommand | null>(null);
   protected readonly uncertain = signal(false);
-  protected readonly acknowledgment = signal<string | null>(null);
   protected readonly choices: MoveChoice[] = [
     'put_away',
     'return_to_pool',
@@ -506,8 +499,8 @@ export class WarehouseWorkspace {
   protected readonly notices = notices;
   private readonly layoutStart =
     viewChild<ElementRef<HTMLElement>>('layoutStart');
-  private readonly reviewStart =
-    viewChild<ElementRef<HTMLElement>>('reviewStart');
+  private readonly unconfirmed =
+    viewChild<ElementRef<HTMLElement>>('unconfirmed');
   private readonly reversalStart =
     viewChild<ElementRef<HTMLElement>>('reversalStart');
   private readonly stockHeading =
@@ -583,7 +576,7 @@ export class WarehouseWorkspace {
       untracked(() => this.enter(context));
     });
     effect(() => this.layoutStart()?.nativeElement.focus());
-    effect(() => this.reviewStart()?.nativeElement.focus());
+    effect(() => this.unconfirmed()?.nativeElement.focus());
     effect(() => this.reversalStart()?.nativeElement.focus());
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
@@ -631,7 +624,6 @@ export class WarehouseWorkspace {
     this.editor.set(null);
     this.command.set(null);
     this.uncertain.set(false);
-    this.acknowledgment.set(null);
     this.reversal.set(null);
     this.movementFormOpen.set(false);
     this.name.reset();
@@ -777,7 +769,6 @@ export class WarehouseWorkspace {
 
   protected async readStock() {
     if (this.command() || this.busy()) return;
-    this.acknowledgment.set(null);
     const { sku, revision } = this.stockForm.getRawValue();
     if (
       !warehouseSku.test(sku) ||
@@ -794,7 +785,6 @@ export class WarehouseWorkspace {
       await this.loadStock(signal, {
         sku,
         revision: revision || null,
-        // Moving needs the balances of every location.
         location_id: null,
       });
     });
@@ -1167,7 +1157,6 @@ export class WarehouseWorkspace {
     };
     await this.run(async (signal) => {
       this.moveNotice.set(null);
-      this.acknowledgment.set(null);
       this.reversal.set(row);
       this.moveForm.controls.reference.reset();
       this.stockForm.setValue({
@@ -1178,7 +1167,7 @@ export class WarehouseWorkspace {
     });
   }
 
-  protected reviewMove() {
+  protected async move() {
     const warehouse = this.warehouse();
     const stock = this.stock();
     if (
@@ -1194,7 +1183,6 @@ export class WarehouseWorkspace {
     const reverse = this.reversal();
     const action = reverse ? 'reverse' : mode;
     if (!this.can(moveActions[action].permission)) return;
-    this.acknowledgment.set(null);
     const from = reverse
       ? (reverse.destination?.location_id ?? null)
       : mode === 'put_away'
@@ -1283,16 +1271,11 @@ export class WarehouseWorkspace {
       query,
       from,
       to,
-      sourceBefore: evidence,
-      destinationBefore:
-        stock.value.buckets.find((bucket) => bucket.location_id === to) ?? null,
       quantity: amount,
-      reference: transfer ? reference : '',
-      reverses,
       id: posting.movement_id,
-      layoutRevision: warehouse.revision,
       body,
     });
+    await this.applyMove();
   }
 
   protected async applyMove() {
@@ -1300,7 +1283,6 @@ export class WarehouseWorkspace {
     if (!command || !this.can(moveActions[command.mode].permission)) return;
     await this.run(async (signal) => {
       this.moveNotice.set(null);
-      this.acknowledgment.set(null);
       const result = await warehouseRequest(
         command.route,
         this.api.requestHeaders(),
@@ -1331,7 +1313,6 @@ export class WarehouseWorkspace {
       this.moveForm.controls.quantity.reset();
       this.moveForm.controls.reference.reset();
       if (result.kind === 'ok') {
-        this.acknowledgment.set(result.value);
         this.moveNotice.set(
           result.status === 200 ? 'warehouseReplayed' : 'warehousePosted',
         );
