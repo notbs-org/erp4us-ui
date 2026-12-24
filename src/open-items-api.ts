@@ -9,6 +9,7 @@ import { supplierInvoicesRoute } from './supplier-invoice-api';
 // invoices, both in the same item shape. Each export run is logged by its
 // owner; the booking batch and the archive are generated from the run.
 export const openItemsRoute = '/finance/open-items';
+export const bankStatementRoute = '/finance/bank-statement';
 export const taxAdvisorExportRoute = '/finance/tax-advisor-export';
 
 export const directions = ['receivable', 'payable'] as const;
