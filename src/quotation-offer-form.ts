@@ -74,10 +74,17 @@ type ArticleStatus =
 
 type Customer = Pick<PartnerReference, 'id' | 'code' | 'name'>;
 
-/** What a customer's mail asks for, filled in for the person to check. */
+/** What a customer's mail asks for or service work took, filled in for the
+ * person to check. */
 export type QuotationPrefill = {
   customer: Customer | null;
-  lines: { sku: string; pieces: string }[];
+  lines: {
+    /** null: hours of work that are no article, named by `title`. */
+    sku: string | null;
+    pieces: string;
+    title?: string;
+  }[];
+  subject?: string;
 };
 
 // Typing pauses this long before the owner is asked.
@@ -880,13 +887,16 @@ export class QuotationOfferForm {
       if (!prefill) return;
       untracked(() => {
         if (prefill.customer) this.customer.set(prefill.customer);
+        if (prefill.subject)
+          this.form.controls.subject.setValue(prefill.subject);
         if (!prefill.lines.length) return;
         this.lines.clear();
-        for (const { sku, pieces } of prefill.lines) {
-          const form = this.watched(lineForm());
-          form.controls.pieces.setValue(pieces);
+        for (const { sku, pieces, title } of prefill.lines) {
+          const form = this.watched(sku ? lineForm() : freeLine());
+          form.controls.pieces.setValue(shownDecimal(pieces, this.german()));
           this.lines.push(form);
-          form.controls.product.setValue(`${sku}@`);
+          if (sku) form.controls.product.setValue(`${sku}@`);
+          else form.patchValue({ unit: 'H', title });
         }
       });
     });

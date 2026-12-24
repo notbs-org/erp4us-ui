@@ -260,3 +260,146 @@ test('fixture: without the confirmation grant a saved draft stays unconfirmed', 
     'Confirming requires the Sales order confirmation permission.',
   );
 });
+
+test('fixture: recorded service work becomes an order with its parts and hours', async ({
+  page,
+  baseURL,
+}) => {
+  const id = (n: number) =>
+    `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const unit = {
+    instance_id: id(9001),
+    serial_number: 'PS-7',
+    sku: 'NM-PACKER',
+    customer_id: customer.id,
+    sales_order_id: id(9300),
+    shipment_id: id(9301),
+    shipped_at: '2026-12-04T10:30:00Z',
+  };
+  const part = (serial: string) => ({
+    article_id: id(9101),
+    version_id: id(9111),
+    quantity: { value: '1', unit: 'EA' },
+    serial_number: serial,
+  });
+  const saved: Body[] = [];
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      'inventory.instance.read',
+      'sales.order.read',
+      'sales.order.draft.create',
+      'master-data.partner.read',
+      'master-data.article.read',
+    ],
+    (route, url) => {
+      const path = url.pathname;
+      if (route.request().method() === 'POST') {
+        if (path !== '/v1/sales/orders') return undefined;
+        saved.push(route.request().postDataJSON() as Body);
+        return route.fulfill({
+          status: 201,
+          json: snapshot(saved[0], false),
+        });
+      }
+      if (path === `/v1/inventory/instances/${unit.instance_id}`)
+        return route.fulfill({ json: unit });
+      if (path === `/v1/inventory/instances/${unit.instance_id}/changes`)
+        return route.fulfill({
+          json: {
+            revision: 1,
+            delivered_components: [part('M-5')],
+            current_components: [part('M-6')],
+            items: [
+              {
+                revision: 1,
+                changed_by: id(9400),
+                changed_at: '2026-12-16T09:40:00Z',
+                command: {
+                  command_id: id(9401),
+                  expected_revision: 0,
+                  kind: 'part_replaced',
+                  reason: 'Motor replaced',
+                  hours: { value: '2.5', unit: 'H' },
+                  removed: [part('M-5')],
+                  installed: [part('M-6')],
+                },
+              },
+            ],
+            next_after_revision: null,
+          },
+        });
+      if (path === `/v1/partners/${customer.id}`)
+        return route.fulfill({
+          json: {
+            schema_version: 1,
+            revision: 1,
+            ...scope,
+            id: customer.id,
+            code: customer.code,
+            name: customer.name,
+            roles: customer.roles,
+          },
+        });
+      if (path === `/v1/articles/${id(9101)}`)
+        return route.fulfill({
+          json: { id: id(9101), revision: 1, sku: 'BOOK-1', name: 'Motor' },
+        });
+      if (path === '/v1/articles:find-by-sku')
+        return route.fulfill({
+          json: {
+            ...scope,
+            id: id(9101),
+            revision: 1,
+            sku: 'BOOK-1',
+            name: 'Motor',
+            commercial: {
+              kind: 'goods',
+              sales_price: {
+                amount: '22',
+                currency: 'EUR',
+                per: { value: '1', unit: 'EA' },
+              },
+            },
+          },
+        });
+      return undefined;
+    },
+  );
+  await page.evaluate((url) => {
+    history.pushState({}, '', url);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/delivered-units/${unit.instance_id}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`);
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: 'Create order' }).click();
+  await expect(main).toContainText('Filled in from the work on PS-7.');
+  const hours = main.getByRole('group', { name: 'Line 2' });
+  await expect(hours.getByLabel('Hours', { exact: true })).toHaveValue('2.5');
+  // Nobody has a price for the hours yet.
+  await main.getByRole('button', { name: 'Save draft' }).click();
+  expect(saved).toEqual([]);
+  await hours.getByLabel(/price/i).fill('95');
+  await main.getByRole('button', { name: 'Save draft' }).click();
+  await expect(main).toContainText('Order saved as a draft');
+  expect(saved[0].offer).toEqual({
+    customer_id: customer.id,
+    subject: 'Service PS-7',
+    lines: [
+      { sku: 'BOOK-1', quantity: { value: '1', unit: 'EA' } },
+      {
+        title: 'Motor replaced',
+        quantity: { value: '2.5', unit: 'H' },
+        unit_price: {
+          amount: '95',
+          currency: 'EUR',
+          per: { value: '1', unit: 'H' },
+        },
+      },
+    ],
+  });
+  // The next order starts empty.
+  await main.getByRole('button', { name: 'Another order' }).click();
+  await expect(main.getByRole('group', { name: /^Line/ })).toHaveCount(1);
+  await expect(main).not.toContainText('Filled in from the work');
+});

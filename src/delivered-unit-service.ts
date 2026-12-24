@@ -194,6 +194,18 @@ interface Choice {
                 [formControl]="day"
               />
             </div>
+            <div class="grid gap-1.5">
+              <label hlmLabel for="unit-service-hours">{{
+                t()('unitServiceHours')
+              }}</label>
+              <input
+                hlmInput
+                id="unit-service-hours"
+                inputmode="decimal"
+                autocomplete="off"
+                [formControl]="hours"
+              />
+            </div>
           </div>
           <div class="grid gap-1.5">
             <label hlmLabel for="unit-service-text">{{
@@ -426,6 +438,7 @@ export class DeliveredUnitService {
     nonNullable: true,
   });
   protected readonly day = new FormControl('', { nonNullable: true });
+  protected readonly hours = new FormControl('', { nonNullable: true });
   protected readonly reason = new FormControl('', { nonNullable: true });
   protected readonly remove = new FormControl('', { nonNullable: true });
   protected readonly removeQuantity = new FormControl('1', {
@@ -535,6 +548,7 @@ export class DeliveredUnitService {
   protected reset() {
     this.kind.setValue('maintenance');
     this.day.setValue('');
+    this.hours.setValue('');
     this.reason.setValue('');
     this.accepted.setValue(false);
     this.remove.setValue('');
@@ -624,6 +638,11 @@ export class DeliveredUnitService {
     if (this.day.invalid) return;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > tomorrowUtc())
       return this.fail('unitServiceNeedDay');
+    const hours = this.hours.value.trim()
+      ? typedDecimal(this.hours.value, this.german(), 2)
+      : '';
+    if (hours === null || (hours && !(+hours > 0 && +hours <= 1000)))
+      return this.fail('unitServiceNeedHours');
     let removed: UnitPart[] = [];
     let installed: UnitPart[] = [];
     if (this.kind.value === 'part_replaced') {
@@ -663,6 +682,7 @@ export class DeliveredUnitService {
         reason,
         kind: this.kind.value,
         performedOn: day,
+        hours,
         // Work before the acceptance leaves the commissioning open.
         caseId: open ? undefined : this.serviceCase()?.id,
         accepted: this.commissioning() && !open,

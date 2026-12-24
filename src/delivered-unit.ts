@@ -26,6 +26,7 @@ import {
   deliveredUnitRead,
   deliveredUnitsRoute,
   listDeliveredUnits,
+  partsMoved,
   readDeliveredUnit,
   readDeliveredUnits,
   readWholeUnitHistory,
@@ -104,7 +105,7 @@ interface LifeEntry {
   /** The case this entry opened or closed, for links to it. */
   caseId?: string;
   parts: { label: Message; text: string; articleId: string }[];
-  links: { text: string; route: string[] }[];
+  links: { text: string; route: string[]; query?: Record<string, string> }[];
 }
 
 /** "Jo Example" from `Jo Example <jo@example.test>`, else the address. */
@@ -311,7 +312,7 @@ const localDay = (at: string) => {
                         }
                         <a
                           [routerLink]="link.route"
-                          [queryParams]="scopeQuery()"
+                          [queryParams]="{ ...scopeQuery(), ...link.query }"
                           >{{ link.text }}</a
                         >
                       }
@@ -831,6 +832,7 @@ export class DeliveredUnitPage {
         title: change.reason,
         context: [
           t(change.kind ? unitKindLabel(change.kind) : 'unitKindNone'),
+          change.hours ? this.format().quantity(change.hours, 'H') : null,
           item ? `${item.number} · ${item.problem}` : null,
           this.recordedBy(change.changedBy),
         ]
@@ -838,7 +840,16 @@ export class DeliveredUnitPage {
           .join(' · '),
         ...(item ? { state: item.state, caseId: item.id } : {}),
         parts: recorded ? this.partLines(change, recorded) : [],
-        links: [],
+        links:
+          unit.customerId && this.api.canCreateSalesDraft()
+            ? [
+                {
+                  text: t('unitWorkOrder'),
+                  route: [salesOrdersRoute, 'new'],
+                  query: { unit: unit.id, work: String(change.revision) },
+                },
+              ]
+            : [],
       });
     }
     for (const entry of this.timeline()?.entries ?? []) {
@@ -1429,44 +1440,16 @@ export class DeliveredUnitPage {
   protected readonly skuOf = (articleId: string) =>
     this.articles().get(articleId)?.sku ?? null;
 
-  /** What went out and what came in. A numbered part taken out and put
-   * back with other inner parts shows only the inner parts that changed; an
-   * entry names a removed part without them, so its last known ones count. */
   private partLines(change: UnitChange, history: UnitHistory) {
-    const key = (part: UnitPart) =>
-      part.serial ? `${part.articleId}/${part.serial}` : null;
-    const twin = (part: UnitPart, others: readonly UnitPart[]) =>
-      key(part) ? others.find((other) => key(other) === key(part)) : undefined;
-    const before = history.changes
-      .filter((other) => other.revision < change.revision)
-      .sort((a, b) => b.revision - a.revision)
-      .flatMap((other) => other.installed)
-      .concat(history.delivered);
-    const removed = change.removed.map((part) =>
-      part.components.length ? part : (twin(part, before) ?? part),
-    );
-    const same = (a: UnitPart, b: UnitPart) =>
-      a.articleId === b.articleId &&
-      a.versionId === b.versionId &&
-      a.serial === b.serial &&
-      a.quantity.value === b.quantity.value;
-    const moved = (parts: readonly UnitPart[], others: readonly UnitPart[]) =>
-      parts.flatMap((part) => {
-        const other = twin(part, others);
-        return other
-          ? part.components.filter(
-              (inner) => !other.components.some((known) => same(known, inner)),
-            )
-          : [part];
-      });
+    const { removed, installed } = partsMoved(change, history);
     const line = (label: Message) => (part: UnitPart) => ({
       label,
       text: this.partName(part),
       articleId: part.articleId,
     });
     return [
-      ...moved(removed, change.installed).map(line('unitRemoved')),
-      ...moved(change.installed, removed).map(line('unitInstalled')),
+      ...removed.map(line('unitRemoved')),
+      ...installed.map(line('unitInstalled')),
     ];
   }
 

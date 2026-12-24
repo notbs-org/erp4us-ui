@@ -500,18 +500,26 @@ test('fixture: a mail becomes a service case, and recording the work closes it',
   await entry.getByRole('button', { name: 'Record work and close' }).click();
   const work = page.getByRole('dialog');
   await work.getByLabel('Work done').fill('Door hinge adjusted.');
+  await work.getByLabel('Hours').fill('one');
+  await work.getByRole('button', { name: 'Record' }).click();
+  await expect(work).toContainText('Enter the hours as a number');
+  await work.getByLabel('Hours').fill('1.5');
   await work.getByRole('button', { name: 'Record' }).click();
   const done = life
     .getByRole('listitem')
     .filter({ hasText: 'Door hinge adjusted.' });
   await expect(done).toContainText('Done');
   await expect(done).toContainText('SF-00000005');
+  await expect(done).toContainText('1.5 h');
   expect(writes[0].body).toMatchObject({
     mail_id: id(7241),
     assignee: 'Lars Lager',
   });
   expect(writes[1].path).toContain(id(7241));
-  expect(writes.at(-1)?.body).toMatchObject({ case_id: writes[0].body['id'] });
+  expect(writes.at(-1)?.body).toMatchObject({
+    case_id: writes[0].body['id'],
+    hours: { value: '1.5', unit: 'H' },
+  });
 
   // A motor replaced inside the numbered drive: the motor went, the rest stayed.
   await visit('/delivered-units/PS-2026-0011');

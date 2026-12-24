@@ -6,17 +6,28 @@ import {
   HostListener,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { ActionIcon } from './action-icon';
-import { ArticleApi } from './article-api';
+import { ArticleApi, isArticleId } from './article-api';
+import {
+  partsMoved,
+  readDeliveredUnit,
+  readWholeUnitHistory,
+} from './delivered-unit-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { QuotationOfferForm } from './quotation-offer-form';
+import { readPartner } from './partner-api';
+import {
+  QuotationOfferForm,
+  type QuotationPrefill,
+} from './quotation-offer-form';
 import { recordScopeQuery } from './record-links';
 import { refusalText, type Refusal } from './refusal';
 import {
@@ -132,6 +143,12 @@ const crumbs = [
         </div>
       </section>
     } @else {
+      @if (fromWork(); as notice) {
+        <nabs-feedback
+          class="mb-(--section-gap) block"
+          [message]="t()(notice.message).replace('{serial}', notice.serial)"
+        />
+      }
       <nabs-quotation-offer-form
         headingId="order-new"
         [order]="true"
@@ -141,6 +158,7 @@ const crumbs = [
         [busy]="busy()"
         [status]="message()"
         [detail]="detail()"
+        [prefill]="prefill()"
         (submitted)="save($event)"
         (cancelled)="close()"
       />
@@ -169,10 +187,27 @@ export class SalesOrderNew {
   private readonly savedHeading =
     viewChild<ElementRef<HTMLElement>>('savedHeading');
   private lifetime = new AbortController();
+  /** The customer, spare parts and hours of recorded service work. */
+  protected readonly prefill = signal<QuotationPrefill | null>(null);
+  protected readonly fromWork = signal<{
+    message: Message;
+    serial: string;
+  } | null>(null);
   // Reused for exact retries of the same order.
   private command?: { identity: string; id: string };
 
   constructor() {
+    const link = toSignal(inject(ActivatedRoute).queryParamMap, {
+      requireSync: true,
+    });
+    effect((onCleanup) => {
+      const unit = link().get('unit');
+      const work = Number(link().get('work'));
+      if (!unit || !isArticleId(unit) || !work) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      untracked(() => void this.readWork(unit, work, controller.signal));
+    });
     // A company change drops the pending save; the page starts over.
     effect((onCleanup) => {
       this.api.scopedContext();
@@ -186,6 +221,64 @@ export class SalesOrderNew {
     });
     // The saved order replaces the form; the focus follows it.
     effect(() => this.savedHeading()?.nativeElement.focus());
+  }
+
+  /** Fills in what was done on a delivered product; prices stay open. */
+  private async readWork(unitId: string, work: number, signal: AbortSignal) {
+    if (!this.api.canCreateSalesDraft() || !this.api.credentialStillCurrent())
+      return;
+    const headers = this.api.requestHeaders();
+    const [unit, history] = await Promise.all([
+      readDeliveredUnit(unitId, { headers, signal }),
+      readWholeUnitHistory(unitId, { headers, signal }),
+    ]);
+    if (signal.aborted) return;
+    const change =
+      history.kind === 'ok'
+        ? history.value.changes.find((item) => item.revision === work)
+        : undefined;
+    if (unit.kind !== 'ok' || history.kind !== 'ok' || !change) {
+      this.fromWork.set({ message: 'orderFromWorkFailed', serial: '' });
+      return;
+    }
+    const { customerId, serial } = unit.value;
+    const [found, parts] = await Promise.all([
+      customerId ? readPartner(headers, signal, customerId) : null,
+      Promise.all(
+        partsMoved(change, history.value).installed.map(async (part) => {
+          const read = await this.api.get(part.articleId, signal);
+          return {
+            sku: 'article' in read ? read.article.sku : null,
+            pieces: part.quantity.value,
+          };
+        }),
+      ),
+    ]);
+    if (signal.aborted) return;
+    this.prefill.set({
+      customer:
+        found?.kind === 'ready'
+          ? {
+              id: found.partner.id,
+              code: found.partner.code,
+              name: found.partner.name,
+            }
+          : null,
+      lines: [
+        ...parts.filter((part) => part.sku),
+        ...(change.hours
+          ? [
+              {
+                sku: null,
+                pieces: change.hours,
+                title: change.reason.slice(0, 120),
+              },
+            ]
+          : []),
+      ],
+      subject: `${this.t()('unitKindNone')} ${serial}`.slice(0, 80),
+    });
+    this.fromWork.set({ message: 'orderFromWork', serial });
   }
 
   dirty() {
@@ -231,6 +324,16 @@ export class SalesOrderNew {
     this.message.set(null);
     this.command = undefined;
     const order = result.value;
+    // Another order is not from the same work.
+    if (this.fromWork()) {
+      this.fromWork.set(null);
+      this.prefill.set(null);
+      void this.router.navigate([], {
+        queryParams: { unit: null, work: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
     const editor = this.editor();
     if (!editor?.next()) {
       this.saved.set(order);

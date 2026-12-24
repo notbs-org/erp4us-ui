@@ -26,6 +26,7 @@ export const deliveredUnitEn = {
   unitServiceRecord: 'Record work',
   unitServiceKind: 'Kind',
   unitServiceDay: 'Date of the work',
+  unitServiceHours: 'Hours (optional)',
   unitServiceText: 'Work done',
   unitServiceRemovedPart: 'Part removed',
   unitServiceInstalledPart: 'Part installed',
@@ -47,6 +48,8 @@ export const deliveredUnitEn = {
   unitServiceSkuUnavailable: 'The article could not be read. Try again.',
   unitServiceNeedText: 'Describe the work done.',
   unitServiceNeedDay: 'Enter the date of the work; it cannot be in the future.',
+  unitServiceNeedHours:
+    'Enter the hours as a number, for example 1.5, or leave them out.',
   unitServiceNeedPart: 'Choose the part that was removed.',
   unitServiceNeedRemoveQuantity:
     'Enter how many were removed; at most what is installed.',
@@ -104,6 +107,7 @@ export const deliveredUnitEn = {
   unitBuilt: 'Built',
   unitBuiltTo: 'Built to parts list {version}',
   unitAssemblyOrder: 'Assembly order',
+  unitWorkOrder: 'Create order',
   unitMailFrom: 'Mail from {from}',
   unitMailTo: 'Mail to {to}',
   unitMailFile: '1 attachment',
@@ -213,6 +217,7 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
   unitServiceRecord: 'Arbeit erfassen',
   unitServiceKind: 'Art',
   unitServiceDay: 'Datum der Arbeit',
+  unitServiceHours: 'Stunden (optional)',
   unitServiceText: 'Ausgeführte Arbeit',
   unitServiceRemovedPart: 'Ausgebautes Teil',
   unitServiceInstalledPart: 'Eingebautes Teil',
@@ -236,6 +241,8 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
   unitServiceNeedText: 'Beschreibe die ausgeführte Arbeit.',
   unitServiceNeedDay:
     'Gib das Datum der Arbeit an; es darf nicht in der Zukunft liegen.',
+  unitServiceNeedHours:
+    'Gib die Stunden als Zahl ein, z. B. 1,5, oder lass sie weg.',
   unitServiceNeedPart: 'Wähle das ausgebaute Teil.',
   unitServiceNeedRemoveQuantity:
     'Gib die ausgebaute Menge an, höchstens die verbaute.',
@@ -299,6 +306,7 @@ export const deliveredUnitDe: Record<keyof typeof deliveredUnitEn, string> = {
   unitBuilt: 'Gebaut',
   unitBuiltTo: 'Gebaut nach Stückliste {version}',
   unitAssemblyOrder: 'Montageauftrag',
+  unitWorkOrder: 'Auftrag anlegen',
   unitMailFrom: 'E-Mail von {from}',
   unitMailTo: 'E-Mail an {to}',
   unitMailFile: '1 Anhang',
