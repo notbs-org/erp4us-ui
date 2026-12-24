@@ -1,8 +1,6 @@
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { LucideChevronRight } from '@lucide/angular';
-import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { ActionIcon } from './action-icon';
 import { blank, failed, onlyMissing, RequiredFields } from './required-fields';
 import {
@@ -20,7 +18,7 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ArticleApi, type Article } from './article-api';
+import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
@@ -46,6 +44,7 @@ import {
   type WarehouseResult,
 } from './warehouse-api';
 import { UnitPipe } from './unit-pipe';
+import { formatInstant } from './values';
 
 const field = () => new FormControl('', { nonNullable: true });
 
@@ -62,17 +61,13 @@ const errors = {
   Message
 >;
 
-// What a stock row knows of its article.
-type StockArticle = Pick<Article, 'sku'> & { name: string | null };
-
 interface StockEvidence {
-  article: StockArticle;
   layoutRevision: number;
   value: Stock;
 }
 
 type Command =
-  | { kind: 'reserve'; body: ReserveStock; evidence: StockEvidence }
+  | { kind: 'reserve'; body: ReserveStock }
   | { kind: 'settle'; body: SettleStock; allocation: StockAllocation };
 
 function matchesReserve(
@@ -109,8 +104,6 @@ function sameAllocation(left: StockAllocation, right: StockAllocation) {
     HlmInput,
     HlmButton,
     UnitPipe,
-    LucideChevronRight,
-    HlmCollapsibleImports,
     RequiredFields,
     ActionIcon,
     ReactiveFormsModule,
@@ -146,7 +139,7 @@ export class WarehouseReservation {
   private lifetime = new AbortController();
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);
-  protected readonly article = signal<StockArticle | null>(null);
+  protected readonly article = signal<string | null>(null);
   // The bin and revision of the stock row the person chose to reserve from.
   protected readonly selection = signal<{
     bin: string;
@@ -160,6 +153,12 @@ export class WarehouseReservation {
   protected readonly evidence = signal<StockEvidence | null>(null);
   protected readonly command = signal<Command | null>(null);
   protected readonly uncertain = signal(false);
+  // A reservation is saved at once and shown here only while its result is
+  // unknown; closing one is confirmed first.
+  protected readonly review = computed(() => {
+    const command = this.command();
+    return command?.kind === 'settle' || this.uncertain() ? command : null;
+  });
   protected readonly allocation = signal<StockAllocation | null>(null);
   protected readonly settlement = signal<StockSettlement | null>(null);
   protected readonly record = signal<LocatedReservation | null>(null);
@@ -171,7 +170,7 @@ export class WarehouseReservation {
       (command?.kind === 'reserve' ? command.body.reservation_id : null)
     );
   });
-  protected readonly canReview = computed(() => {
+  protected readonly canReserve = computed(() => {
     const evidence = this.evidence();
     const warehouse = this.warehouse();
     return (
@@ -244,6 +243,10 @@ export class WarehouseReservation {
     return bin ? `${bin.code} · ${bin.name}` : id;
   }
 
+  protected instant(value: string) {
+    return formatInstant(this.preferences.locale(), value);
+  }
+
   private valid(signal: AbortSignal) {
     return (
       !signal.aborted &&
@@ -281,16 +284,15 @@ export class WarehouseReservation {
       !this.activeLocations().some((bin) => bin.id === row.locationId)
     )
       return;
-    const article = { sku: row.sku, name: null };
     const chosen = this.selection();
     // Choosing the same row again keeps the typed quantity and reference.
     if (
-      this.article()?.sku !== row.sku ||
+      this.article() !== row.sku ||
       chosen?.bin !== row.locationId ||
       chosen.revision !== row.revision
     )
       this.request.reset();
-    this.article.set(article);
+    this.article.set(row.sku);
     this.selection.set({ bin: row.locationId, revision: row.revision });
     this.allocation.set(null);
     this.settlement.set(null);
@@ -299,7 +301,7 @@ export class WarehouseReservation {
       this.evidence.set(null);
       const evidence = await this.loadStock(
         signal,
-        article,
+        row.sku,
         warehouse.revision,
         row.locationId,
         row.revision,
@@ -310,14 +312,14 @@ export class WarehouseReservation {
 
   private async loadStock(
     signal: AbortSignal,
-    article: StockArticle,
+    sku: string,
     layoutRevision: number,
     bin: string,
     revision: string | null,
     reportError = true,
   ) {
-    const query = { sku: article.sku, revision, location_id: bin };
-    const params = new URLSearchParams({ sku: query.sku, location_id: bin });
+    const query = { sku, revision, location_id: bin };
+    const params = new URLSearchParams({ sku, location_id: bin });
     if (revision) params.set('revision', revision);
     const warehouse = this.warehouseId();
     const result = await warehouseRequest(
@@ -336,17 +338,17 @@ export class WarehouseReservation {
         );
       return false;
     }
-    this.evidence.set({ article, layoutRevision, value: result.value });
+    this.evidence.set({ layoutRevision, value: result.value });
     return true;
   }
 
-  protected reviewReserve() {
+  protected async reserve() {
     const evidence = this.evidence();
     const { quantity, reference } = this.request.getRawValue();
     if (
       !evidence ||
       !evidence.value.location_id ||
-      !this.canReview() ||
+      !this.canReserve() ||
       this.busy() ||
       this.command() ||
       this.allocation()
@@ -369,7 +371,6 @@ export class WarehouseReservation {
     this.notice.set(null);
     this.command.set({
       kind: 'reserve',
-      evidence,
       body: {
         reservation_id: crypto.randomUUID(),
         location_id: evidence.value.location_id,
@@ -380,6 +381,7 @@ export class WarehouseReservation {
         business_reference: reference,
       },
     });
+    await this.submit();
   }
 
   protected reviewSettlement(action: SettleStock['action']) {
@@ -425,7 +427,7 @@ export class WarehouseReservation {
   protected async submit() {
     const command = this.command();
     if (!command || !this.allowed(command.kind)) return;
-    if (command.kind === 'reserve' && !this.uncertain() && !this.canReview()) {
+    if (command.kind === 'reserve' && !this.uncertain() && !this.canReserve()) {
       this.command.set(null);
       this.notice.set('warehouseStale');
       return;
@@ -486,7 +488,11 @@ export class WarehouseReservation {
         );
       } else {
         this.command.set(null);
-        this.notice.set(errors[result.kind]);
+        this.notice.set(
+          command.kind === 'reserve' && result.kind === 'missing'
+            ? 'warehouseStockMissing'
+            : errors[result.kind],
+        );
         if (result.kind !== 'conflict') return;
         if (command.kind === 'reserve') {
           this.evidence.set(null);
@@ -591,7 +597,7 @@ export class WarehouseReservation {
       this.evidence.set(null);
       const loaded = await this.loadStock(
         signal,
-        evidence.article,
+        evidence.value.sku,
         evidence.layoutRevision,
         evidence.value.location_id,
         evidence.value.revision,

@@ -624,19 +624,17 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     .getByRole('region', { name: 'Recorded stock' })
     .getByRole('button', { name: 'Reserve', exact: true });
   await reserve.click();
-  await expect(located.getByText(/No balance is recorded/)).toBeVisible();
-  await located.getByLabel('Requested quantity (whole EA)').fill('7');
-  await located.getByLabel('Business reference').fill('SYNTHETIC-ORDER');
-  await button('Review reservation').click();
   await expect(
-    located.getByRole('heading', { name: 'Review reservation' }),
-  ).toBeFocused();
+    located.getByText(/has no stock on this location/),
+  ).toBeVisible();
+  await located.getByLabel('Quantity (whole pieces)').fill('7');
+  await located.getByLabel('Reference').fill('SYNTHETIC-ORDER');
   expect(posts).toHaveLength(0);
-  await button('Submit reviewed reservation').click();
+  await button('Reserve').click();
   await expect(
     located.getByText(/Someone changed this warehouse in the meantime/),
   ).toBeVisible();
-  await expect(button('Review reservation')).toHaveCount(0);
+  await expect(button('Reserve')).toHaveCount(0);
   const recordDetails = page.getByText('Warehouse record details', {
     exact: true,
   });
@@ -646,42 +644,41 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   ).toBeVisible();
   await recordDetails.click();
   await reserve.click();
-  await button('Review reservation').click();
-  await button('Submit reviewed reservation').click();
+  await button('Reserve').click();
   await expect(
     located.getByText(
       'Inventory could not verify a fresh, consistent snapshot. Check again later.',
     ),
   ).toBeVisible();
-  await button('Read saved commitment').click();
+  await button('Reload reservation').click();
   await expect(
-    located.getByText(/Inventory did not return this reservation/),
+    located.getByText(/The reservation was not found/),
   ).toBeVisible();
-  await expect(
-    located.getByText(/does not establish that the decision failed/),
-  ).toBeVisible();
-  const unknownHold = located.getByText(/Current hold status is unknown/);
+  await expect(located.getByText(/nothing is saved twice/)).toBeVisible();
+  const unknownHold = located.getByText(
+    /not known right now whether the stock is reserved/,
+  );
   const expectUnverifiedHold = async () => {
     await expect(unknownHold).toBeVisible();
-    await expect(button('Review release')).toHaveCount(0);
-    await expect(button('Review consumption')).toHaveCount(0);
+    await expect(button('Release reservation')).toHaveCount(0);
+    await expect(button('Take out of stock')).toHaveCount(0);
   };
   await expectUnverifiedHold();
-  await expect(button('Replay exact decision')).toBeEnabled();
+  await expect(button('Try again')).toBeEnabled();
   abortCommitmentRead = true;
-  await button('Read saved commitment').click();
+  await button('Reload reservation').click();
   await expect(located.getByText(/could not be read right now/)).toBeVisible();
   await expectUnverifiedHold();
-  await expect(button('Replay exact decision')).toBeEnabled();
+  await expect(button('Try again')).toBeEnabled();
   expect(posts).toHaveLength(2);
   expect(readCount).toBe(2);
   abortCommitmentRead = false;
-  await button('Replay exact decision').press('Enter');
+  await button('Try again').press('Enter');
   const savedAllocation = located.getByRole('region', {
-    name: 'Recorded allocation',
+    name: 'Reserved stock',
   });
   await expect(
-    located.getByText(/Inventory did not return this reservation/),
+    located.getByText(/The reservation was not found/),
   ).toBeVisible();
   expect(posts).toHaveLength(3);
   expect(readCount).toBe(3);
@@ -691,11 +688,11 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   ).toBeVisible();
   await expectUnverifiedHold();
   revealCommitment = true;
-  await button('Read saved commitment').click();
-  await expect(located.getByText('Held at readback: 0 EA')).toBeVisible();
+  await button('Reload reservation').click();
+  await expect(located.getByText('Still reserved: 0 EA')).toBeVisible();
   await expect(unknownHold).toHaveCount(0);
-  await expect(button('Review release')).toBeVisible();
-  await expect(button('Review consumption')).toHaveCount(0);
+  await expect(button('Release reservation')).toBeVisible();
+  await expect(button('Take out of stock')).toHaveCount(0);
   await page.setViewportSize({ width: 360, height: 800 });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -708,11 +705,11 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
     ).violations,
   ).toEqual([]);
 
-  const link = located.getByRole('link', { name: 'Open scoped commitment' });
+  const link = located.getByRole('link', { name: 'Open reservation' });
   const href = await link.getAttribute('href');
   await link.click();
   const commitment = page.getByRole('region', {
-    name: 'Located stock commitment',
+    name: 'Reservation',
   });
   await expect(commitment.getByText('SYNTHETIC-ORDER')).toBeVisible();
   const readsBeforeSwitch = readCount;
@@ -731,14 +728,12 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
 
   await page.getByRole('link', { name: 'Back to warehouse' }).click();
   await reserve.click();
-  await located.getByLabel('Requested quantity (whole EA)').fill('1');
-  await located.getByLabel('Business reference').fill('OTHER-ORDER');
-  await button('Review reservation').click();
-  await button('Submit reviewed reservation').click();
-  await expect(located.getByText(/An older owner may support/)).toBeVisible();
+  await located.getByLabel('Quantity (whole pieces)').fill('1');
+  await located.getByLabel('Reference').fill('OTHER-ORDER');
+  await button('Reserve').click();
   await expect(
-    located.getByRole('link', { name: 'Recorded stock' }),
-  ).toHaveAttribute('href', `${bookmark}#warehouse-stock`);
+    located.getByText(/No stock was found for this selection/),
+  ).toBeVisible();
 });
 
 test('fixture: older Inventory catalog is explicitly unavailable', async ({
