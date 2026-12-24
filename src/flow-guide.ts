@@ -310,6 +310,8 @@ export class FlowGuide {
   protected readonly t = inject(Preferences).t;
   protected readonly flows = inject(Flows);
   protected readonly flowsRoute = flowsRoute;
+  private readonly host =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly card = viewChild<ElementRef<HTMLElement>>('card');
   protected readonly box = signal<Box | null>(null);
   protected readonly place = signal<{ top: number; left: number } | null>(null);
@@ -529,6 +531,7 @@ export class FlowGuide {
         return;
       }
     }
+    this.join();
     const target = find(run.step);
     if (!target) {
       this.unmark();
@@ -538,7 +541,6 @@ export class FlowGuide {
     if (this.away()) this.away.set(false);
     if (target !== this.marked) {
       this.marked = target;
-      this.lift(target);
       target.scrollIntoView({ block: 'center' });
     }
     this.flows.at(path, heading(path));
@@ -565,13 +567,15 @@ export class FlowGuide {
     this.arrange(box, card);
   }
 
-  /** A dialog lies in the browser's top layer: the card joins it there. */
-  private lift(target: HTMLElement) {
+  /** The card belongs to an open dialog: it lies above it, and a click on it
+   * is not a click beside the dialog, which would close it. */
+  private join() {
     const card = this.card()?.nativeElement;
-    card?.removeAttribute('popover');
-    if (!card || !target.closest('[popover]')) return;
-    card.popover = 'manual';
-    card.showPopover();
+    const dialogs = document.querySelectorAll(
+      '.cdk-overlay-pane:has([role=dialog])',
+    );
+    const place = [...dialogs].at(-1) ?? this.host;
+    if (card && card.parentElement !== place) place.append(card);
   }
 
   /** Below the place, else above, else beside it, else in the corner. */
