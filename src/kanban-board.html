@@ -27,6 +27,92 @@
       </div>
     }
     <ng-container [ngTemplateOutlet]="requestList" />
+    <section
+      nabsListPanel
+      headingId="kanban-points"
+      [title]="t()('kanbanPoints')"
+      aria-labelledby="kanban-points"
+    >
+      @if (points(); as result) {
+        @if (result.kind === 'ok') {
+          @if (result.value.rows.length) {
+            <nabs-record-list
+              [caption]="t()('kanbanPoints')"
+              [hideCaption]="true"
+              [rows]="result.value.rows"
+              key="point_id"
+            >
+              <ng-template
+                [nabsCellOf]="result.value.rows"
+                nabsCell="warehouseSku"
+                summary="reference"
+                [label]="t()('warehouseSku')"
+                let-row
+                ><a
+                  [routerLink]="[route, 'points', row.point_id]"
+                  [queryParams]="scopeQuery"
+                  >{{ row.terms.sku }} · {{ row.terms.revision }}</a
+                ></ng-template
+              >
+              <ng-template
+                [nabsCellOf]="result.value.rows"
+                nabsCell="kanbanDestination"
+                summary="title"
+                [label]="t()('kanbanDestination')"
+                let-row
+                >{{
+                  binNames().get(row.terms.destination.location_id) ??
+                    t()('kanbanUnnamedBin')
+                }}</ng-template
+              >
+              <ng-template
+                [nabsCellOf]="result.value.rows"
+                nabsCell="kanbanStatus"
+                summary="status"
+                [label]="t()('kanbanStatus')"
+                let-row
+                ><nabs-status-label
+                  [tone]="row.active ? 'success' : 'warning'"
+                  [icon]="row.active ? 'done' : 'stopped'"
+                  >{{
+                    t()(row.active ? 'warehouseActive' : 'kanbanPaused')
+                  }}</nabs-status-label
+                ></ng-template
+              >
+              <ng-template
+                [nabsCellOf]="result.value.rows"
+                nabsCell="kanbanContainer"
+                summary="figure"
+                [label]="t()('kanbanContainer')"
+                let-row
+                numeric
+                >{{ row.terms.container_quantity }}
+                {{ 'EA' | nabsUnit }}</ng-template
+              >
+            </nabs-record-list>
+          } @else {
+            <nabs-feedback [message]="t()('kanbanPointsEmpty')" />
+          }
+          @if (pointCursors().length > 1 || result.value.next_after) {
+            <nabs-page-stepper
+              [page]="pointCursors().length"
+              [pageSize]="pointPageSize"
+              [resizable]="false"
+              [busy]="busy()"
+              [complete]="true"
+              [hasNext]="!!result.value.next_after"
+              (previous)="changePointPage()"
+              (next)="
+                result.value.next_after &&
+                  changePointPage(result.value.next_after)
+              "
+            />
+          }
+        } @else {
+          <nabs-feedback [message]="t()(notices[result.kind])" />
+        }
+      }
+    </section>
   }
   @if (view().kind === 'create') {
     @if (canSetup) {

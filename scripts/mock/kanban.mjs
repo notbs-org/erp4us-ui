@@ -166,6 +166,11 @@ export function createKanbanScenario(actor) {
       .split('/')
       .slice(1);
     if (path.startsWith(`${root}/`)) {
+      if (branch === 'replenishment-points' && !id)
+        return ok({
+          rows: [...points.keys()].sort().map((key) => points.get(key)),
+          next_after: null,
+        });
       if (branch === 'replenishment-points') {
         const point = points.get(id);
         if (method === 'GET') return point ? ok(point) : missing();

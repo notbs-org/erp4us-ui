@@ -26,9 +26,11 @@ import {
   decodeBinStock,
   decodeExactRequest,
   decodePoint,
+  decodePoints,
   decodeRequests,
   kanbanGrants,
   kanbanPageSize,
+  kanbanPointPageSize,
   kanbanPoints,
   kanbanRequests,
   kanbanRoute,
@@ -61,6 +63,7 @@ import { Feedback, ListPanel, StatusLabel } from './ui';
 import {
   decodeLocationDetails,
   decodeWarehouse,
+  readWarehouseLayout,
   warehouseGrants,
   warehouseRequest,
   warehouseRoute,
@@ -169,6 +172,12 @@ export class KanbanBoard implements OnInit {
     null,
   );
   protected readonly cursors = signal(['']);
+  protected readonly points = signal<WarehouseResult<Page<KanbanPoint>> | null>(
+    null,
+  );
+  protected readonly pointCursors = signal(['']);
+  protected readonly binNames = signal<ReadonlyMap<string, string>>(new Map());
+  protected readonly pointPageSize = kanbanPointPageSize;
   protected readonly pageSize = signal<PageSize>(kanbanPageSize);
   protected readonly facets = computed(() => [
     {
@@ -297,7 +306,11 @@ export class KanbanBoard implements OnInit {
       this.notice.set(null);
       this.snapshots.set(null);
       const view = this.view();
-      if (view.kind === 'list') await this.readPage(this.cursors());
+      if (view.kind === 'list')
+        await Promise.all([
+          this.readPage(this.cursors()),
+          this.readPoints(this.pointCursors()),
+        ]);
       if (view.kind === 'point') await this.loadPoint(view.id);
       if (view.kind === 'request') await this.loadRequest(view.id);
     });
@@ -346,6 +359,49 @@ export class KanbanBoard implements OnInit {
     if (!this.current()) return;
     this.cursors.set(cursors);
     this.page.set(result);
+  }
+
+  protected changePointPage(next?: string) {
+    const cursors = next
+      ? [...this.pointCursors(), next]
+      : this.pointCursors().slice(0, -1);
+    if (cursors.length) void this.run(() => this.readPoints(cursors));
+  }
+
+  private async readPoints(cursors: string[]) {
+    const after = cursors.at(-1) ?? '';
+    const query = new URLSearchParams({ limit: String(kanbanPointPageSize) });
+    if (after) query.set('after', after);
+    this.points.set(null);
+    const result = await this.read(`${kanbanPoints}?${query}`, (raw) =>
+      decodePoints(raw, after, kanbanPointPageSize),
+    );
+    if (!this.current()) return;
+    if (result.kind === 'ok') await this.nameBins(result.value.rows);
+    if (!this.current()) return;
+    this.pointCursors.set(cursors);
+    this.points.set(result);
+  }
+
+  private async nameBins(points: KanbanPoint[]) {
+    if (!this.canLayout) return;
+    const warehouses = new Set(
+      points.map((point) => point.terms.destination.warehouse_id),
+    );
+    const layouts = await Promise.all(
+      [...warehouses].map((id) =>
+        readWarehouseLayout(id, this.headers, this.lifetime.signal),
+      ),
+    );
+    this.binNames.set(
+      new Map(
+        layouts
+          .flatMap((layout) =>
+            layout.kind === 'ok' ? layout.value.locations : [],
+          )
+          .map((bin) => [bin.id, `${bin.name} · ${bin.code}`]),
+      ),
+    );
   }
 
   private getPoint(id: string) {

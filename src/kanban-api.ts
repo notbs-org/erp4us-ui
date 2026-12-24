@@ -93,6 +93,7 @@ export type KanbanListed = KanbanRequest & { paused: boolean };
 
 export type KanbanStatus = KanbanRequest['status'];
 export const kanbanPageSize = 25;
+export const kanbanPointPageSize = 50;
 
 export function sameBin(left: KanbanBin, right: KanbanBin): boolean {
   return (
@@ -156,6 +157,39 @@ export function decodePoint(raw: unknown, id: string): KanbanPoint | null {
     recordedTime(configured_at) &&
     terms
     ? { point_id, revision, active, configured_by, terms }
+    : null;
+}
+
+/** One page of points, by article number. */
+export function decodePoints(
+  raw: unknown,
+  after: string,
+  limit: number,
+): Page<KanbanPoint> | null {
+  if (!object(raw)) return null;
+  const { rows, next_after } = raw;
+  if (!Array.isArray(rows) || rows.length > limit) return null;
+  const decoded: KanbanPoint[] = [];
+  let previous = after;
+  for (const row of rows) {
+    const point =
+      object(row) && receiptId(row['point_id'])
+        ? decodePoint(row, row['point_id'])
+        : null;
+    if (!point || point.point_id <= previous) return null;
+    decoded.push(point);
+    previous = point.point_id;
+  }
+  return next_after === null ||
+    (receiptId(next_after) &&
+      decoded.length === limit &&
+      next_after === previous)
+    ? {
+        rows: decoded.sort((left, right) =>
+          left.terms.sku.localeCompare(right.terms.sku),
+        ),
+        next_after,
+      }
     : null;
 }
 
