@@ -31,6 +31,7 @@ export const invoiceGrants = {
   payment: 'sales.payment.record',
   export: 'sales.invoice.export',
 };
+const numbersPath = '/v1/sales/invoice-numbers';
 const exportsRoot = '/v1/sales/invoice-exports';
 export const invoicePermissions = Object.values(invoiceGrants);
 
@@ -45,10 +46,14 @@ export function invoicePermission(method, path) {
       : null;
   if (path === exportsRoot || path.startsWith(`${exportsRoot}/`))
     return [invoiceGrants.export, invoiceGrants.read];
+  if (path === numbersPath)
+    return method === 'PUT'
+      ? [invoiceGrants.issue, invoiceGrants.read]
+      : [invoiceGrants.read];
   if (path !== '/v1/sales/invoices' && !path.startsWith('/v1/sales/invoices/'))
     return null;
   if (method === 'GET') return [invoiceGrants.read];
-  if (method === 'POST' && path.endsWith('/payments'))
+  if (method === 'POST' && /\/(?:payments|reversal)$/.test(path))
     return [invoiceGrants.payment, invoiceGrants.read];
   return null;
 }
@@ -107,6 +112,15 @@ export function createInvoiceScenario(customer, actor, actorName) {
     subtotal: eur('781.00'),
     total: eur('781.00'),
     delivery_date: dateAt(-6),
+    customer_reference: '4500081273',
+    // The delivery notes on an invoice.
+    get billed_shipment_ids() {
+      return invoices.flatMap((invoice) =>
+        invoice.order_id === orderId
+          ? invoice.delivery_notes.map((item) => item.shipment_id)
+          : [],
+      );
+    },
     fulfillment: {
       status: 'shipped',
       lines: [
@@ -184,6 +198,9 @@ export function createInvoiceScenario(customer, actor, actorName) {
       invoice_number: number,
       order_id: source.id,
       order_number: source.number,
+      ...(source.id === orderId && order.customer_reference
+        ? { customer_reference: order.customer_reference }
+        : {}),
       issued_at: instantAt(issuedOffset),
       issued_by: actor,
       letterhead_revision: 1,
@@ -289,6 +306,10 @@ export function createInvoiceScenario(customer, actor, actorName) {
     ),
   ].sort((a, b) => a.id.localeCompare(b.id));
   const payments = new Map(invoices.map((invoice) => [invoice.id, []]));
+  // Payments taken back, by invoice.
+  const reversed = new Map();
+  // A new company may continue the numbers of its earlier system.
+  let firstNumber = 1;
   const pay = (invoice, amount, offset, reference) => {
     const list = payments.get(invoice.id);
     const before = list.at(-1)?.remaining ?? invoice.total;
@@ -514,6 +535,12 @@ export function createInvoiceScenario(customer, actor, actorName) {
         net: invoice.net,
         vat: invoice.vat,
         total: invoice.total,
+        seller_missing: [],
+        e_invoice_missing: [],
+        hints: [],
+        ...(invoice.customer_reference
+          ? { customer_reference: invoice.customer_reference }
+          : {}),
       });
     invoices.push(invoice);
     invoices.sort((a, b) => a.id.localeCompare(b.id));
@@ -558,7 +585,65 @@ export function createInvoiceScenario(customer, actor, actorName) {
     return ok(saved);
   };
 
+  const ledger = (invoice) => {
+    const taken = reversed.get(invoice.id);
+    return {
+      item: item(invoice),
+      payments: payments.get(invoice.id),
+      ...(taken ? { reversed: taken } : {}),
+    };
+  };
+  const reverse = (invoice, paymentId, body) => {
+    const taken = reversed.get(invoice.id) ?? [];
+    const before = taken.find((entry) => entry.id === body?.command_id);
+    if (before)
+      return before.entry.payment.command_id === paymentId &&
+        before.reason === body.reason
+        ? ok(ledger(invoice))
+        : fail(409, 'command_reused');
+    const reason = body?.reason;
+    if (typeof reason !== 'string' || !reason.trim() || reason.length > 140)
+      return fail(422, 'invalid_reason');
+    const list = payments.get(invoice.id);
+    const at = list.findIndex((own) => own.payment.command_id === paymentId);
+    if (at < 0) return fail(404, 'not_found');
+    const [entry] = list.splice(at, 1);
+    for (const later of list.slice(at))
+      later.remaining = eur(
+        text(
+          cents(later.remaining.amount) + cents(entry.payment.amount.amount),
+        ),
+      );
+    reversed.set(invoice.id, [
+      ...taken,
+      {
+        id: body.command_id,
+        entry,
+        reason,
+        reversed_at: new Date().toISOString(),
+        reversed_by: actor,
+        reversed_by_name: actorName,
+      },
+    ]);
+    return ok(ledger(invoice));
+  };
+  const numbers = (method, body, empty) => {
+    if (method === 'PUT') {
+      if (!empty) return fail(409, 'numbers_started');
+      if (!(Number.isInteger(body?.next) && body.next > 0 && body.next < 1e8))
+        return fail(422, 'invalid_number');
+      firstNumber = body.next;
+    }
+    const next = empty ? firstNumber : invoices.length + 1;
+    return ok({
+      next_number: `INV-${String(next).padStart(8, '0')}`,
+      next,
+      changeable: empty,
+    });
+  };
+
   const handle = (method, path, query, body, { empty }) => {
+    if (path === numbersPath) return numbers(method, body, empty);
     if (method === 'POST' && /\/invoices(?::preview)?$/.test(path))
       return empty ? fail(404, 'not_found') : issueFor(path, body);
     const visible = empty ? [] : invoices;
@@ -608,15 +693,19 @@ export function createInvoiceScenario(customer, actor, actorName) {
       );
       return found ? ok(found) : fail(404, 'not_found');
     }
+    const reversal =
+      /^\/v1\/sales\/invoices\/([^/]+)\/payments\/([^/]+)\/reversal$/.exec(
+        path,
+      );
+    const wrong = reversal && visible.find((own) => own.id === reversal[1]);
+    if (wrong && method === 'POST') return reverse(wrong, reversal[2], body);
     const match =
       /^\/v1\/sales\/invoices\/([^/]+)(?:\/(payments|pdf|xml))?$/.exec(path);
     const invoice = match && visible.find((entry) => entry.id === match[1]);
     if (!invoice) return fail(404, 'not_found');
     const [, , action] = match;
     if (action === 'payments')
-      return method === 'POST'
-        ? record(invoice, body)
-        : ok({ item: item(invoice), payments: payments.get(invoice.id) });
+      return method === 'POST' ? record(invoice, body) : ok(ledger(invoice));
     if (action === 'pdf')
       return {
         pdf: syntheticPdf([

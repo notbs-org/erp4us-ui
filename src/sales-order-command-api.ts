@@ -22,6 +22,28 @@ export type OrderChange = {
   lines?: OrderLineChange[];
 };
 
+/** Only what is corrected; an empty customer reference removes it. */
+export type OrderAmendment = {
+  customer_reference?: string;
+  delivery_address?: {
+    name?: string;
+    street: string;
+    postal_code: string;
+    city: string;
+    country: string;
+  };
+  // Without a discount the line has none.
+  prices?: {
+    id: string;
+    unit_price: {
+      amount: string;
+      currency: 'EUR';
+      per: { value: string; unit: LineUnit };
+    };
+    discount_percent?: string;
+  }[];
+};
+
 export type OrderCommandResult =
   | { kind: 'saved'; revision: number }
   | {
@@ -37,7 +59,7 @@ export type OrderCommandResult =
  * command. The answer only counts when it is the same order one revision on. */
 async function sendOrderCommand(
   id: string,
-  segment: 'change' | 'cancellation' | 'remainder-cancellation',
+  segment: 'change' | 'details' | 'cancellation' | 'remainder-cancellation',
   body: Record<string, unknown> & { expected_revision: number },
   expectedStatus: (status: string) => boolean,
   headers: Record<string, string>,
@@ -97,6 +119,28 @@ export function changeSalesOrder(
             ),
           }
         : {}),
+    },
+    (status) => status === order.status,
+    headers,
+    signal,
+  );
+}
+
+/** Correct what a draft or confirmed order says, also after shipping. */
+export function amendSalesOrder(
+  order: { id: string; revision: number; status: string },
+  commandId: string,
+  amendment: OrderAmendment,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return sendOrderCommand(
+    order.id,
+    'details',
+    {
+      command_id: commandId,
+      expected_revision: order.revision,
+      ...amendment,
     },
     (status) => status === order.status,
     headers,

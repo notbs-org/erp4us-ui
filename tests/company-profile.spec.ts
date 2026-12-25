@@ -117,6 +117,7 @@ test('A first letterhead is checked like Master Data, saved at revision 0 and pr
     .getByLabel('Contact lines')
     .fill('info@drives.example\nPhone +49 000 0000');
   await main.getByLabel('VAT ID').fill('de 123 456 789');
+  await main.getByLabel('Tax number').fill(' 99012/00345 ');
   await main.getByLabel('Bank', { exact: true }).fill('Synthetic Bank');
   await main
     .getByLabel('IBAN', { exact: true })
@@ -127,6 +128,7 @@ test('A first letterhead is checked like Master Data, saved at revision 0 and pr
     'Synthetic Drives GmbH · Example Road 1 · 12345 Example City',
   );
   await expect(preview).toContainText('VAT ID DE123456789');
+  await expect(preview).toContainText('Tax number 99012/00345');
   await expect(preview).toContainText('IBAN DE89 3704 0044 0532 0130 01');
   await expect(preview).toContainText('Synthetic footer');
 
@@ -159,6 +161,7 @@ test('A first letterhead is checked like Master Data, saved at revision 0 and pr
       },
       contact_lines: ['info@drives.example', 'Phone +49 000 0000'],
       vat_id: 'DE123456789',
+      tax_number: '99012/00345',
       bank: { bank_name: 'Synthetic Bank', iban: 'DE89370400440532013000' },
       footer_text: 'Synthetic footer',
       accent_color: '#1f6f6b',
@@ -462,4 +465,55 @@ test('fixture: the text on the sign-in page is read and saved', async ({
     page.getByText('Saved. The sign-in page shows this text.'),
   ).toBeVisible();
   expect(sent).toEqual(Array(2).fill('Synthetic Drives GmbH\nPlant North'));
+});
+
+test('A company from another system continues its invoice numbers before the first invoice', async ({
+  page,
+}) => {
+  const puts: unknown[] = [];
+  let changeable = true;
+  await page.route('**/v1/company-profile', (route) =>
+    route.fulfill({ json: saved }),
+  );
+  await page.route('**/v1/sales/invoice-numbers', (route) => {
+    const change = route.request().method() === 'PUT';
+    if (change) puts.push(route.request().postDataJSON());
+    const next = change ? route.request().postDataJSON().next : 1;
+    return route.fulfill({
+      json: {
+        next_number: `INV-${String(next).padStart(8, '0')}`,
+        next,
+        changeable,
+      },
+    });
+  });
+  await signIn(page, [
+    read,
+    write,
+    'sales.invoice.read',
+    'sales.invoice.issue',
+  ]);
+  await openCompany(page);
+  const numbers = page.getByRole('region', { name: 'Invoice numbers' });
+  const next = numbers.getByLabel('Next invoice number');
+  const save = numbers.getByRole('button', { name: 'Save number' });
+  await expect(next).toHaveValue('1');
+  await next.fill('0');
+  await save.click();
+  await expect(numbers).toContainText('Enter a whole number from 1 to');
+  expect(puts).toEqual([]);
+  await next.fill('4712');
+  await expect(numbers).toContainText(
+    'The next invoice is called INV-00004712.',
+  );
+  await save.click();
+  await expect(numbers).toContainText('Saved.');
+  expect(puts).toEqual([{ next: 4712 }]);
+
+  // Once there is an invoice, nothing asks for it any more.
+  changeable = false;
+  const answered = page.waitForResponse('**/v1/sales/invoice-numbers');
+  await openCompany(page);
+  await answered;
+  await expect(numbers).toHaveCount(0);
 });

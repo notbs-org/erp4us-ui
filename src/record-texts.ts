@@ -42,6 +42,8 @@ const en: Record<string, string> = {
   'sales-invoice.cancelled#detail': '{reason}',
   'sales-invoice.payment-recorded': 'Payment of {amount} recorded',
   'sales-invoice.payment-recorded#detail': 'Remaining {remaining}',
+  'sales-invoice.payment-reversed': 'Payment of {amount} taken back',
+  'sales-invoice.payment-reversed#detail': '{reason}',
   // Purchase orders (Procurement)
   'order-purchase-order.drafted': 'Purchase order drafted for {supplier}',
   'order-purchase-order.issued': 'Purchase order {number} issued',
@@ -286,6 +288,8 @@ const de: Record<string, string> = {
   'sales-invoice.cancelled#detail': '{reason}',
   'sales-invoice.payment-recorded': 'Zahlung über {amount} erfasst',
   'sales-invoice.payment-recorded#detail': 'Offen {remaining}',
+  'sales-invoice.payment-reversed': 'Zahlung über {amount} zurückgenommen',
+  'sales-invoice.payment-reversed#detail': '{reason}',
   'order-purchase-order.drafted': 'Bestellung für {supplier} angelegt',
   'order-purchase-order.issued': 'Bestellung {number} ausgelöst',
   'order-purchase-order.issued#detail': '{supplier} · erwartet {expected_date}',

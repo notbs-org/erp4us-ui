@@ -60,6 +60,21 @@ export const salesInvoiceEn = {
   invoiceBalanceAfter: 'Open afterwards',
   invoiceRecordedAt: 'Recorded',
   invoiceNoPayments: 'No payment recorded yet.',
+  invoicePaymentReverse: 'Take back',
+  invoicePaymentReverseTitle: 'Take back payment',
+  invoicePaymentReverseHelp:
+    'The payment of {amount} from {date} then no longer counts and its amount is open again. It stays visible with your reason.',
+  invoicePaymentReverseHint: 'For example: recorded on the wrong invoice.',
+  invoicePaymentReverseConfirm: 'Take back this payment',
+  invoicePaymentReversed: 'Taken back on {date} {by}: {reason}',
+  invoicePaymentPending: 'One moment, then try again.',
+  invoicePaymentReverseDenied:
+    'Your role does not include taking back payments in this organization.',
+  invoicePaymentReverseFailed:
+    'The payment was not taken back. Check the list of payments.',
+  invoicePaymentReverseUnknown:
+    'The result was not confirmed. Try again; the payment is not taken back twice.',
+  customerReference: 'Customer’s order number',
   invoiceRecordPayment: 'Record payment',
   invoiceCancel: 'Cancel invoice',
   invoiceCancelHelp:
@@ -107,6 +122,14 @@ export const salesInvoiceEn = {
     'Sales did not confirm the result. Record the same payment again; it is not recorded twice.',
   invoiceXmlIncomplete:
     'The e-invoice cannot be created: the company details saved with this invoice lack a required entry, such as the VAT ID. Complete the company profile before the next invoice.',
+  invoiceSellerMissing: 'You cannot issue this invoice yet. Missing:',
+  invoiceSellerProfile: 'your company details (name and address)',
+  invoiceSellerTaxId: 'your tax number or VAT ID',
+  invoiceSellerVatId:
+    'your VAT ID, needed for a delivery without VAT to a business abroad',
+  invoiceCustomerVatIdHelp: 'Enter it at the customer, or charge VAT.',
+  invoiceSellerAdmin:
+    'An administrator has to add this in the company details.',
   eInvoiceIncomplete:
     'The PDF is complete, but the e-invoice cannot be created. Missing:',
   eInvoiceCompanyVatId: 'your VAT ID',
@@ -211,6 +234,21 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
   invoiceBalanceAfter: 'Danach offen',
   invoiceRecordedAt: 'Erfasst',
   invoiceNoPayments: 'Noch keine Zahlung erfasst.',
+  invoicePaymentReverse: 'Zurücknehmen',
+  invoicePaymentReverseTitle: 'Zahlung zurücknehmen',
+  invoicePaymentReverseHelp:
+    'Die Zahlung über {amount} vom {date} zählt dann nicht mehr und der Betrag ist wieder offen. Sie bleibt mit deinem Grund sichtbar.',
+  invoicePaymentReverseHint: 'Zum Beispiel: auf der falschen Rechnung erfasst.',
+  invoicePaymentReverseConfirm: 'Diese Zahlung zurücknehmen',
+  invoicePaymentReversed: 'Zurückgenommen am {date} {by}: {reason}',
+  invoicePaymentPending: 'Einen Moment, dann noch einmal versuchen.',
+  invoicePaymentReverseDenied:
+    'Deine Rolle erlaubt in dieser Organisation nicht, Zahlungen zurückzunehmen.',
+  invoicePaymentReverseFailed:
+    'Die Zahlung wurde nicht zurückgenommen. Prüfe die Liste der Zahlungen.',
+  invoicePaymentReverseUnknown:
+    'Das Ergebnis ist nicht bestätigt. Versuche es noch einmal; die Zahlung wird nicht doppelt zurückgenommen.',
+  customerReference: 'Bestellnummer des Kunden',
   invoiceRecordPayment: 'Zahlung erfassen',
   invoiceCancel: 'Rechnung stornieren',
   invoiceCancelHelp:
@@ -259,6 +297,15 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
     'Das Ergebnis ist nicht bestätigt. Erfasse dieselbe Zahlung erneut; sie wird nicht doppelt gebucht.',
   invoiceXmlIncomplete:
     'Die E-Rechnung kann nicht erstellt werden: In den mit der Rechnung gespeicherten Firmendaten fehlt eine Pflichtangabe, etwa die USt-IdNr. Ergänze das Firmenprofil vor der nächsten Rechnung.',
+  invoiceSellerMissing:
+    'Du kannst diese Rechnung noch nicht ausstellen. Es fehlt:',
+  invoiceSellerProfile: 'deine Firmendaten (Name und Anschrift)',
+  invoiceSellerTaxId: 'deine Steuernummer oder USt-IdNr.',
+  invoiceSellerVatId:
+    'deine USt-IdNr., nötig für eine Lieferung ohne USt. an eine Firma im Ausland',
+  invoiceCustomerVatIdHelp:
+    'Trage sie beim Kunden ein oder berechne Umsatzsteuer.',
+  invoiceSellerAdmin: 'Ein Administrator muss das in den Firmendaten ergänzen.',
   eInvoiceIncomplete:
     'Das PDF ist vollständig, aber die E-Rechnung kann nicht erstellt werden. Es fehlt:',
   eInvoiceCompanyVatId: 'deine USt-IdNr.',

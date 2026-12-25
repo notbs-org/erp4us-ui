@@ -151,7 +151,11 @@ async function serve(
   page: Page,
   baseURL: string | undefined,
   grants: string[],
+  sellerMissing: string[] = [],
+  eInvoiceMissing: string[] = [],
 ) {
+  const reversed: object[] = [];
+  const refusals: number[] = [];
   const invoices = [structuredClone(overdue)];
   const payments = new Map<string, object[]>([[overdue.id, []]]);
   const posted: { path: string; body: Record<string, unknown> }[] = [];
@@ -196,7 +200,13 @@ async function serve(
       if (method === 'POST') {
         const body = route.request().postDataJSON() as Record<string, unknown>;
         if (path === `/v1/sales/orders/${orderId}/invoices:preview`)
-          return route.fulfill({ json: preview(body) });
+          return route.fulfill({
+            json: {
+              ...preview(body),
+              seller_missing: sellerMissing,
+              e_invoice_missing: eInvoiceMissing,
+            },
+          });
         posted.push({ path, body });
         if (path === `/v1/sales/orders/${orderId}/invoices`) {
           const issued = invoice(
@@ -223,6 +233,32 @@ async function serve(
           };
           cancellations.set(cancelling[1], cancellation);
           return route.fulfill({ status: 201, json: cancellation });
+        }
+        const reversing =
+          /^\/v1\/sales\/invoices\/[^/]+\/payments\/([^/]+)\/reversal$/.exec(
+            path,
+          );
+        if (reversing) {
+          const status = refusals.shift();
+          if (status)
+            return route.fulfill({
+              status,
+              contentType: 'application/problem+json',
+              json: { code: 'sales-payment-changed' },
+            });
+          const list = payments.get(overdue.id) ?? [];
+          const [entry] = list.splice(0, 1);
+          reversed.push({
+            id: body['command_id'],
+            entry,
+            reason: body['reason'],
+            reversed_at: '2026-12-18T10:00:00Z',
+            reversed_by: '00000000-0000-4000-8000-000000000901',
+            reversed_by_name: 'Synthetic Clerk',
+          });
+          return route.fulfill({
+            json: { item: item(overdue), payments: list, reversed },
+          });
         }
         const paying = /^\/v1\/sales\/invoices\/([^/]+)\/payments$/.exec(path);
         const saved = invoices.find(({ id }) => id === paying?.[1]);
@@ -282,13 +318,13 @@ async function serve(
       if (saved)
         return route.fulfill({
           json: read?.[2]
-            ? { item: item(saved), payments: payments.get(saved.id) }
+            ? { item: item(saved), payments: payments.get(saved.id), reversed }
             : saved,
         });
       return undefined;
     },
   );
-  return { posted, payments, unexpected };
+  return { posted, payments, refusals, unexpected };
 }
 
 test('fixture: a payment someone else recorded is shown before a second one is', async ({
@@ -479,6 +515,122 @@ test('fixture: a wrong invoice is cancelled with a reason and can be billed agai
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
+});
+
+test('fixture: a payment on the wrong invoice is taken back with a reason and stays visible', async ({
+  page,
+  baseURL,
+}) => {
+  const { posted, payments, refusals } = await serve(page, baseURL, [
+    'sales.invoice.read',
+    'sales.payment.record',
+  ]);
+  const paymentId = '00000000-0000-4000-8000-000000000778';
+  payments.get(overdue.id)?.push({
+    payment: {
+      command_id: paymentId,
+      amount: money('38.00'),
+      payment_date: '2026-12-17',
+      reference: 'Transfer 0002',
+    },
+    recorded_by: '00000000-0000-4000-8000-000000000901',
+    recorded_at: '2026-12-18T09:30:00Z',
+    remaining: money('200.00'),
+  });
+  await visit(page, `/sales/invoices/${overdue.id}?${query}`);
+  const main = page.getByRole('main');
+  const row = main
+    .getByRole('table', { name: 'Payments' })
+    .getByRole('row', { name: /Transfer 0002/ });
+  await row.getByRole('button', { name: 'Take back' }).click();
+  const form = main.getByRole('form', { name: 'Take back payment' });
+  await expect(form).toContainText('EUR 38.00 from Dec 17, 2026');
+  const confirm = form.getByRole('button', { name: 'Take back this payment' });
+  await confirm.click();
+  await expect(
+    form.getByRole('button', { name: '1 field still missing' }),
+  ).toBeVisible();
+  await form.getByLabel('Reason').fill('Wrong invoice');
+  // Straight after recording Sales may still be busy with the payment.
+  refusals.push(409);
+  await confirm.click();
+  await expect(main).toContainText('One moment, then try again.');
+  await confirm.click();
+  await expect(row).toContainText(
+    /Taken back on .* by Synthetic Clerk: Wrong invoice/,
+  );
+  await expect(row.locator('s')).toHaveText(['Transfer 0002', /38\.00/]);
+  await expect(row.getByRole('button', { name: 'Take back' })).toHaveCount(0);
+  await expect(main).toContainText('EUR 238.00 is still open.');
+  const [first, second] = posted;
+  expect(first).toEqual({
+    path: `/v1/sales/invoices/${overdue.id}/payments/${paymentId}/reversal`,
+    body: {
+      command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      reason: 'Wrong invoice',
+    },
+  });
+  expect(second).toEqual(first);
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+});
+
+test('fixture: no invoice is issued while the company data for it is missing', async ({
+  page,
+  baseURL,
+}) => {
+  const { posted } = await serve(
+    page,
+    baseURL,
+    [
+      'sales.order.read',
+      'sales.invoice.read',
+      'sales.invoice.issue',
+      'master-data.company-profile.read',
+    ],
+    ['company_tax_id'],
+  );
+  await visit(page, `/sales/orders/${orderId}?${query}`);
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Create invoice' }).first().click();
+  const form = main.locator('#order-invoicing-form');
+  await expect(form).toContainText('your tax number or VAT ID');
+  await expect(form).toContainText('An administrator has to add this');
+  await expect(
+    form.getByRole('button', { name: 'Issue invoice' }),
+  ).toBeDisabled();
+  expect(posted).toEqual([]);
+});
+
+test('fixture: an invoice without VAT waits for the VAT ID of the customer', async ({
+  page,
+  baseURL,
+}) => {
+  await serve(
+    page,
+    baseURL,
+    [
+      'sales.order.read',
+      'sales.invoice.read',
+      'sales.invoice.issue',
+      'master-data.company-profile.read',
+      'master-data.partner.read',
+    ],
+    [],
+    ['customer_vat_id'],
+  );
+  await visit(page, `/sales/orders/${orderId}?${query}`);
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Create invoice' }).first().click();
+  const form = main.locator('#order-invoicing-form');
+  await expect(form.getByText('the VAT ID of the customer')).toHaveCount(1);
+  await expect(form).toContainText('or charge VAT');
+  await expect(form).not.toContainText('An administrator has to add this');
+  await expect(form.getByRole('link', { name: 'Open customer' })).toBeVisible();
+  await expect(
+    form.getByRole('button', { name: 'Issue invoice' }),
+  ).toBeDisabled();
 });
 
 test('fixture: a shipped order issues an invoice for a chosen delivery note', async ({

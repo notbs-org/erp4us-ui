@@ -106,8 +106,8 @@ export const flowEn = {
   setupOpen: 'Open',
   setupCompany: 'Company details and logo',
   setupCompanyText: 'They appear on quotations, delivery notes and invoices.',
-  setupVatId:
-    'Your VAT ID is missing: without it there is no electronic invoice.',
+  setupTaxId:
+    'Your tax number or VAT ID is missing: an invoice needs one of the two.',
   setupUsers: 'Invite colleagues',
   setupAlone: 'I work alone',
   setupAloneSet: 'You work alone.',
@@ -232,7 +232,8 @@ export const flowDe: Record<keyof typeof flowEn, string> = {
   setupOpen: 'Öffnen',
   setupCompany: 'Firmendaten und Logo',
   setupCompanyText: 'Sie stehen auf Angeboten, Lieferscheinen und Rechnungen.',
-  setupVatId: 'Deine USt-IdNr. fehlt: Ohne sie gibt es keine E-Rechnung.',
+  setupTaxId:
+    'Deine Steuernummer oder USt-IdNr. fehlt: Eine Rechnung braucht eine von beiden.',
   setupUsers: 'Mitarbeiter einladen',
   setupAlone: 'Ich arbeite allein',
   setupAloneSet: 'Du arbeitest allein.',

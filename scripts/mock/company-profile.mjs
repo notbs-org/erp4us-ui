@@ -64,6 +64,7 @@ function details(body) {
         !contact_lines.every((entry) => line(entry)))) ||
     (body.vat_id !== undefined &&
       !/^[A-Z]{2}[A-Z0-9]{2,13}$/u.test(body.vat_id)) ||
+    (body.tax_number !== undefined && !line(body.tax_number, 30)) ||
     (body.register_entry !== undefined && !line(body.register_entry)) ||
     (body.footer_text !== undefined && !line(body.footer_text, 160)) ||
     (body.accent_color !== undefined &&
@@ -101,6 +102,7 @@ export function createCompanyProfileScenario(actor, mode) {
           },
           contact_lines: ['Phone +49 711 000000-0', 'sales@novamotion.example'],
           vat_id: 'DE123456789',
+          tax_number: '99012/00345',
           register_entry: 'Amtsgericht Stuttgart HRB 000000',
           bank: {
             bank_name: 'Synthetic Bank',

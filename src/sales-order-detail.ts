@@ -76,6 +76,7 @@ import {
 import { openPdfBlob } from './owner-pdf';
 import { SalesOrderConfirm } from './sales-order-confirm';
 import { OrderChangeHeld } from './order-change-held';
+import { SalesOrderDetails } from './sales-order-details';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
 import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import { RecordMail } from './record-mail';
@@ -145,6 +146,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
     OrderChangeHeld,
     SalesOrderActions,
     SalesOrderConfirm,
+    SalesOrderDetails,
     RecordCell,
     RecordMail,
     RecordList,
@@ -291,6 +293,10 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
                 saved.customer.code
               }}</bdi>
             </dd>
+            @if (saved.customerReference; as reference) {
+              <dt>{{ t()('customerReference') }}</dt>
+              <dd>{{ reference }}</dd>
+            }
             <dt>{{ t()('salesDeliveryDate') }}</dt>
             <dd>
               {{
@@ -312,6 +318,19 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
                 </span>
               }
             </dd>
+            @if (
+              saved.deliveryPlace?.elsewhere && saved.deliveryPlace;
+              as place
+            ) {
+              <dt>{{ t()('orderDeliveryPlace') }}</dt>
+              <dd>
+                @if (place.name) {
+                  {{ place.name }}<br />
+                }
+                {{ place.street }}, {{ place.postal_code }} {{ place.city }},
+                {{ place.country }}
+              </dd>
+            }
             @if (saved.discount || saved.lines.length > 1) {
               <dt>
                 {{
@@ -569,12 +588,25 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
             }
             @if (
               overflow.length ||
+              canEditDetails() ||
               (editor && editor.canCancel()) ||
               (rest && rest.canCancel())
             ) {
               <ng-template #more>
                 @for (command of overflow; track command) {
                   <ng-container [ngTemplateOutlet]="command" />
+                }
+                @if (canEditDetails()) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    aria-haspopup="dialog"
+                    (click)="orderDetails()?.open()"
+                  >
+                    <nabs-action-icon action="edit" />
+                    {{ t()('orderDetailsEdit') }}
+                  </button>
                 }
                 @if (editor && editor.canCancel()) {
                   <button
@@ -607,6 +639,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
               </ng-template>
             }
           </nabs-action-group>
+          <nabs-sales-order-details [order]="saved" (saved)="retryRead()" />
           @if (actionOrder(); as editable) {
             <nabs-sales-order-actions
               [order]="editable"
@@ -1370,6 +1403,15 @@ export class SalesOrderDetail {
     );
   });
   protected readonly orderEditor = viewChild(SalesOrderActions);
+  protected readonly orderDetails = viewChild(SalesOrderDetails);
+  protected readonly canEditDetails = computed(() => {
+    const order = this.order();
+    return (
+      order?.revision !== undefined &&
+      order.status !== 'cancelled' &&
+      !!this.api.grant()?.permissions.includes(salesOrderChangeGrant)
+    );
+  });
   protected readonly remainder = viewChild(OrderRemainder);
   protected readonly invoicing = viewChild(OrderInvoicing);
   protected readonly orderMail = viewChild(RecordMail);

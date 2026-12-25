@@ -56,6 +56,8 @@ export const refusalEn = {
     'The order was changed meanwhile. Reload it and try again.',
   refusalSalesOrderNotChangeable:
     'This change is not possible: goods have shipped, the order is cancelled, the delivery date lies in the past or a line or quantity is not valid. After shipping, cancel the open rest instead.',
+  refusalSalesOrderDetails:
+    'Nothing was changed: the order is cancelled, a line is on an invoice, or a price, the order number or the address is not valid. Cancel the invoice first to correct a price on it.',
   refusalSalesOrderNotCancellable:
     'Goods of this order have shipped or it is already cancelled. Cancel the open rest instead.',
   refusalSalesOrderNoOpenRest:
@@ -64,6 +66,13 @@ export const refusalEn = {
     'The order is not confirmed, was changed meanwhile or a delivery note is billed already. Reload the order.',
   refusalSalesInvoiceInvalid:
     'Nothing is left to bill, a delivery note does not belong to this order or the payment terms are not between 0 and 365 days.',
+  refusalSalesCustomerVatId:
+    'The VAT ID of the customer is missing. An invoice without VAT to a business abroad needs it. Enter it at the customer, or charge VAT.',
+  refusalSalesSellerIncomplete:
+    'An invoice needs your company name, your address and your tax number or VAT ID; without VAT to a business abroad it needs the VAT ID. Complete the company details first.',
+  refusalSalesNumbersStarted:
+    'There is already an invoice. The numbers continue from there without a gap.',
+  refusalSalesNumbersInvalid: 'Enter a whole number from 1 to 99999999.',
   refusalSalesInvoicePaid:
     'Payments are recorded for this invoice, so it cannot be cancelled here. Clear up the refund with the customer and your tax advisor.',
   refusalSalesInvoiceCancelled:
@@ -156,6 +165,8 @@ export const refusalDe: typeof refusalEn = {
     'Der Auftrag wurde inzwischen geändert. Lade ihn neu und versuche es noch einmal.',
   refusalSalesOrderNotChangeable:
     'Diese Änderung geht nicht: Ware ist versendet, der Auftrag ist storniert, der Liefertermin liegt in der Vergangenheit oder eine Position oder Menge ist ungültig. Nach dem Versand storniere stattdessen den offenen Rest.',
+  refusalSalesOrderDetails:
+    'Nichts wurde geändert: Der Auftrag ist storniert, eine Position steht auf einer Rechnung oder ein Preis, die Bestellnummer oder die Adresse ist ungültig. Storniere zuerst die Rechnung, um einen Preis darauf zu berichtigen.',
   refusalSalesOrderNotCancellable:
     'Ware dieses Auftrags ist versendet oder er ist schon storniert. Storniere stattdessen den offenen Rest.',
   refusalSalesOrderNoOpenRest:
@@ -164,6 +175,13 @@ export const refusalDe: typeof refusalEn = {
     'Der Auftrag ist nicht bestätigt, wurde inzwischen geändert oder ein Lieferschein ist schon berechnet. Lade den Auftrag neu.',
   refusalSalesInvoiceInvalid:
     'Es ist nichts mehr zu berechnen, ein Lieferschein gehört nicht zu diesem Auftrag oder das Zahlungsziel liegt nicht zwischen 0 und 365 Tagen.',
+  refusalSalesCustomerVatId:
+    'Die USt-IdNr. des Kunden fehlt. Eine Rechnung ohne USt. an eine Firma im Ausland braucht sie. Trage sie beim Kunden ein oder berechne Umsatzsteuer.',
+  refusalSalesSellerIncomplete:
+    'Eine Rechnung braucht deinen Firmennamen, deine Anschrift und deine Steuernummer oder USt-IdNr.; ohne USt. an eine Firma im Ausland braucht sie die USt-IdNr. Ergänze zuerst die Firmendaten.',
+  refusalSalesNumbersStarted:
+    'Es gibt schon eine Rechnung. Die Nummern gehen von dort lückenlos weiter.',
+  refusalSalesNumbersInvalid: 'Gib eine ganze Zahl von 1 bis 99999999 ein.',
   refusalSalesInvoicePaid:
     'Zu dieser Rechnung sind Zahlungen erfasst, deshalb lässt sie sich hier nicht stornieren. Kläre die Rückzahlung mit dem Kunden und deiner Steuerberatung.',
   refusalSalesInvoiceCancelled:

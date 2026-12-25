@@ -1,4 +1,8 @@
-import { LucideChevronRight, LucideGlobe } from '@lucide/angular';
+import {
+  LucideChevronRight,
+  LucideGlobe,
+  LucideTriangleAlert,
+} from '@lucide/angular';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import {
@@ -43,6 +47,7 @@ import {
   salesInvoicesRoute,
   type Invoice,
   type EInvoiceEntry,
+  type SellerEntry,
   type InvoicePreview,
   type IssueInput,
 } from './sales-invoice-api';
@@ -96,6 +101,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
   imports: [
     LucideChevronRight,
     LucideGlobe,
+    LucideTriangleAlert,
     HlmAlertImports,
     HlmCollapsibleImports,
     RequiredFields,
@@ -326,7 +332,43 @@ export function canIssueInvoices(permissions: readonly string[]) {
                     </dd>
                   }
                 </dl>
-                @if (known.value.missing.length) {
+                @if (blocked()) {
+                  <div hlmAlert variant="destructive" role="note" class="mt-2">
+                    <svg lucideTriangleAlert aria-hidden="true"></svg>
+                    <p hlmAlertTitle class="m-0">
+                      {{ t()('invoiceSellerMissing') }}
+                    </p>
+                    <div hlmAlertDescription class="grid gap-1">
+                      <ul class="m-0 ps-5">
+                        @for (entry of known.value.sellerMissing; track entry) {
+                          <li>{{ t()(sellerEntries[entry]) }}</li>
+                        }
+                        @if (customerVatIdMissing()) {
+                          <li>{{ t()('eInvoiceCustomerVatId') }}</li>
+                        }
+                      </ul>
+                      @if (known.value.sellerMissing.length) {
+                        @if (canEditCompany()) {
+                          <a [routerLink]="companyProfileRoute">{{
+                            t()('eInvoiceCompleteCompany')
+                          }}</a>
+                        } @else {
+                          <p class="m-0">{{ t()('invoiceSellerAdmin') }}</p>
+                        }
+                      }
+                      @if (customerVatIdMissing()) {
+                        <p class="m-0!">{{ t()('invoiceCustomerVatIdHelp') }}</p>
+                        <nabs-record-link
+                          kind="partner"
+                          [ref]="order().customer?.id"
+                          >{{
+                            t()('eInvoiceCompleteCustomer')
+                          }}</nabs-record-link
+                        >
+                      }
+                    </div>
+                  </div>
+                } @else if (known.value.missing.length) {
                   <div class="mt-2 grid max-w-2xl gap-1">
                     <p class="m-0 font-medium">
                       {{ t()('eInvoiceIncomplete') }}
@@ -371,7 +413,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
               hlmBtn
               type="submit"
               aria-describedby="order-invoicing-help order-invoicing-total"
-              [disabled]="busy()"
+              [disabled]="busy() || blocked()"
             >
               <nabs-action-icon action="confirm" />
               {{ t()('invoiceIssueConfirm') }}
@@ -528,6 +570,11 @@ export class OrderInvoicing {
     customer_address: 'eInvoiceCustomerAddress',
     customer_vat_id: 'eInvoiceCustomerVatId',
   } as const satisfies Record<EInvoiceEntry, Message>;
+  protected readonly sellerEntries = {
+    company_profile: 'invoiceSellerProfile',
+    company_tax_id: 'invoiceSellerTaxId',
+    company_vat_id: 'invoiceSellerVatId',
+  } as const satisfies Record<SellerEntry, Message>;
   protected readonly companyProfileRoute = companyProfileRoute;
   protected readonly isCustomerEntry = (entry: EInvoiceEntry) =>
     entry === 'customer_address' || entry === 'customer_vat_id';
@@ -541,6 +588,21 @@ export class OrderInvoicing {
     | { kind: 'ok'; value: InvoicePreview }
     | { kind: 'failed'; refusal: Refusal | null }
   >({ kind: 'none' });
+  /** Without VAT to a business abroad, but its VAT ID is missing. */
+  protected readonly customerVatIdMissing = computed(() => {
+    const preview = this.preview();
+    return (
+      preview.kind === 'ok' && preview.value.missing.includes('customer_vat_id')
+    );
+  });
+  /** Sales would refuse this invoice: something it must name is missing. */
+  protected readonly blocked = computed(() => {
+    const preview = this.preview();
+    return (
+      this.customerVatIdMissing() ||
+      (preview.kind === 'ok' && preview.value.sellerMissing.length > 0)
+    );
+  });
   protected taxLine(tax: InvoicePreview['taxes'][number]) {
     return taxText(this.t(), this.format(), tax, true);
   }
@@ -687,6 +749,7 @@ export class OrderInvoicing {
     const order = this.order();
     if (this.busy() || order.revision === undefined) return;
     const input = this.choice();
+    if (this.blocked()) return;
     if (!input) {
       this.message.set('invoiceIssueInvalid');
       return;
