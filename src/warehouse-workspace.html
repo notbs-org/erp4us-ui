@@ -691,117 +691,46 @@
           <p>{{ t()('warehouseJournalMeaning') }}</p>
           @if (journal(); as result) {
             @if (result.kind === 'ok') {
-              <ol class="warehouse-journal">
-                @for (row of result.value.rows; track $index) {
-                  <li>
-                    <h3>
-                      {{ t()(movementLabel[row.kind]) }} · {{ row.quantity }}
-                      {{ 'EA' | nabsUnit }}
-                    </h3>
-                    <p>
-                      <time [attr.datetime]="row.recorded_at">{{
-                        row.recorded_at
-                      }}</time>
-                      @if (row.actor === actorId() && actorName()) {
-                        · {{ actorName() }}
-                      }
-                    </p>
-                    <dl>
-                      <dt>{{ t()('warehouseSku') }}</dt>
-                      <dd>
-                        @if ('sku' in row.item) {
-                          {{ row.item.sku }}
-                        } @else {
-                          <code>{{ row.item.article_id }}</code>
-                        }
-                      </dd>
-                      <dt>{{ t()('warehouseDelta') }}</dt>
-                      <dd>{{ row.warehouse_delta }} {{ 'EA' | nabsUnit }}</dd>
-                      <dt>{{ t()('warehouseSource') }}</dt>
-                      <dd>
-                        {{
-                          row.source
-                            ? locationName(row.source.location_id)
-                            : t()('warehouseNoEndpoint')
-                        }}
-                      </dd>
-                      <dt>{{ t()('warehouseDestination') }}</dt>
-                      <dd>
-                        {{
-                          row.destination
-                            ? locationName(row.destination.location_id)
-                            : t()('warehouseNoEndpoint')
-                        }}
-                      </dd>
-                      @for (reference of referenceLabels; track reference.key) {
-                        @if (
-                          reference.key === 'business_reference' ||
-                          reference.key === 'reason'
-                        ) {
-                          @if (row.references[reference.key]; as value) {
-                            <dt>{{ t()(reference.label) }}</dt>
-                            <dd>{{ value }}</dd>
-                          }
-                        }
-                      }
-                    </dl>
-                    <div hlmCollapsible>
-                      <button
-                        hlmCollapsibleTrigger
-                        type="button"
-                        class="fold-trigger"
-                      >
-                        <svg lucideChevronRight aria-hidden="true"></svg
-                        >{{ t()('warehouseJournalDetails') }}
-                      </button>
-                      <hlm-collapsible-content>
-                        <dl>
-                          <dt>{{ t()('warehouseActor') }}</dt>
-                          <dd>
-                            <code>{{ row.actor }}</code>
-                          </dd>
-                          @for (
-                            reference of referenceLabels;
-                            track reference.key
-                          ) {
-                            @if (
-                              reference.key !== 'business_reference' &&
-                              reference.key !== 'reason'
-                            ) {
-                              @if (row.references[reference.key]; as value) {
-                                <dt>{{ t()(reference.label) }}</dt>
-                                <dd>
-                                  <code>{{ value }}</code>
-                                </dd>
-                              }
-                            }
-                          }
-                        </dl>
-                      </hlm-collapsible-content>
-                    </div>
-                    @if (
-                      row.kind === 'location-transfer' &&
-                      row.warehouse_delta === '0' &&
-                      warehouse()?.active &&
-                      can('reverse') &&
-                      can('stock')
-                    ) {
-                      <button
-                        hlmBtn
-                        variant="outline"
-                        type="button"
-                        [disabled]="busy() || !!command() || !!editor()"
-                        (click)="startReversal(row)"
-                      >
-                        <nabs-action-icon action="undo" />
-                        {{ t()('warehouseSelectReversal') }}
-                      </button>
-                    }
-                  </li>
-                } @empty {
-                  <li>{{ t()('warehouseNoMovements') }}</li>
-                }
-              </ol>
+              <nabs-record-list
+                [pageOnly]="
+                  !!journalStarts().length || !!result.value.next_after
+                "
+                [caption]="t()('warehouseJournal')"
+                [hideCaption]="true"
+                [columns]="journalColumns()"
+                [rows]="result.value.rows"
+                [emptyText]="t()('warehouseNoMovements')"
+              >
+                <ng-template
+                  [nabsCellOf]="result.value.rows"
+                  nabsCell="recorded"
+                  let-row
+                  ><time
+                    class="whitespace-nowrap"
+                    [attr.datetime]="row.recorded_at"
+                    >{{ instant(row.recorded_at) }}</time
+                  ></ng-template
+                >
+                <ng-template
+                  [nabsCellOf]="result.value.rows"
+                  nabsCell="actions"
+                  let-row
+                >
+                  @if (reversible(row)) {
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      [disabled]="busy() || !!command() || !!editor()"
+                      (click)="startReversal(row)"
+                    >
+                      <nabs-action-icon action="undo" />
+                      {{ t()('warehouseSelectReversal') }}
+                    </button>
+                  }
+                </ng-template>
+              </nabs-record-list>
               <div class="warehouse-toolbar">
                 @if (journalStarts().length) {
                   <button

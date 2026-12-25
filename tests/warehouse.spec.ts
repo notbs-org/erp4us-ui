@@ -424,22 +424,14 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
       exact: true,
     }),
   ).toBeVisible();
-  await expect(journal.getByText('Outside the warehouse')).toBeVisible();
   await expect(journal.getByText('PO-00000001')).toBeVisible();
   await expect(
     stock.getByRole('button', { name: 'Stock by article version' }),
   ).toHaveCount(0);
   await expect(journal.getByText('Not on a location')).toBeVisible();
-  const receiptId = journal.getByText(location, { exact: true });
-  await expect(receiptId).toBeHidden();
-  await journal
-    .getByText('Who and which records', { exact: true })
-    .press('Enter');
-  await expect(receiptId).toBeVisible();
+  await expect(journal.getByText(/^Jan 2, 2026/)).toBeVisible();
   await journal.getByRole('button', { name: 'Next page' }).click();
-  await expect(
-    journal.getByText('No posted movements on this page.'),
-  ).toBeVisible();
+  await expect(journal.getByText('No movements on this page.')).toBeVisible();
   expect(journalAfter).toEqual([null, null, cursor]);
   // The central search narrows the stock list; the page has no own search.
   await searchPage(page, 'absent');

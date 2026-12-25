@@ -13,8 +13,7 @@
 }
 
 .warehouse-section,
-.warehouse-review,
-.warehouse-journal > li {
+.warehouse-review {
   margin-block: 1rem;
 }
 
@@ -82,16 +81,6 @@
 
 .warehouse-list > li {
   padding-block: 0.35rem;
-}
-
-.warehouse-journal {
-  list-style: none;
-  padding-inline-start: 0;
-}
-
-.warehouse-journal > li {
-  border-block-start: var(--border-width) solid var(--edge-strong);
-  padding-block-start: 0.75rem;
 }
 
 dl {
