@@ -398,12 +398,18 @@ const countryCodes: readonly string[] = [
                   maxlength="20"
                   placeholder="DE123456789"
                   [attr.aria-invalid]="invalid('vat_id') || null"
-                  [aria-describedby]="hint('vat_id')"
+                  [aria-describedby]="hint('vat_id') ?? 'company-vat_id-hint'"
                 />
                 @if (invalid('vat_id')) {
                   <small id="company-vat_id-error" class="text-destructive">{{
                     t()('companyProfileFix')
                   }}</small>
+                } @else {
+                  <small
+                    id="company-vat_id-hint"
+                    class="text-muted-foreground"
+                    >{{ t()('companyProfileVatIdHint') }}</small
+                  >
                 }
               </p>
               <p class="${fieldClass}">

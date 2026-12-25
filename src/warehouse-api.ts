@@ -451,6 +451,21 @@ function endpoint(raw: unknown): Endpoint | undefined {
   return receiptId(warehouse_id) ? { location_id, warehouse_id } : undefined;
 }
 
+/** The company's people by ID, from Registry. */
+export function decodePeople(raw: unknown): ReadonlyMap<string, string> | null {
+  const people = object(raw) ? raw['people'] : null;
+  if (!Array.isArray(people)) return null;
+  return new Map(
+    people.flatMap((person) =>
+      object(person) &&
+      typeof person['id'] === 'string' &&
+      typeof person['name'] === 'string'
+        ? [[person['id'], person['name']] as const]
+        : [],
+    ),
+  );
+}
+
 function decodeMovement(raw: unknown): Movement | null {
   if (!object(raw)) return null;
   const {

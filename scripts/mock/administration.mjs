@@ -177,6 +177,7 @@ function createAccess(actor, name) {
     last_sign_in: signedIn
       ? new Date(Date.now() - signedIn * 3600_000).toISOString()
       : null,
+    invited_until: null,
   });
   const [first, ...rest] = name.split(' ');
   return {
@@ -465,6 +466,7 @@ export function simulateAccess({ method, path, json, respond }, access) {
         enabled: true,
         roles,
         last_sign_in: null,
+        invited_until: new Date(Date.now() + 7 * 86_400_000).toISOString(),
       };
       access.users.push(user);
       return respond(201, {

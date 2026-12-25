@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   resource,
@@ -18,6 +19,11 @@ import { usersRoute } from './administration-routes';
 import { ArticleApi } from './article-api';
 import { readArticleCatalog } from './article-catalog-api';
 import {
+  CompanyFunctionsSetting,
+  functionsManageGrant,
+  readFunctions,
+} from './company-functions';
+import {
   companyProfileRoute,
   companyProfileWrite,
   readCompanyProfile,
@@ -33,6 +39,7 @@ import {
   quotationGrants,
   salesQuotationsRoute,
 } from './sales-quotation-api';
+import { Feedback } from './ui';
 import {
   decodeWarehousePage,
   warehouseGrants,
@@ -43,8 +50,11 @@ import {
 import { PageHeading } from './ui';
 
 type Headers = Record<string, string>;
-/** Done or not; `null` when the owner did not answer. */
-type Check = (headers: Headers, signal: AbortSignal) => Promise<boolean | null>;
+/** Done or not, or done with a hint; `null` when the owner did not answer. */
+type Check = (
+  headers: Headers,
+  signal: AbortSignal,
+) => Promise<boolean | Message | null>;
 
 interface SetupStep {
   readonly id: string;
@@ -64,7 +74,8 @@ const steps: readonly SetupStep[] = [
     permissions: [companyProfileWrite],
     check: async (headers, signal) => {
       const read = await readCompanyProfile(headers, signal);
-      return read.kind === 'ok' ? true : read.kind === 'missing' ? false : null;
+      if (read.kind === 'ok') return read.value.vat_id ? true : 'setupVatId';
+      return read.kind === 'missing' ? false : null;
     },
   },
   {
@@ -74,7 +85,11 @@ const steps: readonly SetupStep[] = [
     route: usersRoute,
     permissions: [usersManageGrant],
     check: async (headers, signal) => {
-      const read = await readAccessUsers({ headers, signal });
+      const [read, functions] = await Promise.all([
+        readAccessUsers({ headers, signal }),
+        readFunctions(headers, signal),
+      ]);
+      if (functions.kind === 'ok' && functions.value.worksAlone) return true;
       return read.kind === 'ok' ? read.value.users.length > 1 : null;
     },
   },
@@ -157,6 +172,7 @@ const steps: readonly SetupStep[] = [
   selector: 'nabs-company-setup',
   imports: [
     ActionIcon,
+    Feedback,
     HlmButton,
     HlmCardImports,
     HlmItemImports,
@@ -217,6 +233,10 @@ const steps: readonly SetupStep[] = [
                     <span class="text-sm text-muted-foreground">{{
                       t()('setupUnchecked')
                     }}</span>
+                  } @else if (row.done && row.done !== true) {
+                    <span class="text-sm text-muted-foreground">{{
+                      t()(row.done)
+                    }}</span>
                   } @else if (!row.done) {
                     <span class="text-sm text-muted-foreground">{{
                       t()(row.step.text)
@@ -226,7 +246,9 @@ const steps: readonly SetupStep[] = [
                 <div hlmItemActions>
                   @let words =
                     row.done ? 'setupChange' : next ? 'setupNext' : 'setupOpen';
-                  @if (row.step.id === 'users' && row.done === false) {
+                  @if (
+                    row.step.id === 'users' && row.done === false && mayDecide()
+                  ) {
                     <button
                       hlmBtn
                       size="sm"
@@ -256,6 +278,10 @@ const steps: readonly SetupStep[] = [
               </li>
             }
           </ul>
+          <nabs-feedback
+            tone="error"
+            [message]="failed() ? t()(failed()!) : ''"
+          />
         </div>
         @if (!page()) {
           <div hlmCardFooter class="flex-wrap justify-between gap-2">
@@ -282,12 +308,19 @@ export class CompanySetup {
   readonly page = input(false);
   protected readonly t = inject(Preferences).t;
   private readonly api = inject(ArticleApi);
+  private readonly functions = inject(CompanyFunctionsSetting);
+  /** Why working alone was not saved. */
+  protected readonly failed = signal<Message | null>(null);
+  private readonly lifetime = new AbortController();
   private readonly hidden = signal(false);
 
   private readonly key = computed(() => {
     const grant = this.api.grant();
     return `nabs.setup.${grant?.tenant_id}.${grant?.organization_id}`;
   });
+  protected readonly mayDecide = computed(
+    () => !!this.api.grant()?.permissions.includes(functionsManageGrant),
+  );
   // Who sets up the company also writes its letterhead.
   private readonly allowed = computed(() => {
     const permissions = this.api.grant()?.permissions ?? [];
@@ -310,9 +343,7 @@ export class CompanySetup {
       const headers = this.api.requestHeaders();
       const check = async (step: SetupStep) => ({
         step,
-        done:
-          (step.id === 'users' && this.stored(`${key}.users`) === 'alone') ||
-          (await step.check(headers, abortSignal)),
+        done: await step.check(headers, abortSignal),
       });
       // A company at work is asked nothing more than this one question.
       const first = wanted.find((step) => step.id === 'quotation');
@@ -345,13 +376,26 @@ export class CompanySetup {
       .replace('{count}', String(this.shown()?.length ?? 0)),
   );
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.lifetime.abort());
+  }
+
   protected name(title: Message, action: Message) {
     return `${this.t()(action)} · ${this.t()(title)}`;
   }
 
-  /** Nobody to invite: remembered in this browser like the list itself. */
-  protected workAlone() {
-    this.store('alone', `${this.key()}.users`);
+  /** Nobody to invite: remembered for the company. */
+  protected async workAlone() {
+    // Read just now, so that nothing else is switched along with it.
+    const read = await readFunctions(
+      this.api.requestHeaders(),
+      this.lifetime.signal,
+    );
+    const done =
+      read.kind === 'ok'
+        ? await this.functions.change({ ...read.value, worksAlone: true })
+        : 'functionsFailed';
+    this.failed.set(done === 'functionsSaved' ? null : done);
     this.state.reload();
   }
 
@@ -368,7 +412,7 @@ export class CompanySetup {
     }
   }
 
-  private store(value: 'open' | 'hidden' | 'alone', key: string) {
+  private store(value: 'open' | 'hidden', key: string) {
     try {
       localStorage.setItem(key, value);
     } catch {

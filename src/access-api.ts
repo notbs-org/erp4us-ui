@@ -14,6 +14,8 @@ export interface AccessUser {
   readonly enabled: boolean;
   readonly roles: readonly string[];
   readonly lastSignIn: string | null;
+  /** Until when the open link to set a password works or worked. */
+  readonly invitedUntil: string | null;
 }
 
 export interface AccessRole {
@@ -81,6 +83,7 @@ export function decodeUser(value: unknown): AccessUser | null {
     enabled,
     roles,
     last_sign_in,
+    invited_until = null,
   } = value;
   if (
     typeof id !== 'string' ||
@@ -90,7 +93,8 @@ export function decodeUser(value: unknown): AccessUser | null {
     !nullableString(email) ||
     typeof enabled !== 'boolean' ||
     !strings(roles) ||
-    !nullableString(last_sign_in)
+    !nullableString(last_sign_in) ||
+    !nullableString(invited_until)
   )
     return null;
   return {
@@ -102,6 +106,7 @@ export function decodeUser(value: unknown): AccessUser | null {
     enabled,
     roles,
     lastSignIn: last_sign_in,
+    invitedUntil: invited_until,
   };
 }
 
