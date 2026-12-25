@@ -226,6 +226,8 @@ export class WorkingTimeWeek {
   protected dropped(
     event: CdkDragDrop<string, unknown, WorkSubject | WorkEntry>,
   ) {
+    // Let go over a day to come: the last day passed is not what was meant.
+    if (!event.isPointerOverContainer) return;
     const day = event.container.data;
     const item = event.item.data;
     if (!('subject' in item)) return this.ask(item, day);
