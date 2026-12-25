@@ -871,6 +871,68 @@ export function createOrderBoardScenario(
             incomplete: [],
           },
         };
+      const costPath = /^\/v1\/sales\/orders\/([^/]+)\/costs$/.exec(path);
+      const costed =
+        costPath &&
+        [...orders, ...extra()].find(({ order }) => order.id === costPath[1]);
+      if (costed)
+        return {
+          status: 200,
+          json: {
+            net: costed.order.total,
+            complete: false,
+            quotation: {
+              id: id(52403),
+              quotation_number: 'SQ-00000031',
+              accepted_revision: 2,
+            },
+            planned: {
+              material: eur('4800.00'),
+              hours: { value: '60', unit: 'H' },
+              labour: eur('3120.00'),
+              other: eur('450.00'),
+              cost: eur('8370.00'),
+              margin: eur('2130.00'),
+              margin_percent: '20.3',
+            },
+            so_far: {
+              material: eur('5120.50'),
+              hours: { value: '34.5', unit: 'H' },
+              labour: eur('1794.00'),
+              other: eur('450.00'),
+              cost: eur('7364.50'),
+            },
+            other_as_planned: true,
+            missing: ['part_price'],
+            bought: [
+              {
+                sku: 'NM-MOTOR-24',
+                name: 'Antriebsmotor 24 V',
+                quantity: { value: '12', unit: 'EA' },
+                unit_price: { ...eur('149'), per: ea('1') },
+                net: eur('1788.00'),
+                purchase_order: { id: id(52401), number: 'PO-00000071' },
+                state: 'used',
+                invoiced: true,
+              },
+              {
+                sku: 'NM-SENSOR',
+                name: 'Lichtschranke',
+                quantity: { value: '4', unit: 'EA' },
+                state: 'ordered',
+                purchase_order: { id: id(52402), number: 'PO-00000072' },
+                invoiced: false,
+              },
+              {
+                name: 'Schaltschrank verdrahten',
+                quantity: { value: '1', unit: 'EA' },
+                net: eur('3332.50'),
+                state: 'service',
+                invoiced: false,
+              },
+            ],
+          },
+        };
       const attachment = pdfs.get(path);
       if (attachment)
         return {

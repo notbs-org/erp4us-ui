@@ -24,6 +24,8 @@ import { documentFailure, DocumentsContext } from './documents-context';
 import { mailRecordLabel } from './mail-work-links';
 import type { Message } from './messages';
 import { openPdfBlob, readOwnerPdf } from './owner-pdf';
+import { OrderCostsTable } from './order-costs';
+import { orderCostGrants } from './order-costs-api';
 import { Preferences } from './preferences';
 import type { ProcessStage } from './process-strip';
 import {
@@ -83,6 +85,7 @@ const failure = (kind: string) =>
     HlmButton,
     HlmTableImports,
     LucideArrowRight,
+    OrderCostsTable,
     RecordFile,
     RouterLink,
   ],
@@ -205,6 +208,13 @@ const failure = (kind: string) =>
         </div>
       }
     </ng-template>
+    <ng-template #costs>
+      @if (order(); as saved) {
+        @if (typeof saved === 'object') {
+          <nabs-order-costs [orderId]="saved.id" />
+        }
+      }
+    </ng-template>
   `,
 })
 export class SalesOrderFile {
@@ -226,6 +236,7 @@ export class SalesOrderFile {
     requireSync: true,
   });
   private readonly linesTemplate = viewChild<TemplateRef<unknown>>('lines');
+  private readonly costsTemplate = viewChild<TemplateRef<unknown>>('costs');
 
   private readonly access = computed(
     (): { error: Message } | { id: string; context: unknown } => {
@@ -564,17 +575,28 @@ export class SalesOrderFile {
   });
   protected readonly tabs = computed((): FileTab[] => {
     const template = this.linesTemplate();
+    const costs = this.costsTemplate();
     const order = this.saved();
-    return template && order
-      ? [
-          {
-            id: 'lines',
-            label: this.t()('salesOrderFileLines'),
-            count: order.lines.length,
-            template,
-          },
-        ]
-      : [];
+    if (!order) return [];
+    const held = this.api.grant()?.permissions ?? [];
+    return [
+      ...(template
+        ? [
+            {
+              id: 'lines',
+              label: this.t()('salesOrderFileLines'),
+              count: order.lines.length,
+              template,
+            },
+          ]
+        : []),
+      // Costs start with the confirmed order, for who may see calculations.
+      ...(costs &&
+      order.status === 'confirmed' &&
+      orderCostGrants.every((grant) => held.includes(grant))
+        ? [{ id: 'costs', label: this.t()('orderCosts'), template: costs }]
+        : []),
+    ];
   });
 
   protected retry() {

@@ -297,9 +297,16 @@ export class PurchaseDirectory {
     const scope = this.scopeQuery();
     if (!order || !scope) return null;
     return {
-      sales: order.salesOrderId
-        ? { route: [salesOrdersRoute, order.salesOrderId], queryParams: scope }
-        : null,
+      sales:
+        (order.salesOrderId ?? order.forSalesOrderId)
+          ? {
+              route: [
+                salesOrdersRoute,
+                order.salesOrderId ?? order.forSalesOrderId,
+              ],
+              queryParams: scope,
+            }
+          : null,
       receipt:
         order.number &&
         order.state !== 'draft' &&

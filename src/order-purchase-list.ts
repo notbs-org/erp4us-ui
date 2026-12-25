@@ -95,11 +95,12 @@ import { TagChips } from './record-tags';
             <nabs-tag-chips [tags]="order.tags" />
           </ng-template>
           <ng-template [nabsCellOf]="list" nabsCell="sales" let-order>
-            @if (!order.salesOrderId) {
+            @let salesOrder = order.salesOrderId ?? order.forSalesOrderId;
+            @if (!salesOrder) {
               {{ t()('orderPurchaseListForStock') }}
             } @else if (salesScope(); as scope) {
               <a
-                [routerLink]="[salesOrdersRoute, order.salesOrderId]"
+                [routerLink]="[salesOrdersRoute, salesOrder]"
                 [queryParams]="scope"
                 >{{ t()('orderPurchaseListOpenSalesOrder') }}</a
               >
@@ -356,7 +357,7 @@ export class OrderPurchaseList {
         {
           key: 'sales',
           label: t('orderPurchaseListSalesOrder'),
-          sort: (order) => order.salesOrderId,
+          sort: (order) => order.salesOrderId ?? order.forSalesOrderId,
         },
         {
           key: 'tags',

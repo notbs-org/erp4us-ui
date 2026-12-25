@@ -119,7 +119,7 @@ const invoice = (id: string, number: string, line: number, vat: string) => {
 const preview = (body: Record<string, unknown>) => {
   const rates = body['vat_rates'] as { percent: string }[] | undefined;
   const percent = rates?.[0].percent ?? '19';
-  const net = rates ? 500 : 700;
+  const net = body['shipment_ids'] ? 500 : 700;
   const vat = (net * Number(percent)) / 100;
   return {
     prices_include_vat: false,
@@ -508,6 +508,7 @@ test('fixture: a shipped order issues an invoice for a chosen delivery note', as
   await form.getByRole('button', { name: 'Bill only some of them' }).click();
   await form.getByRole('checkbox', { name: /DN-00000042/ }).click();
   await expect(total).toContainText(/EUR\s595\.00/);
+  await form.getByRole('button', { name: 'Change VAT' }).click();
   await form.getByLabel(/Sensor kit/).selectOption('7');
   await expect(total).toContainText(/EUR\s535\.00/);
   await form.getByLabel('Payment terms in days').fill('400');

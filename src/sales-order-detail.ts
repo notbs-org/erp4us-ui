@@ -86,6 +86,7 @@ import {
   salesOrderChangeGrant,
 } from './sales-order-command-api';
 import { deliveryDateGrants } from './delivery-date-api';
+import { DeliveryAbroadNote } from './delivery-abroad';
 import { DeliveryDateProposal } from './delivery-date-proposal';
 import { FormattedText } from './formatted-text';
 import { OrderServices } from './order-services';
@@ -109,6 +110,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
 
 @Component({
   imports: [
+    DeliveryAbroadNote,
     WorkingTimeButton,
     RecordLink,
     LinePicture,
@@ -244,6 +246,9 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
               </button>
             }
           </nabs-order-risk>
+        }
+        @if (saved.status !== 'cancelled') {
+          <nabs-delivery-abroad [customerId]="saved.customer.id" />
         }
         <section
           id="sales-order-facts"

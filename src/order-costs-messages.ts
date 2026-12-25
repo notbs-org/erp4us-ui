@@ -1,0 +1,91 @@
+// What an order was to cost and what it has cost so far.
+export const orderCostsEn = {
+  orderCosts: 'Costs',
+  orderCostsKind: 'Kind of cost',
+  orderCostsPlanned: 'Planned',
+  orderCostsSoFar: 'So far',
+  orderCostsDifference: 'Difference',
+  orderCostsMaterial: 'Material',
+  orderCostsLabour: 'Labour',
+  orderCostsOther: 'Other',
+  orderCostsSum: 'Total costs',
+  orderCostsRevenue: 'Order value (net)',
+  orderCostsMargin: 'Margin',
+  orderCostsMarginLater: 'known once everything is delivered',
+  orderCostsLeft: '{amount} left',
+  orderCostsLess: '{amount} less',
+  orderCostsMore: '{amount} more',
+  orderCostsAsPlanned: 'as planned',
+  orderCostsOtherAsPlanned:
+    'Other costs count as planned until a service is bought for the order.',
+  orderCostsUnknown: 'not known yet',
+  orderCostsNoPlan:
+    'This order has no calculation, so there is nothing to compare with.',
+  orderCostsPlanFrom: 'Planned by the calculation of quotation',
+  orderCostsGaps: 'Not included yet',
+  orderCostsGapPartPrice: 'A part has no purchase price.',
+  orderCostsGapMaterial:
+    'The purchases for this order could not be read, or you may not see purchase prices.',
+  orderCostsGapWorkingTime: 'The working time could not be read.',
+  orderCostsGapHourlyCost:
+    'Hours are booked, but the calculation has no cost of an hour.',
+  orderCostsGapPlannedCost: 'The calculation has a line without a cost.',
+  orderCostsGapNothingUsed:
+    'Material is calculated, but none was booked for the order.',
+  orderCostsGapNoHours: 'Work is calculated, but no hours were booked.',
+  orderCostsParts: 'Material and bought services',
+  orderCostsNet: 'Net',
+  orderCostsPurchaseOrder: 'Purchase order',
+  orderCostsState: 'Status',
+  orderCostsUsed: 'Used',
+  orderCostsOrdered: 'Ordered',
+  orderCostsService: 'Service',
+  orderCostsInvoiced: 'supplier invoice checked',
+  orderCostsFailed: 'The costs are not available right now.',
+};
+export const orderCostsDe: typeof orderCostsEn = {
+  orderCosts: 'Kosten',
+  orderCostsKind: 'Kostenart',
+  orderCostsPlanned: 'Geplant',
+  orderCostsSoFar: 'Bisher',
+  orderCostsDifference: 'Abweichung',
+  orderCostsMaterial: 'Material',
+  orderCostsLabour: 'Arbeit',
+  orderCostsOther: 'Sonstiges',
+  orderCostsSum: 'Kosten gesamt',
+  orderCostsRevenue: 'Auftragswert (netto)',
+  orderCostsMargin: 'Marge',
+  orderCostsMarginLater: 'steht fest, wenn alles geliefert ist',
+  orderCostsLeft: 'noch {amount}',
+  orderCostsLess: '{amount} weniger',
+  orderCostsMore: '{amount} mehr',
+  orderCostsAsPlanned: 'wie geplant',
+  orderCostsOtherAsPlanned:
+    'Sonstiges zählt wie geplant, bis für den Auftrag eine Leistung eingekauft ist.',
+  orderCostsUnknown: 'noch nicht bekannt',
+  orderCostsNoPlan:
+    'Zu diesem Auftrag gibt es keine Kalkulation, deshalb fehlt der Vergleich.',
+  orderCostsPlanFrom: 'Geplant laut Kalkulation von Angebot',
+  orderCostsGaps: 'Noch nicht enthalten',
+  orderCostsGapPartPrice: 'Bei einem Teil fehlt der Einkaufspreis.',
+  orderCostsGapMaterial:
+    'Die Einkäufe zum Auftrag sind gerade nicht lesbar, oder du darfst keine Einkaufspreise sehen.',
+  orderCostsGapWorkingTime: 'Die Arbeitszeiten sind gerade nicht lesbar.',
+  orderCostsGapHourlyCost:
+    'Stunden sind gebucht, aber die Kalkulation hat keinen Kostensatz.',
+  orderCostsGapPlannedCost:
+    'In der Kalkulation fehlt bei einer Zeile der Preis.',
+  orderCostsGapNothingUsed:
+    'Material ist kalkuliert, aber für den Auftrag wurde keins gebucht.',
+  orderCostsGapNoHours:
+    'Arbeit ist kalkuliert, aber es wurden keine Stunden gebucht.',
+  orderCostsParts: 'Material und eingekaufte Leistungen',
+  orderCostsNet: 'Netto',
+  orderCostsPurchaseOrder: 'Bestellung',
+  orderCostsState: 'Status',
+  orderCostsUsed: 'Verbraucht',
+  orderCostsOrdered: 'Bestellt',
+  orderCostsService: 'Leistung',
+  orderCostsInvoiced: 'Lieferantenrechnung geprüft',
+  orderCostsFailed: 'Die Kosten sind gerade nicht abrufbar.',
+};

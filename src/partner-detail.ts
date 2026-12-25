@@ -45,6 +45,7 @@ import {
   setPartnerAddresses,
   updatePartnerDetails,
   validAddress,
+  plainVatId,
   wrongPartnerTerm,
   type Address,
   type Addresses,
@@ -109,7 +110,8 @@ function sameProfile(
     actual?.contact === expected.contact &&
     actual.currency === expected.currency &&
     actual.language === expected.language &&
-    actual.paymentDays === expected.paymentDays
+    actual.paymentDays === expected.paymentDays &&
+    actual.vatId === expected.vatId
   );
 }
 
@@ -125,6 +127,7 @@ function savedProfile(
       currency: expected.currency ?? actual.currency,
       language: expected.language ?? actual.language,
       paymentDays: expected.paymentDays ?? actual.paymentDays,
+      vatId: expected.vatId,
     })
   );
 }
@@ -360,6 +363,23 @@ function savedProfile(
                         placeholder="30"
                       />
                     </div>
+                    <div class="field">
+                      <label hlmLabel for="edit-partner-vat-id">{{
+                        t()('partnerVatId')
+                      }}</label>
+                      <input
+                        hlmInput
+                        id="edit-partner-vat-id"
+                        formControlName="vatId"
+                        maxlength="20"
+                        spellcheck="false"
+                        autocomplete="off"
+                        aria-describedby="edit-partner-vat-id-hint"
+                      />
+                      <small id="edit-partner-vat-id-hint">{{
+                        t()('partnerVatIdHint')
+                      }}</small>
+                    </div>
                     <small class="wide">{{
                       t()('partnerTermsDefaults')
                     }}</small>
@@ -408,6 +428,8 @@ function savedProfile(
                 <dd>{{ languageName(profile.language) }}</dd>
                 <dt>{{ t()('paymentDays') }}</dt>
                 <dd>{{ profile.paymentDays }} {{ t()('partnerDays') }}</dd>
+                <dt>{{ t()('partnerVatId') }}</dt>
+                <dd>{{ profile.vatId ?? t()('partnerVatIdNone') }}</dd>
               </dl>
             } @else {
               <p>{{ t()('partnerProfileMissing') }}</p>
@@ -847,6 +869,7 @@ export class PartnerDetail {
     currency: new FormControl('', { nonNullable: true }),
     language: new FormControl('', { nonNullable: true }),
     paymentDays: new FormControl<number | null>(null),
+    vatId: new FormControl('', { nonNullable: true }),
   });
   private readonly lifetime = new AbortController();
   protected readonly message = computed<Message | null>(() => {
@@ -911,6 +934,7 @@ export class PartnerDetail {
       name: partner.name,
       ...partner.profile,
       contact: partner.profile?.contact ?? '',
+      vatId: partner.profile?.vatId ?? '',
     });
     this.writeMessage.set(null);
     this.editing.set(true);
@@ -937,7 +961,7 @@ export class PartnerDetail {
       !this.api.credentialStillCurrent()
     )
       return;
-    const { name, contact, currency, language, paymentDays } =
+    const { name, contact, currency, language, paymentDays, vatId } =
       this.form.getRawValue();
     if (this.form.invalid) {
       // Empty required fields are marked and counted by the form.
@@ -950,6 +974,7 @@ export class PartnerDetail {
       paymentDays: `${paymentDays ?? ''}`,
       currency,
       language,
+      vatId,
     });
     if (wrong) {
       this.writeMessage.set(wrong);
@@ -962,6 +987,7 @@ export class PartnerDetail {
       currency: filled(currency)?.toUpperCase() ?? null,
       language: filled(language)?.toLowerCase() ?? null,
       paymentDays: typeof paymentDays === 'number' ? paymentDays : null,
+      vatId: plainVatId(vatId),
     };
     const changed = partner.profile
       ? !sameProfile(partner.profile, terms)

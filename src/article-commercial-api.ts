@@ -76,6 +76,10 @@ export type ArticleCommercial = {
   serialNumbered: boolean;
   /** What invoices charge for the article; Master Data's default is 19. */
   vatPercent: VatPercent;
+  /** What customs asks for; null when not set, and always for services. */
+  tariffNumber: string | null;
+  originCountry: string | null;
+  netWeightKg: string | null;
   updatedAt: string | null;
   updatedBy: string | null;
 };
@@ -99,6 +103,10 @@ export type CommercialInput = {
   serial_numbered?: boolean;
   /** An omitted rate is kept by Master Data. */
   vat_percent?: VatPercent;
+  /** null clears; an omitted one is kept by Master Data. */
+  tariff_number?: string | null;
+  origin_country?: string | null;
+  net_weight_kg?: string | null;
 };
 export type CommercialResult =
   | { kind: 'saved'; article: Article; commercial: CommercialRead }
@@ -119,6 +127,13 @@ const amount = (value: unknown): value is string =>
   /^(?:0|[1-9]\d{0,17}(?:\.\d{0,5}[1-9])?|0\.\d{0,5}[1-9])$/.test(value);
 const code = (value: unknown, pattern: RegExp): value is string =>
   typeof value === 'string' && pattern.test(value);
+export const customsPatterns = {
+  tariffNumber: /^\d{6,11}$/,
+  originCountry: /^[A-Z]{2}$/,
+  netWeightKg: /^(?!0(?:\.0+)?$)(?:0|[1-9]\d{0,6})(?:\.\d{1,3})?$/,
+} as const;
+const fact = (value: unknown, pattern: RegExp) =>
+  code(value, pattern) ? value : null;
 
 function decodePrice(value: unknown): CommercialPrice | null | 'invalid' {
   if (value === undefined) return null;
@@ -228,6 +243,9 @@ export function decodeCommercial(value: unknown): CommercialRead {
     minimumStock: object(minimum) ? (minimum.value as string) : null,
     serialNumbered: serial === true,
     vatPercent: vat as VatPercent,
+    tariffNumber: fact(facts.tariff_number, customsPatterns.tariffNumber),
+    originCountry: fact(facts.origin_country, customsPatterns.originCountry),
+    netWeightKg: fact(facts.net_weight_kg, customsPatterns.netWeightKg),
     updatedAt,
     updatedBy: isDirectoryId(facts.updated_by)
       ? facts.updated_by.toLowerCase()

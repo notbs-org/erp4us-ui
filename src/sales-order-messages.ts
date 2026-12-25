@@ -41,6 +41,10 @@ export const salesOrderEn = {
     'The order was not changed. Check what you entered.',
   salesOrderCommandUnknown:
     'The answer was lost. Send it again; nothing is applied twice.',
+  salesShow: 'Show',
+  salesShowAll: 'All orders',
+  salesToBill: 'Ready to bill',
+  salesNothingToBill: 'Everything delivered is billed.',
 };
 
 export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
@@ -85,4 +89,8 @@ export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
     'Der Auftrag wurde nicht geändert. Prüfe deine Eingaben.',
   salesOrderCommandUnknown:
     'Die Antwort ging verloren. Sende es noch einmal; nichts wird doppelt ausgeführt.',
+  salesShow: 'Anzeigen',
+  salesShowAll: 'Alle Aufträge',
+  salesToBill: 'Noch abzurechnen',
+  salesNothingToBill: 'Alles, was geliefert ist, ist auch berechnet.',
 };

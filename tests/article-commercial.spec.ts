@@ -186,6 +186,15 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   const serial = facts.getByRole('checkbox', { name: 'Serial numbers' });
   await serial.click();
   await expect(serial).toBeChecked();
+  // What customs asks for stays folded away until it is needed.
+  await facts.getByRole('button', { name: 'Customs and shipping' }).click();
+  await facts.getByLabel('Customs tariff number').fill('8501');
+  await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
+  await expect(facts).toContainText('Check the customs details');
+  expect(writes).toEqual([]);
+  await facts.getByLabel('Customs tariff number').fill('8501 51 00');
+  await facts.getByLabel('Country of origin').fill('de');
+  await facts.getByLabel('Net weight per piece in kg').fill('2,5');
   await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
   await expect(facts.getByText('Prices and supplier saved.')).toBeVisible();
   expect(writes).toEqual([
@@ -206,6 +215,9 @@ test('Commercial facts show the owner prices and supplier and replace them at th
       minimum_stock: { value: '25', unit: 'EA' },
       serial_numbered: true,
       vat_percent: '7',
+      tariff_number: '85015100',
+      origin_country: 'DE',
+      net_weight_kg: '2.5',
     },
   ]);
   await expect(facts).toContainText('Spare part');

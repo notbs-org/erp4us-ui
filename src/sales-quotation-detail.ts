@@ -78,6 +78,7 @@ import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { calculationGrants } from './calculation-api';
 import { CalculationTexts } from './calculation-texts';
 import { QuotationCalculation } from './quotation-calculation';
+import { DeliveryAbroadNote } from './delivery-abroad';
 import { QuotationCustomer } from './quotation-customer';
 import { QuotationVersions, versionStartable } from './quotation-versions';
 import { HlmInputImports } from '@spartan-ng/helm/input';
@@ -91,6 +92,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
   imports: [
+    DeliveryAbroadNote,
     RecordLink,
     DateField,
     LinePicture,
@@ -368,6 +370,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               }
             }
           </nabs-task-navigator>
+          <nabs-delivery-abroad [customerId]="saved.offer.customer?.id" />
           <section
             class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
             id="quotation-offer"

@@ -35,6 +35,7 @@ import type { PartnerReference } from './partner-api';
 import { CompanyPrices } from './company-prices';
 import { Preferences } from './preferences';
 import { lineTotal, Values } from './values';
+import { DeliveryAbroadNote } from './delivery-abroad';
 import { SalesCustomerSearch } from './sales-customer-search';
 import {
   isLineQuantity,
@@ -139,6 +140,7 @@ const freeLine = () => {
 @Component({
   selector: 'nabs-quotation-offer-form',
   imports: [
+    DeliveryAbroadNote,
     DateField,
     RequiredFields,
     ActionIcon,
@@ -188,6 +190,7 @@ const freeLine = () => {
             }
           </p>
         }
+        <nabs-delivery-abroad [customerId]="customer()?.id" />
       </ng-template>
       <ng-template #linesPart>
         <div formArrayName="lines" class="grid gap-3 @2xl:gap-0">

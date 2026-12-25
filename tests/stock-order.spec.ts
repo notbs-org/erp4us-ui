@@ -12,6 +12,37 @@ const supplier = {
 const orderId = '00000000-0000-4000-8000-000000000722';
 const ea = (value: string) => ({ value, unit: 'EA' });
 const eur = (amount: string) => ({ amount, currency: 'EUR' });
+const salesOrderId = '00000000-0000-4000-8000-000000000731';
+const salesOrder = {
+  kind: 'legacy',
+  late: false,
+  order_number: 'SO-00000007',
+  order: {
+    id: salesOrderId,
+    status: 'confirmed',
+    revision: 2,
+    customer: {
+      id: '00000000-0000-4000-8000-000000000732',
+      code: 'CUS-ATLAS',
+      name: 'Atlas Handling Technologies GmbH',
+    },
+    currency: 'EUR',
+    total: { amount: '100.00', currency: 'EUR' },
+    lines: [
+      {
+        id: '00000000-0000-4000-8000-000000000733',
+        name: 'Conveyor project',
+        quantity: { value: '1', unit: 'LS' },
+        unit_price: {
+          amount: '100',
+          currency: 'EUR',
+          per: { value: '1', unit: 'LS' },
+        },
+        net: { amount: '100.00', currency: 'EUR' },
+      },
+    ],
+  },
+};
 const draft = {
   purchase_order_id: orderId,
   purchase_order_number: null,
@@ -55,6 +86,7 @@ test('fixture: a purchase order for stock is drafted with an article and a text 
       'procurement.purchase-order.draft.write',
       'master-data.article.read',
       'master-data.partner.read',
+      'sales.order.read',
     ],
     (route, url) => {
       const method = route.request().method();
@@ -72,6 +104,10 @@ test('fixture: a purchase order for stock is drafted with an article and a text 
           json: { items: [], next_after: null, truncated: false },
         });
       if (method !== 'GET') return undefined;
+      if (url.pathname.startsWith('/v1/sales/order-directory'))
+        return route.fulfill({
+          json: { items: [salesOrder], next_after: null },
+        });
       if (url.pathname === '/v1/partners')
         return route.fulfill({
           json: { items: [{ ...supplier, ...scope }], next_after: null },
@@ -121,6 +157,10 @@ test('fixture: a purchase order for stock is drafted with an article and a text 
   await second.getByLabel('Quantity').fill('1');
   await second.getByLabel('Unit price').fill('50,00');
 
+  // The purchase can count towards the costs of an order.
+  await main.getByRole('combobox', { name: 'For order' }).fill('7');
+  await page.getByRole('option', { name: /SO-00000007/ }).click();
+
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   expect(
@@ -138,6 +178,7 @@ test('fixture: a purchase order for stock is drafted with an article and a text 
   expect(posts[0]).toEqual({
     command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
     supplier_id: supplier.id,
+    for_sales_order_id: salesOrderId,
     lines: [
       { sku: 'SENSOR-50', quantity: ea('5') },
       {

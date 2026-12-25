@@ -518,6 +518,10 @@ export function decodeOrderPurchaseOrder(value: unknown) {
     number: number as string | null,
     /** null: a purchase order for stock. */
     salesOrderId: value['sales_order_id'] as string | null,
+    /** The Sales order a purchase order for stock counts towards. */
+    forSalesOrderId: isId(value['for_sales_order_id'])
+      ? value['for_sales_order_id']
+      : null,
     revision: revision as number,
     state: state as OrderPurchaseState,
     supplier,
@@ -666,7 +670,8 @@ export function listOrderPurchaseOrders(
           (item) =>
             !item ||
             (filter.salesOrderId &&
-              item.salesOrderId !== filter.salesOrderId) ||
+              item.salesOrderId !== filter.salesOrderId &&
+              item.forSalesOrderId !== filter.salesOrderId) ||
             (filter.supplierId && item.supplier.id !== filter.supplierId) ||
             (filter.number && item.number !== filter.number) ||
             (filter.sku &&
@@ -1100,6 +1105,8 @@ export function createStockPurchaseOrder(
   commandId: string,
   supplierId: string,
   lines: StockOrderLine[],
+  /** The Sales order whose costs it counts towards, if any. */
+  forSalesOrder: string | null,
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
@@ -1108,6 +1115,7 @@ export function createStockPurchaseOrder(
     {
       command_id: commandId,
       supplier_id: supplierId,
+      ...(forSalesOrder ? { for_sales_order_id: forSalesOrder } : {}),
       lines: lines.map((line) => ({
         ...('sku' in line ? { sku: line.sku } : { text: line.text }),
         quantity: { value: line.quantity, unit: 'EA' },
