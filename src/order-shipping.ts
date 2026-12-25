@@ -46,6 +46,7 @@ import { Preferences } from './preferences';
 import {
   fullestShelf,
   readOrderShelves,
+  shelfCode,
   shelfGrants,
   shelvesHolding,
   type ShelfPieces,
@@ -374,7 +375,7 @@ const maxSerials = 200;
                       </option>
                       @for (shelf of shelfChoices()[index]; track shelf.id) {
                         <option hlmNativeSelectOption [value]="shelf.id">
-                          {{ shelf.code }} ({{ shelf.pieces }})
+                          {{ shelfCode(shelf) }} ({{ shelf.pieces }})
                         </option>
                       }
                     </hlm-native-select>
@@ -686,6 +687,7 @@ export class OrderShipping {
   protected readonly quantities = new FormArray<FormControl<string>>([]);
   /** Per shippable line: the shelf the pieces are taken from (core#860). */
   protected readonly shelves = new FormArray<FormControl<string>>([]);
+  protected readonly shelfCode = shelfCode;
   protected readonly shelfChoices = signal<ShelfPieces[][]>([]);
   protected readonly anyShelf = computed(() =>
     this.shelfChoices().some((choices) => choices.length > 0),

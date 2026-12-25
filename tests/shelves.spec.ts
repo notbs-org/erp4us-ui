@@ -162,6 +162,10 @@ test('An article shows its stock shelf by shelf and moves pieces between shelves
   await section.getByRole('button', { name: 'Move 2 EA from LAGER' }).click();
   const to = section.getByLabel('To shelf');
   await expect(to.getByRole('option')).toHaveCount(2);
+  // Both warehouses have a shelf LAGER: the warehouse says which one it is.
+  await expect(section.getByRole('row', { name: /LAGER/ })).toContainText(
+    'LADEN · LAGER',
+  );
   await to.selectOption(novels.location_id);
   // An empty quantity is marked and counted, not answered with an error.
   const quantity = section.getByLabel('Quantity (EA)');
@@ -307,6 +311,9 @@ test('A goods receipt is booked with the open quantity onto the shelf where the 
   const onto = main.getByLabel('Onto shelf for Der stille Hafen');
   await expect(onto).toHaveValue(novels.location_id);
   await expect(onto.getByRole('option')).toHaveCount(4);
+  await expect(
+    onto.getByRole('option', { name: 'LADEN · LAGER · Lager hinten' }),
+  ).toHaveCount(1);
   // Cancel discards what was typed: reopening shows the proposal again.
   await main.getByLabel('Received now of Der stille Hafen').fill('1');
   await main.getByLabel('Onto shelf for Der stille Hafen').selectOption('');
