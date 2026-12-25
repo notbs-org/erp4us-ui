@@ -1,7 +1,7 @@
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmButton } from '@spartan-ng/helm/button';
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { ActionIcon } from './action-icon';
 import {
@@ -15,6 +15,7 @@ import {
   viewChild,
   type OnInit,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ArticleApi } from './article-api';
 import {
@@ -36,9 +37,15 @@ type RolesState =
   | { kind: 'ready'; value: ArticleUnitRoles }
   | { kind: 'loading' | 'missing' | 'denied' | 'unavailable' | 'refresh' };
 
-type PackState =
-  Awaited<ReturnType<ArticleUnitRolesApi['pack']>> | { kind: 'loading' };
-type PurchaseMode = 'stock' | 'pinned' | 'current';
+/** The units as the form holds them, in Master Data's notation. */
+interface ChosenUnits {
+  stock: { unit: string; increment?: string };
+  purchase?: { unit: string; increment?: string; stock_per_unit: string };
+  sales?: { unit: string; increment?: string; stock_per_unit: string };
+}
+
+/** "0.125" has three decimal places. */
+const places = (value = '') => value.split('.')[1]?.length ?? 0;
 const field = () => new FormControl('', { nonNullable: true });
 
 @Component({
@@ -48,7 +55,7 @@ const field = () => new FormControl('', { nonNullable: true });
     HlmInput,
     HlmButton,
     UnitPipe,
-    HlmNativeSelectImports,
+    HlmInputGroupImports,
     HlmCheckbox,
     ActionIcon,
     Feedback,
@@ -105,17 +112,8 @@ export class ArticleUnitRolesSection implements OnInit {
   readonly editing = signal(false);
   readonly saving = signal(false);
   readonly notice = signal<Message | null>(null);
-  readonly pack = signal<PackState>({ kind: 'loading' });
-  /** The pack size changed since these units were saved. */
-  readonly newPack = computed(() => {
-    const pack = this.pack();
-    return (
-      pack.kind === 'ready' &&
-      pack.value.revision !== this.roles()?.purchase_pack_rule?.revision
-    );
-  });
   readonly units = inject(UnitCatalog);
-  /** The units of the company, then any other unit this article already uses. */
+  /** The units of the company, then any other this article already uses. */
   readonly unitOptions = computed(() => {
     const listed = (this.units.units() ?? []).map(({ code, name }) => ({
       id: code,
@@ -123,24 +121,36 @@ export class ArticleUnitRolesSection implements OnInit {
       ...(name !== code && { name }),
     }));
     const roles = this.roles();
-    const used = roles ? [roles.stock.unit, roles.sales.unit] : [];
+    const used = roles
+      ? [roles.stock.unit, roles.purchase.unit, roles.sales.unit]
+      : [];
     return [
       ...listed,
-      ...Array.from(new Set(used))
+      ...[...new Set(used)]
         .filter((code) => !listed.some((unit) => unit.code === code))
         .map((code) => ({ id: code, code })),
     ];
   });
+  private readonly trades = ['purchase', 'sales'] as const;
   readonly form = new FormGroup({
     stockUnit: field(),
     stockIncrement: field(),
-    purchaseMode: new FormControl<PurchaseMode>('stock', { nonNullable: true }),
+    purchaseOther: new FormControl(false, { nonNullable: true }),
+    purchase: field(),
     purchaseIncrement: field(),
-    salesOverride: new FormControl(false, { nonNullable: true }),
-    salesUnit: field(),
+    purchaseFactor: field(),
+    salesOther: new FormControl(false, { nonNullable: true }),
+    sales: field(),
     salesIncrement: field(),
     salesFactor: field(),
   });
+  private readonly stockUnit = toSignal(
+    this.form.controls.stockUnit.valueChanges,
+    { initialValue: '' },
+  );
+  readonly otherUnits = computed(() =>
+    this.unitOptions().filter(({ code }) => code !== this.stockUnit()),
+  );
 
   readonly canEdit = computed(() => {
     const { kind } = this.state();
@@ -227,23 +237,39 @@ export class ArticleUnitRolesSection implements OnInit {
   edit() {
     if (!this.canEdit() || !this.current() || this.editing()) return;
     const roles = this.roles();
-    const salesOverride = !!roles && roles.sales.unit !== roles.stock.unit;
+    const other = (trade: 'purchase' | 'sales') => {
+      const unit = roles?.[trade];
+      const differs = !!unit && unit.unit !== roles?.stock.unit;
+      return {
+        differs,
+        unit: differs ? unit.unit : '',
+        increment: differs ? this.decimal(unit.increment) : '',
+        factor: differs ? this.decimal(unit.stock_per_unit) : '',
+      };
+    };
+    const purchase = other('purchase');
+    const sales = other('sales');
     this.notice.set(null);
     this.form.reset({
       stockUnit: roles?.stock.unit ?? '',
       stockIncrement: this.decimal(roles?.stock.increment ?? ''),
-      purchaseMode: roles?.purchase_pack_rule ? 'pinned' : 'stock',
-      purchaseIncrement: this.decimal(roles?.purchase.increment ?? ''),
-      salesOverride,
-      salesUnit: salesOverride ? roles.sales.unit : '',
-      salesIncrement: salesOverride ? this.decimal(roles.sales.increment) : '',
-      salesFactor: salesOverride
-        ? this.decimal(roles.sales.stock_per_unit)
-        : '',
+      purchaseOther: purchase.differs,
+      purchase: purchase.unit,
+      purchaseIncrement: purchase.increment,
+      purchaseFactor: purchase.factor,
+      salesOther: sales.differs,
+      sales: sales.unit,
+      salesIncrement: sales.increment,
+      salesFactor: sales.factor,
     });
+    // Without the permission only a packaging Master Data has can be used.
+    const { purchase: unit, purchaseFactor } = this.form.controls;
+    for (const control of [unit, purchaseFactor])
+      if (this.api.allowed('savePack')) control.enable();
+      else control.disable();
     this.editing.set(true);
     this.draft = new AbortController();
-    void this.readPack();
+    if (!purchase.differs) void this.suggestPack();
     requestAnimationFrame(() => this.editorHeading()?.nativeElement.focus());
   }
 
@@ -254,26 +280,67 @@ export class ArticleUnitRolesSection implements OnInit {
     requestAnimationFrame(() => this.editButton()?.nativeElement.focus());
   }
 
-  async readPack() {
+  /** The packaging Master Data already knows for this article. */
+  private async suggestPack() {
     const signal = this.draft?.signal;
-    if (!signal || !this.current(signal)) return;
-    this.pack.set({ kind: 'loading' });
-    const result = await this.api.pack(this.articleId(), signal);
-    if (this.current(signal)) this.pack.set(result);
+    if (!signal || !this.api.allowed('pack')) return;
+    const pack = await this.api.pack(this.articleId(), signal);
+    const { purchase, purchaseFactor } = this.form.controls;
+    if (!this.current(signal) || pack.kind !== 'ready' || purchase.dirty)
+      return;
+    purchase.setValue(pack.value.purchase_unit);
+    purchaseFactor.setValue(this.decimal(pack.value.stock_per_purchase.value));
+  }
+
+  /** Without the permission to record a packaging and without a recorded one
+   * there is nothing to choose for purchasing. */
+  protected shownTrades() {
+    return this.api.allowed('savePack') || this.form.controls.purchase.value
+      ? this.trades
+      : (['sales'] as const);
+  }
+
+  protected otherUnit(trade: 'purchase' | 'sales') {
+    return this.form.controls[`${trade}Other`].value;
   }
 
   async save() {
     const signal = this.draft?.signal;
     if (!signal || !this.current(signal) || !this.canEdit() || this.saving())
       return;
-    const command = this.command();
+    const chosen = this.chosen();
     this.statusArea().nativeElement.focus();
-    if (!command) {
+    if (!chosen) {
       this.notice.set('unitRolesInvalid');
       return;
     }
     this.saving.set(true);
     this.notice.set('unitRolesSaving');
+    const pack = await this.packRevision(chosen, signal);
+    if (!this.current(signal)) return;
+    if (pack.kind !== 'ready') {
+      this.saving.set(false);
+      this.notice.set(
+        pack.kind === 'invalid'
+          ? 'unitRolesRejected'
+          : pack.kind === 'denied'
+            ? 'unitRolesWriteDenied'
+            : 'unitRolesNotSaved',
+      );
+      return;
+    }
+    const { stock, purchase, sales } = chosen;
+    const command: ReviseArticleUnitRoles = {
+      expected_revision: this.roles()?.revision ?? 0,
+      stock,
+      ...(purchase && {
+        purchase: {
+          pack_rule_revision: pack.value,
+          ...(purchase.increment && { increment: purchase.increment }),
+        },
+      }),
+      ...(sales && { sales }),
+    };
     const result = await this.api.save(this.articleId(), command, signal);
     if (!this.current(signal)) return;
     this.saving.set(false);
@@ -302,46 +369,84 @@ export class ArticleUnitRolesSection implements OnInit {
     return shownAmount(value, this.prefs.german());
   }
 
-  private command(): ReviseArticleUnitRoles | null {
-    const form = this.form.getRawValue();
+  /** Master Data keeps a packaging on its own; a new one is recorded first. */
+  private async packRevision(
+    { stock, purchase }: ChosenUnits,
+    signal: AbortSignal,
+  ): Promise<
+    | { kind: 'ready'; value: number }
+    | { kind: 'missing' | 'denied' | 'unavailable' | 'conflict' | 'invalid' }
+  > {
+    if (!purchase) return { kind: 'ready', value: 0 };
     const roles = this.roles();
+    const pin = roles?.purchase_pack_rule;
+    if (
+      pin &&
+      roles.stock.unit === stock.unit &&
+      roles.purchase.unit === purchase.unit &&
+      roles.purchase.stock_per_unit === purchase.stock_per_unit &&
+      roles.purchase.increment === (purchase.increment ?? '1')
+    )
+      return { kind: 'ready', value: pin.revision };
+    const pack = await this.api.pack(this.articleId(), signal);
+    if (pack.kind !== 'ready' && pack.kind !== 'missing') return pack;
+    const known = pack.kind === 'ready' ? pack.value : undefined;
+    if (
+      known?.purchase_unit === purchase.unit &&
+      known.stock_per_purchase.unit === stock.unit &&
+      known.stock_per_purchase.value === purchase.stock_per_unit &&
+      known.purchase_scale >= places(purchase.increment)
+    )
+      return { kind: 'ready', value: known.revision };
+    const saved = await this.api.savePack(
+      this.articleId(),
+      {
+        expected_revision: known?.revision ?? 0,
+        purchase_unit: purchase.unit,
+        purchase_scale: places(purchase.increment),
+        stock_per_purchase: {
+          unit: stock.unit,
+          value: purchase.stock_per_unit,
+        },
+        stock_scale: Math.max(
+          places(stock.increment),
+          places(purchase.stock_per_unit),
+        ),
+      },
+      signal,
+    );
+    return saved.kind === 'ready'
+      ? { kind: 'ready', value: saved.value.revision }
+      : saved;
+  }
+
+  /** What the form says; null while something is missing or not a number. */
+  private chosen(): ChosenUnits | null {
+    const form = this.form.getRawValue();
     const increment = this.optionalDecimal(form.stockIncrement);
     if (!this.hasUnit(form.stockUnit) || increment === null) return null;
-    const command: ReviseArticleUnitRoles = {
-      expected_revision: roles?.revision ?? 0,
+    const chosen: ChosenUnits = {
       stock: { unit: form.stockUnit, ...(increment && { increment }) },
     };
-    if (form.purchaseMode !== 'stock') {
-      const pack = this.pack();
-      const revision =
-        form.purchaseMode === 'pinned'
-          ? roles?.purchase_pack_rule?.revision
-          : pack.kind === 'ready'
-            ? pack.value.revision
-            : undefined;
-      const purchaseIncrement = this.optionalDecimal(form.purchaseIncrement);
-      if (revision === undefined || purchaseIncrement === null) return null;
-      command.purchase = {
-        pack_rule_revision: revision,
-        ...(purchaseIncrement && { increment: purchaseIncrement }),
-      };
-    }
-    if (form.salesOverride) {
-      const salesIncrement = this.optionalDecimal(form.salesIncrement);
-      const stockPerUnit = this.optionalDecimal(form.salesFactor);
+    for (const trade of this.trades) {
+      if (!form[`${trade}Other`]) continue;
+      const unit = form[trade];
+      const factor = this.parseDecimal(form[`${trade}Factor`]);
+      const step = this.optionalDecimal(form[`${trade}Increment`]);
       if (
-        !this.hasUnit(form.salesUnit) ||
-        salesIncrement === null ||
-        stockPerUnit === null
+        !this.hasUnit(unit) ||
+        unit === form.stockUnit ||
+        !factor ||
+        step === null
       )
         return null;
-      command.sales = {
-        unit: form.salesUnit,
-        ...(salesIncrement && { increment: salesIncrement }),
-        ...(stockPerUnit && { stock_per_unit: stockPerUnit }),
+      chosen[trade] = {
+        unit,
+        ...(step && { increment: step }),
+        stock_per_unit: factor,
       };
     }
-    return command;
+    return chosen;
   }
 
   /** Empty is `undefined`: Master Data then uses 1. */
