@@ -22,7 +22,6 @@ import {
   companyProfileWrite,
   readCompanyProfile,
 } from './company-profile-api';
-import { Flows, flows } from './flows';
 import { mailGrants, mailRoute } from './mail-api';
 import { readMailboxes } from './mail-work-api';
 import { importGrants, importRoute } from './master-data-import-api';
@@ -225,38 +224,34 @@ const steps: readonly SetupStep[] = [
                   }
                 </div>
                 <div hlmItemActions>
-                  @if (row.step.id === 'quotation' && sale() && !row.done) {
+                  @let words =
+                    row.done ? 'setupChange' : next ? 'setupNext' : 'setupOpen';
+                  @if (row.step.id === 'users' && row.done === false) {
                     <button
                       hlmBtn
                       size="sm"
                       type="button"
-                      [variant]="next ? 'default' : 'outline'"
-                      [attr.aria-label]="name(row.step.title, 'setupNext')"
-                      (click)="guide()"
+                      variant="ghost"
+                      (click)="workAlone()"
                     >
-                      <nabs-action-icon action="next" />{{ t()('setupNext') }}
+                      <nabs-action-icon action="confirm" />{{
+                        t()('setupAlone')
+                      }}
                     </button>
-                  } @else {
-                    @let words =
-                      row.done
-                        ? 'setupChange'
-                        : next
-                          ? 'setupNext'
-                          : 'setupOpen';
-                    <a
-                      hlmBtn
-                      size="sm"
-                      [variant]="
-                        row.done ? 'ghost' : next ? 'default' : 'outline'
-                      "
-                      [routerLink]="row.step.route"
-                      [attr.aria-label]="name(row.step.title, words)"
-                    >
-                      <nabs-action-icon
-                        [action]="row.done ? 'edit' : 'next'"
-                      />{{ t()(words) }}
-                    </a>
                   }
+                  <a
+                    hlmBtn
+                    size="sm"
+                    [variant]="
+                      row.done ? 'ghost' : next ? 'default' : 'outline'
+                    "
+                    [routerLink]="row.step.route"
+                    [attr.aria-label]="name(row.step.title, words)"
+                  >
+                    <nabs-action-icon [action]="row.done ? 'edit' : 'next'" />{{
+                      t()(words)
+                    }}
+                  </a>
                 </div>
               </li>
             }
@@ -287,7 +282,6 @@ export class CompanySetup {
   readonly page = input(false);
   protected readonly t = inject(Preferences).t;
   private readonly api = inject(ArticleApi);
-  private readonly flows = inject(Flows);
   private readonly hidden = signal(false);
 
   private readonly key = computed(() => {
@@ -316,7 +310,9 @@ export class CompanySetup {
       const headers = this.api.requestHeaders();
       const check = async (step: SetupStep) => ({
         step,
-        done: await step.check(headers, abortSignal),
+        done:
+          (step.id === 'users' && this.stored(`${key}.users`) === 'alone') ||
+          (await step.check(headers, abortSignal)),
       });
       // A company at work is asked nothing more than this one question.
       const first = wanted.find((step) => step.id === 'quotation');
@@ -348,17 +344,15 @@ export class CompanySetup {
       .replace('{done}', String(this.done()))
       .replace('{count}', String(this.shown()?.length ?? 0)),
   );
-  protected readonly sale = computed(() =>
-    this.flows.offered().find((flow) => flow === flows[0]),
-  );
 
   protected name(title: Message, action: Message) {
     return `${this.t()(action)} · ${this.t()(title)}`;
   }
 
-  protected guide() {
-    const sale = this.sale();
-    if (sale) void this.flows.start(sale, false);
+  /** Nobody to invite: remembered in this browser like the list itself. */
+  protected workAlone() {
+    this.store('alone', `${this.key()}.users`);
+    this.state.reload();
   }
 
   protected hide() {
@@ -366,15 +360,15 @@ export class CompanySetup {
     this.hidden.set(true);
   }
 
-  private stored() {
+  private stored(key = this.key()) {
     try {
-      return localStorage.getItem(this.key());
+      return localStorage.getItem(key);
     } catch {
       return null;
     }
   }
 
-  private store(value: 'open' | 'hidden', key: string) {
+  private store(value: 'open' | 'hidden' | 'alone', key: string) {
     try {
       localStorage.setItem(key, value);
     } catch {
