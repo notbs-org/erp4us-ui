@@ -23,7 +23,7 @@ import { BusinessDocuments } from './business-documents';
 import { documentReadGrant } from './documents-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { RecordLink } from './record-link';
+import { articleLink, RecordLink } from './record-link';
 import { recordScopeQuery } from './record-links';
 import { RecordList, type RecordColumn } from './record-list';
 import {
@@ -35,7 +35,7 @@ import {
   type MissingInput,
   type StockRunPosting,
 } from './stock-run-api';
-import { Feedback, PageHeading, StatusLabel } from './ui';
+import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { Values } from './values';
 import {
   readWarehouseLayout,
@@ -62,6 +62,7 @@ interface Used {
     Feedback,
     HlmButtonImports,
     HlmCardImports,
+    ListPanel,
     PageHeading,
     RecordList,
     RouterLink,
@@ -217,13 +218,21 @@ interface Used {
         </section>
       }
       @if (used(); as rows) {
-        <nabs-record-list
-          listId="stock-run-used"
-          [caption]="t()('stockRunUsed')"
-          [columns]="columns()"
-          [rows]="rows"
-          [key]="key"
-        />
+        <section
+          nabsListPanel
+          headingId="run-used"
+          aria-labelledby="run-used"
+          [title]="t()('stockRunUsed')"
+        >
+          <nabs-record-list
+            listId="stock-run-used"
+            [caption]="t()('stockRunUsed')"
+            [hideCaption]="true"
+            [columns]="columns()"
+            [rows]="rows"
+            [key]="key"
+          />
+        </section>
       }
       @if (canReadDocuments() && completion()) {
         <nabs-business-documents
@@ -393,6 +402,7 @@ export class StockRunDetail {
         summary: 'title',
         value: (row) =>
           `${row.name} · ${row.sku}${row.revision ? ` / ${row.revision}` : ''}`,
+        link: (row) => articleLink(this.api.grant(), row.sku),
       },
       ...(this.bom()
         ? [

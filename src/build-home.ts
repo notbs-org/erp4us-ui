@@ -38,7 +38,7 @@ import {
 import { Preferences } from './preferences';
 import { ProposedOrders } from './proposed-orders';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
-import { RecordLink } from './record-link';
+import { articleLink, RecordLink } from './record-link';
 import { recordScopeQuery } from './record-links';
 import { offerExport } from './table-export';
 import { StockPurchaseOrders } from './stock-purchase-orders';
@@ -459,6 +459,7 @@ export class BuildHome {
         wrap: true,
         summary: 'title',
         value: (build) => `${build.name} · ${build.sku} / ${build.revision}`,
+        link: (build) => articleLink(this.api.grant(), build.sku),
       },
       {
         key: 'quantity',
@@ -498,6 +499,7 @@ export class BuildHome {
           sort: (part) => part.name,
           value: (part) =>
             `${part.name} · ${part.sku}${part.revision ? ` / ${part.revision}` : ''}`,
+          link: (part) => articleLink(this.api.grant(), part.sku),
         },
         figure('needed', 'buildNeeded'),
         figure('inStock', 'bomTreeInStock'),

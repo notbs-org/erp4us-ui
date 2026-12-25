@@ -56,6 +56,7 @@ async function openFixture(page: Page) {
           organization_name: id === organization ? 'Operations' : 'Service',
           permissions: [
             ...materialNeedsPermissions,
+            'master-data.article.read',
             'inventory.warehouse.read',
             'inventory.warehouse-stock.read',
             'inventory.warehouse-stock.journal.read',
@@ -244,6 +245,10 @@ test('fixture: parts on a draft are not called ordered, and the draft stays one 
   await expect(main.getByText('are on order.')).toHaveCount(0);
   const parts = main.getByRole('region', { name: 'Bought parts not in stock' });
   const row = parts.getByRole('row', { name: /RAW-BAR/ });
+  await expect(row.getByRole('link', { name: /RAW-BAR/ })).toHaveAttribute(
+    'href',
+    /^\/products\/sku\/RAW-BAR\?/,
+  );
   await expect(row.getByRole('cell')).toContainText([
     '11 EA',
     '10 EA',

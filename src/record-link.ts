@@ -35,6 +35,17 @@ const targets = {
   },
 } as const;
 
+/** The link of a table cell to an article, for who may read articles. */
+export function articleLink(
+  grant: ReturnType<ArticleApi['grant']>,
+  sku: string,
+) {
+  const { permission, route } = targets.article;
+  return grant?.permissions.includes(permission)
+    ? { route: route(sku), queryParams: recordScopeQuery(grant) }
+    : null;
+}
+
 /** A record mentioned on another record's page, as the link to its own page.
  * Who may not read it, or a record without a reference, gets the plain text. */
 @Component({
