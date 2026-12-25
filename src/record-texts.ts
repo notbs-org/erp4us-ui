@@ -17,6 +17,7 @@ const en: Record<string, string> = {
   'sales-order.converted': 'Order created from quotation {quotation}',
   'sales-order.confirmed': 'Order {number} confirmed',
   'sales-order.changed': 'Order changed',
+  'sales-order.date-changed': 'Delivery date moved: {from} → {to}',
   'sales-order.changed#detail': 'Revision {revision}',
   'sales-order.remainder-cancelled': 'Open rest cancelled',
   'sales-order.remainder-cancelled#detail': '{reason}',
@@ -102,6 +103,9 @@ const en: Record<string, string> = {
   'sales-order.reason.assembly-after-due#short': 'Part late',
   'sales-order.reason.assembly-after-due#next':
     'Propose {ready_date} as the new delivery date to the customer.',
+  'sales-order.reason.date-unchecked':
+    'Whether the delivery date holds could not be checked.',
+  'sales-order.reason.date-unchecked#short': 'Date not checked',
   'sales-order.reason.late': 'The delivery date {due_date} has passed.',
   'sales-order.reason.late#short': 'Overdue',
   'sales-order.reason.late#next':
@@ -263,6 +267,7 @@ const de: Record<string, string> = {
   'sales-order.converted': 'Auftrag aus Angebot {quotation} angelegt',
   'sales-order.confirmed': 'Auftrag {number} bestätigt',
   'sales-order.changed': 'Auftrag geändert',
+  'sales-order.date-changed': 'Liefertermin geändert: {from} → {to}',
   'sales-order.changed#detail': 'Revision {revision}',
   'sales-order.remainder-cancelled': 'Offener Rest storniert',
   'sales-order.remainder-cancelled#detail': '{reason}',
@@ -342,6 +347,9 @@ const de: Record<string, string> = {
   'sales-order.reason.assembly-after-due#short': 'Teil verspätet',
   'sales-order.reason.assembly-after-due#next':
     'Dem Kunden den {ready_date} als neuen Liefertermin vorschlagen.',
+  'sales-order.reason.date-unchecked':
+    'Ob der Liefertermin hält, ließ sich nicht prüfen.',
+  'sales-order.reason.date-unchecked#short': 'Termin nicht prüfbar',
   'sales-order.reason.late': 'Der Liefertermin {due_date} ist überschritten.',
   'sales-order.reason.late#short': 'Termin überschritten',
   'sales-order.reason.late#next':

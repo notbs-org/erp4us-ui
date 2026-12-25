@@ -605,7 +605,8 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
         grounding !== 'verified' ||
         !grant.permissions.includes(proposal.permission))) ||
     !(grounding === 'withheld'
-      ? source === 'model' && answer === null
+      ? // The person reads what could not be proven, or nothing at all.
+        source === 'model' && (answer === null || typeof answer === 'string')
       : grounding === 'verified' &&
         typeof answer === 'string' &&
         answer.trim()) ||

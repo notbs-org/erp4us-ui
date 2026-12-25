@@ -305,7 +305,9 @@ const initials = (name: string) =>
                                 [class]="
                                   card.severity === 'blocked'
                                     ? 'bg-destructive/10 text-destructive'
-                                    : 'bg-warning/15 text-warning'
+                                    : card.severity === 'at_risk'
+                                      ? 'bg-warning/15 text-warning'
+                                      : 'bg-muted text-muted-foreground'
                                 "
                               >
                                 @if (card.severity === 'blocked') {
@@ -313,7 +315,7 @@ const initials = (name: string) =>
                                     lucideOctagonExclamationPoint
                                     aria-hidden="true"
                                   ></svg>
-                                } @else {
+                                } @else if (card.severity === 'at_risk') {
                                   <svg
                                     lucideTriangleExclamationPoint
                                     aria-hidden="true"
@@ -438,7 +440,9 @@ const initials = (name: string) =>
                       [class]="
                         card.severity === 'blocked'
                           ? 'text-destructive'
-                          : 'text-warning'
+                          : card.severity === 'at_risk'
+                            ? 'text-warning'
+                            : 'text-muted-foreground'
                       "
                       >{{ card.reasons.join(' · ') }}</span
                     >

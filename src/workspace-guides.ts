@@ -81,14 +81,6 @@ export class SalesListGuide {
 }
 
 @Component({
-  selector: 'nabs-stock-guide',
-  imports: [MasterDataGlossary],
-  template: `
-    <p>{{ t()('stockGuidePurpose') }}</p>
-    <nabs-master-data-glossary [entries]="['location', 'stockUnit']" />
-  `,
-})
-@Component({
   selector: 'nabs-import-guide',
   template: `<p>{{ t()('importGuidePurpose') }}</p>`,
 })

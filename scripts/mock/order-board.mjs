@@ -787,9 +787,9 @@ export function createOrderBoardScenario(
         'changed:3',
         day(-1, '17:40'),
         'user',
-        'sales-order.changed',
-        { revision: '3' },
-        'Order changed (revision 3)',
+        'sales-order.date-changed',
+        { revision: '3', from: date(-4), to: date(-1) },
+        `Delivery date moved from ${date(-4)} to ${date(-1)}`,
         { actor: people.tilda },
       ),
     );

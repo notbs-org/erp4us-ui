@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import { columnLabel } from './assistant-columns';
 import { validSku } from './bom-pin';
 import type { Message } from './messages';
 import {
@@ -453,6 +454,7 @@ export class AssistantTable {
   protected readonly columns = computed(() => {
     const { columns, rows } = this.table();
     const actions = this.actions();
+    const german = this.preferences.german();
     // Columns of buttons join in one column; each button names its file.
     const buttons = (index: number) =>
       rows.some((row) => actions.get(row)?.[index]) &&
@@ -466,7 +468,7 @@ export class AssistantTable {
               {
                 key: `result-${index}`,
                 index,
-                label: column.label,
+                label: columnLabel(column.label, german),
                 numeric: this.end(column),
                 sort: (row: Cell[]) => this.sortValue(row[index], index),
               },
@@ -477,7 +479,9 @@ export class AssistantTable {
             {
               key: 'result-actions',
               index: -1,
-              label: moved.map((column) => column.label).join(', '),
+              label: moved
+                .map((column) => columnLabel(column.label, german))
+                .join(', '),
               hiddenLabel: true,
             },
           ]
@@ -598,6 +602,10 @@ export class AssistantTable {
           Object.hasOwn(codes, value.text)
             ? codes[value.text]
             : undefined;
+        if (value.text === 'true' || value.text === 'false')
+          return this.t()(
+            value.text === 'true' ? 'assistantTableYes' : 'assistantTableNo',
+          );
         // An owner path without a button is not for reading.
         return code
           ? this.t()(code)

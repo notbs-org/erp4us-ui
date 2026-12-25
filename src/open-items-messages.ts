@@ -94,6 +94,10 @@ export const openItemsEn = {
   bankStatementSeveralHelp:
     'Open the invoices and record on each one its part of the payment.',
   bankStatementUnnamed: 'No invoice named',
+  bankStatementOrderNamed: 'Order named',
+  bankStatementOrderNamedHelp:
+    'There is no open invoice for this order yet, for example because it is a prepayment.',
+  bankStatementOrderMatches: 'Order matches',
   bankStatementAmountMatches: 'Amount matches',
   bankStatementCustomerMatches: 'Customer matches',
   bankStatementBothMatch: 'Amount and customer match',
@@ -283,6 +287,10 @@ export const openItemsDe = {
   bankStatementSeveralHelp:
     'Öffne die Rechnungen und erfasse auf jeder ihren Teil der Zahlung.',
   bankStatementUnnamed: 'Keine Rechnung genannt',
+  bankStatementOrderNamed: 'Auftrag genannt',
+  bankStatementOrderNamedHelp:
+    'Zu diesem Auftrag gibt es noch keine offene Rechnung, zum Beispiel weil es eine Anzahlung ist.',
+  bankStatementOrderMatches: 'Auftrag passt',
   bankStatementAmountMatches: 'Betrag passt',
   bankStatementCustomerMatches: 'Kunde passt',
   bankStatementBothMatch: 'Betrag und Kunde passen',

@@ -73,7 +73,14 @@ const fine = {
   title: 'Other Customer',
   stage: 'commissioning',
   severity: 'ok',
-  reasons: [],
+  reasons: [
+    {
+      severity: 'ok',
+      key: 'sales-order.reason.date-unchecked',
+      params: {},
+      text: 'Whether the delivery date holds could not be checked',
+    },
+  ],
   due: '2027-02-01',
   file: `/v1/sales/orders/${otherId}/file`,
 };
@@ -209,6 +216,10 @@ test('fixture: the order board shows the owner columns and opens the order file'
   const card = columnsList.getByRole('link', { name: /SO-00000012/ });
   await expect(card).toContainText('Parts missing');
   await expect(card).toContainText('8/12');
+  // Nobody could look at the parts of the other one: that is no all-clear.
+  await expect(
+    columnsList.getByRole('link', { name: /SO-00000013/ }),
+  ).toContainText('Date not checked');
 
   // "Blocked" narrows the board to the blocked order.
   await main.getByRole('button', { name: '1 blocked' }).click();

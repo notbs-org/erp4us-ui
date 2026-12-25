@@ -1830,6 +1830,56 @@ test('fixture: a document answer cites title and page, shows the passage and ope
   ).toBeVisible();
 });
 
+test('fixture: an answer that is not proven keeps what was read, in the language of the reader', async ({
+  page,
+}) => {
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: {
+        ...answer,
+        answer: 'Das kann ich nicht belegen.',
+        grounding: 'withheld',
+        result: {
+          kind: 'order',
+          columns: [
+            { key: 'order_number', label: 'Order', type: 'text' },
+            { key: 'amount', label: 'To bill', type: 'money' },
+            { key: 'more_to_deliver', label: 'More to deliver', type: 'text' },
+          ],
+          rows: [
+            {
+              order_number: 'SO-00000043',
+              amount: { amount: '120.00', currency: 'EUR' },
+              more_to_deliver: 'true',
+            },
+          ],
+          total: 1,
+          query: { tool: 'orders_to_bill', arguments: {} },
+        },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'What is delivered and not billed?');
+  await expect(panel.getByText('Das kann ich nicht belegen.')).toBeVisible();
+  await expect(
+    panel.getByRole('columnheader', { name: 'More to deliver' }),
+  ).toBeVisible();
+  await prompt.press('Escape');
+  await expect(prompt).toHaveCount(0);
+  await setWorkspaceLanguage(page, 'de');
+  await ask(
+    await openWorkspaceSearch(page),
+    'Was ist geliefert und nicht berechnet?',
+  );
+  await expect(
+    panel.getByRole('columnheader', { name: 'Noch zu berechnen' }).last(),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole('cell', { name: 'Restlieferung offen ja' }).last(),
+  ).toBeVisible();
+});
+
 test('fixture: a withheld answer still lists the passages it read', async ({
   page,
 }) => {

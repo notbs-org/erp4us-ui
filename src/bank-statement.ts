@@ -22,6 +22,7 @@ import {
   type BankEntry,
   type InvoiceItem,
 } from './sales-invoice-api';
+import { salesOrdersRoute } from './sales-api';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { Values } from './values';
 
@@ -183,6 +184,19 @@ const pickLimit = 20;
                       ></span
                     >
                   }
+                  @for (order of entry.orders; track order.id) {
+                    <span
+                      ><a
+                        class="whitespace-nowrap"
+                        [routerLink]="[ordersRoute, order.id]"
+                        [queryParams]="scopeQuery()"
+                        >{{ order.number }}</a
+                      >
+                      <small class="text-muted-foreground">
+                        {{ order.customer }}</small
+                      ></span
+                    >
+                  }
                   @if (picks(entry)) {
                     @let id = 'bank-statement-invoice-' + entry.commandId;
                     <label hlmLabel class="sr-only" [for]="id"
@@ -260,6 +274,7 @@ export class BankStatement {
   protected readonly t = inject(Preferences).t;
   protected readonly format = inject(Values).format;
   protected readonly invoicesRoute = salesInvoicesRoute;
+  protected readonly ordersRoute = salesOrdersRoute;
   protected readonly allowed = computed(() => {
     const permissions = this.api.freshCredential()
       ? (this.api.grant()?.permissions ?? [])
@@ -406,12 +421,16 @@ export class BankStatement {
       case 'unnamed': {
         const { proposal } = entry;
         const label = !proposal
-          ? 'bankStatementUnnamed'
-          : proposal.amountMatches && proposal.customerMatches
-            ? 'bankStatementBothMatch'
-            : proposal.amountMatches
-              ? 'bankStatementAmountMatches'
-              : 'bankStatementCustomerMatches';
+          ? entry.orders.length
+            ? 'bankStatementOrderNamed'
+            : 'bankStatementUnnamed'
+          : proposal.orderMatches
+            ? 'bankStatementOrderMatches'
+            : proposal.amountMatches && proposal.customerMatches
+              ? 'bankStatementBothMatch'
+              : proposal.amountMatches
+                ? 'bankStatementAmountMatches'
+                : 'bankStatementCustomerMatches';
         return { label, tone: 'neutral' };
       }
     }
@@ -433,7 +452,9 @@ export class BankStatement {
         const proposed = this.proposals().get(entry.commandId);
         return proposed && this.picked(entry)?.key === proposed.key
           ? 'bankStatementProposal'
-          : null;
+          : !proposed && entry.orders.length
+            ? 'bankStatementOrderNamedHelp'
+            : null;
       }
       default:
         return null;

@@ -733,9 +733,13 @@ export type BankEntry = PaymentInput & {
   doubt: (typeof bankDoubts)[number] | null;
   /** The invoices the state is about: recorded on, else named by the text. */
   invoices: InvoiceItem[];
+  /** The sales orders the text names when it names no invoice. */
+  orders: { id: string; number: string; customer: string }[];
   /** The one open invoice that fits best when the text names none. */
   proposal: {
     invoice: InvoiceItem;
+    /** The text names the order this invoice bills. */
+    orderMatches: boolean;
     amountMatches: boolean;
     customerMatches: boolean;
   } | null;
@@ -747,6 +751,7 @@ function decodeProposal(value: unknown): BankEntry['proposal'] {
   return (
     invoice && {
       invoice,
+      orderMatches: value['order_matches'] === true,
       amountMatches: value['amount_matches'] === true,
       customerMatches: value['customer_matches'] === true,
     }
@@ -782,6 +787,21 @@ function decodeBankEntry(value: unknown): BankEntry | null {
         state,
         doubt: bankDoubts.find((known) => known === value['doubt']) ?? null,
         invoices: complete,
+        orders: (Array.isArray(value['orders']) ? value['orders'] : []).flatMap(
+          (order: unknown) =>
+            object(order) &&
+            isDirectoryId(order['order_id']) &&
+            text(order['order_number'], 40) &&
+            typeof order['customer'] === 'string'
+              ? [
+                  {
+                    id: order['order_id'],
+                    number: order['order_number'],
+                    customer: order['customer'],
+                  },
+                ]
+              : [],
+        ),
         proposal: decodeProposal(value['proposal']),
       }
     : null;
