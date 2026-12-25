@@ -130,11 +130,11 @@ export class PageCrumbs {
           [class.shrink-0]="shown().length || !hidden().length"
           [class.min-w-0]="!shown().length && !!hidden().length"
         >
-          <!-- Shortened at the start, so the number at the end stays. -->
+          <!-- A record is shortened at the start, so its number stays. -->
           <span
             hlmBreadcrumbPage
             class="truncate font-semibold"
-            [attr.dir]="shown().length || !hidden().length ? null : 'rtl'"
+            [attr.dir]="endsInNumber() ? 'rtl' : null"
             ><bdi dir="ltr">{{ here() }}</bdi></span
           >
         </li>
@@ -169,6 +169,13 @@ export class BreadcrumbBar {
     const last = this.path().at(-1);
     return this.crumbs.currentLabel() ?? (last ? this.text(last) : undefined);
   });
+
+  protected readonly endsInNumber = computed(
+    () =>
+      !this.shown().length &&
+      !!this.hidden().length &&
+      /\d$/.test(this.here() ?? ''),
+  );
 
   protected readonly trail = computed<readonly Crumb[]>(() => {
     const own = new Set([this.here(), this.page()?.title()]);

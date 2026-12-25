@@ -360,7 +360,7 @@ test('fixture: the mobile global input opens the scoped article read and clears 
     }),
   ).toBeVisible();
   // From the phone's Menu button, traverse the header to the result.
-  const toggle = page.getByRole('button', { name: 'Hide settings and help' });
+  const toggle = page.getByRole('button', { name: 'Show settings and help' });
   await page.locator('button[data-sidebar="trigger"]').focus();
   const crumbs = page
     .getByRole('navigation', { name: 'Breadcrumbs' })
@@ -369,13 +369,15 @@ test('fixture: the mobile global input opens the scoped article read and clears 
     await page.keyboard.press('Tab');
     await expect(crumb).toBeFocused();
   }
-  // The header reads in visual order: the toggle, then the search row.
+  // One row in visual order: the levels above, the search, the toggle for the tools.
   await page.keyboard.press('Tab');
-  await expect(toggle).toBeFocused();
+  await expect(
+    page.getByRole('button', { name: 'Earlier levels' }),
+  ).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(workspaceSearchTrigger(page)).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'View help' })).toBeFocused();
+  await expect(toggle).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(result).toBeFocused();
   await expect(result).toBeInViewport();

@@ -25,6 +25,16 @@ function drawer(page: Page) {
   return page.locator('[data-sidebar="sidebar"][data-mobile="true"]');
 }
 
+/** On a phone the page's settings and help stay away until asked for. */
+export async function showPageTools(page: Page) {
+  if (!onPhone(page)) return;
+  await page
+    .getByRole('button', {
+      name: /^(Show settings and help|Einstellungen und Hilfe einblenden)$/,
+    })
+    .click();
+}
+
 /** Opens the phone drawer when `target` sits in the hidden sidebar. */
 export async function openSidebar(page: Page, target: Locator) {
   if (onPhone(page) && !(await target.isVisible())) {

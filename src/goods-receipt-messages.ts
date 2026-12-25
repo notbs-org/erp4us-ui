@@ -39,7 +39,10 @@ export const goodsReceiptEn = {
   goodsReceiptPartial: 'Partial delivery',
   goodsReceiptPartialHelp:
     'Empties all quantities, so that you enter only what you counted.',
-  goodsReceiptEverything: 'Everything received',
+  goodsReceiptEverything: 'Everything arrived',
+  goodsReceiptTickHelp:
+    'Tick what arrived, or enter the quantity you counted. “Everything arrived” takes all open quantities at once.',
+  goodsReceiptTick: 'Arrived: {line}',
   goodsReceiptSearch: 'Find a line: article or supplier number',
   goodsReceiptSearchHint:
     'Many lines? Search at the top for an article, its name or the supplier’s number.',
@@ -97,7 +100,10 @@ export const goodsReceiptDe: typeof goodsReceiptEn = {
   goodsReceiptPartial: 'Teillieferung',
   goodsReceiptPartialHelp:
     'Leert alle Mengen, damit du nur einträgst, was du gezählt hast.',
-  goodsReceiptEverything: 'Alles erhalten',
+  goodsReceiptEverything: 'Alles da',
+  goodsReceiptTickHelp:
+    'Hake an, was angekommen ist, oder trage die gezählte Menge ein. „Alles da“ übernimmt alle offenen Mengen auf einmal.',
+  goodsReceiptTick: 'Angekommen: {line}',
   goodsReceiptSearch: 'Position finden: Artikel- oder Lieferantennummer',
   goodsReceiptSearchHint:
     'Viele Positionen? Such oben nach Artikelnummer, Name oder Lieferantennummer.',

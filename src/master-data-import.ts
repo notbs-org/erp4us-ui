@@ -398,6 +398,24 @@ const shownRows = 200;
                         {{ 'EA' | nabsUnit }}
                       }
                     </ng-template>
+                    @if (placed()) {
+                      <ng-template
+                        [nabsCellOf]="shown()"
+                        [sortValue]="(row) => row.location?.code"
+                        nabsCell="stockLocation"
+                        [label]="t()('shelfColumn')"
+                        let-row
+                      >
+                        @if (row.location; as place) {
+                          {{ place.name }}
+                          @if (place.new && !item.result) {
+                            <span hlmBadge variant="outline">{{
+                              t()('stockLocationNew')
+                            }}</span>
+                          }
+                        }
+                      </ng-template>
+                    }
                   }
                   <ng-template
                     [nabsCellOf]="shown()"
@@ -727,6 +745,11 @@ export class MasterDataImportPage {
           count: count(status),
         })),
     ];
+  });
+  /** The file says where the goods lie. */
+  protected readonly placed = computed(() => {
+    const item = this.current();
+    return !!(item?.result ?? item?.check)?.rows.some((row) => row.location);
   });
   /** Before booking: the file sets another figure for existing stock. */
   protected readonly replacesStock = computed(() => {

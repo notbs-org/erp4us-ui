@@ -244,8 +244,7 @@ const steps: readonly SetupStep[] = [
                   }
                 </div>
                 <div hlmItemActions>
-                  @let words =
-                    row.done ? 'setupChange' : next ? 'setupNext' : 'setupOpen';
+                  @let words = row.done ? 'setupChange' : 'setupOpen';
                   @if (
                     row.step.id === 'users' && row.done === false && mayDecide()
                   ) {

@@ -6,6 +6,7 @@ import {
   expectScope,
   openWorkspaceAccess,
   setWorkspaceLanguage,
+  showPageTools,
 } from './support/workspace-preferences';
 import {
   closeWorkspaceSearch,
@@ -402,6 +403,7 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   const role = roleChip(page, 'Lieferant');
   await expect(role).toBeVisible();
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await showPageTools(page);
   await help.press('Enter');
   const guide = page.getByRole('dialog', {
     name: 'Geschäftspartnerhilfe',

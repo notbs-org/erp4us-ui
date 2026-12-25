@@ -528,36 +528,29 @@ dd {
 @media (max-width: 760px) {
   .topbar {
     --phone-gap: calc(var(--space-1) / 2);
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     padding: var(--phone-gap) var(--space-2);
-    gap: var(--phone-gap) var(--space-2);
+    gap: var(--phone-gap) var(--space-1);
   }
   .topbar :focus-visible {
     outline-offset: 0;
   }
-  /* The page's buttons stand beside the search, so the path above has the
-     whole row up to the panel button. */
-  .topbar:not(:has(.simulation-label)) .workspace-path {
-    grid-area: 1 / 1 / auto / -1;
-    margin-inline-end: calc(44px + var(--space-2));
+  /* One row: the path, the search as its icon, the work that runs and the
+     panel button. The page's buttons come below only when asked for. */
+  .topbar .workspace-entry,
+  .topbar .workspace-entry:has(> .search-trigger[hidden]) {
+    grid-column: 2;
+    grid-row: 1;
+    inline-size: auto;
   }
-  /* The work that runs stands between the path and the panel button. */
-  .topbar:not(:has(.simulation-label)):has(nabs-working-time-now button)
-    .workspace-path {
-    margin-inline-end: calc(88px + 2 * var(--space-2));
-  }
-  .topbar:not(:has(.simulation-label)):has(nabs-working-time-now.running)
-    .workspace-path {
-    margin-inline-end: calc(116px + 2 * var(--space-2));
+  .topbar .workspace-account {
+    grid-column: 3;
+    gap: var(--space-1);
   }
   .topbar .page-controls {
     gap: var(--space-1);
-    grid-area: 2 / 2;
+    grid-area: 2 / 1 / auto / -1;
     justify-self: end;
-  }
-  .workspace-entry {
-    grid-column: 1;
-    inline-size: 100%;
   }
   .page-area {
     padding: var(--space-1);

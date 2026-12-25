@@ -1109,14 +1109,30 @@ function requestedArticleTerm(text: string) {
     @media (max-width: 760px) {
       .trigger-box {
         min-block-size: 44px;
+        gap: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
       }
-      .search-trigger {
-        padding-inline: var(--space-2);
-      }
+      .search-trigger,
       .trigger-ask {
-        min-inline-size: 44px;
-        min-block-size: 36px;
+        min-inline-size: 40px;
+        min-block-size: 44px;
         justify-content: center;
+        padding: 0;
+        background: none;
+      }
+      .trigger-ask svg {
+        inline-size: 1.15rem;
+        block-size: 1.15rem;
+      }
+      /* The icon stands for the words. */
+      .trigger-text {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        clip-path: inset(50%);
       }
       .ask-text,
       .search-trigger .shortcut,

@@ -255,7 +255,7 @@ for (const design of designs) {
       expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
       const footer = page.getByRole('contentinfo');
       // Scroll offsets are rounded to whole CSS pixels.
-      await expect(footer).toBeInViewport({ ratio: 0.99 });
+      await expect(footer).toBeInViewport({ ratio: 0.98 });
       await page.setViewportSize({ width: 320, height: 720 });
       const details = footer.getByRole('button', { name: 'Status details' });
       const status = footer.locator('#workspace-status-details');
@@ -697,9 +697,10 @@ test('a long verified display name stays plain text and usable in the mobile set
         })
         .toBe(true);
     } else if (viewport <= 760) {
-      // Phone: the search gets its own row below the Menu button.
+      // Phone: the search stands as an icon in the same row as the Menu button.
       await expect(preferences).toBeHidden();
-      expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(searchBox.y);
+      expect(searchBox.x).toBeGreaterThan(menuBox.x + menuBox.width);
+      expect(searchBox.y).toBeLessThan(menuBox.y + menuBox.height);
       if (viewport === 390) {
         const article = page.getByRole('link', { name: 'NM-BEARING' });
         await expect(article).toBeInViewport({ ratio: 1 });

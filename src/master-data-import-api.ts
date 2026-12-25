@@ -57,7 +57,7 @@ export const importTemplates = {
     'minimum_stock',
     'vat_percent',
   ],
-  stock: ['sku', 'quantity', 'product_revision', 'reason'],
+  stock: ['sku', 'quantity', 'product_revision', 'location', 'reason'],
 } as const;
 
 export type ImportKind = keyof typeof importTemplates;
@@ -110,6 +110,8 @@ export interface ImportRow {
   revision?: string;
   expected?: number;
   counted?: number;
+  /** The shelf the pieces go to; `new` when it is still to be created. */
+  location?: { code: string; name: string; new: boolean };
 }
 export type ImportCounts = Partial<Record<RowStatus, number>>;
 export interface ImportReport {
@@ -171,13 +173,21 @@ function decodeChange(value: string): ImportChange | null {
     : null;
 }
 
+const isPlace = (
+  value: unknown,
+): value is { code: string; name: string; new: boolean } =>
+  record(value) &&
+  typeof value['code'] === 'string' &&
+  typeof value['name'] === 'string' &&
+  typeof value['new'] === 'boolean';
+
 function decodeRow(
   value: unknown,
   statuses: readonly RowStatus[],
 ): ImportRow | null {
   if (!record(value)) return null;
   const { row, key, status, changes = [], errors = [] } = value;
-  const { product_revision: revision, expected, counted } = value;
+  const { product_revision: revision, expected, counted, location } = value;
   const changed = strings(changes) ? changes.map(decodeChange) : [null];
   if (
     !count(row) ||
@@ -189,7 +199,8 @@ function decodeRow(
       revision !== null &&
       typeof revision !== 'string') ||
     (expected !== undefined && !count(expected)) ||
-    (counted !== undefined && !count(counted))
+    (counted !== undefined && !count(counted)) ||
+    (location !== undefined && !isPlace(location))
   )
     return null;
   return {
@@ -201,6 +212,7 @@ function decodeRow(
     ...(typeof revision === 'string' && revision ? { revision } : {}),
     ...(count(expected) ? { expected } : {}),
     ...(count(counted) ? { counted } : {}),
+    ...(isPlace(location) ? { location } : {}),
   };
 }
 
@@ -285,11 +297,12 @@ const call = (headers: Record<string, string>, signal: AbortSignal) => ({
   signal,
 });
 
-/** A heading Inventory reads as the stock, as its stock import does. */
+/** A heading Inventory reads as the stock or its shelf, as its stock import does. */
 const stockHeading = (heading: string) =>
-  ['quantity', 'counted', 'menge', 'bestand', 'anzahl'].includes(
-    heading.trim().toLowerCase(),
-  );
+  [
+    ...['quantity', 'counted', 'stock', 'menge', 'bestand', 'anzahl'],
+    ...['location', 'shelf', 'bin', 'lagerplatz', 'lagerort', 'platz', 'regal'],
+  ].includes(heading.trim().toLowerCase());
 /** The columns nobody reads when stock is taken from the same file. */
 export const withoutStock = (columns: readonly string[]) =>
   columns.filter((heading) => !stockHeading(heading));
@@ -391,7 +404,7 @@ export function templateColumns(
     ...importTemplates[kind].filter(
       (column) => purchasePrices || column !== 'purchase_price',
     ),
-    ...(kind === 'articles' && stock ? ['quantity'] : []),
+    ...(kind === 'articles' && stock ? ['quantity', 'location'] : []),
   ];
 }
 

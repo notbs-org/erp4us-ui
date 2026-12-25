@@ -5,6 +5,7 @@ import {
   openProductsPage,
   openWorkspaceAccess,
   setWorkspaceLanguage,
+  showPageTools,
 } from './support/workspace-preferences';
 
 async function setDemoAccess(page: Page, token: string) {
@@ -77,6 +78,7 @@ test('fixture: article help explains the article no. without submitting or clear
     page.getByLabel('Artikelnr.', { exact: true }),
   ).toHaveAccessibleDescription(/interne Nummer.*BOLT-08.*1–32/);
   const germanHelp = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await showPageTools(page);
   await germanHelp.press('Enter');
   const germanGuide = page.getByRole('dialog', { name: 'Artikelhilfe' });
   await expect(germanGuide).toContainText('keine Bestände gebucht');

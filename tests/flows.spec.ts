@@ -227,7 +227,7 @@ test('A new company sees what to set up until it is hidden', async ({
   const setup = page.getByRole('region', { name: 'Set up your company' });
   await expect(setup).toContainText('0 of 3 done');
   await expect(
-    setup.getByRole('link', { name: 'Continue · Company details and logo' }),
+    setup.getByRole('link', { name: 'Open · Company details and logo' }),
   ).toHaveAttribute('href', '/administration/company');
   await setup.getByRole('button', { name: 'Hide' }).click();
   await expect(setup).toHaveCount(0);

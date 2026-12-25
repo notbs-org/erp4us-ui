@@ -348,6 +348,7 @@ test('A stock spreadsheet is checked, names the affected orders and is booked on
       status: 'new',
       expected: 0,
       counted: 40,
+      location: { code: 'A-03', name: 'Rack A 3', new: true },
     },
     {
       row: 4,
@@ -410,7 +411,7 @@ test('A stock spreadsheet is checked, names the affected orders and is booked on
   const template = main.getByRole('link', { name: 'Stock count' });
   expect(
     decodeURIComponent((await template.getAttribute('href')) ?? ''),
-  ).toContain('sku,quantity,product_revision,reason');
+  ).toContain('sku,quantity,product_revision,location,reason');
 
   await main.getByLabel('Choose file').setInputFiles({
     name: 'count.csv',
@@ -421,6 +422,9 @@ test('A stock spreadsheet is checked, names the affected orders and is booked on
   await expect(table.getByRole('row')).toHaveCount(5);
   await expect(table.getByRole('row', { name: /NM-2000/ })).toContainText(
     'Opening stock',
+  );
+  await expect(table.getByRole('row', { name: /NM-2000/ })).toContainText(
+    /Rack A 3\s*New/,
   );
   await expect(table.getByRole('row', { name: /NM-3000/ })).toContainText(
     'Quantity 1.5: whole pieces from 0 to 1000000',

@@ -252,8 +252,11 @@ export class Shell {
       !!this.exports.source(),
   );
   protected readonly pageFigures = computed(() => this.page()?.figures());
-  protected readonly toolsVisible = computed(
-    () => this.prefs.tools() === 'open',
+  /** On a phone the tools would take a second row of the header, so they show
+   * only on request. */
+  private readonly phoneTools = signal(false);
+  protected readonly toolsVisible = computed(() =>
+    this.narrow() ? this.phoneTools() : this.prefs.tools() === 'open',
   );
   protected readonly settingsOpen = linkedSignal({
     source: () => this.pageSettings() ?? this.directorySettings()[0],
@@ -408,10 +411,10 @@ export class Shell {
   }
 
   toggleTools() {
-    if (this.toolsVisible()) {
-      this.closePanel(false);
-      this.prefs.tools.set('closed');
-    } else this.prefs.tools.set('open');
+    const show = !this.toolsVisible();
+    if (!show) this.closePanel(false);
+    if (this.narrow()) this.phoneTools.set(show);
+    else this.prefs.tools.set(show ? 'open' : 'closed');
   }
 
   /** The sheet closed itself (Escape, backdrop or its close button). */
