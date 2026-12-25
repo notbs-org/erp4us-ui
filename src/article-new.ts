@@ -8,6 +8,7 @@ import {
   ElementRef,
   HostListener,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -76,6 +77,7 @@ import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
 import type { ProposalDraft } from './workspace-proposal-api';
 import { CompanyPrices } from './company-prices';
+import { entryProblem, focusField } from './entry-problem';
 import { Preferences } from './preferences';
 import { Values } from './values';
 import { recordScopeQuery } from './record-links';
@@ -392,11 +394,24 @@ type ClassChoice = { id: string; revision: number; name: string };
                       formControlName="salesPrice"
                       inputmode="decimal"
                       autocomplete="off"
+                      [attr.aria-invalid]="wrongPrice()?.field === 'sales'"
+                      [attr.aria-describedby]="
+                        wrongPrice()?.field === 'sales'
+                          ? 'new-article-sales-price-error'
+                          : null
+                      "
                     />
                     <hlm-input-group-addon align="inline-end">
                       <span hlmInputGroupText>{{ t()(perUnit()) }}</span>
                     </hlm-input-group-addon>
                   </hlm-input-group>
+                  @if (wrongPrice(); as wrong) {
+                    @if (wrong.field === 'sales') {
+                      <small id="new-article-sales-price-error" class="error">{{
+                        wrong.text
+                      }}</small>
+                    }
+                  }
                 </div>
                 @if (!service() && api.canSeePurchasePrices()) {
                   <div class="field">
@@ -410,14 +425,28 @@ type ClassChoice = { id: string; revision: number; name: string };
                         formControlName="purchasePrice"
                         inputmode="decimal"
                         autocomplete="off"
+                        [attr.aria-invalid]="wrongPrice()?.field === 'purchase'"
                         [attr.aria-describedby]="
-                          margin() ? 'new-article-margin' : null
+                          wrongPrice()?.field === 'purchase'
+                            ? 'new-article-purchase-price-error'
+                            : margin()
+                              ? 'new-article-margin'
+                              : null
                         "
                       />
                       <hlm-input-group-addon align="inline-end">
                         <span hlmInputGroupText>{{ t()(perUnit()) }}</span>
                       </hlm-input-group-addon>
                     </hlm-input-group>
+                    @if (wrongPrice(); as wrong) {
+                      @if (wrong.field === 'purchase') {
+                        <small
+                          id="new-article-purchase-price-error"
+                          class="error"
+                          >{{ wrong.text }}</small
+                        >
+                      }
+                    }
                     @if (margin(); as value) {
                       <small id="new-article-margin">{{
                         t()('articleNewMargin').replace('{value}', value)
@@ -1046,6 +1075,12 @@ export class ProductRegistration {
   private readonly prices = toSignal(this.commercial.valueChanges, {
     initialValue: this.commercial.getRawValue(),
   });
+  /** Which price cannot be saved, until a price is changed. */
+  protected readonly wrongPrice = linkedSignal({
+    source: this.prices,
+    computation: (): { field: 'sales' | 'purchase'; text: string } | null =>
+      null,
+  });
   protected readonly complete = computed(() => {
     this.values();
     return this.form.valid && !blank(this.form.controls.name.value);
@@ -1348,9 +1383,29 @@ export class ProductRegistration {
     );
   }
 
+  /** Names a price that is no number at its field and goes there. */
+  private priceRefused(field: 'sales' | 'purchase', typed: string) {
+    this.wrongPrice.set({
+      field,
+      text: entryProblem(
+        this.t(),
+        this.preferences.german(),
+        this.format(),
+        this.t()(
+          field === 'sales'
+            ? 'articleNewSalesPrice'
+            : 'articleNewPurchasePrice',
+        ),
+        this.t()('entryPrice'),
+        typed,
+      ),
+    });
+    focusField(`new-article-${field}-price`);
+  }
+
   /** Prices and supplier to save with the article; null for none, or why
    * they cannot be saved. */
-  private commercialInput(): CommercialInput | null | Message {
+  private commercialInput(): CommercialInput | null | Message | 'price' {
     if (!this.canSetCommercial()) return null;
     const value = this.commercial.getRawValue();
     const kind = this.kind();
@@ -1368,8 +1423,11 @@ export class ProductRegistration {
       service || !this.api.canSeePurchasePrices()
         ? null
         : price(value.purchasePrice);
-    if (sales === 'bad' || purchase === 'bad')
-      return 'articleCommercialInvalid';
+    if (sales === 'bad' || purchase === 'bad') {
+      if (sales === 'bad') this.priceRefused('sales', value.salesPrice);
+      else this.priceRefused('purchase', value.purchasePrice);
+      return 'price';
+    }
     const supplier = service ? null : this.supplier();
     const days = value.leadTime.trim();
     const number = value.supplierNumber.trim();
@@ -1416,6 +1474,10 @@ export class ProductRegistration {
       return;
     }
     const commercial = this.commercialInput();
+    if (commercial === 'price') {
+      this.status.set(null);
+      return;
+    }
     if (typeof commercial === 'string') {
       this.status.set(commercial);
       return;
