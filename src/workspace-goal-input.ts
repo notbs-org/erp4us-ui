@@ -214,6 +214,9 @@ const faultSentence =
 // working time, for the assistant.
 const workSentence =
   /^(?:(?:ich |jetzt |ab jetzt )?arbeite (?:ich )?|(?:ich mache )?weiter mit |woran arbeite ich|(?:ich mache (?:jetzt )?)?(?:mittags)?pause$|(?:ich mache (?:jetzt )?)?feierabend$|meine stunden|my hours|(?:i['’]?m |i am )?(?:now )?working on |(?:lunch )?break$)|(?<!\p{L})(?:\d+(?:[.,:]\d+)? ?(?:h|std\.?|stunden?|min\.?|minuten?|hours?|minutes?)|halbe stunde|half an hour)(?!\p{L}).*(?:(?<!\p{L})(?:an|auf|für|on|for) \S|gearbeitet|draus|daraus)|^(?:das|es) war(?:en)? .*(?:stunden?|minuten?|h|min)$|^(?:make (?:it|that)|(?:that|it) was) .*(?:hours?|minutes?|h|min)$|^i worked /iu;
+// "Neuer Kunde Muster GmbH, Weg 1, 12345 Berlin", "Lege Artikel Winkel an".
+const newRecord =
+  /^(?:(?:neuer (?:kunde|lieferant|artikel)|new (?:customer|supplier|article)|(?:create|add) (?:an? |the )?(?:customer|supplier|article)) \S|lege (?:einen |den )?(?:kunden?|lieferanten?|artikel) .*(?<!\p{L})an(?!\p{L}))/iu;
 const accountChange =
   /^(?:add .+ as |grant .+ to |(?:set|change) roles for .+ to |füge .+ als |gib .+ die rolle |ändere die rollen von .+ auf )/iu;
 
@@ -2418,6 +2421,7 @@ export class WorkspaceGoalInput {
         !missingWorkspaceField(trimmed) &&
         !goalPrefix.test(trimmed) &&
         !accountChange.test(trimmed) &&
+        !newRecord.test(trimmed) &&
         !assistantCommand(trimmed) &&
         !this.isWork(trimmed) &&
         !trimmed.endsWith('?') &&
@@ -2444,6 +2448,7 @@ export class WorkspaceGoalInput {
       !assistantCommand(text.trim()) &&
       !this.isWork(text.trim()) &&
       !exportSentence.test(text.trim()) &&
+      !newRecord.test(text.trim()) &&
       !faultSentence.test(text.trim()) &&
       !accountChange.test(text.trim()) &&
       !text.trimEnd().endsWith('?')

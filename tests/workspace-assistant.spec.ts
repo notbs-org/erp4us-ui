@@ -363,6 +363,7 @@ test('fixture: a command naming a record by its number goes to the assistant, an
     'Ship order 42',
     'Wandle Angebot 12 in einen Auftrag um',
     'Create a quotation for K-10001: 5 x NM-1000',
+    'Neuer Kunde Muster GmbH, Weg 1, 12345 Berlin, Anna Muster',
   ]) {
     await ask(await openWorkspaceSearch(page), command);
     await expect(panel.getByRole('heading', { name: command })).toBeVisible();
