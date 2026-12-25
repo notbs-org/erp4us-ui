@@ -361,7 +361,7 @@ export class WarehouseWorkspace {
   protected readonly catalogStarts = signal<(string | null)[]>([]);
   protected readonly catalogSize = signal<PageSize>(25);
   private catalogAfter: string | null = null;
-  private readonly people = signal<ReadonlyMap<string, string>>(new Map());
+  private readonly people = signal<ReadonlyMap<string, string> | null>(null);
   protected readonly journalStarts = signal<(string | null)[]>([]);
   private journalAfter: string | null = null;
   protected readonly warehouseColumns = computed<RecordColumn<Warehouse>[]>(
@@ -540,7 +540,7 @@ export class WarehouseWorkspace {
       {
         key: 'person',
         label: t('warehousePerson'),
-        value: (row) => this.people().get(row.actor) ?? '–',
+        value: (row) => this.person(row.actor),
       },
       {
         key: 'actions',
@@ -981,6 +981,12 @@ export class WarehouseWorkspace {
     if (result.kind !== 'ok') return false;
     this.journalAfter = after;
     return true;
+  }
+
+  /** A deleted account leaves its bookings, but no name. */
+  private person(id: string) {
+    const people = this.people();
+    return people ? (people.get(id) ?? this.t()('warehousePersonGone')) : '–';
   }
 
   /** Who booked; the journal itself keeps only the person's ID. */
