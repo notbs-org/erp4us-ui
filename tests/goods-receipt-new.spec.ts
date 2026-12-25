@@ -26,10 +26,20 @@ test('A partial delivery of a long order books only what was counted', async ({
   await openFixtureWorkspace(page, baseURL, receiptPermissions, respond);
   await visit(page, `/goods-receipts/PO-00000033/new?${query}`);
   const main = page.getByRole('main');
+  // Nothing counts as arrived before someone says so; one click takes it all.
+  await expect(main.getByRole('checkbox', { checked: true })).toHaveCount(0);
+  await main.getByRole('button', { name: 'Everything arrived' }).click();
   await expect(
     main.getByRole('button', { name: 'Book 24 EA from 12 of 12 lines' }),
   ).toBeVisible();
   await main.getByRole('button', { name: 'Partial delivery' }).click();
+  const tick = main.getByRole('checkbox', { name: 'Arrived: Insert 7' });
+  await tick.click();
+  await expect(main.getByLabel('Received now of Insert 7')).toHaveValue('2');
+  await expect(
+    main.getByRole('button', { name: 'Book 2 EA from 1 of 12 lines' }),
+  ).toBeVisible();
+  await tick.click();
   await expect(main.getByLabel('Received now of Insert 7')).toHaveValue('');
   // A wrong count names its line, also when the search hides it.
   await main.getByLabel('Received now of Insert 7').fill('two');

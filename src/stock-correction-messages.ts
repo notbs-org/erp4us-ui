@@ -4,7 +4,7 @@ export const stockCorrectionEn = {
   stockImportIntro:
     'Opening stock or counted stock from a spreadsheet. Nothing is booked before you book it.',
   stockImportHint:
-    'One row per article no. with the counted pieces. Without a reason, new articles are booked as "Opening stock", others as "Stock count".',
+    'One row per article no. with the counted pieces. Without a reason, new articles are booked as "Opening stock", others as "Stock count". A column with the location puts the goods on that shelf; a missing one is created.',
   stockImportDropHint:
     'Drop a CSV or Excel file (XLSX) here, at most 2000 rows and 1 MB.',
   stockImportTooLarge:
@@ -35,6 +35,9 @@ export const stockCorrectionEn = {
   stockErrorSku: '{sku} is not a valid article no.',
   stockErrorUnknownArticle: 'There is no article with this number',
   stockErrorService: 'A service has no stock',
+  stockErrorLocation:
+    'This storage location cannot be used: it is closed, holds others or has no usable name',
+  stockLocationNew: 'New',
   stockErrorHeader: 'no sheet has the columns sku and quantity',
   stockImportWords: 'opening stock stocktaking inventory count upload',
   stockCorrectionWords: 'stocktaking inventory count',
@@ -106,7 +109,7 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockImportIntro:
     'Anfangsbestand oder gezählter Bestand aus einer Tabelle. Gebucht wird erst, wenn du buchst.',
   stockImportHint:
-    'Eine Zeile pro Artikelnummer mit den gezählten Stück. Ohne Grund werden neue Artikel als „Anfangsbestand“ gebucht, andere als „Inventur“.',
+    'Eine Zeile pro Artikelnummer mit den gezählten Stück. Ohne Grund werden neue Artikel als „Anfangsbestand“ gebucht, andere als „Inventur“. Eine Spalte Lagerplatz legt die Ware gleich dorthin; fehlende Plätze werden angelegt.',
   stockImportDropHint:
     'CSV- oder Excel-Datei (XLSX) hier ablegen, höchstens 2000 Zeilen und 1 MB.',
   stockImportTooLarge:
@@ -140,6 +143,9 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
   stockErrorSku: '{sku} ist keine gültige Artikelnummer',
   stockErrorUnknownArticle: 'Es gibt keinen Artikel mit dieser Nummer',
   stockErrorService: 'Eine Dienstleistung hat keinen Bestand',
+  stockErrorLocation:
+    'Dieser Lagerplatz geht nicht: Er ist geschlossen, enthält andere Plätze oder hat keinen brauchbaren Namen',
+  stockLocationNew: 'Neu',
   stockErrorHeader:
     'auf keinem Blatt stehen die Spalten sku und quantity (oder Artikelnummer und Menge)',
   stockImportWords: 'Anfangsbestand Inventur einlesen',

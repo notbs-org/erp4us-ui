@@ -49,7 +49,7 @@ import { WorkingTimeSwitch } from './working-time-switch';
           <svg lucideTimer aria-hidden="true"></svg>
           @if (work.running(); as now) {
             <span class="sr-only">{{ t()('workingTimeChip') }}</span>
-            <span class="max-w-16 truncate md:max-w-32">{{
+            <span class="max-w-32 truncate max-md:sr-only">{{
               name(now.subject)
             }}</span>
             <span>{{ clock(work.minutes()) }}</span>

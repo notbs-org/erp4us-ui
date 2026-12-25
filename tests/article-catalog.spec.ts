@@ -302,6 +302,11 @@ for (const viewport of [
     await main.getByRole('button', { name: /Remove filter:.*Active/ }).click();
     await expect(statusFilter).toBeFocused();
     await expect(main.getByText('Page 1 of 1')).toBeVisible();
+    // On a phone the tools stay away until asked for.
+    if ((page.viewportSize()?.width ?? 0) <= 760)
+      await page
+        .getByRole('button', { name: 'Show settings and help' })
+        .click();
     const columns = page.getByRole('button', { name: 'Columns', exact: true });
     await columns.press('Enter');
     const panel = page.getByRole('dialog', { name: 'Columns' });

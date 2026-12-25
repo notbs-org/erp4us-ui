@@ -17,8 +17,8 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmInput } from '@spartan-ng/helm/input';
-import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
@@ -68,7 +68,7 @@ const rowForm = (pieces: string) =>
   });
 
 /** Books what arrived for one purchase order: the open quantity of each line
- * is proposed, and the shelf where the article already lies. Inventory checks
+ * is proposed (in a long order only what is ticked), and the shelf where the article already lies. Inventory checks
  * it and splits it onto the waiting sales orders. */
 @Component({
   imports: [
@@ -78,8 +78,8 @@ const rowForm = (pieces: string) =>
     FilterBar,
     HlmButton,
     HlmCardImports,
+    HlmCheckbox,
     HlmInput,
-    HlmLabel,
     HlmNativeSelectImports,
     NewRecordActions,
     PageHeading,
@@ -90,7 +90,9 @@ const rowForm = (pieces: string) =>
   template: `
     <nabs-page-heading
       [title]="t()('goodsReceiptBook')"
-      [description]="t()('goodsReceiptBookHelp')"
+      [description]="
+        t()(partial() ? 'goodsReceiptTickHelp' : 'goodsReceiptBookHelp')
+      "
       [crumbs]="crumbs()"
     />
     @if (loadMessage(); as notice) {
@@ -169,19 +171,45 @@ const rowForm = (pieces: string) =>
                     @if (shown().has(row)) {
                       <fieldset class="line" [formGroupName]="i">
                         <legend class="sr-only">{{ row.name }}</legend>
-                        <div class="min-w-0">
-                          <bdi class="block font-medium">{{ row.name }}</bdi>
-                          <bdi class="font-mono text-xs text-muted-foreground"
-                            ><nabs-record-link kind="article" [ref]="row.sku">{{
-                              row.sku
-                            }}</nabs-record-link></bdi
-                          >
+                        <div class="article flex min-w-0 items-start gap-3">
+                          @if (partial()) {
+                            <hlm-checkbox
+                              class="mt-0.5"
+                              [checked]="ticked(i)"
+                              [disabled]="busy()"
+                              [aria-label]="
+                                t()('goodsReceiptTick').replace(
+                                  '{line}',
+                                  row.name
+                                )
+                              "
+                              (checkedChange)="tick(i, $event)"
+                            />
+                          }
+                          <div class="min-w-0">
+                            <bdi class="block font-medium wrap-anywhere">{{
+                              row.name
+                            }}</bdi>
+                            <bdi class="font-mono text-xs text-muted-foreground"
+                              ><nabs-record-link
+                                kind="article"
+                                [ref]="row.sku"
+                                >{{ row.sku }}</nabs-record-link
+                              ></bdi
+                            >
+                          </div>
                         </div>
                         <div class="tabular-nums">
+                          <span class="short text-muted-foreground"
+                            >{{ t()('goodsReceiptOpen') }}:
+                          </span>
                           {{ format().quantity(row.open, 'EA') }}
                         </div>
                         <div class="field">
-                          <label hlmLabel [for]="id + '-pieces'">{{
+                          <span class="short" aria-hidden="true">{{
+                            t()('goodsReceiptThisReceipt')
+                          }}</span>
+                          <label class="sr-only" [for]="id + '-pieces'">{{
                             t()('goodsReceiptBookQuantity').replace(
                               '{line}',
                               row.name
@@ -196,8 +224,11 @@ const rowForm = (pieces: string) =>
                           />
                         </div>
                         @if (shelves().length) {
-                          <div class="field">
-                            <label hlmLabel [for]="id + '-shelf'">{{
+                          <div class="field shelf">
+                            <span class="short" aria-hidden="true">{{
+                              t()('shelfInto')
+                            }}</span>
+                            <label class="sr-only" [for]="id + '-shelf'">{{
                               t()('shelfLineInto').replace('{line}', row.name)
                             }}</label>
                             <hlm-native-select
@@ -279,6 +310,26 @@ const rowForm = (pieces: string) =>
     .lines {
       --line-columns: minmax(0, 1.4fr) 5rem 6rem minmax(0, 1fr);
     }
+    /* On a phone: the article, then what is open beside what arrived. */
+    @container (max-width: 35.99rem) {
+      .line {
+        grid-template-columns: minmax(0, 1fr) 8rem;
+        align-items: end;
+        gap: var(--space-2) var(--space-3);
+      }
+      .article,
+      .shelf {
+        grid-column: 1 / -1;
+      }
+    }
+    .short {
+      font-size: 0.8125rem;
+    }
+    @container (min-width: 36rem) {
+      .short {
+        display: none;
+      }
+    }
   `,
 })
 export class GoodsReceiptNew {
@@ -329,7 +380,8 @@ export class GoodsReceiptNew {
   protected readonly lines = new FormArray<ReturnType<typeof rowForm>>([]);
   protected readonly form = new FormGroup({ lines: this.lines });
   private readonly typed = toSignal(this.form.valueChanges);
-  /** Only what was counted is entered; else all that is open is proposed. */
+  /** Only what arrived is ticked or entered, as a long order starts; else all
+   * that is open is proposed. */
   protected readonly partial = signal(false);
   protected readonly query = signal('');
   protected readonly searchable = computed(
@@ -449,7 +501,9 @@ export class GoodsReceiptNew {
       order.value.state === 'issued' || order.value.state === 'partly_received'
         ? receipts.value.lines.filter((line) => line.open !== '0')
         : [];
-    for (const line of open) this.lines.push(rowForm(line.open));
+    this.partial.set(open.length >= searchFrom);
+    for (const line of open)
+      this.lines.push(rowForm(this.partial() ? '' : line.open));
     this.rows.set(
       open.map((line) => ({
         ...line,
@@ -491,6 +545,19 @@ export class GoodsReceiptNew {
       this.lines.at(index).controls.pieces.setValue(partial ? '' : row.open),
     );
     this.form.markAsDirty();
+  }
+
+  protected ticked(index: number) {
+    this.typed();
+    return !!this.lines.at(index).controls.pieces.value.trim();
+  }
+
+  /** The line arrived with all that is open, or not at all. */
+  protected tick(index: number, arrived: boolean) {
+    const row = this.rows()[index];
+    const { pieces } = this.lines.at(index).controls;
+    pieces.setValue(arrived && row ? row.open : '');
+    pieces.markAsDirty();
   }
 
   /** The lines with a quantity, as they would be booked. */

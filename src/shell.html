@@ -38,7 +38,7 @@
           [attr.aria-haspopup]="mobile ? 'dialog' : null"
           [attr.aria-expanded]="mobile ? sidebar.openMobile() : sidebar.open()"
         ></button>
-        <div hlmSeparator orientation="vertical" class="h-4"></div>
+        <div hlmSeparator orientation="vertical" class="h-4 self-center!"></div>
         <nabs-breadcrumb-bar class="flex-1" />
       </div>
       @if (api.freshCredential() && api.grant()) {

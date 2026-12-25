@@ -102,7 +102,6 @@ export const flowEn = {
   setupHint:
     'You can work on anything else at any time. The list stays here until everything is done or you hide it.',
   setupHide: 'Hide',
-  setupNext: 'Continue',
   setupChange: 'Change',
   setupOpen: 'Open',
   setupCompany: 'Company details and logo',
@@ -227,7 +226,6 @@ export const flowDe: Record<keyof typeof flowEn, string> = {
   setupHint:
     'Du kannst jederzeit anders weiterarbeiten. Die Liste bleibt hier, bis alles erledigt ist oder du sie ausblendest.',
   setupHide: 'Ausblenden',
-  setupNext: 'Weiter',
   setupChange: 'Ändern',
   setupOpen: 'Öffnen',
   setupCompany: 'Firmendaten und Logo',

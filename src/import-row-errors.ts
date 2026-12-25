@@ -112,6 +112,7 @@ const rules: Rule[] = [
   [/^vat_percent: /, say('importErrorVat')],
   // Inventory stock rows.
   [/^A service has no stock$/, say('stockErrorService')],
+  [/ cannot be a storage location$/, say('stockErrorLocation')],
   [/^The SKU is missing$/, say('stockErrorSkuMissing')],
   [/^(.+) is not a valid SKU$/, say('stockErrorSku', ([, sku]) => ({ sku }))],
   [/^No article has the number/, say('stockErrorUnknownArticle')],
