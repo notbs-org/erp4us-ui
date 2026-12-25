@@ -291,19 +291,17 @@ test('the draft editor shows the edited article, finds one by name and never che
   await page.getByRole('option', { name: /NM-CABLE/ }).click();
   await expect(field).toHaveValue('NM-CABLE');
   await expect(
-    main.getByRole('button', { name: 'Save component line · NM-CABLE' }),
+    main.getByRole('button', { name: 'Add part · NM-CABLE' }),
   ).toBeEnabled();
 
   // The field follows the line being edited.
-  await main.getByRole('button', { name: 'Edit line · NM-FERRULE' }).click();
+  await main.getByRole('button', { name: 'Edit part · NM-FERRULE' }).click();
   await expect(field).toHaveValue('NM-FERRULE');
-  const check = main.getByRole('button', { name: 'Validate draft' });
+  const check = main.getByRole('button', { name: 'Check draft' });
   await expect(check).toBeEnabled();
-  const pieces = main.getByLabel('Whole pieces per output');
+  const pieces = main.getByLabel('Pieces per assembly');
   await pieces.fill('99');
-  await expect(
-    main.getByText('Not saved yet: component line NM-FERRULE'),
-  ).toBeVisible();
+  await expect(main.getByText('Not saved yet: part NM-FERRULE')).toBeVisible();
   await expect(check).toBeDisabled();
   await main.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(field).toHaveValue('');
@@ -312,11 +310,9 @@ test('the draft editor shows the edited article, finds one by name and never che
     main.getByRole('link', { name: 'Open BOM NM-DRIVE/A' }),
   ).toHaveAttribute('href', `/manufacturing/boms/NM-DRIVE/A?${scope}`);
 
-  await main.getByRole('button', { name: 'Edit line · NM-FERRULE' }).click();
+  await main.getByRole('button', { name: 'Edit part · NM-FERRULE' }).click();
   await pieces.fill('98');
-  await main
-    .getByRole('button', { name: 'Save component line · NM-FERRULE' })
-    .click();
+  await main.getByRole('button', { name: 'Save part · NM-FERRULE' }).click();
   await expect
     .poll(() => writes)
     .toContain('PUT /v1/manufacturing/boms/NM-PACKER/B/lines/NM-FERRULE');
