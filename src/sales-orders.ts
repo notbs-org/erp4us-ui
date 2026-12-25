@@ -187,8 +187,10 @@ class SalesDirectoryHistory {
         <nabs-filter-bar
           [chipsOnly]="true"
           clearLabel="salesBrowseOrders"
+          [facets]="facets()"
           [active]="activeFilters()"
           [disabled]="confirmationPending()"
+          (chosen)="show($event.value)"
           (cleared)="browseOrders()"
           (removed)="browseOrders()"
         />
@@ -573,7 +575,8 @@ export class SalesOrders {
     available: this.api.canReadSales,
     query: computed(() => {
       const filter = this.appliedFilter();
-      if (this.appliedCustomer() || !filter) return '';
+      if (this.appliedCustomer() || !filter || filter.field === 'to_bill')
+        return '';
       return filter.field === 'tag' ? `#${filter.value}` : filter.value;
     }),
     filters: this.searchFilters,
@@ -618,10 +621,31 @@ export class SalesOrders {
         key: filter.field,
         label: customer
           ? `${this.t()('customer')}: ${customer}`
-          : `${this.t()(salesFilters[filter.field])}: ${filter.value}`,
+          : filter.field === 'to_bill'
+            ? this.t()('salesToBill')
+            : `${this.t()(salesFilters[filter.field])}: ${filter.value}`,
       },
     ];
   });
+  protected readonly facets = computed(() => [
+    {
+      key: 'view',
+      label: this.t()('salesShow'),
+      options: [
+        { value: 'all', label: this.t()('salesShowAll') },
+        { value: 'to_bill', label: this.t()('salesToBill') },
+      ],
+    },
+  ]);
+  protected show(view: string) {
+    if (view !== 'to_bill') {
+      this.browseOrders();
+      return;
+    }
+    this.filterField.setValue('to_bill');
+    this.filterValue.setValue('true');
+    this.searchOrders();
+  }
   protected readonly loaded = signal(false);
   readonly listMessage = signal<Message | null>(null);
   readonly reviewOrder = signal<Order | null>(null);
@@ -837,7 +861,13 @@ export class SalesOrders {
     this.loaded.set(true);
     this.orders.set(page);
     this.listMessage.set(
-      page.items.length ? null : filter ? 'salesNoMatches' : 'salesNoOrders',
+      page.items.length
+        ? null
+        : filter?.field === 'to_bill'
+          ? 'salesNothingToBill'
+          : filter
+            ? 'salesNoMatches'
+            : 'salesNoOrders',
     );
   }
 

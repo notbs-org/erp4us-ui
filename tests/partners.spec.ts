@@ -195,6 +195,10 @@ test('fixture: a new customer keeps its address and terms, and Create and next s
   await next.click();
   await expect(main).toContainText('whole days from 0 to 365');
   await main.getByLabel('Payment term in days').fill('30');
+  await main.getByLabel('VAT ID').fill('12345');
+  await next.click();
+  await expect(main).toContainText('A VAT ID starts with two letters');
+  await main.getByLabel('VAT ID').fill('ATU 123 456 78');
   await next.click();
   await expect(page.getByText(`${created.code} created.`)).toBeVisible();
   expect(posted).toEqual([
@@ -206,6 +210,7 @@ test('fixture: a new customer keeps its address and terms, and Create and next s
         address,
         delivery_address: address,
         payment_days: 30,
+        vat_id: 'ATU12345678',
       },
     },
   ]);
@@ -919,6 +924,7 @@ test('fixture: name and terms of a partner are saved with the reviewed revision'
       payment_days: 30,
       currency: 'EUR',
       language: 'de',
+      vat_id: 'ATU12345678',
     },
   };
   const commands: unknown[] = [];
@@ -943,12 +949,13 @@ test('fixture: name and terms of a partner are saved with the reviewed revision'
   await main.getByRole('button', { name: 'Edit partner' }).click();
   await main.getByLabel('Name', { exact: true }).fill('Synthetic Works');
   await main.getByLabel('Payment').fill('14');
+  await main.getByLabel('VAT ID').fill('');
   await main.getByRole('button', { name: 'Save partner' }).click();
   await expect.poll(() => commands).toHaveLength(1);
   expect(commands[0]).toMatchObject({
     expected_revision: 1,
     name: 'Synthetic Works',
-    profile_details: { payment_days: 14 },
+    profile_details: { payment_days: 14, vat_id: null },
   });
 });
 

@@ -37,6 +37,7 @@ import {
   registerPartner,
   searchPartners,
   wrongPartnerTerm,
+  plainVatId,
   type NewPartnerProfile,
   type PartnerRecord,
   type PartnerReference,
@@ -214,6 +215,23 @@ const address = () =>
               maxlength="120"
               autocomplete="off"
             />
+          </div>
+          <div class="field">
+            <label hlmLabel for="partner-new-vat-id">{{
+              t()('partnerVatId')
+            }}</label>
+            <input
+              hlmInput
+              id="partner-new-vat-id"
+              formControlName="vatId"
+              maxlength="20"
+              spellcheck="false"
+              autocomplete="off"
+              aria-describedby="partner-new-vat-id-hint"
+            />
+            <small id="partner-new-vat-id-hint">{{
+              t()('partnerVatIdHint')
+            }}</small>
           </div>
           <div class="field">
             <label hlmLabel for="partner-new-payment-days">{{
@@ -523,6 +541,7 @@ export class PartnerForm {
       paymentDays: text(),
       currency: text(),
       language: text(),
+      vatId: text(),
     }),
   });
   private readonly changes = toSignal(this.form.valueChanges);
@@ -630,12 +649,14 @@ export class PartnerForm {
       Object.values(group).every((text) => text);
     const billing = toAddress(value.billing);
     const delivery = value.deliverySame ? billing : toAddress(value.delivery);
-    const { contact, paymentDays, currency, language } = value.terms;
+    const { contact, paymentDays, currency, language, vatId } = value.terms;
     const anyAddress =
       !!(billing.street || billing.postal_code || billing.city) ||
       (!value.deliverySame &&
         !!(delivery.street || delivery.postal_code || delivery.city));
-    const anyTerm = [contact, paymentDays, currency, language].some(filled);
+    const anyTerm = [contact, paymentDays, currency, language, vatId].some(
+      filled,
+    );
     if (!anyAddress && !anyTerm) return null;
     // Master Data keeps terms only with both addresses.
     if (!complete(billing)) return 'partnerBillingIncomplete';
@@ -647,6 +668,7 @@ export class PartnerForm {
     const days = filled(paymentDays);
     const code = filled(currency)?.toUpperCase() ?? null;
     const lang = filled(language)?.toLowerCase() ?? null;
+    const taxId = plainVatId(vatId);
     return {
       address: billing,
       delivery_address: delivery,
@@ -654,6 +676,7 @@ export class PartnerForm {
       ...(days !== null ? { payment_days: Number(days) } : {}),
       ...(code ? { currency: code } : {}),
       ...(lang ? { language: lang } : {}),
+      ...(taxId ? { vat_id: taxId } : {}),
     };
   }
 

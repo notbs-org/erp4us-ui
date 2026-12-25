@@ -32,6 +32,7 @@ import {
   articleCommercialWrite,
   articleKinds,
   eurPerEach,
+  customsPatterns,
   vatLabels,
   vatPercents,
   type VatPercent,
@@ -59,7 +60,9 @@ import { RecordList, type RecordColumn } from './record-list';
 import { SalesCustomerSearch } from './sales-customer-search';
 import { Feedback, Section } from './ui';
 import { Values } from './values';
-import { shownDecimal } from './typed-number';
+import { shownDecimal, typedDecimal } from './typed-number';
+import { LucideChevronRight } from '@lucide/angular';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import { UnitPipe } from './unit-pipe';
 import { unitName } from './values';
 
@@ -87,6 +90,8 @@ const breakDetails: Record<string, Message> = {
 @Component({
   selector: 'nabs-article-commercial',
   imports: [
+    HlmCollapsibleImports,
+    LucideChevronRight,
     UnitPipe,
     HlmCheckbox,
     RequiredFields,
@@ -199,6 +204,19 @@ const breakDetails: Record<string, Message> = {
                 )
               }}
             </dd>
+          }
+          <!-- Only what is set: most articles never leave the country. -->
+          @if (known.tariffNumber; as number) {
+            <dt>{{ t()('articleTariffNumber') }}</dt>
+            <dd class="tabular-nums">{{ number }}</dd>
+          }
+          @if (known.originCountry; as origin) {
+            <dt>{{ t()('articleOrigin') }}</dt>
+            <dd>{{ origin }}</dd>
+          }
+          @if (known.netWeightKg; as weight) {
+            <dt>{{ t()('articleNetWeightShort') }}</dt>
+            <dd>{{ weightText(weight) }}</dd>
           }
           @if (known.updatedAt; as at) {
             <dt>{{ t()('articleCommercialChanged') }}</dt>
@@ -554,6 +572,71 @@ const breakDetails: Record<string, Message> = {
               >
             </div>
           }
+          @if (!service()) {
+            <div hlmCollapsible class="grid gap-2">
+              <button
+                hlmCollapsibleTrigger
+                type="button"
+                class="fold-trigger w-fit cursor-pointer"
+              >
+                <svg lucideChevronRight aria-hidden="true"></svg>
+                {{ t()('articleCustoms') }}
+              </button>
+              <hlm-collapsible-content>
+                <div class="mt-2 grid gap-3 sm:grid-cols-3">
+                  <div class="field">
+                    <label hlmLabel for="article-commercial-tariff">{{
+                      t()('articleTariffNumber')
+                    }}</label>
+                    <input
+                      hlmInput
+                      id="article-commercial-tariff"
+                      formControlName="tariffNumber"
+                      inputmode="numeric"
+                      maxlength="14"
+                      autocomplete="off"
+                      aria-describedby="article-commercial-tariff-help"
+                    />
+                    <small
+                      id="article-commercial-tariff-help"
+                      class="text-muted-foreground"
+                      >{{ t()('articleTariffNumberHelp') }}</small
+                    >
+                  </div>
+                  <div class="field">
+                    <label hlmLabel for="article-commercial-origin">{{
+                      t()('articleOrigin')
+                    }}</label>
+                    <input
+                      hlmInput
+                      id="article-commercial-origin"
+                      formControlName="originCountry"
+                      maxlength="2"
+                      autocomplete="off"
+                      aria-describedby="article-commercial-origin-help"
+                    />
+                    <small
+                      id="article-commercial-origin-help"
+                      class="text-muted-foreground"
+                      >{{ t()('articleOriginHelp') }}</small
+                    >
+                  </div>
+                  <div class="field">
+                    <label hlmLabel for="article-commercial-weight">{{
+                      t()('articleNetWeight')
+                    }}</label>
+                    <input
+                      hlmInput
+                      id="article-commercial-weight"
+                      formControlName="netWeight"
+                      inputmode="decimal"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+              </hlm-collapsible-content>
+            </div>
+          }
           <p class="m-0">{{ t()('articleCommercialReplaces') }}</p>
           <div class="flex flex-wrap gap-2">
             <button hlmBtn type="submit" [disabled]="busy()">
@@ -776,6 +859,9 @@ export class ArticleCommercialFacts {
     vatPercent: new FormControl<VatPercent>('19', { nonNullable: true }),
     minimumStock: new FormControl('', { nonNullable: true }),
     serialNumbered: new FormControl(false, { nonNullable: true }),
+    tariffNumber: new FormControl('', { nonNullable: true }),
+    originCountry: new FormControl('', { nonNullable: true }),
+    netWeight: new FormControl('', { nonNullable: true }),
   });
   // Services are priced per hour and have no preferred supplier.
   protected readonly service = toSignal(
@@ -921,6 +1007,11 @@ export class ArticleCommercialFacts {
       vatPercent: facts?.vatPercent ?? '19',
       minimumStock: facts?.minimumStock ?? '',
       serialNumbered: facts?.serialNumbered ?? false,
+      tariffNumber: facts?.tariffNumber ?? '',
+      originCountry: facts?.originCountry ?? '',
+      netWeight: facts?.netWeightKg
+        ? shownDecimal(facts.netWeightKg, this.preferences.german())
+        : '',
     });
     const fill = (field: PriceField, steps: PriceBreak[] | undefined) => {
       const rows = this.breaks[field];
@@ -1060,6 +1151,8 @@ export class ArticleCommercialFacts {
     const minimum = value.kind === 'service' ? '' : value.minimumStock.trim();
     if (minimum && !/^(?:0|[1-9]\d{0,8})$/.test(minimum))
       return 'articleCommercialInvalid';
+    const customs = this.customs(facts);
+    if (typeof customs === 'string') return customs;
     return {
       kind: value.kind,
       vat_percent: value.vatPercent,
@@ -1071,7 +1164,48 @@ export class ArticleCommercialFacts {
       ...(salesSteps ? { sales_price_breaks: salesSteps } : {}),
       ...(purchaseSteps ? { purchase_price_breaks: purchaseSteps } : {}),
       ...(supplier ? { preferred_supplier: supplier } : {}),
+      ...customs,
     };
+  }
+
+  /** The customs details that changed; a service never crosses a border. */
+  private customs(
+    facts: ArticleCommercial | null,
+  ):
+    | Pick<
+        CommercialInput,
+        'tariff_number' | 'origin_country' | 'net_weight_kg'
+      >
+    | Message {
+    const value = this.form.getRawValue();
+    const typed = (text: string) =>
+      value.kind === 'service' ? null : text.trim() || null;
+    const tariff = typed(value.tariffNumber)?.replace(/[\s.]/g, '') || null;
+    const origin = typed(value.originCountry)?.toUpperCase() ?? null;
+    const typedWeight = typed(value.netWeight);
+    const weight =
+      typedWeight && typedDecimal(typedWeight, this.preferences.german(), 3);
+    if (
+      (tariff && !customsPatterns.tariffNumber.test(tariff)) ||
+      (origin && !customsPatterns.originCountry.test(origin)) ||
+      (typedWeight && !(weight && customsPatterns.netWeightKg.test(weight)))
+    )
+      return 'articleCustomsInvalid';
+    return {
+      ...(tariff === (facts?.tariffNumber ?? null)
+        ? {}
+        : { tariff_number: tariff }),
+      ...(origin === (facts?.originCountry ?? null)
+        ? {}
+        : { origin_country: origin }),
+      ...(weight === (facts?.netWeightKg ?? null)
+        ? {}
+        : { net_weight_kg: weight }),
+    };
+  }
+
+  protected weightText(weight: string) {
+    return `${shownDecimal(weight, this.preferences.german())}\u00a0kg`;
   }
 
   protected async save() {

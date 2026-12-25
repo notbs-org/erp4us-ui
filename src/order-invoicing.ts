@@ -1,4 +1,5 @@
-import { LucideChevronRight } from '@lucide/angular';
+import { LucideChevronRight, LucideGlobe } from '@lucide/angular';
+import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import {
   afterNextRender,
@@ -46,13 +47,21 @@ import {
   type IssueInput,
 } from './sales-invoice-api';
 import type { Fulfillment } from './order-shipping-api';
+import { RecordLink } from './record-link';
+import {
+  isTaxFree,
+  taxCaseLabels,
+  taxFreeCases,
+  type TaxFreeCase,
+} from './tax-case';
+import { taxText } from './tax-text';
 import { Feedback } from './ui';
 import { Values } from './values';
 
 export type InvoicingOrder = {
   id: string;
   revision?: number;
-  customer?: { paymentDays?: number };
+  customer?: { id?: string; paymentDays?: number };
   lines: readonly { id?: string; sku: string; name: string | null }[];
   fulfillment: Fulfillment | null;
   billedShipmentIds?: readonly string[];
@@ -66,8 +75,12 @@ const failures = {
   invalid: 'invoiceIssueRefused',
   unknown: 'invoiceIssueUnknown',
 } as const satisfies Record<OwnerFailure<OwnerWrite<Invoice>>, Message>;
-// The common German rates; Sales takes one rate per delivered line.
+// The common German rates; Sales takes one rate per delivered line. Without a
+// choice a line has the VAT of its article.
 const vatRates = ['19', '7', '0'] as const;
+const asArticle = '';
+const isCase = (value: string): value is TaxFreeCase =>
+  taxFreeCases.includes(value as TaxFreeCase);
 
 export function canIssueInvoices(permissions: readonly string[]) {
   return invoiceIssueGrants.every((grant) => permissions.includes(grant));
@@ -82,6 +95,8 @@ export function canIssueInvoices(permissions: readonly string[]) {
   selector: 'nabs-order-invoicing',
   imports: [
     LucideChevronRight,
+    LucideGlobe,
+    HlmAlertImports,
     HlmCollapsibleImports,
     RequiredFields,
     ActionIcon,
@@ -92,6 +107,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
     HlmLabelImports,
     HlmNativeSelectImports,
     ReactiveFormsModule,
+    RecordLink,
     RouterLink,
   ],
   template: `
@@ -201,38 +217,63 @@ export function canIssueInvoices(permissions: readonly string[]) {
                     </label>
                   }
                 </fieldset>
-                @if (billedLines().length) {
-                  <fieldset class="mt-2 grid gap-2">
-                    <legend class="mb-1 font-medium">
-                      {{ t()('invoiceVatRates') }}
-                    </legend>
-                    @for (line of billedLines(); track line.id) {
-                      <div
-                        class="grid items-center gap-1 sm:grid-cols-[minmax(0,1fr)_8rem] sm:gap-3"
+              </hlm-collapsible-content>
+            </div>
+          }
+          @if (billedLines().length) {
+            <div hlmCollapsible class="grid gap-2">
+              <button
+                hlmCollapsibleTrigger
+                type="button"
+                class="fold-trigger w-fit cursor-pointer"
+              >
+                <svg lucideChevronRight aria-hidden="true"></svg>
+                {{ t()('invoiceVatChange') }}
+              </button>
+              <hlm-collapsible-content>
+                <fieldset class="mt-2 grid gap-2">
+                  <legend class="mb-1 text-sm text-muted-foreground">
+                    {{ t()('invoiceVatChangeHelp') }}
+                  </legend>
+                  @for (line of billedLines(); track line.id) {
+                    <div
+                      class="grid items-center gap-1 sm:grid-cols-[minmax(0,1fr)_15rem] sm:gap-3"
+                    >
+                      <label
+                        hlmLabel
+                        class="font-normal"
+                        [for]="'vat-' + line.id"
+                        >{{ line.name }}
+                        <span class="font-mono text-muted-foreground">{{
+                          line.sku
+                        }}</span></label
                       >
-                        <label
-                          hlmLabel
-                          class="font-normal"
-                          [for]="'vat-' + line.id"
-                          >{{ line.name }}
-                          <span class="font-mono text-muted-foreground">{{
-                            line.sku
-                          }}</span></label
-                        >
-                        <hlm-native-select
-                          [selectId]="'vat-' + line.id"
-                          [formControl]="vat(line.id)"
-                        >
-                          @for (rate of rates; track rate) {
-                            <option hlmNativeSelectOption [value]="rate">
-                              {{ format().percent(rate) }}
-                            </option>
-                          }
-                        </hlm-native-select>
-                      </div>
-                    }
-                  </fieldset>
-                }
+                      <hlm-native-select
+                        [selectId]="'vat-' + line.id"
+                        [formControl]="vat(line.id)"
+                      >
+                        <option hlmNativeSelectOption value="">
+                          {{ t()('taxCaseAsArticle') }}
+                        </option>
+                        @for (rate of rates; track rate) {
+                          <option hlmNativeSelectOption [value]="rate">
+                            {{ format().percent(rate) }}
+                          </option>
+                        }
+                        @for (kind of cases; track kind) {
+                          <option hlmNativeSelectOption [value]="kind">
+                            {{
+                              t()('taxCaseFree').replace(
+                                '{case}',
+                                t()(caseLabels[kind])
+                              )
+                            }}
+                          </option>
+                        }
+                      </hlm-native-select>
+                    </div>
+                  }
+                </fieldset>
               </hlm-collapsible-content>
             </div>
           }
@@ -241,6 +282,29 @@ export function canIssueInvoices(permissions: readonly string[]) {
             @let known = preview();
             @switch (known.kind) {
               @case ('ok') {
+                @for (hint of hints(); track hint.key) {
+                  <div hlmAlert role="note" class="mb-2">
+                    <svg lucideGlobe aria-hidden="true"></svg>
+                    <p hlmAlertTitle class="m-0">{{ hint.text }}</p>
+                    <div hlmAlertDescription class="grid gap-2">
+                      @if (hint.lines) {
+                        <p class="m-0">{{ hint.lines }}</p>
+                      }
+                      <button
+                        hlmBtn
+                        size="sm"
+                        variant="outline"
+                        type="button"
+                        class="w-fit"
+                        [disabled]="busy()"
+                        (click)="take(hint)"
+                      >
+                        <nabs-action-icon action="choose" />
+                        {{ hint.action }}
+                      </button>
+                    </div>
+                  </div>
+                }
                 <dl
                   class="m-0 grid max-w-sm grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 rounded-md border p-3 [&_dd]:text-end [&_dd]:tabular-nums"
                 >
@@ -250,13 +314,12 @@ export function canIssueInvoices(permissions: readonly string[]) {
                   <dd class="font-semibold">
                     {{ format().money(known.value.total) }}
                   </dd>
-                  @for (tax of known.value.taxes; track tax.percent) {
+                  @for (
+                    tax of known.value.taxes;
+                    track tax.percent + tax.taxCase
+                  ) {
                     <dt class="text-sm text-muted-foreground">
-                      {{
-                        t()('invoiceVatWithin')
-                          .replace('{percent}', format().percent(tax.percent))
-                          .replace('{amount}', format().money(tax.taxable))
-                      }}
+                      {{ taxLine(tax) }}
                     </dt>
                     <dd class="text-sm text-muted-foreground">
                       {{ format().money(tax.amount) }}
@@ -280,6 +343,13 @@ export function canIssueInvoices(permissions: readonly string[]) {
                       <a [routerLink]="companyProfileRoute">{{
                         t()('eInvoiceCompleteCompany')
                       }}</a>
+                    }
+                    @if (known.value.missing.some(isCustomerEntry)) {
+                      <nabs-record-link
+                        kind="partner"
+                        [ref]="order().customer?.id"
+                        >{{ t()('eInvoiceCompleteCustomer') }}</nabs-record-link
+                      >
                     }
                   </div>
                 }
@@ -334,6 +404,8 @@ export class OrderInvoicing {
   protected readonly t = this.preferences.t;
   protected readonly format = inject(Values).format;
   protected readonly rates = vatRates;
+  protected readonly cases = taxFreeCases;
+  protected readonly caseLabels = taxCaseLabels;
   readonly order = input.required<InvoicingOrder>();
   private readonly heading =
     viewChild<ElementRef<HTMLHeadingElement>>('heading');
@@ -378,19 +450,19 @@ export class OrderInvoicing {
   });
   // The chosen delivery notes and services, by shipment or line ID.
   protected readonly chosen = signal<string[]>([]);
-  // One VAT rate per order line delivered with a chosen note or done.
+  // The order lines on this invoice: what was chosen, else everything
+  // delivered or done and not billed yet.
   protected readonly billedLines = computed(() => {
     const chosen = this.chosen();
-    const ids = new Set(
-      this.shipments()
-        .filter((shipment) => chosen.includes(shipment.id))
-        .flatMap((shipment) => shipment.lines.map((line) => line.lineId))
-        .concat(
-          this.services()
-            .map((service) => service.id)
-            .filter((id) => chosen.includes(id)),
-        ),
-    );
+    const taken = (id: string) => !chosen.length || chosen.includes(id);
+    const ids = new Set([
+      ...this.shipments()
+        .filter((shipment) => taken(shipment.id))
+        .flatMap((shipment) => shipment.lines.map((line) => line.lineId)),
+      ...this.services()
+        .map((service) => service.id)
+        .filter(taken),
+    ]);
     return this.order().lines.flatMap((line) =>
       line.id && ids.has(line.id)
         ? [{ id: line.id, sku: line.sku, name: line.name ?? line.sku }]
@@ -403,7 +475,7 @@ export class OrderInvoicing {
   protected vat(lineId: string) {
     let control = this.rateControls.get(lineId);
     if (!control) {
-      control = new FormControl<string>(vatRates[0], { nonNullable: true });
+      control = new FormControl<string>(asArticle, { nonNullable: true });
       control.valueChanges
         .pipe(takeUntilDestroyed(this.destroyed))
         .subscribe(() => this.rateChanges.update((count) => count + 1));
@@ -440,10 +512,13 @@ export class OrderInvoicing {
       serviceLineIds: this.services()
         .map((service) => service.id)
         .filter((id) => chosen.includes(id)),
-      vatRates: this.billedLines().map((line) => ({
-        lineId: line.id,
-        percent: this.vat(line.id).value,
-      })),
+      vatRates: this.billedLines().flatMap((line): IssueInput['vatRates'] => {
+        const { value } = this.vat(line.id);
+        if (value === asArticle) return [];
+        return isCase(value)
+          ? [{ lineId: line.id, percent: '0', taxCase: value }]
+          : [{ lineId: line.id, percent: value, taxCase: 'domestic' }];
+      }),
       ...(days ? { paymentDays: Number(days) } : {}),
     };
   });
@@ -451,10 +526,13 @@ export class OrderInvoicing {
     company_vat_id: 'eInvoiceCompanyVatId',
     company_address: 'eInvoiceCompanyAddress',
     customer_address: 'eInvoiceCustomerAddress',
+    customer_vat_id: 'eInvoiceCustomerVatId',
   } as const satisfies Record<EInvoiceEntry, Message>;
   protected readonly companyProfileRoute = companyProfileRoute;
+  protected readonly isCustomerEntry = (entry: EInvoiceEntry) =>
+    entry === 'customer_address' || entry === 'customer_vat_id';
   protected readonly isCompanyEntry = (entry: EInvoiceEntry) =>
-    entry !== 'customer_address';
+    !this.isCustomerEntry(entry);
   protected readonly canEditCompany = computed(
     () => !!this.api.grant()?.permissions.includes(companyProfileWrite),
   );
@@ -463,6 +541,67 @@ export class OrderInvoicing {
     | { kind: 'ok'; value: InvoicePreview }
     | { kind: 'failed'; refusal: Refusal | null }
   >({ kind: 'none' });
+  protected taxLine(tax: InvoicePreview['taxes'][number]) {
+    return taxText(this.t(), this.format(), tax, true);
+  }
+  /** What Sales finds unusual, one entry per suggestion with its lines. */
+  protected readonly hints = computed(() => {
+    const preview = this.preview();
+    if (preview.kind !== 'ok') return [];
+    const t = this.t();
+    const names = new Map(
+      this.billedLines().map((line) => [line.id.toLowerCase(), line]),
+    );
+    const found = new Map<
+      string,
+      { text: string; action: string; value: string; ids: string[] }
+    >();
+    for (const { lineId, usualPercent, suggested } of preview.value.hints) {
+      const line = names.get(lineId);
+      if (!line) continue;
+      // A case that does not fit says more than the rate that follows from it.
+      const [key, text, action, value] = suggested
+        ? [
+            suggested,
+            isTaxFree(suggested)
+              ? t('invoiceSuggestedCase').replace(
+                  '{case}',
+                  t(taxCaseLabels[suggested]),
+                )
+              : t('invoiceSuggestedDomestic'),
+            t('invoiceSuggestedTake'),
+            isTaxFree(suggested) ? suggested : asArticle,
+          ]
+        : [
+            lineId,
+            t('invoiceUnusualVat')
+              .replace('{line}', line.name)
+              .replace('{percent}', this.format().percent(usualPercent ?? '0')),
+            t('invoiceUnusualTake'),
+            asArticle,
+          ];
+      const entry = found.get(key) ?? { text, action, value, ids: [] };
+      entry.ids.push(line.id);
+      found.set(key, entry);
+    }
+    return [...found].map(([key, entry]) => ({
+      key,
+      ...entry,
+      // Which lines, unless it is about the whole invoice.
+      lines:
+        key in taxCaseLabels && entry.ids.length < names.size
+          ? t('invoiceSuggestedLines').replace(
+              '{lines}',
+              entry.ids
+                .map((id) => names.get(id.toLowerCase())?.name)
+                .join(', '),
+            )
+          : '',
+    }));
+  });
+  protected take({ ids, value }: { ids: string[]; value: string }) {
+    for (const id of ids) this.vat(id).setValue(value);
+  }
   private command: { key: string; id: string } | null = null;
   private lifetime = new AbortController();
 

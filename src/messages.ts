@@ -58,6 +58,8 @@ import { partnerPageDe, partnerPageEn } from './partner-page-messages';
 import { supplyDe, supplyEn } from './supply-messages';
 import { measuredDe, measuredEn } from './measured-definition-messages';
 import { salesOrderDe, salesOrderEn } from './sales-order-messages';
+import { orderCostsDe, orderCostsEn } from './order-costs-messages';
+import { taxCaseDe, taxCaseEn } from './tax-case-messages';
 import { recordFileDe, recordFileEn } from './record-file-messages';
 import { workspaceTasksDe, workspaceTasksEn } from './workspace-tasks-messages';
 import { workspaceTodayDe, workspaceTodayEn } from './workspace-today-messages';
@@ -126,6 +128,8 @@ const en = {
   ...flowEn,
   ...serviceLineEn,
   ...orderRemainderEn,
+  ...orderCostsEn,
+  ...taxCaseEn,
   ...deliveryDateEn,
   ...administrationEn,
   ...accessEn,
@@ -1086,6 +1090,8 @@ const de: typeof en = {
   ...flowDe,
   ...serviceLineDe,
   ...orderRemainderDe,
+  ...orderCostsDe,
+  ...taxCaseDe,
   ...deliveryDateDe,
   ...administrationDe,
   ...accessDe,

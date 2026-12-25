@@ -28,6 +28,7 @@ export const salesFilters = {
   sku: 'sku',
   order_id: 'salesOrderId',
   tag: 'tags',
+  to_bill: 'salesToBill',
 } as const;
 export type SalesFilter = { field: keyof typeof salesFilters; value: string };
 export type SalesOrderKind = 'legacy';
@@ -71,6 +72,8 @@ export function validSalesFilter({ field, value }: SalesFilter): boolean {
       return /^[A-Z0-9-]{1,64}(?![\s\S])/.test(value);
     case 'tag':
       return normalizeTag(value) === value;
+    case 'to_bill':
+      return value === 'true';
   }
 }
 
@@ -591,6 +594,8 @@ export function matchesSalesFilter(
     return order.lines.some((line) => line.sku === filter.value);
   if (filter.field === 'tag')
     return order.tags.some((tag) => sameTag(tag, filter.value));
+  // Sales knows what is delivered and not billed yet.
+  if (filter.field === 'to_bill') return order.status === 'confirmed';
   return values[filter.field] === filter.value;
 }
 

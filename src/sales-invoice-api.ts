@@ -14,6 +14,7 @@ import {
 } from './sales-api';
 import { actorName } from './actor-name';
 import { typedDecimal } from './typed-number';
+import { isTaxFree, taxCase, type TaxCase } from './tax-case';
 
 // Customer invoices and incoming payments (sales-v1.yaml, core#768). Sales
 // owns numbering, terms, VAT, totals, balances and the overdue status; the
@@ -174,6 +175,7 @@ export type InvoiceLine = {
   /** The amount incl. VAT, on an invoice whose prices include it. */
   gross: string | null;
   vatPercent: string;
+  taxCase: TaxCase;
   /** When a service was done; goods name their delivery notes. */
   performedAt: string | null;
   text: string | null;
@@ -196,7 +198,12 @@ export type Invoice = {
 } & InvoiceTotals;
 /** `net`, `vat` and the taxes are true amounts whatever the prices include. */
 export type InvoiceTotals = {
-  taxes: { percent: string; taxable: string; amount: string }[];
+  taxes: {
+    percent: string;
+    taxCase: TaxCase;
+    taxable: string;
+    amount: string;
+  }[];
   net: string;
   vat: string;
   total: string;
@@ -207,19 +214,46 @@ const eInvoiceEntries = [
   'company_vat_id',
   'company_address',
   'customer_address',
+  'customer_vat_id',
 ] as const;
 export type EInvoiceEntry = (typeof eInvoiceEntries)[number];
-export type InvoicePreview = InvoiceTotals & { missing: EInvoiceEntry[] };
+/** A line with an unusual VAT, for a person to look at. */
+export type VatHint = {
+  lineId: string;
+  /** The article's rate, where the line has another one. */
+  usualPercent: string | null;
+  /** What fits the customer, where the line has another case. */
+  suggested: TaxCase | null;
+};
+export type InvoicePreview = InvoiceTotals & {
+  missing: EInvoiceEntry[];
+  hints: VatHint[];
+};
+
+function decodeHint(value: unknown): VatHint[] {
+  if (!object(value) || !isDirectoryId(value['line_id'])) return [];
+  const usual = value['usual_vat_percent'];
+  const suggested = value['suggested_tax_case'];
+  return [
+    {
+      lineId: value['line_id'].toLowerCase(),
+      usualPercent: percent(usual) ? usual : null,
+      suggested: suggested === undefined ? null : taxCase(suggested),
+    },
+  ];
+}
 
 function decodePreview(value: unknown): InvoicePreview | null {
   const totals = object(value) ? decodeTotals(value) : null;
   if (!totals || !object(value)) return null;
   const missing = value['e_invoice_missing'];
+  const hints = value['hints'];
   return {
     ...totals,
     missing: Array.isArray(missing)
       ? eInvoiceEntries.filter((entry) => missing.includes(entry))
       : [],
+    hints: Array.isArray(hints) ? hints.flatMap(decodeHint) : [],
   };
 }
 
@@ -242,6 +276,7 @@ function decodeLine(value: unknown): InvoiceLine | null {
   const unit = object(quantity) ? quantity['unit'] : null;
   const performedAt = value['performed_at'];
   const lineText = documentText(value['text']);
+  const lineCase = taxCase(value['tax_case']);
   if (
     !isDirectoryId(value['line_id']) ||
     // Absent for a free line of the order.
@@ -264,7 +299,8 @@ function decodeLine(value: unknown): InvoiceLine | null {
     orderDiscount === null ||
     net === null ||
     (value['gross'] !== undefined && gross === null) ||
-    !percent(value['vat_percent'])
+    !percent(value['vat_percent']) ||
+    !lineCase
   )
     return null;
   return {
@@ -280,6 +316,7 @@ function decodeLine(value: unknown): InvoiceLine | null {
     net,
     gross,
     vatPercent: value['vat_percent'],
+    taxCase: lineCase,
     performedAt: performedAt ?? null,
     text: lineText,
   };
@@ -303,8 +340,9 @@ function decodeTotals(value: Record<string, unknown>): InvoiceTotals | null {
     if (!object(tax) || !percent(tax['percent'])) return null;
     const taxable = money(tax['taxable']);
     const amount = money(tax['amount']);
-    return taxable !== null && amount !== null
-      ? { percent: tax['percent'], taxable, amount }
+    const why = taxCase(tax['tax_case']);
+    return taxable !== null && amount !== null && why
+      ? { percent: tax['percent'], taxCase: why, taxable, amount }
       : null;
   });
   return decoded.every((tax) => tax !== null)
@@ -695,7 +733,8 @@ export type IssueInput = {
   shipmentIds: string[];
   /** Services done, by their order line. */
   serviceLineIds: string[];
-  vatRates: { lineId: string; percent: string }[];
+  /** Only lines whose VAT differs from their article's. */
+  vatRates: { lineId: string; percent: string; taxCase: TaxCase }[];
   paymentDays?: number;
 };
 
@@ -712,9 +751,14 @@ const issueBody = (commandId: string, input: IssueInput) => ({
         ...(input.serviceLineIds.length
           ? { service_line_ids: input.serviceLineIds }
           : {}),
-        vat_rates: input.vatRates.map(({ lineId, percent }) => ({
+      }
+    : {}),
+  ...(input.vatRates.length
+    ? {
+        vat_rates: input.vatRates.map(({ lineId, percent, taxCase }) => ({
           line_id: lineId,
           percent,
+          ...(isTaxFree(taxCase) ? { tax_case: taxCase } : {}),
         })),
       }
     : {}),

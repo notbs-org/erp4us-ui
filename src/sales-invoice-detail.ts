@@ -36,6 +36,8 @@ import { refusalText, type Refusal } from './refusal';
 import type { OwnerFailure, OwnerWrite } from './owner-client';
 import { partnerRead, partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
+import { isTaxFree, taxCaseLabels } from './tax-case';
+import { taxText } from './tax-text';
 import { salesDefinitions, salesProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { RecordLayout } from './record-layout';
@@ -65,6 +67,7 @@ import {
   type InvoiceCancellation,
   type InvoiceLine,
   type Payment,
+  type InvoiceTotals,
 } from './sales-invoice-api';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import { Feedback, PageHeading, parentCrumbs, StatusLabel } from './ui';
@@ -642,16 +645,8 @@ const earliest = () => {
               <dt>{{ t()('invoiceNet') }}</dt>
               <dd>{{ format().money(saved.net) }}</dd>
             }
-            @for (tax of saved.taxes; track tax.percent) {
-              <dt>
-                {{
-                  t()(
-                    saved.pricesIncludeVat ? 'invoiceVatWithin' : 'invoiceVatAt'
-                  )
-                    .replace('{percent}', format().percent(tax.percent))
-                    .replace('{amount}', format().money(tax.taxable))
-                }}
-              </dt>
+            @for (tax of saved.taxes; track tax.percent + tax.taxCase) {
+              <dt>{{ taxLine(tax, saved.pricesIncludeVat) }}</dt>
               <dd>{{ format().money(tax.amount) }}</dd>
             }
             @if (saved.pricesIncludeVat) {
@@ -727,6 +722,9 @@ export class SalesInvoiceDetail {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly format = inject(Values).format;
+  protected taxLine(tax: InvoiceTotals['taxes'][number], within: boolean) {
+    return taxText(this.t(), this.format(), tax, within);
+  }
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly partnersRoute = partnersRoute;
   protected readonly today = today;
@@ -965,7 +963,10 @@ export class SalesInvoiceDetail {
         key: 'vat',
         label: t('invoiceVat'),
         numeric: true,
-        value: (line) => format.percent(line.vatPercent),
+        value: (line) =>
+          isTaxFree(line.taxCase)
+            ? t(taxCaseLabels[line.taxCase])
+            : format.percent(line.vatPercent),
       },
       {
         key: 'net',

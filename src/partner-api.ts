@@ -233,6 +233,8 @@ export interface PartnerProfile {
   currency: string;
   language: string;
   paymentDays: number;
+  /** For deliveries without VAT to businesses in other EU countries. */
+  vatId: string | null;
 }
 
 export interface Addresses {
@@ -309,11 +311,23 @@ function decodeAddresses(
   return billing && delivery ? { billing, delivery } : null;
 }
 
+const isVatId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Z]{2}[A-Z0-9]{2,13}$/.test(value);
+/** A typed VAT ID without its spaces, dots and dashes. */
+export const plainVatId = (value: string) =>
+  value.replace(/[\s.-]/g, '').toUpperCase() || null;
+
 function decodeProfile(
   value: unknown,
 ): (PartnerProfile & { addresses: Addresses }) | null {
   if (!record(value)) return null;
-  const { contact, currency, language, payment_days: paymentDays } = value;
+  const {
+    contact,
+    currency,
+    language,
+    payment_days: paymentDays,
+    vat_id: vatId,
+  } = value;
   const addresses = decodeAddresses(
     value['address'],
     value['delivery_address'],
@@ -327,8 +341,16 @@ function decodeProfile(
     Number.isInteger(paymentDays) &&
     paymentDays >= 0 &&
     paymentDays <= 365 &&
+    (vatId === undefined || isVatId(vatId)) &&
     addresses
-    ? { contact: contact ?? null, currency, language, paymentDays, addresses }
+    ? {
+        contact: contact ?? null,
+        currency,
+        language,
+        paymentDays,
+        vatId: vatId ?? null,
+        addresses,
+      }
     : null;
 }
 
@@ -406,6 +428,7 @@ export type NewPartnerProfile = {
   payment_days?: number;
   currency?: string;
   language?: string;
+  vat_id?: string;
 };
 type NewPartner = {
   code: string;
@@ -502,7 +525,8 @@ export async function updatePartnerDetails(
         (profile.paymentDays !== null &&
           (!Number.isInteger(profile.paymentDays) ||
             profile.paymentDays < 0 ||
-            profile.paymentDays > 365))))
+            profile.paymentDays > 365)) ||
+        (profile.vatId !== null && !isVatId(profile.vatId))))
   )
     return { kind: 'invalid' };
   try {
@@ -513,14 +537,20 @@ export async function updatePartnerDetails(
         name,
         ...(profile
           ? {
-              profile_details: Object.fromEntries(
-                Object.entries({
-                  contact: profile.contact,
-                  currency: profile.currency,
-                  language: profile.language,
-                  payment_days: profile.paymentDays,
-                }).filter(([, value]) => value !== null),
-              ),
+              profile_details: {
+                ...Object.fromEntries(
+                  Object.entries({
+                    contact: profile.contact,
+                    currency: profile.currency,
+                    language: profile.language,
+                    payment_days: profile.paymentDays,
+                  }).filter(([, value]) => value !== null),
+                ),
+                // Left out it stays; null removes it.
+                ...(profile.vatId === (partner.profile?.vatId ?? null)
+                  ? {}
+                  : { vat_id: profile.vatId }),
+              },
             }
           : {}),
       },
@@ -547,6 +577,7 @@ export function wrongPartnerTerm(terms: {
   paymentDays: string;
   currency: string;
   language: string;
+  vatId: string;
 }): Message | null {
   const days = terms.paymentDays.trim();
   if (days && !(/^\d{1,3}$/.test(days) && Number(days) <= 365))
@@ -555,6 +586,8 @@ export function wrongPartnerTerm(terms: {
     return 'partnerCurrencyInvalid';
   if (!/^([a-z]{2})?$/i.test(terms.language.trim()))
     return 'partnerLanguageInvalid';
+  const vatId = plainVatId(terms.vatId);
+  if (vatId && !isVatId(vatId)) return 'partnerVatIdInvalid';
   return null;
 }
 

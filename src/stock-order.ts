@@ -25,6 +25,7 @@ import { HlmLabel } from '@spartan-ng/helm/label';
 import { ArticleApi, validSku } from './article-api';
 import { readArticleCatalog } from './article-catalog-api';
 import { Lookup, type LookupHit, type LookupSearch } from './lookup';
+import { findSalesOrders } from './sales-order-lookup';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordScopeQuery } from './record-links';
 import { NewRecordActions } from './record-new-actions';
@@ -254,6 +255,31 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 </p>
               </div>
             </section>
+            @if (canReadOrders()) {
+              <section hlmCard aria-labelledby="stock-order-for-title">
+                <div hlmCardHeader>
+                  <h2 hlmCardTitle id="stock-order-for-title">
+                    <label for="stock-order-for">{{
+                      t()('stockOrderFor')
+                    }}</label>
+                  </h2>
+                </div>
+                <div hlmCardContent class="grid gap-1.5">
+                  <nabs-lookup
+                    inputId="stock-order-for"
+                    [placeholder]="t()('stockOrderForHint')"
+                    [search]="findOrder"
+                    [minimum]="1"
+                    [empty]="t()('stockOrderForNone')"
+                    [disabled]="busy()"
+                    [(value)]="forOrder"
+                  />
+                  <small class="text-muted-foreground">{{
+                    t()('stockOrderForHelp')
+                  }}</small>
+                </div>
+              </section>
+            }
           </div>
           <nabs-new-actions
             class="action-bar"
@@ -302,6 +328,8 @@ export class StockOrder {
   });
   protected readonly lines = this.form.controls.lines;
   protected readonly supplier = signal<Supplier | null>(null);
+  protected readonly forOrder = signal<LookupHit<string> | null>(null);
+  protected readonly canReadOrders = this.api.canReadSales;
   protected readonly directoryRoute = purchaseDirectoryRoute;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
@@ -337,7 +365,7 @@ export class StockOrder {
   }
 
   dirty() {
-    return this.form.dirty || !!this.supplier();
+    return this.form.dirty || !!this.supplier() || !!this.forOrder();
   }
 
   /** Articles by number or part of the name; a complete number the search
@@ -376,8 +404,13 @@ export class StockOrder {
     line.controls.item.markAsDirty();
   }
 
+  /** Orders by number, or by the customer's name or code. */
+  protected readonly findOrder: LookupSearch<string> = (text, signal) =>
+    findSalesOrders(text, this.api.requestHeaders(), signal);
+
   private clear() {
     this.supplier.set(null);
+    this.forOrder.set(null);
     this.lines.clear();
     this.lines.push(newLine());
     this.form.reset();
@@ -415,7 +448,8 @@ export class StockOrder {
       return;
     }
     const supplierId = supplier.id.toLowerCase();
-    const key = JSON.stringify([supplierId, lines]);
+    const forOrder = this.forOrder()?.value ?? null;
+    const key = JSON.stringify([supplierId, lines, forOrder]);
     if (this.retry?.key !== key) this.retry = { key, id: crypto.randomUUID() };
     const signal = this.lifetime.signal;
     this.busy.set(true);
@@ -424,6 +458,7 @@ export class StockOrder {
       this.retry.id,
       supplierId,
       lines,
+      forOrder,
       this.api.requestHeaders(),
       signal,
     );

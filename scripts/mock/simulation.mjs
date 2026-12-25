@@ -846,6 +846,17 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             'GET',
             '/v1/procurement/order-purchase-orders/attention-today',
           ).json;
+    if (get && /^\/v1\/sales\/customers\/[^/]+\/delivery-abroad$/.test(path))
+      return scoped(['sales.order.read'], () =>
+        reply({
+          abroad: false,
+          country: 'DE',
+          within_eu: true,
+          vat_id_missing: false,
+          goods: 'domestic',
+          services: 'domestic',
+        }),
+      );
     // Order flow board and order files (core#821): reads only.
     const boardRead =
       get && activeMode !== 'empty' && grant.tenant_id === tenant
@@ -2054,7 +2065,10 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               ([name, value]) => !query.has(name) || query.get(name) === value,
             ) &&
             (!query.has('sku') ||
-              lines.some(({ sku }) => sku === query.get('sku')))
+              lines.some(({ sku }) => sku === query.get('sku'))) &&
+            // Delivered and not billed yet.
+            (!query.has('to_bill') ||
+              order.id === activeScenario.invoices.entry.order.id)
           );
         });
         const page = matches.slice(0, limit);
