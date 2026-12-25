@@ -37,6 +37,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { Feedback, PageHeading } from './ui';
+import { UnitCatalog } from './units-api';
 
 type SavedState =
   'checking' | 'matching' | 'different' | 'unknown' | 'readDenied';
@@ -91,6 +92,7 @@ export class CreateArticleAttribute {
   protected readonly t = inject(Preferences).t;
   protected readonly attributesRoute = classificationAttributesRoute;
   protected readonly locales = attributeLocales;
+  protected readonly units = inject(UnitCatalog);
   private readonly german = inject(Preferences).german;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
@@ -228,7 +230,7 @@ export class CreateArticleAttribute {
       return reject('attribute-max-selections', 'attributeMaxSelectionsHint');
     if (!constraint)
       return type === 'decimal'
-        ? reject('attribute-unit', 'attributeInvalidUnit')
+        ? reject('attribute-unit', 'unitChoose')
         : reject('attribute-choices', 'attributeInvalidChoices');
 
     if (
