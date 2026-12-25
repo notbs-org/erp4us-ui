@@ -57,6 +57,9 @@ export type ProposalFact =
   | 'deliveryDate'
   | 'ready'
   | 'open'
+  | 'ordered'
+  | 'received'
+  | 'booking'
   | 'unitPrice'
   | 'net'
   | 'number';
@@ -82,6 +85,7 @@ export type ProposalDetail =
   | 'newTag'
   | 'to'
   | 'subject'
+  | 'files'
   | 'message';
 export type ProposalSource = {
   kind: 'document' | 'sales-quotation' | 'assistant-request';
@@ -334,12 +338,20 @@ function comparisons(lines: unknown): SupplierComparison[] | null {
 
 function line(value: unknown): ProposalLine | null {
   if (!record(value)) return null;
+  // A goods receipt: what comes in now, beside what was ordered and is here.
+  const receipt = 'received' in value && 'open' in value;
   const facts: ProposalLine = [];
   const add = (fact: ProposalFact, shown: string | null) => {
     if (shown) facts.push({ fact, value: shown });
   };
   add('sku', text(value['sku'], 64) ?? text(value['article'], 100));
   add('name', text(value['name']));
+  if (receipt) {
+    add('ordered', quantity(value['ordered']));
+    add('received', quantity(value['received']));
+    add('booking', quantity(value['open']));
+    return facts;
+  }
   add('quantity', quantity(value['quantity'] ?? value['ordered']));
   // A cancelled rest: each line keeps what shipped (core#710). Only a
   // shipment's lines say what is ready.
@@ -466,6 +478,9 @@ function mail(details: Record<string, unknown>): Proposal['details'] | null {
   const to = text(details['to'], 320);
   const subject = text(details['subject'], 1000);
   const message = details['text'];
+  const files = Array.isArray(details['files'])
+    ? details['files'].slice(0, 10).filter((file) => text(file, 200))
+    : [];
   return to &&
     subject &&
     typeof message === 'string' &&
@@ -475,6 +490,9 @@ function mail(details: Record<string, unknown>): Proposal['details'] | null {
         { fact: 'to', value: to },
         { fact: 'subject', value: subject },
         { fact: 'message', value: message },
+        ...(files.length
+          ? [{ fact: 'files' as const, value: files.join(', ') }]
+          : []),
       ]
     : null;
 }

@@ -59,6 +59,16 @@ const COMPONENTS: Record<string, string> = {
         {{ t()('buildDetails') }}
       }
     </button>
+    @if (outdated()) {
+      <button
+        type="button"
+        class="version-trigger"
+        [title]="t()('versionReloadHint')"
+        (click)="reload()"
+      >
+        <nabs-action-icon action="retry" />{{ t()('versionReload') }}
+      </button>
+    }
     <hlm-dialog #dialog>
       <hlm-dialog-content
         *hlmDialogPortal="let ctx"
@@ -319,6 +329,7 @@ export class BuildDetails {
   });
   private readonly ui = signal<Build | null>(null);
   protected readonly release = inject(InstalledRelease).name;
+  protected readonly outdated = inject(InstalledRelease).outdated;
   protected readonly builds = computed(() => [
     this.ui() ?? { service: 'ui', commit: null, builtAt: null },
     ...(this.overview()?.builds ?? []),
@@ -327,6 +338,10 @@ export class BuildDetails {
     () => new Set(this.overview()?.differs ?? []),
   );
   private readonly dialog = viewChild.required(HlmDialog);
+
+  protected reload() {
+    location.reload();
+  }
 
   protected open() {
     this.dialog().open();

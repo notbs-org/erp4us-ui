@@ -726,6 +726,8 @@ const en = {
   buildTime: 'Built on',
   buildUnknown: 'Unknown',
   versionRelease: 'Release',
+  versionReload: 'Reload',
+  versionReloadHint: 'Updated. Reload the page to use the new version.',
   versionComponent: 'Component',
   versionDiffers: 'differs from release',
   versionUpdateAvailable: 'Update available:',
@@ -1703,6 +1705,9 @@ const de: typeof en = {
   buildTime: 'Gebaut am',
   buildUnknown: 'Unbekannt',
   versionRelease: 'Release',
+  versionReload: 'Neu laden',
+  versionReloadHint:
+    'Aktualisiert. Lade die Seite neu, um die neue Version zu nutzen.',
   versionComponent: 'Komponente',
   versionDiffers: 'weicht vom Release ab',
   versionUpdateAvailable: 'Update verfügbar:',

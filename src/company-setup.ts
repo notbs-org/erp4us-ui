@@ -89,8 +89,10 @@ const steps: readonly SetupStep[] = [
         readAccessUsers({ headers, signal }),
         readFunctions(headers, signal),
       ]);
-      if (functions.kind === 'ok' && functions.value.worksAlone) return true;
-      return read.kind === 'ok' ? read.value.users.length > 1 : null;
+      if (read.kind === 'ok' && read.value.users.length > 1) return true;
+      if (functions.kind === 'ok' && functions.value.worksAlone)
+        return 'setupAloneSet';
+      return read.kind === 'ok' ? false : null;
     },
   },
   {
@@ -253,10 +255,23 @@ const steps: readonly SetupStep[] = [
                       size="sm"
                       type="button"
                       variant="ghost"
-                      (click)="workAlone()"
+                      (click)="workAlone(true)"
                     >
                       <nabs-action-icon action="confirm" />{{
                         t()('setupAlone')
+                      }}
+                    </button>
+                  }
+                  @if (row.done === 'setupAloneSet' && mayDecide()) {
+                    <button
+                      hlmBtn
+                      size="sm"
+                      type="button"
+                      variant="ghost"
+                      (click)="workAlone(false)"
+                    >
+                      <nabs-action-icon action="undo" />{{
+                        t()('setupAloneUndo')
                       }}
                     </button>
                   }
@@ -383,8 +398,8 @@ export class CompanySetup {
     return `${this.t()(action)} · ${this.t()(title)}`;
   }
 
-  /** Nobody to invite: remembered for the company. */
-  protected async workAlone() {
+  /** Whether there is nobody to invite: remembered for the company. */
+  protected async workAlone(worksAlone: boolean) {
     // Read just now, so that nothing else is switched along with it.
     const read = await readFunctions(
       this.api.requestHeaders(),
@@ -392,7 +407,7 @@ export class CompanySetup {
     );
     const done =
       read.kind === 'ok'
-        ? await this.functions.change({ ...read.value, worksAlone: true })
+        ? await this.functions.change({ ...read.value, worksAlone })
         : 'functionsFailed';
     this.failed.set(done === 'functionsSaved' ? null : done);
     this.state.reload();
