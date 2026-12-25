@@ -912,6 +912,20 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         if (!result) return unsupported();
         return send(response, result.status, result.json);
       });
+    if (get && path === '/v1/registry/people')
+      return scoped(['inventory.warehouse-stock.journal.read'], () => {
+        const { session, administration } = activeScenario;
+        const people = [
+          { id: session.actor_id, name: session.display_name },
+          ...administration.access.users.map((user) => ({
+            id: user.id,
+            name: [user.first_name, user.last_name].filter(Boolean).join(' '),
+          })),
+        ];
+        return send(response, 200, {
+          people: [...new Map(people.map((row) => [row.id, row])).values()],
+        });
+      });
     if (
       path === '/v1/registry/functions' ||
       path.startsWith('/v1/workspace/working-time')

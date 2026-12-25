@@ -9,7 +9,12 @@ const day = (offset = 0) =>
 /** `records` names orders, assembly orders and service cases:
  * `{kind, id, number, label}`. */
 export function workingTime(records = [], person = null) {
-  const functions = { revision: 1, working_time: true, bank_statement: true };
+  const functions = {
+    revision: 1,
+    working_time: true,
+    bank_statement: true,
+    works_alone: false,
+  };
   let running = null;
   let entries = [];
   let favourites = [];
@@ -89,6 +94,7 @@ export function workingTime(records = [], person = null) {
           functions.revision += 1;
           functions.working_time = body.working_time === true;
           functions.bank_statement = body.bank_statement === true;
+          functions.works_alone = body.works_alone === true;
         }
         return { status: 200, json: { ...functions } };
       }
