@@ -169,6 +169,7 @@ export const quotationEn = {
   quotationSellHours: 'Hours',
   quotationSellFlat: 'Flat rate',
   quotationCatalogPrice: 'Catalog price',
+  quotationPriceFree: 'Free of charge? The catalog price is {price}.',
   quotationPriceUnusual: 'Far from the catalog price, please check',
   quotationNoCatalogPrice: 'No catalog price. Enter a price.',
   quotationPriceNowGross:
@@ -361,6 +362,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationSellHours: 'Stunden',
   quotationSellFlat: 'Pauschal',
   quotationCatalogPrice: 'Katalogpreis',
+  quotationPriceFree: 'Kostenlos? Der Katalogpreis ist {price}.',
   quotationPriceUnusual: 'Weicht stark vom Katalogpreis ab, bitte prüfen',
   quotationNoCatalogPrice: 'Kein Katalogpreis. Gib einen Preis ein.',
   quotationPriceNowGross:

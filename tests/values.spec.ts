@@ -6,6 +6,7 @@ import {
   formatPacks,
   formatQuantity,
   formatUnitPrice,
+  lineTotal,
   status,
 } from '../src/values';
 import { recordAmount, recordTitle, recordVariant } from '../src/record-texts';
@@ -81,4 +82,13 @@ test('a free line is listed by its title instead of an empty article number', ()
   const line = { sku: '', product_revision: null, name: 'Gripper' };
   expect(salesArticle(line, 'directory')).toBe('Gripper');
   expect(salesArticle(line)).toBe('');
+});
+
+test('a line total is exact and rounded once, half up', () => {
+  const each = (amount: string) => ({ amount, per: '1' });
+  expect(lineTotal('250', { amount: '23.78', per: '100' }, '10')).toBe('53.51');
+  expect(lineTotal('1', each('1.005'), '0')).toBe('1.01');
+  expect(lineTotal('3', each('0.1'), '0')).toBe('0.30');
+  expect(lineTotal('2.5', each('95'), '12.5')).toBe('207.81');
+  expect(lineTotal('4', each('115.00'), '100')).toBe('0.00');
 });

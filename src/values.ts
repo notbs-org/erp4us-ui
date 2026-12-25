@@ -103,6 +103,30 @@ export function formatMoney(locale: string, amount: string, currency = 'EUR') {
   return `${currency}\u00a0${formatDecimal(locale, amount, { min: 2 })}`;
 }
 
+/** Decimal text as whole digits and their power of ten. */
+const digits = (value: string) => {
+  const [whole = '0', fraction = ''] = value.split('.');
+  return [BigInt(whole + fraction), 10n ** BigInt(fraction.length)] as const;
+};
+
+/** What a line costs, computed exactly and rounded once, half up, as Sales
+ * does: `quantity × amount / per × (1 − discount / 100)`. */
+export function lineTotal(
+  quantity: string,
+  price: { amount: string; per: string },
+  discount: string,
+) {
+  const [pieces, piecesBase] = digits(quantity);
+  const [amount, amountBase] = digits(price.amount);
+  const [per, perBase] = digits(price.per);
+  const [percent, percentBase] = digits(discount);
+  // In cents: the 100 of the percentage and the 100 cents cancel out.
+  const cents = pieces * amount * perBase * (100n * percentBase - percent);
+  const base = piecesBase * amountBase * per * percentBase;
+  const text = String((2n * cents + base) / (2n * base)).padStart(3, '0');
+  return `${text.slice(0, -2)}.${text.slice(-2)}`;
+}
+
 /** For narrow places: from 1,000 on, the cents are rounded away. */
 export function formatShortMoney(
   locale: string,

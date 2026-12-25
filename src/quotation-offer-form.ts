@@ -34,7 +34,7 @@ import type { Message } from './messages';
 import type { PartnerReference } from './partner-api';
 import { CompanyPrices } from './company-prices';
 import { Preferences } from './preferences';
-import { Values } from './values';
+import { lineTotal, Values } from './values';
 import { SalesCustomerSearch } from './sales-customer-search';
 import {
   isLineQuantity,
@@ -370,6 +370,17 @@ const freeLine = () => {
                   }}</span>
                 </button>
               }
+              @if (total(i); as amount) {
+                <p
+                  class="col-span-full m-0 text-end text-sm tabular-nums"
+                  [id]="id + '-total'"
+                >
+                  {{
+                    t()(gross() ? 'quotationLineGross' : 'quotationLineNet')
+                  }}:
+                  <strong>{{ format().money(amount, 'EUR') }}</strong>
+                </p>
+              }
               <nabs-document-text-editor
                 class="@md:col-span-full"
                 [control]="line.controls.text"
@@ -381,8 +392,10 @@ const freeLine = () => {
           }
         </div>
         <div class="grid gap-1 text-sm text-muted-foreground">
-          <small [id]="headingId() + '-pieces-help'"
-            >{{ t()('quotationPiecesHelp') }}
+          <small [id]="headingId() + '-pieces-help'">
+            @if (anyPieces()) {
+              {{ t()('quotationPiecesHelp') }}
+            }
             @if (anyService()) {
               {{ t()('quotationHoursHelp') }}
             }
@@ -782,6 +795,45 @@ export class QuotationOfferForm {
   protected anyService() {
     return this.lines.controls.some((_, index) => this.serviceAt(index));
   }
+  protected anyPieces() {
+    return this.lines.controls.some((_, index) => !this.serviceAt(index));
+  }
+  /** What the line costs as entered; null while something is open or wrong.
+   * Sales computes it again when it saves. */
+  protected total(index: number) {
+    const german = this.german();
+    const { product, pieces, price, discount, unit } =
+      this.lines.at(index).controls;
+    const quantity = typedDecimal(
+      pieces.value,
+      german,
+      unit.value === 'H' ? 2 : 0,
+    );
+    const percent = blank(discount.value)
+      ? '0'
+      : canonicalPercent(discount.value, german);
+    if (
+      quantity === null ||
+      !isLineQuantity(quantity, unit.value) ||
+      percent === null ||
+      !product.value
+    )
+      return null;
+    if (!blank(price.value)) {
+      const amount = canonicalUnitPrice(price.value, german);
+      return amount === null
+        ? null
+        : lineTotal(quantity, { amount, per: '1' }, percent);
+    }
+    if (this.priceNeeded(index)) return null;
+    // A planned product's price is net.
+    const planned =
+      !this.gross() && this.catalogue().get(product.value)?.price_eur;
+    const catalog =
+      this.articleAt(index)?.price ??
+      (planned ? { amount: planned, per: '1' } : null);
+    return catalog && lineTotal(quantity, catalog, percent);
+  }
   /** Sales has no price for the article in this unit. */
   protected priceNeeded(index: number) {
     if (this.freeAt(index)) return true;
@@ -796,16 +848,21 @@ export class QuotationOfferForm {
     const price = this.articleAt(index)?.price;
     return !!price && !!this.initial() && price.includesVat !== this.gross();
   }
-  /** Ten times the catalog price or a tenth of it is worth a second look; a
-   * price of nothing is meant, for example for a replacement. */
-  private unusual(index: number, catalog: { amount: string; per: string }) {
+  /** Ten times the catalog price or a tenth of it is worth a second look;
+   * nothing at all, for example for a replacement, gets its own words. */
+  private unusual(
+    index: number,
+    catalog: { amount: string; per: string },
+  ): Message | null {
     const entered = canonicalUnitPrice(
       this.lines.at(index).controls.price.value.trim(),
       this.german(),
     );
     const usual = Number(catalog.amount) / Number(catalog.per);
     const times = Number(entered) / usual;
-    return usual > 0 && times > 0 && (times >= 10 || times <= 0.1);
+    if (!(usual > 0) || entered === null) return null;
+    if (times === 0) return 'quotationPriceFree';
+    return times >= 10 || times <= 0.1 ? 'quotationPriceUnusual' : null;
   }
   protected priceNote(index: number) {
     // Nobody else has a price for a free line.
@@ -821,13 +878,21 @@ export class QuotationOfferForm {
           )
         : null;
     const price = this.articleAt(index)?.price;
-    if (price)
+    if (price) {
+      const unusual = this.unusual(index, price);
+      const shown = this.format().unitPrice(
+        price.amount,
+        price.per,
+        price.unit,
+        'EUR',
+      );
+      if (unusual === 'quotationPriceFree')
+        return this.t()(unusual).replace('{price}', shown);
       return [
-        ...(this.unusual(index, price)
-          ? [this.t()('quotationPriceUnusual')]
-          : []),
-        `${this.t()('quotationCatalogPrice')}: ${this.format().unitPrice(price.amount, price.per, price.unit, 'EUR')}`,
+        ...(unusual ? [this.t()(unusual)] : []),
+        `${this.t()('quotationCatalogPrice')}: ${shown}`,
       ].join(' · ');
+    }
     const saved = this.savedPrice(index);
     return saved ? `${this.t()('quotationSavedPrice')}: ${saved}` : null;
   }
