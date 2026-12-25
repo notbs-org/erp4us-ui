@@ -21,6 +21,7 @@ export const companyProfileEn = {
   companyProfileContactHint:
     'Up to 4 lines, such as phone, e-mail and website.',
   companyProfileLegal: 'Tax and register',
+  companyProfileVatIdHint: 'Needed for the electronic invoice.',
   companyProfileVatId: 'VAT ID',
   companyProfileRegister: 'Register entry',
   companyProfileBank: 'Bank account',
@@ -99,6 +100,7 @@ export const companyProfileDe: typeof companyProfileEn = {
   companyProfileContactHint:
     'Bis zu 4 Zeilen, etwa Telefon, E-Mail und Website.',
   companyProfileLegal: 'Steuer und Register',
+  companyProfileVatIdHint: 'Nötig für die E-Rechnung.',
   companyProfileVatId: 'USt-IdNr.',
   companyProfileRegister: 'Registereintrag',
   companyProfileBank: 'Bankverbindung',

@@ -28,6 +28,7 @@ import { stockCorrectionRoute, stockReason } from './stock-correction-api';
 import { ArticleApi } from './article-api';
 import { kanbanGrants } from './kanban-api';
 import type { Message } from './messages';
+import { ownerRead } from './owner-client';
 import { PageTabs } from './page-tabs';
 import { FilterBar } from './filter-bar';
 import { PageSearch, type PageSearchContext } from './page-search';
@@ -43,6 +44,7 @@ import { PageStepper, type PageSize } from './page-stepper';
 import { type Crumb, Feedback, ListPanel, PageHeading } from './ui';
 import {
   decodeJournal,
+  decodePeople,
   decodeBinUsage,
   decodeLocationDetails,
   decodeMovementAck,
@@ -359,6 +361,7 @@ export class WarehouseWorkspace {
   protected readonly catalogStarts = signal<(string | null)[]>([]);
   protected readonly catalogSize = signal<PageSize>(25);
   private catalogAfter: string | null = null;
+  private readonly people = signal<ReadonlyMap<string, string>>(new Map());
   protected readonly journalStarts = signal<(string | null)[]>([]);
   private journalAfter: string | null = null;
   protected readonly warehouseColumns = computed<RecordColumn<Warehouse>[]>(
@@ -533,6 +536,11 @@ export class WarehouseWorkspace {
           ]
             .filter(Boolean)
             .join(' · '),
+      },
+      {
+        key: 'person',
+        label: t('warehousePerson'),
+        value: (row) => this.people().get(row.actor) ?? '–',
       },
       {
         key: 'actions',
@@ -954,6 +962,7 @@ export class WarehouseWorkspace {
 
   private firstJournal(signal: AbortSignal) {
     this.journalStarts.set([]);
+    if (this.can('journal')) void this.loadPeople(signal);
     return this.loadJournal(signal, null);
   }
 
@@ -972,6 +981,16 @@ export class WarehouseWorkspace {
     if (result.kind !== 'ok') return false;
     this.journalAfter = after;
     return true;
+  }
+
+  /** Who booked; the journal itself keeps only the person's ID. */
+  private async loadPeople(signal: AbortSignal) {
+    const read = await ownerRead(
+      '/v1/registry/people',
+      { headers: this.api.requestHeaders(), signal },
+      decodePeople,
+    );
+    if (this.valid(signal) && read.kind === 'ok') this.people.set(read.value);
   }
 
   protected async journalPage(next: boolean) {

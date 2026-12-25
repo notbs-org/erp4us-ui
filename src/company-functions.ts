@@ -23,12 +23,22 @@ export interface CompanyFunctions {
   readonly revision: number;
   readonly workingTime: boolean;
   readonly bankStatement: boolean;
+  /** Nobody is to be invited; the first setup does not ask for it. */
+  readonly worksAlone: boolean;
 }
 const none: CompanyFunctions = {
   revision: 0,
   workingTime: false,
   bankStatement: false,
+  worksAlone: false,
 };
+
+export function readFunctions(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerRead(functionsPath, { headers, signal }, decodeFunctions);
+}
 
 function decodeFunctions(value: unknown): CompanyFunctions | null {
   if (value === null || typeof value !== 'object') return null;
@@ -38,6 +48,7 @@ function decodeFunctions(value: unknown): CompanyFunctions | null {
         revision: body['revision'],
         workingTime: body['working_time'] === true,
         bankStatement: body['bank_statement'] === true,
+        worksAlone: body['works_alone'] === true,
       }
     : null;
 }
@@ -64,11 +75,7 @@ export class CompanyFunctionsSetting {
         this.settings.set(null);
         if (!signedIn) return;
         const { signal } = (this.controller = new AbortController());
-        void ownerRead(
-          functionsPath,
-          { headers: this.api.requestHeaders(), signal },
-          decodeFunctions,
-        ).then((read) => {
+        void readFunctions(this.api.requestHeaders(), signal).then((read) => {
           if (!signal.aborted)
             this.settings.set(read.kind === 'ok' ? read.value : none);
         });
@@ -86,6 +93,7 @@ export class CompanyFunctionsSetting {
         expected_revision: next.revision,
         working_time: next.workingTime,
         bank_statement: next.bankStatement,
+        works_alone: next.worksAlone,
       },
       { headers: this.api.requestHeaders(), signal, method: 'PUT' },
       decodeFunctions,

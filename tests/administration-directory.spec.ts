@@ -210,6 +210,7 @@ const accessUsers = [
     enabled: true,
     roles: ['administrator'],
     last_sign_in: '2026-12-01T08:00:00Z',
+    invited_until: null,
   },
   {
     id: robin,
@@ -220,6 +221,7 @@ const accessUsers = [
     enabled: true,
     roles: ['sales'],
     last_sign_in: null,
+    invited_until: '2099-01-05T08:00:00Z',
   },
 ];
 const areas = [
@@ -314,7 +316,9 @@ test('fixture: users get roles, a link for their password and plain conflicts', 
   const people = page.getByRole('table', { name: 'People' });
   await expect(
     people.getByRole('row', { name: /Robin Example/ }),
-  ).toContainText(/Sales\s*Enabled\s*Never/);
+  ).toContainText(
+    /Sales\s*Enabled\s*Invited, the link works until Jan 5, 2099/,
+  );
 
   await test.step('roles are saved with the time until they apply', async () => {
     await people.getByRole('link', { name: 'Manage Robin Example' }).click();

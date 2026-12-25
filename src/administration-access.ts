@@ -91,6 +91,24 @@ export function signInTime(value: string | null, locale: string) {
       }).format(time);
 }
 
+/** The last sign-in, or how far the invitation of a newcomer is. */
+export function signInState(
+  user: AccessUser | null,
+  t: (key: Message) => string,
+  locale: string,
+) {
+  const last = signInTime(user?.lastSignIn ?? null, locale);
+  if (last) return last;
+  const until = Date.parse(user?.invitedUntil ?? '');
+  if (Number.isNaN(until)) return t('accessNever');
+  return until < Date.now()
+    ? t('accessInviteOver')
+    : t('accessInvited').replace(
+        '{date}',
+        new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(until),
+      );
+}
+
 export function userName(user: AccessUser) {
   const name = [user.firstName, user.lastName].filter(Boolean).join(' ');
   return name || user.email || user.username;
@@ -203,7 +221,7 @@ export function userName(user: AccessUser) {
                 [label]="t()('accessLastSignIn')"
                 let-user
               >
-                {{ signedIn(user.lastSignIn) }}
+                {{ signedIn(user) }}
               </ng-template>
               <ng-template
                 [nabsCellOf]="shown()"
@@ -410,10 +428,8 @@ export class AdministrationUsers {
       .join(', ');
   }
 
-  signedIn(value: string | null) {
-    return (
-      signInTime(value, this.preferences.locale()) ?? this.t()('accessNever')
-    );
+  signedIn(user: AccessUser) {
+    return signInState(user, this.t(), this.preferences.locale());
   }
 }
 

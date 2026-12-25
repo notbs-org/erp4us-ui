@@ -339,6 +339,11 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
         return route.fulfill({ status: 404 });
     }
   });
+  await page.route('**/v1/registry/people', (route) =>
+    route.fulfill({
+      json: { people: [{ id: 'synthetic-receiver', name: 'Rita Receiver' }] },
+    }),
+  );
   await page.goto('/warehouses');
   await connect(page);
   await page
@@ -426,6 +431,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     }),
   ).toBeVisible();
   await expect(journal.getByText('PO-00000001')).toBeVisible();
+  await expect(journal.getByText('Rita Receiver')).toBeVisible();
   await expect(
     stock.getByRole('button', { name: 'Stock by article version' }),
   ).toHaveCount(0);

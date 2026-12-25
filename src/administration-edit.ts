@@ -41,7 +41,7 @@ import {
   failureText,
   reloadLater,
   roleKind,
-  signInTime,
+  signInState,
   userName,
 } from './administration-access';
 import {
@@ -252,10 +252,8 @@ export class UserEdit {
     const user = this.user();
     return user ? userName(user) : '';
   });
-  protected readonly lastSignIn = computed(
-    () =>
-      signInTime(this.user()?.lastSignIn ?? null, this.preferences.locale()) ??
-      this.t()('accessNever'),
+  protected readonly lastSignIn = computed(() =>
+    signInState(this.user(), this.t(), this.preferences.locale()),
   );
   private readonly confirm =
     viewChild.required<ConfirmDialog<AccountStep>>('confirm');

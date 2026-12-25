@@ -239,8 +239,32 @@ test('A new company sees what to set up until it is hidden', async ({
   await page.route('**/v1/inventory/warehouses?*', (route) =>
     route.fulfill({ status: 503 }),
   );
+  // A letterhead without a VAT ID is done, and says what it is still good for.
+  await page.route('**/v1/company-profile', (route) =>
+    route.fulfill({
+      json: {
+        id: actor,
+        revision: 1,
+        legal_name: 'Synthetic Drives',
+        address: {
+          street: 'Example Road 1',
+          postal_code: '12345',
+          city: 'Example City',
+          country: 'DE',
+        },
+        contact_lines: [],
+        bank: { bank_name: 'Synthetic Bank', iban: 'DE89370400440532013000' },
+        accent_color: '#1f6f6b',
+        logo: null,
+        updated_at: '2026-12-14T09:30:00Z',
+        updated_by: actor,
+      },
+    }),
+  );
   await visit(page, '/administration/setup');
   await expect(setup).toContainText('Could not be checked just now.');
+  await expect(setup).toContainText('1 of 3 done');
+  await expect(setup).toContainText('Your VAT ID is missing');
   await expect(setup.getByRole('button', { name: 'Hide' })).toHaveCount(0);
 });
 
@@ -252,9 +276,23 @@ test('A new company goes straight to a new quotation and may work alone', async 
     'master-data.company-profile.read',
     'master-data.company-profile.write',
     'registry.users.manage',
+    'registry.functions.manage',
     'sales.calculation.read',
     'sales.calculation.write',
   ]);
+  let functions = {
+    revision: 0,
+    working_time: true,
+    bank_statement: false,
+    works_alone: false,
+  };
+  await page.route('**/v1/registry/functions', (route) => {
+    if (route.request().method() === 'PUT') {
+      const { expected_revision, ...change } = route.request().postDataJSON();
+      functions = { ...change, revision: expected_revision + 1 };
+    }
+    return route.fulfill({ json: functions });
+  });
   await page.route('**/v1/sales/quotations?*', (route) =>
     route.fulfill({ json: { items: [], next_after: null } }),
   );
@@ -271,6 +309,7 @@ test('A new company goes straight to a new quotation and may work alone', async 
             enabled: true,
             roles: [],
             last_sign_in: null,
+            invited_until: null,
           },
         ],
         takes_effect_within_seconds: 60,
@@ -289,6 +328,13 @@ test('A new company goes straight to a new quotation and may work alone', async 
   await expect(setup.getByRole('button', { name: 'I work alone' })).toHaveCount(
     0,
   );
+  // Kept for the company, and nothing else was switched.
+  expect(functions).toEqual({
+    revision: 1,
+    working_time: true,
+    bank_statement: false,
+    works_alone: true,
+  });
   await quotation.click();
   await expect(
     page.getByRole('heading', { name: 'New quotation', level: 1 }),
