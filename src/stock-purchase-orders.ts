@@ -9,7 +9,6 @@ import {
   signal,
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmTableImports } from '@spartan-ng/helm/table';
 import { PurchaseDue } from './purchase-due';
 import { PurchaseOrderStep } from './purchase-order-step';
 import { stepBy } from './actor-name';
@@ -26,6 +25,7 @@ import {
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
 import { RecordLink } from './record-link';
+import { RecordCell, RecordList } from './record-list';
 import { Feedback, StatusLabel } from './ui';
 import { RecordMail } from './record-mail';
 import { statuses, Values } from './values';
@@ -39,11 +39,12 @@ import { statuses, Values } from './values';
     RecordLink,
     ActionIcon,
     HlmButtonImports,
-    HlmTableImports,
     Feedback,
     PriceBreakNote,
     PurchaseDue,
     PurchaseOrderStep,
+    RecordCell,
+    RecordList,
     RecordMail,
     StatusLabel,
   ],
@@ -108,84 +109,95 @@ import { statuses, Values } from './values';
             <dd>{{ format().money(order.total, order.currency) }}</dd>
           }
         </dl>
-        <!-- Focusable, so a narrow screen scrolls the lines by keyboard. -->
-        <div
-          class="overflow-x-auto"
-          tabindex="0"
-          role="region"
-          [attr.aria-label]="t()('purchaseOrderLines')"
+        <nabs-record-list
+          [caption]="t()('purchaseOrderLines')"
+          [hideCaption]="true"
+          [rows]="order.lines"
         >
-          <table hlmTable [attr.aria-label]="t()('purchaseOrderLines')">
-            <thead hlmTHead>
-              <tr hlmTr>
-                <th hlmTh scope="col">{{ t()('purchaseOrderQuantity') }}</th>
-                <th hlmTh scope="col">{{ t()('purchaseOrderArticle') }}</th>
-                <th hlmTh scope="col">
-                  {{ t()('purchaseOrderSupplierNumber') }}
-                </th>
-                @if (order.total !== null) {
-                  <th hlmTh scope="col">
-                    {{ t()('orderPurchasingUnitPrice') }}
-                  </th>
-                  <th hlmTh scope="col">{{ t()('purchaseOrderNet') }}</th>
+          <ng-template
+            [nabsCellOf]="order.lines"
+            nabsCell="article"
+            [label]="t()('purchaseOrderArticle')"
+            let-line
+          >
+            <span class="min-w-36 whitespace-normal">
+              @if (line.sku) {
+                <span class="font-mono font-normal"
+                  ><nabs-record-link kind="article" [ref]="line.sku">{{
+                    line.sku
+                  }}</nabs-record-link></span
+                >
+                @if (line.version; as version) {
+                  · {{ version.label }}
                 }
-                <th hlmTh scope="col">{{ t()('orderPurchasingExpected') }}</th>
-              </tr>
-            </thead>
-            <tbody hlmTBody>
-              @for (line of order.lines; track $index) {
-                <tr hlmTr>
-                  <td hlmTd class="min-w-32 tabular-nums whitespace-normal">
-                    {{ format().ordered(line.quantity, line.packed) }}
-                  </td>
-                  <td hlmTd class="min-w-36 whitespace-normal">
-                    @if (line.sku) {
-                      <span class="font-mono"
-                        ><nabs-record-link kind="article" [ref]="line.sku">{{
-                          line.sku
-                        }}</nabs-record-link></span
-                      >
-                      @if (line.version; as version) {
-                        · {{ version.label }}
-                      }
-                      <br />
-                    }
-                    {{ line.name }}
-                  </td>
-                  <td hlmTd>
-                    <bdi>{{ line.supplierArticleNumber ?? '' }}</bdi>
-                  </td>
-                  @if (line.unitPrice !== null && line.net !== null) {
-                    <td
-                      hlmTd
-                      class="[overflow-wrap:normal] whitespace-normal tabular-nums"
-                    >
-                      {{
-                        format().unitPrice(
-                          line.unitPrice,
-                          line.pricePer,
-                          'EA',
-                          order.currency
-                        )
-                      }}
-                      <nabs-price-break-note
-                        [from]="line.priceBreakFrom"
-                        [cheaper]="line.cheaperBreak"
-                        [quantity]="line.quantity"
-                        [net]="line.net"
-                        [currency]="order.currency"
-                      />
-                    </td>
-                    <td hlmTd class="tabular-nums">
-                      {{ format().money(line.net, order.currency) }}
-                    </td>
-                  }
-                  <td hlmTd>{{ format().date(line.dueDate) }}</td>
-                </tr>
+                <br />
               }
-            </tbody>
-          </table>
-        </div>
+              {{ line.name }}
+            </span>
+          </ng-template>
+          <ng-template
+            [nabsCellOf]="order.lines"
+            nabsCell="quantity"
+            [label]="t()('purchaseOrderQuantity')"
+            numeric
+            let-line
+            >{{ format().ordered(line.quantity, line.packed) }}</ng-template
+          >
+          <ng-template
+            [nabsCellOf]="order.lines"
+            nabsCell="supplierNumber"
+            [label]="t()('purchaseOrderSupplierNumber')"
+            let-line
+            ><bdi>{{ line.supplierArticleNumber ?? '–' }}</bdi></ng-template
+          >
+          @if (order.total !== null) {
+            <ng-template
+              [nabsCellOf]="order.lines"
+              nabsCell="price"
+              [label]="t()('orderPurchasingUnitPrice')"
+              numeric
+              let-line
+            >
+              @if (line.unitPrice !== null && line.net !== null) {
+                <span class="[overflow-wrap:normal] whitespace-normal">
+                  {{
+                    format().unitPrice(
+                      line.unitPrice,
+                      line.pricePer,
+                      'EA',
+                      order.currency
+                    )
+                  }}
+                  <nabs-price-break-note
+                    [from]="line.priceBreakFrom"
+                    [cheaper]="line.cheaperBreak"
+                    [quantity]="line.quantity"
+                    [net]="line.net"
+                    [currency]="order.currency"
+                  />
+                </span>
+              }
+            </ng-template>
+            <ng-template
+              [nabsCellOf]="order.lines"
+              nabsCell="net"
+              [label]="t()('purchaseOrderNet')"
+              numeric
+              let-line
+            >
+              @if (line.net !== null) {
+                {{ format().money(line.net, order.currency) }}
+              }
+            </ng-template>
+          }
+          <ng-template
+            [nabsCellOf]="order.lines"
+            nabsCell="due"
+            [label]="t()('orderPurchasingExpected')"
+            let-line
+            >{{ format().date(line.dueDate) }}</ng-template
+          >
+        </nabs-record-list>
         @let arriving =
           order.state === 'issued' || order.state === 'partly_received';
         @if (order.state === 'draft' || arriving) {
