@@ -252,6 +252,49 @@ test('fixture: a payment without a number shows a proposal, and another invoice 
   ]);
 });
 
+test('fixture: a payment that names an order leads to that order', async ({
+  page,
+  baseURL,
+}) => {
+  const orders = [
+    {
+      order_id: uuid(130),
+      order_number: 'SO-00000030',
+      customer: 'Example Mill GmbH',
+    },
+  ];
+  const sales: Parameters<typeof serve>[2] = {
+    read: {
+      json: {
+        items: [
+          entry(1, '100.00', 'unnamed', { orders }),
+          entry(2, '100.00', 'unnamed', {
+            orders,
+            proposal: {
+              invoice: invoice(30, '300.00'),
+              order_matches: true,
+              amount_matches: false,
+              customer_matches: false,
+            },
+          }),
+        ],
+      },
+    },
+  };
+  const { main, row } = await serve(page, baseURL, sales);
+  await main.locator('input[type=file]').setInputFiles(file);
+  await expect(row(1)).toContainText('Order named');
+  await expect(row(1)).toContainText('Example Mill GmbH');
+  await expect(row(1)).toContainText('no open invoice for this order yet');
+  await expect(row(1).getByRole('link')).toHaveAttribute(
+    'href',
+    new RegExp(`/sales/orders/${uuid(130)}`),
+  );
+  await expect(row(1).getByRole('combobox')).toHaveValue('');
+  await expect(row(2)).toContainText('Order matches');
+  await expect(row(2).getByRole('combobox')).toHaveValue('INV-00000030');
+});
+
 test('fixture: a payment typed in by hand before is not recorded with the clear ones', async ({
   page,
   baseURL,

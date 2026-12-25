@@ -703,8 +703,6 @@ const en = {
     'Review saved drafts and confirmed orders. Choose New order to enter one.',
   salesListGuideWork:
     'Use the central search to find an order by customer, order number or article no. Open a confirmed order to check reservations for each line.',
-  stockGuidePurpose:
-    'Check which articles in a warehouse are below a quantity you choose. Articles without a recorded balance are not counted as zero.',
   warehouseGuide: 'About warehouses',
   kanbanGuide: 'About Kanban',
   bomGuide: 'About BOMs',
@@ -866,6 +864,8 @@ const en = {
   assistantTableCaption: 'Result with {count} rows',
   assistantTableSingle: 'Result with one row',
   assistantTableShown: 'Showing {shown} of {total}.',
+  assistantTableYes: 'yes',
+  assistantTableNo: 'no',
   assistantTableMore: 'Show {count} more',
   assistantCopyCustomerText: 'Copy customer text',
   assistantCopied: 'Copied.',
@@ -1684,8 +1684,6 @@ const de: typeof en = {
     'Hier prüfst du gespeicherte Entwürfe und bestätigte Aufträge. Wähle „Neuer Auftrag“, um einen zu erfassen.',
   salesListGuideWork:
     'Suche oben nach Kunde, Auftragsnummer oder Artikelnummer. Öffne einen bestätigten Auftrag, um die Reservierungen je Position zu prüfen.',
-  stockGuidePurpose:
-    'Prüfe, welche Artikel eines Lagers unter einer gewählten Menge liegen. Artikel ohne erfassten Bestand zählen nicht als null.',
   warehouseGuide: 'Über Lager',
   kanbanGuide: 'Über Kanban',
   bomGuide: 'Über Stücklisten',
@@ -1851,6 +1849,8 @@ const de: typeof en = {
   assistantTableCaption: 'Ergebnis mit {count} Zeilen',
   assistantTableSingle: 'Ergebnis mit einer Zeile',
   assistantTableShown: '{shown} von {total} angezeigt.',
+  assistantTableYes: 'ja',
+  assistantTableNo: 'nein',
   assistantTableMore: '{count} weitere anzeigen',
   assistantCopyCustomerText: 'Kundentext kopieren',
   assistantCopied: 'Kopiert.',

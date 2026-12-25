@@ -104,7 +104,8 @@ const reverseFailures = {
   invalid: 'invoiceCancelInvalid',
   unknown: 'invoicePaymentReverseUnknown',
 } as const satisfies Record<OwnerFailure<OwnerWrite<InvoiceBalance>>, Message>;
-const today = () => new Date().toISOString().slice(0, 10);
+// The day where the person is, as the company books it.
+const today = () => new Date().toLocaleDateString('sv');
 // Sales refuses older payments: a year typed wrongly.
 const earliest = () => {
   const day = new Date();

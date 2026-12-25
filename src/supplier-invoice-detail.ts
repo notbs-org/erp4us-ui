@@ -90,7 +90,7 @@ type LineRow = {
 };
 type Decision = 'approve' | 'dispute' | 'pay';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString('sv');
 const codeLabels = {
   siCode_price: true,
   siCode_quantity_over_order: true,
