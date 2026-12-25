@@ -8,6 +8,7 @@ import {
   openWorkspaceAccess,
   openWorkspaceSearch,
   setWorkspaceLanguage,
+  showPageTools,
 } from './support/workspace-preferences';
 import {
   closeWorkspaceSearch,
@@ -346,6 +347,7 @@ test('fixture: a saved draft link names an unavailable, missing or denied draft'
     'in denen du diesen Datensatz öffnen darfst',
   );
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await showPageTools(page);
   await help.press('Enter');
   const guide = page.getByRole('dialog', {
     name: 'Hilfe zum manuellen Einkaufsentwurf',

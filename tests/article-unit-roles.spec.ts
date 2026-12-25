@@ -6,6 +6,7 @@ import {
   openWorkspaceAccess,
   openWorkspaceHome,
   setWorkspaceLanguage,
+  showPageTools,
 } from './support/workspace-preferences';
 
 const tenant_id = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
@@ -247,6 +248,7 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
     .include('nabs-article-unit-roles')
     .analyze();
   expect(violations.violations).toEqual([]);
+  await showPageTools(page);
   await page.getByRole('button', { name: 'Hilfe zum Bereich' }).press('Enter');
   await expect(
     page

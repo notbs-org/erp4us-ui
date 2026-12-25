@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { showPageTools } from './support/workspace-preferences';
 
 const catalog = '/products/classifications';
 const id = 'a1000000-0000-4000-8000-000000000001';
@@ -62,6 +63,7 @@ test.describe('German classification help on mobile', () => {
   }) => {
     await page.goto(`${catalog}/attributes/new`);
     const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+    await showPageTools(page);
     await help.press('Enter');
     const guide = page.getByRole('dialog', {
       name: 'Hilfe zur Artikelklassifikation',

@@ -7,6 +7,7 @@ import {
   openSidebar,
   openWorkspaceAccess,
   setWorkspaceLanguage,
+  showPageTools,
 } from './support/workspace-preferences';
 import { openFixtureWorkspace, scope } from './support/fixture';
 import { openWorkspaceSearch } from './support/workspace-search';
@@ -537,6 +538,7 @@ test('fixture: a saved result opens the exact live status through history and si
   ).toBeVisible();
   await expect(main).toContainText('EUR 2.490,00');
   const help = page.getByRole('button', { name: 'Hilfe zum Bereich' });
+  await showPageTools(page);
   await help.press('Enter');
   await expect(
     page.getByRole('heading', {

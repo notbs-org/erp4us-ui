@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { selectCompanyScope } from './support/workspace-preferences';
+import {
+  selectCompanyScope,
+  showPageTools,
+} from './support/workspace-preferences';
 
 // Article versions (Master Data 0.13, core#753) with synthetic records: a
 // draft is released with one question, and the open purchase orders still
@@ -185,6 +188,7 @@ test.describe('Article sections on a phone', () => {
     const reading = await position();
     expect(reading).toBeGreaterThan(0);
     const columns = page.getByRole('button', { name: 'Columns', exact: true });
+    await showPageTools(page);
     await columns.tap();
     const panel = page.getByRole('dialog', { name: 'Columns' });
     await expect(panel.getByRole('heading', { name: 'Columns' })).toBeFocused();
