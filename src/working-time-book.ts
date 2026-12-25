@@ -19,7 +19,7 @@ import { Preferences } from './preferences';
 import { Feedback } from './ui';
 import { WorkingTime } from './working-time';
 import {
-  clock,
+  lasting,
   parseMinutes,
   workName,
   type WorkSubject,
@@ -93,7 +93,7 @@ import { WorkFacts } from './working-time-facts';
               />
               <button hlmBtn type="submit" [disabled]="busy()">
                 <nabs-action-icon action="choose" />
-                {{ read() ? clock(read()!) + ' h' : t()('workingTimeSave') }}
+                {{ read() ? lasting(read()!) : t()('workingTimeSave') }}
               </button>
             </div>
           </form>
@@ -127,7 +127,7 @@ export class WorkingTimeBook {
   private readonly dialog = viewChild.required(HlmDialog);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
-  protected readonly clock = clock;
+  protected readonly lasting = lasting;
   protected readonly name = workName;
   protected readonly offered = [2, 4, 8];
   protected readonly subject = signal<WorkSubject | null>(null);

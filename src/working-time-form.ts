@@ -14,6 +14,7 @@ import { Feedback } from './ui';
 import { WorkingTime } from './working-time';
 import {
   clock,
+  lasting,
   parseMinutes,
   sameWork,
   workKey,
@@ -36,6 +37,7 @@ export interface WorkToCorrect {
   day: string;
   minutes: number | null;
   note: string | null;
+  revision: number;
 }
 
 /** Corrects what was recorded, or the work that runs now. */
@@ -104,9 +106,7 @@ export interface WorkToCorrect {
                 id="working-time-duration-hint"
                 class="text-muted-foreground"
                 >{{
-                  read()
-                    ? clock(read()!) + ' h'
-                    : t()('workingTimeDurationHint')
+                  read() ? lasting(read()!) : t()('workingTimeDurationHint')
                 }}</small
               >
             </div>
@@ -163,7 +163,7 @@ export class WorkingTimeForm {
   private readonly work = inject(WorkingTime);
   private readonly dialog = viewChild.required(HlmDialog);
   protected readonly t = inject(Preferences).t;
-  protected readonly clock = clock;
+  protected readonly lasting = lasting;
   protected readonly item = signal<WorkToCorrect | null>(null);
   protected readonly busy = signal(false);
   protected readonly problem = signal<Message | null>(null);
@@ -206,12 +206,12 @@ export class WorkingTimeForm {
       ...(note === (item.note ?? '') ? {} : { note }),
     };
     if (!Object.keys(change).length) return this.dialog().close();
-    return void this.send(this.work.correct(item.id, change));
+    return void this.send(this.work.correct(item, change));
   }
 
   protected remove() {
     const item = this.item();
-    if (item) void this.send(this.work.correct(item.id, { minutes: 0 }));
+    if (item) void this.send(this.work.correct(item, { minutes: 0 }));
   }
 
   private async send(write: Promise<Message | null>) {

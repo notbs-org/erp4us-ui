@@ -18,6 +18,11 @@ export function workingTime(records = [], person = null) {
   const view = (work) => work && { ...work, minutes: minutesOf(work) };
   const sum = (items) =>
     items.reduce((total, { minutes }) => total + (minutes ?? 0), 0);
+  const minutesOn = (entry) =>
+    sum([
+      ...entries.filter(({ id, day }) => id !== entry.id && day === entry.day),
+      entry,
+    ]);
   const named = ({ kind, id, number, label }) =>
     kind === 'other'
       ? { kind, label }
@@ -36,6 +41,7 @@ export function workingTime(records = [], person = null) {
       started_at: running.started_at,
       ended_at: new Date().toISOString(),
       note: running.note,
+      revision: running.revision + 1,
     };
     running = null;
     if (!entry) return null;
@@ -53,6 +59,7 @@ export function workingTime(records = [], person = null) {
       day: day(),
       started_at: new Date(Date.now() - minutes * 60000).toISOString(),
       note: null,
+      revision: 0,
     };
   };
   const book = (subject, offset, minutes, note = null) =>
@@ -64,10 +71,12 @@ export function workingTime(records = [], person = null) {
       started_at: null,
       ended_at: null,
       note,
+      revision: 0,
     });
   return {
     begin,
     book,
+    entries: () => entries,
     functions,
     /** The answer to one request, or null when it is not ours. */
     handle(method, requested, query, body, grant) {
@@ -149,13 +158,19 @@ export function workingTime(records = [], person = null) {
           started_at: null,
           ended_at: null,
           note: body.note ?? null,
+          revision: 0,
         };
+        if (minutesOn(entry) > 1440) return { status: 422 };
         entries.unshift(entry);
         return left(entry, 201);
       }
       const id = /\/([^/]+)\/correct$/.exec(requested)?.[1];
       const entry = entries.find((row) => row.id === id);
       if (!entry) return { status: 404 };
+      if ((body.expected_revision ?? entry.revision) !== entry.revision)
+        return { status: 409 };
+      if (minutesOn({ ...entry, ...body }) > 1440) return { status: 422 };
+      entry.revision += 1;
       if (body.minutes === 0) {
         entries = entries.filter((row) => row !== entry);
         return left(null);

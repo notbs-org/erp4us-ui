@@ -48,6 +48,7 @@ import {
 import { DocumentsContext } from './documents-context';
 import { Lookup, type LookupHit, type LookupSearch } from './lookup';
 import type { Message } from './messages';
+import { BomArticles } from './bom-articles';
 import { Preferences } from './preferences';
 import { RecordList, type RecordColumn } from './record-list';
 import { recordScopeQuery } from './record-links';
@@ -399,6 +400,7 @@ export class DuplicatesPage extends ScopedPage {
     sales_price: 'gapsSalesPrice',
     supplier: 'gapsSupplier',
   } as const satisfies Record<ArticleGap['missing'], Message>;
+  private readonly bomArticles = inject(BomArticles);
   protected readonly gaps = signal<ArticleGap[] | 'failed' | null>(null);
   protected readonly chosenGap = signal<ArticleGap['missing'] | null>(null);
   /** The chosen gap, else the first that has something to do. */
@@ -481,9 +483,10 @@ export class DuplicatesPage extends ScopedPage {
     this.notice.set('busy');
     const signal = this.lifetime.signal;
     if (this.may(duplicateGrants.articles))
-      void readArticleGaps(this.call()).then((read) => {
-        if (!signal.aborted)
-          this.gaps.set(read.kind === 'ok' ? read.value : 'failed');
+      void readArticleGaps(this.call()).then(async (read) => {
+        const gaps =
+          read.kind === 'ok' ? await this.withoutOwn(read.value) : 'failed';
+        if (!signal.aborted) this.gaps.set(gaps);
       });
     // Each kind answers on its own: a failed one does not hide the other.
     const found: Partial<Record<DuplicateKind, Duplicates | 'failed'>> = {};
@@ -494,6 +497,31 @@ export class DuplicatesPage extends ScopedPage {
     }
     this.results.set(found);
     this.notice.set(null);
+  }
+
+  /** What the company builds itself needs no supplier. Only Manufacturing
+   * knows its assemblies; without it the list stays as it is. */
+  private async withoutOwn(gaps: ArticleGap[]): Promise<ArticleGap[]> {
+    const supplier = gaps.find(({ missing }) => missing === 'supplier');
+    if (!supplier?.articles.length || !untracked(this.bomArticles.shown))
+      return gaps;
+    const { headers, signal } = this.call();
+    const own = await this.bomArticles.read(
+      {
+        headers,
+        signal,
+        current: () => !signal.aborted && this.api.credentialStillCurrent(),
+      },
+      supplier.articles.map(({ sku }) => sku),
+    );
+    if (!own?.size) return gaps;
+    const articles = supplier.articles.filter(({ sku }) => !own.has(sku));
+    const left = {
+      ...supplier,
+      articles,
+      count: supplier.count - (supplier.articles.length - articles.length),
+    };
+    return gaps.map((gap) => (gap === supplier ? left : gap));
   }
 
   protected canMerge(kind: DuplicateKind) {

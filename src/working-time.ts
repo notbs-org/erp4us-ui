@@ -189,10 +189,13 @@ export class WorkingTime {
     );
   }
 
-  correct(id: string, change: Parameters<typeof correctWork>[1]) {
+  correct(
+    item: Parameters<typeof correctWork>[0],
+    change: Parameters<typeof correctWork>[1],
+  ) {
     return this.once(
-      () => correctWork(id, change, this.call()),
-      'workingTimeFailed',
+      () => correctWork(item, change, this.call()),
+      'workingTimeChanged',
     );
   }
 

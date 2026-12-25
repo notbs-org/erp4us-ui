@@ -148,6 +148,10 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
       block-size: 1rem;
       color: var(--accent);
     }
+    /* A long heading breaks before the table outgrows a small laptop. */
+    .fact .caption {
+      white-space: normal;
+    }
     @container (max-width: 52rem) {
       .fact .caption {
         position: absolute;

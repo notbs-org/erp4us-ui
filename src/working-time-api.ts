@@ -30,6 +30,8 @@ export interface RunningWork {
   subject: WorkSubject;
   day: string;
   startedAt: string;
+  /** Goes back with a correction, so that it does not undo another one. */
+  revision: number;
 }
 export interface WorkEntry {
   id: string;
@@ -42,6 +44,7 @@ export interface WorkEntry {
   endedAt: string | null;
   note: string | null;
   person: string | null;
+  revision: number;
 }
 export interface WorkLeft {
   running: RunningWork | null;
@@ -67,6 +70,7 @@ const text = (value: unknown) =>
   typeof value === 'string' && value ? value : null;
 const count = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;
+const revision = ({ revision }: Fields) => (count(revision) ? revision : 0);
 const kinds = ['sales_order', 'assembly_order', 'service_case', 'other'];
 
 function decodeSubject(value: unknown): WorkSubject | null {
@@ -85,7 +89,7 @@ function decodeRunning(value: unknown): RunningWork | null {
   const [id, day] = [text(value['id']), text(value['day'])];
   const startedAt = text(value['started_at']);
   return subject && id && day && startedAt
-    ? { id, subject, day, startedAt }
+    ? { id, subject, day, startedAt, revision: revision(value) }
     : null;
 }
 
@@ -105,6 +109,7 @@ function decodeEntry(value: unknown): WorkEntry | null {
     endedAt: text(value['ended_at']),
     note: text(value['note']),
     person: object(value['person']) ? text(value['person']['name']) : null,
+    revision: revision(value),
   };
 }
 
@@ -190,13 +195,13 @@ export const markWork = (
 
 /** Only what is given changes; 0 minutes remove the entry. */
 export const correctWork = (
-  id: string,
+  { id, revision }: Pick<WorkEntry, 'id' | 'revision'>,
   change: { subject?: WorkOn; day?: string; minutes?: number; note?: string },
   call: OwnerCall,
 ) =>
   ownerWrite(
     `${path}/${encodeURIComponent(id)}/correct`,
-    change,
+    { ...change, expected_revision: revision },
     call,
     decodeLeft,
   );
@@ -284,9 +289,13 @@ export function workLink({ kind, id }: WorkSubject): string[] | null {
 export const clock = (minutes: number) =>
   `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 
+/** `45 min`, `1:30 h`: a duration nobody can take for the other unit. */
+export const lasting = (minutes: number) =>
+  minutes < 60 ? `${minutes} min` : `${clock(minutes)} h`;
+
 /** Minutes from `1:30`, `1,5`, `1.5 h`, `2 Std`, `90 min`; null when it is
- * none of these or more than a day. A bare number means hours up to 12, and
- * minutes beyond: nobody works 15 hours at a stretch. */
+ * none of these or more than a day. A bare number means hours with one digit, `8`,
+ * and minutes with more, `10` or `45`. */
 export function parseMinutes(said: string): number | null {
   const value = said.trim().toLowerCase();
   const [, hours, rest] = /^(\d{1,2}):([0-5]\d)(?:\s*h)?$/.exec(value) ?? [];
@@ -297,9 +306,7 @@ export function parseMinutes(said: string): number | null {
     ) ?? [];
   if (!amount) return null;
   const figure = Number(amount.replace(',', '.'));
-  const inMinutes = unit
-    ? unit.startsWith('m')
-    : figure > 12 && Number.isInteger(figure);
+  const inMinutes = unit ? unit.startsWith('m') : /^\d{2,}$/.test(amount);
   return checked(Math.round(inMinutes ? figure : figure * 60));
 }
 const checked = (minutes: number) => (minutes <= 24 * 60 ? minutes : null);

@@ -31,7 +31,7 @@ export const workingTimeEn = {
   workingTimeDay: 'Day',
   workingTimeFrom: 'From – to',
   workingTimeDuration: 'Duration',
-  workingTimeDurationHint: 'For example 1:30, 1.5 or 45',
+  workingTimeDurationHint: 'For example 1:30, 8 h or 45 min',
   workingTimeOpen: 'How long?',
   workingTimeOpenHint:
     'This ran on overnight or longer. Say how long it really took.',
@@ -53,7 +53,10 @@ export const workingTimeEn = {
   workingTimeBooked: '{time} h worked',
   workingTimeUnknown: 'There is nothing with this number that you may see.',
   workingTimeDenied: 'You may not record this.',
-  workingTimeInvalid: 'Check the day and the duration (at most 24 hours).',
+  workingTimeInvalid:
+    'Check the day and the duration. A day has at most 24 hours.',
+  workingTimeChanged:
+    'This entry was changed in the meantime. Close it and open it again.',
   workingTimeFailed: 'Not saved. Try again.',
   workingTimeNoAnswer:
     'No answer. Try again right here, then nothing is recorded twice. After reloading the page, look at your times first.',
@@ -118,7 +121,7 @@ export const workingTimeDe: Record<keyof typeof workingTimeEn, string> = {
   workingTimeDay: 'Tag',
   workingTimeFrom: 'Von – bis',
   workingTimeDuration: 'Dauer',
-  workingTimeDurationHint: 'Zum Beispiel 1:30, 1,5 oder 45',
+  workingTimeDurationHint: 'Zum Beispiel 1:30, 8 h oder 45 min',
   workingTimeOpen: 'Wie lange?',
   workingTimeOpenHint:
     'Das lief über Nacht oder länger weiter. Sag, wie lange es wirklich gedauert hat.',
@@ -140,7 +143,10 @@ export const workingTimeDe: Record<keyof typeof workingTimeEn, string> = {
   workingTimeBooked: '{time} h gearbeitet',
   workingTimeUnknown: 'Es gibt nichts mit dieser Nummer, das du sehen darfst.',
   workingTimeDenied: 'Du darfst das nicht erfassen.',
-  workingTimeInvalid: 'Prüfe den Tag und die Dauer (höchstens 24 Stunden).',
+  workingTimeInvalid:
+    'Prüfe den Tag und die Dauer. Ein Tag hat höchstens 24 Stunden.',
+  workingTimeChanged:
+    'Dieser Eintrag wurde inzwischen geändert. Schließe ihn und öffne ihn neu.',
   workingTimeFailed: 'Nicht gespeichert. Versuche es erneut.',
   workingTimeNoAnswer:
     'Keine Antwort. Versuche es gleich hier nochmal, dann wird nichts doppelt gespeichert. Nach einem Neuladen sieh zuerst in deinen Zeiten nach.',
