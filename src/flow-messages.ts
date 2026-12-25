@@ -108,6 +108,7 @@ export const flowEn = {
   setupCompany: 'Company details and logo',
   setupCompanyText: 'They appear on quotations, delivery notes and invoices.',
   setupUsers: 'Invite colleagues',
+  setupAlone: 'I work alone',
   setupUsersText: 'Everyone gets their own sign-in and only the rights needed.',
   setupData: 'Import articles and customers',
   setupDataText: 'From your spreadsheet as a CSV file, or one by one.',
@@ -117,7 +118,7 @@ export const flowEn = {
   setupMailText:
     'Send quotations and invoices straight from the record. Needs an active mailbox for sales or for everything.',
   setupQuotation: 'Write the first quotation',
-  setupQuotationText: 'We go through it together.',
+  setupQuotationText: 'Choose a customer and articles, enter the quantity.',
 };
 
 export const flowDe: Record<keyof typeof flowEn, string> = {
@@ -230,6 +231,7 @@ export const flowDe: Record<keyof typeof flowEn, string> = {
   setupCompany: 'Firmendaten und Logo',
   setupCompanyText: 'Sie stehen auf Angeboten, Lieferscheinen und Rechnungen.',
   setupUsers: 'Mitarbeiter einladen',
+  setupAlone: 'Ich arbeite allein',
   setupUsersText:
     'Jeder bekommt seinen eigenen Zugang und nur die Rechte, die er braucht.',
   setupData: 'Artikel und Kunden einlesen',
@@ -241,5 +243,5 @@ export const flowDe: Record<keyof typeof flowEn, string> = {
   setupMailText:
     'Verschicke Angebote und Rechnungen direkt aus dem Beleg. Dafür braucht es ein aktives Postfach für den Vertrieb oder für alles.',
   setupQuotation: 'Erstes Angebot schreiben',
-  setupQuotationText: 'Wir gehen es zusammen durch.',
+  setupQuotationText: 'Kunde und Artikel wählen, Menge eintragen.',
 };

@@ -431,6 +431,10 @@ test('A stock spreadsheet is checked, names the affected orders and is booked on
   await expect(
     main.getByRole('link', { name: 'SO-00000042 · Atlas Handling GmbH' }),
   ).toBeVisible();
+  const replaces = main.getByText(
+    'The file replaces the stock with the counted pieces.',
+  );
+  await expect(replaces).toBeVisible();
   const audit = await new AxeBuilder({ page })
     .include('main')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -440,6 +444,7 @@ test('A stock spreadsheet is checked, names the affected orders and is booked on
   expect(applies).toBe(0);
   await main.getByRole('button', { name: 'Book 2 rows' }).click();
   await expect(main.getByText(/Booked \w{3} /)).toBeVisible();
+  await expect(replaces).toHaveCount(0);
   expect(applies).toBe(1);
   await expect(table.getByRole('row', { name: /NM-1000/ })).toContainText(
     'Booked',

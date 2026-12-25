@@ -142,6 +142,16 @@ test('a new article is created with its stock unit and a purchase unit with conv
   await page.getByLabel('Article no.').fill('CABLE-TIE');
   await expect(vat).toHaveValue('0');
   await vat.selectOption('7');
+  // A price that is no number is named at its field.
+  const price = page.getByLabel('Sales price');
+  await price.fill('three');
+  await page.getByRole('button', { name: 'Create article' }).click();
+  await expect(price).toBeFocused();
+  await expect(price).toHaveAttribute('aria-invalid', 'true');
+  await expect(price).toHaveAccessibleDescription(/^Sales price: .*three/);
+  expect(sent).toEqual([]);
+  await price.fill('');
+  await expect(price).toHaveAttribute('aria-invalid', 'false');
   await page.getByRole('button', { name: 'Add tag' }).click();
   await expect(page.locator('#tag-input-new')).toBeFocused();
   await page.keyboard.type('Ersatzteil');

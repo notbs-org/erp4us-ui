@@ -243,3 +243,58 @@ test('A new company sees what to set up until it is hidden', async ({
   await expect(setup).toContainText('Could not be checked just now.');
   await expect(setup.getByRole('button', { name: 'Hide' })).toHaveCount(0);
 });
+
+test('A new company goes straight to a new quotation and may work alone', async ({
+  page,
+}) => {
+  await open(page, [
+    ...seller,
+    'master-data.company-profile.read',
+    'master-data.company-profile.write',
+    'registry.users.manage',
+    'sales.calculation.read',
+    'sales.calculation.write',
+  ]);
+  await page.route('**/v1/sales/quotations?*', (route) =>
+    route.fulfill({ json: { items: [], next_after: null } }),
+  );
+  await page.route('**/v1/admin/users', (route) =>
+    route.fulfill({
+      json: {
+        users: [
+          {
+            id: actor,
+            username: 'sam',
+            first_name: 'Sam',
+            last_name: 'Example',
+            email: 'sam@example.test',
+            enabled: true,
+            roles: [],
+            last_sign_in: null,
+          },
+        ],
+        takes_effect_within_seconds: 60,
+      },
+    }),
+  );
+  await visit(page, '/administration/setup');
+  const setup = page.getByRole('region', { name: 'Set up your company' });
+  const quotation = setup.getByRole('link', {
+    name: /Write the first quotation$/,
+  });
+  await expect(quotation).toHaveAttribute('href', '/sales/quotations/new');
+  await expect(setup).toContainText('0 of 3 done');
+  await setup.getByRole('button', { name: 'I work alone' }).click();
+  await expect(setup).toContainText('1 of 3 done');
+  await expect(setup.getByRole('button', { name: 'I work alone' })).toHaveCount(
+    0,
+  );
+  await quotation.click();
+  await expect(
+    page.getByRole('heading', { name: 'New quotation', level: 1 }),
+  ).toBeVisible();
+  // The calculation is still one click away.
+  await expect(
+    page.getByRole('button', { name: /calculation/i }),
+  ).toBeVisible();
+});

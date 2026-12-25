@@ -155,6 +155,13 @@ const readFailures = {
                 }}</nabs-record-link
                 >{{ part.revision ? ' / ' + part.revision : '' }}</span
               >
+              @if (reservedElsewhere(part); as reserved) {
+                <span class="block text-xs text-muted-foreground">{{
+                  t()('orderPurchasingReservedOf')
+                    .replace('{all}', reserved)
+                    .replace('{own}', format().quantity(part.reserved))
+                }}</span>
+              }
             </ng-template>
             <ng-template
               [nabsCellOf]="current.parts"
@@ -176,7 +183,13 @@ const readFailures = {
         }
         @if (!anyMissing()) {
           @if (!toAssemble().length && !cancelled()) {
-            <p>{{ t()('orderPurchasingNothingMissing') }}</p>
+            <p>
+              @if (late(); as part) {
+                {{ t()('orderPurchasingAllLate').replace('{late}', part) }}
+              } @else {
+                {{ t()('orderPurchasingNothingMissing') }}
+              }
+            </p>
           }
         } @else if (canDraft()) {
           <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -702,6 +715,8 @@ export class OrderPurchasing {
       (this.orders()?.every((order) => order.state === 'cancelled') ??
         this.ordersMessage() === 'busy'),
   );
+  /** What comes after the customer's date, in words; empty for nothing. */
+  readonly late = input('');
   /** SKUs of order lines the person can create an assembly order for. */
   readonly assemblable = input<readonly string[]>([]);
   /** SKUs of order lines the company builds itself. */
@@ -772,6 +787,23 @@ export class OrderPurchasing {
       ];
     },
   );
+  /** All reserved pieces, when other orders hold some of them too. */
+  protected reservedElsewhere(part: AvailabilityPart) {
+    const all = Number(part.inStock ?? 0) - Number(part.available);
+    return part.reserved !== '0' && all > Number(part.reserved)
+      ? this.format().quantity(String(all))
+      : null;
+  }
+  /** The one article a purchase order still has to bring, else null. */
+  openArticle(id: string | undefined) {
+    const order = this.orders()?.find((entry) => entry.id === id);
+    const open = new Set(
+      order?.lines
+        .filter((line) => line.received !== line.quantity)
+        .map((line) => line.sku),
+    );
+    return open.size === 1 ? ([...open][0] ?? null) : null;
+  }
   private readonly permissions = computed(
     () => this.api.grant()?.permissions ?? [],
   );

@@ -6,7 +6,7 @@ import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
-import { DateField } from './date-field';
+import { DateField, isoDay } from './date-field';
 import { Lookup, type LookupHit } from './lookup';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -114,7 +114,11 @@ export interface WorkToCorrect {
               <label hlmLabel for="working-time-day">{{
                 t()('workingTimeDay')
               }}</label>
-              <nabs-date-field inputId="working-time-day" [formControl]="day" />
+              <nabs-date-field
+                inputId="working-time-day"
+                [max]="today()"
+                [formControl]="day"
+              />
             </div>
           </div>
           <div class="grid gap-1.5">
@@ -173,6 +177,8 @@ export class WorkingTimeForm {
     (await this.finder.find(text, signal)).map(hit);
   protected readonly duration = new FormControl('', { nonNullable: true });
   protected readonly day = new FormControl('', { nonNullable: true });
+  /** The last day to record, in the person's own time zone. */
+  protected readonly today = signal('');
   protected readonly note = new FormControl('', { nonNullable: true });
   protected readonly said = toSignal(this.duration.valueChanges, {
     initialValue: '',
@@ -181,6 +187,7 @@ export class WorkingTimeForm {
 
   open(item: WorkToCorrect) {
     this.item.set(item);
+    this.today.set(isoDay(new Date()));
     this.problem.set(null);
     this.what.set(hit(item.subject));
     this.duration.setValue(item.minutes ? clock(item.minutes) : '');
@@ -198,6 +205,8 @@ export class WorkingTimeForm {
     const note = this.note.value.trim();
     if (!item || !minutes || !what || !day || this.day.invalid)
       return this.problem.set('workingTimeInvalid');
+    if (day !== item.day && day > isoDay(new Date()))
+      return this.problem.set('workingTimeFuture');
     const subject = what === item.subject ? null : sameWork(what);
     const change = {
       ...(subject ? { subject } : {}),

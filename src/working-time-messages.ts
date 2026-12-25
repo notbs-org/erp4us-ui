@@ -53,6 +53,7 @@ export const workingTimeEn = {
   workingTimeBooked: '{time} h worked',
   workingTimeUnknown: 'There is nothing with this number that you may see.',
   workingTimeDenied: 'You may not record this.',
+  workingTimeFuture: 'Choose today or an earlier day.',
   workingTimeInvalid:
     'Check the day and the duration. A day has at most 24 hours.',
   workingTimeChanged:
@@ -143,6 +144,7 @@ export const workingTimeDe: Record<keyof typeof workingTimeEn, string> = {
   workingTimeBooked: '{time} h gearbeitet',
   workingTimeUnknown: 'Es gibt nichts mit dieser Nummer, das du sehen darfst.',
   workingTimeDenied: 'Du darfst das nicht erfassen.',
+  workingTimeFuture: 'Wähle heute oder einen früheren Tag.',
   workingTimeInvalid:
     'Prüfe den Tag und die Dauer. Ein Tag hat höchstens 24 Stunden.',
   workingTimeChanged:

@@ -17,6 +17,8 @@ export const stockCorrectionEn = {
   stockImportDenied: 'You cannot book stock in this company and organization.',
   stockImportApplyOne: 'Book 1 row',
   stockImportApply: 'Book {count} rows',
+  stockImportReplaces:
+    'The file replaces the stock with the counted pieces. If goods came in or went out since the count, count again.',
   stockImportNothing:
     'Nothing to book: every row is unchanged or has an error.',
   stockBookedOn: 'Booked {date}',
@@ -118,6 +120,8 @@ export const stockCorrectionDe: typeof stockCorrectionEn = {
     'Du kannst in dieser Firma und Organisation keinen Bestand buchen.',
   stockImportApplyOne: '1 Zeile buchen',
   stockImportApply: '{count} Zeilen buchen',
+  stockImportReplaces:
+    'Die Datei ersetzt den Bestand durch die gezählte Menge. Kam oder ging seit der Zählung Ware, zähle neu.',
   stockImportNothing:
     'Nichts zu buchen: Jede Zeile ist unverändert oder fehlerhaft.',
   stockBookedOn: 'Gebucht {date}',

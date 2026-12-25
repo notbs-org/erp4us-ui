@@ -327,6 +327,12 @@ const shownRows = 200;
               @if (item.uncounted) {
                 <p class="mt-0 mb-3 text-sm">{{ uncounted(item) }}</p>
               }
+              @if (replacesStock()) {
+                <nabs-feedback
+                  class="mb-3 block"
+                  [message]="t()('stockImportReplaces')"
+                />
+              }
               <div
                 class="mb-3 flex flex-wrap gap-2"
                 role="group"
@@ -721,6 +727,20 @@ export class MasterDataImportPage {
           count: count(status),
         })),
     ];
+  });
+  /** Before booking: the file sets another figure for existing stock. */
+  protected readonly replacesStock = computed(() => {
+    const item = this.current();
+    return (
+      !!item &&
+      !item.result &&
+      item.check.rows.some(
+        (row) =>
+          row.status === 'changed' &&
+          !!row.expected &&
+          row.counted !== undefined,
+      )
+    );
   });
   protected readonly rows = computed((): ImportRow[] => {
     const item = this.current();

@@ -46,6 +46,7 @@ import { RequiredFields } from './required-fields';
 import {
   fullestShelf,
   readOrderShelves,
+  shelfCode,
   shelfGrants,
   type Shelf,
 } from './shelf-api';
@@ -212,7 +213,7 @@ const rowForm = (pieces: string) =>
                                   hlmNativeSelectOption
                                   [value]="shelf.id"
                                 >
-                                  {{ shelf.code }} · {{ shelf.name }}
+                                  {{ shelfCode(shelf) }} · {{ shelf.name }}
                                 </option>
                               }
                             </hlm-native-select>
@@ -307,6 +308,7 @@ export class GoodsReceiptNew {
   });
   protected readonly order = signal<OrderPurchaseOrder | null>(null);
   protected readonly rows = signal<Row[]>([]);
+  protected readonly shelfCode = shelfCode;
   protected readonly shelves = signal<Shelf[]>([]);
   /** The only shelf: everything goes there. */
   protected readonly place = signal<Shelf | null>(null);

@@ -22,7 +22,12 @@ export interface Shelf {
   id: string;
   code: string;
   name: string;
+  /** The code of its warehouse, where the company has more than one. */
+  warehouse?: string;
 }
+/** `A-01`, or `MAIN · A-01`: two warehouses may use the same shelf codes. */
+export const shelfCode = ({ warehouse, code }: Shelf) =>
+  warehouse ? `${warehouse} · ${code}` : code;
 export interface ShelfPieces extends Shelf {
   pieces: number;
 }
@@ -121,6 +126,7 @@ export async function readAllShelves(
             ? [
                 {
                   warehouseId: row['id'],
+                  code: text(row['code'], 32) ? row['code'] : row['name'],
                   name: row['name'],
                   primary: row['primary'] === true,
                 },
@@ -131,14 +137,24 @@ export async function readAllShelves(
   );
   if (list.kind !== 'ok') return list;
   const all: WarehouseShelves[] = [];
-  for (const warehouse of list.value) {
+  for (const { code, ...warehouse } of list.value) {
     const read = await ownerRead(
       `${warehousesPath}/${encodeURIComponent(warehouse.warehouseId)}/shelves`,
       call,
       (raw) => decodeShelves(raw, warehouse),
     );
     if (read.kind !== 'ok') return read;
-    all.push(read.value);
+    all.push(
+      list.value.length > 1
+        ? {
+            ...read.value,
+            shelves: read.value.shelves.map((row) => ({
+              ...row,
+              warehouse: code,
+            })),
+          }
+        : read.value,
+    );
   }
   return { kind: 'ok', value: all };
 }

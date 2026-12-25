@@ -1164,8 +1164,17 @@ test('A Master Data article is found by number or name and quoted without a prod
   await expect(first).toContainText('Far from the catalog price');
   await price.fill('0.25');
   await expect(first).not.toContainText('Far from the catalog price');
+  await price.fill('0');
+  await expect(first).toContainText(
+    /Free of charge\? The catalog price is EUR\s23\.78/,
+  );
   await price.fill('');
+  // What the line costs shows before anything is saved: 59.45 less 10 %.
   await first.getByLabel('Pieces').fill('250');
+  await expect(first).toContainText(/Net: EUR\s59\.45/);
+  await first.getByLabel('Line discount').fill('10');
+  await expect(first).toContainText(/Net: EUR\s53\.51/);
+  await first.getByLabel('Line discount').fill('');
   expect(searches).toEqual(['PRT-9999', 'cable tie']);
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
@@ -1517,6 +1526,8 @@ test('A Master Data service is quoted in hours with decimals', async ({
     })
     .click();
   await first.getByLabel('Hours').fill('2.5');
+  await expect(first).toContainText(/Net: EUR\s237\.50/);
+  await expect(main).not.toContainText('Whole pieces');
   await main.getByRole('button', { name: 'Create quotation' }).click();
   await expect(
     page.getByRole('heading', { name: 'Draft quotation', level: 1 }),

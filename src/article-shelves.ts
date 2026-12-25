@@ -24,6 +24,7 @@ import {
   moveOnShelves,
   readAllShelves,
   readArticleShelves,
+  shelfCode,
   shelfGrants,
   type ArticleShelves,
   type Shelf,
@@ -93,7 +94,7 @@ type Moving = {
               @for (row of warehouse.shelves; track row.id) {
                 <tr hlmTr>
                   <td hlmTd class="whitespace-normal">
-                    <bdi class="font-mono">{{ row.code }}</bdi>
+                    <bdi class="font-mono">{{ codeOf(row) }}</bdi>
                     <span class="text-muted-foreground"> · {{ row.name }}</span>
                   </td>
                   <td hlmTd class="text-right tabular-nums">
@@ -177,7 +178,7 @@ type Moving = {
               >
                 @for (shelf of targets(); track shelf.id) {
                   <option hlmNativeSelectOption [value]="shelf.id">
-                    {{ shelf.code }} · {{ shelf.name }}
+                    {{ shelfCode(shelf) }} · {{ shelf.name }}
                   </option>
                 }
               </hlm-native-select>
@@ -244,6 +245,11 @@ export class ArticleShelfStock {
   >('loading');
   protected readonly warehouses = signal<ArticleShelves[]>([]);
   private readonly shelves = signal<(Shelf & { warehouseId: string })[]>([]);
+  protected readonly shelfCode = shelfCode;
+  /** With its warehouse in front, once the shelves of all are read. */
+  protected codeOf(row: Shelf) {
+    return shelfCode(this.shelves().find(({ id }) => id === row.id) ?? row);
+  }
   protected readonly moving = signal<Moving | null>(null);
   protected readonly to = new FormControl('', { nonNullable: true });
   protected readonly quantity = new FormControl('', { nonNullable: true });

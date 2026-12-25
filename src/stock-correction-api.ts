@@ -1,6 +1,7 @@
 import { isArticleId } from './article-api';
 import { inventoryRelease } from './article-stock-api';
 import { readBoundedJson } from './bounded-json';
+import type { Message } from './messages';
 import {
   ownerRead,
   ownerRequest,
@@ -186,6 +187,15 @@ export function readStockCorrections(
     },
   );
 }
+
+/** Inventory's own reasons in the reader's language; every other one was
+ * typed by a person. */
+export const stockReason = (t: (key: Message) => string, reason: string) =>
+  reason === 'Opening stock'
+    ? t('stockStatusOpening')
+    : reason === 'Stock count'
+      ? t('stockImportTemplate')
+      : reason;
 
 /** Book the count. `conflict` when the stock is no longer `expected` (or no
  * warehouse); `invalid` when the count equals the expected stock. The

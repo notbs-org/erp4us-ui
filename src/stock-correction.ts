@@ -47,6 +47,7 @@ import {
   type CorrectionLine,
   type CorrectionOutcome,
   type StockCorrection,
+  stockReason,
 } from './stock-correction-api';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import { Feedback, PageHeading } from './ui';
@@ -501,7 +502,7 @@ const text = () => new FormControl('', { nonNullable: true });
                     [label]="t()('stockReason')"
                     let-item
                   >
-                    {{ item.reason }}
+                    {{ stockReason(t(), item.reason) }}
                   </ng-template>
                   <ng-template
                     [nabsCellOf]="past.items"
@@ -555,6 +556,7 @@ export class StockCorrectionPage {
   private readonly route = inject(ActivatedRoute);
   protected readonly t = this.preferences.t;
   protected readonly fieldError = fieldError;
+  protected readonly stockReason = stockReason;
   protected readonly salesOrdersRoute = salesOrdersRoute;
   protected readonly stockImportRoute = stockImportRoute;
   protected readonly form = new FormGroup({

@@ -24,7 +24,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { stockCorrectionGrants } from './master-data-import-api';
-import { stockCorrectionRoute } from './stock-correction-api';
+import { stockCorrectionRoute, stockReason } from './stock-correction-api';
 import { ArticleApi } from './article-api';
 import { kanbanGrants } from './kanban-api';
 import type { Message } from './messages';
@@ -33,6 +33,7 @@ import { FilterBar } from './filter-bar';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import { receiptId } from './purchase-receipt-api';
+import { articleLink } from './record-link';
 import {
   recordLinkScope,
   recordReturnTarget,
@@ -499,6 +500,10 @@ export class WarehouseWorkspace {
         header: true,
         value: (row) =>
           'sku' in row.item ? row.item.sku : row.item.article_id,
+        link: (row) =>
+          'sku' in row.item
+            ? articleLink(this.api.grant(), row.item.sku)
+            : null,
       },
       {
         key: 'quantity',
@@ -524,7 +529,7 @@ export class WarehouseWorkspace {
           [
             // A refill names its signal by a technical number.
             row.references.business_reference?.replace(/^kanban:.*/, 'Kanban'),
-            row.references.reason,
+            row.references.reason && stockReason(t, row.references.reason),
           ]
             .filter(Boolean)
             .join(' · '),

@@ -273,6 +273,10 @@ test('fixture: work is dragged onto a day and kept as a favourite', async ({
     await day.press('Tab');
     await expect(day).toHaveValue(meant);
   }
+  // Tomorrow is not worked yet, as when dragging.
+  await day.fill('2026-12-18');
+  await box.getByRole('button', { name: 'Save' }).click();
+  await expect(box).toContainText('Choose today or an earlier day.');
   await day.fill('1331');
   await day.press('Tab');
   await expect(box).toContainText('Write the date as');
