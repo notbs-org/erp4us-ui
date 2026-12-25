@@ -328,6 +328,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
                     references: {
                       receipt_id: location,
                       business_reference: 'PO-00000001',
+                      reason: 'Opening stock',
                     },
                   },
                 ],
@@ -454,6 +455,10 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await setWorkspaceLanguage(page, 'de');
   await expect(
     main.getByRole('heading', { name: 'Bewegungsjournal' }),
+  ).toBeVisible();
+  await main.getByRole('button', { name: 'Vorherige Seite' }).last().click();
+  await expect(
+    main.getByText('PO-00000001 · Anfangsbestand', { exact: true }),
   ).toBeVisible();
   await expect(
     page.evaluate(() => document.documentElement.scrollWidth),
