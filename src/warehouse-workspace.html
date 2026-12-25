@@ -107,16 +107,22 @@
                 }}
               </p>
             }
-            <nabs-page-stepper
-              [page]="catalogStarts().length + 1"
-              [pageSize]="catalogSize()"
-              (pageSizeChange)="resizeCatalog($event)"
-              [busy]="busy()"
-              [complete]="true"
-              [hasNext]="!!result.value.next_after"
-              (previous)="catalogPage(false)"
-              (next)="catalogPage(true)"
-            />
+            @if (
+              catalogStarts().length ||
+              result.value.next_after ||
+              result.value.rows.length > 10
+            ) {
+              <nabs-page-stepper
+                [page]="catalogStarts().length + 1"
+                [pageSize]="catalogSize()"
+                (pageSizeChange)="resizeCatalog($event)"
+                [busy]="busy()"
+                [complete]="true"
+                [hasNext]="!!result.value.next_after"
+                (previous)="catalogPage(false)"
+                (next)="catalogPage(true)"
+              />
+            }
             @if (can('edit') && !editor()) {
               <button
                 hlmBtn
