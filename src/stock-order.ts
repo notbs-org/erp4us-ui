@@ -108,6 +108,25 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   (selected)="supplier.set($event)"
                   (cleared)="supplier.set(null)"
                 />
+                @if (canReadOrders()) {
+                  <div class="mt-4 grid gap-1.5">
+                    <label hlmLabel for="stock-order-for">{{
+                      t()('stockOrderFor')
+                    }}</label>
+                    <nabs-lookup
+                      inputId="stock-order-for"
+                      [placeholder]="t()('stockOrderForHint')"
+                      [search]="findOrder"
+                      [minimum]="1"
+                      [empty]="t()('stockOrderForNone')"
+                      [disabled]="busy()"
+                      [(value)]="forOrder"
+                    />
+                    <small class="text-muted-foreground">{{
+                      t()('stockOrderForHelp')
+                    }}</small>
+                  </div>
+                }
               </div>
             </section>
             <section hlmCard aria-labelledby="stock-order-lines-title">
@@ -255,31 +274,6 @@ const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 </p>
               </div>
             </section>
-            @if (canReadOrders()) {
-              <section hlmCard aria-labelledby="stock-order-for-title">
-                <div hlmCardHeader>
-                  <h2 hlmCardTitle id="stock-order-for-title">
-                    <label for="stock-order-for">{{
-                      t()('stockOrderFor')
-                    }}</label>
-                  </h2>
-                </div>
-                <div hlmCardContent class="grid gap-1.5">
-                  <nabs-lookup
-                    inputId="stock-order-for"
-                    [placeholder]="t()('stockOrderForHint')"
-                    [search]="findOrder"
-                    [minimum]="1"
-                    [empty]="t()('stockOrderForNone')"
-                    [disabled]="busy()"
-                    [(value)]="forOrder"
-                  />
-                  <small class="text-muted-foreground">{{
-                    t()('stockOrderForHelp')
-                  }}</small>
-                </div>
-              </section>
-            }
           </div>
           <nabs-new-actions
             class="action-bar"

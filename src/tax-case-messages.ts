@@ -8,7 +8,7 @@ export const taxCaseEn = {
   taxCaseFreeOn: '{case}, no VAT on net {amount}',
   deliveryAbroad: 'Delivery abroad: {country}',
   deliveryAbroadGoods: 'Goods: {case}, billed without VAT.',
-  deliveryAbroadServices: 'Services: {case}.',
+  deliveryAbroadServices: 'Services: {case}',
   deliveryAbroadVatId:
     'The customer’s VAT ID is missing. Without it the invoice carries VAT.',
   deliveryAbroadVatIdAdd: 'Add it to the customer',
@@ -55,7 +55,7 @@ export const taxCaseDe: typeof taxCaseEn = {
   taxCaseFreeOn: '{case}, ohne USt. auf netto {amount}',
   deliveryAbroad: 'Lieferung ins Ausland: {country}',
   deliveryAbroadGoods: 'Waren: {case}, Rechnung ohne Umsatzsteuer.',
-  deliveryAbroadServices: 'Dienstleistungen: {case}.',
+  deliveryAbroadServices: 'Dienstleistungen: {case}',
   deliveryAbroadVatId:
     'Die USt-IdNr. des Kunden fehlt. Ohne sie steht Umsatzsteuer auf der Rechnung.',
   deliveryAbroadVatIdAdd: 'Beim Kunden eintragen',

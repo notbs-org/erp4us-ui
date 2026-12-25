@@ -109,7 +109,12 @@ const partStates = {
             <tbody hlmTBody>
               @for (row of rows(); track row.label) {
                 <tr hlmTr [class.font-semibold]="row.sum">
-                  <th hlmTd scope="row" [class.font-normal]="!row.sum">
+                  <th
+                    hlmTd
+                    scope="row"
+                    class="text-left"
+                    [class.font-normal]="!row.sum"
+                  >
                     {{ t()(row.label) }}
                   </th>
                   @if (known.planned) {
@@ -224,7 +229,6 @@ const partStates = {
               {{ t()('orderCostsParts') }}
             </h2>
             <nabs-record-list
-              listId="order-costs"
               [caption]="t()('orderCostsParts')"
               [hideCaption]="true"
               [columns]="columns()"
@@ -250,6 +254,7 @@ const partStates = {
               >
                 @if (part.purchaseOrder; as order) {
                   <nabs-record-link
+                    class="whitespace-nowrap"
                     kind="purchase-order"
                     [ref]="order.number"
                     >{{ order.number }}</nabs-record-link
