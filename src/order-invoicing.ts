@@ -357,7 +357,9 @@ export function canIssueInvoices(permissions: readonly string[]) {
                         }
                       }
                       @if (customerVatIdMissing()) {
-                        <p class="m-0!">{{ t()('invoiceCustomerVatIdHelp') }}</p>
+                        <p class="m-0!">
+                          {{ t()('invoiceCustomerVatIdHelp') }}
+                        </p>
                         <nabs-record-link
                           kind="partner"
                           [ref]="order().customer?.id"
