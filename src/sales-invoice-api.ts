@@ -191,6 +191,8 @@ export type Invoice = {
   paymentDays: number;
   dueDate: string;
   finalInvoice: boolean;
+  /** The customer's own number for the order. */
+  customerReference: string | null;
   deliveryNotes: { shipmentId: string; number: string; shippedAt: string }[];
   lines: InvoiceLine[];
   /** Unit prices, discounts and line amounts include VAT. */
@@ -217,6 +219,13 @@ const eInvoiceEntries = [
   'customer_vat_id',
 ] as const;
 export type EInvoiceEntry = (typeof eInvoiceEntries)[number];
+/** What an invoice needs about the company; Sales issues none without it. */
+const sellerEntries = [
+  'company_profile',
+  'company_tax_id',
+  'company_vat_id',
+] as const;
+export type SellerEntry = (typeof sellerEntries)[number];
 /** A line with an unusual VAT, for a person to look at. */
 export type VatHint = {
   lineId: string;
@@ -226,6 +235,7 @@ export type VatHint = {
   suggested: TaxCase | null;
 };
 export type InvoicePreview = InvoiceTotals & {
+  sellerMissing: SellerEntry[];
   missing: EInvoiceEntry[];
   hints: VatHint[];
 };
@@ -247,9 +257,13 @@ function decodePreview(value: unknown): InvoicePreview | null {
   const totals = object(value) ? decodeTotals(value) : null;
   if (!totals || !object(value)) return null;
   const missing = value['e_invoice_missing'];
+  const seller = value['seller_missing'];
   const hints = value['hints'];
   return {
     ...totals,
+    sellerMissing: Array.isArray(seller)
+      ? sellerEntries.filter((entry) => seller.includes(entry))
+      : [],
     missing: Array.isArray(missing)
       ? eInvoiceEntries.filter((entry) => missing.includes(entry))
       : [],
@@ -414,6 +428,9 @@ export function decodeInvoice(value: unknown): Invoice | null {
     paymentDays: days,
     dueDate: value['due_date'],
     finalInvoice: value['final_invoice'],
+    customerReference: text(value['customer_reference'], 60)
+      ? value['customer_reference']
+      : null,
     deliveryNotes: deliveryNotes as Invoice['deliveryNotes'],
     lines: decodedLines as InvoiceLine[],
     pricesIncludeVat: value['prices_include_vat'] === true,
@@ -430,6 +447,10 @@ export type Payment = {
   recordedByName: string | null;
   recordedAt: string;
   remaining: string;
+};
+/** A payment taken back: it counts nowhere and stays visible. */
+export type ReversedPayment = Payment & {
+  reversal: { reason: string; at: string; by: string; byName: string | null };
 };
 
 function decodePayment(value: unknown): Payment | null {
@@ -453,6 +474,25 @@ function decodePayment(value: unknown): Payment | null {
         recordedByName: actorName(value['recorded_by_name']),
         recordedAt: value['recorded_at'],
         remaining,
+      }
+    : null;
+}
+
+function decodeReversed(value: unknown): ReversedPayment | null {
+  if (!object(value)) return null;
+  const payment = decodePayment(value['entry']);
+  return payment &&
+    text(value['reason'], 300) &&
+    instant(value['reversed_at']) &&
+    isDirectoryId(value['reversed_by'])
+    ? {
+        ...payment,
+        reversal: {
+          reason: value['reason'],
+          at: value['reversed_at'],
+          by: value['reversed_by'],
+          byName: actorName(value['reversed_by_name']),
+        },
       }
     : null;
 }
@@ -549,7 +589,27 @@ export function findInvoice(
 }
 export const isInvoiceNumber = (value: string) => invoiceNumber.test(value);
 
-export type InvoiceBalance = { item: InvoiceItem; payments: Payment[] };
+export type InvoiceBalance = {
+  item: InvoiceItem;
+  payments: Payment[];
+  reversed: ReversedPayment[];
+};
+
+function decodeBalance(body: unknown): InvoiceBalance | null {
+  if (!object(body) || !Array.isArray(body['payments'])) return null;
+  const wire = body['reversed'] ?? [];
+  if (!Array.isArray(wire)) return null;
+  const item = decodeItem(body['item']);
+  const payments = body['payments'].slice(0, 1000).map(decodePayment);
+  const reversed = wire.slice(0, 1000).map(decodeReversed);
+  return item && payments.every(Boolean) && reversed.every(Boolean)
+    ? {
+        item,
+        payments: payments as Payment[],
+        reversed: reversed as ReversedPayment[],
+      }
+    : null;
+}
 
 export function readInvoicePayments(
   id: string,
@@ -559,14 +619,58 @@ export function readInvoicePayments(
   return ownerRead(
     `${invoicesPath}/${encodeURIComponent(id)}/payments`,
     { ...call(headers, signal) },
-    (body): InvoiceBalance | null => {
-      if (!object(body) || !Array.isArray(body['payments'])) return null;
-      const item = decodeItem(body['item']);
-      const payments = body['payments'].slice(0, 1000).map(decodePayment);
-      return item && payments.every(Boolean)
-        ? { item, payments: payments as Payment[] }
-        : null;
-    },
+    decodeBalance,
+  );
+}
+
+/** Takes back a payment recorded wrongly; the same command replays. */
+export function reversePayment(
+  invoiceId: string,
+  paymentId: string,
+  commandId: string,
+  reason: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    `${invoicesPath}/${encodeURIComponent(invoiceId)}/payments/${encodeURIComponent(paymentId)}/reversal`,
+    { command_id: commandId, reason },
+    call(headers, signal),
+    decodeBalance,
+  );
+}
+
+export type InvoiceNumbers = { next: number; changeable: boolean };
+const numbersPath = '/v1/sales/invoice-numbers';
+
+function decodeNumbers(body: unknown): InvoiceNumbers | null {
+  return object(body) &&
+    typeof body['next'] === 'number' &&
+    Number.isSafeInteger(body['next']) &&
+    body['next'] > 0 &&
+    typeof body['changeable'] === 'boolean'
+    ? { next: body['next'], changeable: body['changeable'] }
+    : null;
+}
+
+export function readInvoiceNumbers(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerRead(numbersPath, call(headers, signal), decodeNumbers);
+}
+
+/** Continues the numbers of an earlier system, before the first invoice. */
+export function startInvoiceNumbers(
+  next: number,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    numbersPath,
+    { next },
+    { ...call(headers, signal), method: 'PUT' },
+    decodeNumbers,
   );
 }
 

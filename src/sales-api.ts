@@ -410,6 +410,12 @@ function decodeOrder(value: unknown, listed?: string | null) {
         ? { percent: discount['percent'] as string, amount: discountAmount }
         : null,
     deliveryDate: isDate(delivery) ? delivery : null,
+    // The customer's own number for the order.
+    customerReference:
+      typeof value['customer_reference'] === 'string'
+        ? value['customer_reference']
+        : null,
+    deliveryPlace: deliveryPlace(customer),
     // The quotation the order was converted from, for its mail (core#858).
     quotationId: sourceQuotation(value['source_quotation']),
     fulfillment,
@@ -442,6 +448,40 @@ function decodeOrder(value: unknown, listed?: string | null) {
     lines: decoded,
     line,
   };
+}
+
+/** Where the goods of the order go; `elsewhere` than the customer's address,
+ * for example a building site. */
+function deliveryPlace(customer: Record<string, unknown>) {
+  const profile = customer['profile'];
+  if (!isObject(profile)) return null;
+  const to = address(profile['delivery_address']);
+  const home = address(profile['address']);
+  const named = customer['delivery_name'];
+  const name = typeof named === 'string' && named ? named : null;
+  return (
+    to && {
+      ...to,
+      name,
+      elsewhere:
+        name !== null ||
+        to.street !== home?.street ||
+        to.postal_code !== home.postal_code ||
+        to.city !== home.city ||
+        to.country !== home.country,
+    }
+  );
+}
+
+function address(value: unknown) {
+  if (!isObject(value)) return null;
+  const { street, postal_code, city, country } = value;
+  return typeof street === 'string' &&
+    typeof postal_code === 'string' &&
+    typeof city === 'string' &&
+    typeof country === 'string'
+    ? { street, postal_code, city, country }
+    : null;
 }
 
 // The customer's payment terms as the order keeps them; an invoice uses them.

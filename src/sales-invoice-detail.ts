@@ -60,6 +60,7 @@ import {
   readInvoicePayments,
   readInvoiceXml,
   recordPayment,
+  reversePayment,
   salesInvoicesRoute,
   saveBlob,
   type Invoice,
@@ -67,6 +68,7 @@ import {
   type InvoiceCancellation,
   type InvoiceLine,
   type Payment,
+  type ReversedPayment,
   type InvoiceTotals,
 } from './sales-invoice-api';
 import { TaskNavigator, type WorkTask } from './task-navigator';
@@ -95,6 +97,13 @@ const cancelFailures = {
   OwnerFailure<OwnerWrite<InvoiceCancellation>>,
   Message
 >;
+const reverseFailures = {
+  denied: 'invoicePaymentReverseDenied',
+  missing: 'invoicePaymentReverseFailed',
+  conflict: 'invoicePaymentPending',
+  invalid: 'invoiceCancelInvalid',
+  unknown: 'invoicePaymentReverseUnknown',
+} as const satisfies Record<OwnerFailure<OwnerWrite<InvoiceBalance>>, Message>;
 const today = () => new Date().toISOString().slice(0, 10);
 // Sales refuses older payments: a year typed wrongly.
 const earliest = () => {
@@ -230,6 +239,10 @@ const earliest = () => {
                 {{ saved.orderNumber }}
               }
             </dd>
+            @if (saved.customerReference; as reference) {
+              <dt>{{ t()('customerReference') }}</dt>
+              <dd>{{ reference }}</dd>
+            }
             <dt>{{ t()('invoiceKind') }}</dt>
             <dd>
               {{ t()(saved.finalInvoice ? 'invoiceFinal' : 'invoicePartial') }}
@@ -283,7 +296,7 @@ const earliest = () => {
                 hlmBtn
                 type="button"
                 aria-controls="sales-invoice-payment"
-                [variant]="paying() ? 'outline' : 'default'"
+                [variant]="paying() || reversing() ? 'outline' : 'default'"
                 [attr.aria-expanded]="paying()"
                 (click)="togglePayment()"
               >
@@ -670,7 +683,7 @@ const earliest = () => {
             }
           </dl>
         </section>
-        @if (!item?.cancellation) {
+        @if (!item?.cancellation || balance()?.reversed?.length) {
           <section
             id="sales-invoice-payments"
             class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -684,19 +697,140 @@ const earliest = () => {
               {{ t()('invoicePayments') }}
             </h2>
             @if (balance(); as current) {
-              @if (current.payments.length) {
+              @if (paymentRows().length) {
                 <nabs-record-list
                   [caption]="t()('invoicePayments')"
                   [hideCaption]="true"
                   [columns]="paymentColumns()"
-                  [rows]="current.payments"
+                  [rows]="paymentRows()"
                   [key]="paymentKey"
-                />
+                >
+                  <ng-template
+                    [nabsCellOf]="paymentRows()"
+                    nabsCell="reference"
+                    let-payment
+                  >
+                    @if (payment.reversal) {
+                      <s class="text-muted-foreground">{{
+                        payment.reference
+                      }}</s>
+                      <span
+                        class="block text-sm font-normal whitespace-normal text-muted-foreground"
+                        >{{ reversedText(payment.reversal) }}</span
+                      >
+                    } @else {
+                      {{ payment.reference }}
+                    }
+                  </ng-template>
+                  <ng-template
+                    [nabsCellOf]="paymentRows()"
+                    nabsCell="amount"
+                    let-payment
+                  >
+                    @if (payment.reversal) {
+                      <s class="text-muted-foreground">{{
+                        format().money(payment.amount)
+                      }}</s>
+                    } @else {
+                      {{ format().money(payment.amount) }}
+                    }
+                  </ng-template>
+                  <ng-template
+                    [nabsCellOf]="paymentRows()"
+                    nabsCell="actions"
+                    let-payment
+                  >
+                    @if (!payment.reversal) {
+                      <button
+                        hlmBtn
+                        size="sm"
+                        variant="ghost"
+                        type="button"
+                        aria-controls="sales-invoice-reverse"
+                        [attr.aria-expanded]="
+                          reversing()?.commandId === payment.commandId
+                        "
+                        [disabled]="reverseBusy()"
+                        (click)="startReversal(payment)"
+                      >
+                        <nabs-action-icon action="undo" />
+                        {{ t()('invoicePaymentReverse') }}
+                      </button>
+                    }
+                  </ng-template>
+                </nabs-record-list>
               } @else {
                 <p class="m-0 text-muted-foreground">
                   {{ t()('invoiceNoPayments') }}
                 </p>
               }
+              @if (reversing(); as payment) {
+                <form
+                  id="sales-invoice-reverse"
+                  class="mt-3 grid max-w-xl gap-3 rounded-md border p-3"
+                  aria-labelledby="sales-invoice-reverse-title"
+                  (submit)="$event.preventDefault(); reverse(saved, payment)"
+                >
+                  <h3
+                    tabindex="-1"
+                    class="m-0 text-base font-semibold"
+                    id="sales-invoice-reverse-title"
+                  >
+                    {{ t()('invoicePaymentReverseTitle') }}
+                  </h3>
+                  <p class="m-0" id="sales-invoice-reverse-help">
+                    {{
+                      t()('invoicePaymentReverseHelp')
+                        .replace('{amount}', format().money(payment.amount))
+                        .replace('{date}', format().date(payment.paymentDate))
+                    }}
+                  </p>
+                  <div class="grid gap-1">
+                    <label hlmLabel for="sales-invoice-reverse-reason">{{
+                      t()('invoiceCancelReason')
+                    }}</label>
+                    <input
+                      hlmInput
+                      id="sales-invoice-reverse-reason"
+                      autocomplete="off"
+                      maxlength="140"
+                      aria-describedby="sales-invoice-reverse-reason-hint"
+                      required
+                      [formControl]="reverseReason"
+                    />
+                    <small
+                      id="sales-invoice-reverse-reason-hint"
+                      class="text-muted-foreground"
+                      >{{ t()('invoicePaymentReverseHint') }}</small
+                    >
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      hlmBtn
+                      type="submit"
+                      aria-describedby="sales-invoice-reverse-help"
+                      [disabled]="reverseBusy()"
+                    >
+                      <nabs-action-icon action="undo" />
+                      {{ t()('invoicePaymentReverseConfirm') }}
+                    </button>
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      [disabled]="reverseBusy()"
+                      (click)="reversingId.set(null)"
+                    >
+                      <nabs-action-icon action="cancel" />
+                      {{ t()('cancel') }}
+                    </button>
+                  </div>
+                </form>
+              }
+              <nabs-feedback
+                [tone]="reverseBusy() ? 'neutral' : 'error'"
+                [message]="reverseText()"
+              />
             } @else if (paymentsMessage(); as notice) {
               <nabs-feedback
                 [tone]="notice === 'busy' ? 'neutral' : 'error'"
@@ -979,46 +1113,69 @@ export class SalesInvoiceDetail {
     ];
   });
   protected readonly paymentKey = (payment: Payment) => payment.commandId;
-  protected readonly paymentColumns = computed((): RecordColumn<Payment>[] => {
-    const t = this.t();
-    const format = this.format();
-    return [
-      {
-        key: 'date',
-        summary: 'reference',
-        label: t('invoicePaymentDate'),
-        header: true,
-        value: (payment) => format.date(payment.paymentDate),
-        sort: (payment) => payment.paymentDate,
-      },
-      {
-        key: 'reference',
-        summary: 'title',
-        label: t('invoicePaymentReference'),
-        value: (payment) => payment.reference,
-      },
-      {
-        key: 'amount',
-        summary: 'figure',
-        label: t('invoicePaymentAmount'),
-        numeric: true,
-        value: (payment) => format.money(payment.amount),
-        sort: (payment) => Number(payment.amount),
-      },
-      {
-        key: 'remaining',
-        label: t('invoiceBalanceAfter'),
-        numeric: true,
-        value: (payment) => format.money(payment.remaining),
-      },
-      {
-        key: 'recorded',
-        label: t('invoiceRecordedAt'),
-        value: (payment) => format.instant(payment.recordedAt),
-        sort: (payment) => payment.recordedAt,
-      },
-    ];
-  });
+  /** What came in, with the payments taken back, in the order recorded. */
+  protected readonly paymentRows = computed(
+    (): (Payment & Partial<ReversedPayment>)[] => {
+      const balance = this.balance();
+      return balance?.reversed.length
+        ? [...balance.payments, ...balance.reversed].sort(
+            (a, b) => Date.parse(a.recordedAt) - Date.parse(b.recordedAt),
+          )
+        : (balance?.payments ?? []);
+    },
+  );
+  protected readonly paymentColumns = computed(
+    (): RecordColumn<Payment & Partial<ReversedPayment>>[] => {
+      const t = this.t();
+      const format = this.format();
+      return [
+        {
+          key: 'date',
+          summary: 'reference',
+          label: t('invoicePaymentDate'),
+          header: true,
+          value: (payment) => format.date(payment.paymentDate),
+          sort: (payment) => payment.paymentDate,
+        },
+        {
+          key: 'reference',
+          summary: 'title',
+          label: t('invoicePaymentReference'),
+          value: (payment) => payment.reference,
+        },
+        {
+          key: 'amount',
+          summary: 'figure',
+          label: t('invoicePaymentAmount'),
+          numeric: true,
+          value: (payment) => format.money(payment.amount),
+          sort: (payment) => Number(payment.amount),
+        },
+        {
+          key: 'remaining',
+          label: t('invoiceBalanceAfter'),
+          numeric: true,
+          value: (payment) =>
+            payment.reversal ? '–' : format.money(payment.remaining),
+        },
+        {
+          key: 'recorded',
+          label: t('invoiceRecordedAt'),
+          value: (payment) => format.instant(payment.recordedAt),
+          sort: (payment) => payment.recordedAt,
+        },
+        ...(this.has(invoiceGrants.payment) && this.balance()?.payments.length
+          ? [
+              {
+                key: 'actions',
+                label: t('invoicePaymentReverse'),
+                hiddenLabel: true,
+              },
+            ]
+          : []),
+      ];
+    },
+  );
 
   // Record payment: amount (the open balance), date (today) and reference.
   protected readonly paying = linkedSignal({
@@ -1085,6 +1242,47 @@ export class SalesInvoiceDetail {
       ? (refusalText(this.t(), notice.refusal) ?? this.t()(notice.key))
       : '';
   });
+  // Take back a payment recorded wrongly; it stays in the list.
+  protected readonly reversingId = linkedSignal({
+    source: this.access,
+    computation: (): string | null => null,
+  });
+  protected readonly reversing = computed(
+    () =>
+      this.balance()?.payments.find(
+        ({ commandId }) => commandId === this.reversingId(),
+      ) ?? null,
+  );
+  protected readonly reverseReason = new FormControl('', {
+    nonNullable: true,
+  });
+  protected readonly reverseBusy = signal(false);
+  // A new choice of payment clears it.
+  private readonly reverseNotice = linkedSignal({
+    source: this.reversingId,
+    computation: (): { key: Message; refusal?: Refusal | null } | null => null,
+  });
+  protected readonly reverseText = computed(() => {
+    const notice = this.reverseNotice();
+    return notice
+      ? (refusalText(this.t(), notice.refusal) ?? this.t()(notice.key))
+      : '';
+  });
+  private reverseCommand: { key: string; id: string } | null = null;
+  protected reversedText({
+    reason,
+    at,
+    by,
+    byName,
+  }: ReversedPayment['reversal']) {
+    return this.t()('invoicePaymentReversed')
+      .replace('{date}', this.format().instant(at))
+      .replace(
+        ' {by}',
+        () => ` ${stepBy(this.t(), this.api.actorId(), by, byName) ?? ''}`,
+      )
+      .replace('{reason}', () => reason);
+  }
   private cancelCommand: { reason: string; id: string } | null = null;
   private paymentCommand: { key: string; id: string } | null = null;
   protected readonly xmlBusy = signal(false);
@@ -1131,6 +1329,8 @@ export class SalesInvoiceDetail {
       this.cancelBusy.set(false);
       this.cancelNotice.set(null);
       this.cancelCommand = null;
+      this.reverseBusy.set(false);
+      this.reverseCommand = null;
       this.xmlBusy.set(false);
       this.xmlMessage.set(null);
       this.paymentCommand = null;
@@ -1257,6 +1457,51 @@ export class SalesInvoiceDetail {
     }
     this.cancelling.set(false);
     void this.readPayments(invoice.id, this.api.requestHeaders(), signal);
+  }
+
+  protected startReversal(payment: Payment) {
+    this.reverseReason.setValue('');
+    this.paymentNotice.set(null);
+    this.paying.set(false);
+    this.cancelling.set(false);
+    this.reversingId.set(payment.commandId);
+    focusField('sales-invoice-reverse-title');
+  }
+
+  protected async reverse(invoice: Invoice, payment: Payment) {
+    const reason = this.reverseReason.value.trim();
+    if (this.reverseBusy() || !reason) return;
+    // Every retry reuses the command, so a payment is taken back once.
+    const key = JSON.stringify([payment.commandId, reason]);
+    if (this.reverseCommand?.key !== key)
+      this.reverseCommand = { key, id: crypto.randomUUID() };
+    const signal = this.lifetime.signal;
+    this.reverseBusy.set(true);
+    this.reverseNotice.set({ key: 'busy' });
+    const result = await reversePayment(
+      invoice.id,
+      payment.commandId,
+      this.reverseCommand.id,
+      reason,
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    this.reverseBusy.set(false);
+    if (result.kind === 'ok') {
+      this.reversingId.set(null);
+      this.payments.set(result);
+      focusField('sales-invoice-payments-title');
+      return;
+    }
+    this.reverseNotice.set({
+      key: reverseFailures[result.kind],
+      refusal: result.refusal,
+    });
+    // Someone else may have taken it back or recorded another one.
+    if (result.kind !== 'conflict' && result.kind !== 'missing') return;
+    await this.readPayments(invoice.id, this.api.requestHeaders(), signal);
+    if (!signal.aborted && !this.reversing()) this.reversingId.set(null);
   }
 
   protected async record(invoice: Invoice, remaining: string, second = false) {

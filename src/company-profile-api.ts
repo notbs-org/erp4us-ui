@@ -31,6 +31,8 @@ export interface CompanyDetails {
   address: CompanyAddress;
   contact_lines?: string[];
   vat_id?: string;
+  /** An invoice needs it or the VAT ID. */
+  tax_number?: string;
   register_entry?: string;
   bank?: CompanyBank;
   footer_text?: string;
@@ -109,6 +111,7 @@ function decodeProfile(value: unknown): CompanyProfile | null {
         contact.length > 4 ||
         !contact.every((entry) => typeof entry === 'string'))) ||
     !optional(value['vat_id']) ||
+    !optional(value['tax_number']) ||
     !optional(value['register_entry']) ||
     !optional(value['footer_text']) ||
     !optional(value['accent_color']) ||
@@ -154,6 +157,9 @@ function decodeProfile(value: unknown): CompanyProfile | null {
     },
     ...(contact ? { contact_lines: contact as string[] } : {}),
     ...(typeof value['vat_id'] === 'string' ? { vat_id: value['vat_id'] } : {}),
+    ...(typeof value['tax_number'] === 'string'
+      ? { tax_number: value['tax_number'] }
+      : {}),
     ...(typeof value['register_entry'] === 'string'
       ? { register_entry: value['register_entry'] }
       : {}),

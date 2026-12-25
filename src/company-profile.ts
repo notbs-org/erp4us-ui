@@ -44,7 +44,9 @@ import {
   storeUpload,
   type UploadDeclaration,
 } from './documents-api';
+import { CompanyInvoiceNumbers } from './company-invoice-numbers';
 import { CompanyPrices } from './company-prices';
+import { countryChoices } from './countries';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { SignInText } from './sign-in-text';
@@ -59,6 +61,7 @@ type Field =
   | 'country'
   | 'contact'
   | 'vat_id'
+  | 'tax_number'
   | 'register_entry'
   | 'bank_name'
   | 'iban'
@@ -86,58 +89,6 @@ const text = () => new FormControl('', { nonNullable: true });
 const fieldClass = 'm-0 grid min-w-0 content-start gap-1.5';
 const groupClass = 'grid min-w-0 gap-3 @md:grid-cols-2';
 
-// Countries offered for the letterhead address: the EU, EFTA and the
-// usual trading partners; Master Data accepts any ISO 3166 code.
-const countryCodes: readonly string[] = [
-  'AT',
-  'AU',
-  'BE',
-  'BG',
-  'BR',
-  'CA',
-  'CH',
-  'CN',
-  'CY',
-  'CZ',
-  'DE',
-  'DK',
-  'EE',
-  'ES',
-  'FI',
-  'FR',
-  'GB',
-  'GR',
-  'HR',
-  'HU',
-  'IE',
-  'IN',
-  'IS',
-  'IT',
-  'JP',
-  'KR',
-  'LI',
-  'LT',
-  'LU',
-  'LV',
-  'MT',
-  'MX',
-  'NL',
-  'NO',
-  'NZ',
-  'PL',
-  'PT',
-  'RO',
-  'RS',
-  'SE',
-  'SG',
-  'SI',
-  'SK',
-  'TR',
-  'UA',
-  'US',
-  'ZA',
-];
-
 // Administration → Company: the letterhead every Sales document prints,
 // with a live first-page preview. Master Data checks and stores it; the
 // form only mirrors its rules so mistakes show before saving.
@@ -147,6 +98,7 @@ const countryCodes: readonly string[] = [
   imports: [
     RequiredFields,
     ActionIcon,
+    CompanyInvoiceNumbers,
     Feedback,
     HlmButtonImports,
     HlmCardImports,
@@ -398,21 +350,40 @@ const countryCodes: readonly string[] = [
                   maxlength="20"
                   placeholder="DE123456789"
                   [attr.aria-invalid]="invalid('vat_id') || null"
-                  [aria-describedby]="hint('vat_id') ?? 'company-vat_id-hint'"
+                  [aria-describedby]="hint('vat_id') ?? 'company-tax-hint'"
                 />
                 @if (invalid('vat_id')) {
                   <small id="company-vat_id-error" class="text-destructive">{{
                     t()('companyProfileFix')
                   }}</small>
-                } @else {
-                  <small
-                    id="company-vat_id-hint"
-                    class="text-muted-foreground"
-                    >{{ t()('companyProfileVatIdHint') }}</small
-                  >
                 }
               </p>
               <p class="${fieldClass}">
+                <label hlmLabel for="company-tax-number">{{
+                  t()('companyProfileTaxNumber')
+                }}</label>
+                <input
+                  hlmInput
+                  id="company-tax-number"
+                  formControlName="tax_number"
+                  maxlength="30"
+                  [attr.aria-invalid]="invalid('tax_number') || null"
+                  [aria-describedby]="hint('tax_number') ?? 'company-tax-hint'"
+                />
+                @if (invalid('tax_number')) {
+                  <small
+                    id="company-tax_number-error"
+                    class="text-destructive"
+                    >{{ t()('companyProfileFix') }}</small
+                  >
+                }
+              </p>
+              <small
+                id="company-tax-hint"
+                class="text-muted-foreground @md:col-span-2"
+                >{{ t()('companyProfileTaxHint') }}</small
+              >
+              <p class="${fieldClass} @md:col-span-2">
                 <label hlmLabel for="company-register">{{
                   t()('companyProfileRegister')
                 }}</label>
@@ -781,6 +752,7 @@ const countryCodes: readonly string[] = [
         </section>
       </div>
     }
+    <nabs-company-invoice-numbers class="mt-(--section-gap) block" />
     <nabs-sign-in-text class="mt-(--section-gap) block" />
   `,
   styleUrl: './record-new.css',
@@ -793,18 +765,9 @@ export class CompanyProfilePage {
   // Country names in the Workspace language instead of a two-letter code;
   // a saved country outside the list stays choosable.
   private readonly savedCountry = signal('DE');
-  protected readonly countries = computed(() => {
-    const names = new Intl.DisplayNames([this.preferences.locale()], {
-      type: 'region',
-    });
-    const saved = this.savedCountry();
-    const codes = countryCodes.includes(saved)
-      ? countryCodes
-      : [...countryCodes, saved].filter((code) => country.test(code));
-    return codes
-      .map((code) => ({ code, name: names.of(code) ?? code }))
-      .sort((a, b) => a.name.localeCompare(b.name, this.preferences.locale()));
-  });
+  protected readonly countries = computed(() =>
+    countryChoices(this.preferences.locale(), this.savedCountry()),
+  );
 
   protected readonly form = new FormGroup({
     legal_name: text(),
@@ -814,6 +777,7 @@ export class CompanyProfilePage {
     country: text(),
     contact: text(),
     vat_id: text(),
+    tax_number: text(),
     register_entry: text(),
     bank_name: text(),
     iban: text(),
@@ -887,6 +851,9 @@ export class CompanyProfilePage {
       legal: [
         value.register_entry?.trim(),
         vat ? `${t('companyProfileVatId')} ${vat}` : '',
+        value.tax_number?.trim()
+          ? `${t('companyProfileTaxNumber')} ${value.tax_number.trim()}`
+          : '',
       ].filter(Boolean),
       bank: [
         value.bank_name?.trim(),
@@ -1111,6 +1078,7 @@ export class CompanyProfilePage {
       errors.add('contact');
     const vat = compact(value.vat_id);
     if (vat && !vatId.test(vat)) errors.add('vat_id');
+    const tax_number = optional('tax_number', value.tax_number, 30);
     const register_entry = optional('register_entry', value.register_entry);
     const footer_text = optional('footer_text', value.footer_text, 160);
     const bankName = value.bank_name.trim();
@@ -1131,6 +1099,7 @@ export class CompanyProfilePage {
       ...(value.prices_include_vat ? { prices_include_vat: true } : {}),
       ...(contact.length ? { contact_lines: contact } : {}),
       ...(vat ? { vat_id: vat } : {}),
+      ...(tax_number ? { tax_number } : {}),
       ...(register_entry ? { register_entry } : {}),
       ...(hasBank
         ? {
@@ -1156,6 +1125,7 @@ export class CompanyProfilePage {
       country: profile?.address.country ?? 'DE',
       contact: profile?.contact_lines?.join('\n') ?? '',
       vat_id: profile?.vat_id ?? '',
+      tax_number: profile?.tax_number ?? '',
       register_entry: profile?.register_entry ?? '',
       bank_name: profile?.bank?.bank_name ?? '',
       iban: profile?.bank ? groups(profile.bank.iban) : '',

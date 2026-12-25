@@ -74,7 +74,8 @@ const steps: readonly SetupStep[] = [
     permissions: [companyProfileWrite],
     check: async (headers, signal) => {
       const read = await readCompanyProfile(headers, signal);
-      if (read.kind === 'ok') return read.value.vat_id ? true : 'setupVatId';
+      if (read.kind === 'ok')
+        return read.value.vat_id || read.value.tax_number ? true : 'setupTaxId';
       return read.kind === 'missing' ? false : null;
     },
   },

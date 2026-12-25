@@ -729,8 +729,15 @@ test('fixture: the open rest of a partly shipped order is cancelled with a reaso
   // Shipped now: the step names who shipped, as Inventory recorded it.
   await expect(tasks).toContainText('by Sam Example');
   await expect(page.getByRole('button', { name: 'Deliver…' })).toHaveCount(0);
-  // Nothing is open any more: the menu goes and the flow reads reduced.
-  await expect(more).toHaveCount(0);
+  // Nothing is open any more: the action goes and the flow reads reduced.
+  await more.click();
+  await expect(
+    page.getByRole('button', { name: 'Edit details' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Cancel the rest' }),
+  ).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await expect(
     page
       .getByRole('link', { name: /Order · Reduced/ })

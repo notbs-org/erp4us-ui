@@ -136,6 +136,7 @@ import {
   orderPurchasingPermissions,
 } from './order-purchasing.mjs';
 import { createInvoiceScenario, invoicePermission } from './invoices.mjs';
+import { amendOrder } from './order-details.mjs';
 import { createOrderBoardScenario } from './order-board.mjs';
 import {
   createQuotationScenario,
@@ -2274,8 +2275,11 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         const result = activeScenario.services.done(path);
         return send(response, result.status, result.json);
       });
-    // A proposed delivery date taken over (core#714); only the date.
-    const orderChange = /^\/v1\/sales\/orders\/([^/]+)\/change$/.exec(path);
+    // A proposed delivery date taken over (core#714), or the details of an
+    // order corrected.
+    const orderChange = /^\/v1\/sales\/orders\/([^/]+)\/(change|details)$/.exec(
+      path,
+    );
     if (
       method === 'POST' &&
       orderChange &&
@@ -2295,6 +2299,10 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         ].find(({ order }) => order.id === orderChange[1]);
         if (!entry) return send(response, 404, { code: 'not_found' });
         const { order } = entry;
+        if (orderChange[2] === 'details') {
+          const result = amendOrder(order, body);
+          return send(response, result.status, result.json);
+        }
         if (body?.lines || typeof body?.delivery_date !== 'string')
           return send(response, 422, { code: 'unsupported_in_simulation' });
         if (body.expected_revision !== order.revision)

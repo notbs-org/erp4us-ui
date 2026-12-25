@@ -16,7 +16,20 @@ export const salesOrderEn = {
   salesOrderPdfUnavailable: 'The order confirmation could not be read.',
   salesOrderChange: 'Change order',
   salesOrderChangeHelp:
-    'Change the requested delivery date, the quantities or remove lines. Prices and discounts stay; the totals are computed again. Confirmed orders change only until something ships.',
+    'Change the requested delivery date, the quantities or remove lines. Prices and discounts stay (change them with “Edit details”); the totals are computed again. Confirmed orders change only until something ships.',
+  orderDetailsEdit: 'Edit details',
+  orderDetailsHelp:
+    'A confirmed order gets a new order confirmation. Delivery notes and invoices already issued stay as they are.',
+  orderDetailsSave: 'Save details',
+  orderDeliveryPlace: 'Delivery place',
+  orderDeliveryName: 'Name (optional)',
+  orderDeliveryNameHint: 'For example the building site.',
+  orderPrices: 'Prices',
+  orderPriceIn: 'Price ({unit})',
+  orderPricesBilled:
+    'A line on an invoice can be corrected once you cancel that invoice.',
+  orderPricesInvalid:
+    'Check the marked prices. A discount is between 0 and 100%.',
   salesOrderRemoveLine: 'Remove line',
   salesOrderNewLine: 'New line',
   salesOrderNewLineHelp:
@@ -64,7 +77,20 @@ export const salesOrderDe: Record<keyof typeof salesOrderEn, string> = {
     'Die Auftragsbestätigung konnte nicht gelesen werden.',
   salesOrderChange: 'Auftrag ändern',
   salesOrderChangeHelp:
-    'Ändere den gewünschten Liefertermin oder die Mengen, oder entferne Positionen. Preise und Rabatte bleiben; die Summen werden neu berechnet. Bestätigte Aufträge lassen sich nur ändern, solange nichts versendet ist.',
+    'Ändere den gewünschten Liefertermin oder die Mengen, oder entferne Positionen. Preise und Rabatte bleiben (die änderst du unter „Angaben ändern“); die Summen werden neu berechnet. Bestätigte Aufträge lassen sich nur ändern, solange nichts versendet ist.',
+  orderDetailsEdit: 'Angaben ändern',
+  orderDetailsHelp:
+    'Ein bestätigter Auftrag bekommt eine neue Auftragsbestätigung. Fertige Lieferscheine und Rechnungen bleiben, wie sie sind.',
+  orderDetailsSave: 'Angaben speichern',
+  orderDeliveryPlace: 'Lieferort',
+  orderDeliveryName: 'Name (optional)',
+  orderDeliveryNameHint: 'Zum Beispiel die Baustelle.',
+  orderPrices: 'Preise',
+  orderPriceIn: 'Preis ({unit})',
+  orderPricesBilled:
+    'Eine berechnete Position kannst du ändern, wenn du ihre Rechnung storniert hast.',
+  orderPricesInvalid:
+    'Prüfe die markierten Preise. Ein Rabatt liegt zwischen 0 und 100 %.',
   salesOrderRemoveLine: 'Position entfernen',
   salesOrderNewLine: 'Neue Position',
   salesOrderNewLineHelp:

@@ -21,7 +21,8 @@ export const companyProfileEn = {
   companyProfileContactHint:
     'Up to 4 lines, such as phone, e-mail and website.',
   companyProfileLegal: 'Tax and register',
-  companyProfileVatIdHint: 'Needed for the electronic invoice.',
+  companyProfileTaxNumber: 'Tax number',
+  companyProfileTaxHint: 'An invoice needs one of the two.',
   companyProfileVatId: 'VAT ID',
   companyProfileRegister: 'Register entry',
   companyProfileBank: 'Bank account',
@@ -50,6 +51,14 @@ export const companyProfileEn = {
     'The letterhead was not accepted with this logo. In an SVG, convert text to outlines and leave out embedded pictures, or use a PNG.',
   companyProfileLogoRemoved: 'The logo is removed when you save.',
   companyProfileSave: 'Save letterhead',
+  invoiceNumbersTitle: 'Invoice numbers',
+  invoiceNumbersNext: 'Next invoice number',
+  invoiceNumbersHint:
+    'Coming from another system? Your numbering continues here.',
+  invoiceNumbersCalled: 'The next invoice is called {number}.',
+  invoiceNumbersSave: 'Save number',
+  invoiceNumbersSaved: 'Saved.',
+  invoiceNumbersNotSaved: 'The number was not saved. Please try again.',
   signInTextTitle: 'Sign-in page',
   signInText: 'Text on the sign-in page',
   signInTextHint:
@@ -100,7 +109,8 @@ export const companyProfileDe: typeof companyProfileEn = {
   companyProfileContactHint:
     'Bis zu 4 Zeilen, etwa Telefon, E-Mail und Website.',
   companyProfileLegal: 'Steuer und Register',
-  companyProfileVatIdHint: 'Nötig für die E-Rechnung.',
+  companyProfileTaxNumber: 'Steuernummer',
+  companyProfileTaxHint: 'Eine Rechnung braucht eine von beiden.',
   companyProfileVatId: 'USt-IdNr.',
   companyProfileRegister: 'Registereintrag',
   companyProfileBank: 'Bankverbindung',
@@ -131,6 +141,15 @@ export const companyProfileDe: typeof companyProfileEn = {
     'Mit diesem Logo wurde der Briefkopf nicht angenommen. Wandle Text im SVG in Pfade um und lass eingebettete Bilder weg, oder verwende ein PNG.',
   companyProfileLogoRemoved: 'Das Logo wird beim Speichern entfernt.',
   companyProfileSave: 'Briefkopf speichern',
+  invoiceNumbersTitle: 'Rechnungsnummern',
+  invoiceNumbersNext: 'Nächste Rechnungsnummer',
+  invoiceNumbersHint:
+    'Wenn du von einem anderen System kommst: hier geht deine Nummerierung weiter.',
+  invoiceNumbersCalled: 'Die nächste Rechnung heißt {number}.',
+  invoiceNumbersSave: 'Nummer speichern',
+  invoiceNumbersSaved: 'Gespeichert.',
+  invoiceNumbersNotSaved:
+    'Die Nummer wurde nicht gespeichert. Versuche es noch einmal.',
   signInTextTitle: 'Anmeldeseite',
   signInText: 'Text auf der Anmeldeseite',
   signInTextHint:

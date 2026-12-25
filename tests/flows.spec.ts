@@ -239,7 +239,7 @@ test('A new company sees what to set up until it is hidden', async ({
   await page.route('**/v1/inventory/warehouses?*', (route) =>
     route.fulfill({ status: 503 }),
   );
-  // A letterhead without a VAT ID is done, and says what it is still good for.
+  // A letterhead without a tax number or VAT ID is done, and says what it is still good for.
   await page.route('**/v1/company-profile', (route) =>
     route.fulfill({
       json: {
@@ -264,7 +264,7 @@ test('A new company sees what to set up until it is hidden', async ({
   await visit(page, '/administration/setup');
   await expect(setup).toContainText('Could not be checked just now.');
   await expect(setup).toContainText('1 of 3 done');
-  await expect(setup).toContainText('Your VAT ID is missing');
+  await expect(setup).toContainText('Your tax number or VAT ID is missing');
   await expect(setup.getByRole('button', { name: 'Hide' })).toHaveCount(0);
 });
 
