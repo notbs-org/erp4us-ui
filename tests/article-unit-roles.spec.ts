@@ -15,6 +15,11 @@ const article_id = '30c9748a-99e0-4b79-a841-72168b19cc1f';
 const articlePath = `/v1/articles/${article_id}`;
 const rolesPath = `**${articlePath}/unit-roles`;
 const packPath = `**${articlePath}/purchase-pack-rule`;
+const units = ['EA', 'KG', 'H', 'CASE', 'BAG'].map((code) => ({
+  code,
+  name: code,
+  standard: code !== 'BAG',
+}));
 const read = 'master-data.article-unit-roles.read';
 const permissions = [
   read,
@@ -96,17 +101,10 @@ async function setup(
       },
     });
   });
-  await page.route('**/v1/units', (route) =>
-    route.fulfill({
-      json: {
-        units: ['EA', 'KG', 'H', 'BAG'].map((code) => ({
-          code,
-          name: code,
-          standard: true,
-        })),
-      },
-    }),
-  );
+  await page.route('**/v1/units', (route) => {
+    assertScope(route);
+    return route.fulfill({ json: { units } });
+  });
   await page.route(packPath, (route) => {
     assertScope(route);
     expect(route.request().method()).toBe('GET');
@@ -204,16 +202,21 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
     return route.fulfill({ status: 201, json: packed });
   });
   await setup(page);
+  const articleUnits = page.getByRole('region', { name: 'Article units' });
   await page.getByRole('button', { name: 'Edit article units' }).press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Edit article units' }),
   ).toBeFocused();
   await expect(page.getByLabel('Stock unit', { exact: true })).toHaveValue('');
   await page.getByLabel('Stock unit', { exact: true }).selectOption('EA');
-  await page.getByLabel('Stock increment').fill('1');
-  await expect(page.getByText(/1 CASE = 12 EA/)).toBeVisible();
-  await page.getByLabel('Purchasing default').selectOption('current');
-  await page.getByLabel('Quantity increment', { exact: true }).fill('1');
+  await page.getByLabel('Smallest step').fill('1');
+  await page.getByLabel('Buy in another unit').press('Space');
+  // Without the permission to change it, the recorded packaging is taken.
+  const unit = page.getByLabel('Purchasing unit', { exact: true });
+  await expect(unit).toHaveValue('CASE');
+  await expect(unit).toBeDisabled();
+  await expect(page.getByLabel('Conversion')).toHaveValue('12');
+  await page.getByLabel('Smallest quantity').fill('1');
   expect(writes).toBe(0);
   await page.getByRole('button', { name: 'Save units' }).press('Enter');
   await expect(page.getByText('The units are saved.')).toBeVisible();
@@ -224,9 +227,6 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
 
   await page.setViewportSize({ width: 360, height: 800 });
   await setWorkspaceLanguage(page, 'de');
-  await expect(
-    page.getByText('Einkaufseinheit', { exact: true }),
-  ).toBeVisible();
   await page.route(packPath, (route) =>
     route.fulfill({
       json: {
@@ -239,10 +239,7 @@ test('keyboard steward saves EA increment and pins the owner CASE rule; mobile G
   await page
     .getByRole('button', { name: 'Artikeleinheiten bearbeiten' })
     .press('Enter');
-  await expect(page.getByText(/1 Karton = 10 Stück/)).toBeVisible();
-  await expect(page.getByLabel('Standardeinheit für den Einkauf')).toHaveValue(
-    'pinned',
-  );
+  await expect(page.getByLabel('Umrechnung')).toHaveValue('12');
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
@@ -292,28 +289,19 @@ for (const [code, increment, sales] of [
       missing(route, 'Article pack rule not found'),
     );
     await page.getByRole('button', { name: 'Edit article units' }).click();
-    await expect(
-      page.getByText(/has no pack size for purchasing/),
-    ).toBeVisible();
-    await expect(
-      page.getByLabel('Purchasing default').locator('option'),
-    ).toHaveCount(1);
+    await expect(page.getByLabel('Sell in another unit')).toBeVisible();
+    await expect(page.getByLabel('Buy in another unit')).toHaveCount(0);
     await page.getByLabel('Stock unit', { exact: true }).selectOption(code);
-    await page.getByLabel('Stock increment').fill(increment);
+    await page.getByLabel('Smallest step').fill(increment);
     if (sales) {
-      await page.getByLabel('Choose a different sales unit').click();
-      await expect(
-        page.getByLabel('Choose a different sales unit'),
-      ).toBeChecked();
+      await page.getByLabel('Sell in another unit').click();
       await page
         .getByLabel('Sales unit', { exact: true })
         .selectOption(sales.unit);
       await page
-        .getByLabel('Quantity increment', { exact: true })
+        .getByLabel('Smallest quantity', { exact: true })
         .fill(sales.increment);
-      await page
-        .getByLabel('Stock quantity per one sales unit')
-        .fill(sales.stock_per_unit);
+      await page.getByLabel('Conversion').fill(sales.stock_per_unit);
     }
     await page.getByRole('button', { name: 'Save units' }).click();
     await expect(
@@ -323,12 +311,65 @@ for (const [code, increment, sales] of [
       page
         .getByRole('region', { name: 'Article units' })
         .getByRole('definition')
-        .filter({ hasText: 'Uses stock unit and increment' }),
+        .filter({ hasText: 'Same as the stock unit' }),
     ).toHaveCount(sales ? 1 : 2);
   });
 }
 
-test('units that do not fit together are refused and stay in the form', async ({
+test('a new packaging is recorded first, then the units use it', async ({
+  page,
+}) => {
+  const writes: unknown[] = [];
+  await page.route(rolesPath, (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({ json: packed });
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 201,
+      json: {
+        ...packed,
+        revision: 2,
+        purchase: { ...packed.purchase, stock_per_unit: '10' },
+        purchase_pack_rule: { rule_id, revision: 2 },
+      },
+    });
+  });
+  await setup(page, [...permissions, 'master-data.article-pack-rule.write']);
+  await page.route(packPath, (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({ json: packRule });
+    const { expected_revision, ...rule } = route.request().postDataJSON();
+    writes.push({ expected_revision, ...rule });
+    return route.fulfill({
+      status: 201,
+      json: { ...packRule, ...rule, revision: 2 },
+    });
+  });
+  await page.getByRole('button', { name: 'Edit article units' }).click();
+  await expect(page.getByLabel('Conversion')).toHaveValue('12');
+  await page.getByLabel('Conversion').fill('10');
+  await page.getByRole('button', { name: 'Save units' }).click();
+  await expect(page.getByText('The units are saved.')).toBeVisible();
+  await expect(
+    page.getByRole('definition').filter({ hasText: /1 CASE = 10 EA/ }),
+  ).toBeVisible();
+  expect(writes).toEqual([
+    {
+      expected_revision: 1,
+      purchase_unit: 'CASE',
+      purchase_scale: 0,
+      stock_per_purchase: { unit: 'EA', value: '10' },
+      stock_scale: 0,
+    },
+    {
+      expected_revision: 1,
+      stock: packed.stock,
+      purchase: { pack_rule_revision: 2, increment: '1' },
+    },
+  ]);
+});
+
+test('a sales unit that does not come out as whole stock steps is refused, and the input stays', async ({
   page,
 }) => {
   await page.route(rolesPath, (route) => {
@@ -344,19 +385,16 @@ test('units that do not fit together are refused and stay in the form', async ({
   });
   await setup(page);
   await page.getByRole('button', { name: 'Edit article units' }).click();
-  await page.getByLabel('Choose a different sales unit').click();
-  await expect(page.getByLabel('Choose a different sales unit')).toBeChecked();
+  await page.getByLabel('Sell in another unit').click();
   await page.getByLabel('Sales unit', { exact: true }).selectOption('BAG');
-  await page.getByLabel('Quantity increment', { exact: true }).last().fill('1');
-  await page.getByLabel('Stock quantity per one sales unit').fill('0.5');
+  await page.getByLabel('Smallest quantity', { exact: true }).last().fill('1');
+  await page.getByLabel('Conversion').last().fill('0.5');
   await page.getByRole('button', { name: 'Save units' }).click();
   await expect(page.getByText(/These units do not fit together/)).toBeVisible();
-  await expect(
-    page.getByLabel('Stock quantity per one sales unit'),
-  ).toHaveValue('0.5');
+  await expect(page.getByLabel('Conversion').last()).toHaveValue('0.5');
 });
 
-test('a reader can see the recorded pin without editor or ancillary reads', async ({
+test('a reader can see the recorded packaging without editor or ancillary reads', async ({
   page,
 }) => {
   await page.route(rolesPath, (route) => {
@@ -366,7 +404,7 @@ test('a reader can see the recorded pin without editor or ancillary reads', asyn
   });
   const extraRequests: string[] = [];
   page.on('request', (request) => {
-    if (/\/(units\/|purchase-pack-rule)/.test(request.url()))
+    if (/\/purchase-pack-rule/.test(request.url()))
       extraRequests.push(request.url());
   });
   await setup(page, [read]);
@@ -435,13 +473,10 @@ for (const { response, matches } of [
       ),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Load again' }).click();
-    await expect(
-      page.getByRole('button', { name: 'Edit article units' }),
-    ).toBeVisible();
     if (response === 503)
       await expect(
         page.getByText(
-          matches ? /Your change was saved/ : /differ from your change/,
+          matches ? 'Your change was saved.' : /differ from your change/,
         ),
       ).toBeVisible();
     expect(writes).toBe(1);
@@ -463,10 +498,9 @@ test('a scope change discards an open editor and its late pack response', async 
   await setup(page);
   await page.route(packPath, async (route) => {
     await delayed;
-    await route.fulfill({ status: 503 }).catch(() => undefined);
+    await route.fulfill({ json: packRule }).catch(() => undefined);
   });
   await page.getByRole('button', { name: 'Edit article units' }).click();
-  await expect(page.getByText('Loading the pack size…')).toBeVisible();
   await chooseScope(page, { index: 1 });
   await expect(page.getByRole('region', { name: 'Article units' })).toHaveCount(
     0,

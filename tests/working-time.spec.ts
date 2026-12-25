@@ -99,7 +99,7 @@ test('fixture: times are added, corrected and removed on one page', async ({
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(form).toContainText('Check the day and the duration');
   await form.getByLabel('Duration').fill('45 min');
-  await expect(form).toContainText('0:45 h');
+  await expect(form).toContainText('45 min');
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(form).toHaveCount(0);
   await expect(main).toContainText('Total 2:15 h');
@@ -175,11 +175,31 @@ test('fixture: a lost answer and a second tab change nothing twice', async ({
     },
     { times: 1 },
   );
-  await form.getByRole('button', { name: '0:15 h' }).click();
+  await form.getByRole('button', { name: '15 min' }).click();
   await expect(form).toContainText('nothing is recorded twice');
-  await form.getByRole('button', { name: '0:15 h' }).dblclick();
+  await form.getByRole('button', { name: '15 min' }).dblclick();
   await expect(form).toHaveCount(0);
   await expect(main).toContainText('Total 0:15 h');
+
+  // A bare number of two digits means minutes, of one digit hours.
+  await main.getByRole('button', { name: /^SO-12.*Correct$/ }).click();
+  await form.getByLabel('Duration').fill('8');
+  await expect(form).toContainText('8:00 h');
+  await form.getByLabel('Duration').fill('10');
+  await expect(form).toContainText('10 min');
+  // Another tab corrects the same entry first: its time stays.
+  const entry = work.entries()[0];
+  work.handle(
+    'POST',
+    `/v1/workspace/working-time/${entry.id}/correct`,
+    new URLSearchParams(),
+    { minutes: 30 },
+    { permissions: [record] },
+  );
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(form).toContainText('changed in the meantime');
+  await form.getByRole('button', { name: 'Close' }).click();
+  await expect(main).toContainText('Total 0:30 h');
 
   // Another tab went on with something else: this one stops nothing.
   await main.getByRole('button', { name: /^SO-12.*Record on/ }).click();

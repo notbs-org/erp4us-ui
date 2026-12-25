@@ -72,7 +72,8 @@ import {
   type WarehouseResult,
   type WarehouseStockRow,
 } from './warehouse-api';
-import { movementLabel, referenceLabels } from './warehouse-messages';
+import { movementLabel } from './warehouse-messages';
+import { formatInstant, formatQuantity } from './values';
 import { WarehouseReservation } from './warehouse-reservation';
 import { WarehouseVersions } from './warehouse-versions';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
@@ -201,7 +202,9 @@ export class WarehouseWorkspace {
   });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private lifetime = new AbortController();
-  protected readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  protected readonly t = this.preferences.t;
+  private readonly locale = this.preferences.locale;
   protected readonly warehouseRoute = warehouseRoute;
   protected readonly goalNavigation = inject(WorkspaceGoalNavigation);
   protected readonly stockCorrectionRoute = stockCorrectionRoute;
@@ -214,8 +217,6 @@ export class WarehouseWorkspace {
     this.params().get('reservation'),
   );
   protected readonly scope = this.api.grant;
-  protected readonly actorName = this.api.displayName;
-  protected readonly actorId = this.api.actorId;
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.scope()),
   );
@@ -472,6 +473,69 @@ export class WarehouseWorkspace {
       ];
     },
   );
+  protected readonly journalColumns = computed<RecordColumn<Movement>[]>(() => {
+    const t = this.t();
+    // The movement itself says that goods came in or went out.
+    const place = (end: Movement['source']) =>
+      !end
+        ? '–'
+        : end.warehouse_id && end.warehouse_id !== this.warehouseId()
+          ? t('warehouseOther')
+          : this.locationName(end.location_id);
+    return [
+      {
+        key: 'recorded',
+        label: t('warehouseRecordedAt'),
+        sort: (row) => row.recorded_at,
+      },
+      {
+        key: 'kind',
+        label: t('warehouseMovement'),
+        value: (row) => t(movementLabel[row.kind]),
+      },
+      {
+        key: 'article',
+        label: t('warehouseStockArticle'),
+        header: true,
+        value: (row) =>
+          'sku' in row.item ? row.item.sku : row.item.article_id,
+      },
+      {
+        key: 'quantity',
+        label: t('warehouseMoved'),
+        numeric: true,
+        value: (row) => formatQuantity(this.locale(), row.quantity, 'EA'),
+        sort: (row) => Number(row.quantity),
+      },
+      {
+        key: 'source',
+        label: t('warehouseSource'),
+        value: (row) => place(row.source),
+      },
+      {
+        key: 'destination',
+        label: t('warehouseDestination'),
+        value: (row) => place(row.destination),
+      },
+      {
+        key: 'reference',
+        label: t('warehouseReference'),
+        value: (row) =>
+          [
+            // A refill names its signal by a technical number.
+            row.references.business_reference?.replace(/^kanban:.*/, 'Kanban'),
+            row.references.reason,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+      },
+      {
+        key: 'actions',
+        label: t('warehouseStockActions'),
+        hiddenLabel: true,
+      },
+    ];
+  });
   protected readonly moveForm = new FormGroup({
     mode: new FormControl<MoveChoice>('put_away', { nonNullable: true }),
     source: field(),
@@ -493,8 +557,6 @@ export class WarehouseWorkspace {
     'transfer',
   ];
   protected readonly moveActions = moveActions;
-  protected readonly movementLabel = movementLabel;
-  protected readonly referenceLabels = referenceLabels;
   protected readonly notices = notices;
   private readonly layoutStart =
     viewChild<ElementRef<HTMLElement>>('layoutStart');
@@ -1147,15 +1209,26 @@ export class WarehouseWorkspace {
     );
   }
 
+  protected reversible(row: Movement) {
+    return (
+      row.kind === 'location-transfer' &&
+      row.warehouse_delta === '0' &&
+      !!row.references.movement_id &&
+      !!this.warehouse()?.active &&
+      this.can('reverse') &&
+      this.can('stock')
+    );
+  }
+
+  protected instant(value: string) {
+    return formatInstant(this.locale(), value);
+  }
+
   protected async startReversal(row: Movement) {
     if (
       this.command() ||
       this.editor() ||
-      !this.can('reverse') ||
-      !this.can('stock') ||
-      row.kind !== 'location-transfer' ||
-      row.warehouse_delta !== '0' ||
-      !row.references.movement_id ||
+      !this.reversible(row) ||
       !('sku' in row.item)
     )
       return;

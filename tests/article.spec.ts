@@ -65,7 +65,7 @@ test('fixture: article help explains the article no. without submitting or clear
   await expect(
     guide.getByRole('heading', { name: 'Article guide' }),
   ).toBeFocused();
-  await expect(guide).toContainText('2 CASE correspond to 24 EA');
+  await expect(guide).toContainText('2 CASE are 24 EA');
   await page.keyboard.press('Escape');
   await expect(help).toBeFocused();
   await expect(sku).toHaveValue('PART-01');

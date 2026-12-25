@@ -34,7 +34,18 @@ export interface ReviseArticleUnitRoles {
 
 export interface ArticlePackRule extends PackPin {
   purchase_unit: string;
+  /** Decimal places a purchased quantity may have. */
+  purchase_scale: number;
   stock_per_purchase: { unit: string; value: string };
+}
+
+/** One purchase unit holds this much of the stock unit. */
+export interface ReviseArticlePackRule {
+  expected_revision: number;
+  purchase_unit: string;
+  purchase_scale: number;
+  stock_per_purchase: { unit: string; value: string };
+  stock_scale: number;
 }
 
 type OwnerResult<T> =
@@ -152,11 +163,12 @@ export function matchesUnitRoleChange(
 export class ArticleUnitRolesApi {
   private readonly session = inject(ArticleApi);
 
-  allowed(permission: 'read' | 'write' | 'pack'): boolean {
+  allowed(permission: 'read' | 'write' | 'pack' | 'savePack'): boolean {
     const grant = {
       read: 'master-data.article-unit-roles.read',
       write: 'master-data.article-unit-roles.write',
       pack: 'master-data.article-pack-rule.read',
+      savePack: 'master-data.article-pack-rule.write',
     }[permission];
     return (
       this.session.freshCredential() &&
@@ -191,17 +203,37 @@ export class ArticleUnitRolesApi {
   }
 
   pack(id: string, signal: AbortSignal) {
+    return this.packRule('pack', id, signal, 'Article pack rule not found');
+  }
+
+  savePack(id: string, command: ReviseArticlePackRule, signal: AbortSignal) {
+    return this.packRule('savePack', id, signal, undefined, command);
+  }
+
+  private packRule(
+    permission: 'pack' | 'savePack',
+    id: string,
+    signal: AbortSignal,
+    missingDetail?: string,
+    command?: ReviseArticlePackRule,
+  ) {
     return this.request<ArticlePackRule>(
-      'pack',
+      permission,
       `/v1/articles/${id}/purchase-pack-rule`,
       id,
       signal,
       (value, articleId) => {
-        const { article_id, purchase_unit, stock_per_purchase } = value;
+        const {
+          article_id,
+          purchase_unit,
+          purchase_scale,
+          stock_per_purchase,
+        } = value;
         if (
           article_id !== articleId ||
           !isPackPin(value) ||
           !isUnitCode(purchase_unit) ||
+          typeof purchase_scale !== 'number' ||
           !isRecord(stock_per_purchase) ||
           !isUnitCode(stock_per_purchase['unit']) ||
           !isPositiveUnitDecimal(stock_per_purchase['value'])
@@ -211,13 +243,15 @@ export class ArticleUnitRolesApi {
           rule_id: value.rule_id,
           revision: value.revision,
           purchase_unit,
+          purchase_scale,
           stock_per_purchase: {
             unit: stock_per_purchase['unit'],
             value: stock_per_purchase['value'],
           },
         };
       },
-      'Article pack rule not found',
+      missingDetail,
+      command,
     );
   }
 
@@ -228,7 +262,7 @@ export class ArticleUnitRolesApi {
     signal: AbortSignal,
     decode: (body: Record<string, unknown>, id: string) => T | null,
     missingDetail?: string,
-    command?: ReviseArticleUnitRoles,
+    command?: ReviseArticleUnitRoles | ReviseArticlePackRule,
   ): Promise<OwnerResult<T>> {
     const scope = this.session.grant();
     if (

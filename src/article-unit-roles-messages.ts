@@ -12,6 +12,7 @@ export const articleUnitRolesEn = {
   unitRolesReload: 'Load again',
   unitRolesSaving: 'Saving the units…',
   unitRolesSaved: 'The units are saved.',
+  unitRolesNotSaved: 'The units were not saved. Try again.',
   unitRolesConflict:
     'Someone else changed the units in the meantime. Load them again before you edit.',
   unitRolesUncertain:
@@ -22,29 +23,17 @@ export const articleUnitRolesEn = {
   unitRolesReadbackMissing: 'Your change was not saved.',
   unitRolesWriteDenied: 'You are not allowed to change these units.',
   unitRolesRejected:
-    'These units do not fit together. The purchasing and sales steps must convert to a whole number of stock steps.',
+    'These units do not fit together. The smallest quantity you buy or sell must come out as whole steps of the stock unit.',
   unitRolesInvalid:
-    'Choose a unit and enter numbers greater than zero for the steps.',
+    'Choose every unit and say how much of the stock unit it holds, e.g. 1 case = 12 pieces.',
   articleStockUnit: 'Stock unit',
-  stockIncrement: 'Stock increment',
+  stockIncrement: 'Smallest step',
   purchaseUnit: 'Purchasing unit',
   salesUnit: 'Sales unit',
-  purchaseMode: 'Purchasing default',
-  useStockUnit: 'Use stock unit and increment',
-  useSalesOverride: 'Choose a different sales unit',
-  usePinnedPack: 'Keep the pack size used so far',
-  useCurrentPack: 'Current pack size',
-  tradeIncrement: 'Quantity increment',
-  salesFactor: 'Stock quantity per one sales unit',
-  inheritedUnit: 'Uses stock unit and increment',
-  packLoading: 'Loading the pack size…',
-  packRuleMissing:
-    'This article has no pack size for purchasing, so it is bought in the stock unit.',
-  packRuleDenied: 'You do not have access to the pack size of this article.',
-  packRuleUnavailable: 'The pack size could not be loaded.',
-  packRuleRead: 'Load again',
+  tradeIncrement: 'Smallest quantity',
+  inheritedUnit: 'Same as the stock unit',
   unitChoose: 'Choose a unit',
-  unitDecimalHelp: 'Up to six decimal places. Empty means 1.',
+  unitDecimalHelp: 'Up to six decimal places. An empty step means 1.',
 };
 
 export const articleUnitRolesDe: typeof articleUnitRolesEn = {
@@ -61,6 +50,8 @@ export const articleUnitRolesDe: typeof articleUnitRolesEn = {
   unitRolesReload: 'Erneut laden',
   unitRolesSaving: 'Einheiten werden gespeichert …',
   unitRolesSaved: 'Die Einheiten sind gespeichert.',
+  unitRolesNotSaved:
+    'Die Einheiten wurden nicht gespeichert. Versuche es erneut.',
   unitRolesConflict:
     'Jemand anderes hat die Einheiten inzwischen geändert. Lade sie erneut, bevor du sie bearbeitest.',
   unitRolesUncertain:
@@ -71,27 +62,15 @@ export const articleUnitRolesDe: typeof articleUnitRolesEn = {
   unitRolesReadbackMissing: 'Deine Änderung wurde nicht gespeichert.',
   unitRolesWriteDenied: 'Du darfst diese Einheiten nicht ändern.',
   unitRolesRejected:
-    'Diese Einheiten passen nicht zusammen. Die Schritte für Einkauf und Verkauf müssen ein ganzes Vielfaches des Bestandsschritts ergeben.',
+    'Diese Einheiten passen nicht zusammen. Die kleinste Menge, die du kaufst oder verkaufst, muss ganze Schritte der Bestandseinheit ergeben.',
   unitRolesInvalid:
-    'Wähle eine Einheit und gib für die Schritte Zahlen größer als null ein.',
+    'Wähle jede Einheit und gib an, wie viel Bestandseinheit darin steckt, z. B. 1 Karton = 12 Stück.',
   articleStockUnit: 'Bestandseinheit',
-  stockIncrement: 'Bestandsschritt',
+  stockIncrement: 'Kleinster Schritt',
   purchaseUnit: 'Einkaufseinheit',
   salesUnit: 'Verkaufseinheit',
-  purchaseMode: 'Standardeinheit für den Einkauf',
-  useStockUnit: 'Bestandseinheit und Bestandsschritt übernehmen',
-  useSalesOverride: 'Abweichende Verkaufseinheit wählen',
-  usePinnedPack: 'Bisherige Packgröße beibehalten',
-  useCurrentPack: 'Aktuelle Packgröße',
-  tradeIncrement: 'Mengenschritt',
-  salesFactor: 'Bestandsmenge pro Verkaufseinheit',
-  inheritedUnit: 'Übernimmt Bestandseinheit und Bestandsschritt',
-  packLoading: 'Packgröße wird geladen …',
-  packRuleMissing:
-    'Dieser Artikel hat keine Packgröße für den Einkauf und wird deshalb in der Bestandseinheit eingekauft.',
-  packRuleDenied: 'Du hast keinen Zugriff auf die Packgröße dieses Artikels.',
-  packRuleUnavailable: 'Die Packgröße konnte nicht geladen werden.',
-  packRuleRead: 'Erneut laden',
+  tradeIncrement: 'Kleinste Menge',
+  inheritedUnit: 'Wie die Bestandseinheit',
   unitChoose: 'Einheit wählen',
-  unitDecimalHelp: 'Bis zu sechs Nachkommastellen. Leer heißt 1.',
+  unitDecimalHelp: 'Bis zu sechs Nachkommastellen. Ein leerer Schritt heißt 1.',
 };

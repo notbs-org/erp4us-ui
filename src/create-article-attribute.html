@@ -111,23 +111,28 @@
               <label hlmLabel for="attribute-unit">{{
                 t()('classificationUnit')
               }}</label>
-              <input
-                hlmInput
-                id="attribute-unit"
+              <hlm-native-select
+                class="block w-full"
+                selectId="attribute-unit"
                 formControlName="unit"
-                required
-                [attr.aria-invalid]="
-                  error()?.field === 'attribute-unit' || null
-                "
+                [required]="true"
+                [aria-invalid]="error()?.field === 'attribute-unit' || null"
                 [aria-describedby]="
-                  error()?.field === 'attribute-unit'
-                    ? 'attribute-unit-hint attribute-error'
-                    : 'attribute-unit-hint'
+                  error()?.field === 'attribute-unit' ? 'attribute-error' : null
                 "
-              />
-              <small id="attribute-unit-hint">{{
-                t()('attributeUnitHint')
-              }}</small>
+              >
+                <option hlmNativeSelectOption value="">
+                  {{ t()('unitChoose') }}
+                </option>
+                @for (unit of units.units(); track unit.code) {
+                  <option hlmNativeSelectOption [value]="unit.code">
+                    {{ units.label(unit.code) }}
+                  </option>
+                }
+              </hlm-native-select>
+              @if (!units.units()) {
+                <small>{{ t()('unitRolesUnavailable') }}</small>
+              }
             </div>
           }
           @if (type === 'integer' || type === 'decimal') {

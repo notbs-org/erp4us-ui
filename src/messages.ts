@@ -992,7 +992,7 @@ const en = {
   purchaseUnitMeaning:
     'The purchasing unit is how a purchase quantity is expressed. In article unit settings it defaults to the stock unit unless a purchasing pack is configured.',
   purchaseUnitExample:
-    'Example: With a configured pack of 12 pieces (EA) per case (CASE), 2 CASE correspond to 24 EA.',
+    'Example: With 12 pieces (EA) per case (CASE), 2 CASE are 24 EA.',
   revisionMeaning:
     'A revision identifies a version of a record or configuration.',
   revisionExample:
@@ -1978,7 +1978,7 @@ const de: typeof en = {
   purchaseUnitMeaning:
     'Die Einkaufseinheit gibt an, in welcher Einheit du eine Menge einkaufst. In den Artikeleinheiten gilt standardmäßig die Bestandseinheit, sofern keine Einkaufspackung konfiguriert ist.',
   purchaseUnitExample:
-    'Beispiel: Bei einer konfigurierten Packgröße von 12 Stück (EA) pro Karton (CASE) entsprechen 2 CASE genau 24 EA.',
+    'Beispiel: Bei 12 Stück (EA) pro Karton (CASE) sind 2 CASE genau 24 EA.',
   revisionMeaning:
     'Eine Revision kennzeichnet eine Version eines Datensatzes oder einer Konfiguration.',
   revisionExample:

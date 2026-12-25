@@ -18,7 +18,11 @@ test('Likely duplicates show a pair without facts and say per kind when there ar
   await openFixtureWorkspace(
     page,
     baseURL,
-    ['master-data.article.read', 'master-data.partner.read'],
+    [
+      'master-data.article.read',
+      'master-data.partner.read',
+      'manufacturing.plan.read',
+    ],
     (route, url) => {
       if (url.pathname === '/v1/articles:gaps')
         return route.fulfill({
@@ -30,7 +34,27 @@ test('Likely duplicates show a pair without facts and say per kind when there ar
                 count: 61,
                 articles: [{ id: id(3), sku: 'SIM-PUMP', name: 'Pumpe' }],
               },
-              { missing: 'supplier', count: 0, articles: [] },
+              {
+                missing: 'supplier',
+                count: 2,
+                articles: [
+                  { id: id(4), sku: 'SIM-BUILT', name: 'Baugruppe' },
+                  { id: id(5), sku: 'SIM-SCREW', name: 'Schraube' },
+                ],
+              },
+            ],
+          },
+        });
+      if (url.pathname === '/v1/manufacturing/bom-articles')
+        return route.fulfill({
+          json: {
+            items: [
+              {
+                sku: 'SIM-BUILT',
+                revisions: [
+                  { revision: 'A', status: 'released', effective: true },
+                ],
+              },
             ],
           },
         });
@@ -84,6 +108,10 @@ test('Likely duplicates show a pair without facts and say per kind when there ar
   );
   await expect(gaps).toContainText('The first 1 of 61 articles.');
   await gaps.getByRole('button', { name: 'No supplier' }).click();
+  // What the company builds itself needs no supplier.
+  await expect(gaps.getByRole('link', { name: 'SIM-SCREW' })).toBeVisible();
+  await expect(gaps).not.toContainText('SIM-BUILT');
+  await gaps.getByRole('button', { name: /^No class/ }).click();
   await expect(gaps).toContainText('Nothing is missing here.');
   const articles = section('Likely duplicate articles');
   const others = section('Likely duplicate partners');

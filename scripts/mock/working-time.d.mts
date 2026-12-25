@@ -15,6 +15,7 @@ export function workingTime(
     minutes: number | null,
     note?: string,
   ): void;
+  entries(): { id: string; minutes: number | null }[];
   functions: {
     revision: number;
     working_time: boolean;

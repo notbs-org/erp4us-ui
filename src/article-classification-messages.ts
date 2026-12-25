@@ -53,8 +53,6 @@ export const classificationEn = {
   attributeSynonyms: 'Synonyms',
   attributeGerman: 'German (DE)',
   attributeEnglish: 'English (EN)',
-  attributeUnitHint:
-    'Enter the code of a unit that exists in this company, for example KG.',
   attributeRangeOptional: 'Allowed range (optional)',
   attributeRangeMin: 'Lower bound',
   attributeRangeMax: 'Upper bound',
@@ -68,8 +66,6 @@ export const classificationEn = {
   attributeChoicesHint: 'One value per line, up to 16.',
   attributeSynonymsHint:
     'Optional, one per line, up to four. Synonyms need a label.',
-  attributeInvalidUnit:
-    'Use 1–16 characters: start with A–Z, then use A–Z, digits or hyphens.',
   attributeInvalidChoices:
     'Enter 1 to 16 different values, one per line, each up to 120 characters.',
   attributeInvalidLabel: 'Enter a label of up to 120 characters.',
@@ -300,8 +296,6 @@ export const classificationDe: typeof classificationEn = {
   attributeSynonyms: 'Synonyme',
   attributeGerman: 'Deutsch (DE)',
   attributeEnglish: 'Englisch (EN)',
-  attributeUnitHint:
-    'Gib das Kürzel einer Einheit ein, die es in dieser Firma gibt, zum Beispiel KG.',
   attributeRangeOptional: 'Erlaubter Bereich (optional)',
   attributeRangeMin: 'Untergrenze',
   attributeRangeMax: 'Obergrenze',
@@ -315,8 +309,6 @@ export const classificationDe: typeof classificationEn = {
   attributeChoicesHint: 'Ein Wert pro Zeile, höchstens 16.',
   attributeSynonymsHint:
     'Optional, eines pro Zeile, höchstens vier. Synonyme brauchen eine Bezeichnung.',
-  attributeInvalidUnit:
-    'Verwende 1–16 Zeichen: zuerst A–Z, danach A–Z, Ziffern oder Bindestriche.',
   attributeInvalidChoices:
     'Gib 1 bis 16 verschiedene Werte ein, einen pro Zeile, mit höchstens 120 Zeichen.',
   attributeInvalidLabel: 'Gib eine Bezeichnung mit höchstens 120 Zeichen ein.',

@@ -85,137 +85,90 @@
               aria-describedby="unit-decimal-help"
             />
           </fieldset>
-          <fieldset [disabled]="saving()">
-            <legend>{{ t()('purchaseUnit') }}</legend>
-            <label
-              hlmLabel
-              class="mt-3 mb-1 first:mt-0"
-              for="article-purchase-mode"
-              >{{ t()('purchaseMode') }}</label
-            >
-            <hlm-native-select
-              selectId="article-purchase-mode"
-              formControlName="purchaseMode"
-            >
-              <option hlmNativeSelectOption value="stock">
-                {{ t()('useStockUnit') }}
-              </option>
-              @if (roles()?.purchase_pack_rule) {
-                <option hlmNativeSelectOption value="pinned">
-                  {{ t()('usePinnedPack') }}
-                </option>
-              }
-              @if (pack(); as candidate) {
-                @if (candidate.kind === 'ready' && newPack()) {
-                  <option hlmNativeSelectOption value="current">
-                    {{ t()('useCurrentPack') }}
-                  </option>
-                }
-              }
-            </hlm-native-select>
-            @if (pack(); as candidate) {
-              @switch (candidate.kind) {
-                @case ('ready') {
-                  <p>
-                    {{ t()('useCurrentPack') }}: 1
-                    {{ candidate.value.purchase_unit | nabsUnit }} =
-                    {{ decimal(candidate.value.stock_per_purchase.value) }}
-                    {{ candidate.value.stock_per_purchase.unit | nabsUnit }}
-                  </p>
-                }
-                @case ('loading') {
-                  <nabs-feedback [message]="t()('packLoading')" />
-                }
-                @case ('missing') {
-                  <nabs-feedback [message]="t()('packRuleMissing')" />
-                }
-                @case ('denied') {
-                  <nabs-feedback [message]="t()('packRuleDenied')" />
-                }
-                @default {
-                  <nabs-feedback [message]="t()('packRuleUnavailable')" />
-                  <button
-                    hlmBtn
-                    variant="outline"
-                    type="button"
-                    (click)="readPack()"
-                  >
-                    <nabs-action-icon action="retry" />
-                    {{ t()('packRuleRead') }}
-                  </button>
-                }
-              }
-            }
-            @if (form.controls.purchaseMode.value !== 'stock') {
+          @for (role of shownTrades(); track role) {
+            <fieldset [disabled]="saving()">
+              <legend>
+                {{ t()(role === 'purchase' ? 'purchaseUnit' : 'salesUnit') }}
+              </legend>
               <label
                 hlmLabel
-                class="mt-3 mb-1 first:mt-0"
-                for="article-purchase-increment"
-                >{{ t()('tradeIncrement') }}</label
+                class="leading-normal"
+                [for]="'article-' + role + '-other'"
               >
-              <input
-                hlmInput
-                id="article-purchase-increment"
-                formControlName="purchaseIncrement"
-                inputmode="decimal"
-                maxlength="25"
-                placeholder="1"
-                aria-describedby="unit-decimal-help"
-              />
-            }
-          </fieldset>
-          <fieldset [disabled]="saving()">
-            <legend>{{ t()('salesUnit') }}</legend>
-            <label hlmLabel class="leading-normal" for="article-sales-override">
-              <hlm-checkbox
-                inputId="article-sales-override"
-                formControlName="salesOverride"
-              />
-              {{ t()('useSalesOverride') }}
-            </label>
-            @if (form.controls.salesOverride.value) {
-              <nabs-business-reference-select
-                fieldId="article-sales-unit"
-                [label]="t()('salesUnit')"
-                [placeholder]="t()('unitChoose')"
-                [control]="form.controls.salesUnit"
-                [options]="unitOptions()"
-                [required]="true"
-              />
-              <label
-                hlmLabel
-                class="mt-3 mb-1 first:mt-0"
-                for="article-sales-increment"
-                >{{ t()('tradeIncrement') }}</label
-              >
-              <input
-                hlmInput
-                id="article-sales-increment"
-                formControlName="salesIncrement"
-                inputmode="decimal"
-                maxlength="25"
-                placeholder="1"
-                aria-describedby="unit-decimal-help"
-              />
-              <label
-                hlmLabel
-                class="mt-3 mb-1 first:mt-0"
-                for="article-sales-factor"
-                >{{ t()('salesFactor') }}</label
-              >
-              <input
-                hlmInput
-                id="article-sales-factor"
-                formControlName="salesFactor"
-                inputmode="decimal"
-                maxlength="25"
-                placeholder="1"
-                aria-describedby="unit-decimal-help"
-              />
-            } @else {
-              <p>{{ t()('inheritedUnit') }}</p>
-            }
-          </fieldset>
+                <hlm-checkbox
+                  [inputId]="'article-' + role + '-other'"
+                  [formControlName]="role + 'Other'"
+                />
+                {{
+                  t()(
+                    role === 'purchase'
+                      ? 'articleNewPurchaseOther'
+                      : 'articleNewSalesOther'
+                  )
+                }}
+              </label>
+              @if (otherUnit(role)) {
+                <nabs-business-reference-select
+                  [fieldId]="'article-' + role + '-unit'"
+                  [label]="
+                    t()(role === 'purchase' ? 'purchaseUnit' : 'salesUnit')
+                  "
+                  [placeholder]="t()('unitChoose')"
+                  [control]="form.controls[role]"
+                  [options]="otherUnits()"
+                  [required]="true"
+                />
+                <label
+                  hlmLabel
+                  class="mt-3 mb-1 first:mt-0"
+                  [for]="'article-' + role + '-factor'"
+                  >{{ t()('articleNewConversion') }}</label
+                >
+                <hlm-input-group>
+                  <hlm-input-group-addon>
+                    <span hlmInputGroupText
+                      >1
+                      {{
+                        units.name(form.controls[role].value) ||
+                          t()('articleNewThisUnit')
+                      }}
+                      =</span
+                    >
+                  </hlm-input-group-addon>
+                  <input
+                    hlmInputGroupInput
+                    [id]="'article-' + role + '-factor'"
+                    [formControlName]="role + 'Factor'"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    maxlength="25"
+                    placeholder="12"
+                    aria-describedby="unit-decimal-help"
+                  />
+                  <hlm-input-group-addon align="inline-end">
+                    <span hlmInputGroupText>{{
+                      units.name(form.controls.stockUnit.value)
+                    }}</span>
+                  </hlm-input-group-addon>
+                </hlm-input-group>
+                <label
+                  hlmLabel
+                  class="mt-3 mb-1 first:mt-0"
+                  [for]="'article-' + role + '-increment'"
+                  >{{ t()('tradeIncrement') }}</label
+                >
+                <input
+                  hlmInput
+                  [id]="'article-' + role + '-increment'"
+                  [formControlName]="role + 'Increment'"
+                  inputmode="decimal"
+                  maxlength="25"
+                  placeholder="1"
+                  aria-describedby="unit-decimal-help"
+                />
+              }
+            </fieldset>
+          }
         </div>
         <div class="actions">
           <button hlmBtn type="button" (click)="save()" [disabled]="saving()">

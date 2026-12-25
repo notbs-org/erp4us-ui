@@ -233,7 +233,7 @@ export class WorkingTimeWeek {
     if (!('subject' in item)) return this.ask(item, day);
     if (item.day === day) return;
     this.moved.update((moved) => new Map(moved).set(item.id, day));
-    void this.work.correct(item.id, { day }).then((problem) => {
+    void this.work.correct(item, { day }).then((problem) => {
       if (problem) this.moved.set(new Map());
       this.say(problem);
     });
@@ -250,6 +250,7 @@ export class WorkingTimeWeek {
       day: running.day,
       minutes: this.work.minutes() || null,
       note: null,
+      revision: running.revision,
     });
   }
 
