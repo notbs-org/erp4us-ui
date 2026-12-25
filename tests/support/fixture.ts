@@ -106,6 +106,12 @@ export async function openFixtureWorkspace(
             url.pathname === '/v1/manufacturing/bom-articles'
           )
             return route.fulfill({ json: { items: [] } });
+          // No stage of an order, unless the fixture says so.
+          if (
+            method === 'GET' &&
+            url.pathname.startsWith('/v1/sales/stage/sales-order/')
+          )
+            return route.fulfill({ status: 404 });
           // Nothing known about shipments, unless the fixture says so.
           if (
             method === 'GET' &&

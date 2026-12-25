@@ -164,6 +164,8 @@ export class OrderRisk {
   readonly revision = input<number>();
   /** On an assembly order: only the reasons that name it. */
   readonly assemblyOrderId = input<string>();
+  /** Only reads the card; the page says itself what matters. */
+  readonly silent = input(false);
   /** The order's card as Sales reports it, once read (null: none). */
   readonly found = output<RecordStage | null>();
   protected readonly id = `order-risk-${Math.random().toString(36).slice(2, 8)}`;
@@ -204,7 +206,7 @@ export class OrderRisk {
 
   protected readonly shown = computed(() => {
     const item = this.item();
-    if (!item || item.severity === 'ok') return null;
+    if (!item || item.severity === 'ok' || this.silent()) return null;
     const assembly = this.assemblyOrderId()?.toLowerCase();
     const reasons = item.reasons.filter(
       (reason) =>

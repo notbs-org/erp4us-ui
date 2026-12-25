@@ -31,6 +31,7 @@ import {
   LucideCalendarCheck,
   LucideWrench,
   LucideFolderOpen,
+  LucideTriangleExclamationPoint,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
@@ -49,7 +50,8 @@ import { assemblyOrdersRoute } from './assembly-order-api';
 import { Preferences } from './preferences';
 import { WorkingTimeButton } from './working-time-button';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
-import { status, Values } from './values';
+import { recordTitle } from './record-texts';
+import { dayCount, status, Values } from './values';
 import { partnerRead, partnersRoute } from './partner-api';
 import { ProcessStrip } from './process-strip';
 import { salesDefinitions, salesProcess } from './process-stages';
@@ -114,6 +116,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
     OrderRisk,
     MailConversation,
     LucideFolderOpen,
+    LucideTriangleExclamationPoint,
     ActionIcon,
     PriceBreakNote,
     ActionGroup,
@@ -190,9 +193,11 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
           [tasks]="tasks()"
           [current]="nextTask()"
         />
-        <!-- Why an order of own assembly is at risk, e.g. a late part. -->
-        @if (saved.status === 'confirmed' && assemblyLines().length) {
+        <!-- Why an order of own assembly is at risk, e.g. a late part. Other
+             orders say it at their delivery date. -->
+        @if (saved.status === 'confirmed' && hasGoods()) {
           <nabs-order-risk
+            [silent]="!assemblyLines().length"
             [orderId]="saved.id"
             [revision]="saved.revision"
             (found)="stageItem.set($event)"
@@ -288,6 +293,19 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
                   ? format().date(saved.deliveryDate)
                   : t()('salesNoDeliveryDate')
               }}
+              @if (lateSupply(); as late) {
+                <span
+                  id="sales-order-late"
+                  class="mt-1 flex items-start gap-1.5 font-medium"
+                >
+                  <svg
+                    lucideTriangleExclamationPoint
+                    class="mt-0.5 size-4 shrink-0 text-warning"
+                    aria-hidden="true"
+                  ></svg>
+                  <span>{{ late }}</span>
+                </span>
+              }
             </dd>
             @if (saved.discount || saved.lines.length > 1) {
               <dt>
@@ -868,6 +886,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
           <nabs-order-purchasing
             [orderId]="saved.id"
             [cancelled]="saved.status === 'cancelled'"
+            [late]="lateSupply()"
             [assemblable]="assemblableSkus()"
             [assembled]="assembledSkus()"
             (assemble)="assembleSku($event)"
@@ -1670,6 +1689,29 @@ export class SalesOrderDetail {
   /** The order's card as Sales reports it: why it is at risk, if it is. */
   protected readonly stageItem = signal<RecordStage | null>(null);
   protected readonly risk = viewChild(OrderRisk);
+  /** What a supplier delivers after the customer's date, as Sales reports it:
+   * "PRT-1 comes 6 days too late (Jan 12, 2027)". */
+  protected readonly lateSupply = computed(() => {
+    const item = this.stageItem();
+    if (!item || item.record.id !== this.order()?.id) return '';
+    const locale = this.preferences.locale();
+    return item.reasons
+      .filter(({ key }) => key === 'sales-order.reason.supply-after-due')
+      .map((reason) => {
+        const { supply_date: date, due_date: due } = reason.params;
+        const days = (Date.parse(date) - Date.parse(due)) / 86_400_000;
+        const part =
+          this.purchasing()?.openArticle(reason.record?.id) ??
+          reason.params['purchase_order'];
+        return days > 0 && part
+          ? this.t()('orderLateSupply')
+              .replace('{part}', () => part)
+              .replace('{days}', dayCount(days, locale, this.t()))
+              .replace('{date}', this.format().date(date))
+          : recordTitle(locale, reason);
+      })
+      .join(', ');
+  });
   /** A late part holds up one of the order's assembly orders. */
   private readonly assemblyAtRisk = computed(
     () =>

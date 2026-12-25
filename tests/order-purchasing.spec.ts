@@ -193,6 +193,7 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
     packed: false,
     moreParts: 0,
     inStock: false,
+    stage: null as Record<string, unknown> | null,
   };
   const unexpected = await openFixtureWorkspace(
     page,
@@ -220,6 +221,8 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
             next_after: null,
           },
         });
+      if (state.stage && path === `/v1/sales/stage/sales-order/${orderId}`)
+        return route.fulfill({ json: state.stage });
       if (
         method === 'GET' &&
         path ===
@@ -353,6 +356,70 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
   );
   return { state, unexpected };
 }
+
+test('fixture: a purchase order later than the customer date is no all-clear', async ({
+  page,
+  baseURL,
+}) => {
+  const { state, unexpected } = await serve(page, baseURL);
+  const late = { ...issued, due_date: '2027-01-12', overdue: false };
+  state.inStock = true;
+  state.saved = { ...order, delivery_date: '2027-01-06' };
+  state.orders = [late];
+  state.stage = {
+    stages: [
+      {
+        id: 'procurement',
+        key: 'sales-order.stage.procurement',
+        text: 'Procurement',
+      },
+    ],
+    incomplete: [],
+    item: {
+      record: { kind: 'sales-order', id: orderId, number: 'SO-00000501' },
+      title: order.customer.name,
+      stage: 'procurement',
+      severity: 'at_risk',
+      reasons: [
+        {
+          severity: 'at_risk',
+          key: 'sales-order.reason.supply-after-due',
+          params: {
+            purchase_order: 'PO-00000042',
+            supply_date: '2027-01-12',
+            due_date: '2027-01-06',
+          },
+          text: 'Purchase order PO-00000042 arrives late',
+          record: {
+            kind: 'order-purchase-order',
+            id: late.purchase_order_id,
+            number: 'PO-00000042',
+          },
+        },
+      ],
+      due: '2027-01-06',
+      file: `/v1/sales/orders/${orderId}/file`,
+    },
+  };
+  await visit(page, detail);
+  const main = page.getByRole('main');
+  await expect(main.locator('#sales-order-late')).toHaveText(
+    'NM-1000 comes 6 days too late (Jan 12, 2027)',
+  );
+  await expect(main).toContainText(
+    'Everything is ordered or in stock, but NM-1000 comes 6 days too late (Jan 12, 2027).',
+  );
+  await expect(main).not.toContainText('Nothing is missing for this order.');
+  await expect(
+    main
+      .getByRole('table', { name: 'What is missing' })
+      .getByRole('row', { name: /NM-2000/ }),
+  ).toContainText('4 reserved, 1 of them for this order');
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  expect(unexpected).toEqual([]);
+});
 
 test('fixture: what is missing, proposal, drafts with retry, issue and a stale cancellation', async ({
   page,

@@ -22,6 +22,9 @@ export const orderPurchasingEn = {
   orderPurchasingMissing: 'Missing',
   orderPurchasingNotTracked: 'not tracked',
   orderPurchasingNothingMissing: 'Nothing is missing for this order.',
+  orderPurchasingAllLate: 'Everything is ordered or in stock, but {late}.',
+  orderLateSupply: '{part} comes {days} too late ({date})',
+  orderPurchasingReservedOf: '{all} reserved, {own} of them for this order',
   orderPurchasingBlocked:
     'Inventory has a later change of this order that it could not apply yet. The figures show the last applied state.',
   orderPurchasingCancelled:
@@ -212,6 +215,10 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingMissing: 'Fehlt',
     orderPurchasingNotTracked: 'nicht geführt',
     orderPurchasingNothingMissing: 'Für diesen Auftrag fehlt nichts.',
+    orderPurchasingAllLate: 'Alles ist bestellt oder da, aber {late}.',
+    orderLateSupply: '{part} kommt {days} zu spät ({date})',
+    orderPurchasingReservedOf:
+      '{all} reserviert, davon {own} für diesen Auftrag',
     orderPurchasingBlocked:
       'Das Lager hat eine spätere Änderung dieses Auftrags noch nicht übernehmen können. Die Zahlen zeigen den zuletzt übernommenen Stand.',
     orderPurchasingCancelled:
