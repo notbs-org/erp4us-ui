@@ -1,4 +1,5 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { Maintenance } from './maintenance';
 import { readMetadata } from './read-metadata';
 import { releaseName } from './release-overview';
 import { ServiceReleases } from './service-releases-api';
@@ -22,7 +23,25 @@ export class InstalledRelease {
       (!overview?.release || overview.release === this.name())
     );
   });
-  readonly ready = readMetadata('/release.json', 512).then((body) =>
-    this.served.set(releaseName(body)),
+  private readonly loaded = signal<string | null>(null);
+  /** An update came while this page was open: it still runs the version before. */
+  readonly outdated = computed(
+    () => !!this.loaded() && !!this.name() && this.loaded() !== this.name(),
   );
+  readonly ready = this.read().then(() => this.loaded.set(this.served()));
+
+  constructor() {
+    const maintenance = inject(Maintenance);
+    let paused = false;
+    effect(() => {
+      const on = maintenance.state()?.on;
+      if (paused && on === false) void this.read();
+      paused = on === true;
+    });
+  }
+
+  private async read() {
+    const name = releaseName(await readMetadata('/release.json', 512));
+    if (name) this.served.set(name);
+  }
 }

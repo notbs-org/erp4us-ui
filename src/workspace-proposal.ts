@@ -62,6 +62,9 @@ const facts: Readonly<Record<ProposalFact, Message>> = {
   deliveryDate: 'assistantFactDeliveryDate',
   ready: 'assistantFactReady',
   open: 'assistantFactOpen',
+  ordered: 'assistantFactOrdered',
+  received: 'assistantFactReceived',
+  booking: 'assistantFactBooking',
   unitPrice: 'assistantFactUnitPrice',
   net: 'assistantFactNet',
   number: 'assistantDetailCode',
@@ -115,6 +118,7 @@ const details: Readonly<Record<ProposalDetail, Message>> = {
   to: 'mailTo',
   subject: 'mailSubject',
   message: 'mailText',
+  files: 'mailAttachment',
 };
 // What a registration could not take over; the person adds it on the record.
 const missingParts: Readonly<

@@ -2572,6 +2572,29 @@ for (const { command, details, title, shows, confirm, body, opens } of [
     opens: null,
   },
   {
+    command: 'goods_receipt',
+    details: {
+      purchase_order: {
+        id: quotationId,
+        purchase_order_number: 'PO-00000007',
+      },
+      supplier,
+      lines: [
+        {
+          sku: 'PLT-1',
+          ordered: { value: '2', unit: 'EA' },
+          received: { value: '1', unit: 'EA' },
+          open: { value: '1', unit: 'EA' },
+        },
+      ],
+    },
+    title: 'Prepared: goods receipt',
+    shows: ['Ordered: 2', 'Already received: 1', 'Booking now: 1'],
+    confirm: 'Apply',
+    body: {},
+    opens: null,
+  },
+  {
     command: 'quotation_mail',
     details: {
       quotation: { id: quotationId, quotation_number: 'SQ-00000012' },
@@ -2593,9 +2616,15 @@ for (const { command, details, title, shows, confirm, body, opens } of [
       invoice: { id: quotationId, invoice_number: 'INV-00000012' },
       customer,
       ...mailText,
+      files: ['INV-00000012.pdf', 'INV-00000012.xml'],
     },
     title: 'Prepared: mail',
-    shows: ['INV-00000012', mailText.to, 'please find our document attached.'],
+    shows: [
+      'INV-00000012',
+      mailText.to,
+      'please find our document attached.',
+      'INV-00000012.pdf, INV-00000012.xml',
+    ],
     confirm: 'Send mail',
     body: { state: 'sent', about: { kind: 'sales-invoice', id: quotationId } },
     opens: ['Open the invoice', '/sales/invoices/'],

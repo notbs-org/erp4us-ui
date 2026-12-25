@@ -335,6 +335,11 @@ test('A new company goes straight to a new quotation and may work alone', async 
     bank_statement: false,
     works_alone: true,
   });
+  // Taken back when somebody joins after all.
+  await expect(setup).toContainText('You work alone.');
+  await setup.getByRole('button', { name: 'Undo' }).click();
+  await expect(setup).toContainText('0 of 3 done');
+  expect(functions.works_alone).toBe(false);
   await quotation.click();
   await expect(
     page.getByRole('heading', { name: 'New quotation', level: 1 }),

@@ -4,6 +4,10 @@ test('maintenance covers an open page and keeps what was typed', async ({
   page,
 }) => {
   let hold: object | null = { on: false };
+  let release = '2026.12.24.1';
+  await page.route('**/release.json', (route) =>
+    route.fulfill({ json: { release } }),
+  );
   await page.route('**/maintenance.json', (route) =>
     hold ? route.fulfill({ json: hold }) : route.abort(),
   );
@@ -44,7 +48,13 @@ test('maintenance covers an open page and keeps what was typed', async ({
   await page.waitForTimeout(2500);
   await expect(view).toBeVisible();
 
+  release = '2026.12.25.1';
   hold = { on: false };
   await expect(view).toBeHidden();
   await expect(name).toHaveValue('Half typed');
+  // The open page names the new version and offers to load it.
+  await expect(
+    page.getByRole('button', { name: 'Release 2026.12.25.1' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible();
 });

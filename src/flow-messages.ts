@@ -110,6 +110,8 @@ export const flowEn = {
     'Your VAT ID is missing: without it there is no electronic invoice.',
   setupUsers: 'Invite colleagues',
   setupAlone: 'I work alone',
+  setupAloneSet: 'You work alone.',
+  setupAloneUndo: 'Undo',
   setupUsersText: 'Everyone gets their own sign-in and only the rights needed.',
   setupData: 'Import articles and customers',
   setupDataText: 'From your spreadsheet as a CSV file, or one by one.',
@@ -233,6 +235,8 @@ export const flowDe: Record<keyof typeof flowEn, string> = {
   setupVatId: 'Deine USt-IdNr. fehlt: Ohne sie gibt es keine E-Rechnung.',
   setupUsers: 'Mitarbeiter einladen',
   setupAlone: 'Ich arbeite allein',
+  setupAloneSet: 'Du arbeitest allein.',
+  setupAloneUndo: 'Zurücknehmen',
   setupUsersText:
     'Jeder bekommt seinen eigenen Zugang und nur die Rechte, die er braucht.',
   setupData: 'Artikel und Kunden einlesen',
