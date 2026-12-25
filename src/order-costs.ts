@@ -100,7 +100,7 @@ const partStates = {
                   {{ t()('orderCostsSoFar') }}
                 </th>
                 @if (known.planned) {
-                  <th hlmTh scope="col" class="text-end">
+                  <th hlmTh scope="col" class="text-end max-sm:hidden">
                     {{ t()('orderCostsDifference') }}
                   </th>
                 }
@@ -140,11 +140,19 @@ const partStates = {
                         row.soFarHours
                       }}</span>
                     }
+                    @if (known.planned) {
+                      <span
+                        class="block text-xs font-normal sm:hidden"
+                        [class.text-destructive]="row.over"
+                        [class.text-muted-foreground]="!row.over"
+                        >{{ row.difference }}</span
+                      >
+                    }
                   </td>
                   @if (known.planned) {
                     <td
                       hlmTd
-                      class="text-end tabular-nums"
+                      class="text-end tabular-nums max-sm:hidden"
                       [class.text-destructive]="row.over"
                       [class.text-muted-foreground]="!row.over"
                     >
