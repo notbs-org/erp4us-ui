@@ -222,7 +222,7 @@ test('fixture: work is dragged onto a day and kept as a favourite', async ({
     await page.mouse.move(start.x + 20, start.y + 8);
     await page.mouse.down();
     await page.mouse.move(start.x + 40, start.y + 20, { steps: 3 });
-    await page.mouse.move(end.x + 40, end.y + 90, { steps: 10 });
+    await page.mouse.move(end.x + 40, end.y + 90, { steps: 40 });
     await page.mouse.up();
   };
   await drag(card, /^Mon/);
@@ -237,8 +237,8 @@ test('fixture: work is dragged onto a day and kept as a favourite', async ({
   await drag(block, /^Tue/);
   await expect(main.getByRole('button', { name: /^Tue.*4:00/ })).toBeVisible();
   await drag(block, /^Fri/);
-  await expect(main.getByRole('button', { name: /^Tue.*4:00/ })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expect(main.getByRole('button', { name: /^Tue.*4:00/ })).toBeVisible();
 
   // A day is typed with digits alone; what is left out is this month or year.
   await block.click();
