@@ -45,7 +45,8 @@ const en: Record<string, string> = {
   'sales-invoice.credited#detail': '{reason}',
   'sales-invoice.refund-recorded': '{amount} paid back to the customer',
   'sales-invoice.payment-recorded': 'Payment of {amount} recorded',
-  'sales-invoice.payment-recorded#detail': 'Remaining {remaining}',
+  'sales-invoice.payment-recorded#detail':
+    '{cash_discount?Cash discount #. |}Remaining {remaining}',
   'sales-invoice.payment-reversed': 'Payment of {amount} taken back',
   'sales-invoice.payment-reversed#detail': '{reason}',
   // Purchase orders (Procurement)
@@ -301,7 +302,8 @@ const de: Record<string, string> = {
   'sales-invoice.credited#detail': '{reason}',
   'sales-invoice.refund-recorded': '{amount} an den Kunden zurückgezahlt',
   'sales-invoice.payment-recorded': 'Zahlung über {amount} erfasst',
-  'sales-invoice.payment-recorded#detail': 'Offen {remaining}',
+  'sales-invoice.payment-recorded#detail':
+    '{cash_discount?Skonto #. |}Offen {remaining}',
   'sales-invoice.payment-reversed': 'Zahlung über {amount} zurückgenommen',
   'sales-invoice.payment-reversed#detail': '{reason}',
   'order-purchase-order.drafted': 'Bestellung für {supplier} angelegt',

@@ -34,6 +34,7 @@ import {
   type InvoicePage,
   type InvoiceView,
 } from './sales-invoice-api';
+import { cashDiscountText } from './tax-text';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { status, Values } from './values';
 import { bookmarkSearchTerm } from './workspace-search-state';
@@ -124,6 +125,23 @@ const viewLabels = {
               [pageOnly]="!!nextCursor() || pageCount() > 1"
               [key]="invoiceKey"
             >
+              <ng-template [nabsCellOf]="items" nabsCell="due" let-item>
+                {{ format().date(item.dueDate) }}
+                @if (early(item); as text) {
+                  <span class="block text-xs text-muted-foreground">{{
+                    text
+                  }}</span>
+                }
+              </ng-template>
+              <ng-template [nabsCellOf]="items" nabsCell="remaining" let-item>
+                {{ format().money(item.remaining) }}
+                @if (item.toRefund; as amount) {
+                  <span class="block text-xs text-muted-foreground"
+                    >{{ t()('invoiceToRefund') }}
+                    {{ format().money(amount) }}</span
+                  >
+                }
+              </ng-template>
               <ng-template [nabsCellOf]="items" nabsCell="status" let-item>
                 @let state = invoiceStatus(item.status);
                 <nabs-status-label [tone]="state.tone" [icon]="state.icon">{{
@@ -164,7 +182,7 @@ export class SalesInvoices {
   private readonly router = inject(Router);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
-  private readonly format = inject(Values).format;
+  protected readonly format = inject(Values).format;
   protected readonly canRead = computed(
     () =>
       this.api.freshCredential() &&
@@ -268,6 +286,13 @@ export class SalesInvoices {
   protected readonly invoiceKey = (item: InvoiceItem) => item.id;
   protected readonly invoiceStatus = (state: string) =>
     status('invoice', state);
+  /** The cash discount while its period runs. */
+  protected early({ cashDiscount }: InvoiceItem) {
+    return cashDiscount &&
+      cashDiscount.until >= new Date().toLocaleDateString('sv')
+      ? cashDiscountText(this.t(), this.format(), cashDiscount)
+      : null;
+  }
   protected readonly columns = computed((): RecordColumn<InvoiceItem>[] => {
     const t = this.t();
     const format = this.format();

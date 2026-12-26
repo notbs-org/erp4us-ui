@@ -106,6 +106,7 @@ const AREAS = [
       ],
       ['master-data.partner.read', 'View business partners'],
       ['master-data.partner.addresses.write', 'Edit partner addresses'],
+      ['master-data.partner.details.write', 'Edit partner details'],
       ['master-data.partner.roles.assign', 'Assign partner roles'],
       ['master-data.import.check', 'Check imports'],
       ['master-data.import.apply', 'Import master data'],

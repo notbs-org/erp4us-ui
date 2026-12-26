@@ -57,6 +57,16 @@ import {
   type PartnerRole,
 } from './partner-api';
 import { PartnerMerged } from './partner-merged';
+import {
+  sameCashDiscount,
+  typedCashDiscount,
+  type CashDiscount,
+} from './cash-discount';
+import {
+  CashDiscountFields,
+  cashDiscountGroup,
+  shownCashDiscount,
+} from './cash-discount-fields';
 import { Preferences } from './preferences';
 import {
   partnerCatalogQuery,
@@ -71,6 +81,7 @@ import { TaskNavigator, type WorkTask } from './task-navigator';
 import { Feedback, PageHeading, StatusLabel, type Crumb } from './ui';
 import { mailAddress } from './mail-api';
 import { PartnerMail } from './partner-mail';
+import { Values } from './values';
 import { DocumentTitle } from './document-title';
 import { RecordTags } from './record-tags';
 
@@ -111,7 +122,8 @@ function sameProfile(
     actual.currency === expected.currency &&
     actual.language === expected.language &&
     actual.paymentDays === expected.paymentDays &&
-    actual.vatId === expected.vatId
+    actual.vatId === expected.vatId &&
+    sameCashDiscount(actual.cashDiscount, expected.cashDiscount)
   );
 }
 
@@ -128,12 +140,14 @@ function savedProfile(
       language: expected.language ?? actual.language,
       paymentDays: expected.paymentDays ?? actual.paymentDays,
       vatId: expected.vatId,
+      cashDiscount: expected.cashDiscount,
     })
   );
 }
 
 @Component({
   imports: [
+    CashDiscountFields,
     HlmLabel,
     HlmInput,
     HlmCheckbox,
@@ -363,6 +377,14 @@ function savedProfile(
                         placeholder="30"
                       />
                     </div>
+                    @if (forCustomers(row)) {
+                      <nabs-cash-discount-fields
+                        class="wide"
+                        prefix="edit-partner-discount"
+                        [group]="form.controls.cashDiscount"
+                        [wrong]="cashDiscount() === undefined"
+                      />
+                    }
                     <div class="field">
                       <label hlmLabel for="edit-partner-vat-id">{{
                         t()('partnerVatId')
@@ -428,6 +450,10 @@ function savedProfile(
                 <dd>{{ languageName(profile.language) }}</dd>
                 <dt>{{ t()('paymentDays') }}</dt>
                 <dd>{{ profile.paymentDays }} {{ t()('partnerDays') }}</dd>
+                @if (forCustomers(row)) {
+                  <dt>{{ t()('cashDiscount') }}</dt>
+                  <dd>{{ cashDiscountTerms(profile.cashDiscount) }}</dd>
+                }
                 <dt>{{ t()('partnerVatId') }}</dt>
                 <dd>{{ profile.vatId ?? t()('partnerVatIdNone') }}</dd>
               </dl>
@@ -688,6 +714,7 @@ export class PartnerDetail {
     viewChild<ElementRef<HTMLButtonElement>>('confirmButton');
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
+  private readonly format = inject(Values).format;
   protected readonly addressKinds = ['billing', 'delivery'] as const;
   protected readonly sameAddress = sameAddress;
   private readonly params = toSignal(this.route.paramMap, {
@@ -870,7 +897,29 @@ export class PartnerDetail {
     language: new FormControl('', { nonNullable: true }),
     paymentDays: new FormControl<number | null>(null),
     vatId: new FormControl('', { nonNullable: true }),
+    cashDiscount: cashDiscountGroup(),
   });
+  private readonly formChanges = toSignal(this.form.valueChanges);
+  /** Undefined while it cannot be one; Master Data's term is 30 days. */
+  protected readonly cashDiscount = computed(() => {
+    this.formChanges();
+    const { cashDiscount, paymentDays } = this.form.getRawValue();
+    return typedCashDiscount(
+      cashDiscount,
+      paymentDays ?? 30,
+      this.preferences.german(),
+    );
+  });
+  protected forCustomers({ roles, profile }: PartnerRecord) {
+    return roles.includes('customer') || !!profile?.cashDiscount;
+  }
+  protected cashDiscountTerms(discount: CashDiscount | null) {
+    return discount
+      ? this.t()('cashDiscountTerms')
+          .replace('{percent}', this.format().percent(discount.percent))
+          .replace('{days}', String(discount.days))
+      : this.t()('cashDiscountNone');
+  }
   private readonly lifetime = new AbortController();
   protected readonly message = computed<Message | null>(() => {
     const error = this.accessError();
@@ -935,6 +984,10 @@ export class PartnerDetail {
       ...partner.profile,
       contact: partner.profile?.contact ?? '',
       vatId: partner.profile?.vatId ?? '',
+      cashDiscount: shownCashDiscount(
+        partner.profile?.cashDiscount,
+        this.preferences.german(),
+      ),
     });
     this.writeMessage.set(null);
     this.editing.set(true);
@@ -976,8 +1029,9 @@ export class PartnerDetail {
       language,
       vatId,
     });
-    if (wrong) {
-      this.writeMessage.set(wrong);
+    const cashDiscount = this.cashDiscount();
+    if (wrong || cashDiscount === undefined) {
+      this.writeMessage.set(wrong ?? 'cashDiscountInvalid');
       return;
     }
     // Empty terms are left out; Master Data then applies the company default.
@@ -988,6 +1042,7 @@ export class PartnerDetail {
       language: filled(language)?.toLowerCase() ?? null,
       paymentDays: typeof paymentDays === 'number' ? paymentDays : null,
       vatId: plainVatId(vatId),
+      cashDiscount,
     };
     const changed = partner.profile
       ? !sameProfile(partner.profile, terms)

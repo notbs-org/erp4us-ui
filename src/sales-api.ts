@@ -1,3 +1,4 @@
+import { decodeCashDiscount } from './cash-discount';
 import { decodeTags, normalizeTag, sameTag } from './tag-values';
 import { priceBreakFrom } from './price-breaks';
 import { isArticleId } from './article-api';
@@ -444,6 +445,9 @@ function decodeOrder(value: unknown, listed?: string | null) {
       name: customer.name,
       code: customer.code,
       paymentDays: paymentDays(customer['profile']),
+      cashDiscount: isObject(customer['profile'])
+        ? decodeCashDiscount(customer['profile']['cash_discount'])
+        : null,
     },
     lines: decoded,
     line,

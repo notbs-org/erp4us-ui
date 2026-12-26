@@ -53,6 +53,7 @@ const doubts = {
   payer: 'bankStatementOtherPayer',
   number: 'bankStatementUnknownNumber',
   together: 'bankStatementTogether',
+  cash_discount_late: 'bankStatementCashDiscountLate',
 } as const satisfies Record<NonNullable<BankEntry['doubt']>, Message>;
 
 const settled = (invoice: InvoiceItem) => invoice.remaining === '0.00';
@@ -251,33 +252,56 @@ const pickLimit = 20;
                 </div>
               </ng-template>
               <ng-template [nabsCellOf]="rows" nabsCell="action" let-entry>
-                @if (recordable(entry)) {
-                  @let label =
-                    t()(
-                      again(entry)
-                        ? 'bankStatementRecordAnyway'
-                        : 'bankStatementRecord'
-                    );
-                  <button
-                    hlmBtn
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    class="whitespace-nowrap"
-                    [disabled]="busy() || !target(entry)"
-                    [attr.aria-label]="
-                      label +
-                      ': ' +
-                      (entry.payer ?? entry.reference) +
-                      ', ' +
-                      format().money(entry.amount)
-                    "
-                    (click)="record([entry])"
-                  >
-                    <nabs-action-icon action="payment" />
-                    {{ label }}
-                  </button>
-                }
+                <div class="flex flex-wrap justify-end gap-2">
+                  @if (grantable(entry)) {
+                    <button
+                      hlmBtn
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      class="whitespace-nowrap"
+                      [disabled]="busy()"
+                      [attr.aria-label]="
+                        t()('bankStatementCashDiscountGrant') +
+                        ': ' +
+                        (entry.payer ?? entry.reference) +
+                        ', ' +
+                        format().money(entry.amount)
+                      "
+                      (click)="record([entry], true)"
+                    >
+                      <nabs-action-icon action="confirm" />
+                      {{ t()('bankStatementCashDiscountGrant') }}
+                    </button>
+                  }
+                  @if (recordable(entry)) {
+                    @let label =
+                      t()(
+                        again(entry)
+                          ? 'bankStatementRecordAnyway'
+                          : 'bankStatementRecord'
+                      );
+                    <button
+                      hlmBtn
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      class="whitespace-nowrap"
+                      [disabled]="busy() || !target(entry)"
+                      [attr.aria-label]="
+                        label +
+                        ': ' +
+                        (entry.payer ?? entry.reference) +
+                        ', ' +
+                        format().money(entry.amount)
+                      "
+                      (click)="record([entry])"
+                    >
+                      <nabs-action-icon action="payment" />
+                      {{ label }}
+                    </button>
+                  }
+                </div>
               </ng-template>
             </nabs-record-list>
           </section>
@@ -474,6 +498,8 @@ export class BankStatement {
   protected hint(entry: BankEntry): Message | null {
     if (entry.doubt) return doubts[entry.doubt];
     switch (entry.state) {
+      case 'clear':
+        return entry.cashDiscount ? 'bankStatementCashDiscount' : null;
       case 'probably_recorded':
         return 'bankStatementProbablyRecordedHelp';
       case 'exceeds':
@@ -487,7 +513,9 @@ export class BankStatement {
           return this.picked(entry) ? null : 'bankStatementPayerDiffersHelp';
         const proposed = this.proposals().get(entry.commandId);
         return proposed && this.picked(entry)?.key === proposed.key
-          ? 'bankStatementProposal'
+          ? this.settles(entry)
+            ? 'bankStatementCashDiscountProposal'
+            : 'bankStatementProposal'
           : !proposed && entry.orders.length
             ? 'bankStatementOrderNamedHelp'
             : null;
@@ -533,6 +561,23 @@ export class BankStatement {
       entry.state === 'clear' ||
       entry.state === 'probably_recorded' ||
       this.picks(entry)
+    );
+  }
+
+  /** Paid after the last day: only a person grants the discount then. */
+  protected grantable(entry: BankEntry) {
+    return (
+      entry.doubt === 'cash_discount_late' &&
+      this.target(entry)?.id === entry.invoices[0]?.id
+    );
+  }
+
+  /** In time and exactly the balance less the discount, as Sales says. */
+  private settles(entry: BankEntry) {
+    return (
+      !!entry.cashDiscount ||
+      (!!entry.proposal?.cashDiscount &&
+        this.target(entry)?.id === entry.proposal.invoice.id)
     );
   }
 
@@ -615,7 +660,7 @@ export class BankStatement {
   }
 
   /** Records what the person confirmed, one after the other. */
-  protected async record(entries: readonly BankEntry[]) {
+  protected async record(entries: readonly BankEntry[], grant = false) {
     if (this.busy() || !this.statement) return;
     const context = this.api.scopedContext();
     this.busy.set(true);
@@ -628,7 +673,12 @@ export class BankStatement {
       const saved = await recordPayment(
         target.id,
         entry.commandId,
-        { ...entry, second: entry.second || this.again(entry) },
+        {
+          ...entry,
+          second: entry.second || this.again(entry),
+          cashDiscount: grant || this.settles(entry),
+          lateCashDiscount: grant,
+        },
         this.api.requestHeaders(),
         new AbortController().signal,
       );

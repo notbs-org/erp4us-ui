@@ -1,4 +1,4 @@
-// Credit notes over a part of a customer invoice.
+// Credit notes over a part of a customer invoice, and cash discount.
 export const salesBillingEn = {
   invoiceCredits: 'Credit notes',
   invoiceCreditStart: 'Credit a part',
@@ -47,6 +47,31 @@ export const salesBillingEn = {
     'The invoice is cancelled or was changed in the meantime. Load it again.',
   refusalSalesCreditInvalid:
     'This is more than is left to credit on a line, or the reason is longer than one line of 140 characters.',
+  cashDiscount: 'Cash discount',
+  cashDiscountPercent: 'Cash discount in %',
+  cashDiscountDays: 'Discount period in days',
+  cashDiscountHint: 'For paying early. Leave both empty for none.',
+  cashDiscountInvalid:
+    'Enter both: a percentage between 0 and 100 and whole days, no more than the payment term.',
+  cashDiscountTerms: '{percent} when paid within {days} days',
+  cashDiscountNone: 'None',
+  cashDiscountEarly: 'If paid early',
+  cashDiscountUntil: '{percent} cash discount until {date}: {amount}',
+  cashDiscountOver: 'period over',
+  cashDiscountRest: 'The remaining {amount} is cash discount',
+  cashDiscountRestHint: 'The invoice is then paid.',
+  cashDiscountLateAsk:
+    'The discount period ended on {date}, but the payment is dated {paid}. Do you still grant the cash discount of {amount}?',
+  cashDiscountLateNo: 'Record without discount',
+  cashDiscountLateYes: 'Grant it anyway',
+  bankStatementCashDiscount: 'Paid with cash discount: the invoice is settled.',
+  bankStatementCashDiscountProposal:
+    'Only a proposal: please check it. What is missing is the cash discount.',
+  bankStatementCashDiscountLate:
+    'What is missing is exactly the cash discount, but the payment came after its last day. Grant it, or record the amount and the rest stays open.',
+  bankStatementCashDiscountGrant: 'Grant discount',
+  refusalSalesCashDiscountLate:
+    'The payment came after the last day for the cash discount. Record it without the discount, or grant it anyway.',
 };
 
 export const salesBillingDe: Record<keyof typeof salesBillingEn, string> = {
@@ -99,4 +124,29 @@ export const salesBillingDe: Record<keyof typeof salesBillingEn, string> = {
     'Die Rechnung ist storniert oder wurde inzwischen geändert. Lade sie neu.',
   refusalSalesCreditInvalid:
     'Das ist mehr, als von einer Position noch gutzuschreiben ist, oder der Grund ist länger als eine Zeile mit 140 Zeichen.',
+  cashDiscount: 'Skonto',
+  cashDiscountPercent: 'Skonto in %',
+  cashDiscountDays: 'Skontofrist in Tagen',
+  cashDiscountHint: 'Für frühe Zahlung. Ohne Skonto beides leer lassen.',
+  cashDiscountInvalid:
+    'Gib beides an: einen Prozentsatz zwischen 0 und 100 und ganze Tage, höchstens so viele wie das Zahlungsziel.',
+  cashDiscountTerms: '{percent} bei Zahlung in {days} Tagen',
+  cashDiscountNone: 'Keins',
+  cashDiscountEarly: 'Bei früher Zahlung',
+  cashDiscountUntil: '{percent} Skonto bis {date}: {amount}',
+  cashDiscountOver: 'Frist vorbei',
+  cashDiscountRest: 'Der Rest von {amount} ist Skonto',
+  cashDiscountRestHint: 'Die Rechnung ist dann bezahlt.',
+  cashDiscountLateAsk:
+    'Die Skontofrist endete am {date}, die Zahlung ist vom {paid}. Gewährst du das Skonto von {amount} trotzdem?',
+  cashDiscountLateNo: 'Ohne Skonto erfassen',
+  cashDiscountLateYes: 'Skonto trotzdem gewähren',
+  bankStatementCashDiscount: 'Mit Skonto bezahlt: die Rechnung ist erledigt.',
+  bankStatementCashDiscountProposal:
+    'Nur ein Vorschlag: bitte prüfen. Was fehlt, ist das Skonto.',
+  bankStatementCashDiscountLate:
+    'Es fehlt genau das Skonto, aber die Zahlung kam nach der Skontofrist. Gewähre es, oder buche den Betrag und der Rest bleibt offen.',
+  bankStatementCashDiscountGrant: 'Skonto gewähren',
+  refusalSalesCashDiscountLate:
+    'Die Zahlung kam nach der Skontofrist. Erfasse sie ohne Skonto oder gewähre es trotzdem.',
 };
