@@ -510,7 +510,9 @@ export class AssistantTable {
     const list = /^(SO|SQ|PO)-[0-9]{8,19}$/u.exec(cell.text)?.[1];
     if (list)
       return [numberRoutes[list as keyof typeof numberRoutes], cell.text];
-    return this.table().columns[index].key === 'sku' && validSku(cell.text)
+    const key = this.table().columns[index].key;
+    if (key === 'recurring_invoice') return [recurringInvoicesRoute];
+    return key === 'sku' && validSku(cell.text)
       ? [articleBySkuRoute, cell.text]
       : null;
   }

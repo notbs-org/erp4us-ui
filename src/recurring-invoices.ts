@@ -91,6 +91,7 @@ import { status, Values } from './values';
           @case ('ok') {
             @if (rows().length) {
               <nabs-record-list
+                listId="recurring-invoices"
                 [caption]="t()('recurringInvoices')"
                 [hideCaption]="true"
                 [columns]="columns()"
