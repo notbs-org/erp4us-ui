@@ -1658,7 +1658,8 @@ paths:
         drafted purchase order (supplier), ask the supplier of a purchase order due after the
         delivery date or overdue (purchase_order, supplier, supply_date, due_date), propose
         the ready date of a late assembly as the new delivery date (sales-order.next.propose-date:
-        ready_date, due_date, purchase_order, supplier, part), agree a new date or ship a late
+        ready_date, due_date, purchase_order, supplier, part; sales-order.next.propose-new-date with
+        ready_date and due_date when no supplier can be asked), agree a new date or ship a late
         order, remind an overdue invoice; else the stage's own step (wait
         for goods, ship, invoice, wait for payment). assignee names who took the card's current step over (Registry's
         work items, read with the caller's token; left out when Registry is not there). Columns
