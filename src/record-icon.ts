@@ -22,6 +22,7 @@ import { inboundMailRoute } from './mail-api';
 import { partnersRoute } from './partner-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { salesOrdersRoute } from './sales-api';
+import { recurringInvoicesRoute } from './service-invoice-api';
 import { salesInvoicesRoute } from './sales-invoice-api';
 import { salesQuotationsRoute } from './sales-quotation-api';
 import { serviceCasesRoute } from './service-case-api';
@@ -61,6 +62,7 @@ const aliases: Readonly<Record<string, RecordKind>> = {
   'order-purchase-order': 'purchase-order',
   'sales-invoice': 'invoice',
   'supplier-invoice': 'invoice',
+  'recurring-invoice': 'invoice',
   assembly: 'assembly-order',
   'service-case': 'delivered-unit',
   'sales-order-availability': 'sales-order',
@@ -76,6 +78,7 @@ const routes: readonly (readonly [string, RecordKind])[] = [
   [calculationsRoute, 'quotation'],
   [salesQuotationsRoute, 'quotation'],
   [salesInvoicesRoute, 'invoice'],
+  [recurringInvoicesRoute, 'invoice'],
   [supplierInvoicesRoute, 'invoice'],
   [purchaseDirectoryRoute, 'purchase-order'],
   [assemblyOrdersRoute, 'assembly-order'],

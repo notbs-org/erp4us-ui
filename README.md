@@ -33,6 +33,10 @@ assembly order as evidence. **Liefertermin vorschlagen** opens the order with th
 later date; **Diesen Termin übernehmen** sets it and the exception is gone. Ask
 `Können wir Auftrag 12 am Freitag liefern?` in the central search.
 
+In `service-invoices`, a yearly maintenance contract is due: **Today** shows its
+invoice. Issue it and open the invoice. **New invoice** bills a service without an
+order; an article of goods is refused.
+
 `trading` is the same order in a company that has not switched own assembly on:
 nothing of assembly shows. Switch it on under **Administration → Companies**.
 

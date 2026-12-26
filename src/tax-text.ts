@@ -3,6 +3,7 @@ import type {
   Deduction,
   InvoiceDiscount,
   InvoiceTotals,
+  ServicePeriod,
 } from './sales-invoice-api';
 import { isTaxFree, taxCaseLabels } from './tax-case';
 
@@ -47,3 +48,14 @@ export const deductionText = (
   t('invoiceDeduction')
     .replace('{number}', number)
     .replace('{date}', format.date(issuedAt.slice(0, 10)));
+
+/** `01.01.2027 bis 31.12.2027`. */
+export function periodText(
+  t: (key: Message) => string,
+  format: { date(value: string): string },
+  { from, to }: ServicePeriod,
+) {
+  return t('invoicePeriodDays')
+    .replace('{from}', format.date(from))
+    .replace('{to}', format.date(to));
+}

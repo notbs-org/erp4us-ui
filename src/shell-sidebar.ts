@@ -529,6 +529,7 @@ import { AbsenceEntry } from './workspace-tasks';
           <li hlmSidebarMenuSubItem>
             <a
               hlmSidebarMenuSubButton
+              class="h-auto min-h-7 py-1 [&>span:last-child]:whitespace-normal"
               [routerLink]="entry.route"
               [isActive]="selected"
               [class.font-semibold]="selected"

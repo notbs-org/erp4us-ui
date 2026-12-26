@@ -19,7 +19,7 @@ const item = (kind, record, area, params, text, extra = {}) => ({
 });
 
 /** Open work from the simulated owners, in Registry's order. */
-function derive({ board, mails, invoices }) {
+function derive({ board, mails, invoices, recurring }) {
   const items = [];
   for (const card of board?.items ?? []) {
     const order = card.record.number ?? '';
@@ -145,6 +145,17 @@ function derive({ board, mails, invoices }) {
         ),
       );
   }
+  for (const { id, title, customer, next_period } of recurring?.items ?? [])
+    items.push(
+      item(
+        'recurring-invoice-due',
+        { kind: 'recurring-invoice', id },
+        'sales',
+        { title, customer: customer.name },
+        `Issue the invoice ${title} for ${customer.name}`,
+        { due: next_period.from },
+      ),
+    );
   const rank = { problem: 0, warning: 1, info: 2 };
   return items.sort(
     (a, b) =>
@@ -162,7 +173,11 @@ const views = {
     'sales-order-ship',
     'supplier-invoice-overdue',
   ]),
-  sales: new Set(['sales-order-confirm', 'sales-order-at-risk']),
+  sales: new Set([
+    'sales-order-confirm',
+    'sales-order-at-risk',
+    'recurring-invoice-due',
+  ]),
   purchasing: new Set([
     'sales-order-blocked',
     'supplier-invoice-check',
@@ -175,6 +190,7 @@ const base = {
   'sales-order-at-risk': 700,
   'sales-order-ship': 650,
   'supplier-invoice-overdue': 600,
+  'recurring-invoice-due': 510,
   'sales-order-confirm': 500,
   'supplier-invoice-check': 350,
   'mail-new': 250,

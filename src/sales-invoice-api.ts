@@ -71,8 +71,16 @@ const percent = (value: unknown): value is string =>
 const invoiceNumber = /^INV-[0-9]{8,19}$/;
 const cancellationNumber = /^CAN-[0-9]{8,19}$/;
 
+/** The first and last day on which services are rendered. */
+export type ServicePeriod = { from: string; to: string };
+export function servicePeriod(value: unknown): ServicePeriod | null {
+  if (!object(value)) return null;
+  const { from, to } = value;
+  return date(from) && date(to) && from <= to ? { from, to } : null;
+}
+
 /** EUR amount with exactly two decimals, as Sales reports it. */
-function money(value: unknown): string | null {
+export function money(value: unknown): string | null {
   return object(value) &&
     value['currency'] === 'EUR' &&
     typeof value['amount'] === 'string' &&
@@ -261,6 +269,9 @@ export type Invoice = {
   pricesIncludeVat: boolean;
   /** Bills a part of the order before the delivery. */
   progress: boolean;
+  /** Issued without an order of the customer; its order was made for it. */
+  direct: boolean;
+  servicePeriod: ServicePeriod | null;
   /** Earlier progress invoices; the totals are what is left after them. */
   deductions: Deduction[];
 } & InvoiceTotals;
@@ -309,6 +320,7 @@ export type VatHint = {
   suggested: TaxCase | null;
 };
 export type InvoicePreview = InvoiceTotals & {
+  lines: Pick<InvoiceLine, 'lineId' | 'sku' | 'name'>[];
   sellerMissing: SellerEntry[];
   missing: EInvoiceEntry[];
   hints: VatHint[];
@@ -356,7 +368,7 @@ function decodeDeductions(value: unknown): Deduction[] | null {
   return deductions.every((own) => own !== null) ? deductions : null;
 }
 
-function decodePreview(value: unknown): InvoicePreview | null {
+export function decodePreview(value: unknown): InvoicePreview | null {
   const totals = object(value) ? decodeTotals(value) : null;
   if (!totals || !object(value)) return null;
   const deductions = decodeDeductions(value['deductions']);
@@ -364,8 +376,12 @@ function decodePreview(value: unknown): InvoicePreview | null {
   const missing = value['e_invoice_missing'];
   const seller = value['seller_missing'];
   const hints = value['hints'];
+  const lines = value['lines'];
   return {
     ...totals,
+    lines: (Array.isArray(lines) ? lines.map(decodeLine) : []).filter(
+      (line) => line !== null,
+    ),
     sellerMissing: Array.isArray(seller)
       ? sellerEntries.filter((entry) => seller.includes(entry))
       : [],
@@ -543,6 +559,8 @@ export function decodeInvoice(value: unknown): Invoice | null {
     lines: decodedLines as InvoiceLine[],
     pricesIncludeVat: value['prices_include_vat'] === true,
     progress: object(value['progress']),
+    direct: value['direct'] === true,
+    servicePeriod: servicePeriod(value['service_period']),
     deductions,
     ...totals,
   };
@@ -1118,20 +1136,41 @@ export function cancelInvoice(
   );
 }
 
-export type IssueInput = {
-  revision: number;
-  shipmentIds: string[];
-  /** Services done, by their order line. */
-  serviceLineIds: string[];
+/** What a person may choose on every invoice. */
+export type IssueTerms = {
   /** Only lines whose VAT differs from their article's. */
   vatRates: { lineId: string; percent: string; taxCase: TaxCase }[];
   paymentDays?: number;
   /** Left out it is the customer's; null grants none. */
   cashDiscount?: CashDiscount | null;
+};
+export type IssueInput = IssueTerms & {
+  revision: number;
+  shipmentIds: string[];
+  /** Services done, by their order line. */
+  serviceLineIds: string[];
   /** A part of the order before the delivery instead of what is delivered;
    * the amount as the order prices it. */
   progress?: { percent: string } | { amount: string };
 };
+
+export const issueTerms = (input: IssueTerms) => ({
+  ...(input.vatRates.length
+    ? {
+        vat_rates: input.vatRates.map(({ lineId, percent, taxCase }) => ({
+          line_id: lineId,
+          percent,
+          ...(isTaxFree(taxCase) ? { tax_case: taxCase } : {}),
+        })),
+      }
+    : {}),
+  ...(input.paymentDays === undefined
+    ? {}
+    : { payment_days: input.paymentDays }),
+  ...(input.cashDiscount === undefined
+    ? {}
+    : { cash_discount: input.cashDiscount }),
+});
 
 const issueBody = (commandId: string, input: IssueInput) => ({
   command_id: commandId,
@@ -1148,21 +1187,7 @@ const issueBody = (commandId: string, input: IssueInput) => ({
           : {}),
       }
     : {}),
-  ...(input.vatRates.length
-    ? {
-        vat_rates: input.vatRates.map(({ lineId, percent, taxCase }) => ({
-          line_id: lineId,
-          percent,
-          ...(isTaxFree(taxCase) ? { tax_case: taxCase } : {}),
-        })),
-      }
-    : {}),
-  ...(input.paymentDays === undefined
-    ? {}
-    : { payment_days: input.paymentDays }),
-  ...(input.cashDiscount === undefined
-    ? {}
-    : { cash_discount: input.cashDiscount }),
+  ...issueTerms(input),
   ...(input.progress === undefined
     ? {}
     : {

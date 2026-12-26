@@ -1,9 +1,4 @@
-import {
-  LucideChevronRight,
-  LucideGlobe,
-  LucideTriangleAlert,
-} from '@lucide/angular';
-import { HlmAlertImports } from '@spartan-ng/helm/alert';
+import { LucideChevronRight } from '@lucide/angular';
 import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
 import {
   afterNextRender,
@@ -30,23 +25,15 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
-import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import type { CashDiscount } from './cash-discount';
 import {
-  sameCashDiscount,
-  typedCashDiscount,
-  type CashDiscount,
-} from './cash-discount';
-import {
-  CashDiscountFields,
-  cashDiscountGroup,
-  shownCashDiscount,
-} from './cash-discount-fields';
-import {
-  companyProfileRoute,
-  companyProfileWrite,
-} from './company-profile-api';
+  InvoicePreviewView,
+  livePreview,
+  previewBlocks,
+} from './invoice-preview';
+import { InvoiceTerms, InvoiceTermsFields } from './invoice-terms';
 import type { Message } from './messages';
 import { refusalText, type Refusal } from './refusal';
 import type { OwnerFailure, OwnerWrite } from './owner-client';
@@ -55,29 +42,15 @@ import { recordScopeQuery } from './record-links';
 import {
   invoiceIssueGrants,
   paymentAmount,
-  sumOf,
-  type Deduction,
   issueInvoice,
   previewInvoice,
   salesInvoicesRoute,
   type Invoice,
-  type EInvoiceEntry,
-  type SellerEntry,
-  type InvoiceDiscount,
-  type InvoicePreview,
   type IssueInput,
 } from './sales-invoice-api';
 import type { Fulfillment } from './order-shipping-api';
 import { salesOrdersRoute } from './sales-api';
 import { salesOrderFileSegment } from './sales-order-flow';
-import { RecordLink } from './record-link';
-import {
-  isTaxFree,
-  taxCaseLabels,
-  taxFreeCases,
-  type TaxFreeCase,
-} from './tax-case';
-import { cashDiscountText, deductionText, taxText } from './tax-text';
 import { typedDecimal } from './typed-number';
 import { Feedback } from './ui';
 import { Values } from './values';
@@ -104,13 +77,6 @@ const failures = {
   invalid: 'invoiceIssueRefused',
   unknown: 'invoiceIssueUnknown',
 } as const satisfies Record<OwnerFailure<OwnerWrite<Invoice>>, Message>;
-// The common German rates; Sales takes one rate per delivered line. Without a
-// choice a line has the VAT of its article.
-const vatRates = ['19', '7', '0'] as const;
-const asArticle = '';
-const isCase = (value: string): value is TaxFreeCase =>
-  taxFreeCases.includes(value as TaxFreeCase);
-
 export function canIssueInvoices(permissions: readonly string[]) {
   return invoiceIssueGrants.every((grant) => permissions.includes(grant));
 }
@@ -124,22 +90,18 @@ export function canIssueInvoices(permissions: readonly string[]) {
   selector: 'nabs-order-invoicing',
   imports: [
     LucideChevronRight,
-    LucideGlobe,
-    LucideTriangleAlert,
-    HlmAlertImports,
     HlmCollapsibleImports,
     RequiredFields,
     ActionIcon,
-    CashDiscountFields,
+    InvoicePreviewView,
+    InvoiceTermsFields,
     Feedback,
     HlmButtonImports,
     HlmCheckbox,
     HlmInputImports,
     HlmLabelImports,
-    HlmNativeSelectImports,
     HlmRadioGroupImports,
     ReactiveFormsModule,
-    RecordLink,
     RouterLink,
   ],
   template: `
@@ -227,315 +189,78 @@ export function canIssueInvoices(permissions: readonly string[]) {
               </div>
             </div>
           }
-          <div class="grid items-start gap-4 sm:grid-cols-2">
-            <div class="grid gap-1.5">
-              <label hlmLabel for="order-invoicing-days">{{
-                t()('invoicePaymentDaysInput')
-              }}</label>
-              <input
-                hlmInput
-                id="order-invoicing-days"
-                inputmode="numeric"
-                autocomplete="off"
-                maxlength="3"
-                aria-describedby="order-invoicing-days-hint"
-                [formControl]="days"
-              />
-              <small
-                id="order-invoicing-days-hint"
-                class="text-muted-foreground"
-                >{{ daysHint() }}</small
-              >
-            </div>
-            <nabs-cash-discount-fields
-              prefix="order-invoicing-discount"
-              [group]="discount"
-              [wrong]="typedDiscount() === undefined"
-            />
-          </div>
-          @if (!inAdvance() && shipments().length + services().length > 1) {
-            <!-- Sales bills everything not billed yet (core#855); choosing
-                 is only for a partial invoice. -->
-            <div hlmCollapsible class="grid gap-2">
-              <button
-                hlmCollapsibleTrigger
-                type="button"
-                class="fold-trigger w-fit cursor-pointer"
-              >
-                <svg lucideChevronRight aria-hidden="true"></svg>
-                {{ t()('invoiceChooseNotes') }}
-              </button>
-              <hlm-collapsible-content>
-                <fieldset class="mt-2 grid gap-2">
-                  <legend class="sr-only">
-                    {{ t()('invoiceChooseNotes') }}
-                  </legend>
-                  @for (shipment of shipments(); track shipment.id) {
-                    <label hlmLabel class="font-normal">
-                      <hlm-checkbox
-                        [checked]="chosen().includes(shipment.id)"
-                        [disabled]="busy()"
-                        (checkedChange)="choose(shipment.id, $event)"
-                      />
-                      <span
-                        ><strong>{{ shipment.note }}</strong> ·
-                        {{
-                          t()('invoiceShippedOn').replace(
-                            '{date}',
-                            format().instant(shipment.shippedAt)
-                          )
-                        }}</span
-                      >
-                    </label>
-                  }
-                  @for (service of services(); track service.id) {
-                    <label hlmLabel class="font-normal">
-                      <hlm-checkbox
-                        [checked]="chosen().includes(service.id)"
-                        [disabled]="busy()"
-                        (checkedChange)="choose(service.id, $event)"
-                      />
-                      <span
-                        ><strong>{{ service.name }}</strong> ·
-                        {{
-                          t()('invoicePerformedOn').replace(
-                            '{date}',
-                            format().instant(service.at)
-                          )
-                        }}</span
-                      >
-                    </label>
-                  }
-                </fieldset>
-              </hlm-collapsible-content>
-            </div>
-          }
-          @if (billedLines().length) {
-            <div hlmCollapsible class="grid gap-2">
-              <button
-                hlmCollapsibleTrigger
-                type="button"
-                class="fold-trigger w-fit cursor-pointer"
-              >
-                <svg lucideChevronRight aria-hidden="true"></svg>
-                {{ t()('invoiceVatChange') }}
-              </button>
-              <hlm-collapsible-content>
-                <fieldset class="mt-2 grid gap-2">
-                  <legend class="mb-1 text-sm text-muted-foreground">
-                    {{ t()('invoiceVatChangeHelp') }}
-                  </legend>
-                  @for (line of billedLines(); track line.id) {
-                    <div
-                      class="grid items-center gap-1 sm:grid-cols-[minmax(0,1fr)_15rem] sm:gap-3"
-                    >
-                      <label
-                        hlmLabel
-                        class="font-normal"
-                        [for]="'vat-' + line.id"
-                        >{{ line.name }}
-                        <span class="font-mono text-muted-foreground">{{
-                          line.sku
-                        }}</span></label
-                      >
-                      <hlm-native-select
-                        [selectId]="'vat-' + line.id"
-                        [formControl]="vat(line.id)"
-                      >
-                        <option hlmNativeSelectOption value="">
-                          {{ t()('taxCaseAsArticle') }}
-                        </option>
-                        @for (rate of rates; track rate) {
-                          <option hlmNativeSelectOption [value]="rate">
-                            {{ format().percent(rate) }}
-                          </option>
-                        }
-                        @for (kind of cases; track kind) {
-                          <option hlmNativeSelectOption [value]="kind">
-                            {{
-                              t()('taxCaseFree').replace(
-                                '{case}',
-                                t()(caseLabels[kind])
-                              )
-                            }}
-                          </option>
-                        }
-                      </hlm-native-select>
-                    </div>
-                  }
-                </fieldset>
-              </hlm-collapsible-content>
-            </div>
-          }
-          <!-- Sales computes it as it will issue the invoice. -->
-          <div id="order-invoicing-total" aria-live="polite">
-            @let known = preview();
-            @switch (known.kind) {
-              @case ('ok') {
-                @for (hint of hints(); track hint.key) {
-                  <div hlmAlert role="note" class="mb-2">
-                    <svg lucideGlobe aria-hidden="true"></svg>
-                    <p hlmAlertTitle class="m-0">{{ hint.text }}</p>
-                    <div hlmAlertDescription class="grid gap-2">
-                      @if (hint.lines) {
-                        <p class="m-0">{{ hint.lines }}</p>
-                      }
-                      <button
-                        hlmBtn
-                        size="sm"
-                        variant="outline"
-                        type="button"
-                        class="w-fit"
-                        [disabled]="busy()"
-                        (click)="take(hint)"
-                      >
-                        <nabs-action-icon action="choose" />
-                        {{ hint.action }}
-                      </button>
-                    </div>
-                  </div>
-                }
-                <dl
-                  class="m-0 grid max-w-sm grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 rounded-md border p-3 [&_dd]:text-end [&_dd]:tabular-nums"
+          <nabs-invoice-terms prefix="order-invoicing" [terms]="terms">
+            @if (!inAdvance() && shipments().length + services().length > 1) {
+              <!-- Sales bills everything not billed yet (core#855); choosing
+                   is only for a partial invoice. -->
+              <div hlmCollapsible class="grid gap-2">
+                <button
+                  hlmCollapsibleTrigger
+                  type="button"
+                  class="fold-trigger w-fit cursor-pointer"
                 >
-                  @if (known.value.deductions.length) {
-                    <dt class="text-sm text-muted-foreground">
-                      {{ t()('invoiceWork') }}
-                    </dt>
-                    <dd class="text-sm text-muted-foreground">
-                      {{ format().money(workOf(known.value)) }}
-                    </dd>
-                    @for (own of known.value.deductions; track own.invoiceId) {
-                      <dt class="text-sm text-muted-foreground">
-                        {{ deductionText(own) }}
-                      </dt>
-                      <dd class="text-sm text-muted-foreground">
-                        − {{ format().money(own.total) }}
-                      </dd>
-                    }
-                  }
-                  <dt class="font-semibold">
-                    {{ t()('invoiceCustomerPays') }}
-                  </dt>
-                  <dd class="font-semibold">
-                    {{ format().money(known.value.total) }}
-                  </dd>
-                  @for (
-                    tax of known.value.taxes;
-                    track tax.percent + tax.taxCase
-                  ) {
-                    <dt class="text-sm text-muted-foreground">
-                      {{ taxLine(tax) }}
-                    </dt>
-                    <dd class="text-sm text-muted-foreground">
-                      {{ format().money(tax.amount) }}
-                    </dd>
-                  }
-                </dl>
-                @if (known.value.cashDiscount; as discount) {
-                  <p class="mt-2 mb-0">{{ discountText(discount) }}</p>
-                }
-                @if (known.value.progressLeft; as left) {
-                  <div hlmAlert variant="destructive" role="note" class="mt-2">
-                    <svg lucideTriangleAlert aria-hidden="true"></svg>
-                    <p hlmAlertTitle class="m-0">
-                      {{ t()('invoiceProgressLeft') }}
-                    </p>
-                    <div hlmAlertDescription class="grid gap-1">
-                      <p class="m-0">
-                        {{
-                          t()('invoiceProgressLeftHelp').replace(
-                            '{amount}',
-                            format().money(left)
-                          )
-                        }}
-                      </p>
-                      <a
-                        [routerLink]="orderFile()"
-                        [queryParams]="scopeQuery()"
-                        >{{ t()('invoiceProgressLeftOpen') }}</a
-                      >
-                    </div>
-                  </div>
-                }
-                @if (incomplete()) {
-                  <div hlmAlert variant="destructive" role="note" class="mt-2">
-                    <svg lucideTriangleAlert aria-hidden="true"></svg>
-                    <p hlmAlertTitle class="m-0">
-                      {{ t()('invoiceSellerMissing') }}
-                    </p>
-                    <div hlmAlertDescription class="grid gap-1">
-                      <ul class="m-0 ps-5">
-                        @for (entry of known.value.sellerMissing; track entry) {
-                          <li>{{ t()(sellerEntries[entry]) }}</li>
-                        }
-                        @if (customerVatIdMissing()) {
-                          <li>{{ t()('eInvoiceCustomerVatId') }}</li>
-                        }
-                      </ul>
-                      @if (known.value.sellerMissing.length) {
-                        @if (canEditCompany()) {
-                          <a [routerLink]="companyProfileRoute">{{
-                            t()('eInvoiceCompleteCompany')
-                          }}</a>
-                        } @else {
-                          <p class="m-0">{{ t()('invoiceSellerAdmin') }}</p>
-                        }
-                      }
-                      @if (customerVatIdMissing()) {
-                        <p class="m-0!">
-                          {{ t()('invoiceCustomerVatIdHelp') }}
-                        </p>
-                        <nabs-record-link
-                          kind="partner"
-                          [ref]="order().customer?.id"
-                          >{{
-                            t()('eInvoiceCompleteCustomer')
-                          }}</nabs-record-link
+                  <svg lucideChevronRight aria-hidden="true"></svg>
+                  {{ t()('invoiceChooseNotes') }}
+                </button>
+                <hlm-collapsible-content>
+                  <fieldset class="mt-2 grid gap-2">
+                    <legend class="sr-only">
+                      {{ t()('invoiceChooseNotes') }}
+                    </legend>
+                    @for (shipment of shipments(); track shipment.id) {
+                      <label hlmLabel class="font-normal">
+                        <hlm-checkbox
+                          [checked]="chosen().includes(shipment.id)"
+                          [disabled]="busy()"
+                          (checkedChange)="choose(shipment.id, $event)"
+                        />
+                        <span
+                          ><strong>{{ shipment.note }}</strong> ·
+                          {{
+                            t()('invoiceShippedOn').replace(
+                              '{date}',
+                              format().instant(shipment.shippedAt)
+                            )
+                          }}</span
                         >
-                      }
-                    </div>
-                  </div>
-                } @else if (known.value.missing.length) {
-                  <div class="mt-2 grid max-w-2xl gap-1">
-                    <p class="m-0 font-medium">
-                      {{ t()('eInvoiceIncomplete') }}
-                    </p>
-                    <ul class="m-0 ps-5">
-                      @for (entry of known.value.missing; track entry) {
-                        <li>{{ t()(entries[entry]) }}</li>
-                      }
-                    </ul>
-                    @if (
-                      canEditCompany() &&
-                      known.value.missing.some(isCompanyEntry)
-                    ) {
-                      <a [routerLink]="companyProfileRoute">{{
-                        t()('eInvoiceCompleteCompany')
-                      }}</a>
+                      </label>
                     }
-                    @if (known.value.missing.some(isCustomerEntry)) {
-                      <nabs-record-link
-                        kind="partner"
-                        [ref]="order().customer?.id"
-                        >{{ t()('eInvoiceCompleteCustomer') }}</nabs-record-link
-                      >
+                    @for (service of services(); track service.id) {
+                      <label hlmLabel class="font-normal">
+                        <hlm-checkbox
+                          [checked]="chosen().includes(service.id)"
+                          [disabled]="busy()"
+                          (checkedChange)="choose(service.id, $event)"
+                        />
+                        <span
+                          ><strong>{{ service.name }}</strong> ·
+                          {{
+                            t()('invoicePerformedOn').replace(
+                              '{date}',
+                              format().instant(service.at)
+                            )
+                          }}</span
+                        >
+                      </label>
                     }
-                  </div>
-                }
-              }
-              @case ('loading') {
-                <p class="m-0 text-muted-foreground">
-                  {{ t()('invoicePreviewing') }}
-                </p>
-              }
-              @case ('failed') {
-                <p class="m-0">
-                  {{ failure(known.refusal) }}
-                </p>
-              }
+                  </fieldset>
+                </hlm-collapsible-content>
+              </div>
             }
-          </div>
+          </nabs-invoice-terms>
+          <!-- Sales computes it as it will issue the invoice. -->
+          <nabs-invoice-preview
+            id="order-invoicing-total"
+            [state]="preview()"
+            [terms]="terms"
+            [customerId]="order().customer?.id"
+            [failure]="failure()"
+            [busy]="busy()"
+          >
+            <a [routerLink]="orderFile()" [queryParams]="scopeQuery()">{{
+              t()('invoiceProgressLeftOpen')
+            }}</a>
+          </nabs-invoice-preview>
           <div class="flex flex-wrap gap-2">
             <button
               hlmBtn
@@ -573,9 +298,6 @@ export class OrderInvoicing {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly format = inject(Values).format;
-  protected readonly rates = vatRates;
-  protected readonly cases = taxFreeCases;
-  protected readonly caseLabels = taxCaseLabels;
   readonly order = input.required<InvoicingOrder>();
   /** The person left the form without an invoice. */
   readonly closed = output();
@@ -674,12 +396,6 @@ export class OrderInvoicing {
           : !billedServiceIds?.includes(id.toLowerCase())),
     );
   });
-  protected deductionText(own: Deduction) {
-    return deductionText(this.t(), this.format(), own);
-  }
-  protected workOf({ total, deductions }: InvoicePreview) {
-    return sumOf(total, ...deductions.map((own) => own.total));
-  }
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
@@ -692,10 +408,10 @@ export class OrderInvoicing {
   protected readonly chosen = signal<string[]>([]);
   // The order lines on this invoice: what was chosen, else everything
   // delivered or done and not billed yet.
-  protected readonly billedLines = computed(() => {
+  private readonly billedLines = computed(() => {
     if (this.inAdvance())
       return this.unbilled().flatMap(({ id, sku, name }) =>
-        id ? [{ id, sku, name: name ?? sku }] : [],
+        id ? [{ key: id, id, sku, name: name ?? sku }] : [],
       );
     const chosen = this.chosen();
     const taken = (id: string) => !chosen.length || chosen.includes(id);
@@ -709,65 +425,32 @@ export class OrderInvoicing {
     ]);
     return this.order().lines.flatMap((line) =>
       line.id && ids.has(line.id)
-        ? [{ id: line.id, sku: line.sku, name: line.name ?? line.sku }]
+        ? [
+            {
+              key: line.id,
+              id: line.id,
+              sku: line.sku,
+              name: line.name ?? line.sku,
+            },
+          ]
         : [],
     );
   });
   private readonly destroyed = inject(DestroyRef);
-  private readonly rateChanges = signal(0);
-  private readonly rateControls = new Map<string, FormControl<string>>();
-  protected vat(lineId: string) {
-    let control = this.rateControls.get(lineId);
-    if (!control) {
-      control = new FormControl<string>(asArticle, { nonNullable: true });
-      control.valueChanges
-        .pipe(takeUntilDestroyed(this.destroyed))
-        .subscribe(() => this.rateChanges.update((count) => count + 1));
-      this.rateControls.set(lineId, control);
-    }
-    return control;
-  }
-  protected readonly days = new FormControl('', { nonNullable: true });
-  private readonly daysText = toSignal(this.days.valueChanges, {
-    initialValue: '',
-  });
-  protected readonly daysHint = computed(() => {
-    const days = this.order().customer?.paymentDays;
-    return days === undefined
-      ? this.t()('invoicePaymentDaysHint')
-      : this.t()('invoicePaymentDaysKnown').replace('{days}', String(days));
-  });
-  protected readonly discount = cashDiscountGroup();
-  private readonly discountChanges = toSignal(this.discount.valueChanges);
-  /** Undefined while it cannot be one. */
-  protected readonly typedDiscount = computed(() => {
-    this.discountChanges();
-    const days = this.daysText().trim();
-    return typedCashDiscount(
-      this.discount.getRawValue(),
-      days ? Number(days) : (this.order().customer?.paymentDays ?? 365),
-      this.preferences.german(),
-    );
-  });
-  protected discountText(discount: InvoiceDiscount) {
-    return cashDiscountText(this.t(), this.format(), discount);
-  }
+  protected readonly terms = new InvoiceTerms(
+    computed(() => this.order().customer),
+    this.billedLines,
+  );
   /** What the person chose, or null while it cannot be sent. */
   private readonly choice = computed((): IssueInput | null => {
     const { revision } = this.order();
-    const days = this.daysText().trim();
-    const discount = this.typedDiscount();
-    this.rateChanges();
-    if (
-      revision === undefined ||
-      discount === undefined ||
-      (days && (!/^\d{1,3}$/.test(days) || Number(days) > 365))
-    )
-      return null;
+    const terms = this.terms.input();
+    if (revision === undefined || !terms) return null;
     const progress = this.inAdvance() ? this.progress() : undefined;
     if (progress === null) return null;
     const chosen = progress ? [] : this.chosen();
     return {
+      ...terms,
       revision,
       ...(progress ? { progress } : {}),
       shipmentIds: this.shipments()
@@ -776,128 +459,18 @@ export class OrderInvoicing {
       serviceLineIds: this.services()
         .map((service) => service.id)
         .filter((id) => chosen.includes(id)),
-      vatRates: this.billedLines().flatMap((line): IssueInput['vatRates'] => {
-        const { value } = this.vat(line.id);
-        if (value === asArticle) return [];
-        return isCase(value)
-          ? [{ lineId: line.id, percent: '0', taxCase: value }]
-          : [{ lineId: line.id, percent: value, taxCase: 'domestic' }];
-      }),
-      ...(days ? { paymentDays: Number(days) } : {}),
-      // Left out Sales takes the customer's.
-      ...(sameCashDiscount(discount, this.order().customer?.cashDiscount)
-        ? {}
-        : { cashDiscount: discount }),
     };
   });
-  protected readonly entries = {
-    company_vat_id: 'eInvoiceCompanyVatId',
-    company_address: 'eInvoiceCompanyAddress',
-    customer_address: 'eInvoiceCustomerAddress',
-    customer_vat_id: 'eInvoiceCustomerVatId',
-  } as const satisfies Record<EInvoiceEntry, Message>;
-  protected readonly sellerEntries = {
-    company_profile: 'invoiceSellerProfile',
-    company_tax_id: 'invoiceSellerTaxId',
-    company_vat_id: 'invoiceSellerVatId',
-  } as const satisfies Record<SellerEntry, Message>;
-  protected readonly companyProfileRoute = companyProfileRoute;
-  protected readonly isCustomerEntry = (entry: EInvoiceEntry) =>
-    entry === 'customer_address' || entry === 'customer_vat_id';
-  protected readonly isCompanyEntry = (entry: EInvoiceEntry) =>
-    !this.isCustomerEntry(entry);
-  protected readonly canEditCompany = computed(
-    () => !!this.api.grant()?.permissions.includes(companyProfileWrite),
-  );
-  protected readonly preview = signal<
-    | { kind: 'none' | 'loading' }
-    | { kind: 'ok'; value: InvoicePreview }
-    | { kind: 'failed'; refusal: Refusal | null }
-  >({ kind: 'none' });
-  /** Without VAT to a business abroad, but its VAT ID is missing. */
-  protected readonly customerVatIdMissing = computed(() => {
-    const preview = this.preview();
+  protected readonly preview = livePreview(() => {
+    const input = this.open() ? this.choice() : null;
+    const { id } = this.order();
+    this.api.scopedContext();
     return (
-      preview.kind === 'ok' && preview.value.missing.includes('customer_vat_id')
+      input &&
+      ((signal) => previewInvoice(id, input, this.api.requestHeaders(), signal))
     );
   });
-  /** Sales would refuse this invoice. */
-  protected readonly blocked = computed(() => {
-    const preview = this.preview();
-    return (
-      this.incomplete() ||
-      (preview.kind === 'ok' && preview.value.progressLeft !== null)
-    );
-  });
-  /** Something the invoice must name is missing. */
-  protected readonly incomplete = computed(() => {
-    const preview = this.preview();
-    return (
-      this.customerVatIdMissing() ||
-      (preview.kind === 'ok' && preview.value.sellerMissing.length > 0)
-    );
-  });
-  protected taxLine(tax: InvoicePreview['taxes'][number]) {
-    return taxText(this.t(), this.format(), tax, true);
-  }
-  /** What Sales finds unusual, one entry per suggestion with its lines. */
-  protected readonly hints = computed(() => {
-    const preview = this.preview();
-    if (preview.kind !== 'ok') return [];
-    const t = this.t();
-    const names = new Map(
-      this.billedLines().map((line) => [line.id.toLowerCase(), line]),
-    );
-    const found = new Map<
-      string,
-      { text: string; action: string; value: string; ids: string[] }
-    >();
-    for (const { lineId, usualPercent, suggested } of preview.value.hints) {
-      const line = names.get(lineId);
-      if (!line) continue;
-      // A case that does not fit says more than the rate that follows from it.
-      const [key, text, action, value] = suggested
-        ? [
-            suggested,
-            isTaxFree(suggested)
-              ? t('invoiceSuggestedCase').replace(
-                  '{case}',
-                  t(taxCaseLabels[suggested]),
-                )
-              : t('invoiceSuggestedDomestic'),
-            t('invoiceSuggestedTake'),
-            isTaxFree(suggested) ? suggested : asArticle,
-          ]
-        : [
-            lineId,
-            t('invoiceUnusualVat')
-              .replace('{line}', line.name)
-              .replace('{percent}', this.format().percent(usualPercent ?? '0')),
-            t('invoiceUnusualTake'),
-            asArticle,
-          ];
-      const entry = found.get(key) ?? { text, action, value, ids: [] };
-      entry.ids.push(line.id);
-      found.set(key, entry);
-    }
-    return [...found].map(([key, entry]) => ({
-      key,
-      ...entry,
-      // Which lines, unless it is about the whole invoice.
-      lines:
-        key in taxCaseLabels && entry.ids.length < names.size
-          ? t('invoiceSuggestedLines').replace(
-              '{lines}',
-              entry.ids
-                .map((id) => names.get(id.toLowerCase())?.name)
-                .join(', '),
-            )
-          : '',
-    }));
-  });
-  protected take({ ids, value }: { ids: string[]; value: string }) {
-    for (const id of ids) this.vat(id).setValue(value);
-  }
+  protected readonly blocked = computed(() => previewBlocks(this.preview()));
   private command: { key: string; id: string } | null = null;
   private lifetime = new AbortController();
 
@@ -928,41 +501,7 @@ export class OrderInvoicing {
         this.kind.setValue('delivered');
         this.percent.setValue('');
         this.amount.setValue('');
-        this.discount.setValue(
-          shownCashDiscount(
-            this.order().customer?.cashDiscount,
-            this.preferences.german(),
-          ),
-        );
-      });
-    });
-    effect((onCleanup) => {
-      const input = this.open() ? this.choice() : null;
-      const { id } = this.order();
-      this.api.scopedContext();
-      if (!input) {
-        this.preview.set({ kind: 'none' });
-        return;
-      }
-      this.preview.set({ kind: 'loading' });
-      const controller = new AbortController();
-      const timer = setTimeout(async () => {
-        const read = await previewInvoice(
-          id,
-          input,
-          this.api.requestHeaders(),
-          controller.signal,
-        );
-        if (controller.signal.aborted) return;
-        this.preview.set(
-          read.kind === 'ok'
-            ? read
-            : { kind: 'failed', refusal: read.refusal ?? null },
-        );
-      }, 200);
-      onCleanup(() => {
-        clearTimeout(timer);
-        controller.abort();
+        this.terms.reset();
       });
     });
     this.destroyed.onDestroy(() => this.lifetime.abort());
@@ -988,9 +527,12 @@ export class OrderInvoicing {
       : refusalText(this.t(), refusal);
   }
 
-  protected failure(refusal: Refusal | null) {
-    return this.reason(refusal) ?? this.t()('invoicePreviewUnavailable');
-  }
+  protected readonly failure = computed(() => {
+    const preview = this.preview();
+    return preview.kind === 'failed'
+      ? (this.reason(preview.refusal) ?? this.t()('invoicePreviewUnavailable'))
+      : '';
+  });
 
   protected hide() {
     this.open.set(false);
@@ -1013,7 +555,7 @@ export class OrderInvoicing {
     if (this.blocked()) return;
     if (!input) {
       this.message.set(
-        this.typedDiscount() === undefined
+        this.terms.typedDiscount() === undefined
           ? 'cashDiscountInvalid'
           : this.inAdvance() && this.progress() === null
             ? 'invoiceProgressInvalid'

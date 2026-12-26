@@ -89,6 +89,8 @@ export type QuotationOffer = {
   deliveryDate: string | null;
   /** What the quotation is about, printed below its number. */
   subject: string | null;
+  /** The customer's own number; only for an invoice without an order. */
+  customerReference?: string | null;
 };
 
 /** What names a quotation to a person: its customer, else its subject. */
@@ -164,6 +166,8 @@ export type QuotationOfferInput = {
   discount_percent?: string;
   delivery_date?: string;
   subject?: string;
+  /** Only for an invoice without an order. */
+  customer_reference?: string;
 };
 
 export type QuotationRead =

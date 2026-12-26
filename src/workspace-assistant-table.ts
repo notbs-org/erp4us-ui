@@ -31,6 +31,7 @@ import { RecordList, RecordCell } from './record-list';
 import { salesOrdersRoute } from './sales-api';
 import { saveBlob, salesInvoicesRoute } from './sales-invoice-api';
 import { salesQuotationsRoute } from './sales-quotation-api';
+import { recurringInvoicesRoute } from './service-invoice-api';
 import { supplierInvoicesRoute } from './supplier-invoice-api';
 import { exportPeriod, kindLabels } from './tax-advisor-export-dialog';
 import { exportFileFrom, TableExport } from './table-export';
@@ -77,6 +78,7 @@ const listRoutes: Readonly<Record<string, string | undefined>> = {
   article: '/products',
   supplier_invoice: supplierInvoicesRoute,
   sales_invoice: salesInvoicesRoute,
+  recurring_invoice: recurringInvoicesRoute,
   procurement_invoice: supplierInvoicesRoute,
   open_item: openItemsRoute,
 };

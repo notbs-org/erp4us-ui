@@ -34,6 +34,7 @@ import {
   type InvoicePage,
   type InvoiceView,
 } from './sales-invoice-api';
+import { canBillServices } from './service-invoice-api';
 import { cashDiscountText } from './tax-text';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { status, Values } from './values';
@@ -63,7 +64,14 @@ const viewLabels = {
     StatusLabel,
   ],
   template: `
-    <nabs-page-heading [title]="t()('salesInvoiceList')" />
+    <nabs-page-heading [title]="t()('salesInvoiceList')">
+      @if (canBill()) {
+        <a hlmBtn [routerLink]="newRoute" [queryParams]="scopeQuery()">
+          <nabs-action-icon action="create" />
+          {{ t()('invoiceNew') }}
+        </a>
+      }
+    </nabs-page-heading>
     @if (!canRead()) {
       <nabs-feedback
         [message]="
@@ -196,7 +204,13 @@ export class SalesInvoices {
       this.api.freshCredential() &&
       (this.api.grant()?.permissions.includes(invoiceGrants.read) ?? false),
   );
-  private readonly scopeQuery = computed(() =>
+  protected readonly newRoute = [salesInvoicesRoute, 'new'];
+  protected readonly canBill = computed(
+    () =>
+      this.api.freshCredential() &&
+      canBillServices(this.api.grant()?.permissions ?? []),
+  );
+  protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
   private readonly link = toSignal(inject(ActivatedRoute).queryParamMap, {
@@ -504,6 +518,7 @@ export class SalesInvoices {
   template: `
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('invoiceGuideIntro') }}</p>
+    <p>{{ t()('recurringGuide') }}</p>
     <p>{{ t()('invoiceGuideStatus') }}</p>
     <p>{{ t()('invoiceGuidePayment') }}</p>
     <p>{{ t()('invoiceGuideFiles') }}</p>

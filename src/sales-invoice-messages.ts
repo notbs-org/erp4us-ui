@@ -21,13 +21,14 @@ export const salesInvoiceEn = {
   invoiceReadRequired:
     'Your role does not include reading invoices in this organization.',
   invoiceSignIn: 'Sign in to see invoices.',
-  invoicesEmpty: 'No invoices yet. Create one on a shipped sales order.',
+  invoicesEmpty:
+    'No invoices yet. Issue one on a shipped sales order, or a new one for services without an order.',
   invoiceNoMatches: 'No loaded invoice matches these filters.',
   invoicesUnavailable: 'The invoices could not be loaded.',
   invoiceListRetry: 'Load invoices again',
   invoiceLoadMore: 'Load more invoices',
   invoiceGuideIntro:
-    'Invoices bill delivered goods of a sales order. Each invoice covers whole delivery notes; the last one that bills everything is the final invoice.',
+    'Invoices bill delivered goods of a sales order, or services without an order. Each invoice covers whole delivery notes; the last one that bills everything is the final invoice.',
   invoiceGuideStatus:
     'Open: nothing paid yet. Partly paid: a balance remains. Overdue: a balance remains after the due date. Paid: nothing is open. Cancelled: replaced by a cancellation document; the delivery can be invoiced again.',
   invoiceGuidePayment:
@@ -195,13 +196,13 @@ export const salesInvoiceDe: Record<keyof typeof salesInvoiceEn, string> = {
     'Deine Rolle erlaubt in dieser Organisation nicht, Rechnungen zu lesen.',
   invoiceSignIn: 'Melde dich an, um Rechnungen zu sehen.',
   invoicesEmpty:
-    'Noch keine Rechnungen. Erstelle eine an einem versendeten Kundenauftrag.',
+    'Noch keine Rechnungen. Erstelle eine an einem versendeten Kundenauftrag oder eine neue für Leistungen ohne Auftrag.',
   invoiceNoMatches: 'Keine geladene Rechnung passt zu diesen Filtern.',
   invoicesUnavailable: 'Die Rechnungen konnten nicht geladen werden.',
   invoiceListRetry: 'Rechnungen erneut laden',
   invoiceLoadMore: 'Weitere Rechnungen laden',
   invoiceGuideIntro:
-    'Rechnungen berechnen gelieferte Ware eines Kundenauftrags. Jede Rechnung umfasst ganze Lieferscheine; die letzte, mit der alles berechnet ist, ist die Schlussrechnung.',
+    'Rechnungen berechnen gelieferte Ware eines Kundenauftrags oder Leistungen ohne Auftrag. Jede Rechnung umfasst ganze Lieferscheine; die letzte, mit der alles berechnet ist, ist die Schlussrechnung.',
   invoiceGuideStatus:
     'Offen: noch nichts bezahlt. Teilweise bezahlt: ein Rest ist offen. Überfällig: nach dem Fälligkeitsdatum ist noch etwas offen. Bezahlt: nichts mehr offen. Storniert: durch eine Stornorechnung aufgehoben; die Lieferung kann neu berechnet werden.',
   invoiceGuidePayment:

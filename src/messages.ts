@@ -1,3 +1,4 @@
+import { serviceInvoiceDe, serviceInvoiceEn } from './service-invoice-messages';
 import { controlsDe, controlsEn } from './controls-messages';
 import { articleNewDe, articleNewEn } from './article-new-messages';
 import { recordNewDe, recordNewEn } from './record-new-messages';
@@ -153,6 +154,7 @@ const en = {
   ...workspaceTodayEn,
   ...salesInvoiceEn,
   ...salesBillingEn,
+  ...serviceInvoiceEn,
   ...supplierInvoiceEn,
   ...openItemsEn,
   ...orderPurchasingEn,
@@ -1116,6 +1118,7 @@ const de: typeof en = {
   ...workspaceTodayDe,
   ...salesInvoiceDe,
   ...salesBillingDe,
+  ...serviceInvoiceDe,
   ...supplierInvoiceDe,
   ...openItemsDe,
   ...orderPurchasingDe,

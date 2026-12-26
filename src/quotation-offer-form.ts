@@ -1,5 +1,5 @@
 import { DateField } from './date-field';
-import { ActionIcon } from './action-icon';
+import { ActionIcon, type ActionName } from './action-icon';
 import { blank, RequiredFields } from './required-fields';
 import {
   Component,
@@ -22,7 +22,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
@@ -127,6 +127,14 @@ const lineForm = (line?: QuotationLine, german = false): LineForm =>
       nonNullable: true,
     }),
   });
+
+/** A service of an invoice without an order, by the hour until its article
+ * says otherwise. */
+const serviceLine = () => {
+  const line = lineForm();
+  line.controls.unit.setValue('H');
+  return line;
+};
 
 const freeLine = () => {
   const line = lineForm();
@@ -373,6 +381,15 @@ const freeLine = () => {
                   }}</span>
                 </button>
               }
+              @if (goodsAt(i)) {
+                <p
+                  class="col-span-full m-0 text-sm text-destructive"
+                  role="alert"
+                  [id]="id + '-goods'"
+                >
+                  {{ t()('invoiceDirectGoods') }}
+                </p>
+              }
               @if (total(i); as amount) {
                 <p
                   class="col-span-full m-0 text-end text-sm tabular-nums"
@@ -443,42 +460,64 @@ const freeLine = () => {
         </div>
       </ng-template>
       <ng-template #termsPart>
-        <div class="grid max-w-md gap-2">
-          <label hlmLabel [for]="headingId() + '-subject'">{{
-            t()('quotationSubject')
-          }}</label>
-          <input
-            hlmInput
-            [id]="headingId() + '-subject'"
-            formControlName="subject"
-            maxlength="80"
-            autocomplete="off"
-            [placeholder]="unnamed() ? defaultSubject() : ''"
-            [aria-describedby]="headingId() + '-subject-help'"
-          />
-          <small
-            class="text-sm text-muted-foreground"
-            [id]="headingId() + '-subject-help'"
-            >{{
-              unnamed()
-                ? t()('quotationSubjectOpen').replace(
-                    '{subject}',
-                    defaultSubject()
-                  )
-                : t()(order() ? 'orderSubjectHelp' : 'quotationSubjectHelp')
-            }}</small
-          >
-        </div>
-        <div class="grid max-w-xs gap-2">
-          <label hlmLabel [for]="headingId() + '-delivery-date'">{{
-            t()('quotationConvertDeliveryDate')
-          }}</label>
-          <nabs-date-field
-            [inputId]="headingId() + '-delivery-date'"
-            formControlName="deliveryDate"
-            [min]="today"
-          />
-        </div>
+        <ng-content select="[offerTerms]" />
+        @if (services()) {
+          <div class="grid max-w-md gap-2">
+            <label hlmLabel [for]="headingId() + '-reference'">{{
+              t()('customerReference')
+            }}</label>
+            <input
+              hlmInput
+              [id]="headingId() + '-reference'"
+              formControlName="reference"
+              maxlength="60"
+              autocomplete="off"
+              [aria-describedby]="headingId() + '-reference-help'"
+            />
+            <small
+              class="text-sm text-muted-foreground"
+              [id]="headingId() + '-reference-help'"
+              >{{ t()('invoiceReferenceHelp') }}</small
+            >
+          </div>
+        } @else {
+          <div class="grid max-w-md gap-2">
+            <label hlmLabel [for]="headingId() + '-subject'">{{
+              t()('quotationSubject')
+            }}</label>
+            <input
+              hlmInput
+              [id]="headingId() + '-subject'"
+              formControlName="subject"
+              maxlength="80"
+              autocomplete="off"
+              [placeholder]="unnamed() ? defaultSubject() : ''"
+              [aria-describedby]="headingId() + '-subject-help'"
+            />
+            <small
+              class="text-sm text-muted-foreground"
+              [id]="headingId() + '-subject-help'"
+              >{{
+                unnamed()
+                  ? t()('quotationSubjectOpen').replace(
+                      '{subject}',
+                      defaultSubject()
+                    )
+                  : t()(order() ? 'orderSubjectHelp' : 'quotationSubjectHelp')
+              }}</small
+            >
+          </div>
+          <div class="grid max-w-xs gap-2">
+            <label hlmLabel [for]="headingId() + '-delivery-date'">{{
+              t()('quotationConvertDeliveryDate')
+            }}</label>
+            <nabs-date-field
+              [inputId]="headingId() + '-delivery-date'"
+              formControlName="deliveryDate"
+              [min]="today"
+            />
+          </div>
+        }
         <div class="grid max-w-xs gap-2">
           <label hlmLabel [for]="headingId() + '-document-discount'">{{
             t()('quotationDocumentDiscountInput')
@@ -547,27 +586,30 @@ const freeLine = () => {
               <ng-container [ngTemplateOutlet]="termsPart" />
             </div>
           </section>
+          <ng-content select="[offerPreview]" />
         </aside>
         <div class="action-bar">
           <button
             hlmBtn
             type="submit"
-            [disabled]="busy()"
+            [disabled]="busy() || blocked()"
             (click)="submitNext(false)"
           >
-            <nabs-action-icon action="create" />
+            <nabs-action-icon [action]="submitAction()" />
             {{ submitLabel() }}
           </button>
-          <button
-            hlmBtn
-            variant="outline"
-            type="submit"
-            [disabled]="busy()"
-            (click)="submitNext(true)"
-          >
-            <nabs-action-icon action="create" />
-            {{ t()('articleNewCreateNext') }}
-          </button>
+          @if (!services()) {
+            <button
+              hlmBtn
+              variant="outline"
+              type="submit"
+              [disabled]="busy()"
+              (click)="submitNext(true)"
+            >
+              <nabs-action-icon action="create" />
+              {{ t()('articleNewCreateNext') }}
+            </button>
+          }
           @if (calculable()) {
             <button
               hlmBtn
@@ -635,6 +677,12 @@ export class QuotationOfferForm {
   readonly submitLabel = input.required<string>();
   /** The offer becomes an order: its hints speak of the order. */
   readonly order = input(false);
+  /** An invoice without an order: it bills services only, and its page adds
+   * its own `terms` and `preview`. */
+  readonly services = input(false);
+  readonly submitAction = input<ActionName>('create');
+  /** The page knows that it would be refused. */
+  readonly blocked = input(false);
   readonly initial = input<QuotationOffer | null>(null);
   readonly prefill = input<QuotationPrefill | null>(null);
   readonly busy = input(false);
@@ -666,7 +714,7 @@ export class QuotationOfferForm {
   clear() {
     this.customer.set(null);
     this.lines.clear();
-    this.lines.push(this.watched(lineForm()));
+    this.lines.push(this.emptyLine());
     this.saved.set([]);
     this.form.reset();
     this.local.set(null);
@@ -674,7 +722,9 @@ export class QuotationOfferForm {
   }
 
   dirty() {
-    return this.form.dirty || !!this.customer();
+    return (
+      this.form.dirty || this.customer()?.id !== this.initial()?.customer?.id
+    );
   }
 
   protected readonly api = inject(ArticleApi);
@@ -687,7 +737,7 @@ export class QuotationOfferForm {
     () => this.initial()?.pricesIncludeVat ?? this.prices.includeVat(),
   );
   protected readonly maxLines = maxQuotationLines;
-  protected readonly customer = signal<Customer | null>(null);
+  readonly customer = signal<Customer | null>(null);
   /** A quotation can be saved before its customer is known; an order not. */
   protected readonly unnamed = computed(
     () => !this.order() && !this.customer(),
@@ -782,6 +832,9 @@ export class QuotationOfferForm {
     ).split('@');
     return isQuotationSku(sku) ? sku : null;
   }
+  protected goodsAt(index: number) {
+    return this.services() && !!this.skuOf(index) && !this.serviceAt(index);
+  }
   private articleAt(index: number) {
     const key = this.lines.at(index)?.controls.product.value ?? '';
     return key.endsWith('@') ? this.known().get(key.slice(0, -1)) : undefined;
@@ -840,6 +893,8 @@ export class QuotationOfferForm {
   /** Sales has no price for the article in this unit. */
   protected priceNeeded(index: number) {
     if (this.freeAt(index)) return true;
+    // Goods are not billed here at any price.
+    if (this.goodsAt(index)) return false;
     const article = this.articleAt(index);
     return (
       !!article &&
@@ -869,7 +924,7 @@ export class QuotationOfferForm {
   }
   protected priceNote(index: number) {
     // Nobody else has a price for a free line.
-    if (this.freeAt(index)) return null;
+    if (this.freeAt(index) || this.goodsAt(index)) return null;
     if (this.priceNeeded(index))
       return blank(this.lines.at(index).controls.price.value)
         ? this.t()(
@@ -931,6 +986,24 @@ export class QuotationOfferForm {
     // The delivery date the customer asked for; Sales prints it.
     deliveryDate: new FormControl('', { nonNullable: true }),
     subject: new FormControl('', { nonNullable: true }),
+    reference: new FormControl('', { nonNullable: true }),
+  });
+  private readonly changes = toSignal(this.form.valueChanges);
+  /** The offer as entered, or null while something is open or wrong. */
+  readonly draft = computed(
+    (): QuotationOfferInput | null => {
+      this.changes();
+      return !this.customer() ||
+        this.lines.controls.some((_, index) => this.problemAt(index))
+        ? null
+        : this.offer();
+    },
+    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+  );
+  /** Names each line as long as it is there, wherever it moves to. */
+  readonly lineKeys = computed((): readonly unknown[] => {
+    this.changes();
+    return [...this.lines.controls];
   });
 
   constructor() {
@@ -941,7 +1014,9 @@ export class QuotationOfferForm {
         this.lines.clear();
         // An empty offer still starts with a line to fill in.
         for (const line of offer?.lines.length ? offer.lines : [undefined]) {
-          const form = this.watched(lineForm(line, this.german()));
+          const form = line
+            ? this.watched(lineForm(line, this.german()))
+            : this.emptyLine();
           this.lines.push(form);
           if (line) void this.learn(form, true);
         }
@@ -957,6 +1032,7 @@ export class QuotationOfferForm {
         );
         this.form.controls.deliveryDate.reset(offer?.deliveryDate ?? '');
         this.form.controls.subject.reset(offer?.subject ?? '');
+        this.form.controls.reference.reset(offer?.customerReference ?? '');
       });
     });
     effect(() => {
@@ -999,7 +1075,8 @@ export class QuotationOfferForm {
       this.api.scopedContext();
       // Manufacturing products need planning read. Without it the actor
       // offers catalog articles, found by their article no. in Master Data.
-      if (!this.api.canPlan()) {
+      // They are goods, so an invoice for services needs none of them.
+      if (this.services() || !this.api.canPlan()) {
         this.products.set([]);
         return;
       }
@@ -1124,14 +1201,18 @@ export class QuotationOfferForm {
 
   protected savedPrice(index: number) {
     const price = this.saved()[index];
-    return price
+    return price?.amount
       ? this.format().unitPrice(price.amount, price.per, price.unit, 'EUR')
       : null;
   }
 
+  private emptyLine() {
+    return this.watched(this.services() ? serviceLine() : lineForm());
+  }
+
   protected addLine() {
     if (this.lines.length >= maxQuotationLines) return;
-    this.lines.push(this.watched(lineForm()));
+    this.lines.push(this.emptyLine());
   }
 
   protected addFreeLine() {
@@ -1153,6 +1234,13 @@ export class QuotationOfferForm {
    * the quotation, so an empty one gets a name of its own. */
   private head() {
     const customer = this.customer();
+    if (this.services()) {
+      const reference = this.form.controls.reference.value.trim();
+      return {
+        ...(customer ? { customer_id: customer.id } : {}),
+        ...(reference ? { customer_reference: reference } : {}),
+      };
+    }
     const date = this.form.controls.deliveryDate.value;
     const subject =
       this.form.controls.subject.value.trim() ||
@@ -1215,57 +1303,41 @@ export class QuotationOfferForm {
 
   protected submit() {
     this.problem.set(null);
-    if (this.order() && !this.customer()) {
+    if ((this.order() || this.services()) && !this.customer()) {
       this.local.set('quotationChooseCustomer');
       return;
     }
     // The field says itself what it cannot read.
     if (this.form.controls.deliveryDate.invalid) return;
-    const lines: QuotationLineInput[] = [];
     for (const [index, value] of this.lines.getRawValue().entries()) {
-      if (value.product === free && blank(value.title)) {
-        this.fail(index, 'title', 'quotationTitleMissing');
+      const wrong = this.problemAt(index);
+      if (!wrong) continue;
+      if (wrong !== 'entry') {
+        this.fail(index, ...wrong);
         return;
       }
-      if (value.product === free && blank(value.price)) {
-        this.fail(index, 'price', 'quotationFreePriceMissing');
-        return;
+      const [field, allowed, typed] = this.wrongEntry(index);
+      this.fail(index, field, null);
+      // An empty required field is marked and counted by the form.
+      if (field !== 'pieces' || !blank(value.pieces)) {
+        const sku = this.skuOf(index);
+        this.problem.set(
+          entryProblem(
+            this.t(),
+            this.german(),
+            this.format(),
+            this.t()('entryLine').replace('{line}', String(index + 1)) +
+              (sku ? ` · ${sku}` : ''),
+            allowed,
+            typed,
+          ),
+        );
       }
-      if (blank(value.price) && this.priceNeeded(index)) {
-        this.fail(index, 'price', 'quotationPriceMissing');
-        return;
-      }
-      if (textProblem(value.text)) {
-        this.fail(index, 'text', 'quotationTextInvalid');
-        return;
-      }
-      const line = this.line(value, value.unit);
-      if (!line) {
-        const [field, allowed, typed] = this.wrongEntry(index);
-        this.fail(index, field, null);
-        // An empty required field is marked and counted by the form.
-        if (field !== 'pieces' || !blank(typed)) {
-          const sku = this.skuOf(index);
-          this.problem.set(
-            entryProblem(
-              this.t(),
-              this.german(),
-              this.format(),
-              this.t()('entryLine').replace('{line}', String(index + 1)) +
-                (sku ? ` · ${sku}` : ''),
-              allowed,
-              typed,
-            ),
-          );
-        }
-        return;
-      }
-      lines.push(line);
+      return;
     }
-    const discount = this.form.controls.discount.value.trim();
-    const percent = discount ? canonicalPercent(discount, this.german()) : null;
-    if (discount && percent === null) {
-      this.local.set(null);
+    const offer = this.offer();
+    this.local.set(null);
+    if (!offer) {
       this.problem.set(
         entryProblem(
           this.t(),
@@ -1273,18 +1345,46 @@ export class QuotationOfferForm {
           this.format(),
           this.t()('quotationDocumentDiscount'),
           this.t()('entryDiscount'),
-          discount,
+          this.form.controls.discount.value.trim(),
         ),
       );
       focusField(`${this.headingId()}-document-discount`);
       return;
     }
-    this.local.set(null);
-    this.submitted.emit({
+    this.submitted.emit(offer);
+  }
+
+  /** What keeps a line from being sent: its field and why, or an `entry` that
+   * cannot be read. */
+  private problemAt(
+    index: number,
+  ): readonly [field: string, message: Message] | 'entry' | null {
+    const value = this.lines.at(index).getRawValue();
+    if (value.product === free && blank(value.title))
+      return ['title', 'quotationTitleMissing'];
+    if (value.product === free && blank(value.price))
+      return ['price', 'quotationFreePriceMissing'];
+    if (this.goodsAt(index)) return ['product', 'invoiceDirectGoods'];
+    if (blank(value.price) && this.priceNeeded(index))
+      return ['price', 'quotationPriceMissing'];
+    if (textProblem(value.text)) return ['text', 'quotationTextInvalid'];
+    return this.line(value, value.unit) ? null : 'entry';
+  }
+
+  /** The offer with readable lines; null when the discount is not. */
+  private offer(): QuotationOfferInput | null {
+    const lines = this.lines
+      .getRawValue()
+      .map((value) => this.line(value, value.unit))
+      .filter((line) => line !== null);
+    const discount = this.form.controls.discount.value.trim();
+    const percent = discount ? canonicalPercent(discount, this.german()) : null;
+    if (discount && percent === null) return null;
+    return {
       ...this.head(),
       lines,
       ...(percent !== null ? { discount_percent: percent } : {}),
-    });
+    };
   }
 
   private line(

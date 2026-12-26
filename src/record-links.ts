@@ -27,6 +27,7 @@ import {
   salesOrderKindParam,
   salesOrdersRoute,
 } from './sales-api';
+import { recurringInvoicesRoute } from './service-invoice-api';
 import { salesInvoicesRoute } from './sales-invoice-api';
 import { supplierInvoicesRoute } from './supplier-invoice-api';
 import { warehousePrefixParam, warehouseRoute } from './warehouse-api';
@@ -44,6 +45,7 @@ import {
 // sources cite invoices by this path only (core#847).
 const ownerRecordPages: readonly (readonly [string, string])[] = [
   ['/v1/sales/invoices/', salesInvoicesRoute],
+  ['/v1/sales/recurring-invoices/', recurringInvoicesRoute],
   ['/v1/procurement/supplier-invoices/', supplierInvoicesRoute],
   ['/v1/manufacturing/assembly-orders/', assemblyOrdersRoute],
   ['/v1/inventory/instances/', deliveredUnitsRoute],
