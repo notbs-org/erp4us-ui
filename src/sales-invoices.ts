@@ -125,6 +125,14 @@ const viewLabels = {
               [pageOnly]="!!nextCursor() || pageCount() > 1"
               [key]="invoiceKey"
             >
+              <ng-template [nabsCellOf]="items" nabsCell="customer" let-item>
+                {{ item.customer }}
+                @if (item.progress) {
+                  <span class="block text-xs text-muted-foreground">{{
+                    t()('invoiceProgress')
+                  }}</span>
+                }
+              </ng-template>
               <ng-template [nabsCellOf]="items" nabsCell="due" let-item>
                 {{ format().date(item.dueDate) }}
                 @if (early(item); as text) {

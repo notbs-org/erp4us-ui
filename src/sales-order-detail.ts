@@ -16,6 +16,8 @@ import {
   computed,
   effect,
   inject,
+  afterNextRender,
+  Injector,
   linkedSignal,
   signal,
   untracked,
@@ -407,6 +409,7 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
               saved.status !== 'draft' ? pdf : null,
               mailer?.canSend() ? mail : null,
               propose && !dateHelps() ? date : null,
+              prebillable() ? prebill : null,
             ].filter((command) => command !== null);
           @let primary = commands.at(0) ?? null;
           <!-- One contextual primary, at most two outlined secondaries, the
@@ -469,6 +472,19 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
             >
               <nabs-action-icon action="invoice" />
               {{ t()('invoiceCreate') }}
+            </button>
+          </ng-template>
+          <ng-template #prebill>
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              aria-controls="sales-order-invoicing"
+              [attr.aria-expanded]="prebilling()"
+              (click)="startPrebilling()"
+            >
+              <nabs-action-icon action="invoice" />
+              {{ t()('invoiceProgressStart') }}
             </button>
           </ng-template>
           <ng-template #parts>
@@ -910,8 +926,12 @@ type ReadResult = Awaited<ReturnType<typeof readSalesOrderDetail>>;
             (shipped)="afterShipment($event)"
           />
         }
-        @if (invoiceable()) {
-          <nabs-order-invoicing id="sales-order-invoicing" [order]="saved" />
+        @if (invoiceable() || (prebillable() && prebilling())) {
+          <nabs-order-invoicing
+            id="sales-order-invoicing"
+            [order]="saved"
+            (closed)="prebilling.set(false)"
+          />
         }
         @if (services().length) {
           <nabs-order-services
@@ -1412,6 +1432,7 @@ export class SalesOrderDetail {
       !!this.api.grant()?.permissions.includes(salesOrderChangeGrant)
     );
   });
+  private readonly injector = inject(Injector);
   protected readonly remainder = viewChild(OrderRemainder);
   protected readonly invoicing = viewChild(OrderInvoicing);
   protected readonly orderMail = viewChild(RecordMail);
@@ -1432,15 +1453,34 @@ export class SalesOrderDetail {
       (service) => service.done && !billed.has(service.lineId.toLowerCase()),
     );
   });
-  private readonly billable = computed(
+  private readonly mayInvoice = computed(
     () =>
       this.order()?.status === 'confirmed' &&
-      (!!this.order()?.fulfillment?.shipments.length ||
-        !!this.order()?.fulfillment?.services.some((item) => item.done)) &&
       this.order()?.revision !== undefined &&
       !!this.scopeQuery() &&
       canIssueInvoices(this.api.grant()?.permissions ?? []),
   );
+  private readonly billable = computed(
+    () =>
+      this.mayInvoice() &&
+      (!!this.order()?.fulfillment?.shipments.length ||
+        !!this.order()?.fulfillment?.services.some((item) => item.done)),
+  );
+  /** Nothing delivered waits for its invoice, but a part of the rest can be
+   * billed in advance. */
+  protected readonly prebillable = computed(
+    () => this.mayInvoice() && !this.invoiceable() && !this.invoiced(),
+  );
+  protected readonly prebilling = linkedSignal({
+    source: this.order,
+    computation: () => false,
+  });
+  protected startPrebilling() {
+    this.prebilling.set(true);
+    afterNextRender(() => this.invoicing()?.show(), {
+      injector: this.injector,
+    });
+  }
   protected readonly invoiceable = computed(
     () =>
       this.billable() &&

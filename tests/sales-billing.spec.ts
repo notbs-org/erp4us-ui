@@ -78,12 +78,19 @@ async function serve(
   baseURL: string | undefined,
   state: { item: Json; payments?: Json[]; invoice?: Json },
   answer: (path: string, body: Json | null) => object | undefined,
+  start = `/sales/invoices/${invoiceId}`,
 ) {
   const posted: { path: string; body: Json }[] = [];
   await openFixtureWorkspace(
     page,
     baseURL,
-    ['sales.invoice.read', 'sales.invoice.issue', 'sales.payment.record'],
+    [
+      'sales.order.read',
+      'sales.invoice.read',
+      'sales.invoice.issue',
+      'sales.payment.record',
+      'master-data.company-profile.read',
+    ],
     (route, url) => {
       const path = url.pathname;
       const post = route.request().method() === 'POST';
@@ -108,7 +115,7 @@ async function serve(
   await page.evaluate((target) => {
     history.pushState(null, '', target);
     dispatchEvent(new PopStateEvent('popstate'));
-  }, `/sales/invoices/${invoiceId}?${query}`);
+  }, `${start}?${query}`);
   return posted;
 }
 
@@ -325,4 +332,215 @@ test('fixture: the rest of a late payment is cash discount only once confirmed',
     command_id: granted['command_id'],
     late_cash_discount: true,
   });
+});
+
+const order = {
+  id: invoice.order_id,
+  status: 'confirmed',
+  revision: 2,
+  customer: {
+    ...invoice.customer,
+    profile: {
+      ...invoice.customer.profile,
+      cash_discount: { percent: '2', days: 10 },
+    },
+  },
+  currency: 'EUR',
+  lines: [
+    {
+      id: lineId,
+      sku: 'NM-1000',
+      product_revision: 'A',
+      name: 'Drive module',
+      quantity: ea('2'),
+      unit_price: { ...money('100.00'), per: ea('1') },
+      net: money('200.00'),
+    },
+  ],
+  subtotal: money('200.00'),
+  total: money('200.00'),
+  fulfillment: {
+    status: 'not_shipped',
+    lines: [
+      { line_id: lineId, ordered: ea('2'), shipped: ea('0'), open: ea('2') },
+    ],
+    shipments: [],
+  },
+};
+const previewed = {
+  prices_include_vat: false,
+  payment_days: 30,
+  due_date: '2026-12-31',
+  final_invoice: false,
+  lines: [line],
+  seller_missing: [],
+  e_invoice_missing: [],
+  hints: [],
+};
+const orderPath = `/v1/sales/orders/${order.id}`;
+const directory = (saved: object) => ({
+  items: [{ order_number: 'SO-00000111', order: saved }],
+  next_after: null,
+});
+
+test('fixture: a part of an order is billed before the delivery', async ({
+  page,
+  baseURL,
+}) => {
+  const previews: Json[] = [];
+  const posted = await serve(
+    page,
+    baseURL,
+    {
+      item: { ...item, progress: true, ...amounts('60.00', '11.40', '71.40') },
+      invoice: {
+        ...invoice,
+        ...amounts('60.00', '11.40', '71.40'),
+        final_invoice: false,
+        delivery_notes: [],
+        progress: { percent: '30' },
+      },
+    },
+    (path, body) => {
+      if (path === '/v1/sales/order-directory') return directory(order);
+      if (path === `${orderPath}/invoices:preview` && body) {
+        previews.push(body);
+        const { percent } = body['progress'] as { percent: string };
+        return percent === '90'
+          ? problem(422, 'sales-invoice-invalid')
+          : { ...previewed, ...amounts('60.00', '11.40', '71.40') };
+      }
+      return path === `${orderPath}/invoices`
+        ? {
+            status: 201,
+            json: {
+              ...invoice,
+              ...amounts('60.00', '11.40', '71.40'),
+              final_invoice: false,
+              delivery_notes: [],
+              progress: { percent: '30' },
+            },
+          }
+        : undefined;
+    },
+    `/sales/orders/${order.id}`,
+  );
+  const main = page.getByRole('main');
+  const start = page.getByRole('button', { name: 'Bill in advance' });
+  await expect(main).toContainText('Drive module');
+  if (!(await start.count()))
+    await main.getByRole('button', { name: 'More actions' }).first().click();
+  await start.click();
+  const form = main.getByRole('region', { name: 'Progress invoice' });
+  const issue = form.getByRole('button', { name: 'Issue invoice' });
+  await issue.click();
+  await expect(form).toContainText('Enter a percentage up to 100');
+  await form.getByLabel('% of the order').fill('90');
+  await expect(form.getByLabel('or amount net (EUR)')).toBeDisabled();
+  await expect(form).toContainText('more than the order still has to bill');
+  await form.getByLabel('% of the order').fill('30');
+  await form.getByLabel('Cash discount in %').fill('');
+  await form.getByLabel('Discount period in days').fill('');
+  await expect(form).toContainText(
+    /The customer pays, incl\. VAT\s*EUR\s71\.40/,
+  );
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  await issue.click();
+  await expect(page).toHaveURL(new RegExp(`/sales/invoices/${invoiceId}`));
+  await expect(main).toContainText('Progress invoice');
+  expect(posted).toEqual([
+    {
+      path: `${orderPath}/invoices`,
+      body: {
+        command_id: expect.any(String),
+        expected_revision: 2,
+        cash_discount: null,
+        progress: { percent: '30' },
+      },
+    },
+  ]);
+  expect(previews.at(-1)).toMatchObject({ progress: { percent: '30' } });
+});
+
+const deduction = {
+  invoice_id: '00000000-0000-4000-8000-000000000502',
+  invoice_number: 'INV-00000040',
+  issued_at: '2026-11-20T09:00:00Z',
+  ...amounts('60.00', '11.40', '71.40'),
+};
+
+test('fixture: the final invoice takes off what was billed in advance, or says what to do', async ({
+  page,
+  baseURL,
+}) => {
+  const delivered = {
+    ...order,
+    fulfillment: {
+      status: 'shipped',
+      lines: [
+        { line_id: lineId, ordered: ea('2'), shipped: ea('2'), open: ea('0') },
+      ],
+      shipments: [
+        {
+          ...invoice.delivery_notes[0],
+          lines: [
+            {
+              line_id: lineId,
+              sku: 'NM-1000',
+              product_revision: 'A',
+              quantity: ea('2'),
+              shipped_total: ea('2'),
+            },
+          ],
+        },
+      ],
+    },
+  };
+  const final = {
+    ...amounts('140.00', '26.60', '166.60'),
+    deductions: [deduction],
+  };
+  let left = true;
+  await serve(
+    page,
+    baseURL,
+    { item: { ...item, ...final }, invoice: { ...invoice, ...final } },
+    (path) => {
+      if (path === '/v1/sales/order-directory') return directory(delivered);
+      if (path === `${orderPath}/invoices:preview`)
+        return {
+          ...previewed,
+          ...final,
+          final_invoice: true,
+          ...(left ? { progress_left: money('10.00') } : {}),
+        };
+      return path === `${orderPath}/invoices`
+        ? { status: 201, json: { ...invoice, ...final } }
+        : undefined;
+    },
+    `/sales/orders/${order.id}`,
+  );
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Create invoice' }).first().click();
+  const form = main.getByRole('region', { name: 'Invoice', exact: true });
+  await expect(form).toContainText(
+    /EUR\s10\.00 net is left over\. Open the progress invoice, credit this amount/,
+  );
+  const issue = form.getByRole('button', { name: 'Issue invoice' });
+  await expect(issue).toBeDisabled();
+  left = false;
+  await form.getByLabel('Payment terms in days').fill('20');
+  await expect(form).toContainText(
+    /less progress invoice INV-00000040 of Nov 20, 2026\s*− EUR\s71\.40/,
+  );
+  await issue.click();
+  const lines = main.getByRole('region', { name: 'Invoice lines' });
+  await expect(lines).toContainText(
+    /Goods and services net\s*EUR\s200\.00\s*less progress invoice INV-00000040 of Nov 20, 2026\s*− EUR\s60\.00\s*Net amount\s*EUR\s140\.00/,
+  );
+  await expect(
+    lines.getByRole('link', { name: /INV-00000040/ }),
+  ).toHaveAttribute('href', new RegExp(deduction.invoice_id));
 });

@@ -1,4 +1,5 @@
-// Credit notes over a part of a customer invoice, and cash discount.
+// Credit notes over a part of a customer invoice, cash discount
+// and progress invoices.
 export const salesBillingEn = {
   invoiceCredits: 'Credit notes',
   invoiceCreditStart: 'Credit a part',
@@ -72,6 +73,33 @@ export const salesBillingEn = {
   bankStatementCashDiscountGrant: 'Grant discount',
   refusalSalesCashDiscountLate:
     'The payment came after the last day for the cash discount. Record it without the discount, or grant it anyway.',
+  invoiceProgress: 'Progress invoice',
+  invoiceProgressStart: 'Bill in advance',
+  invoiceWhat: 'What do you bill?',
+  invoiceWhatDelivered: 'What is delivered or done',
+  invoiceWhatProgress: 'A part in advance (progress invoice)',
+  invoiceProgressHelp:
+    'Bills a part of the order before the delivery. The later invoices take it off again.',
+  invoiceProgressPercent: '% of the order',
+  invoiceProgressAmount: 'or amount net (EUR)',
+  invoiceProgressAmountGross: 'or amount incl. VAT (EUR)',
+  invoiceProgressInvalid: 'Enter a percentage up to 100 or an amount above 0.',
+  invoiceProgressTooMuch:
+    'That is more than the order still has to bill. Enter less.',
+  invoiceProgressCancelHelp:
+    'Cancels the whole progress invoice for good. The customer gets a cancellation document over the same amount.',
+  invoiceWork: 'Goods and services incl. VAT',
+  invoiceWorkNet: 'Goods and services net',
+  invoiceDeduction: 'less progress invoice {number} of {date}',
+  invoiceProgressLeft:
+    'More was billed in advance than this invoice can take off',
+  invoiceProgressLeftHelp:
+    '{amount} net is left over. Open the progress invoice, credit this amount with “Credit a part”, then issue the final invoice.',
+  invoiceProgressLeftOpen: 'Open the invoices of the order',
+  refusalSalesInvoiceDeducted:
+    'A later invoice already takes off this progress invoice, so it cannot be cancelled. Cancel the later invoice first, or credit what was billed too much there.',
+  refusalSalesProgressLeft:
+    'More was billed in advance than this final invoice can take off. Credit the rest on the progress invoice with “Credit a part” first.',
 };
 
 export const salesBillingDe: Record<keyof typeof salesBillingEn, string> = {
@@ -149,4 +177,32 @@ export const salesBillingDe: Record<keyof typeof salesBillingEn, string> = {
   bankStatementCashDiscountGrant: 'Skonto gewähren',
   refusalSalesCashDiscountLate:
     'Die Zahlung kam nach der Skontofrist. Erfasse sie ohne Skonto oder gewähre es trotzdem.',
+  invoiceProgress: 'Abschlagsrechnung',
+  invoiceProgressStart: 'Abschlag berechnen',
+  invoiceWhat: 'Was berechnest du?',
+  invoiceWhatDelivered: 'Geliefertes und Erledigtes',
+  invoiceWhatProgress: 'Einen Abschlag vorab (Abschlagsrechnung)',
+  invoiceProgressHelp:
+    'Berechnet einen Teil des Auftrags schon vor der Lieferung. Die späteren Rechnungen ziehen ihn wieder ab.',
+  invoiceProgressPercent: '% des Auftrags',
+  invoiceProgressAmount: 'oder Betrag netto (EUR)',
+  invoiceProgressAmountGross: 'oder Betrag inkl. USt. (EUR)',
+  invoiceProgressInvalid:
+    'Gib einen Prozentsatz bis 100 oder einen Betrag über 0 ein.',
+  invoiceProgressTooMuch:
+    'So viel ist von diesem Auftrag nicht mehr zu berechnen. Gib weniger ein.',
+  invoiceProgressCancelHelp:
+    'Storniert die ganze Abschlagsrechnung endgültig. Der Kunde bekommt eine Stornorechnung über denselben Betrag.',
+  invoiceWork: 'Leistung inkl. USt.',
+  invoiceWorkNet: 'Leistung netto',
+  invoiceDeduction: 'abzüglich Abschlagsrechnung {number} vom {date}',
+  invoiceProgressLeft:
+    'Es wurden mehr Abschläge berechnet, als diese Rechnung abziehen kann',
+  invoiceProgressLeftHelp:
+    'Netto {amount} bleiben übrig. Öffne die Abschlagsrechnung, schreibe diesen Betrag mit „Teil gutschreiben“ gut und stelle dann die Schlussrechnung aus.',
+  invoiceProgressLeftOpen: 'Rechnungen des Auftrags öffnen',
+  refusalSalesInvoiceDeducted:
+    'Eine spätere Rechnung zieht diese Abschlagsrechnung schon ab, deshalb lässt sie sich nicht stornieren. Storniere zuerst die spätere Rechnung oder schreibe dort gut, was zu viel berechnet ist.',
+  refusalSalesProgressLeft:
+    'Es wurden mehr Abschläge berechnet, als diese Schlussrechnung abziehen kann. Schreibe den Rest zuerst auf der Abschlagsrechnung mit „Teil gutschreiben“ gut.',
 };

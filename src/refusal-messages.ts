@@ -59,13 +59,13 @@ export const refusalEn = {
   refusalSalesOrderDetails:
     'Nothing was changed: the order is cancelled, a line is on an invoice, or a price, the order number or the address is not valid. Cancel the invoice first to correct a price on it.',
   refusalSalesOrderNotCancellable:
-    'Goods of this order have shipped or it is already cancelled. Cancel the open rest instead.',
+    'Goods of this order have shipped, a service is billed or it is already cancelled: cancel the open rest instead. If a progress invoice is open, cancel or credit it first.',
   refusalSalesOrderNoOpenRest:
     'Only a confirmed order with an open rest can shrink, each line to at least what shipped. If nothing shipped yet, cancel the order.',
   refusalSalesInvoiceNotIssuable:
     'The order is not confirmed, was changed meanwhile or a delivery note is billed already. Reload the order.',
   refusalSalesInvoiceInvalid:
-    'Nothing is left to bill, a delivery note does not belong to this order or the payment terms are not between 0 and 365 days.',
+    'Nothing is left to bill, a progress invoice asks for more than is left to bill, a delivery note does not belong to this order, or the payment terms are not between 0 and 365 days or shorter than the cash discount.',
   refusalSalesCustomerVatId:
     'The VAT ID of the customer is missing. An invoice without VAT to a business abroad needs it. Enter it at the customer, or charge VAT.',
   refusalSalesSellerIncomplete:
@@ -78,7 +78,7 @@ export const refusalEn = {
   refusalSalesInvoiceCancelled:
     'The invoice was already cancelled. Reload it to see the cancellation.',
   refusalSalesPaymentExceedsBalance:
-    'The payment is more than the open balance. Reload the invoice and record at most its balance.',
+    'The payment is more than the open balance or than the customer gets back, or it is short by more than the cash discount. Reload the invoice and check the amount.',
   refusalSalesPaymentInvalid:
     'A payment needs an amount other than zero in the invoice currency, a payment date no later than today and a reference.',
   refusalSalesPaymentRepeated:
@@ -168,13 +168,13 @@ export const refusalDe: typeof refusalEn = {
   refusalSalesOrderDetails:
     'Nichts wurde geändert: Der Auftrag ist storniert, eine Position steht auf einer Rechnung oder ein Preis, die Bestellnummer oder die Adresse ist ungültig. Storniere zuerst die Rechnung, um einen Preis darauf zu berichtigen.',
   refusalSalesOrderNotCancellable:
-    'Ware dieses Auftrags ist versendet oder er ist schon storniert. Storniere stattdessen den offenen Rest.',
+    'Ware dieses Auftrags ist versendet, eine Dienstleistung berechnet oder er ist schon storniert: Storniere stattdessen den offenen Rest. Ist eine Abschlagsrechnung offen, storniere sie zuerst oder schreibe sie gut.',
   refusalSalesOrderNoOpenRest:
     'Nur ein bestätigter Auftrag mit offenem Rest lässt sich kürzen, jede Position höchstens bis zur gelieferten Menge. Ist noch nichts versendet, storniere den Auftrag.',
   refusalSalesInvoiceNotIssuable:
     'Der Auftrag ist nicht bestätigt, wurde inzwischen geändert oder ein Lieferschein ist schon berechnet. Lade den Auftrag neu.',
   refusalSalesInvoiceInvalid:
-    'Es ist nichts mehr zu berechnen, ein Lieferschein gehört nicht zu diesem Auftrag oder das Zahlungsziel liegt nicht zwischen 0 und 365 Tagen.',
+    'Es ist nichts mehr zu berechnen, der Abschlag ist höher als das, was noch zu berechnen ist, ein Lieferschein gehört nicht zu diesem Auftrag, oder das Zahlungsziel liegt nicht zwischen 0 und 365 Tagen oder ist kürzer als die Skontofrist.',
   refusalSalesCustomerVatId:
     'Die USt-IdNr. des Kunden fehlt. Eine Rechnung ohne USt. an eine Firma im Ausland braucht sie. Trage sie beim Kunden ein oder berechne Umsatzsteuer.',
   refusalSalesSellerIncomplete:
@@ -187,7 +187,7 @@ export const refusalDe: typeof refusalEn = {
   refusalSalesInvoiceCancelled:
     'Die Rechnung ist schon storniert. Lade sie neu, um die Stornorechnung zu sehen.',
   refusalSalesPaymentExceedsBalance:
-    'Die Zahlung ist höher als der offene Betrag. Lade die Rechnung neu und erfasse höchstens den offenen Betrag.',
+    'Die Zahlung ist höher als der offene Betrag oder als die Rückzahlung, oder es fehlt mehr als das Skonto. Lade die Rechnung neu und prüfe den Betrag.',
   refusalSalesPaymentInvalid:
     'Eine Zahlung braucht einen Betrag ungleich null in Rechnungswährung, ein Zahlungsdatum bis heute und einen Verwendungszweck.',
   refusalSalesPaymentRepeated:
