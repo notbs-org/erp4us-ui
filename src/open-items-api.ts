@@ -279,7 +279,7 @@ const digits = (value: unknown, pattern: RegExp) =>
 const accountMap = (value: unknown, pattern: RegExp) =>
   value === undefined ||
   (object(value) &&
-    Object.keys(value).length <= 10 &&
+    Object.keys(value).length <= 30 &&
     Object.values(value).every(
       (entry) => typeof entry === 'string' && pattern.test(entry),
     ));
@@ -386,7 +386,7 @@ export function previewExport(
       if (!object(body) || !Array.isArray(body['account_cases'])) return null;
       const cases = body['account_cases'].map((entry: unknown) =>
         object(entry) &&
-        text(entry['key'], 20) &&
+        text(entry['key'], 40) &&
         Array.isArray(entry['document_numbers'])
           ? {
               key: entry['key'],

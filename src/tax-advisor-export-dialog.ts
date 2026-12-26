@@ -565,18 +565,26 @@ export class TaxAdvisorExportDialog {
         ),
       },
       ...(this.cases()[side] ?? []).map(({ key }) => {
-        const free = taxFreeCases.find((known) => known === key);
+        // Cash discounts and progress invoices have accounts of their own.
+        const [, kind, taxed] = /^(discount_|progress_)?(.*)$/.exec(key) ?? [];
+        const free = taxFreeCases.find((known) => known === taxed);
         return {
           key,
           label: t(
-            receivable ? 'taxExportRevenue' : 'taxExportExpense',
+            kind === 'discount_'
+              ? 'taxExportDiscount'
+              : kind === 'progress_'
+                ? 'taxExportProgress'
+                : receivable
+                  ? 'taxExportRevenue'
+                  : 'taxExportExpense',
           ).replace(
             '{case}',
             free
               ? t(taxCaseLabels[free])
               : t('taxExportRate').replace(
                   '{percent}',
-                  this.format().percent(key),
+                  this.format().percent(taxed ?? key),
                 ),
           ),
         };
