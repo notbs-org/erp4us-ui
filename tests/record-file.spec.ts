@@ -82,6 +82,7 @@ const fine = {
     },
   ],
   due: '2027-02-01',
+  due_unchecked: true,
   file: `/v1/sales/orders/${otherId}/file`,
 };
 const board = {
@@ -92,7 +93,7 @@ const board = {
     text,
     count,
   })),
-  summary: { ok: 1, at_risk: 0, blocked: 1 },
+  summary: { ok: 1, at_risk: 0, blocked: 1, unchecked: 1 },
   items: [blocked, fine],
   truncated: false,
   incomplete: [],
@@ -220,6 +221,12 @@ test('fixture: the order board shows the owner columns and opens the order file'
   await expect(
     columnsList.getByRole('link', { name: /SO-00000013/ }),
   ).toContainText('Date not checked');
+
+  const unchecked = main.getByRole('button', { name: '1 with unchecked date' });
+  await unchecked.click();
+  await expect(columnsList.getByRole('link')).toHaveCount(1);
+  await expect(columnsList.getByRole('link')).toContainText('SO-00000013');
+  await unchecked.click();
 
   // "Blocked" narrows the board to the blocked order.
   await main.getByRole('button', { name: '1 blocked' }).click();
@@ -474,6 +481,12 @@ test('texts: reasons and next steps read in whole sentences, singular and plural
   expect(recordTitle('de', late({ was_due: '2026-12-20' }))).toBe(
     'Montageauftrag AO-00000012 ist erst am 06.01. fertig, nach dem Liefertermin 05.01.: SPR-2005 aus PO-00000007 ist seit 20.12. überfällig, dazu 2 Tage Montage.',
   );
+  const own = late({ own_build: '1', purchase_order: '' });
+  expect(recordTitle('de', own)).toBe(
+    'Montageauftrag AO-00000012 ist erst am 06.01. fertig, nach dem Liefertermin 05.01.: SPR-2005 ist Eigenfertigung, Termin offen, dazu 2 Tage Montage.',
+  );
+  expect(recordVariant('de', own, 'short')).toBe('Termin offen');
+  expect(recordVariant('de', late({}), 'short')).toBe('Teil verspätet');
   const receipt = {
     key: 'goods-receipt.received',
     params: {

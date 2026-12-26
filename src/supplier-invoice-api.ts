@@ -137,6 +137,8 @@ export type SupplierInvoice = {
     currency: string;
     orderReference?: string;
     seller: { name: string; vatId?: string };
+    /** Whom the invoice is made out to. */
+    buyer?: string;
     paymentTerms?: string;
     /** Skonto: less to pay until this day. */
     cashDiscount?: { percent: string; until: string };
@@ -369,6 +371,9 @@ export function decodeSupplierInvoice(value: unknown): SupplierInvoice | null {
       currency: invoice['currency'],
       orderReference: maybe(invoice['order_reference'], text),
       seller: { name: seller['name'], vatId: maybe(seller['vat_id'], text) },
+      buyer:
+        maybe(invoice['buyer_name'], text) ??
+        maybe(invoice['buyer_vat_id'], text),
       paymentTerms: maybe(invoice['payment_terms'], text),
       cashDiscount:
         object(discount) &&

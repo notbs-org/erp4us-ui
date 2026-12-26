@@ -25,6 +25,8 @@ export const deliveryDateEn = {
   deliveryPlanAssembly: 'The assembly still has to be planned',
   deliveryFromBuild:
     '{quantity} to build ourselves, ready on {date}: the last part ({part}) is there on {parts}, plus {days} of assembly',
+  deliveryFromBuildOwnPart:
+    '{quantity} to build ourselves, ready on {date} at the earliest: {part} is built in-house as well, date open, plus {days} of assembly',
   deliveryFromReserved: '{quantity} already reserved',
   deliveryFromStock: '{quantity} from stock',
   deliveryFromPoConfirmed: '{quantity} on {order}, confirmed for {date}',
@@ -36,6 +38,8 @@ export const deliveryDateEn = {
     '{quantity} to buy from {supplier}, not ordered yet: there on {date} if ordered today ({days} lead time)',
   deliveryFromAssembly:
     '{quantity} assembled by {date}: {part} is there on {parts}, plus {days} of assembly',
+  deliveryFromAssemblyOwnPart:
+    '{quantity} assembled on {date} at the earliest: {part} is built in-house, date open, plus {days} of assembly',
   deliveryFromAssemblyConfirmed:
     '{quantity} assembled by {date}: {part} confirmed on {order} for {parts}, plus {days} of assembly',
   deliveryFromAssemblyExpected:
@@ -82,6 +86,8 @@ export const deliveryDateDe: typeof deliveryDateEn = {
   deliveryPlanAssembly: 'Montage noch zu planen',
   deliveryFromBuild:
     '{quantity} selbst bauen, fertig am {date}: das letzte Teil ({part}) ist am {parts} da, plus {days} Montage',
+  deliveryFromBuildOwnPart:
+    '{quantity} selbst bauen, frühestens fertig am {date}: {part} ist auch Eigenfertigung, Termin offen, plus {days} Montage',
   deliveryFromReserved: '{quantity} bereits reserviert',
   deliveryFromStock: '{quantity} aus dem Bestand',
   deliveryFromPoConfirmed: '{quantity} auf {order}, bestätigt für {date}',
@@ -94,6 +100,8 @@ export const deliveryDateDe: typeof deliveryDateEn = {
     '{quantity} zukaufen bei {supplier}, noch nicht bestellt: bei Bestellung heute da am {date} ({days} Lieferzeit)',
   deliveryFromAssembly:
     '{quantity} montiert bis {date}: {part} ist am {parts} da, plus {days} Montage',
+  deliveryFromAssemblyOwnPart:
+    '{quantity} frühestens am {date} montiert: {part} ist Eigenfertigung, Termin offen, plus {days} Montage',
   deliveryFromAssemblyConfirmed:
     '{quantity} montiert bis {date}: {part} auf {order} bestätigt für {parts}, plus {days} Montage',
   deliveryFromAssemblyExpected:

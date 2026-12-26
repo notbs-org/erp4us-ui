@@ -257,6 +257,17 @@ export function createOrderBoardScenario(
     params: { sku: 'NM-ES-12', missing: '2', more_parts: '0' },
     text: 'Order 2 x NM-ES-12: nobody reserved or ordered it yet; create the purchase order from the purchase proposal',
   };
+  // Nobody could look whether the parts of this one come in time.
+  const unchecked = byNumber('SO-00000143');
+  unchecked.item.due_unchecked = true;
+  unchecked.item.reasons = [
+    {
+      severity: 'ok',
+      key: 'sales-order.reason.date-unchecked',
+      params: {},
+      text: 'Whether the delivery date holds could not be checked',
+    },
+  ];
   const atRisk = byNumber('SO-00000144');
   const valveOrder = ref('order-purchase-order', id(52404), 'PO-00000073');
   atRisk.item.severity = 'at_risk';
@@ -826,6 +837,7 @@ export function createOrderBoardScenario(
         ok: count('ok'),
         at_risk: count('at_risk'),
         blocked: count('blocked'),
+        unchecked: matching.filter(({ item }) => item.due_unchecked).length,
       },
       items,
       truncated: false,

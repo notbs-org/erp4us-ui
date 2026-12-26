@@ -15,6 +15,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { HlmCollapsibleImports } from '@spartan-ng/helm/collapsible';
+import { LucideChevronRight } from '@lucide/angular';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -24,13 +26,16 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
   overlaps,
+  previewExport,
   startExport,
+  type AccountCase,
   type Direction,
   type ExportFile,
   type ExportRun,
   type ExportSettings,
 } from './open-items-api';
 import { Preferences } from './preferences';
+import { taxCaseLabels, taxFreeCases } from './tax-case';
 import { Feedback } from './ui';
 import { Values } from './values';
 
@@ -106,6 +111,10 @@ type SideState =
   | { kind: 'overlap'; earlier: ExportRun[] }
   | { kind: 'failed'; message: Message };
 type Overlap = 'skip_exported' | 'repeat';
+/** The account of the customers or suppliers, beside those per tax case. */
+const partner = 'partner';
+type Accounts = Readonly<Record<string, string>>;
+const listedInvoices = 3;
 
 // Create one export run per chosen kind of invoices (core#805). Each
 // owner logs its run; a period exported before needs the person's choice
@@ -120,6 +129,8 @@ type Overlap = 'skip_exported' | 'repeat';
     Feedback,
     HlmButtonImports,
     HlmCheckbox,
+    HlmCollapsibleImports,
+    LucideChevronRight,
     HlmDialogImports,
     HlmInputImports,
     HlmLabelImports,
@@ -239,6 +250,65 @@ type Overlap = 'skip_exported' | 'repeat';
               }
             </p>
           </fieldset>
+          @if (accountSides().length) {
+            <div hlmCollapsible class="grid gap-1.5">
+              <button
+                hlmCollapsibleTrigger
+                type="button"
+                class="fold-trigger w-fit cursor-pointer"
+              >
+                <svg lucideChevronRight aria-hidden="true"></svg>
+                {{ t()('taxExportAccounts') }}
+              </button>
+              @for (gap of gaps(); track gap) {
+                <p class="m-0 text-sm" data-testid="tax-export-gap">
+                  {{ gap }}
+                </p>
+              }
+              @if (gaps().length) {
+                <p class="m-0 text-xs text-muted-foreground">
+                  {{ t()('taxExportNoAccountHelp') }}
+                </p>
+              }
+              <hlm-collapsible-content>
+                <div class="mt-2 grid gap-4">
+                  @for (side of accountSides(); track side) {
+                    <fieldset class="m-0 grid gap-2 border-0 p-0">
+                      <legend class="mb-1 text-sm font-medium">
+                        {{ t()(kindLabels[side]) }}
+                      </legend>
+                      <div class="grid gap-3 sm:grid-cols-2">
+                        @for (field of fields(side); track field.key) {
+                          @let id = 'tax-export-' + side + '-' + field.key;
+                          <div class="grid gap-1.5">
+                            <label hlmLabel [for]="id">{{ field.label }}</label>
+                            <input
+                              hlmInput
+                              #account
+                              [id]="id"
+                              inputmode="numeric"
+                              autocomplete="off"
+                              maxlength="9"
+                              [disabled]="
+                                busy() || states().get(side)?.kind === 'done'
+                              "
+                              [value]="accounts()[side][field.key] ?? ''"
+                              (input)="
+                                setAccount(side, field.key, account.value)
+                              "
+                            />
+                          </div>
+                        }
+                      </div>
+                    </fieldset>
+                  }
+                  <p class="m-0 text-xs text-muted-foreground">
+                    {{ t()('taxExportAccountsHelp') }}
+                  </p>
+                </div>
+              </hlm-collapsible-content>
+            </div>
+          }
           @if (overlapping().length) {
             <fieldset
               class="m-0 grid gap-2 rounded-md border border-solid border-border p-3"
@@ -389,6 +459,44 @@ export class TaxAdvisorExportDialog {
   // an unclear answer repeats it.
   private commands = new Map<Direction, string>();
   private lifetime = new AbortController();
+  /** What the period needs an account for, per kind; empty until known. */
+  private readonly cases = signal<
+    Partial<Record<Direction, readonly AccountCase[]>>
+  >({});
+  private previewed = '';
+  private previews = new AbortController();
+  protected readonly accounts = signal<Record<Direction, Accounts>>({
+    receivable: {},
+    payable: {},
+  });
+  protected readonly accountSides = computed(() =>
+    this.chosen().filter((side) => this.cases()[side]?.length),
+  );
+  /** The invoices whose account is still missing, one line per kind. */
+  protected readonly gaps = computed(() =>
+    this.accountSides().flatMap((side) => {
+      const entered = this.accounts()[side];
+      const numbers = new Set(
+        (this.cases()[side] ?? [])
+          .filter(({ key }) => !entered[key])
+          .flatMap((entry) => entry.numbers),
+      );
+      if (!numbers.size) return [];
+      const shown = [...numbers].slice(0, listedInvoices).join(', ');
+      const more = numbers.size - listedInvoices;
+      const t = this.t();
+      return [
+        t('taxExportNoAccount').replace(
+          '{invoices}',
+          more > 0
+            ? t('taxExportNoAccountMore')
+                .replace('{invoices}', shown)
+                .replace('{count}', String(more))
+            : shown,
+        ),
+      ];
+    }),
+  );
   protected readonly finished = computed(() => {
     const states = this.states();
     const chosen = this.chosen();
@@ -400,7 +508,10 @@ export class TaxAdvisorExportDialog {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(() => this.lifetime.abort());
+    destroyRef.onDestroy(() => {
+      this.lifetime.abort();
+      this.previews.abort();
+    });
     this.form.controls.preset.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((preset) => {
@@ -418,7 +529,68 @@ export class TaxAdvisorExportDialog {
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.invalid.set(null);
       this.reset();
+      void this.preview();
     });
+  }
+
+  /** Asks what the period needs an account for. Without an answer the
+   * dialog works as before; the export itself does not need it. */
+  private async preview() {
+    const { from, to } = this.form.getRawValue();
+    const period = `${from}/${to}`;
+    if (period === this.previewed) return;
+    this.previewed = period;
+    this.previews.abort();
+    this.cases.set({});
+    if (!validPeriod(from, to, this.today())) return;
+    const { signal } = (this.previews = new AbortController());
+    const headers = this.api.requestHeaders();
+    await Promise.all(
+      this.sides().map(async (side) => {
+        const read = await previewExport(side, { from, to }, headers, signal);
+        if (!signal.aborted && read.kind === 'ok')
+          this.cases.update((all) => ({ ...all, [side]: read.value }));
+      }),
+    );
+  }
+
+  protected fields(side: Direction) {
+    const t = this.t();
+    const receivable = side === 'receivable';
+    return [
+      {
+        key: partner,
+        label: t(
+          receivable ? 'taxExportPartnerReceivable' : 'taxExportPartnerPayable',
+        ),
+      },
+      ...(this.cases()[side] ?? []).map(({ key }) => {
+        const free = taxFreeCases.find((known) => known === key);
+        return {
+          key,
+          label: t(
+            receivable ? 'taxExportRevenue' : 'taxExportExpense',
+          ).replace(
+            '{case}',
+            free
+              ? t(taxCaseLabels[free])
+              : t('taxExportRate').replace(
+                  '{percent}',
+                  this.format().percent(key),
+                ),
+          ),
+        };
+      }),
+    ];
+  }
+
+  protected setAccount(side: Direction, key: string, value: string) {
+    this.accounts.update((all) => ({
+      ...all,
+      [side]: { ...all[side], [key]: value.trim() },
+    }));
+    this.invalid.set(null);
+    this.reset();
   }
 
   /** Opens with the given period, else last month, and every allowed
@@ -441,6 +613,21 @@ export class TaxAdvisorExportDialog {
       { emitEvent: false },
     );
     this.takenOver.set(!!last);
+    const entered = (side: Direction): Accounts => {
+      const settings = this.lastSettings(side);
+      return {
+        ...settings.accounts,
+        ...(settings.partner_account
+          ? { [partner]: settings.partner_account }
+          : {}),
+      };
+    };
+    this.accounts.set({
+      receivable: entered('receivable'),
+      payable: entered('payable'),
+    });
+    this.previewed = '';
+    void this.preview();
     this.chosen.set([...this.sides()]);
     this.invalid.set(null);
     this.reset();
@@ -462,16 +649,34 @@ export class TaxAdvisorExportDialog {
     this.invalid.set(null);
   }
 
-  /** Earlier settings of this kind, with the numbers from the form. */
+  private lastSettings(side: Direction): ExportSettings {
+    return this.runs().find((run) => run.side === side)?.settings ?? {};
+  }
+
+  /** Earlier settings of this kind, with the numbers and accounts entered. */
   private settings(side: Direction): ExportSettings {
     const { advisor, client } = this.form.getRawValue();
     const {
       advisor_number: _advisor,
       client_number: _client,
+      partner_account: _partner,
+      accounts: _accounts,
       ...earlier
-    } = this.runs().find((run) => run.side === side)?.settings ?? {};
+    } = this.lastSettings(side);
+    const { [partner]: ours, ...accounts } = Object.fromEntries(
+      Object.entries(this.accounts()[side]).filter(([, account]) => account),
+    );
+    // The batch says how long its accounts are; customers have one digit more.
+    const length = Math.max(
+      earlier.account_length ?? 4,
+      (ours?.length ?? 0) - 1,
+      ...Object.values(accounts).map((account) => account.length),
+    );
     return {
       ...earlier,
+      ...(length > 4 ? { account_length: Math.min(length, 8) } : {}),
+      ...(Object.keys(accounts).length ? { accounts } : {}),
+      ...(ours ? { partner_account: ours } : {}),
       ...(advisor.trim() ? { advisor_number: advisor.trim() } : {}),
       ...(client.trim() ? { client_number: client.trim() } : {}),
     };
@@ -489,7 +694,13 @@ export class TaxAdvisorExportDialog {
           ? 'taxExportInvalidAdvisor'
           : client.trim() && !/^[0-9]{1,5}$/.test(client.trim())
             ? 'taxExportInvalidClient'
-            : null;
+            : chosen.some((side) =>
+                  Object.values(this.accounts()[side]).some(
+                    (account) => account && !/^[0-9]{1,9}$/.test(account),
+                  ),
+                )
+              ? 'taxExportInvalidAccount'
+              : null;
     this.invalid.set(problem);
     if (problem) return;
     this.busy.set(true);

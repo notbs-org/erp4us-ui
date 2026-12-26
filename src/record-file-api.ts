@@ -99,6 +99,8 @@ export interface RecordStage {
   readonly severity: StageSeverity;
   readonly reasons: readonly StageReason[];
   readonly due?: string;
+  /** Nobody could look whether the due date holds. */
+  readonly dueUnchecked?: boolean;
   readonly assignee?: { readonly id?: string; readonly name?: string };
   readonly progress?: { readonly done: number; readonly total: number };
   readonly file: string;
@@ -112,6 +114,8 @@ export interface Board {
     readonly ok: number;
     readonly atRisk: number;
     readonly blocked: number;
+    /** Of all these, how many have a due date nobody could check. */
+    readonly unchecked: number;
   };
   readonly items: readonly RecordStage[];
   readonly truncated: boolean;
@@ -328,6 +332,7 @@ export function decodeRecordStage(value: unknown): RecordStage | null {
     severity,
     reasons,
     ...(value['due'] ? { due: value['due'] as string } : {}),
+    ...(value['due_unchecked'] === true ? { dueUnchecked: true } : {}),
     ...(assignee ? { assignee } : {}),
     ...(object(progress) &&
     count(progress['done']) &&
@@ -358,20 +363,21 @@ export function decodeBoard(value: unknown): Board | null {
   });
   const items = list(value['items'], decodeRecordStage);
   const incomplete = words(value['incomplete'] ?? []);
-  const { ok, at_risk, blocked } = value['summary'];
+  const { ok, at_risk, blocked, unchecked = 0 } = value['summary'];
   if (
     !columns ||
     !items ||
     !incomplete ||
     !count(ok) ||
     !count(at_risk) ||
-    !count(blocked)
+    !count(blocked) ||
+    !count(unchecked)
   )
     return null;
   return {
     kind: value['kind'],
     columns,
-    summary: { ok, atRisk: at_risk, blocked },
+    summary: { ok, atRisk: at_risk, blocked, unchecked },
     items,
     truncated: value['truncated'] === true,
     incomplete,

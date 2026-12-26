@@ -97,6 +97,10 @@ export const openItemsEn = {
   bankStatementOrderNamed: 'Order named',
   bankStatementOrderNamedHelp:
     'There is no open invoice for this order yet, for example because it is a prepayment.',
+  bankStatementOrderUnknown: 'There is no order {number}.',
+  bankStatementPayerDiffers: 'Other payer',
+  bankStatementPayerDiffersHelp:
+    'Somebody other than the customer paid. Choose the invoice if the money belongs there.',
   bankStatementOrderMatches: 'Order matches',
   bankStatementAmountMatches: 'Amount matches',
   bankStatementCustomerMatches: 'Customer matches',
@@ -163,6 +167,19 @@ export const openItemsEn = {
     'Taken over from the last export, with its account settings.',
   taxExportAdvisor: 'Advisor number',
   taxExportClient: 'Client number',
+  taxExportAccounts: 'Accounts (optional)',
+  taxExportAccountsHelp:
+    'Your tax advisor names them. They are kept for the next export.',
+  taxExportPartnerReceivable: 'Customer account',
+  taxExportPartnerPayable: 'Supplier account',
+  taxExportRevenue: 'Revenue {case}',
+  taxExportExpense: 'Expenses {case}',
+  taxExportRate: '{percent} VAT',
+  taxExportNoAccount: 'Without an account: {invoices}',
+  taxExportNoAccountMore: '{invoices} and {count} more',
+  taxExportNoAccountHelp:
+    'You can export anyway; your tax advisor fills the account in.',
+  taxExportInvalidAccount: 'An account has at most 9 digits.',
   taxExportStart: 'Create export',
   taxExportClose: 'Close',
   taxExportChooseKind: 'Choose at least one kind of invoices.',
@@ -290,6 +307,10 @@ export const openItemsDe = {
   bankStatementOrderNamed: 'Auftrag genannt',
   bankStatementOrderNamedHelp:
     'Zu diesem Auftrag gibt es noch keine offene Rechnung, zum Beispiel weil es eine Anzahlung ist.',
+  bankStatementOrderUnknown: 'Einen Auftrag {number} gibt es nicht.',
+  bankStatementPayerDiffers: 'Zahler weicht ab',
+  bankStatementPayerDiffersHelp:
+    'Jemand anderes als der Kunde hat gezahlt. Wähle die Rechnung, wenn das Geld dorthin gehört.',
   bankStatementOrderMatches: 'Auftrag passt',
   bankStatementAmountMatches: 'Betrag passt',
   bankStatementCustomerMatches: 'Kunde passt',
@@ -358,6 +379,19 @@ export const openItemsDe = {
     'Vom letzten Export übernommen, mit dessen Kontoeinstellungen.',
   taxExportAdvisor: 'Beraternummer',
   taxExportClient: 'Mandantennummer',
+  taxExportAccounts: 'Konten (optional)',
+  taxExportAccountsHelp:
+    'Die Nummern nennt dir dein Steuerberater. Sie bleiben für den nächsten Export gespeichert.',
+  taxExportPartnerReceivable: 'Konto Kunden',
+  taxExportPartnerPayable: 'Konto Lieferanten',
+  taxExportRevenue: 'Erlöse {case}',
+  taxExportExpense: 'Aufwand {case}',
+  taxExportRate: '{percent} USt.',
+  taxExportNoAccount: 'Ohne Konto: {invoices}',
+  taxExportNoAccountMore: '{invoices} und {count} weitere',
+  taxExportNoAccountHelp:
+    'Du kannst trotzdem exportieren, dann ergänzt dein Steuerberater das Konto.',
+  taxExportInvalidAccount: 'Ein Konto hat höchstens 9 Ziffern.',
   taxExportStart: 'Export erstellen',
   taxExportClose: 'Schließen',
   taxExportChooseKind: 'Wähle mindestens eine Art von Rechnungen.',

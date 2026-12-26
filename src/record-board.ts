@@ -14,6 +14,7 @@ import {
 import { RouterLink, type Params } from '@angular/router';
 import {
   LucideCalendar,
+  LucideCalendarX2,
   LucideChevronLeft,
   LucideChevronRight,
   LucideColumns3,
@@ -61,6 +62,8 @@ export interface BoardCardView {
   };
   /** ISO date. */
   readonly due?: string;
+  /** Nobody could look whether the due date holds. */
+  readonly dueUnchecked?: boolean;
   readonly assignee?: string;
   readonly route: readonly string[];
   readonly queryParams?: Params;
@@ -69,7 +72,7 @@ export interface BoardCardView {
 }
 
 export type BoardView = 'board' | 'list';
-type Concern = Exclude<StageSeverity, 'ok'>;
+type Concern = Exclude<StageSeverity, 'ok'> | 'unchecked';
 
 const initials = (name: string) =>
   name
@@ -91,6 +94,7 @@ const initials = (name: string) =>
 @Component({
   selector: 'nabs-board',
   imports: [
+    LucideCalendarX2,
     HlmAvatarImports,
     HlmBadge,
     HlmCardImports,
@@ -152,6 +156,21 @@ const initials = (name: string) =>
           ></svg>
           {{ count('recordBlocked', summary().blocked) }}
         </button>
+        @if (summary().unchecked) {
+          <button
+            hlmToggleGroupItem
+            type="button"
+            value="unchecked"
+            class="gap-1.5"
+          >
+            <svg
+              lucideCalendarX2
+              class="text-muted-foreground"
+              aria-hidden="true"
+            ></svg>
+            {{ count('recordUnchecked', summary().unchecked) }}
+          </button>
+        }
       </div>
       @if (view() === 'board' && (overflow().start || overflow().end)) {
         <div
@@ -596,6 +615,7 @@ export class RecordBoard {
   readonly summary = input.required<{
     readonly atRisk: number;
     readonly blocked: number;
+    readonly unchecked: number;
   }>();
   readonly view = model<BoardView>('board');
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('columnsList');
@@ -645,8 +665,10 @@ export class RecordBoard {
   protected readonly visible = computed(() => {
     const concerns = this.concerns();
     return concerns.length
-      ? this.cards().filter((card) =>
-          concerns.includes(card.severity as Concern),
+      ? this.cards().filter(
+          (card) =>
+            concerns.includes(card.severity as Concern) ||
+            (card.dueUnchecked && concerns.includes('unchecked')),
         )
       : this.cards();
   });
@@ -662,7 +684,10 @@ export class RecordBoard {
   protected overdue(card: BoardCardView) {
     return !!card.due && card.due < this.today;
   }
-  protected count(message: 'recordAtRisk' | 'recordBlocked', value: number) {
+  protected count(
+    message: 'recordAtRisk' | 'recordBlocked' | 'recordUnchecked',
+    value: number,
+  ) {
     return this.t()(message).replace('{count}', String(value));
   }
   protected progressText(progress: NonNullable<BoardCardView['progress']>) {

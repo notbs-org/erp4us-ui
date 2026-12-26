@@ -180,6 +180,21 @@ async function serve(
         path === '/v1/procurement/supplier-invoices/open-items'
       )
         return route.fulfill({ json: payables });
+      if (method === 'GET' && path.endsWith('-exports/preview'))
+        return route.fulfill({
+          json: path.startsWith('/v1/sales')
+            ? {
+                document_count: 5,
+                account_cases: [
+                  { key: '19', document_numbers: ['INV-1', 'INV-2'] },
+                  {
+                    key: 'export',
+                    document_numbers: ['INV-3', 'INV-4', 'INV-5', 'INV-6'],
+                  },
+                ],
+              }
+            : { document_count: 0, account_cases: [] },
+        });
       if (method === 'GET' && path === '/v1/sales/invoice-exports')
         return route.fulfill({ json: { items: sales } });
       if (
@@ -354,6 +369,18 @@ test('fixture: the export lists past runs, asks about an exported period and off
   await dialog.getByLabel('From', { exact: true }).fill('2026-11-01');
   await dialog.getByLabel('To', { exact: true }).fill('2026-11-30');
   await expect(dialog.getByLabel('Period')).toHaveValue('custom');
+  // The period says which invoices still lack an account; none is proposed.
+  const gap = dialog.getByTestId('tax-export-gap');
+  await expect(gap).toHaveText(
+    'Without an account: INV-1, INV-2, INV-3 and 3 more',
+  );
+  await dialog.getByRole('button', { name: 'Accounts (optional)' }).click();
+  await expect(dialog.getByLabel('Revenue 19% VAT')).toHaveValue('');
+  await dialog.getByLabel('Revenue 19% VAT').fill('84000');
+  await expect(gap).toHaveText(
+    'Without an account: INV-3, INV-4, INV-5 and 1 more',
+  );
+  await dialog.getByLabel('Customer account').fill('100000');
   await dialog.getByRole('button', { name: 'Create export' }).click();
   await expect(dialog).toContainText(
     'Customer invoices: exported before (Nov 1, 2026 – Nov 30, 2026 on Dec 3, 2026 by Jonas Weber).',
@@ -378,7 +405,13 @@ test('fixture: the export lists past runs, asks about an exported period and off
         command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
         from: '2026-11-01',
         to: '2026-11-30',
-        settings: { advisor_number: '1234567', client_number: '10001' },
+        settings: {
+          advisor_number: '1234567',
+          client_number: '10001',
+          account_length: 5,
+          accounts: { '19': '84000' },
+          partner_account: '100000',
+        },
       },
     },
     {
@@ -387,7 +420,13 @@ test('fixture: the export lists past runs, asks about an exported period and off
         command_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
         from: '2026-11-01',
         to: '2026-11-30',
-        settings: { advisor_number: '1234567', client_number: '10001' },
+        settings: {
+          advisor_number: '1234567',
+          client_number: '10001',
+          account_length: 5,
+          accounts: { '19': '84000' },
+          partner_account: '100000',
+        },
         overlap: 'repeat',
       },
     },

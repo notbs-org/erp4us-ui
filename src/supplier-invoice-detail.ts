@@ -112,6 +112,7 @@ const codeLabels = {
   siCode_order_not_issued: true,
   siCode_order_cancelled: true,
   siCode_supplier: true,
+  siCode_buyer: true,
   siCode_currency: true,
 } as const satisfies Partial<Record<Message, true>>;
 // The UN/ECE codes of an e-invoice for the units the Workspace names.
@@ -1011,6 +1012,8 @@ export class SupplierInvoiceDetail {
     const text = [row?.article, this.codeLabel(deviation)]
       .filter(Boolean)
       .join(' · ');
+    if (deviation.code === 'buyer')
+      return [text, this.invoice()?.invoice.buyer].filter(Boolean).join(': ');
     return billed === undefined || ordered === undefined
       ? text
       : `${text}: ${this.t()('siInstead')

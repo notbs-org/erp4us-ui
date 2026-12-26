@@ -118,6 +118,7 @@ export const supplierInvoiceEn = {
   siCode_order_not_issued: 'The purchase order was never sent',
   siCode_order_cancelled: 'The purchase order is cancelled',
   siCode_supplier: 'Another supplier than on the order',
+  siCode_buyer: 'Made out to another company',
   siCode_currency: 'Another currency than on the order',
   siInstead: '{billed} instead of {ordered}',
   inboxMessage: 'Message',
@@ -339,6 +340,7 @@ export const supplierInvoiceDe: Record<keyof typeof supplierInvoiceEn, string> =
     siCode_order_not_found: 'Die genannte Bestellung gibt es nicht',
     siCode_order_not_issued: 'Die Bestellung wurde nie verschickt',
     siCode_order_cancelled: 'Die Bestellung ist storniert',
+    siCode_buyer: 'An eine andere Firma gerichtet',
     siCode_supplier:
       'Die Rechnung kommt von einem anderen Lieferanten als die Bestellung',
     siCode_currency: 'Andere Währung als in der Bestellung',
