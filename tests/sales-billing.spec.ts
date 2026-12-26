@@ -250,3 +250,79 @@ test('fixture: a part of a paid invoice is credited and the money paid back', as
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
 });
+
+const discount = {
+  percent: '2',
+  days: 10,
+  until: '2026-12-11',
+  amount: money('4.76'),
+};
+
+test('fixture: the rest of a late payment is cash discount only once confirmed', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T10:00:00Z'));
+  const state: { item: Json; payments: Json[] } = {
+    item: { ...item, cash_discount: discount },
+    payments: [],
+  };
+  const posted = await serve(page, baseURL, state, (path, body) => {
+    if (path !== `${invoicePath}/payments` || !body) return undefined;
+    if (!body['late_cash_discount'])
+      return problem(409, 'sales-cash-discount-late');
+    const saved = {
+      payment: body,
+      recorded_by: actor,
+      recorded_at: '2026-12-14T10:00:00Z',
+      remaining: money('0.00'),
+      cash_discount: {
+        amount: money('4.76'),
+        taxes: [
+          { percent: '19', taxable: money('4.00'), amount: money('0.76') },
+        ],
+      },
+    };
+    state.payments = [saved];
+    state.item = { ...item, status: 'paid', remaining: money('0.00') };
+    return saved;
+  });
+  const main = page.getByRole('main');
+  await expect(main).toContainText(
+    /2% cash discount until Dec 11, 2026: EUR\s4\.76 \(period over\)/,
+  );
+  await main.getByRole('button', { name: 'Record payment' }).click();
+  const rest = main.getByRole('checkbox', { name: /is cash discount/ });
+  await expect(rest).toHaveCount(0);
+  await main.getByLabel('Amount (EUR)').fill('200');
+  await expect(rest).toHaveCount(0);
+  await main.getByLabel('Amount (EUR)').fill('233.24');
+  await main.getByLabel('Reference').fill('Transfer 7');
+  await expect(rest).not.toBeChecked();
+  await rest.click();
+  await main.getByRole('button', { name: 'Record this payment' }).click();
+  const question = main.getByRole('group', { name: /discount period ended/ });
+  await expect(question).toContainText(
+    /ended on Dec 11, 2026, but the payment is dated Dec 14, 2026.*EUR\s4\.76/,
+  );
+  await expect(question).toBeFocused();
+  expect(
+    (await new AxeBuilder({ page }).include('main').analyze()).violations,
+  ).toEqual([]);
+  await question.getByRole('button', { name: 'Grant it anyway' }).click();
+  await expect(main).toContainText('The invoice is paid');
+  await expect(main.getByRole('table', { name: 'Payments' })).toContainText(
+    /Cash discount\s+EUR\s4\.76/,
+  );
+  const [asked, granted] = posted.map(({ body }) => body);
+  expect(asked).toMatchObject({
+    amount: money('233.24'),
+    cash_discount: true,
+  });
+  expect(asked['late_cash_discount']).toBeUndefined();
+  expect(granted).toEqual({
+    ...asked,
+    command_id: granted['command_id'],
+    late_cash_discount: true,
+  });
+});

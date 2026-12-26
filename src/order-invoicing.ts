@@ -32,6 +32,16 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import {
+  sameCashDiscount,
+  typedCashDiscount,
+  type CashDiscount,
+} from './cash-discount';
+import {
+  CashDiscountFields,
+  cashDiscountGroup,
+  shownCashDiscount,
+} from './cash-discount-fields';
+import {
   companyProfileRoute,
   companyProfileWrite,
 } from './company-profile-api';
@@ -48,6 +58,7 @@ import {
   type Invoice,
   type EInvoiceEntry,
   type SellerEntry,
+  type InvoiceDiscount,
   type InvoicePreview,
   type IssueInput,
 } from './sales-invoice-api';
@@ -59,14 +70,18 @@ import {
   taxFreeCases,
   type TaxFreeCase,
 } from './tax-case';
-import { taxText } from './tax-text';
+import { cashDiscountText, taxText } from './tax-text';
 import { Feedback } from './ui';
 import { Values } from './values';
 
 export type InvoicingOrder = {
   id: string;
   revision?: number;
-  customer?: { id?: string; paymentDays?: number };
+  customer?: {
+    id?: string;
+    paymentDays?: number;
+    cashDiscount?: CashDiscount | null;
+  };
   lines: readonly { id?: string; sku: string; name: string | null }[];
   fulfillment: Fulfillment | null;
   billedShipmentIds?: readonly string[];
@@ -106,6 +121,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
     HlmCollapsibleImports,
     RequiredFields,
     ActionIcon,
+    CashDiscountFields,
     Feedback,
     HlmButtonImports,
     HlmCheckbox,
@@ -150,24 +166,31 @@ export function canIssueInvoices(permissions: readonly string[]) {
           <p class="m-0" id="order-invoicing-help">
             {{ t()('invoiceCreateHelp') }}
           </p>
-          <div class="grid max-w-xs gap-1">
-            <label hlmLabel for="order-invoicing-days">{{
-              t()('invoicePaymentDaysInput')
-            }}</label>
-            <input
-              hlmInput
-              id="order-invoicing-days"
-              inputmode="numeric"
-              autocomplete="off"
-              maxlength="3"
-              aria-describedby="order-invoicing-days-hint"
-              [formControl]="days"
+          <div class="grid items-start gap-4 sm:grid-cols-2">
+            <div class="grid gap-1.5">
+              <label hlmLabel for="order-invoicing-days">{{
+                t()('invoicePaymentDaysInput')
+              }}</label>
+              <input
+                hlmInput
+                id="order-invoicing-days"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="3"
+                aria-describedby="order-invoicing-days-hint"
+                [formControl]="days"
+              />
+              <small
+                id="order-invoicing-days-hint"
+                class="text-muted-foreground"
+                >{{ daysHint() }}</small
+              >
+            </div>
+            <nabs-cash-discount-fields
+              prefix="order-invoicing-discount"
+              [group]="discount"
+              [wrong]="typedDiscount() === undefined"
             />
-            <small
-              id="order-invoicing-days-hint"
-              class="text-muted-foreground"
-              >{{ daysHint() }}</small
-            >
           </div>
           @if (shipments().length + services().length > 1) {
             <!-- Sales bills everything not billed yet (core#855); choosing
@@ -332,6 +355,9 @@ export function canIssueInvoices(permissions: readonly string[]) {
                     </dd>
                   }
                 </dl>
+                @if (known.value.cashDiscount; as discount) {
+                  <p class="mt-2 mb-0">{{ discountText(discount) }}</p>
+                }
                 @if (blocked()) {
                   <div hlmAlert variant="destructive" role="note" class="mt-2">
                     <svg lucideTriangleAlert aria-hidden="true"></svg>
@@ -537,13 +563,30 @@ export class OrderInvoicing {
       ? this.t()('invoicePaymentDaysHint')
       : this.t()('invoicePaymentDaysKnown').replace('{days}', String(days));
   });
+  protected readonly discount = cashDiscountGroup();
+  private readonly discountChanges = toSignal(this.discount.valueChanges);
+  /** Undefined while it cannot be one. */
+  protected readonly typedDiscount = computed(() => {
+    this.discountChanges();
+    const days = this.daysText().trim();
+    return typedCashDiscount(
+      this.discount.getRawValue(),
+      days ? Number(days) : (this.order().customer?.paymentDays ?? 365),
+      this.preferences.german(),
+    );
+  });
+  protected discountText(discount: InvoiceDiscount) {
+    return cashDiscountText(this.t(), this.format(), discount);
+  }
   /** What the person chose, or null while it cannot be sent. */
   private readonly choice = computed((): IssueInput | null => {
     const { revision } = this.order();
     const days = this.daysText().trim();
+    const discount = this.typedDiscount();
     this.rateChanges();
     if (
       revision === undefined ||
+      discount === undefined ||
       (days && (!/^\d{1,3}$/.test(days) || Number(days) > 365))
     )
       return null;
@@ -564,6 +607,10 @@ export class OrderInvoicing {
           : [{ lineId: line.id, percent: value, taxCase: 'domestic' }];
       }),
       ...(days ? { paymentDays: Number(days) } : {}),
+      // Left out Sales takes the customer's.
+      ...(sameCashDiscount(discount, this.order().customer?.cashDiscount)
+        ? {}
+        : { cashDiscount: discount }),
     };
   });
   protected readonly entries = {
@@ -681,6 +728,12 @@ export class OrderInvoicing {
         this.message.set(null);
         // Without a choice Sales bills everything not billed yet.
         this.chosen.set([]);
+        this.discount.setValue(
+          shownCashDiscount(
+            this.order().customer?.cashDiscount,
+            this.preferences.german(),
+          ),
+        );
       });
     });
     effect((onCleanup) => {
@@ -753,7 +806,11 @@ export class OrderInvoicing {
     const input = this.choice();
     if (this.blocked()) return;
     if (!input) {
-      this.message.set('invoiceIssueInvalid');
+      this.message.set(
+        this.typedDiscount() === undefined
+          ? 'cashDiscountInvalid'
+          : 'invoiceIssueInvalid',
+      );
       return;
     }
     // The same reviewed choice reuses its command, so a lost answer replays.

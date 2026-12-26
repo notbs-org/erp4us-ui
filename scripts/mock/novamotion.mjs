@@ -30,6 +30,7 @@ const permissions = [
   'documents.audit.read',
   'master-data.partner.read',
   'master-data.partner.addresses.write',
+  'master-data.partner.details.write',
   'master-data.partner.roles.assign',
   'inventory.stock-threshold.read',
   'inventory.reservation.read',

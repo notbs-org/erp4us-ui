@@ -103,7 +103,9 @@ export function createInvoiceScenario(customer, actor, actorName) {
   });
   const order = {
     id: orderId,
-    customer,
+    get customer() {
+      return snapshot;
+    },
     status: 'confirmed',
     revision: 2,
     currency: 'EUR',
@@ -157,7 +159,11 @@ export function createInvoiceScenario(customer, actor, actorName) {
         city: 'Stuttgart',
         country: 'DE',
       },
+      get delivery_address() {
+        return this.address;
+      },
       payment_days: 30,
+      cash_discount: { percent: '2', days: 10 },
       currency: 'EUR',
       language: 'de',
     },
@@ -177,7 +183,9 @@ export function createInvoiceScenario(customer, actor, actorName) {
         city: 'Bremen',
         country: 'DE',
       },
+      delivery_address: snapshot.profile.address,
       payment_days: 14,
+      cash_discount: undefined,
     },
   };
   /** One tax per rate, and the totals of these lines. */
@@ -203,7 +211,17 @@ export function createInvoiceScenario(customer, actor, actorName) {
     };
   };
   // An issued invoice as Sales saves it: lines, one tax per rate, totals.
-  const issue = (number, source, notes, lines, issuedOffset, days, final) => {
+  const issue = (
+    number,
+    source,
+    notes,
+    lines,
+    issuedOffset,
+    days,
+    final,
+    discount = null,
+  ) => {
+    const amounts = totals(lines);
     return {
       id: id(27600 + Number(number.slice(-2))),
       invoice_number: number,
@@ -221,7 +239,18 @@ export function createInvoiceScenario(customer, actor, actorName) {
       final_invoice: final,
       delivery_notes: notes,
       lines,
-      ...totals(lines),
+      ...amounts,
+      ...(discount
+        ? {
+            cash_discount: {
+              ...discount,
+              until: dateAt(issuedOffset + discount.days),
+              amount: eur(
+                text(percentOf(cents(amounts.total.amount), discount.percent)),
+              ),
+            },
+          }
+        : {}),
     };
   };
   const billed = (lineId, article, quantity, price, vat = '19', discount) => {
@@ -253,6 +282,7 @@ export function createInvoiceScenario(customer, actor, actorName) {
       -9,
       30,
       false,
+      snapshot.profile.cash_discount,
     ),
     // Partly paid: the frame kit and sensors of a finished order.
     issue(
@@ -266,6 +296,8 @@ export function createInvoiceScenario(customer, actor, actorName) {
       -14,
       30,
       true,
+      // Its last day is over.
+      snapshot.profile.cash_discount,
     ),
     // Overdue: the two motors already shipped from SO-00000005.
     issue(
@@ -323,12 +355,13 @@ export function createInvoiceScenario(customer, actor, actorName) {
   const creditsOf = (invoice) => credits.get(invoice.id) ?? [];
   const sum = (list, amount) =>
     list.reduce((all, entry) => all + amount(entry), 0n);
-  /** What came in, less what went back. */
+  /** What came in or was granted as cash discount, less what went back. */
   const received = (invoice) =>
-    sum(payments.get(invoice.id), ({ payment }) =>
+    sum(payments.get(invoice.id), ({ payment, cash_discount: granted }) =>
       payment.refund
         ? -cents(payment.amount.amount)
-        : cents(payment.amount.amount),
+        : cents(payment.amount.amount) +
+          cents(granted?.amount.amount ?? '0.00'),
     );
   const credited = (invoice) =>
     sum(creditsOf(invoice), ({ entry }) => cents(entry.total.amount));
@@ -468,7 +501,23 @@ export function createInvoiceScenario(customer, actor, actorName) {
     entry.remaining = remaining(invoice);
     return { status: 201, json: entry };
   };
+  /** Still settles the invoice; after a credit note of what is left of it. */
+  const discountOf = (invoice) =>
+    invoice.cash_discount && balance(invoice) > 0n
+      ? {
+          ...invoice.cash_discount,
+          amount: eur(
+            text(
+              percentOf(
+                cents(invoice.total.amount) - credited(invoice),
+                invoice.cash_discount.percent,
+              ),
+            ),
+          ),
+        }
+      : null;
   const item = (invoice) => {
+    const discount = discountOf(invoice);
     const left = remaining(invoice);
     const own = creditsOf(invoice);
     const back = -balance(invoice);
@@ -503,6 +552,7 @@ export function createInvoiceScenario(customer, actor, actorName) {
             credited: eur(text(credited(invoice))),
           }
         : {}),
+      ...(discount ? { cash_discount: discount } : {}),
       ...(back > 0n ? { to_refund: eur(text(back)) } : {}),
     };
   };
@@ -588,6 +638,8 @@ export function createInvoiceScenario(customer, actor, actorName) {
     if (
       typeof body?.command_id !== 'string' ||
       (body.shipment_ids !== undefined && !Array.isArray(body.shipment_ids)) ||
+      (body.cash_discount &&
+        !(body.cash_discount.days <= (body.payment_days ?? 30))) ||
       (body.vat_rates !== undefined && !Array.isArray(body.vat_rates))
     )
       return fail(400, 'invalid_command');
@@ -654,6 +706,7 @@ export function createInvoiceScenario(customer, actor, actorName) {
     const final = order.fulfillment.shipments.every(
       (item) => taken.has(item.shipment_id) || chosen.includes(item),
     );
+    const usual = snapshot.profile.cash_discount;
     const number = `INV-${String(invoices.length + 1).padStart(8, '0')}`;
     const invoice = {
       ...issue(
@@ -668,6 +721,11 @@ export function createInvoiceScenario(customer, actor, actorName) {
         0,
         body.payment_days ?? 30,
         final,
+        body.cash_discount === undefined
+          ? usual.days <= (body.payment_days ?? 30)
+            ? usual
+            : null
+          : body.cash_discount,
       ),
       id: body.command_id,
       issued_at: new Date().toISOString(),
@@ -686,6 +744,9 @@ export function createInvoiceScenario(customer, actor, actorName) {
         seller_missing: [],
         e_invoice_missing: [],
         hints: [],
+        ...(invoice.cash_discount
+          ? { cash_discount: invoice.cash_discount }
+          : {}),
         ...(invoice.customer_reference
           ? { customer_reference: invoice.customer_reference }
           : {}),
@@ -723,11 +784,34 @@ export function createInvoiceScenario(customer, actor, actorName) {
     const most = body.refund ? -balance(invoice) : balance(invoice);
     if (cents(amount) > most)
       return refuse(409, 'sales-payment-exceeds-balance');
+    const discount = body.cash_discount ? discountOf(invoice) : null;
+    const short = most - cents(amount);
+    if (body.cash_discount) {
+      if (!discount || short <= 0n || short > cents(discount.amount.amount))
+        return refuse(409, 'sales-payment-exceeds-balance');
+      if (body.payment_date > discount.until && !body.late_cash_discount)
+        return refuse(409, 'sales-cash-discount-late');
+    }
+    const net = percentOf(short * 10000n, '84.0336134453782') / 10000n;
     const saved = {
       payment: body,
       recorded_by: actor,
       recorded_at: new Date().toISOString(),
       remaining: remaining(invoice),
+      ...(discount
+        ? {
+            cash_discount: {
+              amount: eur(text(short)),
+              taxes: [
+                {
+                  percent: '19',
+                  taxable: eur(text(net)),
+                  amount: eur(text(short - net)),
+                },
+              ],
+            },
+          }
+        : {}),
     };
     list.push(saved);
     saved.remaining = remaining(invoice);

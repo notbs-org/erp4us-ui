@@ -195,6 +195,11 @@ test('fixture: a new customer keeps its address and terms, and Create and next s
   await next.click();
   await expect(main).toContainText('whole days from 0 to 365');
   await main.getByLabel('Payment term in days').fill('30');
+  await main.getByLabel('Cash discount in %').fill('2.50');
+  await main.getByLabel('Discount period in days').fill('31');
+  await next.click();
+  await expect(main).toContainText('no more than the payment term');
+  await main.getByLabel('Discount period in days').fill('10');
   await main.getByLabel('VAT ID').fill('12345');
   await next.click();
   await expect(main).toContainText('A VAT ID starts with two letters');
@@ -211,6 +216,7 @@ test('fixture: a new customer keeps its address and terms, and Create and next s
         delivery_address: address,
         payment_days: 30,
         vat_id: 'ATU12345678',
+        cash_discount: { percent: '2.5', days: 10 },
       },
     },
   ]);
@@ -925,6 +931,7 @@ test('fixture: name and terms of a partner are saved with the reviewed revision'
       currency: 'EUR',
       language: 'de',
       vat_id: 'ATU12345678',
+      cash_discount: { percent: '2', days: 10 },
     },
   };
   const commands: unknown[] = [];
@@ -946,16 +953,19 @@ test('fixture: name and terms of a partner are saved with the reviewed revision'
     dispatchEvent(new PopStateEvent('popstate'));
   }, scopedDetail);
   const main = page.getByRole('main');
+  await expect(main).toContainText('2% when paid within 10 days');
   await main.getByRole('button', { name: 'Edit partner' }).click();
   await main.getByLabel('Name', { exact: true }).fill('Synthetic Works');
   await main.getByLabel('Payment').fill('14');
+  await main.getByLabel('Cash discount in %').fill('');
+  await main.getByLabel('Discount period in days').fill('');
   await main.getByLabel('VAT ID').fill('');
   await main.getByRole('button', { name: 'Save partner' }).click();
   await expect.poll(() => commands).toHaveLength(1);
   expect(commands[0]).toMatchObject({
     expected_revision: 1,
     name: 'Synthetic Works',
-    profile_details: { payment_days: 14, vat_id: null },
+    profile_details: { payment_days: 14, vat_id: null, cash_discount: null },
   });
 });
 

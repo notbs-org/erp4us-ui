@@ -24,6 +24,7 @@ import { merge } from 'rxjs';
 import { toast } from '@spartan-ng/brain/sonner';
 import { LucideBan, LucideBanknoteArrowDown } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
@@ -40,7 +41,7 @@ import type { OwnerFailure, OwnerWrite } from './owner-client';
 import { partnerRead, partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
 import { isTaxFree, taxCaseLabels } from './tax-case';
-import { taxText } from './tax-text';
+import { cashDiscountText, taxText } from './tax-text';
 import { salesDefinitions, salesProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { RecordLayout } from './record-layout';
@@ -74,9 +75,11 @@ import {
   type InvoiceBalance,
   type InvoiceCancellation,
   type InvoiceCredit,
+  type InvoiceDiscount,
   type InvoiceItem,
   type InvoiceLine,
   type Payment,
+  type PaymentInput,
   type ReversedPayment,
   type InvoiceTotals,
 } from './sales-invoice-api';
@@ -138,6 +141,7 @@ const earliest = () => {
     HlmButtonImports,
     HlmInputImports,
     HlmLabelImports,
+    HlmCheckbox,
     InvoiceCreditDialog,
     PageHeading,
     ProcessStrip,
@@ -300,6 +304,10 @@ const earliest = () => {
               <dd class="font-semibold">
                 {{ format().money(item.remaining) }}
               </dd>
+              @if (item.cashDiscount; as discount) {
+                <dt>{{ t()('cashDiscountEarly') }}</dt>
+                <dd>{{ discountText(discount) }}</dd>
+              }
               @if (item.toRefund) {
                 <dt>{{ t()('invoiceToRefund') }}</dt>
                 <dd class="font-semibold">
@@ -453,7 +461,68 @@ const earliest = () => {
                   >{{ t()('invoicePaymentReferenceHint') }}</small
                 >
               </div>
-              @if (twin(); as same) {
+              @if (discountRest(); as rest) {
+                <label hlmLabel class="items-start leading-normal font-normal">
+                  <hlm-checkbox
+                    class="mt-0.5"
+                    [checked]="restIsDiscount()"
+                    [disabled]="paymentBusy()"
+                    (checkedChange)="restIsDiscount.set($event)"
+                  />
+                  <span
+                    >{{
+                      t()('cashDiscountRest').replace(
+                        '{amount}',
+                        format().money(rest)
+                      )
+                    }}<small class="block text-muted-foreground">{{
+                      t()('cashDiscountRestHint')
+                    }}</small></span
+                  >
+                </label>
+              }
+              @if (late(); as question) {
+                <div
+                  #lateQuestion
+                  tabindex="-1"
+                  role="group"
+                  aria-labelledby="sales-invoice-payment-late-text"
+                  class="grid gap-3 rounded-md border border-warning p-3"
+                >
+                  <p class="m-0" id="sales-invoice-payment-late-text">
+                    {{ question }}
+                  </p>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      hlmBtn
+                      type="button"
+                      [disabled]="paymentBusy()"
+                      (click)="
+                        restIsDiscount.set(false);
+                        record(saved, item, confirmed)
+                      "
+                    >
+                      <nabs-action-icon action="payment" />
+                      {{ t()('cashDiscountLateNo') }}
+                    </button>
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      [disabled]="paymentBusy()"
+                      (click)="
+                        record(saved, item, {
+                          second: confirmed.second,
+                          lateCashDiscount: true,
+                        })
+                      "
+                    >
+                      <nabs-action-icon action="confirm" />
+                      {{ t()('cashDiscountLateYes') }}
+                    </button>
+                  </div>
+                </div>
+              } @else if (twin(); as same) {
                 <div
                   #twinQuestion
                   tabindex="-1"
@@ -484,7 +553,12 @@ const earliest = () => {
                         variant="outline"
                         type="button"
                         [disabled]="paymentBusy()"
-                        (click)="record(saved, item, true)"
+                        (click)="
+                          record(saved, item, {
+                            lateCashDiscount: confirmed.lateCashDiscount,
+                            second: true,
+                          })
+                        "
                       >
                         <nabs-action-icon action="create" />
                         {{ t()('invoicePaymentTwinRecord') }}
@@ -858,6 +932,13 @@ const earliest = () => {
                     } @else {
                       {{ payment.reference }}
                     }
+                    @if (payment.cashDiscount; as discount) {
+                      <span
+                        class="block text-sm font-normal text-muted-foreground"
+                        >{{ t()('cashDiscount') }}
+                        {{ format().money(discount) }}</span
+                      >
+                    }
                     @if (payment.refund) {
                       <span
                         class="block text-sm font-normal text-muted-foreground"
@@ -1147,6 +1228,12 @@ export class SalesInvoiceDetail {
         ),
       },
     ];
+    parts.push({
+      label: 'cashDiscount',
+      amount: sumOf(
+        ...balance.payments.map(({ cashDiscount }) => cashDiscount ?? '0.00'),
+      ),
+    });
     return parts.filter(({ amount }) => amount !== '0.00');
   });
   protected readonly crumbs = computed(() =>
@@ -1374,6 +1461,36 @@ export class SalesInvoiceDetail {
   /** The payment with the same amount, date and reference recorded already,
    * by someone else or in another window. */
   protected readonly twin = signal<Payment | null>(null);
+  private readonly typedAmount = toSignal(this.amount.valueChanges, {
+    initialValue: '',
+  });
+  /** What the typed amount leaves open, when that can be cash discount. */
+  protected readonly discountRest = computed(() => {
+    const item = this.balance()?.item;
+    const amount = paymentAmount(this.typedAmount(), this.preferences.german());
+    if (!item?.cashDiscount || item.toRefund || !amount) return null;
+    if (exceeds(amount, item.remaining) || amount === item.remaining)
+      return null;
+    const rest = sumOf(item.remaining, `-${amount}`);
+    return exceeds(rest, item.cashDiscount.amount) ? null : rest;
+  });
+  /** The person says so; another amount asks again. */
+  protected readonly restIsDiscount = linkedSignal({
+    source: this.discountRest,
+    computation: () => false,
+  });
+  /** Asks whether the discount is granted after its last day. */
+  protected readonly late = signal<string | null>(null);
+  /** What the person already confirmed for this payment. */
+  protected confirmed: Pick<PaymentInput, 'second' | 'lateCashDiscount'> = {};
+  private readonly lateQuestion =
+    viewChild<ElementRef<HTMLElement>>('lateQuestion');
+  protected discountText(discount: InvoiceDiscount) {
+    const text = cashDiscountText(this.t(), this.format(), discount);
+    return discount.until < today()
+      ? `${text} (${this.t()('cashDiscountOver')})`
+      : text;
+  }
   private readonly twinQuestion =
     viewChild<ElementRef<HTMLElement>>('twinQuestion');
   protected twinText(same: Payment) {
@@ -1476,7 +1593,7 @@ export class SalesInvoiceDetail {
       .subscribe(() => {
         if (this.paymentBusy()) return;
         this.paymentNotice.set(null);
-        this.twin.set(null);
+        this.dropQuestions();
       });
     inject(AssistantPanel).about(() => {
       const number = this.invoice()?.number;
@@ -1501,7 +1618,7 @@ export class SalesInvoiceDetail {
       this.lifetime = new AbortController();
       this.paymentBusy.set(false);
       this.paymentNotice.set(null);
-      this.twin.set(null);
+      this.dropQuestions();
       this.cancelBusy.set(false);
       this.cancelNotice.set(null);
       this.cancelCommand = null;
@@ -1568,7 +1685,7 @@ export class SalesInvoiceDetail {
   }
 
   protected togglePayment() {
-    this.twin.set(null);
+    this.dropQuestions();
     if (this.paying()) {
       this.paying.set(false);
       this.paymentNotice.set(null);
@@ -1752,7 +1869,16 @@ export class SalesInvoiceDetail {
     if (!signal.aborted && !this.reversing()) this.reversingId.set(null);
   }
 
-  protected async record(invoice: Invoice, item: InvoiceItem, second = false) {
+  private dropQuestions() {
+    this.twin.set(null);
+    this.late.set(null);
+  }
+
+  protected async record(
+    invoice: Invoice,
+    item: InvoiceItem,
+    confirmed: typeof this.confirmed = {},
+  ) {
     if (this.paymentBusy()) return;
     const refund = !!item.toRefund;
     const amount = paymentAmount(this.amount.value, this.preferences.german());
@@ -1773,14 +1899,20 @@ export class SalesInvoiceDetail {
       this.paymentNotice.set(wrong && { key: wrong, tone: 'error' });
       return;
     }
+    this.confirmed = confirmed;
+    const { second, lateCashDiscount } = confirmed;
+    const cashDiscount = !!this.discountRest() && this.restIsDiscount();
     const input = {
       amount,
       paymentDate,
       reference,
       ...(refund ? { refund } : {}),
+      ...(cashDiscount ? { cashDiscount } : {}),
+      ...(cashDiscount && lateCashDiscount ? { lateCashDiscount } : {}),
       ...(second ? { second } : {}),
     };
     if (!second) this.twin.set(null);
+    if (!lateCashDiscount) this.late.set(null);
     // The same reviewed payment reuses its command; a lost answer replays.
     const key = JSON.stringify([invoice.id, input]);
     if (this.paymentCommand?.key !== key)
@@ -1804,6 +1936,27 @@ export class SalesInvoiceDetail {
     this.paymentBusy.set(false);
     if (result.kind !== 'ok') {
       if (result.kind !== 'unknown') this.paymentCommand = null;
+      const discount = item.cashDiscount;
+      if (discount && result.refusal?.code === 'sales-cash-discount-late') {
+        const format = this.format();
+        this.dropQuestions();
+        this.paymentNotice.set(null);
+        this.late.set(
+          this.t()('cashDiscountLateAsk')
+            .replace('{date}', format.date(discount.until))
+            .replace('{paid}', format.date(paymentDate))
+            .replace(
+              '{amount}',
+              format.money(sumOf(item.remaining, `-${amount}`)),
+            ),
+        );
+        // A changed balance was read, but the answer stands.
+        this.restIsDiscount.set(true);
+        afterNextRender(() => this.lateQuestion()?.nativeElement.focus(), {
+          injector: this.injector,
+        });
+        return;
+      }
       const same =
         result.kind === 'conflict' && !second
           ? this.balance()
@@ -1818,6 +1971,7 @@ export class SalesInvoiceDetail {
           : undefined;
       if (same) {
         this.paymentNotice.set(null);
+        this.late.set(null);
         this.twin.set(same);
         afterNextRender(() => this.twinQuestion()?.nativeElement.focus(), {
           injector: this.injector,
@@ -1832,7 +1986,7 @@ export class SalesInvoiceDetail {
       return;
     }
     this.paymentCommand = null;
-    this.twin.set(null);
+    this.dropQuestions();
     this.paying.set(false);
     const left = result.value.remaining;
     if (!refund)

@@ -59,6 +59,7 @@ const known: Readonly<Record<string, Message>> = {
   'sales-invoice-numbers-started': 'refusalSalesNumbersStarted',
   'sales-invoice-numbers-invalid': 'refusalSalesNumbersInvalid',
   'sales-invoice-paid': 'refusalSalesInvoicePaid',
+  'sales-cash-discount-late': 'refusalSalesCashDiscountLate',
   'sales-invoice-credited': 'refusalSalesInvoiceCredited',
   'sales-invoice-credit-conflict': 'refusalSalesCreditConflict',
   'sales-invoice-credit-invalid': 'refusalSalesCreditInvalid',

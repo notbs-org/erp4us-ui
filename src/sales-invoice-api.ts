@@ -5,6 +5,7 @@ import {
   type OwnerRead,
   type OwnerWrite,
 } from './owner-client';
+import { decodeCashDiscount, type CashDiscount } from './cash-discount';
 import { documentText } from './document-text-api';
 import {
   isDirectoryId,
@@ -155,6 +156,17 @@ function decodeCreditSummary(value: unknown): CreditSummary | null {
     : null;
 }
 
+/** What an invoice grants for paying until a day. */
+export type InvoiceDiscount = CashDiscount & { until: string; amount: string };
+
+function decodeDiscount(value: unknown): InvoiceDiscount | null {
+  const terms = decodeCashDiscount(value);
+  if (!terms || !object(value)) return null;
+  const amount = money(value['amount']);
+  const until = value['until'];
+  return amount !== null && date(until) ? { ...terms, until, amount } : null;
+}
+
 export type InvoiceItem = {
   id: string;
   number: string;
@@ -168,6 +180,8 @@ export type InvoiceItem = {
   credits: CreditSummary[];
   /** What the customer gets back after a credit note. */
   toRefund: string | null;
+  /** Still settles the invoice, after the last day only when granted. */
+  cashDiscount: InvoiceDiscount | null;
 };
 
 function decodeItem(value: unknown): InvoiceItem | null {
@@ -201,6 +215,7 @@ function decodeItem(value: unknown): InvoiceItem | null {
         cancellation,
         credits,
         toRefund: money(value['to_refund']),
+        cashDiscount: decodeDiscount(value['cash_discount']),
       }
     : null;
 }
@@ -282,6 +297,7 @@ export type InvoicePreview = InvoiceTotals & {
   sellerMissing: SellerEntry[];
   missing: EInvoiceEntry[];
   hints: VatHint[];
+  cashDiscount: InvoiceDiscount | null;
 };
 
 function decodeHint(value: unknown): VatHint[] {
@@ -312,6 +328,7 @@ function decodePreview(value: unknown): InvoicePreview | null {
       ? eInvoiceEntries.filter((entry) => missing.includes(entry))
       : [],
     hints: Array.isArray(hints) ? hints.flatMap(decodeHint) : [],
+    cashDiscount: decodeDiscount(value['cash_discount']),
   };
 }
 
@@ -493,6 +510,8 @@ export type Payment = {
   remaining: string;
   /** The money went back to the customer. */
   refund: boolean;
+  /** Granted with this payment. */
+  cashDiscount: string | null;
 };
 /** A payment taken back: it counts nowhere and stays visible. */
 export type ReversedPayment = Payment & {
@@ -504,6 +523,7 @@ function decodePayment(value: unknown): Payment | null {
   const payment = value['payment'];
   const amount = money(payment['amount']);
   const remaining = money(value['remaining']);
+  const discount = value['cash_discount'];
   return isDirectoryId(payment['command_id']) &&
     amount !== null &&
     date(payment['payment_date']) &&
@@ -521,6 +541,7 @@ function decodePayment(value: unknown): Payment | null {
         recordedAt: value['recorded_at'],
         remaining,
         refund: payment['refund'] === true,
+        cashDiscount: object(discount) ? money(discount['amount']) : null,
       }
     : null;
 }
@@ -854,6 +875,10 @@ export type PaymentInput = {
   reference: string;
   /** The money went back to the customer. */
   refund?: boolean;
+  /** What the payment is short of the balance is cash discount. */
+  cashDiscount?: boolean;
+  /** Confirmed: granted although the payment came after the last day. */
+  lateCashDiscount?: boolean;
   /** Confirmed: a payment just like this one is recorded already. */
   second?: boolean;
 };
@@ -874,6 +899,10 @@ export function recordPayment(
       payment_date: input.paymentDate,
       reference: input.reference,
       ...(input.refund ? { refund: true } : {}),
+      ...(input.cashDiscount ? { cash_discount: true } : {}),
+      ...(input.cashDiscount && input.lateCashDiscount
+        ? { late_cash_discount: true }
+        : {}),
       ...(input.second ? { second_payment: true } : {}),
     },
     call(headers, signal),
@@ -900,6 +929,7 @@ export const bankDoubts = [
   'payer',
   'number',
   'together',
+  'cash_discount_late',
 ] as const;
 
 /** Money that came in according to the bank, ready to be recorded. */
@@ -921,6 +951,8 @@ export type BankEntry = PaymentInput & {
     orderMatches: boolean;
     amountMatches: boolean;
     customerMatches: boolean;
+    /** The amount is what is open less the cash discount, and in time. */
+    cashDiscount: boolean;
   } | null;
 };
 
@@ -933,6 +965,7 @@ function decodeProposal(value: unknown): BankEntry['proposal'] {
       orderMatches: value['order_matches'] === true,
       amountMatches: value['amount_matches'] === true,
       customerMatches: value['customer_matches'] === true,
+      cashDiscount: value['cash_discount'] === true,
     }
   );
 }
@@ -962,6 +995,7 @@ function decodeBankEntry(value: unknown): BankEntry | null {
         paymentDate: payment['payment_date'],
         reference: payment['reference'],
         ...(payment['second_payment'] === true ? { second: true } : {}),
+        ...(payment['cash_discount'] === true ? { cashDiscount: true } : {}),
         payer: typeof value['payer'] === 'string' ? value['payer'] : null,
         state,
         doubt: bankDoubts.find((known) => known === value['doubt']) ?? null,
@@ -1043,6 +1077,8 @@ export type IssueInput = {
   /** Only lines whose VAT differs from their article's. */
   vatRates: { lineId: string; percent: string; taxCase: TaxCase }[];
   paymentDays?: number;
+  /** Left out it is the customer's; null grants none. */
+  cashDiscount?: CashDiscount | null;
 };
 
 const issueBody = (commandId: string, input: IssueInput) => ({
@@ -1072,6 +1108,9 @@ const issueBody = (commandId: string, input: IssueInput) => ({
   ...(input.paymentDays === undefined
     ? {}
     : { payment_days: input.paymentDays }),
+  ...(input.cashDiscount === undefined
+    ? {}
+    : { cash_discount: input.cashDiscount }),
 });
 
 /** What issuing the same choice now would charge; Sales writes nothing. */
