@@ -544,3 +544,34 @@ test('fixture: the final invoice takes off what was billed in advance, or says w
     lines.getByRole('link', { name: /INV-00000040/ }),
   ).toHaveAttribute('href', new RegExp(deduction.invoice_id));
 });
+
+test('fixture: a progress invoice that a later one takes off says why it stays', async ({
+  page,
+  baseURL,
+}) => {
+  await serve(
+    page,
+    baseURL,
+    {
+      item: { ...item, progress: true },
+      invoice: {
+        ...invoice,
+        final_invoice: false,
+        delivery_notes: [],
+        progress: { percent: '30' },
+      },
+    },
+    (path) =>
+      path === `${invoicePath}/cancellation`
+        ? problem(409, 'sales-invoice-deducted')
+        : undefined,
+  );
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Progress invoice');
+  await main.getByRole('button', { name: 'More actions' }).first().click();
+  await page.getByRole('button', { name: 'Cancel invoice' }).click();
+  await expect(main).toContainText('Cancels the whole progress invoice');
+  await main.getByLabel('Reason').fill('Order changed');
+  await main.getByRole('button', { name: 'Cancel this invoice' }).click();
+  await expect(main).toContainText('Cancel the later invoice first');
+});
