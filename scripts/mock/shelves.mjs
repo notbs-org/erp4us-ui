@@ -11,6 +11,7 @@ const store = {
   revision: 1,
   active: true,
   linked_existing: true,
+  primary: true,
 };
 const shelf = (n, code, name, skus) => ({
   location_id: `90909090-9090-4090-8090-0000000001${String(n).padStart(2, '0')}`,

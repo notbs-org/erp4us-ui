@@ -255,7 +255,7 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
   // The point set up above is found again without its request.
   await expect(
     points.getByRole('row', {
-      name: /NM-FERRULE.*Assembly refill bin · LINE-02.*1200 EA/,
+      name: /NM-FERRULE.*Assembly refill bin · LINE-02.*1,200 EA/,
     }),
   ).toHaveCount(1);
   await expect(points.getByRole('row', { name: /NM-FERRULE/ })).toHaveCount(2);

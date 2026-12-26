@@ -9,6 +9,7 @@ const store = {
   active: true,
   revision: 1,
   linked_existing: true,
+  primary: true,
 };
 const quantity = (value) => ({ value: String(value), unit: 'EA' });
 
