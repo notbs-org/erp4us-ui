@@ -31,6 +31,7 @@ import { RecordList, RecordCell } from './record-list';
 import { salesOrdersRoute } from './sales-api';
 import { saveBlob, salesInvoicesRoute } from './sales-invoice-api';
 import { salesQuotationsRoute } from './sales-quotation-api';
+import { recurringInvoicesRoute } from './service-invoice-api';
 import { supplierInvoicesRoute } from './supplier-invoice-api';
 import { exportPeriod, kindLabels } from './tax-advisor-export-dialog';
 import { exportFileFrom, TableExport } from './table-export';
@@ -77,6 +78,7 @@ const listRoutes: Readonly<Record<string, string | undefined>> = {
   article: '/products',
   supplier_invoice: supplierInvoicesRoute,
   sales_invoice: salesInvoicesRoute,
+  recurring_invoice: recurringInvoicesRoute,
   procurement_invoice: supplierInvoicesRoute,
   open_item: openItemsRoute,
 };
@@ -508,7 +510,9 @@ export class AssistantTable {
     const list = /^(SO|SQ|PO)-[0-9]{8,19}$/u.exec(cell.text)?.[1];
     if (list)
       return [numberRoutes[list as keyof typeof numberRoutes], cell.text];
-    return this.table().columns[index].key === 'sku' && validSku(cell.text)
+    const key = this.table().columns[index].key;
+    if (key === 'recurring_invoice') return [recurringInvoicesRoute];
+    return key === 'sku' && validSku(cell.text)
       ? [articleBySkuRoute, cell.text]
       : null;
   }

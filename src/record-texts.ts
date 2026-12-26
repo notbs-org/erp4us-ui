@@ -175,6 +175,7 @@ const en: Record<string, string> = {
   'task.supplier-invoice-check': 'Check invoice {invoice} from {supplier}',
   'task.supplier-invoice-overdue':
     'Invoice {invoice} from {supplier} is due for payment',
+  'task.recurring-invoice-due': 'Issue the invoice “{title}” for {customer}',
   'task.sales-invoice-overdue': 'Invoice {invoice} to {customer} is overdue',
   'task.quotation-follow-up': 'Ask {customer} about quotation {quotation}',
   'task.sales-order-ship': 'Ship order {order} to {customer}',
@@ -426,6 +427,7 @@ const de: Record<string, string> = {
   'task.supplier-invoice-check': 'Rechnung {invoice} von {supplier} prüfen',
   'task.supplier-invoice-overdue':
     'Rechnung {invoice} von {supplier} ist zur Zahlung fällig',
+  'task.recurring-invoice-due': 'Rechnung „{title}“ an {customer} stellen',
   'task.sales-invoice-overdue':
     'Rechnung {invoice} an {customer} ist überfällig',
   'task.quotation-follow-up':

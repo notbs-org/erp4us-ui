@@ -24,6 +24,7 @@ const scenarios: [string, number][] = [
   ['assembly', 30],
   ['stock-runs', 30],
   ['article-versions', 20],
+  ['service-invoices', 30],
 ];
 // The test build trusts only this loopback issuer; it stands in for the mock's.
 const issuer = 'https://127.0.0.1:9443/realms/nabs-preview';

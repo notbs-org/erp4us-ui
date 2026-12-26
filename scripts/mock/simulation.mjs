@@ -136,6 +136,10 @@ import {
   orderPurchasingPermissions,
 } from './order-purchasing.mjs';
 import { createInvoiceScenario, invoicePermission } from './invoices.mjs';
+import {
+  createRecurringInvoiceScenario,
+  recurringInvoicePermission,
+} from './recurring-invoices.mjs';
 import { amendOrder } from './order-details.mjs';
 import { createOrderBoardScenario } from './order-board.mjs';
 import {
@@ -180,6 +184,9 @@ const modes = [
   'trading',
   // Article versions (core#753): a draft end plate ready for release.
   'article-versions',
+  // Invoices for services without an order, single and recurring: only here
+  // the person may also make the order behind them.
+  'service-invoices',
   'host-agent-missing',
   // A fresh nabsctl install: one unnamed company, a newer release, no service updates.
   'fresh-install',
@@ -417,9 +424,11 @@ function controls(response, mode) {
               ? '<p><a href="/">Open Today: the late motor puts SO-00000012 at risk</a></p>'
               : mode === 'order-purchasing'
                 ? `<p><a href="/sales/orders/${multiLineOrder.id}?tenant=${tenant}&amp;organization=${organization}">Open SO-00000002 and order the missing parts</a></p>`
-                : mode === 'article-versions'
-                  ? `<p><a href="/products/${articles[0].id}?tenant=${tenant}&amp;organization=${organization}#versions">Open the end plate versions</a></p>`
-                  : ''
+                : mode === 'service-invoices'
+                  ? '<p><a href="/sales/recurring-invoices">Open the recurring invoices</a></p>'
+                  : mode === 'article-versions'
+                    ? `<p><a href="/products/${articles[0].id}?tenant=${tenant}&amp;organization=${organization}#versions">Open the end plate versions</a></p>`
+                    : ''
     }</html>`);
 }
 
@@ -514,6 +523,11 @@ function initialScenario(mode) {
   const motor = articles.find((item) => item.sku === 'NM-MOTOR-48');
   const motorVersion =
     mode === 'article-versions' ? articleVersions.ordered(motor.id) : null;
+  const invoices = createInvoiceScenario(
+    customer,
+    session.actor_id,
+    session.display_name,
+  );
   return {
     mode,
     catalog,
@@ -531,9 +545,14 @@ function initialScenario(mode) {
               ? unnamedCompany()
               : mode === 'sales-role'
                 ? onlyPermissions(salesRolePermissions)
-                : mode === 'normal' || mode === 'shared-area'
-                  ? withPermissions([classificationRead])
-                  : session,
+                : mode === 'service-invoices'
+                  ? withPermissions([
+                      'sales.order.draft.create',
+                      'sales.order.confirm',
+                    ])
+                  : mode === 'normal' || mode === 'shared-area'
+                    ? withPermissions([classificationRead])
+                    : session,
     mail: createMailScenario(
       new Date().toISOString().slice(0, 10),
       (documentId, version) =>
@@ -600,7 +619,9 @@ function initialScenario(mode) {
       (articleId) => articleVersions.shippedReleases(articleId)[0],
       session,
     ),
-    invoices: createInvoiceScenario(
+    invoices,
+    recurringInvoices: createRecurringInvoiceScenario(
+      invoices,
       customer,
       session.actor_id,
       session.display_name,
@@ -903,6 +924,15 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   new URLSearchParams(),
                 ).json
               : null,
+            recurring: allowed('sales.invoice.read')
+              ? activeScenario.recurringInvoices.handle(
+                  'GET',
+                  '/v1/sales/recurring-invoices',
+                  new URLSearchParams({ due: 'true', limit: '50' }),
+                  undefined,
+                  { empty: false, partners: activeScenario.partners },
+                ).json
+              : null,
           };
     if (
       path.startsWith('/v1/workspace/tasks') ||
@@ -1057,6 +1087,27 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         const body = get ? undefined : await json(request);
         const result = activeScenario.kanban(method, path, query, body);
         return send(response, result.status, result.json);
+      });
+    const recurringAccess = recurringInvoicePermission(method, path);
+    if (recurringAccess)
+      return scoped(recurringAccess, async () => {
+        const body = get ? undefined : await json(request);
+        const result = activeScenario.recurringInvoices.handle(
+          method,
+          path,
+          query,
+          body,
+          {
+            empty: activeMode === 'empty' || grant.tenant_id !== tenant,
+            partners: activeScenario.partners,
+          },
+        );
+        return send(
+          response,
+          result.status,
+          result.json,
+          result.problem ? { 'Content-Type': 'application/problem+json' } : {},
+        );
       });
     const invoiceAccess = invoicePermission(method, path);
     if (invoiceAccess)

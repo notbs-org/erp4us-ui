@@ -41,7 +41,12 @@ import type { OwnerFailure, OwnerWrite } from './owner-client';
 import { partnerRead, partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
 import { isTaxFree, taxCaseLabels } from './tax-case';
-import { cashDiscountText, deductionText, taxText } from './tax-text';
+import {
+  cashDiscountText,
+  periodText,
+  deductionText,
+  taxText,
+} from './tax-text';
 import { salesDefinitions, salesProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { RecordLayout } from './record-layout';
@@ -273,6 +278,10 @@ const earliest = () => {
             <dd>
               {{ t()(kindOf(saved)) }}
             </dd>
+            @if (saved.servicePeriod; as period) {
+              <dt>{{ t()('invoicePeriod') }}</dt>
+              <dd>{{ periodText(t(), format(), period) }}</dd>
+            }
             <dt>{{ t()('invoiceIssued') }}</dt>
             <dd>{{ format().instant(saved.issuedAt) }}</dd>
             <dt>{{ t()('invoiceDueDate') }}</dt>
@@ -843,7 +852,8 @@ const earliest = () => {
                   line.sku
                 }}</nabs-record-link></span
               >
-              @if (line.performedAt; as performed) {
+              <!-- The service period says it instead. -->
+              @if (!saved.servicePeriod && line.performedAt; as performed) {
                 <span class="block text-sm font-normal text-muted-foreground">{{
                   t()('invoicePerformedOn').replace(
                     '{date}',
@@ -1241,7 +1251,9 @@ export class SalesInvoiceDetail {
   >({ source: this.access, computation: () => new Map() });
   private readonly creditDialog = viewChild(InvoiceCreditDialog);
   protected readonly invoicesRoute = salesInvoicesRoute;
+  protected readonly periodText = periodText;
   protected kindOf(invoice: Invoice): Message {
+    if (invoice.direct) return 'invoice';
     return invoice.progress
       ? 'invoiceProgress'
       : invoice.finalInvoice

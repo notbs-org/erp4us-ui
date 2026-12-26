@@ -27,6 +27,7 @@ export const workspaceTasksEn = {
   'tasksSource_purchase-orders': 'purchase orders',
   'tasksSource_supplier-invoices': 'supplier invoices',
   'tasksSource_sales-invoices': 'customer invoices',
+  'tasksSource_recurring-invoices': 'recurring invoices',
   'tasksSource_article-duplicates': 'duplicate articles',
   'tasksSource_partner-duplicates': 'duplicate partners',
   tasksFailed: 'Your tasks could not be read. Try again in a moment.',
@@ -89,6 +90,7 @@ export const workspaceTasksDe: typeof workspaceTasksEn = {
   'tasksSource_purchase-orders': 'Bestellungen',
   'tasksSource_supplier-invoices': 'Eingangsrechnungen',
   'tasksSource_sales-invoices': 'Ausgangsrechnungen',
+  'tasksSource_recurring-invoices': 'wiederkehrende Rechnungen',
   'tasksSource_article-duplicates': 'Artikel-Dubletten',
   'tasksSource_partner-duplicates': 'Partner-Dubletten',
   tasksFailed:

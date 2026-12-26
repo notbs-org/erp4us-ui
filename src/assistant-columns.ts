@@ -28,6 +28,7 @@ const german: Readonly<Record<string, string>> = {
   'Days overdue': 'Tage überfällig',
   'Days without issue': 'Tage ohne Entnahme',
   'Delivered since': 'Geliefert seit',
+  'Recurring invoice': 'Wiederkehrende Rechnung',
   'Delivery date': 'Liefertermin',
   Details: 'Einzelheiten',
   'Differs from the order': 'Weicht von der Bestellung ab',

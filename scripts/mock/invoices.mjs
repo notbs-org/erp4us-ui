@@ -914,6 +914,125 @@ export function createInvoiceScenario(customer, actor, actorName) {
     });
   };
 
+  /** The invoice this command issued before. */
+  const replay = (body) => {
+    const before = commands.get(body?.command_id);
+    if (!before) return null;
+    return JSON.stringify(before.body) === JSON.stringify(body)
+      ? ok(before.invoice)
+      : refuse(409, 'sales-invoice-command-in-use');
+  };
+  /** An invoice for services without an order, as the recurring invoices
+   * price them. */
+  const direct = ({
+    command,
+    body,
+    preview,
+    at = new Date().toISOString(),
+    buyer,
+    period,
+    reference,
+    lines,
+  }) => {
+    const known = [snapshot, secondCustomer].find(({ id }) => id === buyer.id);
+    const profile = {
+      ...(known ?? snapshot).profile,
+      ...buyer.profile,
+    };
+    const days = body.payment_days ?? profile.payment_days ?? 14;
+    const usual = profile.cash_discount;
+    const discount =
+      body.cash_discount === undefined
+        ? usual?.days <= days
+          ? usual
+          : null
+        : body.cash_discount;
+    if (
+      !Number.isInteger(days) ||
+      days < 0 ||
+      days > 365 ||
+      discount?.days > days ||
+      (period && !(period.from <= period.to))
+    )
+      return refuse(422, 'sales-invoice-invalid');
+    const rows = lines.map(({ off, ...line }) => {
+      const chosen = body.vat_rates?.find(
+        ({ line_id }) => line_id === line.line_id,
+      );
+      const part = (cents(line.net.amount) * off + 5000n) / 10000n;
+      return {
+        line_id: line.line_id,
+        ...(line.sku ? { sku: line.sku } : {}),
+        name: line.name,
+        quantity: line.quantity,
+        unit_price: line.unit_price,
+        discount_percent: line.discount_percent ?? null,
+        order_discount: eur(text(part)),
+        net: eur(text(cents(line.net.amount) - part)),
+        vat_percent: chosen?.percent ?? '19',
+        ...(chosen?.tax_case ? { tax_case: chosen.tax_case } : {}),
+        performed_at: at,
+        ...(line.text ? { text: line.text } : {}),
+      };
+    });
+    const amounts = totals(rows);
+    const offset = Math.round((Date.parse(at) - Date.now()) / day);
+    const terms = {
+      ...amounts,
+      lines: rows,
+      payment_days: days,
+      due_date: dateAt(offset + days),
+      final_invoice: true,
+      direct: true,
+      prices_include_vat: false,
+      ...(period ? { service_period: period } : {}),
+      ...(discount
+        ? {
+            cash_discount: {
+              ...discount,
+              until: dateAt(offset + discount.days),
+              amount: eur(
+                text(percentOf(cents(amounts.total.amount), discount.percent)),
+              ),
+            },
+          }
+        : {}),
+    };
+    if (preview)
+      return ok({
+        ...terms,
+        seller_missing: [],
+        e_invoice_missing: [],
+        hints: [],
+      });
+    const number = String(invoices.length + 1);
+    const invoice = {
+      ...terms,
+      id: command,
+      invoice_number: `INV-${number.padStart(8, '0')}`,
+      order_id: id(28100 + Number(number)),
+      order_number: `SO-${String(900 + Number(number)).padStart(8, '0')}`,
+      ...(reference ? { customer_reference: reference } : {}),
+      issued_at: at,
+      issued_by: actor,
+      issued_by_name: actorName,
+      letterhead_revision: 1,
+      customer: {
+        ...snapshot,
+        id: buyer.id,
+        code: buyer.code,
+        name: buyer.name,
+        profile,
+      },
+      delivery_notes: [],
+    };
+    invoices.push(invoice);
+    invoices.sort((a, b) => a.id.localeCompare(b.id));
+    payments.set(invoice.id, []);
+    commands.set(command, { body, invoice });
+    return { status: 201, json: invoice };
+  };
+
   const record = (invoice, body) => {
     const list = payments.get(invoice.id);
     const replay = list.find(
@@ -1134,13 +1253,13 @@ export function createInvoiceScenario(customer, actor, actorName) {
     if (action === 'pdf')
       return {
         pdf: syntheticPdf([
-          `${invoice.progress ? 'Progress invoice' : invoice.final_invoice ? 'Final invoice' : 'Partial invoice'} ${invoice.invoice_number} (synthetic)`,
+          `${invoice.direct ? 'Invoice' : invoice.progress ? 'Progress invoice' : invoice.final_invoice ? 'Final invoice' : 'Partial invoice'} ${invoice.invoice_number} (synthetic)`,
           `${invoice.customer.code} - ${invoice.customer.name}`,
           `Order ${invoice.order_number}, due ${invoice.due_date}`,
           '',
           ...invoice.lines.map(
             (row) =>
-              `${row.sku}  ${row.quantity.value} EA x EUR ${row.unit_price.amount} = EUR ${row.net.amount}  VAT ${row.vat_percent} %`,
+              `${row.sku ?? row.name}  ${row.quantity.value} ${row.quantity.unit} x EUR ${row.unit_price.amount} = EUR ${row.net.amount}  VAT ${row.vat_percent} %`,
           ),
           '',
           `Net EUR ${invoice.net.amount}`,
@@ -1192,6 +1311,8 @@ export function createInvoiceScenario(customer, actor, actorName) {
   return {
     entry,
     handle,
+    direct,
+    replay,
     shipments,
     shipmentsPath: `/v1/inventory/sales-orders/${orderId}/shipments`,
   };

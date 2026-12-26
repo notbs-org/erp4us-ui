@@ -16,6 +16,7 @@ import {
 } from './owner-client';
 import type { OwnerText } from './record-file-api';
 import { salesOrdersRoute } from './sales-api';
+import { recurringInvoicesRoute } from './service-invoice-api';
 import { salesOrderFileSegment } from './sales-order-flow';
 
 // "Meine Aufgaben" (core#826, Registry registry-workspace-tasks-v1): open
@@ -73,6 +74,7 @@ export const taskSources = [
   'purchase-orders',
   'supplier-invoices',
   'sales-invoices',
+  'recurring-invoices',
   'reorder',
 ] as const;
 export type TaskSource = (typeof taskSources)[number];
@@ -325,6 +327,7 @@ const icons: Record<string, ActionName> = {
   'supplier-invoice-check': 'review',
   'supplier-invoice-overdue': 'payment',
   'sales-invoice-overdue': 'invoice',
+  'recurring-invoice-due': 'invoice',
   'assistant-proposal': 'prepare',
   'article-duplicate': 'copy',
   'partner-duplicate': 'copy',
@@ -370,6 +373,11 @@ export function taskLink(
     };
   if (record.kind === 'assembly-order')
     return { route: [assemblyOrdersRoute, record.id], queryParams: scope };
+  if (record.kind === 'recurring-invoice')
+    return {
+      route: [recurringInvoicesRoute, record.id],
+      queryParams: scope,
+    };
   // Only the reorder proposal names an article as a step's record.
   if (record.kind === 'article')
     return { route: [reorderRoute], queryParams: scope };

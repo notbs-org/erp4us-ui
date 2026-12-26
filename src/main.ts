@@ -126,6 +126,7 @@ import {
   taxAdvisorExportRoute,
 } from './open-items-api';
 import { TaxAdvisorExport, TaxAdvisorExportGuide } from './tax-advisor-export';
+import { recurringInvoicesRoute } from './service-invoice-api';
 import { SalesInvoiceDetail } from './sales-invoice-detail';
 import { invoiceGrants, salesInvoicesRoute } from './sales-invoice-api';
 import {
@@ -297,6 +298,12 @@ const registration: ShellRegistration = {
               id: 'sales-invoices',
               label: 'salesInvoiceList',
               route: salesInvoicesRoute,
+              permissions: [invoiceGrants.read],
+            },
+            {
+              id: 'sales-recurring-invoices',
+              label: 'recurringInvoices',
+              route: recurringInvoicesRoute,
               permissions: [invoiceGrants.read],
             },
           ],
@@ -1245,6 +1252,44 @@ const routes: Routes = [
   {
     path: salesInvoicesRoute.slice(1),
     component: SalesInvoices,
+    data: { module: 'sales', panel: 'sales-invoice-guide' },
+  },
+  {
+    path: `${salesInvoicesRoute.slice(1)}/new`,
+    loadComponent: () =>
+      import('./sales-invoice-new').then((page) => page.SalesInvoiceNew),
+    canDeactivate: [
+      (page: import('./sales-invoice-new').SalesInvoiceNew) =>
+        !page.saving() &&
+        (!page.dirty() || window.confirm(page.t()('invoiceNewLeave'))),
+    ],
+    data: { module: 'sales', panel: 'sales-invoice-guide' },
+  },
+  {
+    path: recurringInvoicesRoute.slice(1),
+    loadComponent: () =>
+      import('./recurring-invoices').then((page) => page.RecurringInvoices),
+    data: { module: 'sales', panel: 'sales-invoice-guide' },
+  },
+  ...['new', ':recurringId/edit'].map((path) => ({
+    path: `${recurringInvoicesRoute.slice(1)}/${path}`,
+    loadComponent: () =>
+      import('./recurring-invoice-edit').then(
+        (page) => page.RecurringInvoiceEdit,
+      ),
+    canDeactivate: [
+      (page: import('./recurring-invoice-edit').RecurringInvoiceEdit) =>
+        !page.saving() &&
+        (!page.dirty() || window.confirm(page.t()('discard'))),
+    ],
+    data: { module: 'sales', panel: 'sales-invoice-guide' },
+  })),
+  {
+    path: `${recurringInvoicesRoute.slice(1)}/:recurringId`,
+    loadComponent: () =>
+      import('./recurring-invoice-detail').then(
+        (page) => page.RecurringInvoiceDetail,
+      ),
     data: { module: 'sales', panel: 'sales-invoice-guide' },
   },
   {

@@ -314,6 +314,11 @@ export const statuses = {
       icon: 'expired',
     },
   },
+  recurringInvoice: {
+    due: { label: 'recurringDue', tone: 'warning', icon: 'attention' },
+    active: { label: 'recurringActive', tone: 'success', icon: 'done' },
+    ended: { label: 'recurringEnded', tone: 'neutral', icon: 'stopped' },
+  },
   invoice: {
     open: { label: 'invoiceStatusOpen', tone: 'neutral', icon: 'pending' },
     partly_paid: {
