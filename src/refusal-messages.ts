@@ -74,7 +74,7 @@ export const refusalEn = {
     'There is already an invoice. The numbers continue from there without a gap.',
   refusalSalesNumbersInvalid: 'Enter a whole number from 1 to 99999999.',
   refusalSalesInvoicePaid:
-    'Payments are recorded for this invoice, so it cannot be cancelled here. Clear up the refund with the customer and your tax advisor.',
+    'Payments are recorded for this invoice, so it cannot be cancelled. Credit what the customer gets back instead.',
   refusalSalesInvoiceCancelled:
     'The invoice was already cancelled. Reload it to see the cancellation.',
   refusalSalesPaymentExceedsBalance:
@@ -183,7 +183,7 @@ export const refusalDe: typeof refusalEn = {
     'Es gibt schon eine Rechnung. Die Nummern gehen von dort lückenlos weiter.',
   refusalSalesNumbersInvalid: 'Gib eine ganze Zahl von 1 bis 99999999 ein.',
   refusalSalesInvoicePaid:
-    'Zu dieser Rechnung sind Zahlungen erfasst, deshalb lässt sie sich hier nicht stornieren. Kläre die Rückzahlung mit dem Kunden und deiner Steuerberatung.',
+    'Zu dieser Rechnung sind Zahlungen erfasst, deshalb lässt sie sich nicht stornieren. Schreibe stattdessen gut, was der Kunde zurückbekommt.',
   refusalSalesInvoiceCancelled:
     'Die Rechnung ist schon storniert. Lade sie neu, um die Stornorechnung zu sehen.',
   refusalSalesPaymentExceedsBalance:
