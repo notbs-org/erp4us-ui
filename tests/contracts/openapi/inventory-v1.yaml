@@ -52,6 +52,37 @@ paths:
               schema: { $ref: '#/components/schemas/StockRunInputsShort' }
         '408': { description: Request body did not finish in time }
         '503': { description: 'Manufacturing peer, storage or confirmed outcome unavailable; read by run ID or retry' }
+  /v1/inventory/kanban/replenishment-points:
+    get:
+      operationId: listKanbanReplenishmentPoints
+      description: >
+        Requires inventory.kanban.read. Browse the scoped points, including disabled ones, in
+        ascending UUID order.
+      parameters:
+        - $ref: '#/components/parameters/ReceiptTenant'
+        - $ref: '#/components/parameters/ReceiptOrganization'
+        - { in: query, name: after, schema: { $ref: '#/components/schemas/CanonicalId' } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 50, default: 50 } }
+      responses:
+        '200':
+          description: Scoped point page
+          headers:
+            Cache-Control: { $ref: '#/components/headers/ReceiptNoStore' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows, next_after]
+                properties:
+                  rows:
+                    type: array
+                    maxItems: 50
+                    items: { $ref: '#/components/schemas/KanbanPoint' }
+                  next_after: { $ref: '#/components/schemas/NullableLocationId' }
+        '400': { description: Invalid scope or cursor. }
+        '401': { description: Missing or invalid bearer token. }
+        '403': { description: Missing permission in the verified scope. }
+        '503': { description: Storage unavailable. }
   /v1/inventory/kanban/replenishment-points/{point_id}:
     parameters:
       - $ref: '#/components/parameters/ReceiptTenant'
@@ -3146,6 +3177,13 @@ components:
         revision: { $ref: '#/components/schemas/LayoutRevision' }
         active: { type: boolean }
         linked_existing: { type: boolean, description: This layout was attached to an existing warehouse UUID. }
+    ListedWarehouse:
+      allOf:
+        - { $ref: '#/components/schemas/WarehouseDetails' }
+        - type: object
+          required: [primary]
+          properties:
+            primary: { type: boolean, description: "The company's orders and their stock are booked in this warehouse; goods are received onto and delivered from its shelves." }
     BinCapacity:
       description: Advisory maximum in whole pieces, not a restriction on stock movements.
       oneOf:
@@ -3175,7 +3213,7 @@ components:
       type: object
       required: [rows, next_after]
       properties:
-        rows: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/WarehouseDetails' } }
+        rows: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/ListedWarehouse' } }
         next_after: { $ref: '#/components/schemas/WarehouseCursor' }
     LocationPage:
       type: object
@@ -3776,7 +3814,7 @@ components:
     ExecutionRevision: { type: string, pattern: '^[A-Za-z0-9._-]{1,32}(?![\s\S])' }
     ExecutionPieces: { type: string, pattern: '^(?:[1-9][0-9]{0,5}|1000000)(?![\s\S])' }
     ExecutionBalance: { type: string, pattern: '^(?:0|[1-9][0-9]{0,5}|1000000)(?![\s\S])' }
-    Quantity: { type: string, pattern: '^(?:0|[1-9][0-9]{0,2}|1000)(?![\s\S])' }
+    Quantity: { type: string, pattern: '^(?:0|[1-9][0-9]{0,5}|1000000)(?![\s\S])' }
     Reservation:
       type: object
       required: [order_id, line_id, warehouse_id, sku, product_revision, unit, requested, reserved, outstanding, source_event_id]
@@ -3794,8 +3832,8 @@ components:
           allOf: [{ $ref: '#/components/schemas/Quantity' }]
         reserved: { $ref: '#/components/schemas/Quantity' }
         outstanding: { $ref: '#/components/schemas/Quantity' }
-        ordered: { description: 'What the line ordered: requested plus shipped.', type: string, pattern: '^(?:0|[1-9][0-9]{0,3})(?![\s\S])' }
-        shipped: { description: 'What has shipped for the line so far.', type: string, pattern: '^(?:0|[1-9][0-9]{0,3})(?![\s\S])' }
+        ordered: { description: 'What the line ordered: requested plus shipped.', type: string, pattern: '^(?:0|[1-9][0-9]{0,5}|1000000)(?![\s\S])' }
+        shipped: { description: 'What has shipped for the line so far.', type: string, pattern: '^(?:0|[1-9][0-9]{0,5}|1000000)(?![\s\S])' }
         source_event_id: { type: string, format: uuid }
     Id: { $ref: '#/components/schemas/CanonicalId' }
     KgQuantity: { $ref: './manufacturing-v1.yaml#/components/schemas/KgQuantity' }
