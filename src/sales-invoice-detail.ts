@@ -41,7 +41,7 @@ import type { OwnerFailure, OwnerWrite } from './owner-client';
 import { partnerRead, partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
 import { isTaxFree, taxCaseLabels } from './tax-case';
-import { cashDiscountText, taxText } from './tax-text';
+import { cashDiscountText, deductionText, taxText } from './tax-text';
 import { salesDefinitions, salesProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { RecordLayout } from './record-layout';
@@ -71,6 +71,7 @@ import {
   saveBlob,
   sumOf,
   type CreditSummary,
+  type Deduction,
   type Invoice,
   type InvoiceBalance,
   type InvoiceCancellation,
@@ -270,7 +271,7 @@ const earliest = () => {
             }
             <dt>{{ t()('invoiceKind') }}</dt>
             <dd>
-              {{ t()(saved.finalInvoice ? 'invoiceFinal' : 'invoicePartial') }}
+              {{ t()(kindOf(saved)) }}
             </dd>
             <dt>{{ t()('invoiceIssued') }}</dt>
             <dd>{{ format().instant(saved.issuedAt) }}</dd>
@@ -617,7 +618,13 @@ const earliest = () => {
                 {{ t()('invoiceCancel') }}
               </h3>
               <p class="m-0" id="sales-invoice-cancel-help">
-                {{ t()('invoiceCancelHelp') }}
+                {{
+                  t()(
+                    saved.progress
+                      ? 'invoiceProgressCancelHelp'
+                      : 'invoiceCancelHelp'
+                  )
+                }}
               </p>
               <div class="grid gap-1">
                 <label hlmLabel for="sales-invoice-cancel-reason">{{
@@ -856,6 +863,29 @@ const earliest = () => {
             class="ms-auto mt-3 grid max-w-sm grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:text-end [&_dd]:tabular-nums [&_dt]:text-muted-foreground"
           >
             <!-- The lines above add up to the first sum: net, or incl. VAT. -->
+            @if (saved.deductions.length) {
+              <dt>
+                {{
+                  t()(saved.pricesIncludeVat ? 'invoiceWork' : 'invoiceWorkNet')
+                }}
+              </dt>
+              <dd>{{ format().money(workOf(saved)) }}</dd>
+              @for (own of saved.deductions; track own.invoiceId) {
+                <dt>
+                  <a
+                    [routerLink]="[invoicesRoute, own.invoiceId]"
+                    [queryParams]="scopeQuery()"
+                    >{{ deductionText(own) }}</a
+                  >
+                </dt>
+                <dd>
+                  −
+                  {{
+                    format().money(saved.pricesIncludeVat ? own.total : own.net)
+                  }}
+                </dd>
+              }
+            }
             @if (saved.pricesIncludeVat) {
               <dt class="font-semibold text-foreground!">
                 {{ format().priceLabel('invoiceTotal', true) }}
@@ -1210,6 +1240,23 @@ export class SalesInvoiceDetail {
     ReadonlyMap<string, InvoiceCredit>
   >({ source: this.access, computation: () => new Map() });
   private readonly creditDialog = viewChild(InvoiceCreditDialog);
+  protected readonly invoicesRoute = salesInvoicesRoute;
+  protected kindOf(invoice: Invoice): Message {
+    return invoice.progress
+      ? 'invoiceProgress'
+      : invoice.finalInvoice
+        ? 'invoiceFinal'
+        : 'invoicePartial';
+  }
+  /** What the lines add up to, before the progress invoices are off. */
+  protected workOf(invoice: Invoice) {
+    return invoice.pricesIncludeVat
+      ? sumOf(invoice.total, ...invoice.deductions.map(({ total }) => total))
+      : sumOf(invoice.net, ...invoice.deductions.map(({ net }) => net));
+  }
+  protected deductionText(own: Deduction) {
+    return deductionText(this.t(), this.format(), own);
+  }
   /** What was taken off the total so far. */
   protected readonly taken = computed(() => {
     const balance = this.balance();
@@ -1286,7 +1333,7 @@ export class SalesInvoiceDetail {
         state: 'done',
         done: {
           at: invoice.issuedAt,
-          outcome: t(invoice.finalInvoice ? 'invoiceFinal' : 'invoicePartial'),
+          outcome: t(this.kindOf(invoice)),
         },
       },
       cancellation

@@ -182,6 +182,8 @@ export type InvoiceItem = {
   toRefund: string | null;
   /** Still settles the invoice, after the last day only when granted. */
   cashDiscount: InvoiceDiscount | null;
+  /** Bills a part of the order before the delivery. */
+  progress: boolean;
 };
 
 function decodeItem(value: unknown): InvoiceItem | null {
@@ -216,6 +218,7 @@ function decodeItem(value: unknown): InvoiceItem | null {
         credits,
         toRefund: money(value['to_refund']),
         cashDiscount: decodeDiscount(value['cash_discount']),
+        progress: value['progress'] === true,
       }
     : null;
 }
@@ -256,7 +259,19 @@ export type Invoice = {
   lines: InvoiceLine[];
   /** Unit prices, discounts and line amounts include VAT. */
   pricesIncludeVat: boolean;
+  /** Bills a part of the order before the delivery. */
+  progress: boolean;
+  /** Earlier progress invoices; the totals are what is left after them. */
+  deductions: Deduction[];
 } & InvoiceTotals;
+/** A progress invoice, as far as a later invoice takes it off. */
+export type Deduction = {
+  invoiceId: string;
+  number: string;
+  issuedAt: string;
+  net: string;
+  total: string;
+};
 /** `net`, `vat` and the taxes are true amounts whatever the prices include. */
 export type InvoiceTotals = {
   taxes: {
@@ -298,6 +313,9 @@ export type InvoicePreview = InvoiceTotals & {
   missing: EInvoiceEntry[];
   hints: VatHint[];
   cashDiscount: InvoiceDiscount | null;
+  deductions: Deduction[];
+  /** Billed in advance, net, and nothing here to take it off: refused. */
+  progressLeft: string | null;
 };
 
 function decodeHint(value: unknown): VatHint[] {
@@ -313,9 +331,36 @@ function decodeHint(value: unknown): VatHint[] {
   ];
 }
 
+/** Null when one cannot be read: the invoice would then not add up. */
+function decodeDeductions(value: unknown): Deduction[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return null;
+  const deductions = value.map((own: unknown): Deduction | null => {
+    if (!object(own)) return null;
+    const net = money(own['net']);
+    const total = money(own['total']);
+    return isDirectoryId(own['invoice_id']) &&
+      text(own['invoice_number'], 40) &&
+      instant(own['issued_at']) &&
+      net !== null &&
+      total !== null
+      ? {
+          invoiceId: own['invoice_id'].toLowerCase(),
+          number: own['invoice_number'],
+          issuedAt: own['issued_at'],
+          net,
+          total,
+        }
+      : null;
+  });
+  return deductions.every((own) => own !== null) ? deductions : null;
+}
+
 function decodePreview(value: unknown): InvoicePreview | null {
   const totals = object(value) ? decodeTotals(value) : null;
   if (!totals || !object(value)) return null;
+  const deductions = decodeDeductions(value['deductions']);
+  if (!deductions) return null;
   const missing = value['e_invoice_missing'];
   const seller = value['seller_missing'];
   const hints = value['hints'];
@@ -329,6 +374,8 @@ function decodePreview(value: unknown): InvoicePreview | null {
       : [],
     hints: Array.isArray(hints) ? hints.flatMap(decodeHint) : [],
     cashDiscount: decodeDiscount(value['cash_discount']),
+    deductions,
+    progressLeft: money(value['progress_left']),
   };
 }
 
@@ -432,7 +479,9 @@ export function decodeInvoice(value: unknown): Invoice | null {
   const notes = value['delivery_notes'];
   const lines = value['lines'];
   const days = value['payment_days'];
+  const deductions = decodeDeductions(value['deductions']);
   if (
+    !deductions ||
     !isDirectoryId(value['id']) ||
     typeof value['invoice_number'] !== 'string' ||
     !invoiceNumber.test(value['invoice_number']) ||
@@ -495,6 +544,8 @@ export function decodeInvoice(value: unknown): Invoice | null {
     deliveryNotes: deliveryNotes as Invoice['deliveryNotes'],
     lines: decodedLines as InvoiceLine[],
     pricesIncludeVat: value['prices_include_vat'] === true,
+    progress: object(value['progress']),
+    deductions,
     ...totals,
   };
 }
@@ -1079,6 +1130,9 @@ export type IssueInput = {
   paymentDays?: number;
   /** Left out it is the customer's; null grants none. */
   cashDiscount?: CashDiscount | null;
+  /** A part of the order before the delivery instead of what is delivered;
+   * the amount as the order prices it. */
+  progress?: { percent: string } | { amount: string };
 };
 
 const issueBody = (commandId: string, input: IssueInput) => ({
@@ -1111,6 +1165,14 @@ const issueBody = (commandId: string, input: IssueInput) => ({
   ...(input.cashDiscount === undefined
     ? {}
     : { cash_discount: input.cashDiscount }),
+  ...(input.progress === undefined
+    ? {}
+    : {
+        progress:
+          'percent' in input.progress
+            ? input.progress
+            : { amount: { amount: input.progress.amount, currency: 'EUR' } },
+      }),
 });
 
 /** What issuing the same choice now would charge; Sales writes nothing. */

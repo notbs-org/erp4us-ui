@@ -1067,7 +1067,21 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           path,
           query,
           body,
-          { empty: activeMode === 'empty' || grant.tenant_id !== tenant },
+          {
+            empty: activeMode === 'empty' || grant.tenant_id !== tenant,
+            // Another order can be billed in advance.
+            find: (id) => {
+              const entry = [
+                { order_number: orderNumber, order: salesOrder },
+                ...extraOrders,
+                activeScenario.services.entry,
+                activeScenario.remainder.entry,
+                activeScenario.serialShipping.entry,
+                ...activeScenario.orderBoard.entries,
+              ].find(({ order }) => order.id === id);
+              return entry && { ...entry, order: contractedOrder(entry.order) };
+            },
+          },
         );
         if (result.file) return sendFile(response, result.file);
         if (result.pdf || result.xml) {
