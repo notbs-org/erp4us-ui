@@ -53,6 +53,8 @@ export function invoicePermission(method, path) {
   if (path !== '/v1/sales/invoices' && !path.startsWith('/v1/sales/invoices/'))
     return null;
   if (method === 'GET') return [invoiceGrants.read];
+  if (method === 'POST' && /\/credits(?::preview)?$/.test(path))
+    return [invoiceGrants.issue, invoiceGrants.read];
   if (method === 'POST' && /\/(?:payments|reversal)$/.test(path))
     return [invoiceGrants.payment, invoiceGrants.read];
   return null;
@@ -178,8 +180,8 @@ export function createInvoiceScenario(customer, actor, actorName) {
       payment_days: 14,
     },
   };
-  // An issued invoice as Sales saves it: lines, one tax per rate, totals.
-  const issue = (number, source, notes, lines, issuedOffset, days, final) => {
+  /** One tax per rate, and the totals of these lines. */
+  const totals = (lines) => {
     const net = lines.reduce((sum, item) => sum + cents(item.net.amount), 0n);
     const rates = new Map();
     for (const item of lines)
@@ -193,6 +195,15 @@ export function createInvoiceScenario(customer, actor, actorName) {
       amount: eur(text(percentOf(taxable, percent))),
     }));
     const vat = taxes.reduce((sum, tax) => sum + cents(tax.amount.amount), 0n);
+    return {
+      taxes,
+      net: eur(text(net)),
+      vat: eur(text(vat)),
+      total: eur(text(net + vat)),
+    };
+  };
+  // An issued invoice as Sales saves it: lines, one tax per rate, totals.
+  const issue = (number, source, notes, lines, issuedOffset, days, final) => {
     return {
       id: id(27600 + Number(number.slice(-2))),
       invoice_number: number,
@@ -210,10 +221,7 @@ export function createInvoiceScenario(customer, actor, actorName) {
       final_invoice: final,
       delivery_notes: notes,
       lines,
-      taxes,
-      net: eur(text(net)),
-      vat: eur(text(vat)),
-      total: eur(text(net + vat)),
+      ...totals(lines),
     };
   };
   const billed = (lineId, article, quantity, price, vat = '19', discount) => {
@@ -310,9 +318,30 @@ export function createInvoiceScenario(customer, actor, actorName) {
   const reversed = new Map();
   // A new company may continue the numbers of its earlier system.
   let firstNumber = 1;
+  // Credit notes over a part of an invoice, by invoice.
+  const credits = new Map();
+  const creditsOf = (invoice) => credits.get(invoice.id) ?? [];
+  const sum = (list, amount) =>
+    list.reduce((all, entry) => all + amount(entry), 0n);
+  /** What came in, less what went back. */
+  const received = (invoice) =>
+    sum(payments.get(invoice.id), ({ payment }) =>
+      payment.refund
+        ? -cents(payment.amount.amount)
+        : cents(payment.amount.amount),
+    );
+  const credited = (invoice) =>
+    sum(creditsOf(invoice), ({ entry }) => cents(entry.total.amount));
+  /** Below zero the customer gets money back. */
+  const balance = (invoice) =>
+    cents(invoice.total.amount) - credited(invoice) - received(invoice);
+  const remaining = (invoice) => {
+    const left = balance(invoice);
+    return eur(text(left > 0n ? left : 0n));
+  };
   const pay = (invoice, amount, offset, reference) => {
     const list = payments.get(invoice.id);
-    const before = list.at(-1)?.remaining ?? invoice.total;
+    const before = remaining(invoice);
     list.push({
       payment: {
         command_id: id(
@@ -344,10 +373,105 @@ export function createInvoiceScenario(customer, actor, actorName) {
     'Atlas Handling INV-00000001 Rest',
   );
 
-  const remaining = (invoice) =>
-    payments.get(invoice.id).at(-1)?.remaining ?? invoice.total;
+  /** What is left to credit of each line. */
+  const creditable = (invoice) =>
+    invoice.lines.map((line) => {
+      const asked = creditsOf(invoice).flatMap(({ input, entry }) =>
+        input.lines
+          .filter((own) => own.line_id === line.line_id)
+          .map((own) => ({
+            quantity: BigInt(own.quantity?.value ?? 0),
+            amount: cents(
+              entry.lines.find((row) => row.line_id === line.line_id).net
+                .amount,
+            ),
+          })),
+      );
+      const amount = cents(line.net.amount) - sum(asked, (own) => own.amount);
+      const quantity =
+        BigInt(line.quantity.value) - sum(asked, (own) => own.quantity);
+      return {
+        line_id: line.line_id,
+        name: line.name,
+        ...(quantity > 0n && amount > 0n
+          ? { quantity: { ...line.quantity, value: String(quantity) } }
+          : {}),
+        amount: eur(text(amount)),
+      };
+    });
+  /** The lines and amounts of a credit note, or null when it is too much. */
+  const creditedLines = (invoice, asked) => {
+    const left = creditable(invoice);
+    const lines = asked.map((own) => {
+      const line = invoice.lines.find((row) => row.line_id === own.line_id);
+      const rest = left.find((row) => row.line_id === own.line_id);
+      if (!line || !rest) return null;
+      if (own.amount)
+        return cents(own.amount.amount) > 0n &&
+          cents(own.amount.amount) <= cents(rest.amount.amount)
+          ? {
+              ...line,
+              quantity: { value: '1', unit: 'LS' },
+              unit_price: { ...own.amount, per: { value: '1', unit: 'LS' } },
+              discount_percent: null,
+              net: own.amount,
+            }
+          : null;
+      const pieces = BigInt(own.quantity?.value ?? 0);
+      const whole = BigInt(rest.quantity?.value ?? 0);
+      if (pieces <= 0n || pieces > whole) return null;
+      const share =
+        (cents(rest.amount.amount) * pieces * 2n + whole) / (whole * 2n);
+      return { ...line, quantity: own.quantity, net: eur(text(share)) };
+    });
+    return lines.length && lines.every(Boolean) ? lines : null;
+  };
+  const refuse = (status, code) => ({
+    status,
+    problem: true,
+    json: {
+      type: `https://notbs.org/problems/${code}`,
+      title: code,
+      status,
+    },
+  });
+  const credit = (invoice, body, preview, at = new Date().toISOString()) => {
+    const list = creditsOf(invoice);
+    const replay = list.find(
+      ({ input }) => input.command_id === body?.command_id,
+    );
+    if (replay && !preview)
+      return JSON.stringify(replay.input) === JSON.stringify(body)
+        ? ok(replay.entry)
+        : refuse(409, 'sales-invoice-credit-conflict');
+    const reason = body?.reason;
+    const lines =
+      typeof reason === 'string' && reason.trim() && reason.length <= 140
+        ? creditedLines(invoice, body.lines ?? [])
+        : null;
+    if (!lines) return refuse(422, 'sales-invoice-credit-invalid');
+    const amounts = { lines, ...totals(lines) };
+    if (preview) return ok(amounts);
+    const count = sum([...credits.values()], (own) => BigInt(own.length));
+    const entry = {
+      id: body.command_id,
+      credit_number: `CAN-${String(count + 1n).padStart(8, '0')}`,
+      reason,
+      issued_at: at,
+      issued_by: actor,
+      issued_by_name: actorName,
+      letterhead_revision: 1,
+      ...amounts,
+      remaining: remaining(invoice),
+    };
+    credits.set(invoice.id, [...list, { input: body, entry }]);
+    entry.remaining = remaining(invoice);
+    return { status: 201, json: entry };
+  };
   const item = (invoice) => {
     const left = remaining(invoice);
+    const own = creditsOf(invoice);
+    const back = -balance(invoice);
     const status =
       left.amount === '0.00'
         ? 'paid'
@@ -367,10 +491,34 @@ export function createInvoiceScenario(customer, actor, actorName) {
       total: invoice.total,
       remaining: left,
       status,
+      ...(own.length
+        ? {
+            credits: own.map(({ entry }) => ({
+              id: entry.id,
+              credit_number: entry.credit_number,
+              issued_at: entry.issued_at,
+              reason: entry.reason,
+              total: entry.total,
+            })),
+            credited: eur(text(credited(invoice))),
+          }
+        : {}),
+      ...(back > 0n ? { to_refund: eur(text(back)) } : {}),
     };
   };
   const ok = (json) => ({ status: 200, json });
   const fail = (status, code) => ({ status, json: { code } });
+  // One of the ten frame kits came back after the invoice was paid.
+  credit(
+    paid,
+    {
+      command_id: id(27980),
+      reason: 'Ein Gestell verkratzt geliefert',
+      lines: [{ line_id: id(21), quantity: ea('1') }],
+    },
+    false,
+    instantAt(-20),
+  );
   // Receivables as Sales answers them (sales-v1 4.15.0, core#805).
   const openItem = (invoice) => {
     const row = item(invoice);
@@ -572,16 +720,17 @@ export function createInvoiceScenario(customer, actor, actorName) {
       reference.trim() !== reference
     )
       return { status: 422, json: { code: 'invalid_payment' } };
-    const before = remaining(invoice);
-    if (cents(amount) > cents(before.amount))
-      return { status: 409, json: { code: 'exceeds_balance' } };
+    const most = body.refund ? -balance(invoice) : balance(invoice);
+    if (cents(amount) > most)
+      return refuse(409, 'sales-payment-exceeds-balance');
     const saved = {
       payment: body,
       recorded_by: actor,
       recorded_at: new Date().toISOString(),
-      remaining: eur(text(cents(before.amount) - cents(amount))),
+      remaining: remaining(invoice),
     };
     list.push(saved);
+    saved.remaining = remaining(invoice);
     return ok(saved);
   };
 
@@ -700,10 +849,46 @@ export function createInvoiceScenario(customer, actor, actorName) {
     const wrong = reversal && visible.find((own) => own.id === reversal[1]);
     if (wrong && method === 'POST') return reverse(wrong, reversal[2], body);
     const match =
-      /^\/v1\/sales\/invoices\/([^/]+)(?:\/(payments|pdf|xml))?$/.exec(path);
+      /^\/v1\/sales\/invoices\/([^/]+)(?:\/(payments|pdf|xml|credits(?::preview)?|credits\/[^/]+\/(?:pdf|xml)))?$/.exec(
+        path,
+      );
     const invoice = match && visible.find((entry) => entry.id === match[1]);
     if (!invoice) return fail(404, 'not_found');
     const [, , action] = match;
+    if (action === 'credits' && method === 'GET')
+      return ok({
+        items: creditsOf(invoice).map(({ entry }) => entry),
+        creditable: creditable(invoice),
+      });
+    if (action === 'credits' || action === 'credits:preview')
+      return credit(invoice, body, action !== 'credits');
+    if (action?.startsWith('credits/')) {
+      const [, creditId, file] = action.split('/');
+      const entry = creditsOf(invoice).find(
+        (own) => own.entry.id === creditId,
+      )?.entry;
+      if (!entry) return fail(404, 'not_found');
+      const name = entry.credit_number;
+      return file === 'pdf'
+        ? {
+            pdf: syntheticPdf([
+              `Credit note ${name} for ${invoice.invoice_number} (synthetic)`,
+              entry.reason,
+              '',
+              `Total EUR ${entry.total.amount}`,
+            ]),
+            name,
+          }
+        : {
+            xml: [
+              '<?xml version="1.0" encoding="UTF-8"?>',
+              '<!-- Synthetic sandbox file, not a valid e-invoice. -->',
+              `<CreditNote><ID>${name}</ID></CreditNote>`,
+              '',
+            ].join('\n'),
+            name,
+          };
+    }
     if (action === 'payments')
       return method === 'POST' ? record(invoice, body) : ok(ledger(invoice));
     if (action === 'pdf')

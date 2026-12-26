@@ -487,7 +487,7 @@ export class RecordMail {
         this.number(),
         this.api.requestHeaders(),
         signal,
-        this.cancels(),
+        this.cancels() ? 'cancellation' : null,
       );
       if (signal.aborted) return;
       xml = probe.kind === 'ready' ? 'ready' : 'missing';

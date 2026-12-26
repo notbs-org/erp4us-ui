@@ -80,6 +80,12 @@ function money(value: unknown): string | null {
     : null;
 }
 const cents = (amount: string) => BigInt(amount.replace('.', ''));
+/** The sum of two-decimal amounts, each added or, with `-`, taken off. */
+export function sumOf(...amounts: readonly string[]): string {
+  const sum = amounts.reduce((total, amount) => total + cents(amount), 0n);
+  const size = sum < 0n ? -sum : sum;
+  return `${sum < 0n ? '-' : ''}${size / 100n}.${String(size % 100n).padStart(2, '0')}`;
+}
 
 /** A typed amount as Sales' two-decimal text; null if not a positive amount
  * of at most two decimals. */
@@ -121,6 +127,34 @@ function decodeCancellation(value: unknown): InvoiceCancellation | null {
     : null;
 }
 
+/** A credit note over a part of the invoice. */
+export type CreditSummary = {
+  id: string;
+  number: string;
+  issuedAt: string;
+  reason: string;
+  total: string;
+};
+
+function decodeCreditSummary(value: unknown): CreditSummary | null {
+  if (!object(value)) return null;
+  const total = money(value['total']);
+  return isDirectoryId(value['id']) &&
+    typeof value['credit_number'] === 'string' &&
+    cancellationNumber.test(value['credit_number']) &&
+    instant(value['issued_at']) &&
+    text(value['reason'], 300) &&
+    total !== null
+    ? {
+        id: value['id'].toLowerCase(),
+        number: value['credit_number'],
+        issuedAt: value['issued_at'],
+        reason: value['reason'],
+        total,
+      }
+    : null;
+}
+
 export type InvoiceItem = {
   id: string;
   number: string;
@@ -130,6 +164,10 @@ export type InvoiceItem = {
   remaining: string;
   status: InvoiceStatus;
   cancellation: InvoiceCancellation | null;
+  /** Oldest first; empty when nothing is credited. */
+  credits: CreditSummary[];
+  /** What the customer gets back after a credit note. */
+  toRefund: string | null;
 };
 
 function decodeItem(value: unknown): InvoiceItem | null {
@@ -138,6 +176,9 @@ function decodeItem(value: unknown): InvoiceItem | null {
   const remaining = money(value['remaining']);
   const status = value['status'] as InvoiceStatus;
   const cancellation = decodeCancellation(value['cancellation']);
+  const credits = (Array.isArray(value['credits']) ? value['credits'] : []).map(
+    decodeCreditSummary,
+  );
   return isDirectoryId(value['invoice_id']) &&
     typeof value['invoice_number'] === 'string' &&
     invoiceNumber.test(value['invoice_number']) &&
@@ -147,7 +188,8 @@ function decodeItem(value: unknown): InvoiceItem | null {
     remaining !== null &&
     !exceeds(remaining, total) &&
     invoiceStatuses.includes(status) &&
-    (status === 'cancelled') === (cancellation !== null)
+    (status === 'cancelled') === (cancellation !== null) &&
+    credits.every((credit) => credit !== null)
     ? {
         id: value['invoice_id'].toLowerCase(),
         number: value['invoice_number'],
@@ -157,6 +199,8 @@ function decodeItem(value: unknown): InvoiceItem | null {
         remaining,
         status,
         cancellation,
+        credits,
+        toRefund: money(value['to_refund']),
       }
     : null;
 }
@@ -447,6 +491,8 @@ export type Payment = {
   recordedByName: string | null;
   recordedAt: string;
   remaining: string;
+  /** The money went back to the customer. */
+  refund: boolean;
 };
 /** A payment taken back: it counts nowhere and stays visible. */
 export type ReversedPayment = Payment & {
@@ -474,6 +520,7 @@ function decodePayment(value: unknown): Payment | null {
         recordedByName: actorName(value['recorded_by_name']),
         recordedAt: value['recorded_at'],
         remaining,
+        refund: payment['refund'] === true,
       }
     : null;
 }
@@ -640,6 +687,133 @@ export function reversePayment(
   );
 }
 
+/** Either some of a line's quantity or an amount on it. */
+export type CreditLineInput = { lineId: string } & (
+  { quantity: string; unit: LineUnit } | { amount: string }
+);
+export type CreditInput = { reason: string; lines: CreditLineInput[] };
+/** What is left to credit of a line; the amount as the invoice prices it. */
+export type CreditableLine = {
+  lineId: string;
+  name: string;
+  quantity: { value: string; unit: LineUnit } | null;
+  amount: string;
+};
+export type InvoiceCredit = CreditSummary & {
+  issuedBy: string;
+  issuedByName: string | null;
+  lines: InvoiceLine[];
+};
+export type InvoiceCredits = {
+  items: InvoiceCredit[];
+  creditable: CreditableLine[];
+};
+
+function decodeCredit(value: unknown): InvoiceCredit | null {
+  const summary = decodeCreditSummary(value);
+  if (!summary || !object(value) || !Array.isArray(value['lines'])) return null;
+  const lines = value['lines'].map(decodeLine);
+  return isDirectoryId(value['issued_by']) &&
+    lines.every((line) => line !== null)
+    ? {
+        ...summary,
+        issuedBy: value['issued_by'],
+        issuedByName: actorName(value['issued_by_name']),
+        lines,
+      }
+    : null;
+}
+
+function decodeCreditable(value: unknown): CreditableLine | null {
+  if (!object(value)) return null;
+  const amount = money(value['amount']);
+  const quantity = value['quantity'];
+  const unit = object(quantity) ? quantity['unit'] : null;
+  return isDirectoryId(value['line_id']) &&
+    text(value['name'], 300) &&
+    amount !== null
+    ? {
+        lineId: value['line_id'].toLowerCase(),
+        name: value['name'],
+        quantity:
+          object(quantity) &&
+          isLineUnit(unit) &&
+          typeof quantity['value'] === 'string'
+            ? { value: quantity['value'], unit }
+            : null,
+        amount,
+      }
+    : null;
+}
+
+const creditsPath = (invoiceId: string) =>
+  `${invoicesPath}/${encodeURIComponent(invoiceId)}/credits`;
+
+/** The credit notes of an invoice and what can still be credited. */
+export function readInvoiceCredits(
+  invoiceId: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<OwnerRead<InvoiceCredits>> {
+  return ownerRead(creditsPath(invoiceId), call(headers, signal), (body) => {
+    if (
+      !object(body) ||
+      !Array.isArray(body['items']) ||
+      !Array.isArray(body['creditable'])
+    )
+      return null;
+    const items = body['items'].map(decodeCredit);
+    const creditable = body['creditable'].map(decodeCreditable);
+    return items.every((item) => item !== null) &&
+      creditable.every((line) => line !== null)
+      ? { items, creditable }
+      : null;
+  });
+}
+
+const creditBody = (commandId: string, input: CreditInput) => ({
+  command_id: commandId,
+  reason: input.reason,
+  lines: input.lines.map((line) => ({
+    line_id: line.lineId,
+    ...('quantity' in line
+      ? { quantity: { value: line.quantity, unit: line.unit } }
+      : { amount: { amount: line.amount, currency: 'EUR' } }),
+  })),
+});
+
+/** What the same credit note would come to; Sales writes nothing. */
+export function previewCredit(
+  invoiceId: string,
+  input: CreditInput,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    `${creditsPath(invoiceId)}:preview`,
+    creditBody(crypto.randomUUID(), input),
+    call(headers, signal),
+    (body) => (object(body) ? decodeTotals(body) : null),
+  );
+}
+
+/** Credits a part of an invoice with a document of its own; the same command
+ * replays. */
+export function creditInvoice(
+  invoiceId: string,
+  commandId: string,
+  input: CreditInput,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    creditsPath(invoiceId),
+    creditBody(commandId, input),
+    call(headers, signal),
+    decodeCredit,
+  );
+}
+
 export type InvoiceNumbers = { next: number; changeable: boolean };
 const numbersPath = '/v1/sales/invoice-numbers';
 
@@ -678,11 +852,13 @@ export type PaymentInput = {
   amount: string;
   paymentDate: string;
   reference: string;
+  /** The money went back to the customer. */
+  refund?: boolean;
   /** Confirmed: a payment just like this one is recorded already. */
   second?: boolean;
 };
 
-/** Records a confirmed incoming payment; the same command replays. */
+/** Records a confirmed incoming payment or refund; the same command replays. */
 export function recordPayment(
   invoiceId: string,
   commandId: string,
@@ -697,6 +873,7 @@ export function recordPayment(
       amount: { amount: input.amount, currency: 'EUR' },
       payment_date: input.paymentDate,
       reference: input.reference,
+      ...(input.refund ? { refund: true } : {}),
       ...(input.second ? { second_payment: true } : {}),
     },
     call(headers, signal),
@@ -934,22 +1111,25 @@ export const invoicePdfPath = (id: string) =>
 export const cancellationPdfPath = (id: string) =>
   `${invoicesPath}/${encodeURIComponent(id)}/cancellation/pdf`;
 
+export const creditPdfPath = (invoiceId: string, creditId: string) =>
+  `${creditsPath(invoiceId)}/${encodeURIComponent(creditId)}/pdf`;
+
 export type InvoiceXml =
   | { kind: 'ready'; xml: Blob; name: string }
   | { kind: 'denied' | 'missing' | 'incomplete' | 'unavailable' };
 
 /** The EN 16931 XML Sales renders beside the PDF, kept in memory: of the
- * invoice, or of the document that cancels it. */
+ * invoice, or of a document that cancels it or credits a part. */
 export async function readInvoiceXml(
   id: string,
   number: string,
   headers: Record<string, string>,
   signal: AbortSignal,
-  cancellation = false,
+  document: 'cancellation' | `credits/${string}` | null = null,
 ): Promise<InvoiceXml> {
   try {
     const response = await fetch(
-      `${invoicesPath}/${encodeURIComponent(id)}${cancellation ? '/cancellation' : ''}/xml`,
+      `${invoicesPath}/${encodeURIComponent(id)}${document ? `/${document}` : ''}/xml`,
       {
         headers: { ...headers, Accept: 'application/xml' },
         signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),

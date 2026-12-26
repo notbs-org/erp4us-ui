@@ -1,0 +1,102 @@
+// Credit notes over a part of a customer invoice.
+export const salesBillingEn = {
+  invoiceCredits: 'Credit notes',
+  invoiceCreditStart: 'Credit a part',
+  invoiceCreditHelp:
+    'The customer gets a credit note. The invoice stays, and less of it is left to pay. This cannot be undone.',
+  invoiceCreditLines: 'What do you credit?',
+  invoiceCreditLinesHelp: 'Enter a quantity or an amount per line.',
+  invoiceCreditLeft: 'Up to {left}',
+  invoiceCreditQuantity: 'Quantity',
+  invoiceCreditAmount: 'Amount net (EUR)',
+  invoiceCreditAmountGross: 'Amount incl. VAT (EUR)',
+  invoiceCreditTooMuch: 'Enter more than 0 and at most {left}.',
+  invoiceCreditReasonHint: 'The customer reads it on the credit note.',
+  invoiceCreditTotal: 'You credit, incl. VAT',
+  invoiceCreditConfirm: 'Issue credit note',
+  invoiceCreditNothing: 'Enter what you credit on at least one line.',
+  invoiceCreditNoneLeft: 'Nothing of this invoice is left to credit.',
+  invoiceCreditDone: 'Credit note {number} issued.',
+  invoiceCreditIssued: 'Issued on {date} {by}',
+  invoiceCreditUnavailable: 'The credit notes could not be read.',
+  invoiceCreditDenied:
+    'Your role does not include crediting invoices in this organization.',
+  invoiceCreditUnknown:
+    'The result was not confirmed. Issue it again; it is not credited twice.',
+  invoiceCreditNoCancel:
+    'An invoice credited in part cannot be cancelled any more. If all of it was wrong, credit the rest too.',
+  invoiceCreditPdf: 'Open PDF of {number}',
+  invoiceCreditXml: 'Download e-invoice (XML) of {number}',
+  invoiceXml: 'E-invoice (XML)',
+  invoiceToRefund: 'To pay back',
+  invoiceToRefundHint:
+    'The customer paid {amount} more than is left of the invoice. Pay it back, then record it here.',
+  invoiceRefund: 'Money paid back',
+  invoiceRefundRecord: 'Record money paid back',
+  invoiceRefundHelp: 'Enter what you paid back to the customer.',
+  invoiceRefundConfirm: 'Record this amount',
+  invoiceRefundInvalid:
+    'Enter an amount above 0 with at most two decimals and no more than the customer gets back.',
+  invoiceRefundSaved: 'Recorded. {amount} is still to pay back.',
+  invoiceRefundSettled: 'Recorded. The customer has everything back.',
+  invoiceRefundReverseHelp:
+    'The {amount} paid back on {date} then no longer counts and is to be paid back again. It stays visible with your reason.',
+  refusalSalesInvoiceCredited:
+    'A part of this invoice is credited already, so it cannot be cancelled as a whole. Credit the rest instead.',
+  refusalSalesCreditConflict:
+    'The invoice is cancelled or was changed in the meantime. Load it again.',
+  refusalSalesCreditInvalid:
+    'This is more than is left to credit on a line, or the reason is longer than one line of 140 characters.',
+};
+
+export const salesBillingDe: Record<keyof typeof salesBillingEn, string> = {
+  invoiceCredits: 'Rechnungskorrekturen',
+  invoiceCreditStart: 'Teil gutschreiben',
+  invoiceCreditHelp:
+    'Der Kunde bekommt eine Rechnungskorrektur. Die Rechnung bleibt bestehen, davon ist weniger zu zahlen. Das lässt sich nicht zurücknehmen.',
+  invoiceCreditLines: 'Was schreibst du gut?',
+  invoiceCreditLinesHelp: 'Gib je Position eine Menge oder einen Betrag ein.',
+  invoiceCreditLeft: 'Höchstens {left}',
+  invoiceCreditQuantity: 'Menge',
+  invoiceCreditAmount: 'Betrag netto (EUR)',
+  invoiceCreditAmountGross: 'Betrag inkl. USt. (EUR)',
+  invoiceCreditTooMuch: 'Gib mehr als 0 und höchstens {left} ein.',
+  invoiceCreditReasonHint: 'Der Kunde liest ihn auf der Rechnungskorrektur.',
+  invoiceCreditTotal: 'Du schreibst gut, inkl. USt.',
+  invoiceCreditConfirm: 'Rechnungskorrektur ausstellen',
+  invoiceCreditNothing:
+    'Gib bei mindestens einer Position ein, was du gutschreibst.',
+  invoiceCreditNoneLeft: 'Von dieser Rechnung ist nichts mehr gutzuschreiben.',
+  invoiceCreditDone: 'Rechnungskorrektur {number} ausgestellt.',
+  invoiceCreditIssued: 'Ausgestellt am {date} {by}',
+  invoiceCreditUnavailable:
+    'Die Rechnungskorrekturen konnten nicht gelesen werden.',
+  invoiceCreditDenied:
+    'Deine Rolle erlaubt in dieser Organisation nicht, Rechnungen gutzuschreiben.',
+  invoiceCreditUnknown:
+    'Das Ergebnis ist nicht bestätigt. Stelle sie noch einmal aus; es wird nicht doppelt gutgeschrieben.',
+  invoiceCreditNoCancel:
+    'Eine teilweise gutgeschriebene Rechnung lässt sich nicht mehr stornieren. War sie ganz falsch, schreibe auch den Rest gut.',
+  invoiceCreditPdf: 'PDF von {number} öffnen',
+  invoiceCreditXml: 'E-Rechnung (XML) von {number} herunterladen',
+  invoiceXml: 'E-Rechnung (XML)',
+  invoiceToRefund: 'Zurückzuzahlen',
+  invoiceToRefundHint:
+    'Der Kunde hat {amount} mehr gezahlt, als von der Rechnung übrig ist. Zahle den Betrag zurück und erfasse es dann hier.',
+  invoiceRefund: 'Rückzahlung',
+  invoiceRefundRecord: 'Rückzahlung erfassen',
+  invoiceRefundHelp: 'Gib ein, was du dem Kunden zurückgezahlt hast.',
+  invoiceRefundConfirm: 'Diese Rückzahlung erfassen',
+  invoiceRefundInvalid:
+    'Gib einen Betrag über 0 mit höchstens zwei Nachkommastellen ein, nicht mehr als der Kunde zurückbekommt.',
+  invoiceRefundSaved: 'Rückzahlung erfasst. {amount} sind noch zurückzuzahlen.',
+  invoiceRefundSettled: 'Rückzahlung erfasst. Der Kunde hat alles zurück.',
+  invoiceRefundReverseHelp:
+    'Die Rückzahlung über {amount} vom {date} zählt dann nicht mehr und der Betrag ist wieder zurückzuzahlen. Sie bleibt mit deinem Grund sichtbar.',
+  refusalSalesInvoiceCredited:
+    'Ein Teil dieser Rechnung ist schon gutgeschrieben, deshalb lässt sie sich nicht mehr als Ganzes stornieren. Schreibe stattdessen den Rest gut.',
+  refusalSalesCreditConflict:
+    'Die Rechnung ist storniert oder wurde inzwischen geändert. Lade sie neu.',
+  refusalSalesCreditInvalid:
+    'Das ist mehr, als von einer Position noch gutzuschreiben ist, oder der Grund ist länger als eine Zeile mit 140 Zeichen.',
+};

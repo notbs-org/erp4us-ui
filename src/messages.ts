@@ -63,6 +63,7 @@ import { taxCaseDe, taxCaseEn } from './tax-case-messages';
 import { recordFileDe, recordFileEn } from './record-file-messages';
 import { workspaceTasksDe, workspaceTasksEn } from './workspace-tasks-messages';
 import { workspaceTodayDe, workspaceTodayEn } from './workspace-today-messages';
+import { salesBillingDe, salesBillingEn } from './sales-billing-messages';
 import { salesInvoiceDe, salesInvoiceEn } from './sales-invoice-messages';
 import { openItemsDe, openItemsEn } from './open-items-messages';
 import {
@@ -151,6 +152,7 @@ const en = {
   ...workspaceTasksEn,
   ...workspaceTodayEn,
   ...salesInvoiceEn,
+  ...salesBillingEn,
   ...supplierInvoiceEn,
   ...openItemsEn,
   ...orderPurchasingEn,
@@ -1113,6 +1115,7 @@ const de: typeof en = {
   ...workspaceTasksDe,
   ...workspaceTodayDe,
   ...salesInvoiceDe,
+  ...salesBillingDe,
   ...supplierInvoiceDe,
   ...openItemsDe,
   ...orderPurchasingDe,
