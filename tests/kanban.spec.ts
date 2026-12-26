@@ -1,11 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { createKanbanScenario, kanbanPoint } from '../scripts/mock/kanban.mjs';
-import {
-  kanbanActions,
-  reviewKanbanSetup,
-  selectKanbanSnapshots,
-} from './support/kanban';
+import { kanbanActions, reviewKanbanSetup } from './support/kanban';
 import {
   chooseScope,
   openWorkspaceAccess,
@@ -160,7 +156,7 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
     },
   );
   expect(fixture.writes).toHaveLength(0);
-  await action('Save reviewed point').press('Enter');
+  await action('Save point').press('Enter');
   await expect(
     main.getByRole('heading', { name: 'Replenishment point · NM-FERRULE' }),
   ).toBeVisible();
@@ -175,16 +171,16 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
   expect(fixture.writes).toHaveLength(1);
   fixture.dropSignalReply();
   await action('Signal empty container').press('Enter');
-  await expect(action('Check owner readback')).toBeVisible();
+  await expect(action('Check whether it was saved')).toBeVisible();
   expect(fixture.writes).toHaveLength(2);
   fixture.denyExactRead(true);
-  await action('Check owner readback').press('Enter');
+  await action('Check whether it was saved').press('Enter');
   await expect(
-    main.getByText('Inventory denied access', { exact: false }),
+    main.getByText('You do not have the permission for this', { exact: false }),
   ).toBeVisible();
   expect(fixture.writes).toHaveLength(2);
   fixture.denyExactRead(false);
-  await action('Retry the exact reviewed command').click();
+  await action('Send again').click();
   await expect(
     main.getByRole('heading', { name: 'Replenishment request · NM-FERRULE' }),
   ).toBeVisible();
@@ -208,39 +204,37 @@ test('fixture: set up and edit a point, signal once, review both bins and read b
   ).toBeVisible();
   await main.getByLabel('Container size').fill('1200');
   await action('Review point settings').click();
-  await action('Save reviewed point').click();
-  await expect(
-    main.getByText('Inventory confirmed the reviewed decision.'),
-  ).toBeVisible();
-  await expect(main.getByText('1200 EA', { exact: true })).toBeVisible();
+  await action('Save point').click();
+  await expect(main.getByText('Saved.')).toBeVisible();
+  await expect(main.getByText('1,200 EA', { exact: true })).toBeVisible();
   await main
     .getByRole('table')
     .getByRole('link', { name: /^NM-FERRULE/ })
     .click();
   await expect(page).toHaveURL(requestUrl);
-  await expect(main.getByText('1000 EA', { exact: true })).toBeVisible();
+  await expect(main.getByText('1,000 EA', { exact: true })).toBeVisible();
 
-  await action('Review current bin snapshots').click();
+  await action('Check the stock in both bins').click();
   await expect(
-    main.getByText('Inventory can receive into this active bin', {
+    main.getByText('None of this article is in the bin yet.', {
       exact: false,
     }),
   ).toBeVisible();
-  await selectKanbanSnapshots(main);
+  await action('Review refill').press('Enter');
   fixture.staleNextRefill();
-  await action('Post reviewed refill').click();
+  await action('Post refill').click();
   await expect(
-    main.getByText('Inventory rejected the review.', { exact: false }),
+    main.getByText('This was refused.', { exact: false }),
   ).toBeVisible();
-  await expect(action('Post reviewed refill')).toHaveCount(0);
+  await expect(action('Post refill')).toHaveCount(0);
   expect(fixture.writes).toHaveLength(5);
-  await action('Review current bin snapshots').click();
-  await selectKanbanSnapshots(main);
-  await action('Post reviewed refill').click();
+  await action('Check the stock in both bins').click();
+  await action('Review refill').press('Enter');
+  await action('Post refill').click();
   await expect(
     main
       .getByRole('region', { name: 'Recorded movement' })
-      .getByText('1000 EA'),
+      .getByText('1,000 EA'),
   ).toBeVisible();
   expect(fixture.writes).toHaveLength(6);
   expect(fixture.writes[5].body).toEqual({

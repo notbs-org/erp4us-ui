@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export function kanbanActions(page: Page) {
   const main = page.getByRole('main');
@@ -35,24 +35,4 @@ export async function reviewKanbanSetup(
   for (const { bin } of [source, destination])
     await expect(main.getByText(`/ ${bin}`)).toBeVisible();
   await action('Review point settings').press('Enter');
-}
-
-export async function selectKanbanSnapshots(main: Locator) {
-  const source = main.getByRole('checkbox', {
-    name: /Select this snapshot.*Source bin/,
-  });
-  const destination = main.getByRole('checkbox', {
-    name: /Select this snapshot.*Destination bin/,
-  });
-  const review = main.getByRole('button', {
-    name: 'Review refill',
-    exact: true,
-  });
-  await source.press('Space');
-  await expect(source).toBeChecked();
-  await expect(review).toBeDisabled();
-  await destination.press('Space');
-  await expect(destination).toBeChecked();
-  await expect(review).toBeEnabled();
-  await review.press('Enter');
 }

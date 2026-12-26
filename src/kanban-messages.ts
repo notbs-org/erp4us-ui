@@ -32,7 +32,7 @@ export const kanbanEn = {
   kanbanUnnamedBin: 'Bin name and code unavailable',
   kanbanCurrentBin: 'Current bin',
   kanbanReviewPoint: 'Review point settings',
-  kanbanSavePoint: 'Save reviewed point',
+  kanbanSavePoint: 'Save point',
   kanbanPointPaused:
     'This point is paused. New signals and outstanding refills are blocked.',
   kanbanPointActive: 'Point is active',
@@ -54,39 +54,37 @@ export const kanbanEn = {
   kanbanPosted: 'Recorded movement',
   kanbanPostedAt: 'Posted at',
   kanbanMovementId: 'Movement ID',
-  kanbanFrozen: 'Terms recorded at the empty signal',
-  kanbanReviewBins: 'Review current bin snapshots',
+  kanbanFrozen: 'Settings when the container was reported empty',
+  kanbanReviewBins: 'Check the stock in both bins',
   kanbanReviewRefill: 'Review refill',
-  kanbanSelectSnapshot: 'Select this snapshot for fulfillment',
-  kanbanFulfill: 'Post reviewed refill',
-  kanbanStockRevision: 'Stock revision',
+  kanbanFulfill: 'Post refill',
   kanbanAbsentBalance: 'No balance is recorded for this item in the bin.',
   kanbanAbsentDestination:
-    'Inventory can receive into this active bin using stock revision 0. No balance is recorded yet.',
+    'None of this article is in the bin yet. It can be refilled.',
   kanbanIncompleteEvidence:
-    'The available stock or layout evidence is insufficient to prepare this refill.',
+    'Stock or bins could not be read completely, so the refill cannot be prepared.',
   kanbanInactiveBin: 'This warehouse or bin is inactive.',
   kanbanNotEnough:
-    'The source does not have enough verified free stock for a full container. Held stock cannot be moved.',
-  kanbanCheck: 'Check owner readback',
-  kanbanReplay: 'Retry the exact reviewed command',
+    'The source bin does not hold enough free stock for a full container. Reserved stock stays where it is.',
+  kanbanCheck: 'Check whether it was saved',
+  kanbanReplay: 'Send again',
   kanbanDenied:
-    'Inventory denied access to this operation in the selected scope.',
+    'You do not have the permission for this in the selected company.',
   kanbanMissing: 'No Kanban record matches in this company and organization.',
   kanbanJournalMissing: 'The matching journal entry could not be read.',
   kanbanJournalIncomplete:
     'No matching posting was found in the latest 250 entries. Open the warehouse journal to browse older entries.',
   kanbanStale:
-    'Inventory rejected the review. The terms, layout or stock may have changed, or the operation may no longer be allowed. Read current evidence before reviewing again.',
+    'This was refused. The settings, the bins or the stock may have changed, or you may no longer do this. Read the current state and check again.',
   kanbanUncertain:
-    'The write is unconfirmed. Keep the original reference. Missing or denied readback does not establish that the write failed.',
+    'It is not certain whether this was saved. Check first; sending it again does not save it twice.',
   kanbanUseSameSignal:
-    'For the same empty container, check the original request or retry this exact signal. Create a new request only for a later empty-container occurrence.',
+    'For the same empty container, check the request or send this signal again. Only report the container again when it is empty the next time.',
   kanbanAnotherPosting:
-    'Inventory returned a recorded decision that differs from your review. Use the saved evidence.',
-  kanbanRecorded: 'Inventory confirmed the reviewed decision.',
+    'Something different from what you checked was already saved. What you see here is what counts.',
+  kanbanRecorded: 'Saved.',
   kanbanReadOnly:
-    'This scope allows reading the request. Fulfillment also needs layout, stock read and Kanban fulfillment permissions.',
+    'You can read this request. Posting the refill also needs the permissions for warehouse layout, stock and Kanban refills.',
   kanbanNoLayout:
     'Warehouse layout access is needed to choose bins for a point.',
 };
@@ -123,7 +121,7 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanUnnamedBin: 'Name und Code des Lagerplatzes nicht verfügbar',
   kanbanCurrentBin: 'Aktueller Lagerplatz',
   kanbanReviewPoint: 'Punkteinstellungen prüfen',
-  kanbanSavePoint: 'Geprüften Punkt speichern',
+  kanbanSavePoint: 'Punkt speichern',
   kanbanPointPaused:
     'Dieser Punkt ist pausiert. Neue Leermeldungen und offene Auffüllungen sind gesperrt.',
   kanbanPointActive: 'Punkt ist aktiv',
@@ -145,25 +143,22 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanPosted: 'Gebuchte Bewegung',
   kanbanPostedAt: 'Gebucht am',
   kanbanMovementId: 'Bewegungs-ID',
-  kanbanFrozen: 'Bedingungen zum Zeitpunkt der Leermeldung',
-  kanbanReviewBins: 'Aktuelle Lagerplatzstände prüfen',
+  kanbanFrozen: 'Einstellungen zum Zeitpunkt der Leermeldung',
+  kanbanReviewBins: 'Bestand an beiden Lagerplätzen prüfen',
   kanbanReviewRefill: 'Auffüllung prüfen',
-  kanbanSelectSnapshot: 'Diesen Stand zum Auffüllen auswählen',
-  kanbanFulfill: 'Geprüfte Auffüllung buchen',
-  kanbanStockRevision: 'Bestandsrevision',
+  kanbanFulfill: 'Auffüllung buchen',
   kanbanAbsentBalance:
     'Für diesen Artikel ist am Lagerplatz kein Bestand erfasst.',
   kanbanAbsentDestination:
-    'Dieser aktive Lagerplatz kann mit Bestandsrevision 0 beliefert werden. Es ist noch kein Bestand erfasst.',
+    'An diesem Lagerplatz liegt der Artikel noch nicht. Er kann aufgefüllt werden.',
   kanbanIncompleteEvidence:
-    'Die vorliegenden Bestands- oder Layoutdaten reichen zur Vorbereitung der Auffüllung nicht aus.',
+    'Bestand oder Lagerplätze konnten nicht vollständig gelesen werden. Die Auffüllung lässt sich deshalb nicht vorbereiten.',
   kanbanInactiveBin: 'Dieses Lager oder dieser Lagerplatz ist inaktiv.',
   kanbanNotEnough:
-    'Am Quelllagerplatz ist nicht genug nachgewiesener freier Bestand für einen vollen Behälter vorhanden. Reservierter Bestand bleibt liegen.',
-  kanbanCheck: 'Gespeicherten Stand prüfen',
-  kanbanReplay: 'Exakt geprüften Auftrag wiederholen',
-  kanbanDenied:
-    'Der Zugriff auf diesen Vorgang wurde im gewählten Bereich verweigert.',
+    'Am Quelllagerplatz ist nicht genug freier Bestand für einen vollen Behälter. Reservierter Bestand bleibt liegen.',
+  kanbanCheck: 'Prüfen, ob gespeichert wurde',
+  kanbanReplay: 'Erneut senden',
+  kanbanDenied: 'Dafür fehlt dir in diesem Unternehmen die Berechtigung.',
   kanbanMissing:
     'In diesem Unternehmen und dieser Organisation gibt es dazu keinen Kanban-Eintrag.',
   kanbanJournalMissing:
@@ -171,16 +166,16 @@ export const kanbanDe: Record<keyof typeof kanbanEn, string> = {
   kanbanJournalIncomplete:
     'Unter den letzten 250 Einträgen wurde keine passende Buchung gefunden. Ältere Einträge stehen im Lagerjournal.',
   kanbanStale:
-    'Der Auftrag wurde abgelehnt. Bedingungen, Layout, Bestand oder Berechtigung können sich geändert haben. Aktuelle Daten vor der nächsten Prüfung lesen.',
+    'Das wurde abgelehnt. Einstellungen, Lagerplätze oder Bestand können sich geändert haben, oder dir fehlt inzwischen die Berechtigung. Lies den aktuellen Stand und prüfe erneut.',
   kanbanUncertain:
-    'Der Schreibvorgang ist unbestätigt. Die ursprüngliche Referenz aufbewahren. Fehlende oder verweigerte Lesedaten belegen keinen Fehlschlag.',
+    'Es ist nicht sicher, ob gespeichert wurde. Prüfe das zuerst; erneutes Senden speichert nicht doppelt.',
   kanbanUseSameSignal:
-    'Für denselben leeren Behälter die ursprüngliche Anforderung prüfen oder exakt diese Meldung wiederholen. Erst für eine spätere Leerung eine neue Anforderung anlegen.',
+    'Prüfe für denselben leeren Behälter die Anforderung oder sende diese Meldung erneut. Melde den Behälter erst wieder, wenn er das nächste Mal leer ist.',
   kanbanAnotherPosting:
-    'Das Lager meldet eine gespeicherte Entscheidung, die von der Prüfung abweicht. Die gespeicherten Daten verwenden.',
-  kanbanRecorded: 'Die geprüfte Entscheidung wurde bestätigt.',
+    'Gespeichert ist bereits etwas anderes, als du geprüft hast. Es gilt, was hier steht.',
+  kanbanRecorded: 'Gespeichert.',
   kanbanReadOnly:
-    'In diesem Bereich ist die Anforderung lesbar. Zum Auffüllen sind außerdem Rechte für Layout, Bestandslesen und Kanban-Auffüllung erforderlich.',
+    'Du kannst diese Anforderung lesen. Zum Auffüllen brauchst du auch die Rechte für Lagerlayout, Bestand und Kanban-Auffüllung.',
   kanbanNoLayout:
     'Zum Auswählen von Lagerplätzen ist Lesezugriff auf das Lagerlayout erforderlich.',
 };
