@@ -191,6 +191,11 @@ async function serve(
                     key: 'export',
                     document_numbers: ['INV-3', 'INV-4', 'INV-5', 'INV-6'],
                   },
+                  { key: 'discount_19', document_numbers: ['INV-1'] },
+                  {
+                    key: 'progress_reverse_charge',
+                    document_numbers: ['INV-6'],
+                  },
                 ],
               }
             : { document_count: 0, account_cases: [] },
@@ -376,6 +381,11 @@ test('fixture: the export lists past runs, asks about an exported period and off
   );
   await dialog.getByRole('button', { name: 'Accounts (optional)' }).click();
   await expect(dialog.getByLabel('Revenue 19% VAT')).toHaveValue('');
+  await expect(dialog.getByLabel('Cash discount 19% VAT')).toBeVisible();
+  await expect(
+    dialog.getByLabel('Progress invoices Customer owes the VAT'),
+  ).toBeVisible();
+  await dialog.getByLabel('Cash discount 19% VAT').fill('87360');
   await dialog.getByLabel('Revenue 19% VAT').fill('84000');
   await expect(gap).toHaveText(
     'Without an account: INV-3, INV-4, INV-5 and 1 more',
@@ -409,7 +419,7 @@ test('fixture: the export lists past runs, asks about an exported period and off
           advisor_number: '1234567',
           client_number: '10001',
           account_length: 5,
-          accounts: { '19': '84000' },
+          accounts: { '19': '84000', discount_19: '87360' },
           partner_account: '100000',
         },
       },
@@ -424,7 +434,7 @@ test('fixture: the export lists past runs, asks about an exported period and off
           advisor_number: '1234567',
           client_number: '10001',
           account_length: 5,
-          accounts: { '19': '84000' },
+          accounts: { '19': '84000', discount_19: '87360' },
           partner_account: '100000',
         },
         overlap: 'repeat',
