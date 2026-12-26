@@ -109,7 +109,15 @@ const ddmm = (date) => `${date.slice(8, 10)}${date.slice(5, 7)}`;
  * `{invoice_id, document_number, partner_name, date, gross}` and `extra`
  * adds owner-specific fields to a run.
  */
-export function createExportLog({ label, side, actor, inPeriod, extra, seed }) {
+export function createExportLog({
+  label,
+  side,
+  actor,
+  inPeriod,
+  discounts = () => [],
+  extra,
+  seed,
+}) {
   const runs = [...seed];
   const problem = (status, detail) => ({
     status,
@@ -158,6 +166,8 @@ export function createExportLog({ label, side, actor, inPeriod, extra, seed }) {
           const key = row.tax_case ?? '19';
           cases.set(key, [...(cases.get(key) ?? []), row.document_number]);
         }
+        const reduced = discounts(query.get('from'), query.get('to'));
+        if (reduced.length) cases.set('discount_19', reduced);
         return {
           status: 200,
           json: {

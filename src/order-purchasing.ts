@@ -412,8 +412,14 @@ const readFailures = {
                         }}:
                         {{
                           t()('orderPurchasingReceivedOf')
-                            .replace('{received}', line.received)
-                            .replace('{ordered}', line.quantity)
+                            .replace(
+                              '{received}',
+                              format().quantity(line.received)
+                            )
+                            .replace(
+                              '{ordered}',
+                              format().quantity(line.quantity)
+                            )
                         }}
                         @if (line.supplierArticleNumber; as number) {
                           · {{ t()('orderPurchasingSupplierNumber') }}

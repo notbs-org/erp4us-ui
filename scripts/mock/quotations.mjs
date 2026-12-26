@@ -132,7 +132,7 @@ const halfEven = (numerator, denominator) => {
 const pricePattern =
   /^(?:0|[1-9][0-9]{0,17}(?:\.[0-9]{0,5}[1-9])?|0\.[0-9]{0,5}[1-9])$/;
 const percentPattern = /^(?:100|[1-9]?[0-9](?:\.[0-9]?[1-9])?)$/;
-const piecesPattern = /^(?:[1-9][0-9]{0,2}|1000)$/;
+const piecesPattern = /^(?:[1-9][0-9]{0,5}|1000000)$/;
 
 /** A Sales 3.0 offer: each line net and the document discount are rounded
  * once, half-even; subtotal is the sum of the nets. */

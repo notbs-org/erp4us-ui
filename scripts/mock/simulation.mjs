@@ -334,6 +334,7 @@ function partnerRecords() {
             currency: 'EUR',
             language: 'de',
             payment_days: 30,
+            cash_discount: { percent: '2', days: 10 },
             address: customerAddress,
             delivery_address: customerDelivery,
           },
@@ -1066,7 +1067,21 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           path,
           query,
           body,
-          { empty: activeMode === 'empty' || grant.tenant_id !== tenant },
+          {
+            empty: activeMode === 'empty' || grant.tenant_id !== tenant,
+            // Another order can be billed in advance.
+            find: (id) => {
+              const entry = [
+                { order_number: orderNumber, order: salesOrder },
+                ...extraOrders,
+                activeScenario.services.entry,
+                activeScenario.remainder.entry,
+                activeScenario.serialShipping.entry,
+                ...activeScenario.orderBoard.entries,
+              ].find(({ order }) => order.id === id);
+              return entry && { ...entry, order: contractedOrder(entry.order) };
+            },
+          },
         );
         if (result.file) return sendFile(response, result.file);
         if (result.pdf || result.xml) {
@@ -2397,7 +2412,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     const partnerCommand = activeScenario.partners
       .map((record) => ({
         record,
-        command: ['set-addresses', 'assign-role'].find(
+        command: ['set-addresses', 'assign-role', 'update-details'].find(
           (name) => path === `/v1/partners/${record.id}/${name}`,
         ),
       }))
@@ -2405,15 +2420,36 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     if (method === 'POST' && partnerCommand) {
       const { record, command } = partnerCommand;
       const permission =
-        command === 'set-addresses'
-          ? 'master-data.partner.addresses.write'
-          : 'master-data.partner.roles.assign';
+        {
+          'set-addresses': 'master-data.partner.addresses.write',
+          'update-details': 'master-data.partner.details.write',
+        }[command] ?? 'master-data.partner.roles.assign';
       return scoped([permission], async () => {
         if (activeMode === 'empty') return missing();
         const body = await json(request);
         if (!Number.isSafeInteger(body?.expected_revision))
           return reject(400, 'invalid_partner_command');
-        if (command === 'set-addresses') {
+        if (command === 'update-details') {
+          const details = body.profile_details;
+          if (typeof body.name !== 'string' || !body.name.trim())
+            return reject(400, 'invalid_partner_name');
+          if (body.expected_revision !== record.revision)
+            return reject(409, 'stale_partner_revision');
+          record.name = body.name;
+          if (details) {
+            const { contact: _, ...kept } = record.profile ?? {};
+            // Left out the VAT ID and the cash discount stay; null ends them.
+            record.profile = Object.fromEntries(
+              Object.entries({
+                ...kept,
+                currency: 'EUR',
+                language: 'de',
+                payment_days: 30,
+                ...details,
+              }).filter(([, value]) => value !== null),
+            );
+          }
+        } else if (command === 'set-addresses') {
           const billing = partnerAddress(body.addresses?.billing);
           const delivery = partnerAddress(body.addresses?.delivery);
           if (!billing || !delivery)

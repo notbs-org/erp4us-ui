@@ -887,7 +887,7 @@ test('A multi-line draft is edited line by line without copying saved prices', a
   await form.getByRole('button', { name: 'Save changes' }).click();
   await expect(
     form.getByText(
-      'Line 2 · NM-2000: 1 to 1,000 whole pieces. Entered: 10,000,000.',
+      'Line 2 · NM-2000: 1 to 1,000,000 whole pieces. Entered: 10,000,000.',
     ),
   ).toBeVisible();
   await expect(second.getByLabel('Pieces')).toBeFocused();

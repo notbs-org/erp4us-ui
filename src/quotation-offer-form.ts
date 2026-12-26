@@ -1202,7 +1202,10 @@ export class QuotationOfferForm {
           ? t('entryHours')
           : unit === 'LS'
             ? t('entryFlat')
-            : t('entryPieces').replace('{max}', this.format().quantity('1000')),
+            : t('entryPieces').replace(
+                '{max}',
+                this.format().quantity('1000000'),
+              ),
         pieces,
       ];
     if (!blank(price) && canonicalUnitPrice(price, german) === null)

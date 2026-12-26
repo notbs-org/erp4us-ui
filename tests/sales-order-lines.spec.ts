@@ -484,10 +484,10 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
   await save.click();
   await expect(main).toContainText('Nothing changed yet.');
   const gripper = change.getByLabel('Pieces · Gripper module');
-  await gripper.fill('1001');
+  await gripper.fill('1000001');
   await save.click();
   await expect(main).toContainText(
-    'Gripper module: Enter whole pieces from 1 to 1000',
+    'Gripper module: Enter whole pieces from 1 to 1,000,000',
   );
   // Only the wrong line is marked, until it is corrected.
   await expect(gripper).toHaveAttribute('aria-invalid', 'true');
@@ -503,7 +503,7 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
   await open.press('Enter');
   await expect(gripper).toHaveValue('1500');
 
-  await gripper.fill('1000');
+  await gripper.fill('5000');
   await expect(gripper).not.toHaveAttribute('aria-invalid');
   await change.getByLabel('Requested delivery date').fill('2027-02-15');
   answers.push((route) => route.fulfill({ status: 503 }));
@@ -519,9 +519,9 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
         multi.lines[1].id,
         'NM-2000',
         'Gripper module',
-        '1000',
+        '5000',
         '1.25',
-        '1250.00',
+        '6250.00',
       ),
     ],
   };
@@ -533,7 +533,7 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
   await save.click();
   await expect(main).toContainText('Feb 15, 2027');
   await expect(main.getByRole('row', { name: /Gripper module/ })).toContainText(
-    '1,000 EA',
+    '5,000 EA',
   );
   expect(reads).toBe(before + 1);
   expect(commands).toHaveLength(2);
@@ -546,7 +546,7 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
     delivery_date: '2027-02-15',
     lines: [
       { id: multi.lines[0].id, quantity: { value: '2', unit: 'EA' } },
-      { id: multi.lines[1].id, quantity: { value: '1000', unit: 'EA' } },
+      { id: multi.lines[1].id, quantity: { value: '5000', unit: 'EA' } },
     ],
   });
 
@@ -648,9 +648,10 @@ test('fixture: a change adds a new line from the catalog with an optional price 
   await added.getByLabel('Pieces').fill('3');
   await added.getByLabel('Unit price in EUR (optional)').fill('950,5');
   await added.getByLabel('Line discount in % (optional)').fill('5');
-  // Sales changes kept lines only within 1–1000 EA.
+  // Sales changes kept lines only within 1–1,000,000 EA.
+  await change.getByLabel('Pieces · Gripper module').fill('1000001');
   await save.click();
-  await expect(main).toContainText('Enter whole pieces from 1 to 1000');
+  await expect(main).toContainText('Enter whole pieces from 1 to 1,000,000');
   await change.getByLabel('Pieces · Gripper module').fill('1000');
   await save.click();
   await expect(main).toContainText('The order was not changed');

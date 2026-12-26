@@ -446,3 +446,62 @@ test('fixture: a doubtful payment says why and waits for a person', async ({
   await expect.poll(() => payments.length).toBe(1);
   expect(payments[0].path).toContain(uuid(21));
 });
+
+test('fixture: cash discount in time is recorded as such, a late one only when granted', async ({
+  page,
+  baseURL,
+}) => {
+  const discounted = {
+    ...invoice(7, '500.00'),
+    cash_discount: {
+      percent: '2',
+      days: 10,
+      until: '2026-12-14',
+      amount: eur('10.00'),
+    },
+  };
+  const early = entry(1, '490.00', 'clear', { invoices: [discounted] });
+  Object.assign(early.payment, { cash_discount: true });
+  const late = entry(2, '490.00', 'check', {
+    doubt: 'cash_discount_late',
+    invoices: [{ ...discounted, ...invoice(8, '500.00') }],
+  });
+  const guess = entry(3, '490.00', 'unnamed', {
+    proposal: {
+      invoice: { ...discounted, ...invoice(9, '500.00') },
+      order_matches: false,
+      amount_matches: true,
+      customer_matches: true,
+      cash_discount: true,
+    },
+  });
+  const { payments, row } = await serve(page, baseURL, {
+    read: { json: { items: [early, late, guess] } },
+  });
+  await page.locator('input[type=file]').setInputFiles(file);
+  await expect(row(1)).toContainText('Paid with cash discount');
+  await expect(row(2)).toContainText('payment came after its last day');
+  await expect(row(3)).toContainText('What is missing is the cash discount');
+  await row(1)
+    .getByRole('button', { name: /^Record/ })
+    .click();
+  await expect.poll(() => payments.length).toBe(1);
+  await row(2)
+    .getByRole('button', { name: /^Record/ })
+    .click();
+  await expect.poll(() => payments.length).toBe(2);
+  await row(2)
+    .getByRole('button', { name: /^Grant discount/ })
+    .click();
+  await expect.poll(() => payments.length).toBe(3);
+  await row(3)
+    .getByRole('button', { name: /^Record/ })
+    .click();
+  await expect.poll(() => payments.length).toBe(4);
+  expect(payments.map(({ body }) => body)).toEqual([
+    early.payment,
+    late.payment,
+    { ...late.payment, cash_discount: true, late_cash_discount: true },
+    { ...guess.payment, cash_discount: true },
+  ]);
+});

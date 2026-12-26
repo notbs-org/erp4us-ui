@@ -5,6 +5,7 @@ import {
   type OwnerRead,
   type OwnerWrite,
 } from './owner-client';
+import { decodeCashDiscount, type CashDiscount } from './cash-discount';
 import { documentText } from './document-text-api';
 import {
   isDirectoryId,
@@ -80,6 +81,12 @@ function money(value: unknown): string | null {
     : null;
 }
 const cents = (amount: string) => BigInt(amount.replace('.', ''));
+/** The sum of two-decimal amounts, each added or, with `-`, taken off. */
+export function sumOf(...amounts: readonly string[]): string {
+  const sum = amounts.reduce((total, amount) => total + cents(amount), 0n);
+  const size = sum < 0n ? -sum : sum;
+  return `${sum < 0n ? '-' : ''}${size / 100n}.${String(size % 100n).padStart(2, '0')}`;
+}
 
 /** A typed amount as Sales' two-decimal text; null if not a positive amount
  * of at most two decimals. */
@@ -121,6 +128,45 @@ function decodeCancellation(value: unknown): InvoiceCancellation | null {
     : null;
 }
 
+/** A credit note over a part of the invoice. */
+export type CreditSummary = {
+  id: string;
+  number: string;
+  issuedAt: string;
+  reason: string;
+  total: string;
+};
+
+function decodeCreditSummary(value: unknown): CreditSummary | null {
+  if (!object(value)) return null;
+  const total = money(value['total']);
+  return isDirectoryId(value['id']) &&
+    typeof value['credit_number'] === 'string' &&
+    cancellationNumber.test(value['credit_number']) &&
+    instant(value['issued_at']) &&
+    text(value['reason'], 300) &&
+    total !== null
+    ? {
+        id: value['id'].toLowerCase(),
+        number: value['credit_number'],
+        issuedAt: value['issued_at'],
+        reason: value['reason'],
+        total,
+      }
+    : null;
+}
+
+/** What an invoice grants for paying until a day. */
+export type InvoiceDiscount = CashDiscount & { until: string; amount: string };
+
+function decodeDiscount(value: unknown): InvoiceDiscount | null {
+  const terms = decodeCashDiscount(value);
+  if (!terms || !object(value)) return null;
+  const amount = money(value['amount']);
+  const until = value['until'];
+  return amount !== null && date(until) ? { ...terms, until, amount } : null;
+}
+
 export type InvoiceItem = {
   id: string;
   number: string;
@@ -130,6 +176,14 @@ export type InvoiceItem = {
   remaining: string;
   status: InvoiceStatus;
   cancellation: InvoiceCancellation | null;
+  /** Oldest first; empty when nothing is credited. */
+  credits: CreditSummary[];
+  /** What the customer gets back after a credit note. */
+  toRefund: string | null;
+  /** Still settles the invoice, after the last day only when granted. */
+  cashDiscount: InvoiceDiscount | null;
+  /** Bills a part of the order before the delivery. */
+  progress: boolean;
 };
 
 function decodeItem(value: unknown): InvoiceItem | null {
@@ -138,6 +192,9 @@ function decodeItem(value: unknown): InvoiceItem | null {
   const remaining = money(value['remaining']);
   const status = value['status'] as InvoiceStatus;
   const cancellation = decodeCancellation(value['cancellation']);
+  const credits = (Array.isArray(value['credits']) ? value['credits'] : []).map(
+    decodeCreditSummary,
+  );
   return isDirectoryId(value['invoice_id']) &&
     typeof value['invoice_number'] === 'string' &&
     invoiceNumber.test(value['invoice_number']) &&
@@ -147,7 +204,8 @@ function decodeItem(value: unknown): InvoiceItem | null {
     remaining !== null &&
     !exceeds(remaining, total) &&
     invoiceStatuses.includes(status) &&
-    (status === 'cancelled') === (cancellation !== null)
+    (status === 'cancelled') === (cancellation !== null) &&
+    credits.every((credit) => credit !== null)
     ? {
         id: value['invoice_id'].toLowerCase(),
         number: value['invoice_number'],
@@ -157,6 +215,10 @@ function decodeItem(value: unknown): InvoiceItem | null {
         remaining,
         status,
         cancellation,
+        credits,
+        toRefund: money(value['to_refund']),
+        cashDiscount: decodeDiscount(value['cash_discount']),
+        progress: value['progress'] === true,
       }
     : null;
 }
@@ -197,7 +259,19 @@ export type Invoice = {
   lines: InvoiceLine[];
   /** Unit prices, discounts and line amounts include VAT. */
   pricesIncludeVat: boolean;
+  /** Bills a part of the order before the delivery. */
+  progress: boolean;
+  /** Earlier progress invoices; the totals are what is left after them. */
+  deductions: Deduction[];
 } & InvoiceTotals;
+/** A progress invoice, as far as a later invoice takes it off. */
+export type Deduction = {
+  invoiceId: string;
+  number: string;
+  issuedAt: string;
+  net: string;
+  total: string;
+};
 /** `net`, `vat` and the taxes are true amounts whatever the prices include. */
 export type InvoiceTotals = {
   taxes: {
@@ -238,6 +312,10 @@ export type InvoicePreview = InvoiceTotals & {
   sellerMissing: SellerEntry[];
   missing: EInvoiceEntry[];
   hints: VatHint[];
+  cashDiscount: InvoiceDiscount | null;
+  deductions: Deduction[];
+  /** Billed in advance, net, and nothing here to take it off: refused. */
+  progressLeft: string | null;
 };
 
 function decodeHint(value: unknown): VatHint[] {
@@ -253,9 +331,36 @@ function decodeHint(value: unknown): VatHint[] {
   ];
 }
 
+/** Null when one cannot be read: the invoice would then not add up. */
+function decodeDeductions(value: unknown): Deduction[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return null;
+  const deductions = value.map((own: unknown): Deduction | null => {
+    if (!object(own)) return null;
+    const net = money(own['net']);
+    const total = money(own['total']);
+    return isDirectoryId(own['invoice_id']) &&
+      text(own['invoice_number'], 40) &&
+      instant(own['issued_at']) &&
+      net !== null &&
+      total !== null
+      ? {
+          invoiceId: own['invoice_id'].toLowerCase(),
+          number: own['invoice_number'],
+          issuedAt: own['issued_at'],
+          net,
+          total,
+        }
+      : null;
+  });
+  return deductions.every((own) => own !== null) ? deductions : null;
+}
+
 function decodePreview(value: unknown): InvoicePreview | null {
   const totals = object(value) ? decodeTotals(value) : null;
   if (!totals || !object(value)) return null;
+  const deductions = decodeDeductions(value['deductions']);
+  if (!deductions) return null;
   const missing = value['e_invoice_missing'];
   const seller = value['seller_missing'];
   const hints = value['hints'];
@@ -268,6 +373,9 @@ function decodePreview(value: unknown): InvoicePreview | null {
       ? eInvoiceEntries.filter((entry) => missing.includes(entry))
       : [],
     hints: Array.isArray(hints) ? hints.flatMap(decodeHint) : [],
+    cashDiscount: decodeDiscount(value['cash_discount']),
+    deductions,
+    progressLeft: money(value['progress_left']),
   };
 }
 
@@ -299,9 +407,7 @@ function decodeLine(value: unknown): InvoiceLine | null {
     !object(quantity) ||
     !isLineUnit(unit) ||
     typeof quantity['value'] !== 'string' ||
-    !(unit === 'EA'
-      ? /^[1-9]\d{0,3}$/.test(quantity['value'])
-      : isLineQuantity(quantity['value'], unit)) ||
+    !isLineQuantity(quantity['value'], unit) ||
     unitPrice === null ||
     !object(per) ||
     per['unit'] !== unit ||
@@ -371,7 +477,9 @@ export function decodeInvoice(value: unknown): Invoice | null {
   const notes = value['delivery_notes'];
   const lines = value['lines'];
   const days = value['payment_days'];
+  const deductions = decodeDeductions(value['deductions']);
   if (
+    !deductions ||
     !isDirectoryId(value['id']) ||
     typeof value['invoice_number'] !== 'string' ||
     !invoiceNumber.test(value['invoice_number']) ||
@@ -434,6 +542,8 @@ export function decodeInvoice(value: unknown): Invoice | null {
     deliveryNotes: deliveryNotes as Invoice['deliveryNotes'],
     lines: decodedLines as InvoiceLine[],
     pricesIncludeVat: value['prices_include_vat'] === true,
+    progress: object(value['progress']),
+    deductions,
     ...totals,
   };
 }
@@ -447,6 +557,10 @@ export type Payment = {
   recordedByName: string | null;
   recordedAt: string;
   remaining: string;
+  /** The money went back to the customer. */
+  refund: boolean;
+  /** Granted with this payment. */
+  cashDiscount: string | null;
 };
 /** A payment taken back: it counts nowhere and stays visible. */
 export type ReversedPayment = Payment & {
@@ -458,6 +572,7 @@ function decodePayment(value: unknown): Payment | null {
   const payment = value['payment'];
   const amount = money(payment['amount']);
   const remaining = money(value['remaining']);
+  const discount = value['cash_discount'];
   return isDirectoryId(payment['command_id']) &&
     amount !== null &&
     date(payment['payment_date']) &&
@@ -474,6 +589,8 @@ function decodePayment(value: unknown): Payment | null {
         recordedByName: actorName(value['recorded_by_name']),
         recordedAt: value['recorded_at'],
         remaining,
+        refund: payment['refund'] === true,
+        cashDiscount: object(discount) ? money(discount['amount']) : null,
       }
     : null;
 }
@@ -640,6 +757,133 @@ export function reversePayment(
   );
 }
 
+/** Either some of a line's quantity or an amount on it. */
+export type CreditLineInput = { lineId: string } & (
+  { quantity: string; unit: LineUnit } | { amount: string }
+);
+export type CreditInput = { reason: string; lines: CreditLineInput[] };
+/** What is left to credit of a line; the amount as the invoice prices it. */
+export type CreditableLine = {
+  lineId: string;
+  name: string;
+  quantity: { value: string; unit: LineUnit } | null;
+  amount: string;
+};
+export type InvoiceCredit = CreditSummary & {
+  issuedBy: string;
+  issuedByName: string | null;
+  lines: InvoiceLine[];
+};
+export type InvoiceCredits = {
+  items: InvoiceCredit[];
+  creditable: CreditableLine[];
+};
+
+function decodeCredit(value: unknown): InvoiceCredit | null {
+  const summary = decodeCreditSummary(value);
+  if (!summary || !object(value) || !Array.isArray(value['lines'])) return null;
+  const lines = value['lines'].map(decodeLine);
+  return isDirectoryId(value['issued_by']) &&
+    lines.every((line) => line !== null)
+    ? {
+        ...summary,
+        issuedBy: value['issued_by'],
+        issuedByName: actorName(value['issued_by_name']),
+        lines,
+      }
+    : null;
+}
+
+function decodeCreditable(value: unknown): CreditableLine | null {
+  if (!object(value)) return null;
+  const amount = money(value['amount']);
+  const quantity = value['quantity'];
+  const unit = object(quantity) ? quantity['unit'] : null;
+  return isDirectoryId(value['line_id']) &&
+    text(value['name'], 300) &&
+    amount !== null
+    ? {
+        lineId: value['line_id'].toLowerCase(),
+        name: value['name'],
+        quantity:
+          object(quantity) &&
+          isLineUnit(unit) &&
+          typeof quantity['value'] === 'string'
+            ? { value: quantity['value'], unit }
+            : null,
+        amount,
+      }
+    : null;
+}
+
+const creditsPath = (invoiceId: string) =>
+  `${invoicesPath}/${encodeURIComponent(invoiceId)}/credits`;
+
+/** The credit notes of an invoice and what can still be credited. */
+export function readInvoiceCredits(
+  invoiceId: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<OwnerRead<InvoiceCredits>> {
+  return ownerRead(creditsPath(invoiceId), call(headers, signal), (body) => {
+    if (
+      !object(body) ||
+      !Array.isArray(body['items']) ||
+      !Array.isArray(body['creditable'])
+    )
+      return null;
+    const items = body['items'].map(decodeCredit);
+    const creditable = body['creditable'].map(decodeCreditable);
+    return items.every((item) => item !== null) &&
+      creditable.every((line) => line !== null)
+      ? { items, creditable }
+      : null;
+  });
+}
+
+const creditBody = (commandId: string, input: CreditInput) => ({
+  command_id: commandId,
+  reason: input.reason,
+  lines: input.lines.map((line) => ({
+    line_id: line.lineId,
+    ...('quantity' in line
+      ? { quantity: { value: line.quantity, unit: line.unit } }
+      : { amount: { amount: line.amount, currency: 'EUR' } }),
+  })),
+});
+
+/** What the same credit note would come to; Sales writes nothing. */
+export function previewCredit(
+  invoiceId: string,
+  input: CreditInput,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    `${creditsPath(invoiceId)}:preview`,
+    creditBody(crypto.randomUUID(), input),
+    call(headers, signal),
+    (body) => (object(body) ? decodeTotals(body) : null),
+  );
+}
+
+/** Credits a part of an invoice with a document of its own; the same command
+ * replays. */
+export function creditInvoice(
+  invoiceId: string,
+  commandId: string,
+  input: CreditInput,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerWrite(
+    creditsPath(invoiceId),
+    creditBody(commandId, input),
+    call(headers, signal),
+    decodeCredit,
+  );
+}
+
 export type InvoiceNumbers = { next: number; changeable: boolean };
 const numbersPath = '/v1/sales/invoice-numbers';
 
@@ -678,11 +922,17 @@ export type PaymentInput = {
   amount: string;
   paymentDate: string;
   reference: string;
+  /** The money went back to the customer. */
+  refund?: boolean;
+  /** What the payment is short of the balance is cash discount. */
+  cashDiscount?: boolean;
+  /** Confirmed: granted although the payment came after the last day. */
+  lateCashDiscount?: boolean;
   /** Confirmed: a payment just like this one is recorded already. */
   second?: boolean;
 };
 
-/** Records a confirmed incoming payment; the same command replays. */
+/** Records a confirmed incoming payment or refund; the same command replays. */
 export function recordPayment(
   invoiceId: string,
   commandId: string,
@@ -697,6 +947,11 @@ export function recordPayment(
       amount: { amount: input.amount, currency: 'EUR' },
       payment_date: input.paymentDate,
       reference: input.reference,
+      ...(input.refund ? { refund: true } : {}),
+      ...(input.cashDiscount ? { cash_discount: true } : {}),
+      ...(input.cashDiscount && input.lateCashDiscount
+        ? { late_cash_discount: true }
+        : {}),
       ...(input.second ? { second_payment: true } : {}),
     },
     call(headers, signal),
@@ -723,6 +978,7 @@ export const bankDoubts = [
   'payer',
   'number',
   'together',
+  'cash_discount_late',
 ] as const;
 
 /** Money that came in according to the bank, ready to be recorded. */
@@ -744,6 +1000,8 @@ export type BankEntry = PaymentInput & {
     orderMatches: boolean;
     amountMatches: boolean;
     customerMatches: boolean;
+    /** The amount is what is open less the cash discount, and in time. */
+    cashDiscount: boolean;
   } | null;
 };
 
@@ -756,6 +1014,7 @@ function decodeProposal(value: unknown): BankEntry['proposal'] {
       orderMatches: value['order_matches'] === true,
       amountMatches: value['amount_matches'] === true,
       customerMatches: value['customer_matches'] === true,
+      cashDiscount: value['cash_discount'] === true,
     }
   );
 }
@@ -785,6 +1044,7 @@ function decodeBankEntry(value: unknown): BankEntry | null {
         paymentDate: payment['payment_date'],
         reference: payment['reference'],
         ...(payment['second_payment'] === true ? { second: true } : {}),
+        ...(payment['cash_discount'] === true ? { cashDiscount: true } : {}),
         payer: typeof value['payer'] === 'string' ? value['payer'] : null,
         state,
         doubt: bankDoubts.find((known) => known === value['doubt']) ?? null,
@@ -866,6 +1126,11 @@ export type IssueInput = {
   /** Only lines whose VAT differs from their article's. */
   vatRates: { lineId: string; percent: string; taxCase: TaxCase }[];
   paymentDays?: number;
+  /** Left out it is the customer's; null grants none. */
+  cashDiscount?: CashDiscount | null;
+  /** A part of the order before the delivery instead of what is delivered;
+   * the amount as the order prices it. */
+  progress?: { percent: string } | { amount: string };
 };
 
 const issueBody = (commandId: string, input: IssueInput) => ({
@@ -895,6 +1160,17 @@ const issueBody = (commandId: string, input: IssueInput) => ({
   ...(input.paymentDays === undefined
     ? {}
     : { payment_days: input.paymentDays }),
+  ...(input.cashDiscount === undefined
+    ? {}
+    : { cash_discount: input.cashDiscount }),
+  ...(input.progress === undefined
+    ? {}
+    : {
+        progress:
+          'percent' in input.progress
+            ? input.progress
+            : { amount: { amount: input.progress.amount, currency: 'EUR' } },
+      }),
 });
 
 /** What issuing the same choice now would charge; Sales writes nothing. */
@@ -934,22 +1210,25 @@ export const invoicePdfPath = (id: string) =>
 export const cancellationPdfPath = (id: string) =>
   `${invoicesPath}/${encodeURIComponent(id)}/cancellation/pdf`;
 
+export const creditPdfPath = (invoiceId: string, creditId: string) =>
+  `${creditsPath(invoiceId)}/${encodeURIComponent(creditId)}/pdf`;
+
 export type InvoiceXml =
   | { kind: 'ready'; xml: Blob; name: string }
   | { kind: 'denied' | 'missing' | 'incomplete' | 'unavailable' };
 
 /** The EN 16931 XML Sales renders beside the PDF, kept in memory: of the
- * invoice, or of the document that cancels it. */
+ * invoice, or of a document that cancels it or credits a part. */
 export async function readInvoiceXml(
   id: string,
   number: string,
   headers: Record<string, string>,
   signal: AbortSignal,
-  cancellation = false,
+  document: 'cancellation' | `credits/${string}` | null = null,
 ): Promise<InvoiceXml> {
   try {
     const response = await fetch(
-      `${invoicesPath}/${encodeURIComponent(id)}${cancellation ? '/cancellation' : ''}/xml`,
+      `${invoicesPath}/${encodeURIComponent(id)}${document ? `/${document}` : ''}/xml`,
       {
         headers: { ...headers, Accept: 'application/xml' },
         signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),

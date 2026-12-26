@@ -53,6 +53,8 @@ export function invoicePermission(method, path) {
   if (path !== '/v1/sales/invoices' && !path.startsWith('/v1/sales/invoices/'))
     return null;
   if (method === 'GET') return [invoiceGrants.read];
+  if (method === 'POST' && /\/credits(?::preview)?$/.test(path))
+    return [invoiceGrants.issue, invoiceGrants.read];
   if (method === 'POST' && /\/(?:payments|reversal)$/.test(path))
     return [invoiceGrants.payment, invoiceGrants.read];
   return null;
@@ -101,7 +103,9 @@ export function createInvoiceScenario(customer, actor, actorName) {
   });
   const order = {
     id: orderId,
-    customer,
+    get customer() {
+      return snapshot;
+    },
     status: 'confirmed',
     revision: 2,
     currency: 'EUR',
@@ -155,7 +159,11 @@ export function createInvoiceScenario(customer, actor, actorName) {
         city: 'Stuttgart',
         country: 'DE',
       },
+      get delivery_address() {
+        return this.address;
+      },
       payment_days: 30,
+      cash_discount: { percent: '2', days: 10 },
       currency: 'EUR',
       language: 'de',
     },
@@ -175,11 +183,13 @@ export function createInvoiceScenario(customer, actor, actorName) {
         city: 'Bremen',
         country: 'DE',
       },
+      delivery_address: snapshot.profile.address,
       payment_days: 14,
+      cash_discount: undefined,
     },
   };
-  // An issued invoice as Sales saves it: lines, one tax per rate, totals.
-  const issue = (number, source, notes, lines, issuedOffset, days, final) => {
+  /** One tax per rate, and the totals of these lines. */
+  const totals = (lines) => {
     const net = lines.reduce((sum, item) => sum + cents(item.net.amount), 0n);
     const rates = new Map();
     for (const item of lines)
@@ -193,6 +203,25 @@ export function createInvoiceScenario(customer, actor, actorName) {
       amount: eur(text(percentOf(taxable, percent))),
     }));
     const vat = taxes.reduce((sum, tax) => sum + cents(tax.amount.amount), 0n);
+    return {
+      taxes,
+      net: eur(text(net)),
+      vat: eur(text(vat)),
+      total: eur(text(net + vat)),
+    };
+  };
+  // An issued invoice as Sales saves it: lines, one tax per rate, totals.
+  const issue = (
+    number,
+    source,
+    notes,
+    lines,
+    issuedOffset,
+    days,
+    final,
+    discount = null,
+  ) => {
+    const amounts = totals(lines);
     return {
       id: id(27600 + Number(number.slice(-2))),
       invoice_number: number,
@@ -210,10 +239,18 @@ export function createInvoiceScenario(customer, actor, actorName) {
       final_invoice: final,
       delivery_notes: notes,
       lines,
-      taxes,
-      net: eur(text(net)),
-      vat: eur(text(vat)),
-      total: eur(text(net + vat)),
+      ...amounts,
+      ...(discount
+        ? {
+            cash_discount: {
+              ...discount,
+              until: dateAt(issuedOffset + discount.days),
+              amount: eur(
+                text(percentOf(cents(amounts.total.amount), discount.percent)),
+              ),
+            },
+          }
+        : {}),
     };
   };
   const billed = (lineId, article, quantity, price, vat = '19', discount) => {
@@ -245,6 +282,7 @@ export function createInvoiceScenario(customer, actor, actorName) {
       -9,
       30,
       false,
+      snapshot.profile.cash_discount,
     ),
     // Partly paid: the frame kit and sensors of a finished order.
     issue(
@@ -258,6 +296,8 @@ export function createInvoiceScenario(customer, actor, actorName) {
       -14,
       30,
       true,
+      // Its last day is over.
+      snapshot.profile.cash_discount,
     ),
     // Overdue: the two motors already shipped from SO-00000005.
     issue(
@@ -310,9 +350,31 @@ export function createInvoiceScenario(customer, actor, actorName) {
   const reversed = new Map();
   // A new company may continue the numbers of its earlier system.
   let firstNumber = 1;
+  // Credit notes over a part of an invoice, by invoice.
+  const credits = new Map();
+  const creditsOf = (invoice) => credits.get(invoice.id) ?? [];
+  const sum = (list, amount) =>
+    list.reduce((all, entry) => all + amount(entry), 0n);
+  /** What came in or was granted as cash discount, less what went back. */
+  const received = (invoice) =>
+    sum(payments.get(invoice.id), ({ payment, cash_discount: granted }) =>
+      payment.refund
+        ? -cents(payment.amount.amount)
+        : cents(payment.amount.amount) +
+          cents(granted?.amount.amount ?? '0.00'),
+    );
+  const credited = (invoice) =>
+    sum(creditsOf(invoice), ({ entry }) => cents(entry.total.amount));
+  /** Below zero the customer gets money back. */
+  const balance = (invoice) =>
+    cents(invoice.total.amount) - credited(invoice) - received(invoice);
+  const remaining = (invoice) => {
+    const left = balance(invoice);
+    return eur(text(left > 0n ? left : 0n));
+  };
   const pay = (invoice, amount, offset, reference) => {
     const list = payments.get(invoice.id);
-    const before = list.at(-1)?.remaining ?? invoice.total;
+    const before = remaining(invoice);
     list.push({
       payment: {
         command_id: id(
@@ -344,10 +406,121 @@ export function createInvoiceScenario(customer, actor, actorName) {
     'Atlas Handling INV-00000001 Rest',
   );
 
-  const remaining = (invoice) =>
-    payments.get(invoice.id).at(-1)?.remaining ?? invoice.total;
+  /** What is left to credit of each line. */
+  const creditable = (invoice) =>
+    invoice.lines.map((line) => {
+      const asked = creditsOf(invoice).flatMap(({ input, entry }) =>
+        input.lines
+          .filter((own) => own.line_id === line.line_id)
+          .map((own) => ({
+            quantity: BigInt(own.quantity?.value ?? 0),
+            amount: cents(
+              entry.lines.find((row) => row.line_id === line.line_id).net
+                .amount,
+            ),
+          })),
+      );
+      const amount = cents(line.net.amount) - sum(asked, (own) => own.amount);
+      const quantity =
+        BigInt(line.quantity.value) - sum(asked, (own) => own.quantity);
+      return {
+        line_id: line.line_id,
+        name: line.name,
+        ...(quantity > 0n && amount > 0n
+          ? { quantity: { ...line.quantity, value: String(quantity) } }
+          : {}),
+        amount: eur(text(amount)),
+      };
+    });
+  /** The lines and amounts of a credit note, or null when it is too much. */
+  const creditedLines = (invoice, asked) => {
+    const left = creditable(invoice);
+    const lines = asked.map((own) => {
+      const line = invoice.lines.find((row) => row.line_id === own.line_id);
+      const rest = left.find((row) => row.line_id === own.line_id);
+      if (!line || !rest) return null;
+      if (own.amount)
+        return cents(own.amount.amount) > 0n &&
+          cents(own.amount.amount) <= cents(rest.amount.amount)
+          ? {
+              ...line,
+              quantity: { value: '1', unit: 'LS' },
+              unit_price: { ...own.amount, per: { value: '1', unit: 'LS' } },
+              discount_percent: null,
+              net: own.amount,
+            }
+          : null;
+      const pieces = BigInt(own.quantity?.value ?? 0);
+      const whole = BigInt(rest.quantity?.value ?? 0);
+      if (pieces <= 0n || pieces > whole) return null;
+      const share =
+        (cents(rest.amount.amount) * pieces * 2n + whole) / (whole * 2n);
+      return { ...line, quantity: own.quantity, net: eur(text(share)) };
+    });
+    return lines.length && lines.every(Boolean) ? lines : null;
+  };
+  const refuse = (status, code) => ({
+    status,
+    problem: true,
+    json: {
+      type: `https://notbs.org/problems/${code}`,
+      title: code,
+      status,
+    },
+  });
+  const credit = (invoice, body, preview, at = new Date().toISOString()) => {
+    const list = creditsOf(invoice);
+    const replay = list.find(
+      ({ input }) => input.command_id === body?.command_id,
+    );
+    if (replay && !preview)
+      return JSON.stringify(replay.input) === JSON.stringify(body)
+        ? ok(replay.entry)
+        : refuse(409, 'sales-invoice-credit-conflict');
+    const reason = body?.reason;
+    const lines =
+      typeof reason === 'string' && reason.trim() && reason.length <= 140
+        ? creditedLines(invoice, body.lines ?? [])
+        : null;
+    if (!lines) return refuse(422, 'sales-invoice-credit-invalid');
+    const amounts = { lines, ...totals(lines) };
+    if (preview) return ok(amounts);
+    const count = sum([...credits.values()], (own) => BigInt(own.length));
+    const entry = {
+      id: body.command_id,
+      credit_number: `CAN-${String(count + 1n).padStart(8, '0')}`,
+      reason,
+      issued_at: at,
+      issued_by: actor,
+      issued_by_name: actorName,
+      letterhead_revision: 1,
+      ...amounts,
+      remaining: remaining(invoice),
+    };
+    credits.set(invoice.id, [...list, { input: body, entry }]);
+    entry.remaining = remaining(invoice);
+    return { status: 201, json: entry };
+  };
+  /** Still settles the invoice; after a credit note of what is left of it. */
+  const discountOf = (invoice) =>
+    invoice.cash_discount && balance(invoice) > 0n
+      ? {
+          ...invoice.cash_discount,
+          amount: eur(
+            text(
+              percentOf(
+                cents(invoice.total.amount) - credited(invoice),
+                invoice.cash_discount.percent,
+              ),
+            ),
+          ),
+        }
+      : null;
   const item = (invoice) => {
+    const discount = discountOf(invoice);
     const left = remaining(invoice);
+    const own = creditsOf(invoice);
+    const back = -balance(invoice);
     const status =
       left.amount === '0.00'
         ? 'paid'
@@ -367,10 +540,36 @@ export function createInvoiceScenario(customer, actor, actorName) {
       total: invoice.total,
       remaining: left,
       status,
+      ...(invoice.progress ? { progress: true } : {}),
+      ...(own.length
+        ? {
+            credits: own.map(({ entry }) => ({
+              id: entry.id,
+              credit_number: entry.credit_number,
+              issued_at: entry.issued_at,
+              reason: entry.reason,
+              total: entry.total,
+            })),
+            credited: eur(text(credited(invoice))),
+          }
+        : {}),
+      ...(discount ? { cash_discount: discount } : {}),
+      ...(back > 0n ? { to_refund: eur(text(back)) } : {}),
     };
   };
   const ok = (json) => ({ status: 200, json });
   const fail = (status, code) => ({ status, json: { code } });
+  // One of the ten frame kits came back after the invoice was paid.
+  credit(
+    paid,
+    {
+      command_id: id(27980),
+      reason: 'Ein Gestell verkratzt geliefert',
+      lines: [{ line_id: id(21), quantity: ea('1') }],
+    },
+    false,
+    instantAt(-20),
+  );
   // Receivables as Sales answers them (sales-v1 4.15.0, core#805).
   const openItem = (invoice) => {
     const row = item(invoice);
@@ -395,6 +594,7 @@ export function createInvoiceScenario(customer, actor, actorName) {
     partner_name: invoice.customer.name,
     date: invoice.issued_at.slice(0, 10),
     gross: invoice.total.amount,
+    ...(invoice.progress ? { tax_case: 'progress_19' } : {}),
   });
   const lastMonth = invoices.filter(
     (invoice) =>
@@ -412,6 +612,16 @@ export function createInvoiceScenario(customer, actor, actorName) {
           return from <= issued && issued <= to;
         })
         .map(exportRow),
+    // Granted cash discounts, by the invoice they reduce.
+    discounts: (from, to) =>
+      invoices.flatMap((invoice) =>
+        payments.get(invoice.id).some((entry) => {
+          const day = entry.recorded_at.slice(0, 10);
+          return entry.cash_discount && from <= day && day <= to;
+        })
+          ? [invoice.invoice_number]
+          : [],
+      ),
     extra: () => ({}),
     seed: lastMonth.length
       ? [
@@ -431,15 +641,125 @@ export function createInvoiceScenario(customer, actor, actorName) {
       : [],
   });
   const commands = new Map();
+  /** What progress invoices of an order billed and no invoice took off. */
+  const openProgress = (order) =>
+    invoices
+      .filter((own) => own.order_id === order && own.progress)
+      .flatMap((own) => {
+        const taken = sum(
+          invoices.flatMap((later) => later.deductions ?? []),
+          (deduction) =>
+            deduction.invoice_id === own.id ? cents(deduction.net.amount) : 0n,
+        );
+        const credits = sum(creditsOf(own), ({ entry }) =>
+          cents(entry.net.amount),
+        );
+        const left = cents(own.net.amount) - taken - credits;
+        return left > 0n ? [{ own, left }] : [];
+      });
+  /** Takes the progress invoices off an invoice, oldest first. */
+  const deduct = (invoice) => {
+    let work = cents(invoice.net.amount);
+    const deductions = [];
+    for (const { own, left } of openProgress(invoice.order_id)) {
+      const net = left < work ? left : work;
+      if (net === 0n) continue;
+      work -= net;
+      const { taxes, ...amounts } = totals([
+        { net: eur(text(net)), vat_percent: own.lines[0].vat_percent },
+      ]);
+      deductions.push({
+        invoice_id: own.id,
+        invoice_number: own.invoice_number,
+        issued_at: own.issued_at,
+        taxes,
+        ...amounts,
+      });
+    }
+    if (!deductions.length) return invoice;
+    const less = (key) =>
+      eur(
+        text(
+          cents(invoice[key].amount) -
+            sum(deductions, (own) => cents(own[key].amount)),
+        ),
+      );
+    const [tax] = invoice.taxes;
+    return {
+      ...invoice,
+      deductions,
+      taxes: [{ ...tax, taxable: less('net'), amount: less('vat') }],
+      net: less('net'),
+      vat: less('vat'),
+      total: less('total'),
+      ...(invoice.cash_discount
+        ? {
+            cash_discount: {
+              ...invoice.cash_discount,
+              amount: eur(
+                text(
+                  percentOf(
+                    cents(less('total').amount),
+                    invoice.cash_discount.percent,
+                  ),
+                ),
+              ),
+            },
+          }
+        : {}),
+    };
+  };
+  /** A part of an order in one line; null when it is more than is left. */
+  const progressLine = (order, { percent, amount }, vat) => {
+    const whole = sum(order.lines, (line) => cents(line.net.amount));
+    const billedBefore = sum(
+      invoices.filter((own) => own.order_id === order.id && !own.progress),
+      (own) => sum(own.lines, (line) => cents(line.net.amount)),
+    );
+    const ahead = sum(openProgress(order.id), ({ left }) => left);
+    const net = percent ? percentOf(whole, percent) : cents(amount.amount);
+    if (net <= 0n || net > whole - billedBefore - ahead) return null;
+    const flat = { value: '1', unit: 'LS' };
+    return {
+      line_id: order.lines[0].id,
+      name: percent ? `Abschlag ${percent.replace('.', ',')} %` : 'Abschlag',
+      quantity: flat,
+      unit_price: { ...eur(text(net)), per: flat },
+      discount_percent: null,
+      order_discount: eur('0.00'),
+      net: eur(text(net)),
+      vat_percent: vat,
+    };
+  };
+  // Half of the sensors was billed before they shipped.
+  const ahead = {
+    ...issue(
+      'INV-00000007',
+      { id: orderId, number: 'SO-00000007' },
+      [],
+      [progressLine(order, { amount: eur('90.00') }, '19')],
+      -5,
+      14,
+      false,
+    ),
+    progress: { amount: eur('90.00') },
+  };
+  invoices.push(ahead);
+  payments.set(ahead.id, []);
 
-  const issueFor = (path, body) => {
+  /** `find` gives another order of the sandbox for a progress invoice. */
+  const issueFor = (path, body, find) => {
     const orderPath =
       /^\/v1\/sales\/orders\/([^/]+)\/invoices(:preview)?$/.exec(path);
     const preview = !!orderPath[2];
-    if (orderPath[1] !== orderId) return fail(404, 'not_found');
+    const ordered =
+      orderPath[1] === orderId ? entry : body?.progress && find(orderPath[1]);
+    if (!ordered) return fail(404, 'not_found');
     if (
       typeof body?.command_id !== 'string' ||
       (body.shipment_ids !== undefined && !Array.isArray(body.shipment_ids)) ||
+      (body.cash_discount &&
+        !(body.cash_discount.days <= (body.payment_days ?? 30))) ||
       (body.vat_rates !== undefined && !Array.isArray(body.vat_rates))
     )
       return fail(400, 'invalid_command');
@@ -448,8 +768,74 @@ export function createInvoiceScenario(customer, actor, actorName) {
       return JSON.stringify(replay.body) === JSON.stringify(body)
         ? ok(replay.invoice)
         : fail(409, 'command_reused');
-    if (body.expected_revision !== order.revision)
+    if (body.expected_revision !== ordered.order.revision)
       return fail(409, 'stale_revision');
+    const usual = ordered.order.customer.profile?.cash_discount ?? null;
+    const days = body.payment_days ?? 30;
+    const discount =
+      body.cash_discount === undefined
+        ? usual && usual.days <= days
+          ? usual
+          : null
+        : body.cash_discount;
+    const number = `INV-${String(invoices.length + 1).padStart(8, '0')}`;
+    const finish = (invoice) => {
+      const left =
+        invoice.final_invoice &&
+        sum(openProgress(invoice.order_id), (own) => own.left) -
+          sum(invoice.deductions ?? [], (own) => cents(own.net.amount));
+      if (preview) {
+        const {
+          id: _id,
+          invoice_number: _number,
+          order_id: _order,
+          order_number: _orderNumber,
+          issued_at: _at,
+          issued_by: _by,
+          letterhead_revision: _letterhead,
+          customer: _customer,
+          delivery_notes: _notes,
+          ...amounts
+        } = invoice;
+        return ok({
+          prices_include_vat: false,
+          ...amounts,
+          seller_missing: [],
+          e_invoice_missing: [],
+          hints: [],
+          ...(left ? { progress_left: eur(text(left)) } : {}),
+        });
+      }
+      if (left) return refuse(409, 'sales-progress-left');
+      invoices.push(invoice);
+      invoices.sort((a, b) => a.id.localeCompare(b.id));
+      payments.set(invoice.id, []);
+      commands.set(body.command_id, { body, invoice });
+      return { status: 201, json: invoice };
+    };
+    if (body.progress) {
+      const line = progressLine(
+        ordered.order,
+        body.progress,
+        body.vat_rates?.[0]?.percent ?? '19',
+      );
+      if (!line) return refuse(422, 'sales-invoice-invalid');
+      return finish({
+        ...issue(
+          number,
+          { id: ordered.order.id, number: ordered.order_number },
+          [],
+          [line],
+          0,
+          days,
+          false,
+          discount,
+        ),
+        id: body.command_id,
+        issued_at: new Date().toISOString(),
+        progress: body.progress,
+      });
+    }
     const taken = new Set(
       invoices.flatMap((invoice) =>
         invoice.delivery_notes.map((item) => item.shipment_id),
@@ -490,63 +876,42 @@ export function createInvoiceScenario(customer, actor, actorName) {
     )
       return fail(422, 'invalid_terms');
     const lines = lineIds.map((lineId) => {
-      const ordered = order.lines.find((item) => item.id === lineId);
+      const own = order.lines.find((item) => item.id === lineId);
       const quantity = chosen
         .flatMap((item) => item.lines)
         .filter((item) => item.line_id === lineId)
         .reduce((sum, item) => sum + BigInt(item.quantity.value), 0n);
       return billed(
         lineId,
-        ordered,
+        own,
         String(quantity),
-        ordered.unit_price.amount,
+        own.unit_price.amount,
         rate(lineId),
       );
     });
     const final = order.fulfillment.shipments.every(
       (item) => taken.has(item.shipment_id) || chosen.includes(item),
     );
-    const number = `INV-${String(invoices.length + 1).padStart(8, '0')}`;
-    const invoice = {
-      ...issue(
-        number,
-        { id: orderId, number: entry.order_number },
-        chosen.map((item) => ({
-          shipment_id: item.shipment_id,
-          delivery_note_number: item.delivery_note_number,
-          shipped_at: item.shipped_at,
-        })),
-        lines,
-        0,
-        body.payment_days ?? 30,
-        final,
+    return finish({
+      ...deduct(
+        issue(
+          number,
+          { id: orderId, number: entry.order_number },
+          chosen.map((item) => ({
+            shipment_id: item.shipment_id,
+            delivery_note_number: item.delivery_note_number,
+            shipped_at: item.shipped_at,
+          })),
+          lines,
+          0,
+          days,
+          final,
+          discount,
+        ),
       ),
       id: body.command_id,
       issued_at: new Date().toISOString(),
-    };
-    if (preview)
-      return ok({
-        prices_include_vat: false,
-        payment_days: invoice.payment_days,
-        due_date: invoice.due_date,
-        final_invoice: invoice.final_invoice,
-        lines: invoice.lines,
-        taxes: invoice.taxes,
-        net: invoice.net,
-        vat: invoice.vat,
-        total: invoice.total,
-        seller_missing: [],
-        e_invoice_missing: [],
-        hints: [],
-        ...(invoice.customer_reference
-          ? { customer_reference: invoice.customer_reference }
-          : {}),
-      });
-    invoices.push(invoice);
-    invoices.sort((a, b) => a.id.localeCompare(b.id));
-    payments.set(invoice.id, []);
-    commands.set(body.command_id, { body, invoice });
-    return { status: 201, json: invoice };
+    });
   };
 
   const record = (invoice, body) => {
@@ -572,16 +937,40 @@ export function createInvoiceScenario(customer, actor, actorName) {
       reference.trim() !== reference
     )
       return { status: 422, json: { code: 'invalid_payment' } };
-    const before = remaining(invoice);
-    if (cents(amount) > cents(before.amount))
-      return { status: 409, json: { code: 'exceeds_balance' } };
+    const most = body.refund ? -balance(invoice) : balance(invoice);
+    if (cents(amount) > most)
+      return refuse(409, 'sales-payment-exceeds-balance');
+    const discount = body.cash_discount ? discountOf(invoice) : null;
+    const short = most - cents(amount);
+    if (body.cash_discount) {
+      if (!discount || short <= 0n || short > cents(discount.amount.amount))
+        return refuse(409, 'sales-payment-exceeds-balance');
+      if (body.payment_date > discount.until && !body.late_cash_discount)
+        return refuse(409, 'sales-cash-discount-late');
+    }
+    const net = percentOf(short * 10000n, '84.0336134453782') / 10000n;
     const saved = {
       payment: body,
       recorded_by: actor,
       recorded_at: new Date().toISOString(),
-      remaining: eur(text(cents(before.amount) - cents(amount))),
+      remaining: remaining(invoice),
+      ...(discount
+        ? {
+            cash_discount: {
+              amount: eur(text(short)),
+              taxes: [
+                {
+                  percent: '19',
+                  taxable: eur(text(net)),
+                  amount: eur(text(short - net)),
+                },
+              ],
+            },
+          }
+        : {}),
     };
     list.push(saved);
+    saved.remaining = remaining(invoice);
     return ok(saved);
   };
 
@@ -642,10 +1031,10 @@ export function createInvoiceScenario(customer, actor, actorName) {
     });
   };
 
-  const handle = (method, path, query, body, { empty }) => {
+  const handle = (method, path, query, body, { empty, find }) => {
     if (path === numbersPath) return numbers(method, body, empty);
     if (method === 'POST' && /\/invoices(?::preview)?$/.test(path))
-      return empty ? fail(404, 'not_found') : issueFor(path, body);
+      return empty ? fail(404, 'not_found') : issueFor(path, body, find);
     const visible = empty ? [] : invoices;
     if (path === exportsRoot || path.startsWith(`${exportsRoot}/`))
       return empty && method === 'GET' && path === exportsRoot
@@ -700,16 +1089,52 @@ export function createInvoiceScenario(customer, actor, actorName) {
     const wrong = reversal && visible.find((own) => own.id === reversal[1]);
     if (wrong && method === 'POST') return reverse(wrong, reversal[2], body);
     const match =
-      /^\/v1\/sales\/invoices\/([^/]+)(?:\/(payments|pdf|xml))?$/.exec(path);
+      /^\/v1\/sales\/invoices\/([^/]+)(?:\/(payments|pdf|xml|credits(?::preview)?|credits\/[^/]+\/(?:pdf|xml)))?$/.exec(
+        path,
+      );
     const invoice = match && visible.find((entry) => entry.id === match[1]);
     if (!invoice) return fail(404, 'not_found');
     const [, , action] = match;
+    if (action === 'credits' && method === 'GET')
+      return ok({
+        items: creditsOf(invoice).map(({ entry }) => entry),
+        creditable: creditable(invoice),
+      });
+    if (action === 'credits' || action === 'credits:preview')
+      return credit(invoice, body, action !== 'credits');
+    if (action?.startsWith('credits/')) {
+      const [, creditId, file] = action.split('/');
+      const entry = creditsOf(invoice).find(
+        (own) => own.entry.id === creditId,
+      )?.entry;
+      if (!entry) return fail(404, 'not_found');
+      const name = entry.credit_number;
+      return file === 'pdf'
+        ? {
+            pdf: syntheticPdf([
+              `Credit note ${name} for ${invoice.invoice_number} (synthetic)`,
+              entry.reason,
+              '',
+              `Total EUR ${entry.total.amount}`,
+            ]),
+            name,
+          }
+        : {
+            xml: [
+              '<?xml version="1.0" encoding="UTF-8"?>',
+              '<!-- Synthetic sandbox file, not a valid e-invoice. -->',
+              `<CreditNote><ID>${name}</ID></CreditNote>`,
+              '',
+            ].join('\n'),
+            name,
+          };
+    }
     if (action === 'payments')
       return method === 'POST' ? record(invoice, body) : ok(ledger(invoice));
     if (action === 'pdf')
       return {
         pdf: syntheticPdf([
-          `${invoice.final_invoice ? 'Final invoice' : 'Partial invoice'} ${invoice.invoice_number} (synthetic)`,
+          `${invoice.progress ? 'Progress invoice' : invoice.final_invoice ? 'Final invoice' : 'Partial invoice'} ${invoice.invoice_number} (synthetic)`,
           `${invoice.customer.code} - ${invoice.customer.name}`,
           `Order ${invoice.order_number}, due ${invoice.due_date}`,
           '',

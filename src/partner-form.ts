@@ -43,6 +43,8 @@ import {
   type PartnerReference,
   type PartnerRole,
 } from './partner-api';
+import { typedCashDiscount } from './cash-discount';
+import { CashDiscountFields, cashDiscountGroup } from './cash-discount-fields';
 import { Preferences } from './preferences';
 import { partnerCatalogQuery, recordScopeQuery } from './record-links';
 import { NewRecordActions } from './record-new-actions';
@@ -86,6 +88,7 @@ const address = () =>
 @Component({
   selector: 'nabs-partner-form',
   imports: [
+    CashDiscountFields,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -251,6 +254,13 @@ const address = () =>
               </hlm-input-group-addon>
             </hlm-input-group>
           </div>
+          @if (values().customer) {
+            <nabs-cash-discount-fields
+              prefix="partner-new-discount"
+              [group]="form.controls.terms.controls.cashDiscount"
+              [wrong]="cashDiscount() === undefined"
+            />
+          }
           <div class="pair">
             <div class="field">
               <label hlmLabel for="partner-new-currency">{{
@@ -507,7 +517,8 @@ export class PartnerForm {
   readonly existing = output<PartnerReference>();
   readonly cancelled = output<void>();
   readonly loopback = isLoopback();
-  readonly t = inject(Preferences).t;
+  private readonly preferences = inject(Preferences);
+  readonly t = this.preferences.t;
   protected readonly partnersRoute = partnersRoute;
   readonly status = signal<Message | null>(null);
   readonly busy = signal(false);
@@ -542,12 +553,25 @@ export class PartnerForm {
       currency: text(),
       language: text(),
       vatId: text(),
+      cashDiscount: cashDiscountGroup(),
     }),
   });
   private readonly changes = toSignal(this.form.valueChanges);
   protected readonly values = computed(() => {
     this.changes();
     return this.form.getRawValue();
+  });
+  /** Undefined while it cannot be one; Master Data's term is 30 days. */
+  protected readonly cashDiscount = computed(() => {
+    const { customer, terms } = this.values();
+    const days = terms.paymentDays.trim();
+    return customer
+      ? typedCashDiscount(
+          terms.cashDiscount,
+          days ? Number(days) : 30,
+          this.preferences.german(),
+        )
+      : null;
   });
   private readonly tried = signal(false);
   protected readonly noRole = computed(() => {
@@ -654,9 +678,10 @@ export class PartnerForm {
       !!(billing.street || billing.postal_code || billing.city) ||
       (!value.deliverySame &&
         !!(delivery.street || delivery.postal_code || delivery.city));
-    const anyTerm = [contact, paymentDays, currency, language, vatId].some(
-      filled,
-    );
+    const cashDiscount = this.cashDiscount();
+    const anyTerm =
+      cashDiscount !== null ||
+      [contact, paymentDays, currency, language, vatId].some(filled);
     if (!anyAddress && !anyTerm) return null;
     // Master Data keeps terms only with both addresses.
     if (!complete(billing)) return 'partnerBillingIncomplete';
@@ -665,6 +690,7 @@ export class PartnerForm {
       return 'partnerCountryInvalid';
     const wrong = wrongPartnerTerm(value.terms);
     if (wrong) return wrong;
+    if (cashDiscount === undefined) return 'cashDiscountInvalid';
     const days = filled(paymentDays);
     const code = filled(currency)?.toUpperCase() ?? null;
     const lang = filled(language)?.toLowerCase() ?? null;
@@ -677,6 +703,7 @@ export class PartnerForm {
       ...(code ? { currency: code } : {}),
       ...(lang ? { language: lang } : {}),
       ...(taxId ? { vat_id: taxId } : {}),
+      ...(cashDiscount ? { cash_discount: cashDiscount } : {}),
     };
   }
 

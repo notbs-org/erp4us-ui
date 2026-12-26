@@ -1,3 +1,4 @@
+import { decodeCashDiscount } from './cash-discount';
 import { decodeTags, normalizeTag, sameTag } from './tag-values';
 import { priceBreakFrom } from './price-breaks';
 import { isArticleId } from './article-api';
@@ -208,7 +209,7 @@ const exactPrice = (value: unknown): value is string =>
 
 /** A Sales line's quantity and unit price in either wire shape: `unit` +
  * `pieces` + EUR text (Sales 2.x), or exact `quantity`, `unit_price` and
- * `net` values (core#648). Whole EA from 1 through 1000. The price is per
+ * `net` values (core#648). Whole EA from 1 through 1,000,000. The price is per
  * `price_per` EA: 1 unless Master Data or the actor priced the article per a
  * larger basis, e.g. EUR 23.78 per 100 EA (core#673). A Master Data
  * service is sold in hours (H) with up to two decimals or as whole flat
@@ -224,7 +225,7 @@ export function salesLineValues(
   price_per: string;
   net: string | null;
 } | null {
-  const pieces = wide ? /^[1-9]\d{0,9}$/ : /^(?:[1-9]\d{0,2}|1000)$/;
+  const pieces = wide ? /^[1-9]\d{0,9}$/ : /^(?:[1-9]\d{0,5}|1000000)$/;
   const { quantity, unit_price: price } = line;
   if (quantity === undefined)
     return typeof line['pieces'] === 'string' &&
@@ -444,6 +445,9 @@ function decodeOrder(value: unknown, listed?: string | null) {
       name: customer.name,
       code: customer.code,
       paymentDays: paymentDays(customer['profile']),
+      cashDiscount: isObject(customer['profile'])
+        ? decodeCashDiscount(customer['profile']['cash_discount'])
+        : null,
     },
     lines: decoded,
     line,

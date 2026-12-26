@@ -19,10 +19,14 @@ export type LineUnit = 'EA' | 'H' | 'LS';
 export const isLineUnit = (value: unknown): value is LineUnit =>
   value === 'EA' || value === 'H' || value === 'LS';
 
-/** What Sales accepts on one line: 1 to 1000 whole pieces or flat rates, or
- * hours with at most two decimals. */
+/** What Sales accepts on one line: 1 to 1,000,000 whole pieces, 1 to 1000
+ * whole flat rates, or hours with at most two decimals. */
 export const isLineQuantity = (value: string, unit: LineUnit) =>
-  unit === 'H' ? isServiceHours(value) : /^(?:[1-9]\d{0,2}|1000)$/.test(value);
+  unit === 'H'
+    ? isServiceHours(value)
+    : unit === 'EA'
+      ? /^(?:[1-9]\d{0,5}|1000000)$/.test(value)
+      : /^(?:[1-9]\d{0,2}|1000)$/.test(value);
 
 /** Hours of a service line: above 0 through 1000, at most two decimals. */
 export const isServiceHours = (value: string) =>

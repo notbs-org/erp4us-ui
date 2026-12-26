@@ -8,6 +8,7 @@ const warehouseSeed = {
   revision: 1,
   active: true,
   linked_existing: false,
+  primary: false,
 };
 const binSeed = {
   id: '90909090-9090-4090-8090-909090909092',

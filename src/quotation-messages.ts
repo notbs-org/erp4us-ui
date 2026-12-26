@@ -34,7 +34,7 @@ export const quotationEn = {
   quotationChooseCustomer: 'Find and choose a customer first.',
   quotationChooseProduct: 'Choose an article',
   quotationNoProductMatch: 'No article matches this number or name.',
-  quotationPiecesHelp: 'Whole pieces from 1 to 1,000.',
+  quotationPiecesHelp: 'Whole pieces from 1 to 1,000,000.',
   quotationPriceByOwner:
     'When you save the draft, Sales checks customer details and catalog prices and calculates the amounts and the total.',
   quotationLine: 'Line',
@@ -221,7 +221,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationChooseProduct: 'Artikel auswählen',
   quotationNoProductMatch:
     'Kein Artikel passt zu dieser Nummer oder diesem Namen.',
-  quotationPiecesHelp: 'Ganze Stück von 1 bis 1.000.',
+  quotationPiecesHelp: 'Ganze Stück von 1 bis 1.000.000.',
   quotationPriceByOwner:
     'Beim Speichern des Entwurfs prüft der Vertrieb die Kundendaten und Katalogpreise und berechnet die Beträge und die Gesamtsumme.',
   quotationLine: 'Position',

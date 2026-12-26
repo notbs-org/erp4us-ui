@@ -63,6 +63,7 @@ import { taxCaseDe, taxCaseEn } from './tax-case-messages';
 import { recordFileDe, recordFileEn } from './record-file-messages';
 import { workspaceTasksDe, workspaceTasksEn } from './workspace-tasks-messages';
 import { workspaceTodayDe, workspaceTodayEn } from './workspace-today-messages';
+import { salesBillingDe, salesBillingEn } from './sales-billing-messages';
 import { salesInvoiceDe, salesInvoiceEn } from './sales-invoice-messages';
 import { openItemsDe, openItemsEn } from './open-items-messages';
 import {
@@ -151,6 +152,7 @@ const en = {
   ...workspaceTasksEn,
   ...workspaceTodayEn,
   ...salesInvoiceEn,
+  ...salesBillingEn,
   ...supplierInvoiceEn,
   ...openItemsEn,
   ...orderPurchasingEn,
@@ -454,7 +456,7 @@ const en = {
   purchaseDenied: 'Purchase order access was denied or your session expired.',
   receiptId: 'Receipt ID',
   salesInvalid:
-    'Choose an eligible customer and article and enter 1–1,000 whole pieces.',
+    'Choose an eligible customer and article and enter 1–1,000,000 whole pieces.',
   partners: 'Business partners',
   partnersIntro:
     'Browse or find customers and suppliers in the selected organization.',
@@ -1113,6 +1115,7 @@ const de: typeof en = {
   ...workspaceTasksDe,
   ...workspaceTodayDe,
   ...salesInvoiceDe,
+  ...salesBillingDe,
   ...supplierInvoiceDe,
   ...openItemsDe,
   ...orderPurchasingDe,
@@ -1428,7 +1431,7 @@ const de: typeof en = {
     'Der Zugriff auf Bestellungen wurde verweigert oder deine Sitzung ist abgelaufen.',
   receiptId: 'Wareneingangs-ID',
   salesInvalid:
-    'Wähle einen berechtigten Kunden und einen Artikel und gib 1–1.000 ganze Stück ein.',
+    'Wähle einen berechtigten Kunden und einen Artikel und gib 1–1.000.000 ganze Stück ein.',
   partners: 'Geschäftspartner',
   partnersIntro:
     'Durchsuche den Katalog oder finde Kunden und Lieferanten in der ausgewählten Organisation.',

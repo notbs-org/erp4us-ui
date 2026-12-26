@@ -1,3 +1,8 @@
+import {
+  decodeCashDiscount,
+  sameCashDiscount,
+  type CashDiscount,
+} from './cash-discount';
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import { decodeTags, tagQuery } from './tag-values';
@@ -235,6 +240,8 @@ export interface PartnerProfile {
   paymentDays: number;
   /** For deliveries without VAT to businesses in other EU countries. */
   vatId: string | null;
+  /** What a customer may deduct for paying early. */
+  cashDiscount: CashDiscount | null;
 }
 
 export interface Addresses {
@@ -349,6 +356,7 @@ function decodeProfile(
         language,
         paymentDays,
         vatId: vatId ?? null,
+        cashDiscount: decodeCashDiscount(value['cash_discount']),
         addresses,
       }
     : null;
@@ -429,6 +437,7 @@ export type NewPartnerProfile = {
   currency?: string;
   language?: string;
   vat_id?: string;
+  cash_discount?: CashDiscount;
 };
 type NewPartner = {
   code: string;
@@ -550,6 +559,12 @@ export async function updatePartnerDetails(
                 ...(profile.vatId === (partner.profile?.vatId ?? null)
                   ? {}
                   : { vat_id: profile.vatId }),
+                ...(sameCashDiscount(
+                  profile.cashDiscount,
+                  partner.profile?.cashDiscount,
+                )
+                  ? {}
+                  : { cash_discount: profile.cashDiscount }),
               },
             }
           : {}),

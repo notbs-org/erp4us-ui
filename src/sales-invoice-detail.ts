@@ -21,8 +21,10 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { merge } from 'rxjs';
+import { toast } from '@spartan-ng/brain/sonner';
 import { LucideBan, LucideBanknoteArrowDown } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { ActionIcon } from './action-icon';
@@ -31,13 +33,15 @@ import { ArticleApi, isArticleId } from './article-api';
 import { focusField } from './entry-problem';
 import { DocumentTitle } from './document-title';
 import { FormattedText } from './formatted-text';
+import { InvoiceCreditDialog } from './invoice-credit-dialog';
 import type { Message } from './messages';
+import { openPdfBlob, readOwnerPdf } from './owner-pdf';
 import { refusalText, type Refusal } from './refusal';
 import type { OwnerFailure, OwnerWrite } from './owner-client';
 import { partnerRead, partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
 import { isTaxFree, taxCaseLabels } from './tax-case';
-import { taxText } from './tax-text';
+import { cashDiscountText, deductionText, taxText } from './tax-text';
 import { salesDefinitions, salesProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { RecordLayout } from './record-layout';
@@ -52,22 +56,31 @@ import { salesOrdersRoute } from './sales-api';
 import {
   cancelInvoice,
   cancellationPdfPath,
+  creditPdfPath,
   exceeds,
   invoiceGrants,
   invoicePdfPath,
   paymentAmount,
   readInvoice,
+  readInvoiceCredits,
   readInvoicePayments,
   readInvoiceXml,
   recordPayment,
   reversePayment,
   salesInvoicesRoute,
   saveBlob,
+  sumOf,
+  type CreditSummary,
+  type Deduction,
   type Invoice,
   type InvoiceBalance,
   type InvoiceCancellation,
+  type InvoiceCredit,
+  type InvoiceDiscount,
+  type InvoiceItem,
   type InvoiceLine,
   type Payment,
+  type PaymentInput,
   type ReversedPayment,
   type InvoiceTotals,
 } from './sales-invoice-api';
@@ -129,6 +142,8 @@ const earliest = () => {
     HlmButtonImports,
     HlmInputImports,
     HlmLabelImports,
+    HlmCheckbox,
+    InvoiceCreditDialog,
     PageHeading,
     ProcessStrip,
     ReactiveFormsModule,
@@ -175,7 +190,7 @@ const earliest = () => {
           [label]="t()('recordTasks')"
           [tasks]="tasks()"
           [current]="
-            item?.status === 'paid'
+            item?.status === 'paid' && !item?.toRefund
               ? undefined
               : item?.cancellation
                 ? 'cancellation'
@@ -206,6 +221,16 @@ const earliest = () => {
                 t()('invoiceOverdueHint')
                   .replace('{date}', format().date(saved.dueDate))
                   .replace('{amount}', format().money(item!.remaining))
+              "
+            />
+          }
+          @if (item?.toRefund; as amount) {
+            <nabs-feedback
+              [message]="
+                t()('invoiceToRefundHint').replace(
+                  '{amount}',
+                  format().money(amount)
+                )
               "
             />
           }
@@ -246,7 +271,7 @@ const earliest = () => {
             }
             <dt>{{ t()('invoiceKind') }}</dt>
             <dd>
-              {{ t()(saved.finalInvoice ? 'invoiceFinal' : 'invoicePartial') }}
+              {{ t()(kindOf(saved)) }}
             </dd>
             <dt>{{ t()('invoiceIssued') }}</dt>
             <dd>{{ format().instant(saved.issuedAt) }}</dd>
@@ -280,6 +305,16 @@ const earliest = () => {
               <dd class="font-semibold">
                 {{ format().money(item.remaining) }}
               </dd>
+              @if (item.cashDiscount; as discount) {
+                <dt>{{ t()('cashDiscountEarly') }}</dt>
+                <dd>{{ discountText(discount) }}</dd>
+              }
+              @if (item.toRefund) {
+                <dt>{{ t()('invoiceToRefund') }}</dt>
+                <dd class="font-semibold">
+                  {{ format().money(item.toRefund) }}
+                </dd>
+              }
             }
           </dl>
           <nabs-record-mail
@@ -302,7 +337,13 @@ const earliest = () => {
                 (click)="togglePayment()"
               >
                 <nabs-action-icon action="payment" />
-                {{ t()('invoiceRecordPayment') }}
+                {{
+                  t()(
+                    item?.toRefund
+                      ? 'invoiceRefundRecord'
+                      : 'invoiceRecordPayment'
+                  )
+                }}
               </button>
             }
             <button
@@ -315,20 +356,32 @@ const earliest = () => {
               <nabs-action-icon action="eInvoice" />
               {{ t()('invoiceDownloadXml') }}
             </button>
-            @if (cancellable()) {
+            @if (creditable()) {
               <nabs-action-group mailRowEnd>
                 <ng-template #more>
                   <button
                     hlmBtn
                     variant="outline"
                     type="button"
-                    aria-controls="sales-invoice-cancel"
-                    [attr.aria-expanded]="cancelling()"
-                    (click)="toggleCancel()"
+                    aria-haspopup="dialog"
+                    (click)="startCredit()"
                   >
-                    <nabs-action-icon action="stop" />
-                    {{ t()('invoiceCancel') }}
+                    <nabs-action-icon action="undo" />
+                    {{ t()('invoiceCreditStart') }}
                   </button>
+                  @if (cancellable()) {
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      aria-controls="sales-invoice-cancel"
+                      [attr.aria-expanded]="cancelling()"
+                      (click)="toggleCancel()"
+                    >
+                      <nabs-action-icon action="stop" />
+                      {{ t()('invoiceCancel') }}
+                    </button>
+                  }
                 </ng-template>
               </nabs-action-group>
             }
@@ -337,12 +390,17 @@ const earliest = () => {
             [tone]="xmlMessage() === 'busy' ? 'neutral' : 'error'"
             [message]="xmlMessage() ? t()(xmlMessage()!) : ''"
           />
+          <nabs-invoice-credit-dialog
+            [invoice]="saved"
+            (credited)="credited($event)"
+          />
           @if (paying() && item) {
+            @let refund = !!item.toRefund;
             <form
               id="sales-invoice-payment"
               class="mt-3 grid max-w-xl gap-3 rounded-md border p-3"
               aria-labelledby="sales-invoice-payment-title"
-              (submit)="$event.preventDefault(); record(saved, item.remaining)"
+              (submit)="$event.preventDefault(); record(saved, item)"
             >
               <h3
                 #paymentHeading
@@ -350,10 +408,12 @@ const earliest = () => {
                 class="m-0 text-base font-semibold"
                 id="sales-invoice-payment-title"
               >
-                {{ t()('invoiceRecordPayment') }}
+                {{
+                  t()(refund ? 'invoiceRefundRecord' : 'invoiceRecordPayment')
+                }}
               </h3>
               <p class="m-0" id="sales-invoice-payment-help">
-                {{ t()('invoicePaymentHelp') }}
+                {{ t()(refund ? 'invoiceRefundHelp' : 'invoicePaymentHelp') }}
               </p>
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="grid gap-1">
@@ -402,7 +462,68 @@ const earliest = () => {
                   >{{ t()('invoicePaymentReferenceHint') }}</small
                 >
               </div>
-              @if (twin(); as same) {
+              @if (discountRest(); as rest) {
+                <label hlmLabel class="items-start leading-normal font-normal">
+                  <hlm-checkbox
+                    class="mt-0.5"
+                    [checked]="restIsDiscount()"
+                    [disabled]="paymentBusy()"
+                    (checkedChange)="restIsDiscount.set($event)"
+                  />
+                  <span
+                    >{{
+                      t()('cashDiscountRest').replace(
+                        '{amount}',
+                        format().money(rest)
+                      )
+                    }}<small class="block text-muted-foreground">{{
+                      t()('cashDiscountRestHint')
+                    }}</small></span
+                  >
+                </label>
+              }
+              @if (late(); as question) {
+                <div
+                  #lateQuestion
+                  tabindex="-1"
+                  role="group"
+                  aria-labelledby="sales-invoice-payment-late-text"
+                  class="grid gap-3 rounded-md border border-warning p-3"
+                >
+                  <p class="m-0" id="sales-invoice-payment-late-text">
+                    {{ question }}
+                  </p>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      hlmBtn
+                      type="button"
+                      [disabled]="paymentBusy()"
+                      (click)="
+                        restIsDiscount.set(false);
+                        record(saved, item, confirmed)
+                      "
+                    >
+                      <nabs-action-icon action="payment" />
+                      {{ t()('cashDiscountLateNo') }}
+                    </button>
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      [disabled]="paymentBusy()"
+                      (click)="
+                        record(saved, item, {
+                          second: confirmed.second,
+                          lateCashDiscount: true,
+                        })
+                      "
+                    >
+                      <nabs-action-icon action="confirm" />
+                      {{ t()('cashDiscountLateYes') }}
+                    </button>
+                  </div>
+                </div>
+              } @else if (twin(); as same) {
                 <div
                   #twinQuestion
                   tabindex="-1"
@@ -413,7 +534,7 @@ const earliest = () => {
                 >
                   <p class="m-0" id="sales-invoice-payment-twin-text">
                     {{ twinText(same) }}
-                    @if (!exceeds(same.amount, item.remaining)) {
+                    @if (!exceeds(same.amount, balanceOf(item))) {
                       <strong>{{ t()('invoicePaymentTwinAsk') }}</strong>
                     }
                   </p>
@@ -427,13 +548,18 @@ const earliest = () => {
                       <nabs-action-icon action="payment" />
                       {{ t()('invoicePaymentTwinShow') }}
                     </button>
-                    @if (!exceeds(same.amount, item.remaining)) {
+                    @if (!exceeds(same.amount, balanceOf(item))) {
                       <button
                         hlmBtn
                         variant="outline"
                         type="button"
                         [disabled]="paymentBusy()"
-                        (click)="record(saved, item.remaining, true)"
+                        (click)="
+                          record(saved, item, {
+                            lateCashDiscount: confirmed.lateCashDiscount,
+                            second: true,
+                          })
+                        "
                       >
                         <nabs-action-icon action="create" />
                         {{ t()('invoicePaymentTwinRecord') }}
@@ -450,7 +576,13 @@ const earliest = () => {
                     [disabled]="paymentBusy()"
                   >
                     <nabs-action-icon action="confirm" />
-                    {{ t()('invoicePaymentConfirm') }}
+                    {{
+                      t()(
+                        refund
+                          ? 'invoiceRefundConfirm'
+                          : 'invoicePaymentConfirm'
+                      )
+                    }}
                   </button>
                   <button
                     hlmBtn
@@ -486,7 +618,13 @@ const earliest = () => {
                 {{ t()('invoiceCancel') }}
               </h3>
               <p class="m-0" id="sales-invoice-cancel-help">
-                {{ t()('invoiceCancelHelp') }}
+                {{
+                  t()(
+                    saved.progress
+                      ? 'invoiceProgressCancelHelp'
+                      : 'invoiceCancelHelp'
+                  )
+                }}
               </p>
               <div class="grid gap-1">
                 <label hlmLabel for="sales-invoice-cancel-reason">{{
@@ -595,6 +733,81 @@ const earliest = () => {
             </p>
           </section>
         }
+        @if (item?.credits?.length) {
+          <section
+            id="sales-invoice-credits"
+            class="grid min-w-0 gap-3 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
+            aria-labelledby="sales-invoice-credits-title"
+          >
+            <h2
+              class="m-0 text-base font-semibold"
+              id="sales-invoice-credits-title"
+            >
+              {{ t()('invoiceCredits') }}
+            </h2>
+            @for (credit of item?.credits; track credit.id) {
+              @let detail = credits().get(credit.id);
+              <article
+                class="grid gap-2 border-t pt-3"
+                [attr.aria-labelledby]="'credit-' + credit.id"
+              >
+                <h3
+                  class="m-0 flex flex-wrap justify-between gap-x-4 text-sm font-semibold"
+                  [id]="'credit-' + credit.id"
+                >
+                  <span>{{ credit.number }}</span>
+                  <span class="tabular-nums"
+                    >− {{ format().money(credit.total) }}</span
+                  >
+                </h3>
+                <p class="m-0 text-sm text-muted-foreground">
+                  {{ creditedText(credit, detail) }}
+                </p>
+                <p class="m-0">{{ credit.reason }}</p>
+                @if (detail) {
+                  <ul class="m-0 grid gap-1 ps-5 text-sm">
+                    @for (line of detail.lines; track line.lineId) {
+                      <li>{{ creditedLine(line) }}</li>
+                    }
+                  </ul>
+                }
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    hlmBtn
+                    size="sm"
+                    variant="outline"
+                    type="button"
+                    [disabled]="xmlBusy()"
+                    [attr.aria-label]="
+                      t()('invoiceCreditPdf').replace('{number}', credit.number)
+                    "
+                    (click)="openCredit(saved, credit)"
+                  >
+                    <nabs-action-icon action="file" />
+                    {{ t()('mailOpenPdf') }}
+                  </button>
+                  <button
+                    hlmBtn
+                    size="sm"
+                    variant="outline"
+                    type="button"
+                    [disabled]="xmlBusy()"
+                    [attr.aria-label]="
+                      t()('invoiceCreditXml').replace('{number}', credit.number)
+                    "
+                    (click)="downloadXml(saved, credit, true)"
+                  >
+                    <nabs-action-icon action="eInvoice" />
+                    {{ t()('invoiceXml') }}
+                  </button>
+                </div>
+              </article>
+            }
+            <p class="m-0 text-sm text-muted-foreground">
+              {{ t()('invoiceCreditNoCancel') }}
+            </p>
+          </section>
+        }
         <section
           id="sales-invoice-lines"
           class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
@@ -650,6 +863,29 @@ const earliest = () => {
             class="ms-auto mt-3 grid max-w-sm grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:text-end [&_dd]:tabular-nums [&_dt]:text-muted-foreground"
           >
             <!-- The lines above add up to the first sum: net, or incl. VAT. -->
+            @if (saved.deductions.length) {
+              <dt>
+                {{
+                  t()(saved.pricesIncludeVat ? 'invoiceWork' : 'invoiceWorkNet')
+                }}
+              </dt>
+              <dd>{{ format().money(workOf(saved)) }}</dd>
+              @for (own of saved.deductions; track own.invoiceId) {
+                <dt>
+                  <a
+                    [routerLink]="[invoicesRoute, own.invoiceId]"
+                    [queryParams]="scopeQuery()"
+                    >{{ deductionText(own) }}</a
+                  >
+                </dt>
+                <dd>
+                  −
+                  {{
+                    format().money(saved.pricesIncludeVat ? own.total : own.net)
+                  }}
+                </dd>
+              }
+            }
             @if (saved.pricesIncludeVat) {
               <dt class="font-semibold text-foreground!">
                 {{ format().priceLabel('invoiceTotal', true) }}
@@ -672,14 +908,18 @@ const earliest = () => {
               </dt>
               <dd class="font-semibold">{{ format().money(saved.total) }}</dd>
             }
-            @if (item && paid(); as amount) {
-              <dt>{{ t()('invoicePaid') }}</dt>
-              <dd>− {{ format().money(amount) }}</dd>
+            @if (item && taken().length) {
+              @for (part of taken(); track part.label) {
+                <dt>{{ t()(part.label) }}</dt>
+                <dd>− {{ format().money(part.amount) }}</dd>
+              }
               <dt class="font-semibold text-foreground!">
-                {{ t()('invoiceRemaining') }}
+                {{
+                  t()(item.toRefund ? 'invoiceToRefund' : 'invoiceRemaining')
+                }}
               </dt>
               <dd class="font-semibold">
-                {{ format().money(item.remaining) }}
+                {{ format().money(balanceOf(item)) }}
               </dd>
             }
           </dl>
@@ -722,6 +962,19 @@ const earliest = () => {
                     } @else {
                       {{ payment.reference }}
                     }
+                    @if (payment.cashDiscount; as discount) {
+                      <span
+                        class="block text-sm font-normal text-muted-foreground"
+                        >{{ t()('cashDiscount') }}
+                        {{ format().money(discount) }}</span
+                      >
+                    }
+                    @if (payment.refund) {
+                      <span
+                        class="block text-sm font-normal text-muted-foreground"
+                        >{{ t()('invoiceRefund') }}</span
+                      >
+                    }
                   </ng-template>
                   <ng-template
                     [nabsCellOf]="paymentRows()"
@@ -733,6 +986,7 @@ const earliest = () => {
                         format().money(payment.amount)
                       }}</s>
                     } @else {
+                      {{ payment.refund ? '−' : '' }}
                       {{ format().money(payment.amount) }}
                     }
                   </ng-template>
@@ -781,7 +1035,11 @@ const earliest = () => {
                   </h3>
                   <p class="m-0" id="sales-invoice-reverse-help">
                     {{
-                      t()('invoicePaymentReverseHelp')
+                      t()(
+                        payment.refund
+                          ? 'invoiceRefundReverseHelp'
+                          : 'invoicePaymentReverseHelp'
+                      )
                         .replace('{amount}', format().money(payment.amount))
                         .replace('{date}', format().date(payment.paymentDate))
                     }}
@@ -942,11 +1200,19 @@ export class SalesInvoiceDetail {
     const invoice = this.invoice();
     return invoice ? invoicePdfPath(invoice.id) : null;
   });
-  protected readonly payable = computed(
-    () =>
+  protected readonly payable = computed(() => {
+    const item = this.balance()?.item;
+    return (
       this.has(invoiceGrants.payment) &&
-      (this.balance()?.item.remaining ?? '0.00') !== '0.00',
-  );
+      !!item &&
+      this.balanceOf(item) !== '0.00'
+    );
+  });
+  /** What a person can record now: the open balance, or what the customer
+   * gets back. */
+  protected balanceOf(item: InvoiceItem) {
+    return item.toRefund ?? item.remaining;
+  }
   // Whoever issues invoices also cancels them, as long as nothing is paid.
   protected readonly cancellable = computed(() => {
     const balance = this.balance();
@@ -954,23 +1220,68 @@ export class SalesInvoiceDetail {
       this.has(invoiceGrants.issue) &&
       !!balance &&
       !balance.payments.length &&
+      !balance.item.credits.length &&
       !balance.item.cancellation
     );
   });
-  protected readonly paid = computed(() => {
-    const invoice = this.invoice();
+  // A part can be credited also once it is paid, until nothing is left.
+  protected readonly creditable = computed(() => {
     const item = this.balance()?.item;
-    if (
-      !invoice ||
-      !item ||
-      item.cancellation ||
-      item.remaining === invoice.total
-    )
-      return null;
-    const cents =
-      BigInt(invoice.total.replace('.', '')) -
-      BigInt(item.remaining.replace('.', ''));
-    return `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+    return (
+      this.has(invoiceGrants.issue) &&
+      !!item &&
+      !item.cancellation &&
+      sumOf(...item.credits.map(({ total }) => total)) !== item.total
+    );
+  });
+  /** The credit notes with their lines, as far as they are read. */
+  protected readonly credits = linkedSignal<
+    unknown,
+    ReadonlyMap<string, InvoiceCredit>
+  >({ source: this.access, computation: () => new Map() });
+  private readonly creditDialog = viewChild(InvoiceCreditDialog);
+  protected readonly invoicesRoute = salesInvoicesRoute;
+  protected kindOf(invoice: Invoice): Message {
+    return invoice.progress
+      ? 'invoiceProgress'
+      : invoice.finalInvoice
+        ? 'invoiceFinal'
+        : 'invoicePartial';
+  }
+  /** What the lines add up to, before the progress invoices are off. */
+  protected workOf(invoice: Invoice) {
+    return invoice.pricesIncludeVat
+      ? sumOf(invoice.total, ...invoice.deductions.map(({ total }) => total))
+      : sumOf(invoice.net, ...invoice.deductions.map(({ net }) => net));
+  }
+  protected deductionText(own: Deduction) {
+    return deductionText(this.t(), this.format(), own);
+  }
+  /** What was taken off the total so far. */
+  protected readonly taken = computed(() => {
+    const balance = this.balance();
+    if (!balance || balance.item.cancellation) return [];
+    const parts: { label: Message; amount: string }[] = [
+      {
+        label: 'invoiceCredited',
+        amount: sumOf(...balance.item.credits.map(({ total }) => total)),
+      },
+      {
+        label: 'invoicePaid',
+        amount: sumOf(
+          ...balance.payments.map(({ amount, refund }) =>
+            refund ? `-${amount}` : amount,
+          ),
+        ),
+      },
+    ];
+    parts.push({
+      label: 'cashDiscount',
+      amount: sumOf(
+        ...balance.payments.map(({ cashDiscount }) => cashDiscount ?? '0.00'),
+      ),
+    });
+    return parts.filter(({ amount }) => amount !== '0.00');
   });
   protected readonly crumbs = computed(() =>
     parentCrumbs({
@@ -978,10 +1289,15 @@ export class SalesInvoiceDetail {
       route: [salesInvoicesRoute],
     }),
   );
+  /** Nothing is left to pay, and nothing to pay back. */
+  private readonly settled = computed(() => {
+    const item = this.balance()?.item;
+    return item?.status === 'paid' && !item.toRefund;
+  });
   // The order and its shipments are done once an invoice bills them.
   protected readonly stages = computed(() => {
     const invoice = this.invoice();
-    const paid = this.balance()?.item.status === 'paid';
+    const paid = this.settled();
     return salesProcess(this.t(), {
       order: {
         state: invoice ? 'done' : undefined,
@@ -1017,7 +1333,7 @@ export class SalesInvoiceDetail {
         state: 'done',
         done: {
           at: invoice.issuedAt,
-          outcome: t(invoice.finalInvoice ? 'invoiceFinal' : 'invoicePartial'),
+          outcome: t(this.kindOf(invoice)),
         },
       },
       cancellation
@@ -1033,18 +1349,11 @@ export class SalesInvoiceDetail {
         : {
             id: 'payment',
             phase: t('stageInvoice'),
-            label: t('taskPayment'),
+            label: t(balance?.item.toRefund ? 'invoiceRefund' : 'taskPayment'),
             icon: LucideBanknoteArrowDown,
             fragment: 'sales-invoice-payments',
-            state: !balance
-              ? undefined
-              : balance.item.status === 'paid'
-                ? 'done'
-                : 'open',
-            done:
-              balance?.item.status === 'paid' && last
-                ? { at: last.recordedAt }
-                : null,
+            state: !balance ? undefined : this.settled() ? 'done' : 'open',
+            done: this.settled() && last ? { at: last.recordedAt } : null,
           },
     ];
   });
@@ -1199,6 +1508,36 @@ export class SalesInvoiceDetail {
   /** The payment with the same amount, date and reference recorded already,
    * by someone else or in another window. */
   protected readonly twin = signal<Payment | null>(null);
+  private readonly typedAmount = toSignal(this.amount.valueChanges, {
+    initialValue: '',
+  });
+  /** What the typed amount leaves open, when that can be cash discount. */
+  protected readonly discountRest = computed(() => {
+    const item = this.balance()?.item;
+    const amount = paymentAmount(this.typedAmount(), this.preferences.german());
+    if (!item?.cashDiscount || item.toRefund || !amount) return null;
+    if (exceeds(amount, item.remaining) || amount === item.remaining)
+      return null;
+    const rest = sumOf(item.remaining, `-${amount}`);
+    return exceeds(rest, item.cashDiscount.amount) ? null : rest;
+  });
+  /** The person says so; another amount asks again. */
+  protected readonly restIsDiscount = linkedSignal({
+    source: this.discountRest,
+    computation: () => false,
+  });
+  /** Asks whether the discount is granted after its last day. */
+  protected readonly late = signal<string | null>(null);
+  /** What the person already confirmed for this payment. */
+  protected confirmed: Pick<PaymentInput, 'second' | 'lateCashDiscount'> = {};
+  private readonly lateQuestion =
+    viewChild<ElementRef<HTMLElement>>('lateQuestion');
+  protected discountText(discount: InvoiceDiscount) {
+    const text = cashDiscountText(this.t(), this.format(), discount);
+    return discount.until < today()
+      ? `${text} (${this.t()('cashDiscountOver')})`
+      : text;
+  }
   private readonly twinQuestion =
     viewChild<ElementRef<HTMLElement>>('twinQuestion');
   protected twinText(same: Payment) {
@@ -1301,7 +1640,7 @@ export class SalesInvoiceDetail {
       .subscribe(() => {
         if (this.paymentBusy()) return;
         this.paymentNotice.set(null);
-        this.twin.set(null);
+        this.dropQuestions();
       });
     inject(AssistantPanel).about(() => {
       const number = this.invoice()?.number;
@@ -1326,7 +1665,7 @@ export class SalesInvoiceDetail {
       this.lifetime = new AbortController();
       this.paymentBusy.set(false);
       this.paymentNotice.set(null);
-      this.twin.set(null);
+      this.dropQuestions();
       this.cancelBusy.set(false);
       this.cancelNotice.set(null);
       this.cancelCommand = null;
@@ -1368,6 +1707,13 @@ export class SalesInvoiceDetail {
   ) {
     const read = await readInvoicePayments(id, headers, signal);
     if (signal.aborted) return;
+    if (read.kind === 'ok' && read.value.item.credits.length)
+      void readInvoiceCredits(id, headers, signal).then((credits) => {
+        if (!signal.aborted && credits.kind === 'ok')
+          this.credits.set(
+            new Map(credits.value.items.map((credit) => [credit.id, credit])),
+          );
+      });
     this.payments.set(
       read.kind === 'ok'
         ? read
@@ -1386,7 +1732,7 @@ export class SalesInvoiceDetail {
   }
 
   protected togglePayment() {
-    this.twin.set(null);
+    this.dropQuestions();
     if (this.paying()) {
       this.paying.set(false);
       this.paymentNotice.set(null);
@@ -1395,7 +1741,7 @@ export class SalesInvoiceDetail {
     const item = this.balance()?.item;
     if (!item) return;
     this.amount.setValue(
-      shownAmount(item.remaining, this.preferences.german()),
+      shownAmount(this.balanceOf(item), this.preferences.german()),
     );
     this.paymentDate.setValue(today());
     this.reference.setValue('');
@@ -1411,6 +1757,71 @@ export class SalesInvoiceDetail {
   protected showPayments() {
     this.togglePayment();
     focusField('sales-invoice-payments-title');
+  }
+
+  protected startCredit() {
+    this.paying.set(false);
+    this.paymentNotice.set(null);
+    this.cancelling.set(false);
+    void this.creditDialog()?.start();
+  }
+
+  protected credited(credit: InvoiceCredit) {
+    const invoice = this.invoice();
+    if (!invoice) return;
+    toast.success(
+      this.t()('invoiceCreditDone').replace('{number}', credit.number),
+    );
+    void this.readPayments(
+      invoice.id,
+      this.api.requestHeaders(),
+      this.lifetime.signal,
+    );
+  }
+
+  protected creditedText(credit: CreditSummary, detail?: InvoiceCredit) {
+    const by = detail
+      ? stepBy(
+          this.t(),
+          this.api.actorId(),
+          detail.issuedBy,
+          detail.issuedByName,
+        )
+      : '';
+    return this.t()('invoiceCreditIssued')
+      .replace('{date}', this.format().instant(credit.issuedAt))
+      .replace('{by}', () => by ?? '')
+      .trim();
+  }
+
+  /** `Drive module · 2 pieces · EUR 200.00`; credited by amount it has no
+   * quantity to name. */
+  protected creditedLine(line: InvoiceLine) {
+    const format = this.format();
+    const flat = line.unit === 'LS' && line.quantity === '1';
+    return [
+      line.name,
+      ...(flat ? [] : [format.quantity(line.quantity, line.unit)]),
+      format.money(line.gross ?? line.net),
+    ].join(' · ');
+  }
+
+  protected async openCredit(invoice: Invoice, credit: CreditSummary) {
+    if (this.xmlBusy()) return;
+    const signal = this.lifetime.signal;
+    this.xmlBusy.set(true);
+    this.xmlMessage.set('busy');
+    const read = await readOwnerPdf(
+      creditPdfPath(invoice.id, credit.id),
+      this.api.requestHeaders(),
+      signal,
+    );
+    if (signal.aborted) return;
+    this.xmlBusy.set(false);
+    this.xmlMessage.set(
+      read.kind === 'ready' ? null : 'invoiceCreditUnavailable',
+    );
+    if (read.kind === 'ready') openPdfBlob(read.pdf);
   }
 
   protected toggleCancel() {
@@ -1505,16 +1916,29 @@ export class SalesInvoiceDetail {
     if (!signal.aborted && !this.reversing()) this.reversingId.set(null);
   }
 
-  protected async record(invoice: Invoice, remaining: string, second = false) {
+  private dropQuestions() {
+    this.twin.set(null);
+    this.late.set(null);
+  }
+
+  protected async record(
+    invoice: Invoice,
+    item: InvoiceItem,
+    confirmed: typeof this.confirmed = {},
+  ) {
     if (this.paymentBusy()) return;
+    const refund = !!item.toRefund;
     const amount = paymentAmount(this.amount.value, this.preferences.german());
     if (this.paymentDate.invalid) return;
     const paymentDate = this.paymentDate.value;
     const reference = this.reference.value.trim();
     // The marks at the fields say what is missing; a message says what is wrong.
     const wrong: Message | null =
-      !blank(this.amount.value) && (!amount || exceeds(amount, remaining))
-        ? 'invoicePaymentAmountInvalid'
+      !blank(this.amount.value) &&
+      (!amount || exceeds(amount, this.balanceOf(item)))
+        ? refund
+          ? 'invoiceRefundInvalid'
+          : 'invoicePaymentAmountInvalid'
         : paymentDate > today() || paymentDate < earliest()
           ? 'invoicePaymentDateInvalid'
           : null;
@@ -1522,13 +1946,20 @@ export class SalesInvoiceDetail {
       this.paymentNotice.set(wrong && { key: wrong, tone: 'error' });
       return;
     }
+    this.confirmed = confirmed;
+    const { second, lateCashDiscount } = confirmed;
+    const cashDiscount = !!this.discountRest() && this.restIsDiscount();
     const input = {
       amount,
       paymentDate,
       reference,
+      ...(refund ? { refund } : {}),
+      ...(cashDiscount ? { cashDiscount } : {}),
+      ...(cashDiscount && lateCashDiscount ? { lateCashDiscount } : {}),
       ...(second ? { second } : {}),
     };
     if (!second) this.twin.set(null);
+    if (!lateCashDiscount) this.late.set(null);
     // The same reviewed payment reuses its command; a lost answer replays.
     const key = JSON.stringify([invoice.id, input]);
     if (this.paymentCommand?.key !== key)
@@ -1552,6 +1983,27 @@ export class SalesInvoiceDetail {
     this.paymentBusy.set(false);
     if (result.kind !== 'ok') {
       if (result.kind !== 'unknown') this.paymentCommand = null;
+      const discount = item.cashDiscount;
+      if (discount && result.refusal?.code === 'sales-cash-discount-late') {
+        const format = this.format();
+        this.dropQuestions();
+        this.paymentNotice.set(null);
+        this.late.set(
+          this.t()('cashDiscountLateAsk')
+            .replace('{date}', format.date(discount.until))
+            .replace('{paid}', format.date(paymentDate))
+            .replace(
+              '{amount}',
+              format.money(sumOf(item.remaining, `-${amount}`)),
+            ),
+        );
+        // A changed balance was read, but the answer stands.
+        this.restIsDiscount.set(true);
+        afterNextRender(() => this.lateQuestion()?.nativeElement.focus(), {
+          injector: this.injector,
+        });
+        return;
+      }
       const same =
         result.kind === 'conflict' && !second
           ? this.balance()
@@ -1559,12 +2011,14 @@ export class SalesInvoiceDetail {
                 (payment) =>
                   payment.amount === amount &&
                   payment.paymentDate === paymentDate &&
-                  payment.reference === reference,
+                  payment.reference === reference &&
+                  payment.refund === refund,
               )
               .at(-1)
           : undefined;
       if (same) {
         this.paymentNotice.set(null);
+        this.late.set(null);
         this.twin.set(same);
         afterNextRender(() => this.twinQuestion()?.nativeElement.focus(), {
           injector: this.injector,
@@ -1579,20 +2033,30 @@ export class SalesInvoiceDetail {
       return;
     }
     this.paymentCommand = null;
-    this.twin.set(null);
+    this.dropQuestions();
     this.paying.set(false);
     const left = result.value.remaining;
+    if (!refund)
+      this.paymentNotice.set(
+        left === '0.00'
+          ? { key: 'invoicePaymentSettled', tone: 'success' }
+          : { key: 'invoicePaymentSaved', tone: 'success', amount: left },
+      );
+    await this.readPayments(invoice.id, this.api.requestHeaders(), signal);
+    if (signal.aborted || !refund) return;
+    // Only the invoice says what is still to pay back.
+    const rest = this.balance()?.item.toRefund;
     this.paymentNotice.set(
-      left === '0.00'
-        ? { key: 'invoicePaymentSettled', tone: 'success' }
-        : { key: 'invoicePaymentSaved', tone: 'success', amount: left },
+      rest
+        ? { key: 'invoiceRefundSaved', tone: 'success', amount: rest }
+        : { key: 'invoiceRefundSettled', tone: 'success' },
     );
-    void this.readPayments(invoice.id, this.api.requestHeaders(), signal);
   }
 
   protected async downloadXml(
     invoice: Invoice,
-    cancellation?: InvoiceCancellation,
+    document?: InvoiceCancellation | CreditSummary,
+    credit = false,
   ) {
     if (this.xmlBusy()) return;
     const signal = this.lifetime.signal;
@@ -1600,10 +2064,10 @@ export class SalesInvoiceDetail {
     this.xmlMessage.set('busy');
     const result = await readInvoiceXml(
       invoice.id,
-      cancellation?.number ?? invoice.number,
+      document?.number ?? invoice.number,
       this.api.requestHeaders(),
       signal,
-      !!cancellation,
+      document ? (credit ? `credits/${document.id}` : 'cancellation') : null,
     );
     if (signal.aborted) return;
     this.xmlBusy.set(false);

@@ -16,6 +16,7 @@ import {
   Injector,
   input,
   linkedSignal,
+  output,
   signal,
   untracked,
   viewChild,
@@ -23,6 +24,7 @@ import {
 import { RequiredFields } from './required-fields';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { HlmRadioGroupImports } from '@spartan-ng/helm/radio-group';
 import { Router, RouterLink } from '@angular/router';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
@@ -31,6 +33,16 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
+import {
+  sameCashDiscount,
+  typedCashDiscount,
+  type CashDiscount,
+} from './cash-discount';
+import {
+  CashDiscountFields,
+  cashDiscountGroup,
+  shownCashDiscount,
+} from './cash-discount-fields';
 import {
   companyProfileRoute,
   companyProfileWrite,
@@ -42,16 +54,22 @@ import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import {
   invoiceIssueGrants,
+  paymentAmount,
+  sumOf,
+  type Deduction,
   issueInvoice,
   previewInvoice,
   salesInvoicesRoute,
   type Invoice,
   type EInvoiceEntry,
   type SellerEntry,
+  type InvoiceDiscount,
   type InvoicePreview,
   type IssueInput,
 } from './sales-invoice-api';
 import type { Fulfillment } from './order-shipping-api';
+import { salesOrdersRoute } from './sales-api';
+import { salesOrderFileSegment } from './sales-order-flow';
 import { RecordLink } from './record-link';
 import {
   isTaxFree,
@@ -59,15 +77,21 @@ import {
   taxFreeCases,
   type TaxFreeCase,
 } from './tax-case';
-import { taxText } from './tax-text';
+import { cashDiscountText, deductionText, taxText } from './tax-text';
+import { typedDecimal } from './typed-number';
 import { Feedback } from './ui';
 import { Values } from './values';
 
 export type InvoicingOrder = {
   id: string;
   revision?: number;
-  customer?: { id?: string; paymentDays?: number };
+  customer?: {
+    id?: string;
+    paymentDays?: number;
+    cashDiscount?: CashDiscount | null;
+  };
   lines: readonly { id?: string; sku: string; name: string | null }[];
+  pricesIncludeVat?: boolean;
   fulfillment: Fulfillment | null;
   billedShipmentIds?: readonly string[];
   billedServiceIds?: readonly string[];
@@ -106,12 +130,14 @@ export function canIssueInvoices(permissions: readonly string[]) {
     HlmCollapsibleImports,
     RequiredFields,
     ActionIcon,
+    CashDiscountFields,
     Feedback,
     HlmButtonImports,
     HlmCheckbox,
     HlmInputImports,
     HlmLabelImports,
     HlmNativeSelectImports,
+    HlmRadioGroupImports,
     ReactiveFormsModule,
     RecordLink,
     RouterLink,
@@ -127,7 +153,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
         class="mt-0 mb-3 text-base font-semibold"
         id="order-invoicing-title"
       >
-        {{ t()('stageInvoice') }}
+        {{ t()(deliverable() ? 'stageInvoice' : 'invoiceProgress') }}
       </h2>
       @if (!open()) {
         <button
@@ -147,29 +173,87 @@ export function canIssueInvoices(permissions: readonly string[]) {
           class="grid max-w-2xl gap-4"
           (submit)="$event.preventDefault(); issue()"
         >
+          @if (deliverable()) {
+            <fieldset class="m-0 grid gap-2 border-0 p-0">
+              <legend class="mb-2 text-sm font-medium">
+                {{ t()('invoiceWhat') }}
+              </legend>
+              <hlm-radio-group class="grid gap-2" [formControl]="kind">
+                @for (option of kinds; track option.value) {
+                  <label hlmLabel class="flex items-start gap-2 font-normal">
+                    <hlm-radio [value]="option.value">
+                      <hlm-radio-indicator indicator />
+                    </hlm-radio>
+                    {{ t()(option.label) }}
+                  </label>
+                }
+              </hlm-radio-group>
+            </fieldset>
+          }
           <p class="m-0" id="order-invoicing-help">
-            {{ t()('invoiceCreateHelp') }}
+            {{ t()(inAdvance() ? 'invoiceProgressHelp' : 'invoiceCreateHelp') }}
           </p>
-          <div class="grid max-w-xs gap-1">
-            <label hlmLabel for="order-invoicing-days">{{
-              t()('invoicePaymentDaysInput')
-            }}</label>
-            <input
-              hlmInput
-              id="order-invoicing-days"
-              inputmode="numeric"
-              autocomplete="off"
-              maxlength="3"
-              aria-describedby="order-invoicing-days-hint"
-              [formControl]="days"
+          @if (inAdvance()) {
+            <div class="grid max-w-md grid-cols-2 items-end gap-3">
+              <div class="grid gap-1.5">
+                <label hlmLabel for="order-invoicing-percent">{{
+                  t()('invoiceProgressPercent')
+                }}</label>
+                <input
+                  hlmInput
+                  id="order-invoicing-percent"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  maxlength="6"
+                  [formControl]="percent"
+                />
+              </div>
+              <div class="grid gap-1.5">
+                <label hlmLabel for="order-invoicing-amount">{{
+                  t()(
+                    order().pricesIncludeVat
+                      ? 'invoiceProgressAmountGross'
+                      : 'invoiceProgressAmount'
+                  )
+                }}</label>
+                <input
+                  hlmInput
+                  id="order-invoicing-amount"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  maxlength="20"
+                  [formControl]="amount"
+                />
+              </div>
+            </div>
+          }
+          <div class="grid items-start gap-4 sm:grid-cols-2">
+            <div class="grid gap-1.5">
+              <label hlmLabel for="order-invoicing-days">{{
+                t()('invoicePaymentDaysInput')
+              }}</label>
+              <input
+                hlmInput
+                id="order-invoicing-days"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="3"
+                aria-describedby="order-invoicing-days-hint"
+                [formControl]="days"
+              />
+              <small
+                id="order-invoicing-days-hint"
+                class="text-muted-foreground"
+                >{{ daysHint() }}</small
+              >
+            </div>
+            <nabs-cash-discount-fields
+              prefix="order-invoicing-discount"
+              [group]="discount"
+              [wrong]="typedDiscount() === undefined"
             />
-            <small
-              id="order-invoicing-days-hint"
-              class="text-muted-foreground"
-              >{{ daysHint() }}</small
-            >
           </div>
-          @if (shipments().length + services().length > 1) {
+          @if (!inAdvance() && shipments().length + services().length > 1) {
             <!-- Sales bills everything not billed yet (core#855); choosing
                  is only for a partial invoice. -->
             <div hlmCollapsible class="grid gap-2">
@@ -314,6 +398,22 @@ export function canIssueInvoices(permissions: readonly string[]) {
                 <dl
                   class="m-0 grid max-w-sm grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 rounded-md border p-3 [&_dd]:text-end [&_dd]:tabular-nums"
                 >
+                  @if (known.value.deductions.length) {
+                    <dt class="text-sm text-muted-foreground">
+                      {{ t()('invoiceWork') }}
+                    </dt>
+                    <dd class="text-sm text-muted-foreground">
+                      {{ format().money(workOf(known.value)) }}
+                    </dd>
+                    @for (own of known.value.deductions; track own.invoiceId) {
+                      <dt class="text-sm text-muted-foreground">
+                        {{ deductionText(own) }}
+                      </dt>
+                      <dd class="text-sm text-muted-foreground">
+                        − {{ format().money(own.total) }}
+                      </dd>
+                    }
+                  }
                   <dt class="font-semibold">
                     {{ t()('invoiceCustomerPays') }}
                   </dt>
@@ -332,7 +432,33 @@ export function canIssueInvoices(permissions: readonly string[]) {
                     </dd>
                   }
                 </dl>
-                @if (blocked()) {
+                @if (known.value.cashDiscount; as discount) {
+                  <p class="mt-2 mb-0">{{ discountText(discount) }}</p>
+                }
+                @if (known.value.progressLeft; as left) {
+                  <div hlmAlert variant="destructive" role="note" class="mt-2">
+                    <svg lucideTriangleAlert aria-hidden="true"></svg>
+                    <p hlmAlertTitle class="m-0">
+                      {{ t()('invoiceProgressLeft') }}
+                    </p>
+                    <div hlmAlertDescription class="grid gap-1">
+                      <p class="m-0">
+                        {{
+                          t()('invoiceProgressLeftHelp').replace(
+                            '{amount}',
+                            format().money(left)
+                          )
+                        }}
+                      </p>
+                      <a
+                        [routerLink]="orderFile()"
+                        [queryParams]="scopeQuery()"
+                        >{{ t()('invoiceProgressLeftOpen') }}</a
+                      >
+                    </div>
+                  </div>
+                }
+                @if (incomplete()) {
                   <div hlmAlert variant="destructive" role="note" class="mt-2">
                     <svg lucideTriangleAlert aria-hidden="true"></svg>
                     <p hlmAlertTitle class="m-0">
@@ -451,6 +577,8 @@ export class OrderInvoicing {
   protected readonly cases = taxFreeCases;
   protected readonly caseLabels = taxCaseLabels;
   readonly order = input.required<InvoicingOrder>();
+  /** The person left the form without an invoice. */
+  readonly closed = output();
   private readonly heading =
     viewChild<ElementRef<HTMLHeadingElement>>('heading');
   protected readonly open = signal(false);
@@ -463,9 +591,7 @@ export class OrderInvoicing {
   });
   protected readonly notice = computed(() => {
     const message = this.message();
-    return message
-      ? (refusalText(this.t(), this.refusal()) ?? this.t()(message))
-      : '';
+    return message ? (this.reason(this.refusal()) ?? this.t()(message)) : '';
   });
   // Only delivery notes not on an invoice yet can be chosen (core#858).
   protected readonly shipments = computed(() => {
@@ -492,11 +618,85 @@ export class OrderInvoicing {
         : [];
     });
   });
+  /** There is something delivered or done to bill. */
+  protected readonly deliverable = computed(
+    () => this.shipments().length + this.services().length > 0,
+  );
+  protected readonly kinds = [
+    { value: 'delivered', label: 'invoiceWhatDelivered' },
+    { value: 'progress', label: 'invoiceWhatProgress' },
+  ] as const satisfies readonly { value: string; label: Message }[];
+  protected readonly kind = new FormControl<'delivered' | 'progress'>(
+    'delivered',
+    { nonNullable: true },
+  );
+  private readonly chosenKind = toSignal(this.kind.valueChanges, {
+    initialValue: this.kind.value,
+  });
+  /** A progress invoice: a part of the order before the delivery. */
+  protected readonly inAdvance = computed(
+    () => !this.deliverable() || this.chosenKind() === 'progress',
+  );
+  protected readonly percent = new FormControl('', { nonNullable: true });
+  protected readonly amount = new FormControl('', { nonNullable: true });
+  private readonly percentText = toSignal(this.percent.valueChanges, {
+    initialValue: '',
+  });
+  private readonly amountText = toSignal(this.amount.valueChanges, {
+    initialValue: '',
+  });
+  private readonly progress = computed((): IssueInput['progress'] | null => {
+    const german = this.preferences.german();
+    if (this.percentText().trim()) {
+      const percent = typedDecimal(this.percentText(), german, 2);
+      return percent && Number(percent) > 0 && Number(percent) <= 100
+        ? { percent }
+        : null;
+    }
+    const amount = paymentAmount(this.amountText(), german);
+    return amount ? { amount } : null;
+  });
+  /** Order lines with something left to bill, for a progress invoice. */
+  private readonly unbilled = computed(() => {
+    const { lines, fulfillment, billedServiceIds } = this.order();
+    const open = new Set([
+      ...(fulfillment?.lines ?? [])
+        .filter((line) => line.open !== '0')
+        .map((line) => line.lineId),
+      ...this.shipments().flatMap((own) => own.lines.map((l) => l.lineId)),
+    ]);
+    const goods = new Set(fulfillment?.lines.map((line) => line.lineId));
+    return lines.filter(
+      ({ id }) =>
+        id &&
+        (goods.has(id)
+          ? open.has(id)
+          : !billedServiceIds?.includes(id.toLowerCase())),
+    );
+  });
+  protected deductionText(own: Deduction) {
+    return deductionText(this.t(), this.format(), own);
+  }
+  protected workOf({ total, deductions }: InvoicePreview) {
+    return sumOf(total, ...deductions.map((own) => own.total));
+  }
+  protected readonly scopeQuery = computed(() =>
+    recordScopeQuery(this.api.grant()),
+  );
+  protected readonly orderFile = computed(() => [
+    salesOrdersRoute,
+    this.order().id,
+    salesOrderFileSegment,
+  ]);
   // The chosen delivery notes and services, by shipment or line ID.
   protected readonly chosen = signal<string[]>([]);
   // The order lines on this invoice: what was chosen, else everything
   // delivered or done and not billed yet.
   protected readonly billedLines = computed(() => {
+    if (this.inAdvance())
+      return this.unbilled().flatMap(({ id, sku, name }) =>
+        id ? [{ id, sku, name: name ?? sku }] : [],
+      );
     const chosen = this.chosen();
     const taken = (id: string) => !chosen.length || chosen.includes(id);
     const ids = new Set([
@@ -537,19 +737,39 @@ export class OrderInvoicing {
       ? this.t()('invoicePaymentDaysHint')
       : this.t()('invoicePaymentDaysKnown').replace('{days}', String(days));
   });
+  protected readonly discount = cashDiscountGroup();
+  private readonly discountChanges = toSignal(this.discount.valueChanges);
+  /** Undefined while it cannot be one. */
+  protected readonly typedDiscount = computed(() => {
+    this.discountChanges();
+    const days = this.daysText().trim();
+    return typedCashDiscount(
+      this.discount.getRawValue(),
+      days ? Number(days) : (this.order().customer?.paymentDays ?? 365),
+      this.preferences.german(),
+    );
+  });
+  protected discountText(discount: InvoiceDiscount) {
+    return cashDiscountText(this.t(), this.format(), discount);
+  }
   /** What the person chose, or null while it cannot be sent. */
   private readonly choice = computed((): IssueInput | null => {
     const { revision } = this.order();
     const days = this.daysText().trim();
+    const discount = this.typedDiscount();
     this.rateChanges();
     if (
       revision === undefined ||
+      discount === undefined ||
       (days && (!/^\d{1,3}$/.test(days) || Number(days) > 365))
     )
       return null;
-    const chosen = this.chosen();
+    const progress = this.inAdvance() ? this.progress() : undefined;
+    if (progress === null) return null;
+    const chosen = progress ? [] : this.chosen();
     return {
       revision,
+      ...(progress ? { progress } : {}),
       shipmentIds: this.shipments()
         .map((shipment) => shipment.id)
         .filter((id) => chosen.includes(id)),
@@ -564,6 +784,10 @@ export class OrderInvoicing {
           : [{ lineId: line.id, percent: value, taxCase: 'domestic' }];
       }),
       ...(days ? { paymentDays: Number(days) } : {}),
+      // Left out Sales takes the customer's.
+      ...(sameCashDiscount(discount, this.order().customer?.cashDiscount)
+        ? {}
+        : { cashDiscount: discount }),
     };
   });
   protected readonly entries = {
@@ -597,8 +821,16 @@ export class OrderInvoicing {
       preview.kind === 'ok' && preview.value.missing.includes('customer_vat_id')
     );
   });
-  /** Sales would refuse this invoice: something it must name is missing. */
+  /** Sales would refuse this invoice. */
   protected readonly blocked = computed(() => {
+    const preview = this.preview();
+    return (
+      this.incomplete() ||
+      (preview.kind === 'ok' && preview.value.progressLeft !== null)
+    );
+  });
+  /** Something the invoice must name is missing. */
+  protected readonly incomplete = computed(() => {
     const preview = this.preview();
     return (
       this.customerVatIdMissing() ||
@@ -670,6 +902,18 @@ export class OrderInvoicing {
   private lifetime = new AbortController();
 
   constructor() {
+    // Either a percentage or an amount.
+    for (const [one, other] of [
+      [this.percent, this.amount],
+      [this.amount, this.percent],
+    ])
+      one.valueChanges
+        .pipe(takeUntilDestroyed(this.destroyed))
+        .subscribe((value) =>
+          value.trim()
+            ? other.disable({ emitEvent: false })
+            : other.enable({ emitEvent: false }),
+        );
     // A new order revision or scope starts a fresh choice.
     effect(() => {
       this.order();
@@ -681,6 +925,15 @@ export class OrderInvoicing {
         this.message.set(null);
         // Without a choice Sales bills everything not billed yet.
         this.chosen.set([]);
+        this.kind.setValue('delivered');
+        this.percent.setValue('');
+        this.amount.setValue('');
+        this.discount.setValue(
+          shownCashDiscount(
+            this.order().customer?.cashDiscount,
+            this.preferences.german(),
+          ),
+        );
       });
     });
     effect((onCleanup) => {
@@ -728,14 +981,20 @@ export class OrderInvoicing {
     );
   }
 
+  /** The other reasons Sales has for this refusal are checked here before. */
+  private reason(refusal: Refusal | null) {
+    return this.inAdvance() && refusal?.code === 'sales-invoice-invalid'
+      ? this.t()('invoiceProgressTooMuch')
+      : refusalText(this.t(), refusal);
+  }
+
   protected failure(refusal: Refusal | null) {
-    return (
-      refusalText(this.t(), refusal) ?? this.t()('invoicePreviewUnavailable')
-    );
+    return this.reason(refusal) ?? this.t()('invoicePreviewUnavailable');
   }
 
   protected hide() {
     this.open.set(false);
+    this.closed.emit();
     this.message.set(null);
   }
 
@@ -753,7 +1012,13 @@ export class OrderInvoicing {
     const input = this.choice();
     if (this.blocked()) return;
     if (!input) {
-      this.message.set('invoiceIssueInvalid');
+      this.message.set(
+        this.typedDiscount() === undefined
+          ? 'cashDiscountInvalid'
+          : this.inAdvance() && this.progress() === null
+            ? 'invoiceProgressInvalid'
+            : 'invoiceIssueInvalid',
+      );
       return;
     }
     // The same reviewed choice reuses its command, so a lost answer replays.
