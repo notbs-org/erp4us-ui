@@ -151,6 +151,24 @@ export function createExportLog({ label, side, actor, inPeriod, extra, seed }) {
         const limit = Math.min(100, Number(query.get('limit') ?? 20));
         return { status: 200, json: { items: runs.slice(0, limit).map(view) } };
       }
+      if (method === 'GET' && path === '/preview') {
+        const rows = inPeriod(query.get('from'), query.get('to'));
+        const cases = new Map();
+        for (const row of rows) {
+          const key = row.tax_case ?? '19';
+          cases.set(key, [...(cases.get(key) ?? []), row.document_number]);
+        }
+        return {
+          status: 200,
+          json: {
+            document_count: rows.length,
+            account_cases: [...cases].map(([key, document_numbers]) => ({
+              key,
+              document_numbers,
+            })),
+          },
+        };
+      }
       if (method === 'POST' && path === '') {
         if (typeof body?.command_id !== 'string')
           return problem(400, 'command_id is required');

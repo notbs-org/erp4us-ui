@@ -116,6 +116,7 @@ export function salesOrderCard(
         }
       : {}),
     ...(item.due ? { due: item.due } : {}),
+    ...(item.dueUnchecked ? { dueUnchecked: true } : {}),
     ...(item.assignee?.name ? { assignee: item.assignee.name } : {}),
     route: [salesOrdersRoute, item.record.id, salesOrderFileSegment],
     ...(scope ? { queryParams: scope } : {}),

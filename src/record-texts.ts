@@ -99,8 +99,9 @@ const en: Record<string, string> = {
   'sales-order.reason.purchase-overdue#next':
     'Ask the supplier when the goods will arrive.',
   'sales-order.reason.assembly-after-due':
-    'Assembly order {assembly_order} is ready on {ready_date}, after the delivery date {due_date}: {part} from {purchase_order}{was_due? has been overdue since #}{supply_date? arrives on #}, plus {lead_time_days|# day|# days} of assembly.',
-  'sales-order.reason.assembly-after-due#short': 'Part late',
+    'Assembly order {assembly_order} is ready on {ready_date}, after the delivery date {due_date}: {part}{purchase_order? from #}{was_due? has been overdue since #}{supply_date? arrives on #}{own_build? is built in-house, date open}{to_order? is not ordered yet}{stock? is there}, plus {lead_time_days|# day|# days} of assembly.',
+  'sales-order.reason.assembly-after-due#short':
+    '{own_build?Date open|Part late}',
   'sales-order.reason.assembly-after-due#next':
     'Propose {ready_date} as the new delivery date to the customer.',
   'sales-order.reason.date-unchecked':
@@ -142,6 +143,8 @@ const en: Record<string, string> = {
     'Wait for {purchase_order}{supplier? from #}, expected on {supply_date}.',
   'sales-order.next.propose-date':
     'Propose {ready_date} as the new delivery date to the customer, or ask {supplier?#|the supplier} to deliver {part} earlier.',
+  'sales-order.next.propose-new-date':
+    'Propose {ready_date} as the new delivery date to the customer.',
   'sales-order.next.ship': 'Ship the order: all parts are there.',
   'sales-order.next.do-service': 'Do “{service}” and mark it done.',
   'sales-order.next.invoice': 'Invoice what was delivered or done.',
@@ -343,8 +346,9 @@ const de: Record<string, string> = {
   'sales-order.reason.purchase-overdue#next':
     'Beim Lieferanten nachfragen, wann die Ware kommt.',
   'sales-order.reason.assembly-after-due':
-    'Montageauftrag {assembly_order} ist erst am {ready_date} fertig, nach dem Liefertermin {due_date}: {part} aus {purchase_order}{was_due? ist seit # überfällig}{supply_date? kommt am #}, dazu {lead_time_days|# Tag|# Tage} Montage.',
-  'sales-order.reason.assembly-after-due#short': 'Teil verspätet',
+    'Montageauftrag {assembly_order} ist erst am {ready_date} fertig, nach dem Liefertermin {due_date}: {part}{purchase_order? aus #}{was_due? ist seit # überfällig}{supply_date? kommt am #}{own_build? ist Eigenfertigung, Termin offen}{to_order? ist noch nicht bestellt}{stock? ist da}, dazu {lead_time_days|# Tag|# Tage} Montage.',
+  'sales-order.reason.assembly-after-due#short':
+    '{own_build?Termin offen|Teil verspätet}',
   'sales-order.reason.assembly-after-due#next':
     'Dem Kunden den {ready_date} als neuen Liefertermin vorschlagen.',
   'sales-order.reason.date-unchecked':
@@ -385,6 +389,8 @@ const de: Record<string, string> = {
     'Auf {purchase_order}{supplier? von #} warten, erwartet am {supply_date}.',
   'sales-order.next.propose-date':
     'Dem Kunden den {ready_date} als neuen Liefertermin vorschlagen oder {supplier?#|den Lieferanten} bitten, {part} früher zu liefern.',
+  'sales-order.next.propose-new-date':
+    'Dem Kunden den {ready_date} als neuen Liefertermin vorschlagen.',
   'sales-order.next.ship': 'Auftrag versenden: alle Teile sind da.',
   'sales-order.next.do-service':
     '„{service}“ erledigen und als erledigt markieren.',

@@ -369,6 +369,38 @@ export function listExportRuns(
   );
 }
 
+/** The invoices of a period that need one account, by its key in `accounts`. */
+export type AccountCase = { key: string; numbers: string[] };
+
+/** Which accounts an export of the period asks for; nothing is stored. */
+export function previewExport(
+  side: Direction,
+  { from, to }: { from: string; to: string },
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<OwnerRead<AccountCase[]>> {
+  return ownerRead(
+    `${exportsPath[side]}/preview?${new URLSearchParams({ from, to })}`,
+    { headers, signal, timeout: 15000 },
+    (body) => {
+      if (!object(body) || !Array.isArray(body['account_cases'])) return null;
+      const cases = body['account_cases'].map((entry: unknown) =>
+        object(entry) &&
+        text(entry['key'], 20) &&
+        Array.isArray(entry['document_numbers'])
+          ? {
+              key: entry['key'],
+              numbers: entry['document_numbers'].filter((number: unknown) =>
+                text(number, 80),
+              ),
+            }
+          : null,
+      );
+      return cases.includes(null) ? null : (cases as AccountCase[]);
+    },
+  );
+}
+
 export type ExportInput = {
   commandId: string;
   from: string;

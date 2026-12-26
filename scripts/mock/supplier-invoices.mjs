@@ -114,6 +114,7 @@ export function createSupplierInvoiceScenario(
     issued,
     due,
     seller = vectorDrive,
+    buyer,
     order,
     reference = order?.purchase_order_number,
     entries,
@@ -154,6 +155,7 @@ export function createSupplierInvoiceScenario(
         ...(reference ? { order_reference: reference } : {}),
         seller,
         buyer_name:
+          buyer ??
           'NovaMotion International Drive Systems & Industrial Automation GmbH',
         payment_terms: discount
           ? `#SKONTO#TAGE=${discount.days}#PROZENT=${discount.percent}#`
@@ -303,6 +305,7 @@ export function createSupplierInvoiceScenario(
       issued: -9,
       due: 5,
       seller: { name: 'Kessler Industriebedarf GmbH', vat_id: 'DE311223344' },
+      buyer: 'Nordwerk Anlagen GmbH',
       entries: [
         {
           name: 'Cable ties, black, 200 mm',
@@ -315,6 +318,11 @@ export function createSupplierInvoiceScenario(
         {
           code: 'no_order_reference',
           message: 'The invoice names no purchase order',
+        },
+        {
+          code: 'buyer',
+          message:
+            'The invoice is made out to Nordwerk Anlagen GmbH, not to NovaMotion Maschinenbau GmbH',
         },
       ],
       source: { kind: 'mail', mail_id: id(7006), attachment_index: 0 },

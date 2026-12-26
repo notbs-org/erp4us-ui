@@ -197,6 +197,28 @@ const pickLimit = 20;
                       ></span
                     >
                   }
+                  @for (number of entry.unknownOrders; track number) {
+                    <small class="text-warning-foreground">{{
+                      t()('bankStatementOrderUnknown').replace(
+                        '{number}',
+                        number
+                      )
+                    }}</small>
+                  }
+                  @if (otherPayer(entry); as proposal) {
+                    <span
+                      ><a
+                        class="whitespace-nowrap"
+                        [routerLink]="[invoicesRoute, proposal.invoice.id]"
+                        [queryParams]="scopeQuery()"
+                        >{{ proposal.invoice.number }}</a
+                      >
+                      <small class="text-muted-foreground">
+                        {{ proposal.invoice.customer }} ·
+                        {{ balance(proposal.invoice) }}</small
+                      ></span
+                    >
+                  }
                   @if (picks(entry)) {
                     @let id = 'bank-statement-invoice-' + entry.commandId;
                     <label hlmLabel class="sr-only" [for]="id"
@@ -313,14 +335,24 @@ export class BankStatement {
   );
   private readonly proposals = computed(() => {
     const hits = new Map<string, LookupHit<Target>>();
-    for (const { commandId, proposal } of this.entries() ?? [])
-      if (proposal)
+    for (const entry of this.entries() ?? [])
+      if (entry.proposal && !this.otherPayer(entry))
         hits.set(
-          commandId,
-          this.hit(proposal.invoice.number, proposal.invoice),
+          entry.commandId,
+          this.hit(entry.proposal.invoice.number, entry.proposal.invoice),
         );
     return hits;
   });
+  /** The proposal, when somebody other than its customer paid and only a
+   * number in the text speaks for it: the person chooses the invoice. */
+  protected otherPayer({ payer, proposal, unknownOrders }: BankEntry) {
+    return proposal &&
+      payer &&
+      !proposal.customerMatches &&
+      (proposal.orderMatches || unknownOrders.length)
+      ? proposal
+      : null;
+  }
   protected sum(entries: readonly BankEntry[]) {
     const cents = entries.reduce(
       (total, { amount }) => total + Math.round(Number(amount) * 100),
@@ -420,6 +452,8 @@ export class BankStatement {
         return { label: 'bankStatementSeveral', tone: 'warning' };
       case 'unnamed': {
         const { proposal } = entry;
+        if (this.otherPayer(entry))
+          return { label: 'bankStatementPayerDiffers', tone: 'warning' };
         const label = !proposal
           ? entry.orders.length
             ? 'bankStatementOrderNamed'
@@ -449,6 +483,8 @@ export class BankStatement {
       case 'several':
         return 'bankStatementSeveralHelp';
       case 'unnamed': {
+        if (this.otherPayer(entry))
+          return this.picked(entry) ? null : 'bankStatementPayerDiffersHelp';
         const proposed = this.proposals().get(entry.commandId);
         return proposed && this.picked(entry)?.key === proposed.key
           ? 'bankStatementProposal'

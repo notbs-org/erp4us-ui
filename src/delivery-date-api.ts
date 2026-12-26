@@ -19,6 +19,13 @@ export type DeliveryUnknown =
   | 'component_undated'
   | 'parts_undated';
 
+/** Where the last part comes from when it is on no purchase order. */
+export type PartSupply = 'own_build' | 'to_order' | 'stock';
+const partSupply = (part: Record<string, unknown>) =>
+  (['own_build', 'to_order', 'stock'] as const).find(
+    (known) => known === part['supply'],
+  ) ?? null;
+
 // `wasDue` is the day the goods of a purchase order were due, once it has
 // passed: they are late, and the date counts them as if they came today.
 export type DeliverySource =
@@ -49,6 +56,7 @@ export type DeliverySource =
       part: string;
       basis: 'confirmed' | 'expected' | null;
       number: string | null;
+      supply: PartSupply | null;
       wasDue: string | null;
     }
   // Not built yet: from its own bill of materials after the last part.
@@ -59,6 +67,7 @@ export type DeliverySource =
       leadTimeDays: number;
       partsDate: string;
       part: string;
+      supply: PartSupply | null;
       wasDue: string | null;
     };
 
@@ -180,6 +189,7 @@ function decodeSource(value: unknown): DeliverySource | null {
         part: part['sku'],
         basis: basis === 'confirmed' || basis === 'expected' ? basis : null,
         number: typeof number === 'string' ? number : null,
+        supply: partSupply(part),
         wasDue: wasDue(part),
       };
     }
@@ -199,6 +209,7 @@ function decodeSource(value: unknown): DeliverySource | null {
             leadTimeDays: days as number,
             partsDate: parts,
             part: part['sku'],
+            supply: partSupply(part),
             wasDue: wasDue(part),
           }
         : null;

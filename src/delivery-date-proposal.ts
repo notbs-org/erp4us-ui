@@ -348,7 +348,11 @@ export class DeliveryDateProposal {
           .replace('{days}', days(source.leadTimeDays))
           .replace('{date}', format.date(source.date));
       case 'build':
-        return t('deliveryFromBuild')
+        return t(
+          source.supply === 'own_build'
+            ? 'deliveryFromBuildOwnPart'
+            : 'deliveryFromBuild',
+        )
           .replace('{quantity}', pieces)
           .replace('{date}', format.date(source.date))
           .replace('{part}', source.part)
@@ -362,7 +366,9 @@ export class DeliveryDateProposal {
               : source.basis === 'confirmed'
                 ? 'deliveryFromAssemblyConfirmed'
                 : 'deliveryFromAssemblyExpected'
-            : 'deliveryFromAssembly',
+            : source.supply === 'own_build'
+              ? 'deliveryFromAssemblyOwnPart'
+              : 'deliveryFromAssembly',
         )
           .replace('{quantity}', pieces)
           .replace('{date}', format.date(source.date))

@@ -276,6 +276,7 @@ test('fixture: a payment that names an order leads to that order', async ({
               amount_matches: false,
               customer_matches: false,
             },
+            unknown_orders: ['SO-00995555'],
           }),
         ],
       },
@@ -291,8 +292,13 @@ test('fixture: a payment that names an order leads to that order', async ({
     new RegExp(`/sales/orders/${uuid(130)}`),
   );
   await expect(row(1).getByRole('combobox')).toHaveValue('');
-  await expect(row(2)).toContainText('Order matches');
-  await expect(row(2).getByRole('combobox')).toHaveValue('INV-00000030');
+  // Somebody else paid: the person decides whether the money belongs there.
+  await expect(row(2)).toContainText('Other payer');
+  await expect(row(2)).toContainText('There is no order SO-00995555.');
+  await expect(
+    row(2).getByRole('link', { name: 'INV-00000030' }),
+  ).toBeVisible();
+  await expect(row(2).getByRole('combobox')).toHaveValue('');
 });
 
 test('fixture: a payment typed in by hand before is not recorded with the clear ones', async ({

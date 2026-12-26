@@ -735,6 +735,8 @@ export type BankEntry = PaymentInput & {
   invoices: InvoiceItem[];
   /** The sales orders the text names when it names no invoice. */
   orders: { id: string; number: string; customer: string }[];
+  /** Order numbers the text names that no sales order has. */
+  unknownOrders: string[];
   /** The one open invoice that fits best when the text names none. */
   proposal: {
     invoice: InvoiceItem;
@@ -802,6 +804,10 @@ function decodeBankEntry(value: unknown): BankEntry | null {
                 ]
               : [],
         ),
+        unknownOrders: (Array.isArray(value['unknown_orders'])
+          ? value['unknown_orders']
+          : []
+        ).filter((number: unknown) => text(number, 40)),
         proposal: decodeProposal(value['proposal']),
       }
     : null;
